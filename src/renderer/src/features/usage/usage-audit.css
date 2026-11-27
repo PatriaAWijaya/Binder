@@ -49,9 +49,11 @@
   background: var(--openbot-bg-surface);
   color: var(--openbot-text-primary);
   border: 1px solid var(--openbot-border);
-  border-radius: 6px;
+  border-radius: var(--openbot-radius-sm);
   padding: var(--openbot-space-2);
   font-size: var(--openbot-text-md);
+  /* The shared Input fixes its own height; the audit fields keep their natural height. */
+  height: auto;
 }
 
 .usage-audit-note {
@@ -65,7 +67,7 @@
   font-size: var(--openbot-text-md);
   padding: var(--openbot-space-4);
   border: 1px dashed var(--openbot-border);
-  border-radius: 8px;
+  border-radius: var(--openbot-radius-md);
   margin: 0;
 }
 
@@ -91,6 +93,11 @@
   text-align: start;
   cursor: pointer;
   font: inherit;
+  /* The shared Button fixes its own height and radius and stops wrapping; the audit
+     row keeps its natural height, wrapping text and square hover. */
+  height: auto;
+  white-space: normal;
+  border-radius: 0;
 }
 
 li > .usage-audit-row {
@@ -129,7 +136,7 @@ button.usage-audit-row:hover {
   flex-shrink: 0;
   font-size: var(--openbot-text-md);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--openbot-radius-pill);
 }
 
 .usage-audit-status-succeeded {
@@ -160,7 +167,7 @@ button.usage-audit-row:hover {
 
 .usage-audit-detail {
   border: 1px solid var(--openbot-border);
-  border-radius: 8px;
+  border-radius: var(--openbot-radius-md);
   padding: var(--openbot-space-4);
   display: flex;
   flex-direction: column;
@@ -218,7 +225,7 @@ button.usage-audit-row:hover {
 
 .usage-audit-card {
   border: 1px solid var(--openbot-border);
-  border-radius: 8px;
+  border-radius: var(--openbot-radius-md);
   padding: var(--openbot-space-4);
 }
 
@@ -271,14 +278,15 @@ button.usage-audit-row:hover {
   height: 160px;
   padding: var(--openbot-space-3);
   border: 1px solid var(--openbot-border);
-  border-radius: 8px;
+  border-radius: var(--openbot-radius-md);
 }
 
 .usage-audit-bar {
   flex: 1;
   min-width: 2px;
   background: var(--openbot-accent);
-  border-radius: 2px 2px 0 0;
+  /* The smallest radius token (4px); a bar narrower than that clamps it down. */
+  border-radius: var(--openbot-radius-xs) var(--openbot-radius-xs) 0 0;
 }
 
 .usage-audit-zoom {
@@ -319,7 +327,7 @@ button.usage-audit-row:hover {
 
 .usage-audit-division {
   border: 1px solid var(--openbot-border);
-  border-radius: 8px;
+  border-radius: var(--openbot-radius-md);
   padding: var(--openbot-space-4);
   display: flex;
   flex-direction: column;

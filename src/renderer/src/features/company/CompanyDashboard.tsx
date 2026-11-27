@@ -622,15 +622,16 @@ export function CompanyDashboard() {
                                     {t("company.dashboard.agentLastTask")}
                                     {": "}
                                   </span>
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="ghost"
                                     class="company-dashboard-agent-task-button"
                                     onClick={() => windowPage.openTasks(null, last().id)}
                                   >
                                     <span dir="auto">{last().title}</span>
                                     {" · "}
                                     {t(TASK_STATE_LABELS[last().state])}
-                                  </button>
+                                  </Button>
                                 </p>
                               )}
                             </Show>
@@ -925,12 +926,17 @@ function FeedRow(props: { text: string; meta: string; taskId?: string | null; on
   return (
     <li class="company-dashboard-feed-row">
       {taskId ? (
-        <button type="button" class="company-dashboard-feed-button" onClick={() => props.onOpenTask(taskId)}>
+        <Button
+          type="button"
+          variant="ghost"
+          class="company-dashboard-feed-button"
+          onClick={() => props.onOpenTask(taskId)}
+        >
           <span class="company-dashboard-feed-text" dir="auto">
             {props.text}
           </span>
           <span class="company-dashboard-feed-meta">{props.meta}</span>
-        </button>
+        </Button>
       ) : (
         <>
           <p class="company-dashboard-feed-text" dir="auto">

@@ -161,6 +161,10 @@
   text-align: left;
   cursor: pointer;
   overflow: hidden;
+  /* The shared Button centers its row and sets its own font; the node card keeps its
+     left-aligned row and inherited font. */
+  justify-content: flex-start;
+  font: inherit;
 }
 
 .org-structure-node[data-kind="division"] {

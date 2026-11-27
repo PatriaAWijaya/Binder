@@ -1,5 +1,5 @@
 import type { AgentRun, AgentRunStatus, ClientAgentSummary } from "@openbot/contracts/ipc";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import { createEffect, createStore, For, onSettled, Show } from "solid-js";
@@ -138,8 +138,9 @@ export function UsageRunsTab(props: UsageRunsTabProps) {
           <For each={filtered()}>
             {(run) => (
               <li>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   class="usage-audit-row"
                   onClick={() => props.onSelectRun(run)}
                   aria-pressed={props.selectedRun?.id === run.id ? "true" : "false"}
@@ -153,7 +154,7 @@ export function UsageRunsTab(props: UsageRunsTabProps) {
                   <span class={`usage-audit-status usage-audit-status-${run.status}`}>
                     {t(runStatusKey(run.status))}
                   </span>
-                </button>
+                </Button>
               </li>
             )}
           </For>

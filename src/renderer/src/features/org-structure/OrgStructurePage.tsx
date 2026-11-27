@@ -13,7 +13,7 @@ import type {
 import { analyticsRange } from "@openbot/contracts/ipc";
 import { SERVER_AUDIT_CAPABILITY } from "@openbot/contracts/team-protocol/server-audit-v1";
 import type { AppTextKey } from "@openbot/i18n";
-import { Button, Check, Crown, LoaderCircle, Minus, X } from "@openbot/ui";
+import { Button, Check, Checkbox, Crown, Input, LoaderCircle, Minus, NativeSelect, Textarea, X } from "@openbot/ui";
 import { PageHeader } from "@openbot/ui/features/window/PageHeader";
 import { WorkflowZoomMenu } from "@openbot/ui/features/workflows/WorkflowZoomMenu";
 import { useText } from "@openbot/ui/text";
@@ -684,7 +684,7 @@ export function OrgStructurePage(props: { serverId: string }) {
         </Show>
         <label class="org-structure-note-label">
           {t("orgStructure.proposalNote")}
-          <textarea
+          <Textarea
             value={decision.note}
             placeholder={t("orgStructure.proposalNotePlaceholder")}
             onInput={(event) => {
@@ -695,9 +695,9 @@ export function OrgStructurePage(props: { serverId: string }) {
           />
         </label>
         <Show when={proposal().kind === "task"}>
-          <label class="org-structure-checkbox">
-            <input
-              type="checkbox"
+          <label class="org-structure-checkbox" for="org-structure-create-task">
+            <Checkbox
+              id="org-structure-create-task"
               checked={decision.createTask}
               onChange={(event) => {
                 setDecision((draft) => {
@@ -795,7 +795,7 @@ export function OrgStructurePage(props: { serverId: string }) {
             <div class="org-structure-toolbar">
               <label class="org-structure-search">
                 <span>{t("orgStructure.search")}</span>
-                <input
+                <Input
                   type="search"
                   value={filters.query}
                   placeholder={t("orgStructure.search")}
@@ -835,7 +835,7 @@ export function OrgStructurePage(props: { serverId: string }) {
               </div>
               <label class="org-structure-filter">
                 <span>{t("orgStructure.filterType")}</span>
-                <select
+                <NativeSelect
                   value={filters.type}
                   aria-label={t("orgStructure.filterType")}
                   onChange={(event) =>
@@ -847,11 +847,11 @@ export function OrgStructurePage(props: { serverId: string }) {
                   <option value="all">{t("orgStructure.filterTypeAll")}</option>
                   <option value="agents">{t("orgStructure.filterTypeAgents")}</option>
                   <option value="divisions">{t("orgStructure.filterTypeDivisions")}</option>
-                </select>
+                </NativeSelect>
               </label>
               <label class="org-structure-filter">
                 <span>{t("orgStructure.filterStatus")}</span>
-                <select
+                <NativeSelect
                   value={filters.status}
                   aria-label={t("orgStructure.filterStatus")}
                   onChange={(event) =>
@@ -864,7 +864,7 @@ export function OrgStructurePage(props: { serverId: string }) {
                   <option value="running">{t("orgStructure.filterStatusRunning")}</option>
                   <option value="failed">{t("orgStructure.filterStatusFailed")}</option>
                   <option value="completed">{t("orgStructure.filterStatusCompleted")}</option>
-                </select>
+                </NativeSelect>
               </label>
               <Button
                 type="button"
@@ -1272,8 +1272,9 @@ function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; onSelec
     return `${providerDisplayName(current.provider)} · ${modelIdWithoutProviderPrefix(current.provider, current.model ?? "")}`;
   };
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       class="org-structure-node"
       data-kind={node().kind}
       data-pending={node().pendingApproval ? "" : undefined}
@@ -1325,6 +1326,6 @@ function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; onSelec
           </span>
         </Show>
       </span>
-    </button>
+    </Button>
   );
 }

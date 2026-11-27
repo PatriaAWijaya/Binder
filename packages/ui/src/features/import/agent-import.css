@@ -111,12 +111,6 @@
   width: 100%;
 }
 
-/* The folder panel is the tallest and has no steps after it, so when it is hidden it takes no space.
-   The panels that do have steps after them share one height, so steps 2 and 3 never move. */
-.agent-import-setup-folder:not([data-selected]) {
-  display: none;
-}
-
 .agent-import-setup-panel {
   display: flex;
   flex-direction: column;
@@ -384,91 +378,4 @@ label.agent-import-row:has(input:disabled) {
   flex: 0 0 auto;
   color: var(--openbot-text-primary);
   fill: currentColor;
-}
-
-.agent-import-back.ui-button {
-  align-self: flex-start;
-}
-
-.agent-import-back.ui-button svg {
-  width: var(--openbot-icon-sm);
-  height: var(--openbot-icon-sm);
-}
-
-/* Right to left, the arrow points the other way. */
-.agent-import-back.ui-button > svg[class~="lucide-arrow-left"]:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-.agent-import-source-label {
-  display: flex;
-  align-items: center;
-  gap: var(--openbot-space-1-5);
-}
-
-.agent-import-source-label-logo {
-  width: var(--openbot-icon-sm);
-  height: var(--openbot-icon-sm);
-  flex: 0 0 auto;
-}
-
-/* An imported profile: its head row, then every item it holds. */
-.agent-import-profile {
-  gap: var(--openbot-space-2);
-}
-
-.agent-import-profile-head {
-  display: flex;
-  align-items: center;
-  gap: var(--openbot-space-3);
-}
-
-.agent-import-profile-name {
-  margin: 0;
-}
-
-.agent-import-chevron {
-  width: var(--openbot-icon-sm);
-  height: var(--openbot-icon-sm);
-}
-
-.agent-import-chevron-open {
-  transform: rotate(180deg);
-}
-
-.agent-import-rerun {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--openbot-space-2);
-  padding: var(--openbot-space-2) var(--openbot-space-3);
-  border-radius: var(--openbot-radius-md);
-  background: var(--openbot-bg-grouped);
-}
-
-.agent-import-items[data-muted="true"] {
-  opacity: 0.5;
-}
-
-.agent-import-item {
-  align-items: flex-start;
-}
-
-.agent-import-allow {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--openbot-space-1-5);
-  color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
-  cursor: pointer;
-}
-
-/* A command is the exact text to type, so it reads as code and wraps rather than hides its end. */
-.agent-import-command {
-  font-family: var(--openbot-font-mono);
-  font-size: var(--openbot-text-sm);
-  overflow-wrap: anywhere;
-  white-space: normal;
 }

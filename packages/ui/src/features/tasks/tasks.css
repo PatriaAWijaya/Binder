@@ -234,80 +234,6 @@ li[data-arrived] > .tasks-page-row {
 }
 
 /*
- * The task panel beside the list: it takes its own column, so the list gets narrower. The column opens
- * from no width and the panel keeps its width at the column's left edge, so it slides in from the
- * right while the list moves left. The close is faster than the open.
- */
-.tasks-page-side {
-  position: relative;
-  flex: 0 0 var(--tasks-page-side-width, 420px);
-  transition:
-    flex-basis var(--openbot-duration-overlay) var(--openbot-ease-out),
-    opacity var(--openbot-duration-overlay) var(--openbot-ease-out);
-}
-
-@starting-style {
-  .tasks-page-side {
-    flex-basis: 0;
-    opacity: 0.6;
-  }
-}
-
-.tasks-page-side[data-closing] {
-  flex-basis: 0;
-  opacity: 0.6;
-  transition-duration: var(--openbot-duration-slow);
-  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
-}
-
-/* The user draws the panel wider or narrower: the width follows the pointer with no transition. */
-html.panel-resizing .tasks-page-side {
-  transition: none;
-}
-
-.tasks-page-side[data-closing] > .panel-resizer {
-  visibility: hidden;
-}
-
-/* The clip of the opening and closing panel. The edge handle is outside it, so it stays whole. */
-.tasks-page-side-clip {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.tasks-page-side-content {
-  position: absolute;
-  inset-block: 0;
-  inset-inline: 0 auto;
-  display: flex;
-  width: var(--tasks-page-side-width, 420px);
-  --browser-panel-width: 100%;
-}
-
-.tasks-page-side-content > * {
-  flex: 1;
-  min-width: 0;
-}
-
-.tasks-panel .file-preview-header {
-  --task-list-glyph: 16px;
-}
-
-/* A change to a different task: the new task fades in at its place. */
-.tasks-page-side-content[data-entering] {
-  animation: tasks-page-side-swap var(--openbot-duration-normal) var(--openbot-ease-out);
-}
-
-@keyframes tasks-page-side-swap {
-  from {
-    opacity: 0;
-    transform: translateX(6px);
-  }
-}
-
-/*
  * The page before the first task: the pitch, the composer and a faint list in the middle of the
  * column. The first start shows the real list, and the composer goes back to the top.
  */
@@ -454,7 +380,6 @@ html.panel-resizing .tasks-page-side {
   .tasks-page-took,
   .tasks-page-agent-face[data-entering],
   li[data-arrived] > .tasks-page-row,
-  .tasks-page-side-content[data-entering],
   .tasks-page-empty-row {
     animation: none;
   }
@@ -465,7 +390,6 @@ html.panel-resizing .tasks-page-side {
     animation: none;
   }
 
-  .tasks-page-side,
   .tasks-page-agent-chevron,
   .tasks-page-empty-row {
     transition: none;

@@ -1,5 +1,5 @@
 import type { AgentRun, ClientAgentSummary, HostAnalytics } from "@openbot/contracts/ipc";
-import { Button } from "@openbot/ui";
+import { Button, Input } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show } from "solid-js";
@@ -208,7 +208,7 @@ export function UsageTimelineTab(props: UsageTimelineTabProps) {
         <Show when={range.kind === "custom"}>
           <label class="usage-audit-date">
             {t("usage.timeline.from")}
-            <input
+            <Input
               type="date"
               value={range.from}
               onInput={(event) =>
@@ -220,7 +220,7 @@ export function UsageTimelineTab(props: UsageTimelineTabProps) {
           </label>
           <label class="usage-audit-date">
             {t("usage.timeline.to")}
-            <input
+            <Input
               type="date"
               value={range.to}
               onInput={(event) =>
@@ -297,7 +297,7 @@ export function UsageTimelineTab(props: UsageTimelineTabProps) {
             <For each={state.runs}>
               {(run) => (
                 <li>
-                  <button type="button" class="usage-audit-row" onClick={() => props.onViewRun(run)}>
+                  <Button type="button" variant="ghost" class="usage-audit-row" onClick={() => props.onViewRun(run)}>
                     <span class="usage-audit-row-main">
                       <span class="usage-audit-row-title">{run.summary ?? t("usage.runs.noOutput")}</span>
                       <span class="usage-audit-row-meta">
@@ -307,7 +307,7 @@ export function UsageTimelineTab(props: UsageTimelineTabProps) {
                     <span class={`usage-audit-status usage-audit-status-${run.status}`}>
                       {t(runStatusKey(run.status))}
                     </span>
-                  </button>
+                  </Button>
                 </li>
               )}
             </For>

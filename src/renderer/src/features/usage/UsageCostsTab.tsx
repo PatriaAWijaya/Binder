@@ -7,7 +7,7 @@ import {
   type CompanyRow,
   type HostAnalytics,
 } from "@openbot/contracts/ipc";
-import { Tabs } from "@openbot/ui";
+import { Input, Tabs } from "@openbot/ui";
 import { usageCost, usageProviderName } from "@openbot/ui/features/usage/usage-format";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
@@ -227,7 +227,7 @@ export function UsageCostsTab(props: UsageCostsTabProps) {
         <Show when={range.kind === "custom"}>
           <label class="usage-audit-date">
             {t("usage.costs.from")}
-            <input
+            <Input
               type="date"
               value={range.from}
               onInput={(event) =>
@@ -239,7 +239,7 @@ export function UsageCostsTab(props: UsageCostsTabProps) {
           </label>
           <label class="usage-audit-date">
             {t("usage.costs.to")}
-            <input
+            <Input
               type="date"
               value={range.to}
               onInput={(event) =>

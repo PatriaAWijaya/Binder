@@ -12,7 +12,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { COMPANY_PERMISSION_KEYS, userAssignedSkills } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
-import { Button, Crown, X } from "@openbot/ui";
+import { Button, Crown, Tabs, X } from "@openbot/ui";
 import type { AgentProfile } from "@openbot/ui/data";
 import { usageCost } from "@openbot/ui/features/usage/usage-format";
 import { useText } from "@openbot/ui/text";
@@ -57,6 +57,13 @@ export interface OrgMemberDisplay {
 }
 
 type DetailTab = "overview" | "identity" | "harness" | "permissions" | "advanced" | "audit";
+
+const DETAIL_TABS: readonly DetailTab[] = ["overview", "identity", "harness", "permissions", "advanced", "audit"];
+
+/** The detail tab a Tabs value names, or nothing when the value is not one of the six. */
+function isDetailTab(value: string): value is DetailTab {
+  return DETAIL_TABS.some((tab) => tab === value);
+}
 
 export interface OrgStructureNodeDetailProps {
   serverId: string;
@@ -263,7 +270,13 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
   };
 
   return (
-    <div class="org-structure-detail">
+    <Tabs.Root
+      class="org-structure-detail"
+      value={tab()}
+      onChange={(value) => {
+        if (value && isDetailTab(value)) setTab(value);
+      }}
+    >
       <header class="org-structure-detail-header">
         <span class="org-structure-avatar org-structure-avatar-large" aria-hidden="true">
           {initialOf(node().name)}
@@ -311,24 +324,23 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
         </Show>
       </div>
 
-      <div class="org-structure-detail-tabs" role="tablist" aria-label={node().name}>
+      <Tabs.List class="org-structure-detail-tabs" aria-label={node().name}>
         <For each={tabs()}>
           {(entry) => (
-            <Button
+            <Tabs.Trigger
+              as={Button}
               type="button"
               size="sm"
               variant={tab() === entry.id ? "default" : "ghost"}
-              role="tab"
-              aria-selected={tab() === entry.id ? "true" : "false"}
-              onClick={() => setTab(entry.id)}
+              value={entry.id}
             >
               {entry.label}
-            </Button>
+            </Tabs.Trigger>
           )}
         </For>
-      </div>
+      </Tabs.List>
 
-      <Show when={tab() === "overview"}>
+      <Tabs.Content value="overview">
         <div class="org-structure-stats">
           <article class="org-structure-stat">
             <h3>{t("orgStructure.activityTitle")}</h3>
@@ -593,57 +605,59 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             </ul>
           </section>
         </Show>
-      </Show>
+      </Tabs.Content>
 
-      <Show when={tab() === "identity" && !isDivision()}>
-        <section class="org-structure-detail-section" aria-label={t("orgStructure.tabIdentity")}>
-          <h3 class="org-structure-detail-section-title">{t("orgStructure.tabIdentity")}</h3>
-          <dl class="org-structure-detail-list">
-            <div>
-              <dt>{t("orgStructure.modelTitle")}</dt>
-              <dd>{agent()?.model ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("orgStructure.providerTitle")}</dt>
-              <dd>{providerNameOf(agent())}</dd>
-            </div>
-            <Show when={agent()?.description}>
+      <Tabs.Content value="identity">
+        <Show when={!isDivision()}>
+          <section class="org-structure-detail-section" aria-label={t("orgStructure.tabIdentity")}>
+            <h3 class="org-structure-detail-section-title">{t("orgStructure.tabIdentity")}</h3>
+            <dl class="org-structure-detail-list">
+              <div>
+                <dt>{t("orgStructure.modelTitle")}</dt>
+                <dd>{agent()?.model ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("orgStructure.providerTitle")}</dt>
+                <dd>{providerNameOf(agent())}</dd>
+              </div>
+              <Show when={agent()?.description}>
+                <div>
+                  <dt>{t("orgStructure.descriptionTitle")}</dt>
+                  <dd dir="auto">{agent()?.description}</dd>
+                </div>
+              </Show>
+              <Show when={agent()?.title}>
+                <div>
+                  <dt>{t("orgStructure.statusTitle")}</dt>
+                  <dd dir="auto">{agent()?.title}</dd>
+                </div>
+              </Show>
+            </dl>
+          </section>
+        </Show>
+
+        <Show when={isDivision()}>
+          <section class="org-structure-detail-section" aria-label={t("orgStructure.tabIdentity")}>
+            <h3 class="org-structure-detail-section-title">{t("orgStructure.tabIdentity")}</h3>
+            <dl class="org-structure-detail-list">
               <div>
                 <dt>{t("orgStructure.descriptionTitle")}</dt>
-                <dd dir="auto">{agent()?.description}</dd>
+                <dd dir="auto">{node().description ?? "—"}</dd>
               </div>
-            </Show>
-            <Show when={agent()?.title}>
               <div>
                 <dt>{t("orgStructure.statusTitle")}</dt>
-                <dd dir="auto">{agent()?.title}</dd>
+                <dd>{t("orgchart.agentActive")}</dd>
               </div>
-            </Show>
-          </dl>
-        </section>
-      </Show>
+              <div>
+                <dt>{t("orgStructure.membersTitle")}</dt>
+                <dd>{t("orgStructure.memberCount", { count: divisionMembers().length })}</dd>
+              </div>
+            </dl>
+          </section>
+        </Show>
+      </Tabs.Content>
 
-      <Show when={tab() === "identity" && isDivision()}>
-        <section class="org-structure-detail-section" aria-label={t("orgStructure.tabIdentity")}>
-          <h3 class="org-structure-detail-section-title">{t("orgStructure.tabIdentity")}</h3>
-          <dl class="org-structure-detail-list">
-            <div>
-              <dt>{t("orgStructure.descriptionTitle")}</dt>
-              <dd dir="auto">{node().description ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("orgStructure.statusTitle")}</dt>
-              <dd>{t("orgchart.agentActive")}</dd>
-            </div>
-            <div>
-              <dt>{t("orgStructure.membersTitle")}</dt>
-              <dd>{t("orgStructure.memberCount", { count: divisionMembers().length })}</dd>
-            </div>
-          </dl>
-        </section>
-      </Show>
-
-      <Show when={tab() === "harness" && !isDivision()}>
+      <Tabs.Content value="harness">
         <section class="org-structure-detail-section" aria-label={t("orgStructure.tabHarness")}>
           <h3 class="org-structure-detail-section-title">{t("orgStructure.tabHarness")}</h3>
           <dl class="org-structure-detail-list">
@@ -665,9 +679,9 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             </div>
           </dl>
         </section>
-      </Show>
+      </Tabs.Content>
 
-      <Show when={tab() === "permissions" && !isDivision()}>
+      <Tabs.Content value="permissions">
         <section class="org-structure-detail-section" aria-label={t("orgStructure.tabPermissions")}>
           <h3 class="org-structure-detail-section-title">{t("orgStructure.tabPermissions")}</h3>
           <p class="org-structure-empty">{t("orgStructure.permissionsReadOnly")}</p>
@@ -689,9 +703,9 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             {t("orgStructure.openMembersSettings")}
           </Button>
         </section>
-      </Show>
+      </Tabs.Content>
 
-      <Show when={tab() === "advanced" && !isDivision()}>
+      <Tabs.Content value="advanced">
         <section class="org-structure-detail-section" aria-label={t("orgStructure.tabAdvanced")}>
           <h3 class="org-structure-detail-section-title">{t("orgStructure.tabAdvanced")}</h3>
           <dl class="org-structure-detail-list">
@@ -719,9 +733,9 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             </Show>
           </dl>
         </section>
-      </Show>
+      </Tabs.Content>
 
-      <Show when={tab() === "audit"}>
+      <Tabs.Content value="audit">
         <section class="org-structure-detail-section" aria-label={t("orgStructure.tabAudit")}>
           <h3 class="org-structure-detail-section-title">{t("orgStructure.tabAudit")}</h3>
           <Show
@@ -749,8 +763,8 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             </Show>
           </Show>
         </section>
-      </Show>
-    </div>
+      </Tabs.Content>
+    </Tabs.Root>
   );
 }
 

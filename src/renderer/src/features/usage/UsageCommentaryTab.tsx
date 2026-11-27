@@ -1,5 +1,5 @@
 import type { AgentCommentary, AgentCommentaryType, AgentRun, ClientAgentSummary } from "@openbot/contracts/ipc";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import { createEffect, createMemo, createStore, For, onSettled, Show } from "solid-js";
@@ -137,7 +137,7 @@ export function UsageCommentaryTab(props: UsageCommentaryTabProps) {
         />
         <label class="usage-audit-search">
           {t("usage.commentary.search")}
-          <input
+          <Input
             type="search"
             value={filters.search}
             onInput={(event) =>

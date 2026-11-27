@@ -789,10 +789,6 @@
     padding-top: var(--openbot-space-6);
   }
 
-  .app-window > .app-frame-edge > .app-frame-panes .tasks-page-side {
-    border-end-end-radius: calc(var(--openbot-radius-card) - 1px);
-  }
-
   /* With the sidebar closed, the title starts after the buttons of the top row, as the chat tabs do.
    * It moves with the sidebar column. */
   .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .app-frame-panes .tasks-page-header {

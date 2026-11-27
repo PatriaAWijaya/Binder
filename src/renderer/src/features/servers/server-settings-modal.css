@@ -98,19 +98,6 @@
   user-select: text;
 }
 
-.server-settings-error-toast {
-  position: absolute;
-  right: var(--openbot-space-6);
-  bottom: var(--openbot-space-6);
-  left: var(--openbot-space-6);
-  z-index: 3;
-  box-shadow: 0 12px 32px var(--openbot-shadow-dialog);
-}
-
-.server-settings-error-toast[data-with-save-bar] {
-  bottom: calc(60px + var(--openbot-space-3));
-}
-
 .server-settings-members-title {
   display: inline-flex;
   align-items: center;
@@ -322,11 +309,6 @@
     min-width: 0;
     max-width: none;
     text-align: start;
-  }
-
-  .server-settings-error-toast {
-    right: var(--openbot-space-4);
-    left: var(--openbot-space-4);
   }
 
   .server-settings-invite-composer {

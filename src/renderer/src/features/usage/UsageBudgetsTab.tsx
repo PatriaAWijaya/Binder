@@ -10,7 +10,7 @@ import {
   type HostAnalytics,
   type SaveBudgetPolicyInput,
 } from "@openbot/contracts/ipc";
-import { Button } from "@openbot/ui";
+import { Button, Input } from "@openbot/ui";
 import { usageCost } from "@openbot/ui/features/usage/usage-format";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
@@ -380,7 +380,7 @@ export function UsageBudgetsTab(props: UsageBudgetsTabProps) {
         <div class="usage-audit-budget-row">
           <label>
             {t("usage.budgets.budgetUsd")}
-            <input
+            <Input
               type="number"
               min="0"
               step="1"
@@ -436,7 +436,7 @@ export function UsageBudgetsTab(props: UsageBudgetsTabProps) {
                     <div class="usage-audit-budget-row">
                       <label>
                         {t("usage.budgets.budgetUsd")}
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           step="1"
@@ -469,7 +469,7 @@ export function UsageBudgetsTab(props: UsageBudgetsTabProps) {
                       <div class="usage-audit-budget-row">
                         <label>
                           {model}
-                          <input
+                          <Input
                             type="number"
                             min="0"
                             step="1"

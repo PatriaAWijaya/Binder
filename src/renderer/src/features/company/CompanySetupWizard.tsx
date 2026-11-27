@@ -1268,10 +1268,15 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
                       />
                     )}
                   </Show>
-                  <button type="button" class="company-setup-more-card" onClick={() => setMoreOpen(true)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    class="company-setup-more-card"
+                    onClick={() => setMoreOpen(true)}
+                  >
                     <Plus aria-hidden="true" />
                     <span>{t("onboarding.provider.more")}</span>
-                  </button>
+                  </Button>
                 </div>
                 <Button
                   type="button"
@@ -1401,8 +1406,9 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
                                         const selected = () => hire.promoteAgentId === agent.id;
                                         return (
                                           <li>
-                                            <button
+                                            <Button
                                               type="button"
+                                              variant="ghost"
                                               class="company-setup-model-row"
                                               data-selected={selected() ? "" : undefined}
                                               aria-pressed={selected() ? "true" : "false"}
@@ -1424,7 +1430,7 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
                                                   })}
                                                 </span>
                                               </span>
-                                            </button>
+                                            </Button>
                                           </li>
                                         );
                                       }}
@@ -1474,8 +1480,9 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
                               const agent = () => agentById().get(member.principalId);
                               return (
                                 <li>
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="ghost"
                                     class="company-setup-model-row"
                                     data-selected={selected() ? "" : undefined}
                                     aria-pressed={selected() ? "true" : "false"}
@@ -1501,7 +1508,7 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
                                         )}
                                       </Show>
                                     </span>
-                                  </button>
+                                  </Button>
                                 </li>
                               );
                             }}
@@ -1782,9 +1789,9 @@ function SetupProviderCard(props: {
       </p>
       <Show when={state() !== "not-connected"}>
         <p class="company-setup-card-model">{t("company.setup.defaultModel", { model: defaultModel() })}</p>
-        <button type="button" class="company-setup-change-model" onClick={props.onChangeModel}>
+        <Button type="button" variant="link" class="company-setup-change-model" onClick={props.onChangeModel}>
           {t("company.setup.changeModel")}
-        </button>
+        </Button>
       </Show>
       <Show when={isCodex()}>
         <p class="company-setup-card-note">{t("company.setup.codexNote")}</p>
@@ -1873,8 +1880,9 @@ function HireCeoModelList(props: {
           const selected = () => props.value()?.provider === row.provider && props.value()?.model === row.id;
           return (
             <li>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 class="company-setup-model-row"
                 data-selected={selected() ? "" : undefined}
                 aria-pressed={selected() ? "true" : "false"}
@@ -1888,7 +1896,7 @@ function HireCeoModelList(props: {
                   </span>
                   <span class="company-setup-model-provider">{props.providerLabel(row.provider)}</span>
                 </span>
-              </button>
+              </Button>
             </li>
           );
         }}

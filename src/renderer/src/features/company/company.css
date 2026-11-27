@@ -184,12 +184,6 @@
   margin: var(--openbot-space-2) 0 0;
 }
 
-.company-setup-progress {
-  color: var(--openbot-text-secondary);
-  font-weight: 600;
-  margin: var(--openbot-space-4) 0 0;
-}
-
 .company-setup-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -270,6 +264,8 @@
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+  /* The shared Button renders an inline flex row; the change link stays an inline box. */
+  display: inline-block;
 }
 
 .company-setup-card-note {
@@ -302,6 +298,8 @@
   color: var(--openbot-text-secondary);
   cursor: pointer;
   font: inherit;
+  /* The shared Button adds side padding; the card keeps none. */
+  padding: 0;
 }
 
 .company-setup-more-card:hover {
@@ -374,6 +372,12 @@
   color: var(--openbot-text-primary);
   cursor: pointer;
   padding: var(--openbot-space-3);
+  /* The shared Button fixes its own height, centers its row and stops wrapping; the
+     model row keeps its natural height, left-aligned text and inherited font. */
+  height: auto;
+  justify-content: flex-start;
+  font: inherit;
+  white-space: normal;
 }
 
 .company-setup-model-row[data-selected] {
@@ -737,6 +741,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* The shared Button fixes its own height, renders a flex row and stops wrapping; the
+     task link stays an inline box at its natural height. */
+  height: auto;
+  white-space: normal;
+  display: inline-block;
 }
 
 .company-dashboard-agent-task-button:hover {
@@ -808,7 +817,7 @@
   margin: 0 0 var(--openbot-space-2);
 }
 
-/* The single-series tones: Done is success green, Success Rate is warning amber. */
+/* The single-series tones: Done is the success tone, Success Rate is the warning tone. */
 .company-dashboard-bar-success {
   background: var(--openbot-success);
 }
@@ -927,6 +936,10 @@
   cursor: pointer;
   display: block;
   width: 100%;
+  /* The shared Button fixes its own height and stops wrapping; the feed row keeps its
+     natural height and wrapping text. */
+  height: auto;
+  white-space: normal;
 }
 
 .company-dashboard-feed-button:hover .company-dashboard-feed-text {

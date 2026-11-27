@@ -138,9 +138,9 @@
   height: var(--openbot-icon-lg);
 }
 
-/* The Company rail item uses the group.png glyph (black on a transparent background). The
- * dark theme is the base palette, so the glyph is inverted there and reads white on the dark
- * rail. The light theme leaves it black on the light rail. The shape of the glyph is
+/* The Company rail item uses the group.png glyph (a dark glyph on a transparent background). The
+ * dark theme is the base palette, so the glyph is inverted there and reads light on the dark
+ * rail. The light theme leaves it dark on the light rail. The shape of the glyph is
  * unchanged in both themes. */
 .window-rail-button .window-rail-company-icon {
   width: var(--openbot-icon-lg);

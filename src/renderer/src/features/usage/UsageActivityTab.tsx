@@ -1,5 +1,5 @@
 import type { AgentRun, ClientAgentSummary, ServerAuditEntry } from "@openbot/contracts/ipc";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs } from "@openbot/ui";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import { createEffect, createMemo, createStore, For, onSettled, Show } from "solid-js";
@@ -312,7 +312,7 @@ export function UsageActivityTab(props: UsageActivityTabProps) {
         />
         <label class="usage-audit-date">
           {t("usage.activity.filterFrom")}
-          <input
+          <Input
             type="date"
             value={filters.from}
             onInput={(event) =>
@@ -324,7 +324,7 @@ export function UsageActivityTab(props: UsageActivityTabProps) {
         </label>
         <label class="usage-audit-date">
           {t("usage.activity.filterTo")}
-          <input
+          <Input
             type="date"
             value={filters.to}
             onInput={(event) =>
