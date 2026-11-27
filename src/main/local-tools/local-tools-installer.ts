@@ -345,6 +345,20 @@ async function remotionCliEntry(projectDir: string): Promise<string | null> {
   return resolve(packageDir, entry);
 }
 
+/**
+ * The runtime that can run the Remotion CLI, or null when neither Bun nor Node can.
+ * The CLI does not recognize `--version`: it prints help and exits 1. The probe runs
+ * the `versions` subcommand instead, which exits 0 on the pinned CLI.
+ */
+export async function detectRemotionRuntime(bun: string, cliEntry: string, projectDir: string): Promise<string | null> {
+  const bunRun = await runProcess(bun, [cliEntry, "versions"], { cwd: projectDir });
+  if (bunRun.code === 0) return bun;
+  const node = await findOnPath("node");
+  if (!node) return null;
+  const nodeRun = await runProcess(node, [cliEntry, "versions"], { cwd: projectDir });
+  return nodeRun.code === 0 ? node : null;
+}
+
 const installRemotion = Effect.fn("LocalTools.installRemotion")(function* (
   paths: ToolPaths,
   signal: AbortSignal,
@@ -393,17 +407,7 @@ const installRemotion = Effect.fn("LocalTools.installRemotion")(function* (
   const cliEntry = yield* io(async () => remotionCliEntry(projectDir));
   if (!cliEntry) return yield* failure(sourceText("error.localTools.installFailed"));
   // The CLI runs with Bun when it can, and with Node when Bun cannot run it.
-  const bunRun = yield* io(async () => runProcess(bun, [cliEntry, "--version"], { cwd: projectDir }));
-  let runtime: string | null = null;
-  if (bunRun.code === 0) {
-    runtime = bun;
-  } else {
-    const node = yield* io(async () => findOnPath("node"));
-    if (node) {
-      const nodeRun = yield* io(async () => runProcess(node, [cliEntry, "--version"], { cwd: projectDir }));
-      if (nodeRun.code === 0) runtime = node;
-    }
-  }
+  const runtime = yield* io(async () => detectRemotionRuntime(bun, cliEntry, projectDir));
   if (!runtime) return yield* failure(sourceText("error.localTools.installFailed"));
   const runtimePath = runtime;
   const browser = yield* io(async () =>

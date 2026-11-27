@@ -210,3 +210,5 @@
   restart failure still fails the removal.
 
 - After a reload, a saved custom endpoint no longer reads as gone in the model picker. The endpoint was always saved and its models were always listed, but the picker opens on the OpenCode tab, where the endpoint's models live on the Custom tab, and the pointer that says so only appeared when the tab was empty — which the OpenCode tab never is. A tab that holds endpoint models now shows the same pointer at the top of its model list, with a button that switches to the Custom tab.
+
+- Connecting Remotion no longer fails at the runtime check: the installer probed the CLI with `--version`, which @remotion/cli 4.0.547 does not recognize — it prints its help and exits 1 — so the installer found no runtime and stopped before the browser check, and no Remotion MCP server was written. The probe now runs the `versions` subcommand, which exits 0, so the install continues through the browser check and writes the MCP server.
