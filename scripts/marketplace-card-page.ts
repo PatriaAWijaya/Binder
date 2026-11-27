@@ -4,7 +4,7 @@
 //
 // It draws the "A Dark" card of the prototype in
 // apps/auth-api/src/components/marketplace/MarketplaceShareCardPrototype.{tsx,css}: on the flat
-// canvas colour, the avatar large on the left, and in the column on the right the OpenBot mark and
+// canvas colour, the avatar large on the left, and in the column on the right the BINDER mark and
 // wordmark, the name with the verified shield after its last word, the role, and "by <creator>".
 // The numbers below are the prototype's CSS lengths, in pixels of the 1200-wide card.
 
@@ -175,13 +175,13 @@ function drawBrand(context: CanvasRenderingContext2D): void {
   setFont(context, 600, BRAND.font, -0.02);
   context.fillStyle = PRIMARY;
   // The wordmark is centred on the mark, as `align-items: center` sets it.
-  const metrics = context.measureText("OpenBot");
+  const metrics = context.measureText("BINDER");
   const textHeight = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
   const baseline = BRAND.y + (BRAND.logo - textHeight) / 2 + metrics.fontBoundingBoxAscent;
-  context.fillText("OpenBot", BRAND.x + BRAND.logo + BRAND.gap, baseline);
+  context.fillText("BINDER", BRAND.x + BRAND.logo + BRAND.gap, baseline);
 }
 
-/** The OpenBot mark, from the same shape data as `AppLogo`. */
+/** The BINDER mark, from the same shape data as `AppLogo`. */
 function drawLogo(context: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   context.save();
   context.translate(x, y);

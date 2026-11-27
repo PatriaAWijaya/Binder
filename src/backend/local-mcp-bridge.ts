@@ -65,7 +65,7 @@ export interface LocalMcpSession {
 const LOCAL_MCP_PROGRESS_INTERVAL_MS = 20_000;
 
 /**
- * How long a call with no progress token may wait before OpenBot must answer it. Such a client gets
+ * How long a call with no progress token may wait before BINDER must answer it. Such a client gets
  * no progress notification, so its own timeout cannot be reset: 60 seconds in the MCP TypeScript SDK,
  * which Cursor 2026.10 uses with no option to change it. A question answers the call before then and
  * stays open (#6230).
@@ -192,9 +192,9 @@ export class LocalMcpBridge {
     directory?: string,
   ): Effect.fn.Return<LocalMcpSession, McpOperationError> {
     const closes = this.#closes;
-    if (this.#closing) return yield* mcpFailure(new Error("The local OpenBot MCP bridge closed."));
+    if (this.#closing) return yield* mcpFailure(new Error("The local BINDER MCP bridge closed."));
     yield* this.#listen();
-    if (closes !== this.#closes) return yield* mcpFailure(new Error("The local OpenBot MCP bridge closed."));
+    if (closes !== this.#closes) return yield* mcpFailure(new Error("The local BINDER MCP bridge closed."));
     const member: BridgeMember = {
       threadId,
       activeTurnId,
@@ -353,7 +353,7 @@ export class LocalMcpBridge {
           ).pipe(Effect.uninterruptible);
           const address = server.address();
           if (!address || isString(address))
-            return yield* mcpFailure(new Error("Unable to bind the local OpenBot MCP bridge."));
+            return yield* mcpFailure(new Error("Unable to bind the local BINDER MCP bridge."));
           this.#server = server;
           this.#port = address.port;
           retained = true;

@@ -2,7 +2,7 @@
 //   1. Start, wait for the marker to say `running`, and kill the Electron main process by its PID.
 //   2. Start again. The marker of run 1 makes one `system_unclean_exit` event: the main log says so
 //      once, and a local capture server receives it once when analytics can send it.
-//   3. Send SIGTERM to the Electron main process. OpenBot quits for `signal` and runs its teardown.
+//   3. Send SIGTERM to the Electron main process. BINDER quits for `signal` and runs its teardown.
 //      Check that the marker says `clean`, and start again. This start makes no event.
 // `bun run dev:stop` is not the clean quit here: it stops the whole process group and sends SIGKILL
 // after 3 s, which can end the teardown first. The run then correctly counts as `quitting`.

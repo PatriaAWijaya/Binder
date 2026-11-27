@@ -313,6 +313,22 @@ export function ConversationThread() {
                 : threadComposer.send(current().threads, text);
             }}
             onStop={() => current().threads.onStop()}
+            onArchive={
+              current().threads.open
+                ? () => {
+                    const task = current().threads.open;
+                    if (task) current().threads.header.onArchive(task.id);
+                  }
+                : undefined
+            }
+            onRestore={
+              current().threads.open
+                ? () => {
+                    const task = current().threads.open;
+                    if (task) current().threads.header.onRestore(task.id);
+                  }
+                : undefined
+            }
             onOpenLink={(url) => void openExternalMessageUrl(url)}
             onSelectAgent={props.onSelectAgent}
             changeMarkerActions={changeMarkerActions}

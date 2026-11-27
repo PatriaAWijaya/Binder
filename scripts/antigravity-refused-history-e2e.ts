@@ -1,4 +1,4 @@
-// Checks that OpenBot recovers an Antigravity session whose history Google refuses with the generic
+// Checks that BINDER recovers an Antigravity session whose history Google refuses with the generic
 // 400 "Request contains an invalid argument" (#9593). The CLI keeps the refused item, such as an
 // image that the agent's own tool opened, and sends it on each turn, so each later turn failed the
 // same way. Runs the real agent service on a temporary profile with a fake Antigravity CLI. A prompt

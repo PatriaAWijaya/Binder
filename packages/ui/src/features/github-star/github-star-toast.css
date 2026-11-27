@@ -23,6 +23,14 @@
   padding-bottom: var(--openbot-space-2);
 }
 
+/* The close control is always visible on this toast, not only on hover: the shared toast rule
+   hides it until hover on a fine pointer, and a question the user never asked for must show its
+   way out at once. */
+.github-star-toast .ui-toast-card-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* The close control sits on the corner, mostly outside the card, so the title keeps a small space. */
 .github-star-toast-head {
   display: flex;

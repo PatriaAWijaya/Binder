@@ -1,7 +1,7 @@
 import type {
   AgentEvent,
+  BINDERDesktopApi,
   ConversationPage,
-  OpenBotDesktopApi,
   StopRoutineFlowRunInput,
   TeamRealtimeEvent,
   TestRoutineInput,
@@ -17,7 +17,7 @@ import { desktopEventRoutinesApi, type EventRoutinesApi } from "../conversation/
  */
 export interface RoutineFlowsHost {
   /** Called without a server: the host already names one. */
-  flows: Omit<OpenBotDesktopApi["routineFlows"], "stopRun">;
+  flows: Omit<BINDERDesktopApi["routineFlows"], "stopRun">;
   /** Stops a run that has not ended. Absent for a joined server that cannot; the canvas then shows no Stop. */
   readonly stopRun: ((input: StopRoutineFlowRunInput) => Promise<void>) | undefined;
   routines: {

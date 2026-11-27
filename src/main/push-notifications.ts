@@ -376,7 +376,7 @@ export class PushNotificationService {
         return false;
       // A member at a desktop app sees the event there, and the phone would only repeat it. No desktop
       // notifies about a side thread turn that is not a routine's. So for it, input on the computer in
-      // another app does not count: only the use of OpenBot does, and the host computer gets the
+      // another app does not count: only the use of BINDER does, and the host computer gets the
       // event as its desktop gets it, which shows it only in a window with focus.
       const used = desktopNotifies
         ? this.#lastUseElsewhere(memberId, sessionId)

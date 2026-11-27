@@ -1,32 +1,32 @@
-import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi } from "@openbot/contracts/ipc";
 
 /**
  * What provider state reaches in main: connecting, signing in and refreshing providers, and the
- * runtimes OpenBot installs for them, on this computer or on a host the account administers.
+ * runtimes BINDER installs for them, on this computer or on a host the account administers.
  */
 export interface ProvidersPort {
-  cancelProviderCodeLogin: OpenBotDesktopApi["cancelProviderCodeLogin"];
-  connectProvider: OpenBotDesktopApi["connectProvider"];
-  connectProviderInMainlandChina: OpenBotDesktopApi["connectProviderInMainlandChina"];
-  cancelProviderSignIn: OpenBotDesktopApi["cancelProviderSignIn"];
-  refreshAgentProviders: OpenBotDesktopApi["refreshAgentProviders"];
-  setProviderOn: OpenBotDesktopApi["setProviderOn"];
-  restartProvider: OpenBotDesktopApi["restartProvider"];
-  cancelProviderRestart: OpenBotDesktopApi["cancelProviderRestart"];
-  chooseInstalledCli: OpenBotDesktopApi["chooseInstalledCli"];
-  startProviderCodeLogin: OpenBotDesktopApi["startProviderCodeLogin"];
-  providerRuntimes: OpenBotDesktopApi["providerRuntimes"];
-  connectProviderAccount: OpenBotDesktopApi["connectProviderAccount"];
-  connectProviderAccountKey: OpenBotDesktopApi["connectProviderAccountKey"];
-  cancelProviderAccountSignIn: OpenBotDesktopApi["cancelProviderAccountSignIn"];
-  renameProviderAccount: OpenBotDesktopApi["renameProviderAccount"];
-  removeProviderAccount: OpenBotDesktopApi["removeProviderAccount"];
-  setProviderAccountPool: OpenBotDesktopApi["setProviderAccountPool"];
-  signOutProvider: OpenBotDesktopApi["signOutProvider"];
-  providerUsageResets: OpenBotDesktopApi["providerUsageResets"];
-  resetProviderUsage: OpenBotDesktopApi["resetProviderUsage"];
+  cancelProviderCodeLogin: BINDERDesktopApi["cancelProviderCodeLogin"];
+  connectProvider: BINDERDesktopApi["connectProvider"];
+  connectProviderInMainlandChina: BINDERDesktopApi["connectProviderInMainlandChina"];
+  cancelProviderSignIn: BINDERDesktopApi["cancelProviderSignIn"];
+  refreshAgentProviders: BINDERDesktopApi["refreshAgentProviders"];
+  setProviderOn: BINDERDesktopApi["setProviderOn"];
+  restartProvider: BINDERDesktopApi["restartProvider"];
+  cancelProviderRestart: BINDERDesktopApi["cancelProviderRestart"];
+  chooseInstalledCli: BINDERDesktopApi["chooseInstalledCli"];
+  startProviderCodeLogin: BINDERDesktopApi["startProviderCodeLogin"];
+  providerRuntimes: BINDERDesktopApi["providerRuntimes"];
+  connectProviderAccount: BINDERDesktopApi["connectProviderAccount"];
+  connectProviderAccountKey: BINDERDesktopApi["connectProviderAccountKey"];
+  cancelProviderAccountSignIn: BINDERDesktopApi["cancelProviderAccountSignIn"];
+  renameProviderAccount: BINDERDesktopApi["renameProviderAccount"];
+  removeProviderAccount: BINDERDesktopApi["removeProviderAccount"];
+  setProviderAccountPool: BINDERDesktopApi["setProviderAccountPool"];
+  signOutProvider: BINDERDesktopApi["signOutProvider"];
+  providerUsageResets: BINDERDesktopApi["providerUsageResets"];
+  resetProviderUsage: BINDERDesktopApi["resetProviderUsage"];
   /** The same, for the host of a joined server the account administers. */
-  providerAdmin: OpenBotDesktopApi["providerAdmin"];
+  providerAdmin: BINDERDesktopApi["providerAdmin"];
 }
 
 /** Read on each call: tests and stories replace `window.openbot` per case. */

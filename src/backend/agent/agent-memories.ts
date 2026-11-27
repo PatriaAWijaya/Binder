@@ -26,7 +26,7 @@ import { type DynamicToolCallParams, isRecord } from "../protocol";
 import type { ConversationRuntime } from "./conversation-runtime";
 import type { MemoryReviewOperation } from "./memory-review-prompt";
 import { listMemoriesInput, searchMemoriesArguments, setMemoryInclusionInput } from "./memory-tool-inputs";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 
 type PendingMemoryMutation =
   | {
@@ -262,7 +262,7 @@ export class AgentMemories {
     params: DynamicToolCallParams,
     senderAgentId: string,
     redact: (value: string) => string = redactSecrets,
-  ): OpenBotToolResponse | null {
+  ): BINDERToolResponse | null {
     try {
       return this.#handleTool(params, senderAgentId, redact);
     } catch (error) {
@@ -276,7 +276,7 @@ export class AgentMemories {
     params: DynamicToolCallParams,
     senderAgentId: string,
     redact: (value: string) => string,
-  ): OpenBotToolResponse | null {
+  ): BINDERToolResponse | null {
     if (params.tool === "search_memories") {
       const parsed = searchMemoriesArguments.safeParse(params.arguments);
       // A query error keeps its own text. Another error names its field: an error about the words
@@ -821,7 +821,7 @@ export class AgentMemories {
 function memoryRecallResult(
   result: AgentMemorySearchResult | AgentMemoryListPage,
   redact: (value: string) => string,
-): { response: OpenBotToolResponse; count: number } {
+): { response: BINDERToolResponse; count: number } {
   while (
     Buffer.byteLength(redact(JSON.stringify(result)), "utf8") > AGENT_MEMORY_CONTEXT_BUDGET_BYTES &&
     result.memories.length > 0

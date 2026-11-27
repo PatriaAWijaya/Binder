@@ -4,7 +4,7 @@ import {
   type AgentDefaultsAgentValues,
   type AgentDefaultsOverview,
   agentDefaultChoiceValues,
-  type OpenBotDesktopApi,
+  type BINDERDesktopApi,
   type UpdateAgentDefaultsInput,
 } from "@openbot/contracts/ipc";
 import { Alert, AlertContent, AlertDescription, ItemGroup, SettingsSection } from "@openbot/ui";
@@ -25,7 +25,7 @@ import type { ServerSettingsSectionHost } from "./server-settings-section";
 
 /** The agent default calls of one server's host. The desktop reaches them through main. */
 export type HostAgentDefaultsCalls = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   "getAgentDefaultsOverview" | "updateAgentDefaultsOverview" | "setAgentDefaultChoice"
 >;
 

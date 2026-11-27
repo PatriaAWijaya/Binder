@@ -4,9 +4,9 @@
 // condition answers yes, an approval waits for `decide`, and a node with the field `mockFail` fails.
 
 import {
+  type BINDERDesktopApi,
   isWorkflowStepKind,
   nodeAgentId,
-  type OpenBotDesktopApi,
   type StartWorkflowRunInput,
   WORKFLOW_AUTO_VERSION_INTERVAL_MS,
   WORKFLOW_MAX_VERSIONS,
@@ -124,7 +124,7 @@ const PREVIEW_MEDIA_CATALOG: WorkflowMediaCatalogModel[] = WORKFLOW_MEDIA_MODELS
 export function mockWorkflows(
   seeds: readonly MockWorkflowSeed[],
   emit: (workflowId: string) => void,
-): OpenBotDesktopApi["workflows"] {
+): BINDERDesktopApi["workflows"] {
   const records = new Map<string, MockWorkflowRecord>();
   const stamp = () => new Date().toISOString();
   /** The webhook triggers that have a secret, as `<workflowId>/<nodeId>`. The host makes a route only then. */

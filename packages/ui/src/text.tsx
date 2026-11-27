@@ -48,6 +48,7 @@ function createTextValue(locale: () => TranslatedLocale, formatLocale: () => str
       compact: (value) => current().compact(value),
       percent: (value, options) => current().percent(value, options),
       currencyUsd: (value, options) => current().currencyUsd(value, options),
+      currency: (value, options) => current().currency(value, options),
       date: (value, options) => current().date(value, options),
       get hour12() {
         return current().hour12;

@@ -1,5 +1,12 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import type { AvatarImageInput, ServerAppearance } from "@openbot/contracts/ipc";
+import {
+  type AvatarImageInput,
+  agentProviderName,
+  type ClientAgentSummary,
+  type CompanyRow,
+  isKnownAgentProvider,
+  type ServerAppearance,
+} from "@openbot/contracts/ipc";
 import {
   Button,
   buttonVariants,
@@ -24,9 +31,13 @@ import { ServerLogo } from "@openbot/ui/features/servers/ServerLogo";
 import { ServerPlushLogo } from "@openbot/ui/server-plush-logo";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
-import { type Accessor, createStore, Show, snapshot } from "solid-js";
+import { type Accessor, createEffect, createStore, Show, snapshot } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { agentsPort } from "../agents/agents-port";
+import { useWindowPage } from "../window/window-page-context";
+import { desktopCompanyOrgPort } from "./company-org-port";
 import { serverCanAdminister } from "./server-capabilities";
+import { useServerSettings } from "./server-settings";
 import type { ServerSettingsSectionHost } from "./server-settings-section";
 
 /**
@@ -145,6 +156,58 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
   const canRotateKey = () => Boolean(props.onRotateHostKey) && (local() ? published() : actionsAvailable());
   /** The last key change that the previous and the new key both signed. Every member sees it. */
   const keyChangedAt = () => props.server.keyChangedAt;
+
+  const windowPage = useWindowPage();
+  const { setServerSettingsOpen } = useServerSettings();
+  /**
+   * The contracted CEO (B3, D8): the company row carries the contract, the agent list carries
+   * the CEO's name and provider. The section reads both for this server, and again on every
+   * `company-changed`. It only shows on this computer: the wizard it opens is local-only.
+   */
+  const [ceo, setCeo] = createStore<{
+    loaded: boolean;
+    error: boolean;
+    company: CompanyRow | null;
+    agents: ClientAgentSummary[];
+  }>({ loaded: false, error: false, company: null, agents: [] });
+  async function loadCeo(serverId: string): Promise<void> {
+    try {
+      const [company, agents] = await Promise.all([
+        desktopCompanyOrgPort(serverId).read(),
+        agentsPort().agent.listAgents(serverId),
+      ]);
+      setCeo((state) => {
+        state.loaded = true;
+        state.error = false;
+        state.company = company;
+        state.agents = agents;
+      });
+    } catch {
+      setCeo((state) => {
+        state.loaded = true;
+        state.error = true;
+      });
+    }
+  }
+  const ceoAgentId = () => ceo.company?.ceoAgentId ?? null;
+  const ceoAgent = () => ceo.agents.find((agent) => agent.id === ceoAgentId());
+  const ceoName = () => ceoAgent()?.name ?? ceoAgentId() ?? "";
+  /** The provider name on the row: OpenAI for Codex, as on the wizard card, else the catalog name. */
+  const ceoProviderLabel = () => {
+    const agent = ceoAgent();
+    if (agent)
+      return agent.provider === "codex"
+        ? t("company.setup.openaiName")
+        : isKnownAgentProvider(agent.provider)
+          ? agentProviderName(agent.provider)
+          : agent.provider;
+    return ceo.company?.ceoProvider ?? "";
+  };
+  /** Closes the settings dialog, then opens the setup wizard in the given mode. */
+  function openSetupWizard(mode: "setup" | "replace"): void {
+    setServerSettingsOpen(false);
+    windowPage.openCompanySetup(props.server.id, props.server.name ?? "", mode);
+  }
   const identityDirty = () =>
     canEditIdentity() &&
     (trimmedName() !== panels.identity.savedName ||
@@ -222,6 +285,7 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
     if (!identityDirty()) return;
     const logo = panels.identity.logo;
     const serverName = trimmedName();
+    const savedLogoUrl = panels.identity.logoUrl;
     const saved = await run("identity", () =>
       props.onSaveIdentity({
         serverName,
@@ -231,13 +295,20 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
       }),
     );
     if (!saved) return;
+    // The draft may have changed while the save ran. The saved name is the new baseline
+    // either way, but a changed draft stays an edit: clearing `editing` here would let
+    // the baseline sync overwrite what the user just typed (re-lab L4d).
+    const draftNameChanged = panels.identity.name.trim() !== serverName;
+    const draftLogoChanged = panels.identity.logo !== logo;
     setPanels((state) => {
       state.identity.savedName = serverName;
-      state.identity.savedLogoUrl = state.identity.logoUrl;
-      state.identity.logo = undefined;
-      state.identity.editing = false;
-      state.identity.nameTouched = false;
-      state.identity.nameShaking = false;
+      state.identity.savedLogoUrl = savedLogoUrl;
+      if (!draftLogoChanged) state.identity.logo = undefined;
+      if (!draftNameChanged && !draftLogoChanged) {
+        state.identity.editing = false;
+        state.identity.nameTouched = false;
+        state.identity.nameShaking = false;
+      }
     });
   }
 
@@ -299,9 +370,28 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
       state.identity.nameTouched = false;
       state.identity.nameShaking = false;
     });
+    setCeo((state) => {
+      state.loaded = false;
+      state.error = false;
+      state.company = null;
+      state.agents = [];
+    });
   }
 
   function Panel() {
+    // The CEO rows load when the General tab shows, and again on every company change from any
+    // device. The panel unmounts while another tab is selected, so this effect re-runs per visit.
+    // A joined server loads nothing: the section below only shows on this computer.
+    createEffect(
+      () => ({ serverId: props.server.id, isLocal: local() }),
+      ({ serverId, isLocal }) => {
+        if (!isLocal) return;
+        const port = desktopCompanyOrgPort(serverId);
+        const unsubscribe = port.onChanged(() => void loadCeo(serverId));
+        void loadCeo(serverId);
+        return unsubscribe;
+      },
+    );
     return (
       <>
         <SettingsSection title={t("server.settings.identity")}>
@@ -323,8 +413,8 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
               fallback={
                 <Item class="server-settings-readonly-name">
                   <ItemContent>
-                    <ItemTitle>{t("server.settings.name")}</ItemTitle>
-                    <ItemDescription>{t("server.settings.nameOwnerOnly")}</ItemDescription>
+                    <ItemTitle>{t("company.settings.name")}</ItemTitle>
+                    <ItemDescription>{t("company.settings.nameOwnerOnly")}</ItemDescription>
                   </ItemContent>
                   <ItemActions>
                     <Text as="span" class="server-settings-readonly-value" variant="body">
@@ -336,9 +426,9 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
             >
               <Item class="settings-identity-name-row">
                 <ItemContent>
-                  <ItemTitle id="server-settings-name-label">{t("server.settings.name")}</ItemTitle>
+                  <ItemTitle id="server-settings-name-label">{t("company.settings.name")}</ItemTitle>
                   <ItemDescription id="server-settings-name-description">
-                    {t("server.settings.nameDescription")}
+                    {t("company.settings.nameDescription")}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions class="settings-identity-name-control" data-invalid={visibleNameError() ? "" : undefined}>
@@ -352,7 +442,7 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
                     id="server-settings-name"
                     size="md"
                     maxlength={INPUT_LIMITS.serverName}
-                    placeholder={t("server.settings.namePlaceholder")}
+                    placeholder={t("company.settings.namePlaceholder")}
                     value={panels.identity.name}
                     aria-labelledby="server-settings-name-label"
                     aria-describedby={
@@ -480,6 +570,78 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
             </Item>
           </ItemGroup>
         </SettingsSection>
+        <Show when={local()}>
+          <SettingsSection title={t("company.settings.ceoTitle")}>
+            <ItemGroup class="settings-modal-card">
+              <Show
+                when={ceo.loaded}
+                fallback={
+                  <Item>
+                    <ItemContent>
+                      <ItemDescription>{t("common.loading")}</ItemDescription>
+                    </ItemContent>
+                  </Item>
+                }
+              >
+                <Show
+                  when={!ceo.error}
+                  fallback={
+                    <Item>
+                      <ItemContent>
+                        <ItemDescription>{t("company.settings.ceoLoadFailed")}</ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  }
+                >
+                  <Show
+                    when={ceoAgentId()}
+                    fallback={
+                      <Item>
+                        <ItemContent>
+                          <ItemDescription>{t("company.settings.ceoNone")}</ItemDescription>
+                        </ItemContent>
+                        <ItemActions>
+                          <Button type="button" variant="outline" size="sm" onClick={() => openSetupWizard("setup")}>
+                            {t("company.settings.ceoFinishSetup")}
+                          </Button>
+                        </ItemActions>
+                      </Item>
+                    }
+                  >
+                    <Item>
+                      <ItemContent>
+                        <ItemTitle>{ceoName()}</ItemTitle>
+                        <ItemDescription>
+                          {t("company.setup.hireCeo.agentModel", {
+                            model: ceo.company?.ceoModel ?? "",
+                            provider: ceoProviderLabel(),
+                          })}
+                        </ItemDescription>
+                        <Show when={ceo.company?.ceoContractedAt}>
+                          {(contractedAt) => (
+                            <ItemDescription>
+                              {t("company.settings.ceoContracted", {
+                                date: format.date(new Date(contractedAt()), {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                }),
+                              })}
+                            </ItemDescription>
+                          )}
+                        </Show>
+                      </ItemContent>
+                      <ItemActions>
+                        <Button type="button" variant="outline" size="sm" onClick={() => openSetupWizard("replace")}>
+                          {t("company.settings.ceoReplace")}
+                        </Button>
+                      </ItemActions>
+                    </Item>
+                  </Show>
+                </Show>
+              </Show>
+            </ItemGroup>
+          </SettingsSection>
+        </Show>
         <Show when={canRotateKey() || keyChangedAt() !== undefined}>
           <SettingsSection title={t("server.settings.hostKeyTitle")}>
             <ItemGroup class="settings-modal-card">

@@ -82,13 +82,13 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       slug: "honcho",
       version: "1.0.0",
       featured: false,
-      detailSha256: "644f128f33b1196b2937804d5a44a1174667447881515b235f03a767f03c5ae3",
+      detailSha256: "62ba026110982ab9b91424435605fe23553febc1c53f1c38b9ddbfbed774771e",
     },
     {
       slug: "hindsight",
       version: "1.0.0",
       featured: false,
-      detailSha256: "8ecc544dca109f960949c8ae554a61fc49246c4fa61d419b139ecbdae1f95b37",
+      detailSha256: "341f14925088e41d4adb2feae07321049cabbded3cd819e194103b7bedc32623",
     },
     {
       slug: "figma",
@@ -100,7 +100,7 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       slug: "paper",
       version: "1.0.1",
       featured: false,
-      detailSha256: "d15a140eec6ab0a0a6e79e354ccaba88d035435112bdb7a044528b2a4c7a1548",
+      detailSha256: "2a95ae43ad113915b4c455b1a4a7ec095d96e06a7bc85bbc1f18655c2c349847",
     },
     {
       slug: "higgsfield",
@@ -124,7 +124,7 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       slug: "apple-apps",
       version: "1.1.1",
       featured: false,
-      detailSha256: "f65b7f2d31d489f42dd45f2b888959bd9d90ff6cf1abd9568ecc5fb58cf81b7b",
+      detailSha256: "8fc4ca3881b3162664ce46edeadc3c213eeff662bfeff61c97ca7806c45add7b",
     },
     {
       slug: "sentry",
@@ -268,7 +268,7 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       slug: "trypost",
       version: "1.0.0",
       featured: false,
-      detailSha256: "872298599d7dedfa1d31e1f83a293a6d992b54a444809546d84e98cea0668765",
+      detailSha256: "1b6bde50ef58d207099b826a0d5093207410e44030bdad4f5c76fe850212f26d",
     },
     {
       slug: "composio",
@@ -713,6 +713,12 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       version: "1.0.0",
       featured: false,
       detailSha256: "86f80467a306e9f022a56ebd6e9e1f73754fbb08be759067bb77d18495ae47a3",
+    },
+    {
+      slug: "ffmpeg",
+      version: "1.0.0",
+      featured: false,
+      detailSha256: "5912fea6c15bfafcdbb9ecd149e52fbfd455fa7d591bb3b5189710bfc545f37d",
     },
     {
       slug: "fireflies",
@@ -1211,6 +1217,12 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       version: "1.0.0",
       featured: false,
       detailSha256: "5e6b73d243de8808f833a02924b71a053f1eea344232be8ad160d3f60c08660b",
+    },
+    {
+      slug: "remotion",
+      version: "1.0.0",
+      featured: false,
+      detailSha256: "d52b645492bccd011851bc8382d35e874fcb8db2b43084da1bf658991418cc29",
     },
     {
       slug: "restream",
@@ -1953,7 +1965,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     name: "Honcho",
     tagline: "Your memory across AI tools",
     description:
-      "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. OpenBot agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
+      "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. BINDER agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
     category: "productivity",
     creatorName: "Plastic Labs",
     iconUrl: "https://honcho.dev/favicon.ico",
@@ -2006,7 +2018,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     name: "Hindsight",
     tagline: "Memory that learns over time",
     description:
-      "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. OpenBot agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
+      "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. BINDER agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
     category: "productivity",
     creatorName: "Vectorize",
     iconUrl: "https://ui.hindsight.vectorize.io/apple-touch-icon.png",
@@ -2111,7 +2123,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     name: "Paper",
     tagline: "Design canvas built on HTML and CSS",
     description:
-      "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
+      "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. BINDER starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
     category: "design",
     creatorName: "Paper",
     iconUrl: "https://paper.design/apple-touch-icon.png",
@@ -2249,7 +2261,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     name: "Apple apps",
     tagline: "Mail, Calendar and more on your Mac",
     description:
-      "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, OpenBot can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
+      "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. BINDER starts mcp-icloud, a community server that is not made by Apple or BINDER. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, BINDER can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
     category: "productivity",
     creatorName: "MrGo2",
     iconUrl: "https://www.apple.com/apple-touch-icon.png",
@@ -3221,7 +3233,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
       "TryPost lets agents list your connected channels, and draft, schedule, queue and publish posts on X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest and more. Agents can also read analytics, manage ideas and approvals, and set posting times. Sign in to your TryPost account through the browser and choose a workspace. Agents can publish a post immediately, so review each post before you approve it.",
     category: "automation",
     creatorName: "TryPost",
-    iconUrl: "https://app.trypost.it/images/integrations/openbot.png",
+    iconUrl: "https://app.trypost.it/images/integrations/binder.png",
     version: "1.0.0",
     prompts: [
       { id: "prompt-week", text: "Which posts are scheduled for this week?" },
@@ -3233,7 +3245,7 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
         id: "app-trypost-mcp",
         name: "TryPost",
         description: "Channels, posts, queue, ideas and analytics, over TryPost's MCP server with browser sign-in.",
-        iconUrl: "https://app.trypost.it/images/integrations/openbot.png",
+        iconUrl: "https://app.trypost.it/images/integrations/binder.png",
         server: {
           name: "trypost",
           transport: "http",
@@ -5801,6 +5813,36 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     websiteUrl: "https://fellow.ai",
     privacyPolicyUrl: "https://fellow.ai/privacy-policy",
     termsUrl: "https://fellow.ai/terms-of-use",
+    skills: [],
+  },
+  ffmpeg: {
+    slug: "ffmpeg",
+    name: "ffmpeg",
+    tagline: "Convert, trim, and probe video and audio",
+    description:
+      "ffmpeg lets agents convert, trim, resize, and join video and audio files, and read a file's streams and format before converting. Connecting installs ffmpeg on this computer: it uses the ffmpeg already installed when it is version 7 or newer, and otherwise downloads the pinned build on macOS. ffmpeg needs no key. Conversion rewrites the file you name, so check the output before you use it.",
+    category: "video",
+    creatorName: "FFmpeg",
+    iconUrl: "https://ffmpeg.org/ffmpeg-logo.png",
+    version: "1.0.0",
+    prompts: [
+      { id: "prompt-convert-video", text: "Convert this video to MP4 (H.264) so it plays everywhere." },
+      { id: "prompt-trim-video", text: "Trim the first 10 seconds off this video and save it as a new file." },
+      { id: "prompt-video-info", text: "What are the duration, size, and codecs of this video file?" },
+    ],
+    apps: [
+      {
+        id: "app-ffmpeg-mcp",
+        name: "ffmpeg",
+        description:
+          "Converts, trims, and probes media files, over the local MCP server that runs the installed ffmpeg and ffprobe. Needs ffmpeg 7 or newer on this computer, or a macOS download at connect.",
+        iconUrl: "https://ffmpeg.org/ffmpeg-logo.png",
+        server: { name: "ffmpeg", transport: "stdio", command: "bun", args: ["ffmpeg-mcp-server.mjs"] },
+      },
+    ],
+    websiteUrl: "https://ffmpeg.org",
+    privacyPolicyUrl: null,
+    termsUrl: null,
     skills: [],
   },
   fireflies: {
@@ -8769,6 +8811,36 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     websiteUrl: "https://refero.design",
     privacyPolicyUrl: "https://doc.refero.design/legal/privacy-policy",
     termsUrl: "https://doc.refero.design/legal/terms-of-use",
+    skills: [],
+  },
+  remotion: {
+    slug: "remotion",
+    name: "Remotion",
+    tagline: "Render React videos with code",
+    description:
+      "Remotion lets agents render a React video project into a video file: pick a composition and write the finished video. Connecting installs Remotion 4.0.547 on this computer with the managed Bun and makes sure the browser is present. Rendering uses the Free License key unless the project sets its own key: the Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators. A render can take minutes for a long video.",
+    category: "video",
+    creatorName: "Remotion",
+    iconUrl: null,
+    version: "1.0.0",
+    prompts: [
+      { id: "prompt-render-video", text: "Render the main composition of my Remotion project to a video file." },
+      { id: "prompt-render-social", text: "Render my Remotion composition as a vertical video for social media." },
+      { id: "prompt-render-draft", text: "Render a short draft of my Remotion composition so I can check the timing." },
+    ],
+    apps: [
+      {
+        id: "app-remotion-mcp",
+        name: "Remotion",
+        description:
+          "Renders Remotion compositions into video files, over the local MCP server that runs the installed Remotion CLI. Needs a Remotion project folder with a composition.",
+        iconUrl: null,
+        server: { name: "remotion", transport: "stdio", command: "bun", args: ["remotion-mcp-server.mjs"] },
+      },
+    ],
+    websiteUrl: "https://www.remotion.dev",
+    privacyPolicyUrl: null,
+    termsUrl: "https://www.remotion.dev/docs/terms-4-0",
     skills: [],
   },
   restream: {

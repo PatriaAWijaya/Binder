@@ -104,7 +104,7 @@ interface ServerDrawerContentProps {
   onNavigate: (href: Href) => void;
   onLeave: (serverId: string) => Promise<void>;
   onRemove: (serverId: string) => Promise<void>;
-  /** Deletes a server that an OpenBot desktop app runs beside its own server, through that app. */
+  /** Deletes a server that a BINDER desktop app runs beside its own server, through that app. */
   onDelete: (serverId: string) => Promise<void>;
   /** See `MobileWorkspaceState.localServerKind`. */
   localServerKind: (serverId: string) => "computer" | "onComputer" | null;

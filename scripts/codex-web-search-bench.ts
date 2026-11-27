@@ -1,11 +1,11 @@
-// Bench of web search in an OpenBot Codex agent: Codex's own inline `web__run` against the deferred
+// Bench of web search in a BINDER Codex agent: Codex's own inline `web__run` against the deferred
 // `openbot.web_search` tool, which runs each search in a side Codex thread (`AgentService.searchWeb`).
 // Runs the real `codex app-server` with a copy of the user's Codex login (see `codex-agent-harness.ts`),
 // on GPT-6 Luna. Each variant runs the same chat on one thread: three searches, with a plain request
 // before and after each, because inline search results stay in the context of each later request.
 // The correct versions come from the npm registry and nodejs.org at the start of the run.
-//   inline   The settings that OpenBot sends: the agent searches with `web__run` in `exec`.
-//   openbot  `web_search = "disabled"` and the OpenBot catalog of an agent with no web search of its
+//   inline   The settings that BINDER sends: the agent searches with `web__run` in `exec`.
+//   openbot  `web_search = "disabled"` and the BINDER catalog of an agent with no web search of its
 //            own: the agent finds `openbot.web_search` there, and each call runs one side search.
 // On 2026-11-07 both used about the same tokens and `openbot` took twice as long, so Codex agents
 // keep `web__run` and do not get `openbot.web_search`.

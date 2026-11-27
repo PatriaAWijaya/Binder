@@ -1,6 +1,6 @@
 // Shares text, a link, an image, a HEIC photo and a PDF to the iOS development build, as the share
 // extension does: the file goes into the App Group, the payload into the App Group defaults, and
-// `simctl openurl` opens `openbot://expo-sharing`. The last case stops the app first (cold start).
+// `simctl openurl` opens `binder://expo-sharing`. The last case stops the app first (cold start).
 // Each case waits until the app has taken the share: the payload key is gone and the file is in the
 // share folder in the app cache, as a JPEG for the HEIC photo. Writes
 // .openbot-build/mobile-share-e2e/report.json and one screenshot per case.
@@ -19,7 +19,7 @@ const BUNDLE_ID = "run.openbot.mobile";
 const APP_GROUP = "group.run.openbot.mobile";
 // The key and the payload shape of expo-sharing (`ios/shared/Constants.swift`, `ShareProtocol.swift`).
 const PAYLOAD_KEY = "expo-sharing";
-const SHARE_LINK = "openbot://expo-sharing";
+const SHARE_LINK = "binder://expo-sharing";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/mobile-share-e2e");
 const RUNTIME_TIMEOUT_MS = 5 * 60_000;
 // A cold start loads the bundle from Metro and the session before the share sheet reads the share.
@@ -82,12 +82,12 @@ async function selectSimulator(): Promise<string> {
       await run("xcrun", ["simctl", "get_app_container", udid, BUNDLE_ID]);
       withApp.push(udid);
     } catch {
-      // OpenBot is not installed on this simulator.
+      // BINDER is not installed on this simulator.
     }
   }
   const [udid, ...extra] = withApp;
-  if (!udid) throw new Error("No booted simulator has OpenBot installed. Run `bun run dev:mobile` first.");
-  if (extra.length > 0) throw new Error(`Several booted simulators have OpenBot. Pass --simulator=<udid>.`);
+  if (!udid) throw new Error("No booted simulator has BINDER installed. Run `bun run dev:mobile` first.");
+  if (extra.length > 0) throw new Error(`Several booted simulators have BINDER. Pass --simulator=<udid>.`);
   return udid;
 }
 
@@ -150,7 +150,7 @@ async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
 
   const cases: ShareCase[] = [
-    { name: "text", coldStart: false, text: [{ type: "text", value: "OpenBot share E2E text" }] },
+    { name: "text", coldStart: false, text: [{ type: "text", value: "BINDER share E2E text" }] },
     { name: "link", coldStart: false, text: [{ type: "url", value: "https://openbot.run/" }] },
     {
       name: "image",
@@ -191,7 +191,7 @@ async function main(): Promise<void> {
     {
       name: "cold-start",
       coldStart: true,
-      text: [{ type: "text", value: "OpenBot share E2E cold start" }],
+      text: [{ type: "text", value: "BINDER share E2E cold start" }],
       file: {
         source: fixtures.png,
         name: "share-e2e-cold.png",

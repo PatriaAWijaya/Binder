@@ -409,6 +409,17 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const localProviderDownloads = createMemo(
     () => activeServer()?.kind === "local" && providerRuntimeDownloadsAvailable(),
   );
+  /**
+   * These two props are conditional expressions, so the compiler makes each one a getter that
+   * creates a memo on every read — and a memo created in an effect callback throws
+   * `PRIMITIVE_IN_EFFECT_CALLBACK` and halts the UI. Both reach the model picker, which reads
+   * them on paths an effect callback can reach (`entryUsable` reads the runtime statuses,
+   * `agentCount` the custom agents), so each conditional is hoisted into a memo here, in this
+   * owned body, and the panels get a plain value. The same shape crashed the first agent form
+   * when a custom model was chosen there.
+   */
+  const downloadableRuntimeStatuses = createMemo(() => (providerDownloads() ? providerRuntimeStatuses() : undefined));
+  const localCustomAgents = createMemo(() => (activeServer()?.kind === "local" ? customAgents() : undefined));
 
   /** Whether a usage limit holds this model and account now. */
   const usageLimited = (choice: AgentModelChoice) =>
@@ -589,12 +600,12 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         agentStatus={panelAgentStatus()}
         agentsConnecting={agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
         accountUsage={withHostAccountUsage(auth.accountUsage(), hostAccountLimits())}
-        providerRuntimeStatuses={providerDownloads() ? providerRuntimeStatuses() : undefined}
+        providerRuntimeStatuses={downloadableRuntimeStatuses()}
         customProviders={activeCustomProviders()}
         // Only this computer's list has what each model accepts. See `onUpdateCustomProvider`.
         onUpdateCustomProvider={activeServer()?.kind === "local" ? localEndpoints.updateCustomProvider : undefined}
         // The custom agents are this computer's. A joined host's picker counts its own from its models.
-        customAgents={activeServer()?.kind === "local" ? customAgents() : undefined}
+        customAgents={localCustomAgents()}
         onDownloadProvider={providerDownloads() ? downloadProviderRuntime : undefined}
         onCancelProviderDownload={providerDownloads() ? cancelProviderRuntimeDownload : undefined}
         onConnectProvider={localProviderDownloads() || providerAdminServerId() ? connectFromComposer : undefined}

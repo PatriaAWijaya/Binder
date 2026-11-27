@@ -44,6 +44,19 @@ const KNOWN_CHANGES = new Map<string, AdminDecoder>([
   ["role-deleted", fields({ kind: kind("role-deleted"), role: name })],
   ["role-member", fields({ kind: kind("role-member"), role: name, member: name, added: boolean })],
   ["agent-level", fields({ kind: kind("agent-level"), role: nullable(name), agent: name, from: level, to: level })],
+  // A later kind needs no new capability: the client leaves out an entry whose kind it does not
+  // know. The CEO contract (B3) is listed so a client of this build reads it.
+  ["ceo-contracted", fields({ kind: kind("ceo-contracted"), agent: name, provider: string(64), model: string(128) })],
+  // The organisation direction decisions (O2) are listed so a client of this build reads them.
+  ["org-direction-approved", fields({ kind: kind("org-direction-approved"), direction: name })],
+  [
+    "org-proposal-decided",
+    fields({
+      kind: kind("org-proposal-decided"),
+      proposal: name,
+      decision: oneOf("approved", "changes_requested", "rejected"),
+    }),
+  ],
 ]);
 
 // A kind that this contract does not list keeps only its kind; the client leaves the entry out.

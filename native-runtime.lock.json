@@ -385,7 +385,7 @@
       }
     },
     "artifactRelease": {
-      "repository": "nightly-labs/openbot",
+      "repository": "PatriaAWijaya/Binder",
       "tag": "remote-desktop-runtime-1a675ecdf05e7b581279162ec3ffc3fb235681acceb48450aaeb9421d43b1d2c",
       "inputDigest": "1a675ecdf05e7b581279162ec3ffc3fb235681acceb48450aaeb9421d43b1d2c",
       "manifestAsset": "remote-desktop-runtime-manifest.json",
@@ -1823,71 +1823,250 @@
     }
   },
   "kimi": {
-    "repository": "https://github.com/MoonshotAI/kimi-cli",
-    "version": "1.52.0",
-    "tag": "1.52.0",
-    "license": "Apache-2.0",
-    "licenseSha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+    "registry": "https://registry.npmjs.org",
+    "repository": "https://github.com/MoonshotAI/kimi-code",
+    "version": "2.7.2",
+    "license": "MIT",
+    "licenseSha256": "23cc68e17992e0b512ae2e80afc5787d7d8e0fbfbdb4fff54ec0245508fa400e",
+    "dependencies": [
+      {
+        "name": "ansi-regex",
+        "version": "5.0.1",
+        "asset": "ansi-regex-5.0.1.tgz",
+        "tarballSha256": "0e0eadcdaada805db5d85b53ad5cdca0760b996ee199ec9658e7b34aa6c8e0d9"
+      },
+      {
+        "name": "ansi-styles",
+        "version": "4.3.0",
+        "asset": "ansi-styles-4.3.0.tgz",
+        "tarballSha256": "2c539a46d85ab6033183997434d2d9a5ca2ceefc12b4db9022f564784cd7987f"
+      },
+      {
+        "name": "camelcase",
+        "version": "5.3.1",
+        "asset": "camelcase-5.3.1.tgz",
+        "tarballSha256": "c609324ab889515f2f7354ddcc319b6080c9b76f2ac1441c03da031c85458696"
+      },
+      {
+        "name": "chokidar",
+        "version": "4.0.3",
+        "asset": "chokidar-4.0.3.tgz",
+        "tarballSha256": "61a29da9d314c2cd33a7be7327014814c4620673e3d4be41b120aa8544868389"
+      },
+      {
+        "name": "cliui",
+        "version": "6.0.0",
+        "asset": "cliui-6.0.0.tgz",
+        "tarballSha256": "538bfc9753338f8eb816c46e7e541b3bbada18446cf8b5149cfaaafff01acbd8"
+      },
+      {
+        "name": "color-convert",
+        "version": "2.0.1",
+        "asset": "color-convert-2.0.1.tgz",
+        "tarballSha256": "920fa43538c019a085dbbf04cb6f72cc337624e5f5217519f0e7b2ef784e7ce1"
+      },
+      {
+        "name": "color-name",
+        "version": "1.1.4",
+        "asset": "color-name-1.1.4.tgz",
+        "tarballSha256": "507b7c4461e8eb941355af9a59e9a7e02cd0e7c6176b48d1809766344f3f1708"
+      },
+      {
+        "name": "decamelize",
+        "version": "1.2.0",
+        "asset": "decamelize-1.2.0.tgz",
+        "tarballSha256": "b4adeff510e38c3a02703bcba72ffbe3c65b591f13c78c6a459b5e801a3e2864"
+      },
+      {
+        "name": "dijkstrajs",
+        "version": "1.0.3",
+        "asset": "dijkstrajs-1.0.3.tgz",
+        "tarballSha256": "07149886ab98299c227b8de61912770b24b8a17b250996a4b5727c9f8bff4c00"
+      },
+      {
+        "name": "emoji-regex",
+        "version": "8.0.0",
+        "asset": "emoji-regex-8.0.0.tgz",
+        "tarballSha256": "b5ccd9fbfb08098eefbeb6b6b4b40db6db3acf9243e327e039925aa8661cb107"
+      },
+      {
+        "name": "find-up",
+        "version": "4.1.0",
+        "asset": "find-up-4.1.0.tgz",
+        "tarballSha256": "33a9b0535306d2e05e0a27088b68344b52ac767d576ef60b7ab173aa0d5a26eb"
+      },
+      {
+        "name": "get-caller-file",
+        "version": "2.0.5",
+        "asset": "get-caller-file-2.0.5.tgz",
+        "tarballSha256": "7b13e1c81949ff4c1baae4ac4e34990492d5e8a86dab7e3b90027b1f5126935f"
+      },
+      {
+        "name": "is-fullwidth-code-point",
+        "version": "3.0.0",
+        "asset": "is-fullwidth-code-point-3.0.0.tgz",
+        "tarballSha256": "6f415dae5dc6070f1b42daee6165eab941a97101982305facc8bafdaf300bc4a"
+      },
+      {
+        "name": "locate-path",
+        "version": "5.0.0",
+        "asset": "locate-path-5.0.0.tgz",
+        "tarballSha256": "ae3d1b9360a435840a81a8c7da29f59630dd793c3f39a08f15f73fd3894053b7"
+      },
+      {
+        "name": "p-limit",
+        "version": "2.3.0",
+        "asset": "p-limit-2.3.0.tgz",
+        "tarballSha256": "384b452409cfeb5c6fa82dc68ebfa498b24717b74fb8d3fe6eb2bb89908db295"
+      },
+      {
+        "name": "p-locate",
+        "version": "4.1.0",
+        "asset": "p-locate-4.1.0.tgz",
+        "tarballSha256": "d95a6ae462e3d967deb0c250bda1c3bbebfe86a58832d27b204c7b74a76fa5f0"
+      },
+      {
+        "name": "p-try",
+        "version": "2.2.0",
+        "asset": "p-try-2.2.0.tgz",
+        "tarballSha256": "a390b2b89899df950afc0304eaba7cd1f5e3746b2e370758a9b50f177e713790"
+      },
+      {
+        "name": "path-exists",
+        "version": "4.0.0",
+        "asset": "path-exists-4.0.0.tgz",
+        "tarballSha256": "dbb535c9302ce9b3f777ece3ff055cc8d88890a1e1deddc045340aef76fb775c"
+      },
+      {
+        "name": "pngjs",
+        "version": "5.0.0",
+        "asset": "pngjs-5.0.0.tgz",
+        "tarballSha256": "4d960bbbe078022d7a36822e2874f884c7410ead111f3603d69d70fc7af36f20"
+      },
+      {
+        "name": "qrcode",
+        "version": "1.5.4",
+        "asset": "qrcode-1.5.4.tgz",
+        "tarballSha256": "0c7274f0c299f39c2fddf54a2e0039b785977b0173c02d0b3f65fad68923e2b0"
+      },
+      {
+        "name": "readdirp",
+        "version": "4.1.2",
+        "asset": "readdirp-4.1.2.tgz",
+        "tarballSha256": "766ea2ba6314aefe6b939c9bbe3999cc473286578aeb1c3805338c2dbd655f5a"
+      },
+      {
+        "name": "require-directory",
+        "version": "2.1.1",
+        "asset": "require-directory-2.1.1.tgz",
+        "tarballSha256": "703bee0844360383fe4a8792d4a5a562647426a053e7597a1d272ac554f386c8"
+      },
+      {
+        "name": "require-main-filename",
+        "version": "2.0.0",
+        "asset": "require-main-filename-2.0.0.tgz",
+        "tarballSha256": "c5bb566318fb6091c7c2ac7c0aba6eeb7b332ffcfafad2268a2dc12a4d428e00"
+      },
+      {
+        "name": "set-blocking",
+        "version": "2.0.0",
+        "asset": "set-blocking-2.0.0.tgz",
+        "tarballSha256": "d934aee7db9e09da09e87724743315ffe888130aa6e04fbbdecac985f6ae693d"
+      },
+      {
+        "name": "string-width",
+        "version": "4.2.3",
+        "asset": "string-width-4.2.3.tgz",
+        "tarballSha256": "adbb4fb1b26e8069af99adff0079369c93f17cf887b91086691d671ddbd52934"
+      },
+      {
+        "name": "strip-ansi",
+        "version": "6.0.1",
+        "asset": "strip-ansi-6.0.1.tgz",
+        "tarballSha256": "9bdb75d0bff49f156dd8c3bcb0e06b3fa96c3d88ddd4c342a4345866a40c08ca"
+      },
+      {
+        "name": "which-module",
+        "version": "2.0.1",
+        "asset": "which-module-2.0.1.tgz",
+        "tarballSha256": "ff8eef22f989286c4a33d6c53acf11027a4c2634eb042c63d7bf3700b3424973"
+      },
+      {
+        "name": "wrap-ansi",
+        "version": "6.2.0",
+        "asset": "wrap-ansi-6.2.0.tgz",
+        "tarballSha256": "d46fc412f04d873700a557bc9686d42c0d6c7979e1825cefebf4279ca9d678f8"
+      },
+      {
+        "name": "ws",
+        "version": "8.23.0",
+        "asset": "ws-8.23.0.tgz",
+        "tarballSha256": "b8bd105a274ae9ca114f8c6ce4d9dbb0c764fe5118ba633c557e1703e297c587"
+      },
+      {
+        "name": "y18n",
+        "version": "4.0.3",
+        "asset": "y18n-4.0.3.tgz",
+        "tarballSha256": "bc4970449801429ba77228a26f03e05ba7e9a5e98111edb44d6a0fc7b6660ecf"
+      },
+      {
+        "name": "yargs",
+        "version": "15.4.1",
+        "asset": "yargs-15.4.1.tgz",
+        "tarballSha256": "41abfec6a74cfb4fa330af2a33b867dfa06a9b2b439bb01244c4f47c585de535"
+      },
+      {
+        "name": "yargs-parser",
+        "version": "18.1.3",
+        "asset": "yargs-parser-18.1.3.tgz",
+        "tarballSha256": "0c9135ee2330fd9cdc19fed11b8d9a7b292f5dd8ddf40c13b051340693ebbe58"
+      }
+    ],
     "artifacts": {
       "darwin-arm64": {
-        "asset": "kimi-1.52.0-aarch64-apple-darwin-onedir.tar.gz",
-        "assetSha256": "1d87d0c6d39e30593e44571ce6f78b20345735e6e836c1b175283ddabf5b9028",
-        "downloadBytes": 67577902,
-        "installedBytes": 150000000,
-        "executable": "kimi",
-        "files": {
-          "kimi": "52fe62da5118ccadbbc26fe195751f7050e8c65fc42dc9486d743bc6473f2be2",
-          "_internal/base_library.zip": "c9565951309b343eac33428623548a1611e875d7a5bd54a3c6a7a8ce8ca79cc2",
-          "_internal/Python.framework/Versions/3.14/Python": "9c4bb24d772ea86352166776dae56223042f1a89c04a256d9a7d9744f92ff7e4"
-        }
+        "package": "@moonshot-ai/kimi-code",
+        "asset": "kimi-code-2.7.2.tgz",
+        "assetSha256": "cc36a5e213a0647420853c0e0c9c7ea00e7edfa1986185bb84e4169ac6faf114",
+        "binarySha256": "dafef22f56c4c1fff755eb3af5e42a76d32d09a9dc858ebdc055a6d1a6008e67",
+        "downloadBytes": 16648440,
+        "installedBytes": 60000000,
+        "executable": "kimi"
       },
       "darwin-x64": {
-        "asset": "kimi-1.52.0-x86_64-apple-darwin-onedir.tar.gz",
-        "assetSha256": "5b0977d6823cc36c0011707521d7b5f111d488b4680e697e94c801ca9d9778c7",
-        "downloadBytes": 69427316,
-        "installedBytes": 155000000,
-        "executable": "kimi",
-        "files": {
-          "kimi": "9b308f6c3376f4ce930709ac1498f06edda578fb25ce878b68fcf5123793168e",
-          "_internal/base_library.zip": "86ecffe17abeca77ecb8bb0e19e0f22ae7b9c84523507629f5fa9f8ce03c3f02",
-          "_internal/Python.framework/Versions/3.14/Python": "f0361be4d20d3b473e3a00a6b0f569fe5a10884b1b5dc4f15e576c756fda8af7"
-        }
+        "package": "@moonshot-ai/kimi-code",
+        "asset": "kimi-code-2.7.2.tgz",
+        "assetSha256": "cc36a5e213a0647420853c0e0c9c7ea00e7edfa1986185bb84e4169ac6faf114",
+        "binarySha256": "dafef22f56c4c1fff755eb3af5e42a76d32d09a9dc858ebdc055a6d1a6008e67",
+        "downloadBytes": 16648440,
+        "installedBytes": 60000000,
+        "executable": "kimi"
       },
       "linux-x64": {
-        "asset": "kimi-1.52.0-x86_64-unknown-linux-gnu-onedir.tar.gz",
-        "assetSha256": "23d11d2cbe5211beb7d7cc7552e92fa2268021eaca58a7482852e60b16fc148f",
-        "downloadBytes": 95685385,
-        "installedBytes": 230000000,
-        "executable": "kimi",
-        "files": {
-          "kimi": "aa0d3f28e5a92775b2b3e9c85910debd2b3d6daa4b2bf5184f86f5abac037756",
-          "_internal/base_library.zip": "b0e68e532df7eb30c61d6950291c79e7354fa4123be1be65f987f17edc6cb539",
-          "_internal/libpython3.14.so.1.0": "4131f23ceebb53864abe82c8da4cd512f98e4d939e40e51de8f5536a944decad"
-        }
+        "package": "@moonshot-ai/kimi-code",
+        "asset": "kimi-code-2.7.2.tgz",
+        "assetSha256": "cc36a5e213a0647420853c0e0c9c7ea00e7edfa1986185bb84e4169ac6faf114",
+        "binarySha256": "dafef22f56c4c1fff755eb3af5e42a76d32d09a9dc858ebdc055a6d1a6008e67",
+        "downloadBytes": 16648440,
+        "installedBytes": 60000000,
+        "executable": "kimi"
       },
       "linux-arm64": {
-        "asset": "kimi-1.52.0-aarch64-unknown-linux-gnu-onedir.tar.gz",
-        "assetSha256": "61c49cd8d3aa92d91939f2b72b8fc448d59565ed769e6a9ff8afc64a899f2bf0",
-        "downloadBytes": 92945609,
-        "installedBytes": 230000000,
-        "executable": "kimi",
-        "files": {
-          "kimi": "ee420d7fbb295843bac0de36fe6f794f4aecbf606aa5ec9f2a7686593a42859b",
-          "_internal/base_library.zip": "8e38fbea715db949ebf5e0ada7ee81e468390dca60c027f48d880680642b09bc",
-          "_internal/libpython3.14.so.1.0": "0c9a7e987d3c7607cf0b3d2371796df60eb64bd6a316751b2c6943db55a3e50c"
-        }
+        "package": "@moonshot-ai/kimi-code",
+        "asset": "kimi-code-2.7.2.tgz",
+        "assetSha256": "cc36a5e213a0647420853c0e0c9c7ea00e7edfa1986185bb84e4169ac6faf114",
+        "binarySha256": "dafef22f56c4c1fff755eb3af5e42a76d32d09a9dc858ebdc055a6d1a6008e67",
+        "downloadBytes": 16648440,
+        "installedBytes": 60000000,
+        "executable": "kimi"
       },
       "win32-x64": {
-        "asset": "kimi-1.52.0-x86_64-pc-windows-msvc-onedir.zip",
-        "assetSha256": "7c424b7ce9a2918091c1d37738c90b410d766107de7e46039922e7ffd5c3d09a",
-        "downloadBytes": 73776124,
-        "installedBytes": 150000000,
-        "executable": "kimi.exe",
-        "files": {
-          "kimi.exe": "4a2aff3980d941ce90ac6d7a8062a255059929d011418c63952bfb2680699e99",
-          "_internal/base_library.zip": "308de2cc818eeb94415a4534a2bcfb3391c8b231197935405a1baa9405dcfd01",
-          "_internal/python314.dll": "0f9857ffdfe010fe6b99328d58c2e3c7472ce75f336bf9c2ad9bd5bca3bce700"
-        }
+        "package": "@moonshot-ai/kimi-code",
+        "asset": "kimi-code-2.7.2.tgz",
+        "assetSha256": "cc36a5e213a0647420853c0e0c9c7ea00e7edfa1986185bb84e4169ac6faf114",
+        "binarySha256": "dafef22f56c4c1fff755eb3af5e42a76d32d09a9dc858ebdc055a6d1a6008e67",
+        "downloadBytes": 16648440,
+        "installedBytes": 60000000,
+        "executable": "kimi.cmd"
       }
     }
   },

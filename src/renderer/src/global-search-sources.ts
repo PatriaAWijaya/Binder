@@ -23,6 +23,7 @@ import { useServers } from "./features/servers/servers-context";
 import { useSettings } from "./features/settings/settings-context";
 import { navItems, settingsTabShown } from "./features/settings/settings-tabs";
 import { useUsage } from "./features/usage/usage-context";
+import { useWindowPage } from "./features/window/window-page-context";
 import { useNavigation } from "./navigation";
 import { usePlatform } from "./platform";
 
@@ -41,6 +42,7 @@ export function useGlobalSearchSources(open: () => boolean) {
   const { selectAgent, globalSearchOpener } = useNavigation();
   const { activeServer } = useServers();
   const { openServerSettings } = useServerSettings();
+  const windowPage = useWindowPage();
   const { openAppSettings, setSkillsMarketplaceOpen } = useSettings();
   const { openSchedule } = useUsage();
   const [routines, setRoutines] = createSignal<GlobalSearchRoutine[]>([]);
@@ -176,7 +178,8 @@ export function useGlobalSearchSources(open: () => boolean) {
             detail: server.name,
             group: "settings",
             icon: Server,
-            run: () => openServerSettings(server.id, globalSearchOpener(), "general"),
+            // General moved to the Company Settings page (Q16, Tahap 2, Perintah 9).
+            run: () => windowPage.openCompanySettings(server.id, "general"),
           },
           {
             id: "server:members",
@@ -184,7 +187,8 @@ export function useGlobalSearchSources(open: () => boolean) {
             detail: server.name,
             group: "settings",
             icon: UsersRound,
-            run: () => openServerSettings(server.id, globalSearchOpener(), "members"),
+            // Members moved to the Company Settings page (Q16, Tahap 2, Perintah 9).
+            run: () => windowPage.openCompanySettings(server.id, "members"),
           },
         );
         // Memory shows the row only to an admin of a host that can set it, and only while it is online.

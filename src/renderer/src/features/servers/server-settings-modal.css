@@ -583,11 +583,11 @@
   color: var(--openbot-text-muted);
 }
 
-/* The one handwritten word writes itself once. The app has no hand font, so it uses the system's. */
+/* The one handwritten-style word writes itself once. It uses the bundled Montserrat semibold. */
 .server-invites-empty-hand {
   display: inline-block;
   color: var(--openbot-accent-text);
-  font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+  font-family: "Montserrat", var(--openbot-font-sans);
   line-height: 1;
   clip-path: inset(-0.4em 100% -0.4em -0.2em);
   animation: server-invites-empty-write 560ms linear 450ms forwards;
@@ -618,4 +618,296 @@
 .server-settings-timezone-pending {
   width: 220px;
   min-height: var(--openbot-control-sm);
+}
+
+/* Organisation (D19, D20, D21): the invite role cards, the edit and invite fields, and the queue filters. */
+.server-settings-org-roles {
+  display: grid;
+  gap: var(--openbot-space-2);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.server-settings-org-role {
+  display: flex;
+  gap: var(--openbot-space-2);
+  align-items: flex-start;
+  padding: var(--openbot-space-3);
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-md);
+  cursor: pointer;
+}
+
+.server-settings-org-role[data-checked] {
+  border-color: var(--openbot-accent-strong);
+  background: var(--openbot-bg-surface-raised);
+}
+
+.server-settings-org-role[data-disabled] {
+  cursor: not-allowed;
+}
+
+.server-settings-org-role-control {
+  flex-shrink: 0;
+  width: var(--openbot-icon-md);
+  height: var(--openbot-icon-md);
+  margin-top: 2px;
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-pill);
+}
+
+.server-settings-org-role-control[data-checked] {
+  border-color: var(--openbot-accent);
+  background: var(--openbot-accent);
+  box-shadow: inset 0 0 0 var(--openbot-space-1) var(--openbot-bg-canvas);
+}
+
+.server-settings-org-role:has(input:focus-visible) {
+  outline: 2px solid var(--openbot-accent-strong);
+  outline-offset: 2px;
+}
+
+.server-settings-org-role-text {
+  display: grid;
+  gap: var(--openbot-space-1);
+}
+
+.server-settings-org-edit-fields,
+.server-settings-org-invite-fields {
+  display: grid;
+  gap: var(--openbot-space-3);
+}
+
+.server-settings-org-invite-fields {
+  margin-top: var(--openbot-space-3);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.server-settings-org-invite-link {
+  display: flex;
+  gap: var(--openbot-space-2);
+  align-items: center;
+  margin-top: var(--openbot-space-2);
+}
+
+.server-settings-org-invite-link .ui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.server-settings-org-queue-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--openbot-space-3);
+  margin-bottom: var(--openbot-space-3);
+}
+
+/* Organisation chart (D22): two forests, each with a list view and a graph view. */
+.server-settings-org-forest {
+  display: grid;
+  gap: var(--openbot-space-3);
+  margin-top: var(--openbot-space-4);
+}
+
+.server-settings-org-forest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-2);
+}
+
+.server-settings-org-forest-title {
+  font-size: var(--openbot-font-size-md);
+  font-weight: 600;
+  color: var(--openbot-text-primary);
+}
+
+.server-settings-org-view-toggle {
+  display: flex;
+  gap: var(--openbot-space-1);
+}
+
+.server-settings-org-tree {
+  display: grid;
+  gap: 2px;
+}
+
+.server-settings-org-row {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  min-height: var(--openbot-control-md);
+}
+
+.server-settings-org-row-toggle {
+  flex: none;
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.server-settings-org-tree .server-settings-org-row-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.server-settings-org-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-text-muted);
+}
+
+.server-settings-org-dot[data-status="active"] {
+  background: var(--openbot-success);
+}
+
+.server-settings-org-dot[data-status="idle"],
+.server-settings-org-dot[data-status="suspended"] {
+  background: var(--openbot-warning);
+}
+
+.server-settings-org-row-name {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: var(--openbot-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-settings-org-row-sub {
+  color: var(--openbot-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-settings-org-graph-toolbar {
+  display: flex;
+  gap: var(--openbot-space-1);
+  align-items: center;
+}
+
+.server-settings-org-graph {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-md);
+  background: var(--openbot-bg-surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.server-settings-org-graph:active {
+  cursor: grabbing;
+}
+
+.server-settings-org-graph-canvas {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.server-settings-org-graph-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.server-settings-org-graph-edges path {
+  fill: none;
+  stroke: var(--openbot-border-strong);
+  stroke-width: 1.5;
+}
+
+.server-settings-org-node {
+  position: absolute;
+  width: 200px;
+  height: 100px;
+}
+
+.server-settings-org-node-button {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-3);
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-md);
+  background: var(--openbot-bg-surface-raised);
+  overflow: hidden;
+  white-space: normal;
+  text-align: left;
+}
+
+.server-settings-org-node-name {
+  font-weight: 600;
+  color: var(--openbot-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.server-settings-org-node-sub {
+  color: var(--openbot-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.server-settings-org-unplaced {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1);
+  margin-top: var(--openbot-space-2);
+}
+
+/* Granular permissions (D23): one member, preset buttons, grouped checkboxes. */
+.server-settings-org-perm-fields {
+  display: grid;
+  gap: var(--openbot-space-3);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.server-settings-org-perm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.server-settings-org-perm-group {
+  display: grid;
+  gap: var(--openbot-space-1);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.server-settings-org-perm-group-title {
+  font-size: var(--openbot-font-size-md);
+  font-weight: 600;
+  color: var(--openbot-text-primary);
+}
+
+.server-settings-org-perm-key {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-height: var(--openbot-control-md);
+  cursor: pointer;
+}
+
+.server-settings-org-perm-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  margin-top: var(--openbot-space-3);
 }

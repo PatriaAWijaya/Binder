@@ -7,10 +7,13 @@ import {
   AGENT_WELCOME_ITEM_TYPE,
   type AgentAccessLevel,
   type AgentAccessRole,
+  AgentCommentaryInputError,
   type AgentEvent,
+  AgentRunsInputError,
   type AgentSummary,
   AnalyticsInputError,
   agentAccessRank,
+  BudgetPoliciesInputError,
   CHANNEL_RESUME_ITEM_TYPE,
   type ChatColors,
   canAdministerServer,
@@ -74,6 +77,7 @@ import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/clau
 import { CLAUDE_COMPACT_WINDOW_CAPABILITY } from "@openbot/contracts/team-protocol/claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CAPABILITY } from "@openbot/contracts/team-protocol/claude-user-setup-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
+import { COMPANY_CAPABILITY } from "@openbot/contracts/team-protocol/company-v1";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import {
   AGENT_ADMIN_CAPABILITY,
@@ -192,11 +196,11 @@ import {
 } from "@openbot/contracts/team-protocol/current";
 import { CUSTOM_AGENTS_CAPABILITY } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import { CUSTOM_PROVIDER_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
+import { CUSTOM_PROVIDER_EDIT_V2_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
 import { FOCUS_USE_INTERVAL_MS } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "@openbot/contracts/team-protocol/github-skills-v1";
-import { HERMES_IMPORT_CAPABILITY } from "@openbot/contracts/team-protocol/hermes-import-v1";
 import {
   HOST_APPEARANCE_CAPABILITY,
   HOST_APPEARANCE_EVENT,
@@ -370,6 +374,7 @@ import { chatColorsOf, routeChatColors, visibleChatColors } from "./team-api/rou
 import { routeChatHistory } from "./team-api/route-chat-history";
 import { routeClaudeCompactWindow } from "./team-api/route-claude-compact-window";
 import { routeClaudeUserSetup } from "./team-api/route-claude-user-setup";
+import { routeCompany } from "./team-api/route-company";
 import { routeComputerActivity } from "./team-api/route-computer-activity";
 import { routeConnectors } from "./team-api/route-connectors";
 import { routeContextCompact } from "./team-api/route-context-compact";
@@ -380,12 +385,12 @@ import { routeCrm } from "./team-api/route-crm";
 import { routeCustomAgents } from "./team-api/route-custom-agents";
 import { routeDirect } from "./team-api/route-direct";
 import { routeDiscordAccess } from "./team-api/route-discord-access";
+import { routeDivision } from "./team-api/route-division";
 import { routeEvents } from "./team-api/route-events";
 import { routeFeedbackWithdraw } from "./team-api/route-feedback-withdraw";
 import { routeFiles } from "./team-api/route-files";
 import { routeFocusUse } from "./team-api/route-focus-use";
 import { routeGithubSkills } from "./team-api/route-github-skills";
-import { routeHermesImport } from "./team-api/route-hermes-import";
 import { routeHostAdmin } from "./team-api/route-host-admin";
 import { routeHostAppearance } from "./team-api/route-host-appearance";
 import { routeHostKeyRotation } from "./team-api/route-host-key-rotation";
@@ -411,6 +416,7 @@ import { routeMessageDelete } from "./team-api/route-message-delete";
 import { routeMessagePins } from "./team-api/route-message-pins";
 import { routeModelVisibility } from "./team-api/route-model-visibility";
 import { routeOnePasswordConnector } from "./team-api/route-onepassword-connector";
+import { routeOrgTeam } from "./team-api/route-org-team";
 import { routePasswordManagers } from "./team-api/route-password-managers";
 import { routePendingApproval } from "./team-api/route-pending-approval";
 import { routePhoneFeedback } from "./team-api/route-phone-feedback";
@@ -1293,6 +1299,13 @@ export class TeamApiServer {
         return;
       if ((await routeAgentSessionSettings(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
+      if (
+        (await routeCompany(context, this.#options.admin, hidden, this.#options.store.getIdentity()?.serverId)) ===
+        "handled"
+      )
+        return;
+      if ((await routeDivision(context, this.#options.admin)) === "handled") return;
+      if ((await routeOrgTeam(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeAgentHidden(context, this.#options.hiddenAgents, hidden)) === "handled") return;
       if ((await routeAgentColors(context, this.#options.agents, hidden)) === "handled") return;
@@ -1421,7 +1434,6 @@ export class TeamApiServer {
       if ((await routeCrm(context, this.#options.crm)) === "handled") return;
       if ((await this.#routeEvents(context)) === "handled") return;
       if ((await routeAgentImport(context, this.#options.agentImport, newAgentHidden)) === "handled") return;
-      if ((await routeHermesImport(context, this.#options.hermesImport, newAgentHidden)) === "handled") return;
       if ((await routeInstanceTransfer(context, this.#options.instanceTransfer, newAgentHidden)) === "handled") return;
       if ((await routeInstanceTransferChunks(context, this.#options.instanceTransfer)) === "handled") return;
       if (
@@ -1451,6 +1463,9 @@ export class TeamApiServer {
         error instanceof TeamStoreError ||
         error instanceof McpServerError ||
         error instanceof AnalyticsInputError ||
+        error instanceof AgentRunsInputError ||
+        error instanceof AgentCommentaryInputError ||
+        error instanceof BudgetPoliciesInputError ||
         error instanceof AgentMemorySelectionError ||
         error instanceof AgentThreadLimitError;
       // The thread limit answers 409, as a branch at the limit does.
@@ -2865,6 +2880,7 @@ export class TeamApiServer {
             capability === PROVIDER_USE_CAPABILITY ||
             capability === CUSTOM_PROVIDER_HARNESS_CAPABILITY ||
             capability === CUSTOM_PROVIDER_EDIT_CAPABILITY ||
+            capability === CUSTOM_PROVIDER_EDIT_V2_CAPABILITY ||
             capability === CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY
           )
             return this.#options.admin?.providers !== undefined;
@@ -2913,7 +2929,6 @@ export class TeamApiServer {
           if (capability === WEBHOOK_SENDER_SECRET_CAPABILITY) return this.#options.events !== undefined;
           if (capability === AGENT_IMPORT_CAPABILITY || capability === AGENT_IMPORT_V2_CAPABILITY)
             return this.#options.agentImport !== undefined;
-          if (capability === HERMES_IMPORT_CAPABILITY) return this.#options.hermesImport !== undefined;
           if (capability === INSTANCE_TRANSFER_CAPABILITY) return this.#options.instanceTransfer !== undefined;
           if (capability === INSTANCE_TRANSFER_CHUNKS_CAPABILITY) return this.#options.instanceTransfer !== undefined;
           if (capability === INSTANCE_TRANSFER_FULL_COPY_CAPABILITY)
@@ -2923,6 +2938,7 @@ export class TeamApiServer {
           if (capability === ROUTINE_FLOW_STOP_CAPABILITY) return this.#options.routineFlows !== undefined;
           if (capability === WORKFLOWS_CAPABILITY) return this.#options.workflows !== undefined;
           if (capability === CRM_CAPABILITY) return this.#options.crm !== undefined;
+          if (capability === COMPANY_CAPABILITY) return this.#options.admin?.company !== undefined;
           if (capability === WORKFLOWS_GITHUB_CAPABILITY) return this.#options.workflows?.github !== undefined;
           if (capability === WORKFLOWS_MEDIA_CAPABILITY) return this.#options.workflows !== undefined;
           if (capability === WORKFLOWS_SUNRA_CAPABILITY) return this.#options.workflows !== undefined;
@@ -3136,6 +3152,8 @@ function eventCapability(event: AgentEvent): TeamCurrentCapability | null {
   if (event.type === "routine-flows-changed") return ROUTINE_FLOWS_CAPABILITY;
   if (event.type === "workflows-changed") return WORKFLOWS_CAPABILITY;
   if (event.type === "crm-changed") return CRM_CAPABILITY;
+  if (event.type === "company-changed" || event.type === "division-changed" || event.type === "team-changed")
+    return COMPANY_CAPABILITY;
   if (event.type === "vault-changed") return VAULT_CAPABILITY;
   if (event.type === "browser-profiles-changed") return BROWSER_PROFILES_EVENTS_CAPABILITY;
   if (event.type === "library-folders-changed") return LIBRARY_FOLDERS_EVENTS_CAPABILITY;

@@ -1,6 +1,6 @@
 // A live check of the WhatsApp client against WhatsApp's real servers. It needs the network.
 //
-// Stage 1 (always): a new device opens a socket with OpenBot's Signal code and the vendored Baileys,
+// Stage 1 (always): a new device opens a socket with BINDER's Signal code and the vendored Baileys,
 // and WhatsApp sends a QR code. That proves the Noise handshake, X25519 and the check of WhatsApp's
 // server certificate (XEdDSA) against the real servers. No phone is needed and nothing is linked.
 //
@@ -101,8 +101,8 @@ try {
       300_000,
     );
     report.stages.decrypt = { text: textOf(first).length > 0 };
-    await Effect.runPromise(handle.session.send(peerJid, { text: "OpenBot live smoke: your message arrived." }));
-    const image = Buffer.from(await QRCode.toBuffer("OpenBot live smoke"));
+    await Effect.runPromise(handle.session.send(peerJid, { text: "BINDER live smoke: your message arrived." }));
+    const image = Buffer.from(await QRCode.toBuffer("BINDER live smoke"));
     await Effect.runPromise(handle.session.send(peerJid, { image, mimetype: "image/png", caption: "Image check" }));
     report.stages.send = { text: true, image: true };
     logger.info("Sent a text and an image. Check them on the peer phone.");

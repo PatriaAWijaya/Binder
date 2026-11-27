@@ -138,7 +138,7 @@ const RESTORE_START_RETRY_MS = 2_000;
 /** How long a session's own process gets to read its saved sign-in before it is asked again. */
 const SESSION_SIGN_IN_RETRY_MS = 2_000;
 
-/** How many `session/list` pages OpenBot reads to find a session before it stops looking. */
+/** How many `session/list` pages BINDER reads to find a session before it stops looking. */
 const SESSION_LIST_PAGES = 50;
 
 /**
@@ -160,12 +160,12 @@ const ACP_PROMPT_AUDIO_BASE64_BYTES = 19 * 1024 * 1024;
 
 /**
  * How long a turn may send nothing, with no tool call open and no question to the user, before
- * OpenBot ends it. An OpenCode prompt can stay open for an hour with no update (#2858).
+ * BINDER ends it. An OpenCode prompt can stay open for an hour with no update (#2858).
  */
 const ACP_TURN_STALL_MS = 5 * 60_000;
 
 /**
- * How many times the stall limit OpenBot waits for an agent that waits as long for a model and then
+ * How many times the stall limit BINDER waits for an agent that waits as long for a model and then
  * retries (`AcpFlavor.modelRetryUpdate`), so that the agent's retry notice comes first (#9941).
  */
 const ACP_MODEL_RETRY_GRACE = 1.2;
@@ -179,7 +179,7 @@ const ACP_MODEL_RETRY_GRACE = 1.2;
  */
 const ACP_FIRST_UPDATE_MS = 3 * 60_000;
 
-/** How long before `AcpFlavor.mcpToolCallLimitMs` OpenBot answers a call that waits for the user. */
+/** How long before `AcpFlavor.mcpToolCallLimitMs` BINDER answers a call that waits for the user. */
 const MCP_TOOL_CALL_ANSWER_MARGIN_MS = 15_000;
 
 /** The result of a prompt that got no update within `ACP_FIRST_UPDATE_MS`. */
@@ -196,12 +196,12 @@ const SESSION_STATE_UPDATES: ReadonlySet<SessionUpdate["sessionUpdate"]> = new S
   "user_message_chunk",
 ]);
 
-/** How long a stopped turn may take to end before OpenBot ends it itself. */
+/** How long a stopped turn may take to end before BINDER ends it itself. */
 const ACP_STOP_GRACE_MS = 10_000;
 
 /**
  * How many times in a row a tool call may fail with the same arguments and the same error before
- * OpenBot stops the turn. OpenCode 2 sends the error back to the model and has no loop guard of its
+ * BINDER stops the turn. OpenCode 2 sends the error back to the model and has no loop guard of its
  * own, so a model that sends `websearch {}` again after each failure spent tokens until the user
  * stopped it (#6037). Gemini CLI, Cline and oh-my-pi also act at 5 repeats.
  */
@@ -213,14 +213,14 @@ const ACP_REPEATED_TOOL_FAILURES = 5;
  */
 const ACP_STEER_ANSWER_MS = 3_000;
 
-/** How often OpenBot asks `session/list` whether a session with a background task has changed. */
+/** How often BINDER asks `session/list` whether a session with a background task has changed. */
 const ACP_BACKGROUND_POLL_MS = 2_000;
 
-/** How long OpenBot watches a session after a background task starts or the session last changes. */
+/** How long BINDER watches a session after a background task starts or the session last changes. */
 const ACP_BACKGROUND_WATCH_MS = 30 * 60_000;
 
 /**
- * How often OpenBot asks `session/list` whether a session that keeps its process for running work
+ * How often BINDER asks `session/list` whether a session that keeps its process for running work
  * (`AcpThread.workHold`) changed. Each change keeps the process `ACP_BACKGROUND_WATCH_MS` more.
  */
 const ACP_WORK_HOLD_POLL_MS = 60_000;
@@ -233,7 +233,7 @@ const ACP_WORK_HOLD_QUIET_RELEASE_MS = 10 * 60_000;
 
 /**
  * How long a turn that the agent started for a finished background task may stay unchanged, with
- * no tool call open, before OpenBot ends it. The agent's store changes when that turn ends, but it
+ * no tool call open, before BINDER ends it. The agent's store changes when that turn ends, but it
  * can also stay unchanged while the model writes a long step.
  */
 const ACP_BACKGROUND_TURN_QUIET_MS = 15_000;
@@ -274,7 +274,7 @@ interface AcpTurn {
   /** The agent's process lost its sign-in (`AcpFlavor.signInLostChunk`), and ends after this turn. */
   signInLost: boolean;
   /**
-   * The cause of the failure that ends this turn, when OpenBot knows it better than the error that
+   * The cause of the failure that ends this turn, when BINDER knows it better than the error that
    * the turn ends with: that error is then a sentence for the user. Null: the error decides.
    */
   failureCause: CauseCode | null;
@@ -334,11 +334,11 @@ interface AcpTurn {
   retrying?: "agent" | "model";
   /** Questions and approvals that wait for the user. The turn is not stalled while one is open. */
   waitingOnUser: number;
-  /** OpenBot ended the turn because the agent did not. Its open tool calls get no more updates. */
+  /** BINDER ended the turn because the agent did not. Its open tool calls get no more updates. */
   abandoned: boolean;
   /** The session's total cost in USD at this turn's last `usage_update`, when the agent sends one. */
   reportedCost: number | null;
-  /** The agent started this turn for a finished background task. OpenBot replays it from `session/load`. */
+  /** The agent started this turn for a finished background task. BINDER replays it from `session/load`. */
   unprompted: boolean;
   /** The ACP `messageId` of the last text in `text`, and where that message's text starts in it. */
   textMessageId: string | null;
@@ -350,7 +350,7 @@ interface AcpTurn {
    * Then it can be the answer sent again (`AcpFlavor.resendsAnswer`). Null otherwise.
    */
   lastChunkAt: number | null;
-  /** OpenBot started this turn with a wake prompt for the agent's own wake-up (`#watchSelfWake`). */
+  /** BINDER started this turn with a wake prompt for the agent's own wake-up (`#watchSelfWake`). */
   wake: boolean;
   /**
    * The updates of a wake turn before the agent echoes its wake prompt; null after the echo. Before
@@ -401,7 +401,7 @@ interface AcpThread {
   workspaceRoots: string[];
   /** Whether the session got the Computer Use server. Its MCP servers are fixed when it opens. */
   computerUse: boolean;
-  /** The agent whose session this is, named to the MCP servers that OpenBot signed in to. */
+  /** The agent whose session this is, named to the MCP servers that BINDER signed in to. */
   agentId: string | null;
   idleRelease: ReturnType<typeof setTimeout> | null;
   /** Also set when the session was loaded only for a read. */
@@ -410,7 +410,7 @@ interface AcpThread {
   restore: AcpSessionRestore;
   /** The ACP message and tool call IDs that this session already showed (`unsentBackgroundTurns`). */
   shownIds: Set<string>;
-  /** Until when OpenBot watches the session for turns of a background task. 0: no watch. */
+  /** Until when BINDER watches the session for turns of a background task. 0: no watch. */
   backgroundUntil: number;
   /** The session's `updatedAt` in the last `session/list`. */
   backgroundUpdatedAt: string | null;
@@ -426,7 +426,7 @@ interface AcpThread {
    */
   workHold: { since: number; changedAt: number } | null;
   /**
-   * The servers that OpenBot left out of this session (`#leaveOutFailedMcpServer`), with the turn
+   * The servers that BINDER left out of this session (`#leaveOutFailedMcpServer`), with the turn
    * that last left each one out. Antigravity 1.5.9 and 1.5.10 refuse the tool again from the second
    * prompt after the resume without it, so the server is left out again, once in each turn (#11063).
    */
@@ -525,7 +525,7 @@ interface HistoryReplay {
 }
 
 /**
- * What OpenBot offers every ACP agent in `initialize`. One value, so the trial start that "Check
+ * What BINDER offers every ACP agent in `initialize`. One value, so the trial start that "Check
  * agent" makes (`acp-agent-check.ts`) and the real client cannot differ.
  */
 export const OPENBOT_ACP_CLIENT_CAPABILITIES = {
@@ -535,7 +535,7 @@ export const OPENBOT_ACP_CLIENT_CAPABILITIES = {
   session: { configOptions: { boolean: {} } },
 } as const;
 
-export const OPENBOT_ACP_CLIENT_INFO = { name: "openbot", title: "OpenBot", version: "0.1.0" } as const;
+export const OPENBOT_ACP_CLIENT_INFO = { name: "openbot", title: "BINDER", version: "0.1.0" } as const;
 
 /** Each check answers that it found no refusal when it cannot tell. */
 export interface AcpSavedSignInCheck {
@@ -582,7 +582,7 @@ export interface AcpProviderOptions {
   modelName?: (id: string, name: string) => string;
   /** The custom endpoint that serves a model, when the provider is not this agent's own. */
   customEndpoint?: (modelId: string | null) => AcpCustomEndpoint | null;
-  /** Whether OpenBot sends a saved API key for the provider of a model. Never the key itself. */
+  /** Whether BINDER sends a saved API key for the provider of a model. Never the key itself. */
   savedKey?: (modelId: string | null) => boolean;
   /** Whether the agent's own store has a key for a provider, such as OpenCode's. Never the key itself. */
   providerKeyStored?: (provider: string) => boolean;
@@ -619,7 +619,7 @@ export interface AcpProviderOptions {
    */
   servesModel?: ((modelId: string) => boolean) | undefined;
   /**
-   * The user's own MCP servers, read at spawn. OpenBot's bridge servers are appended after these,
+   * The user's own MCP servers, read at spawn. BINDER's bridge servers are appended after these,
    * so a configuration can never displace the tools the agent depends on.
    */
   mcpServers?: McpServerSource | undefined;
@@ -992,7 +992,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           ),
         );
       } catch (error) {
-        // A provider can delete an old session. Stored OpenBot history remains valid, so a read
+        // A provider can delete an old session. Stored BINDER history remains valid, so a read
         // reports the available fragments and leaves the caller to create a replacement session.
         if (error instanceof MissingAcpSessionError) {
           if (stored && durableReplay) yield* readStored(request);
@@ -1513,7 +1513,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         const thread = this.#threads.get(threadId);
         const turn = thread?.activeTurn;
         // A stopped turn drops the message, and an agent that has ended its turn starts the message
-        // as a turn of its own, which OpenBot did not start. The message then waits in the queue.
+        // as a turn of its own, which BINDER did not start. The message then waits in the queue.
         // A prompt also closes the agent's open question or approval, and the agent's own turn has
         // no prompt reply to end it, so a steer by prompt waits for those too. Before the first update,
         // a silent prompt can still be cancelled and sent again (`#sendPrompt`), which would end the steer.
@@ -1804,7 +1804,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     try {
       providerResult(yield* Effect.result(this.#ensureInitializedEffect()));
       if (!this.#loadsSessions) return null;
-      // The turns that follow use the session that this read opens, so it gets the agent's OpenBot tools (#5778).
+      // The turns that follow use the session that this read opens, so it gets the agent's BINDER tools (#5778).
       providerResult(
         yield* Effect.result(this.#startThread({ ...params, dynamicTools: visibleDynamicTools(this.provider) }, true)),
       );
@@ -1855,7 +1855,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     );
   }
 
-  /** Whether the agent can resume without replaying its transcript, and OpenBot uses that resume. */
+  /** Whether the agent can resume without replaying its transcript, and BINDER uses that resume. */
   get #supportsSessionResume(): boolean {
     if (this.#flavor.loadInsteadOfResume) return false;
     return this.#initialization?.agentCapabilities?.sessionCapabilities?.resume != null;
@@ -2019,7 +2019,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             let id: string;
             let configOptions: SessionConfigOption[];
             let currentModelId: string | null;
-            // OpenBot's bridge servers last: all providers key MCP servers by name, so a user
+            // BINDER's bridge servers last: all providers key MCP servers by name, so a user
             // configuration that reached one of those names would take the agent's own tools away.
             const handoff = acpMcpServers(
               providerResult(
@@ -2054,7 +2054,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                   Effect.sync(() =>
                     this.emit(
                       "diagnostic",
-                      this.#redact(`OpenBot could not turn on its ${this.#label} MCP servers: ${error}`),
+                      this.#redact(`BINDER could not turn on its ${this.#label} MCP servers: ${error}`),
                     ),
                   ),
                 ),
@@ -2087,8 +2087,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             }
             const connectLimit = this.#flavor.mcpConnectLimitMs;
             if (connectLimit !== undefined && this.#supportsSessionResume && mcp.dropped(sentAt, connectLimit)) {
-              // The agent continued without OpenBot's tools and would not connect to the same token again (#10749).
-              this.emit("diagnostic", `${this.#label} did not load OpenBot's tools in time. The session opens again.`);
+              // The agent continued without BINDER's tools and would not connect to the same token again (#10749).
+              this.emit("diagnostic", `${this.#label} did not load BINDER's tools in time. The session opens again.`);
               mcpServers = [...given, ...mcp.renew()];
               const retriedAt = Date.now();
               const retry = this.#restoreSessionEffect(
@@ -2099,9 +2099,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               const retried = yield* Effect.result(sessionTransport ? retry : this.#whileProcessWrites(retry));
               // The session works as before without the tools; a later session of the directory tries again.
               if (Result.isFailure(retried) || mcp.dropped(retriedAt, connectLimit))
-                this.emit("diagnostic", `${this.#label} still did not load OpenBot's tools.`);
+                this.emit("diagnostic", `${this.#label} still did not load BINDER's tools.`);
             }
-            // The turn would run with no OpenBot tools, and the model would make up their errors (#3058).
+            // The turn would run with no BINDER tools, and the model would make up their errors (#3058).
             if (this.#flavor.mcpServersLoadWithSession && !mcp.reached())
               throw new Error(sourceText("error.provider.acpMcpNotLoaded", { provider: this.#label }));
             mcp.setThreadId(id);
@@ -2188,7 +2188,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   });
 
   /**
-   * The session's stdio servers as http entries of relays in OpenBot, for an agent that drops stdio
+   * The session's stdio servers as http entries of relays in BINDER, for an agent that drops stdio
    * (`relayStdioMcpServers`). A server starts with the environment of the agent's process, without
    * its private temporary folder, in its own working directory or else the session's folder. It runs
    * outside a Workspace only sandbox: the Access setting does not limit MCP servers, as for Claude,
@@ -2302,7 +2302,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
    *
    * OpenCode 2.1.1 can fail a `session/resume` in its first seconds with "Internal service failure"
    * and `ServiceUnavailableError`, because its plugins have not started yet (OpenCode issue #57204).
-   * The session is there, and a resume a few seconds later works, so OpenBot tries once more.
+   * The session is there, and a resume a few seconds later works, so BINDER tries once more.
    *
    * Grok gets the same list check for its "Path not found." answer (#8936), but a listed session is
    * not tried again: that answer names another missing file, which a second attempt does not fix.
@@ -2330,7 +2330,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (method === "load" && isSessionNotFound(error, request.sessionId, this.#flavor)) {
         return yield* providerFailure(new MissingAcpSessionError(`ACP session not found: ${request.sessionId}`, error));
       }
-      // A prompt that OpenBot stopped still runs in the session. Nothing ran, so the caller waits (#9938).
+      // A prompt that BINDER stopped still runs in the session. Nothing ran, so the caller waits (#9938).
       if (this.#flavor.sessionBusy?.(error)) return yield* providerFailure(new ProviderSessionBusyError(this.#label));
       recovery = this.#flavor.restoreFailure?.(error, method) ?? null;
       if (!recovery) return yield* providerFailure(error);
@@ -2466,7 +2466,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       replay.turnHasOutput = true;
     }
     if (replay.items === "none") return;
-    // OpenBot's memory and section-mate blocks are not text that the user wrote. An agent can replay
+    // BINDER's memory and section-mate blocks are not text that the user wrote. An agent can replay
     // them as chunks of their own or joined with the user's text.
     if (
       update.sessionUpdate === "user_message_chunk" &&
@@ -2750,7 +2750,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   });
 
-  /** A turn of the agent's own ends when OpenBot sees it end, so a message waits for it rather than joining it. */
+  /** A turn of the agent's own ends when BINDER sees it end, so a message waits for it rather than joining it. */
   #turnActiveError(turn: AcpTurn): Error {
     return turn.unprompted || turn.wake
       ? new ProviderTurnActiveError(this.#label)
@@ -2767,7 +2767,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }: {
       unprompted: boolean;
       answerOptional: boolean;
-      /** OpenBot's own prompt connects the agent's wake-up (`#watchSelfWake`): no delivery started it. */
+      /** BINDER's own prompt connects the agent's wake-up (`#watchSelfWake`): no delivery started it. */
       wake?: boolean;
     },
   ): AcpTurn {
@@ -2877,7 +2877,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         response = providerResult(yield* send());
       if (thread.activeTurn !== turn || turn.completing) return;
       // An agent can cancel a new prompt for a stop that it already answered (CodeBuddy, #11008). With
-      // no update, the prompt did not run, so it is sent again once. OpenBot's own cancels set a cause first.
+      // no update, the prompt did not run, so it is sent again once. BINDER's own cancels set a cause first.
       const cancelledUnstarted = () =>
         response.stopReason === "cancelled" && !turn.stopped && !turn.answered && turn.failureCause === null;
       if (cancelledUnstarted()) {
@@ -3170,7 +3170,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
    * once, Devin when the run ends. `#consumePrompt` then waits for this reply.
    * The request returns when the prompt is sent: its reply comes at the end of the turn.
    * Antigravity (`steerByPromptSince`) answers the open prompt at once when it takes the steer. While
-   * that prompt waits for an approval or a question, it refuses the steer at once, also when OpenBot
+   * that prompt waits for an approval or a question, it refuses the steer at once, also when BINDER
    * has not received that request yet. So the request waits for one of the two answers. A refused
    * steer keeps the turn, and the message waits in the queue (#11107).
    */
@@ -3267,7 +3267,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         // As after any request that timed out, a process that does not answer a probe is ended.
         if (resumed.failure.cause instanceof TimeoutError)
           yield* Effect.forkIn(this.#endIfUnresponsive(thread), this.#scope);
-        logger.warn("OpenBot ended a turn whose prompt got no update.", {
+        logger.warn("BINDER ended a turn whose prompt got no update.", {
           provider: this.provider,
           reason: this.#redact(failureText(resumed.failure.cause)),
         });
@@ -3326,27 +3326,27 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const transport = this.#threads.get(sessionId)?.transport ?? this.#transport;
     const discarded = yield* Effect.result(transport.run(lostTurns.discard(sessionId), this.#requestTimeoutMs));
     if (Result.isFailure(discarded)) {
-      logger.warn("OpenBot could not discard the turns that an ACP agent lost.", {
+      logger.warn("BINDER could not discard the turns that an ACP agent lost.", {
         provider: this.provider,
         reason: this.#redact(failureText(discarded.failure.cause)),
       });
       return false;
     }
-    logger.info("OpenBot discarded the turns that an ACP agent lost.", { provider: this.provider });
+    logger.info("BINDER discarded the turns that an ACP agent lost.", { provider: this.provider });
     return true;
   });
 
   /**
    * Antigravity ends the whole turn when one MCP server does not start, such as a server that asks
-   * for a sign-in that OpenBot does not hold and answers 401 (#3824). The user then cannot use Gemini
+   * for a sign-in that BINDER does not hold and answers 401 (#3824). The user then cannot use Gemini
    * at all until they find and remove the server. Other providers start without that server.
    *
-   * When the failed server is one that OpenBot gave, the user is told which server was left out, and
+   * When the failed server is one that BINDER gave, the user is told which server was left out, and
    * the session opens again without it. The caller then sends the prompt again. Only a failure that
    * came before any output is retried: the user saw nothing of it. Only this session leaves the
    * server out: a new or reopened session gets it again, so a sign-in or a fix takes effect with the
    * fresh sessions that every MCP change starts. A server from the user's own Antigravity
-   * configuration is not OpenBot's to leave out, so its failure stays the turn's error.
+   * configuration is not BINDER's to leave out, so its failure stays the turn's error.
    */
   readonly #leaveOutFailedMcpServer = Effect.fn("AcpAgentClient.leaveOutFailedMcpServer")(function* (
     this: AcpAgentClient,
@@ -3403,11 +3403,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   });
 
   /**
-   * The server that OpenBot gave whose failure ended the turn, and the reason for the user. A server
+   * The server that BINDER gave whose failure ended the turn, and the reason for the user. A server
    * that did not start is named in the failure text. A tool schema that the agent refused is named
    * as the tool `mcp_<server>_<tool>`, in the agent's log (#7228) or, since CLI 1.5.9, in the
    * failure text (#9568). A server name can hold `_`, so the longest name wins, also against the
-   * agent's own servers: a tool of the user's `github_enterprise` does not leave out OpenBot's
+   * agent's own servers: a tool of the user's `github_enterprise` does not leave out BINDER's
    * `github`. `started`: the server started, as a server with tools did. A tool of a server that an
    * earlier turn left out counts too: the agent can refuse it again (#11063).
    */
@@ -3444,21 +3444,21 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   /**
    * Reports a server that the agent left out of the session, by the name that the user saved, as the
-   * other dropped servers are reported. A server of the agent's own settings is not OpenBot's to
-   * report, and OpenBot's own servers are in no settings that the user can change: theirs goes to the
+   * other dropped servers are reported. A server of the agent's own settings is not BINDER's to
+   * report, and BINDER's own servers are in no settings that the user can change: theirs goes to the
    * diagnostics only.
    */
   #reportMcpServerFailure(thread: AcpThread, { name, reason }: AcpMcpServerFailure): void {
     const server = thread.restore.mcpServers.find((entry) => entry.name === name);
     if (!server) return;
     if (thread.mcp.servers.some((bridge) => bridge === server)) {
-      this.emit("diagnostic", this.#redact(`${this.#label} could not start OpenBot's MCP server ${name}: ${reason}`));
+      this.emit("diagnostic", this.#redact(`${this.#label} could not start BINDER's MCP server ${name}: ${reason}`));
       return;
     }
     this.#reportFailedMcpServer(thread.cwd, name, sourceText("error.backend.mcpServerFailedToStart", { reason }));
   }
 
-  /** Reports a server that OpenBot gave and the agent did not start, by the name that the user saved. */
+  /** Reports a server that BINDER gave and the agent did not start, by the name that the user saved. */
   #reportFailedMcpServer(cwd: string, name: string, detail: string): void {
     const own = this.#ownMcpServerNames(cwd);
     const configured = this.options
@@ -3478,7 +3478,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
    * The message of a turn that an MCP server's failed start ended, or `null` for another failure.
    * The server's own reason is runtime output, often a traceback with a Windows path, which the chat
    * replaced with a message that names no cause (#7046). It goes to the diagnostics instead. A
-   * bridge server of OpenBot's own tools is in no settings that the user can change, so its failure
+   * bridge server of BINDER's own tools is in no settings that the user can change, so its failure
    * keeps the server's text.
    */
   #mcpLoadFailureMessage(thread: AcpThread, detail: string): string | null {
@@ -3530,7 +3530,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     // A compaction replaces the prompt that carried the instructions with a summary. The context
     // shrinks, so a large drop counts as one when the agent sends no compaction update.
     // The update is also the context fill. Its cost is the session's total, which OpenCode sends
-    // before the prompt result. Antigravity sends the last one after a turn that OpenBot already ended.
+    // before the prompt result. Antigravity sends the last one after a turn that BINDER already ended.
     if (update.sessionUpdate === "usage_update") {
       if (thread.contextUsed !== null && update.used < thread.contextUsed * ACP_COMPACTION_CONTEXT_RATIO)
         this.#compacted(thread);
@@ -4117,7 +4117,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
    * Shows the turns that the agent starts for a finished background task (`unsentBackgroundTurns`).
    * The session's `updatedAt` in `session/list` changes when such a turn starts and when it ends.
    * A `session/load` then replays the session, and its entries after the last one that the chat
-   * showed go through the live update path, in a turn that OpenBot ends when the session is quiet.
+   * showed go through the live update path, in a turn that BINDER ends when the session is quiet.
    */
   readonly #watchBackgroundTurns = Effect.fn("AcpAgentClient.watchBackgroundTurns")(function* (
     this: AcpAgentClient,
@@ -4272,7 +4272,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #applyBackgroundEntries(thread: AcpThread, updates: SessionUpdate[]): void {
     const ids = updates.map(shownEntryId);
     const lastShown = ids.findLastIndex((id) => id !== null && thread.shownIds.has(id));
-    // Without a shown entry, OpenBot cannot tell which part of the session is new.
+    // Without a shown entry, BINDER cannot tell which part of the session is new.
     if (lastShown < 0) return;
     const fresh = new Set(ids.slice(lastShown + 1).filter((id) => id !== null && !thread.shownIds.has(id)));
     if (Date.now() < thread.backgroundSkipUntil) {
@@ -4339,7 +4339,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   /**
-   * ACP extension notifications. OpenBot reads the MCP servers that an agent could not start
+   * ACP extension notifications. BINDER reads the MCP servers that an agent could not start
    * (`AcpFlavor.mcpServerFailure`), an agent's notice that it retries a request
    * (`AcpFlavor.retryNotice`), and OpenCode's updates of its subagents' sessions.
    */
@@ -4719,12 +4719,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         : ["edit", "delete", "move"].includes(params.toolCall.kind ?? "")
           ? "file-change"
           : "permissions";
-    // A confined process is a Workspace only agent: the sandbox limits its writes, so a call to OpenBot's
+    // A confined process is a Workspace only agent: the sandbox limits its writes, so a call to BINDER's
     // own tools is not a step outside that limit. The tools ask the user themselves where they must,
     // and a Claude agent at Workspace only runs them without a card, too (#7086). Only once: an "always"
     // answer stays in the agent's own state, also after the user chooses Ask first.
     // The no-update tool also runs without a card when it already ended this turn quiet and the model
-    // calls it again. The call changes nothing, and OpenBot ends a quiet turn that repeats it only while
+    // calls it again. The call changes nothing, and BINDER ends a quiet turn that repeats it only while
     // no card is open: a card for each call kept a Gemini agent at Ask first waiting again and again (#10078).
     if (
       kind === "permissions" &&
@@ -4752,7 +4752,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           permissions: requestedPermissions,
           // The card names the file; without it the card says "Agent workspace" for any folder.
           grantRoot: filePaths.length === 1 ? filePaths[0] : null,
-          // Only the agent's own confined process sends the paths that OpenBot may accept for it: a
+          // Only the agent's own confined process sends the paths that BINDER may accept for it: a
           // shared process has no sandbox to stop a link. A move can name only its source.
           ...(this.options.confine && params.toolCall.kind !== "move" ? { confinedWritePaths: filePaths } : {}),
         },
@@ -4892,7 +4892,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       .call("item/tool/call", params, signal, detachAfterMs, deadlines.length > 0 ? Math.min(...deadlines) : undefined)
       .pipe(toProviderClientOperationError);
     if (!isDynamicToolResult(result))
-      return yield* providerFailure(new Error("OpenBot returned an invalid dynamic tool result."));
+      return yield* providerFailure(new Error("BINDER returned an invalid dynamic tool result."));
     if (turn?.id === params.turnId && params.tool === ROUTINE_NO_UPDATE_TOOL) turn.quietNoUpdate = endsQuiet(result);
     return yield* providerSync(() => result);
   });
@@ -5022,7 +5022,7 @@ function bestPermissionOption(options: PermissionOption[], accepted: boolean): P
 }
 
 /**
- * Whether a permission request names a tool that the session's OpenBot bridge servers give. Grok names
+ * Whether a permission request names a tool that the session's BINDER bridge servers give. Grok names
  * an MCP tool `<server>__<tool>`, such as `openbot__tool_call`. Only the exact name of a bridge tool
  * matches: a user's server cannot take a bridge server's name (`isReservedMcpServerName`), and a name
  * such as `openbot__files` gives tools named `openbot__files__<tool>`.
@@ -5213,7 +5213,7 @@ const HARNESS_ERROR_CHUNK = /^\s*API Error: [^\n]*The response above may be inco
 /**
  * A sign-out: ACP's `authRequired` code, or a failure that names the account, such as `401
  * Unauthorized`. Text that only mentions a token or a login, such as a failed token refresh on a
- * busy network, is not one: Cursor stayed signed in and OpenBot asked for a sign-in (#3796).
+ * busy network, is not one: Cursor stayed signed in and BINDER asked for a sign-in (#3796).
  * Google's refusal of a saved key is one, so the row says that the key was refused (#1913).
  */
 function isAuthenticationError(error: unknown): boolean {

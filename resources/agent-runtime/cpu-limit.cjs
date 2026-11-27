@@ -9,8 +9,8 @@
 "use strict";
 
 try {
-  const { readFileSync } = require("fs");
-  const os = require("os");
+  const { readFileSync } = require("node:fs");
+  const os = require("node:os");
 
   /** The smallest CPU limit of the process's cgroup (v2) and its parents, or Infinity without one. */
   const cgroupCpuLimit = () => {
@@ -39,7 +39,7 @@ try {
   // A Node version whose libuv does not read the cgroup counts the CPUs of the host here too.
   if (parallelism && limit < parallelism()) os.availableParallelism = () => limit;
   // `import { cpus } from "node:os"` reads a copy of the exports, which this updates.
-  const { syncBuiltinESMExports } = require("module");
+  const { syncBuiltinESMExports } = require("node:module");
   if (typeof syncBuiltinESMExports === "function") syncBuiltinESMExports();
 } catch {
   // A missing /proc or cgroup file leaves os as it is.

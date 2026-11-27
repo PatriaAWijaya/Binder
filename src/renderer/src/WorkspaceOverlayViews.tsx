@@ -194,6 +194,7 @@ export function MarketplaceOverlay(props: {
           pluginHostName={
             props.server?.kind === "remote" && serverCanManageMcp(props.server) ? props.server.name : undefined
           }
+          pluginHostThisComputer={props.server?.thisComputer === true}
           pluginSignInRelay={
             props.server?.kind === "remote" && serverSupportsCapability(props.server, "sign-in-relay-v1")
           }

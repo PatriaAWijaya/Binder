@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 import type { DynamicToolCallParams } from "../protocol";
 import type { ToolApprovalDecision } from "./attention-registry";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 import { ToolOperationFailed, toToolOperationFailed } from "./tool-operation";
 
 export const setCommitCoAuthorToolSchema = z.strictObject({
@@ -12,7 +12,7 @@ export const setCommitCoAuthorToolSchema = z.strictObject({
 });
 
 /** Where the user changes the setting, for an agent that tells the user. */
-const SETTING_PLACE = "Server settings > Agent defaults > Git commits > Credit OpenBot in commits";
+const SETTING_PLACE = "Server settings > Agent defaults > Git commits > Credit BINDER in commits";
 
 /** Saves the `commitCoAuthor` agent default, as Server settings > Agent defaults does, and gives it to every agent. */
 export type SetCommitCoAuthor = (enabled: boolean) => Effect.Effect<unknown, { readonly cause: unknown }>;
@@ -28,22 +28,22 @@ export interface SetCommitCoAuthorToolOptions {
 }
 
 /**
- * `set_commit_co_author`: turns the OpenBot co-author trailer of agent commits off or on (#7579). The
- * setting applies to every agent of this OpenBot, also on a server that other members use, so only the
+ * `set_commit_co_author`: turns the BINDER co-author trailer of agent commits off or on (#7579). The
+ * setting applies to every agent of this BINDER, also on a server that other members use, so only the
  * owner approves it, and only for a person's request.
  */
 export const handleSetCommitCoAuthorTool = Effect.fn("SetCommitCoAuthorTool.handle")(
   function* (
     params: DynamicToolCallParams,
     options: SetCommitCoAuthorToolOptions,
-  ): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
+  ): Effect.fn.Return<BINDERToolResponse, ToolOperationFailed> {
     const { enabled } = setCommitCoAuthorToolSchema.parse(params.arguments, { reportInput: true });
     if (options.current() === enabled) return openBotToolResult({ status: "unchanged", enabled });
     // A routine, a channel task, an external chat, another agent or a web page must not change a
     // setting of every agent.
     if (!options.requestedByPerson)
       return openBotToolFailure(
-        `Only a message from the owner of this OpenBot, in your chat or a thread they opened, can change this setting. When a person asked for it, tell them that the owner can change it in ${SETTING_PLACE}.`,
+        `Only a message from the owner of this BINDER, in your chat or a thread they opened, can change this setting. When a person asked for it, tell them that the owner can change it in ${SETTING_PLACE}.`,
       );
     const decision = yield* options.approve(
       sourceText(enabled ? "status.agent.commitCoAuthorOn" : "status.agent.commitCoAuthorOff"),

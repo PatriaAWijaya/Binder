@@ -10,7 +10,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import { isAgentTaskActive } from "@openbot/team-client/agent-tasks";
-import { Button } from "@openbot/ui";
+import { Archive, ArchiveRestore, Button } from "@openbot/ui";
 import { createScrollFades } from "@openbot/ui/components/createScrollFades";
 import type {
   AgentMessage,
@@ -25,6 +25,7 @@ import {
   AgentStepsDisclosure,
   type AgentStepsFacts,
 } from "@openbot/ui/features/conversation/AgentSteps";
+import { AgentTaskMark } from "@openbot/ui/features/conversation/AgentTasks";
 import {
   AttachmentCards,
   type AttachmentDownloads,
@@ -214,6 +215,16 @@ export interface AgentThreadViewProps {
   /** Sends a message. The host clears the text when the message went; when it did not, the text stays. */
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
+  /**
+   * Archives the thread, as the TaskPanel did before the task detail became this chat (Q9, Tahap 2).
+   * Missing where the host cannot archive it; the header then shows no Archive button.
+   */
+  onArchive?: (() => void) | undefined;
+  /**
+   * Restores the archived thread, as the TaskPanel did. Missing where the host cannot restore it;
+   * the header then shows no Restore button.
+   */
+  onRestore?: (() => void) | undefined;
   onOpenLink: (url: string) => void;
   /**
    * Opens an agent's chat, or one of its threads by tab id. With it, a message to or from another agent
@@ -774,6 +785,68 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             onQuote={quoteSelection}
             quoteShortcut={actions().quoteShortcut}
           />
+        )}
+      </Show>
+      {/*
+        The context of the task (Q9, Tahap 2, Perintah 2/4): its state mark, title and short ref,
+        and the Archive/Restore actions the TaskPanel held before the task detail became this
+        chat. A new thread has no task, so it has no header.
+      */}
+      <Show when={props.task}>
+        {(task) => (
+          <header class="agent-thread-context">
+            <AgentTaskMark
+              task={task()}
+              wait={props.approval ? "approval" : props.waitsForAnswer ? "answer" : undefined}
+            />
+            <h2 title={task().title}>{task().title}</h2>
+            <span class="agent-thread-context-ref">
+              {t("conversation.threads.view.ref", {
+                ref: task().id.replace("openbot-thread-", "").slice(0, 8),
+              })}
+            </span>
+            {/*
+              A non-keyed <Show> passes its value as an accessor, so `archive` and
+              `restore` below are accessors for the callbacks, not the callbacks
+              themselves: one call unwraps the accessor, the second calls the callback.
+              Calling them once only returns the callback and archives nothing.
+            */}
+            <Show
+              when={task().state === "closed"}
+              fallback={
+                <Show when={props.onArchive}>
+                  {(archive) => (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      class="browser-toolbar-button"
+                      aria-label={t("conversation.threads.archive")}
+                      title={t("conversation.threads.archive")}
+                      disabled={isAgentTaskActive(task())}
+                      onClick={() => archive()()}
+                    >
+                      <Archive class="browser-toolbar-icon" aria-hidden="true" />
+                    </Button>
+                  )}
+                </Show>
+              }
+            >
+              <Show when={props.onRestore}>
+                {(restore) => (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    class="browser-toolbar-button"
+                    aria-label={t("conversation.threads.restore")}
+                    title={t("conversation.threads.restore")}
+                    onClick={() => restore()()}
+                  >
+                    <ArchiveRestore class="browser-toolbar-icon" aria-hidden="true" />
+                  </Button>
+                )}
+              </Show>
+            </Show>
+          </header>
         )}
       </Show>
       <section

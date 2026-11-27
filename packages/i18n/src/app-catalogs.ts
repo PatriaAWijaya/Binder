@@ -6,6 +6,7 @@ import { type AppMessages, en } from "./messages/en/index";
 import { es } from "./messages/es/index";
 import { fr } from "./messages/fr/index";
 import { he } from "./messages/he/index";
+import { id } from "./messages/id/index";
 import { it } from "./messages/it/index";
 import { ja } from "./messages/ja/index";
 import { ko } from "./messages/ko/index";
@@ -16,7 +17,7 @@ import { ru } from "./messages/ru/index";
 import { tr } from "./messages/tr/index";
 import { zh } from "./messages/zh/index";
 
-const catalogs = { en, ar, de, es, fr, he, it, ja, ko, nl, pl, pt, ru, tr, zh } as const;
+const catalogs = { en, ar, de, es, fr, he, id, it, ja, ko, nl, pl, pt, ru, tr, zh } as const;
 
 /**
  * The desktop catalog of `locale`, or `undefined` while it is not loaded.

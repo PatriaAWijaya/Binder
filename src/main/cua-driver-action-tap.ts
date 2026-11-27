@@ -1,12 +1,12 @@
-// What OpenBot puts between an agent's driver proxy and the driver daemon.
+// What BINDER puts between an agent's driver proxy and the driver daemon.
 //
-// The daemon answers one lease at a time and tells no lease about another, so OpenBot cannot ask it
+// The daemon answers one lease at a time and tells no lease about another, so BINDER cannot ask it
 // which window an agent works in: `list_sessions` and `get_agent_cursor_state` report only the
 // lease that asks, and `history` is refused to anything but the local command line. Front-to-back
 // window order is no answer either, because the driver acts in the background by design and leaves
 // the order alone, and because the user's own clicks move it.
 //
-// OpenBot does own one thing: the address it hands the providers. This listens on an address of its
+// BINDER does own one thing: the address it hands the providers. This listens on an address of its
 // own, forwards every request byte to the daemon unchanged, and reads the few fields it needs out
 // of the request line - which application, which window, and which point the agent asked the
 // daemon to act on.
@@ -21,7 +21,7 @@
 // shows the model only that. Every other answer, and every other byte of a changed one, passes
 // unchanged.
 //
-// The tool list also loses the tools of the driver's own cursor overlay. OpenBot starts the daemon
+// The tool list also loses the tools of the driver's own cursor overlay. BINDER starts the daemon
 // with `--no-overlay` and draws the agent cursor itself, so those tools can change nothing that the
 // user sees: on macOS they refuse with a reason about the driver's own host, and on Linux they
 // report a change that nothing draws. An agent that a user asked to show its cursor called one,
@@ -93,7 +93,7 @@ export interface ObservedAction {
 /**
  * Where an agent last aimed the pointer, on the desktop.
  *
- * This is what OpenBot draws its own agent cursor on. It is the point the agent asked for, not
+ * This is what BINDER draws its own agent cursor on. It is the point the agent asked for, not
  * where the pointer reached: the driver acts in the background and never moves the user's own
  * pointer there, so the request is the only account of it there is.
  */
@@ -139,7 +139,7 @@ const TOOL_LIST: ObservedRequest = { ...NOTHING, list: true };
 
 /**
  * The tools of the driver's own cursor overlay, which `--no-overlay` turns off on every platform.
- * `move_cursor` is not one of them: it also moves the real pointer, and OpenBot draws its own
+ * `move_cursor` is not one of them: it also moves the real pointer, and BINDER draws its own
  * cursor at the point that the call names.
  */
 const DRIVER_CURSOR_TOOLS = new Set([
@@ -275,7 +275,7 @@ function readPointer(
  * `move_cursor` names a desktop point in each of its scopes. A click or a scroll names one only in
  * the desktop frame, or when it names no application at all; otherwise the point is in the
  * window's own screenshot. A point in a zoomed image, or in a window that the request does not
- * name, has no place OpenBot can work out, and a cursor in the wrong place is worse than none.
+ * name, has no place BINDER can work out, and a cursor in the wrong place is worse than none.
  */
 function pointerWindow(tool: string, args: DynamicRecord): number | null | undefined {
   if (tool === "move_cursor") return null;

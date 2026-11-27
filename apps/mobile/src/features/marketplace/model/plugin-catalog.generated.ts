@@ -425,7 +425,7 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Honcho",
     tagline: "Your memory across AI tools",
     description:
-      "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. OpenBot agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
+      "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. BINDER agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
     category: "productivity",
     creatorName: "Plastic Labs",
     version: "1.0.0",
@@ -476,7 +476,7 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Hindsight",
     tagline: "Memory that learns over time",
     description:
-      "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. OpenBot agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
+      "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. BINDER agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
     category: "productivity",
     creatorName: "Vectorize",
     version: "1.0.0",
@@ -577,7 +577,7 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Paper",
     tagline: "Design canvas built on HTML and CSS",
     description:
-      "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
+      "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. BINDER starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
     category: "design",
     creatorName: "Paper",
     version: "1.0.1",
@@ -707,7 +707,7 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Apple apps",
     tagline: "Mail, Calendar and more on your Mac",
     description:
-      "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, OpenBot can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
+      "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. BINDER starts mcp-icloud, a community server that is not made by Apple or BINDER. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, BINDER can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
     category: "productivity",
     creatorName: "MrGo2",
     version: "1.1.1",
@@ -4043,6 +4043,34 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     ],
   },
   {
+    slug: "ffmpeg",
+    name: "ffmpeg",
+    tagline: "Convert, trim, and probe video and audio",
+    description:
+      "ffmpeg lets agents convert, trim, resize, and join video and audio files, and read a file's streams and format before converting. Connecting installs ffmpeg on this computer: it uses the ffmpeg already installed when it is version 7 or newer, and otherwise downloads the pinned build on macOS. ffmpeg needs no key. Conversion rewrites the file you name, so check the output before you use it.",
+    category: "video",
+    creatorName: "FFmpeg",
+    version: "1.0.0",
+    prompts: [
+      { id: "prompt-convert-video", text: "Convert this video to MP4 (H.264) so it plays everywhere." },
+      { id: "prompt-trim-video", text: "Trim the first 10 seconds off this video and save it as a new file." },
+      { id: "prompt-video-info", text: "What are the duration, size, and codecs of this video file?" },
+    ],
+    websiteUrl: "https://ffmpeg.org",
+    privacyPolicyUrl: null,
+    termsUrl: null,
+    featured: false,
+    apps: [
+      {
+        id: "app-ffmpeg-mcp",
+        name: "ffmpeg",
+        description:
+          "Converts, trims, and probes media files, over the local MCP server that runs the installed ffmpeg and ffprobe. Needs ffmpeg 7 or newer on this computer, or a macOS download at connect.",
+        server: { name: "ffmpeg", transport: "stdio", command: "bun", args: ["ffmpeg-mcp-server.mjs"] },
+      },
+    ],
+  },
+  {
     slug: "fireflies",
     name: "Fireflies.ai",
     tagline: "Meeting transcripts and search",
@@ -6794,6 +6822,34 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           url: "https://api.refero.design/mcp",
           auth: [{ id: "refero-oauth", kind: "link", label: "Sign in" }],
         },
+      },
+    ],
+  },
+  {
+    slug: "remotion",
+    name: "Remotion",
+    tagline: "Render React videos with code",
+    description:
+      "Remotion lets agents render a React video project into a video file: pick a composition and write the finished video. Connecting installs Remotion 4.0.547 on this computer with the managed Bun and makes sure the browser is present. Rendering uses the Free License key unless the project sets its own key: the Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators. A render can take minutes for a long video.",
+    category: "video",
+    creatorName: "Remotion",
+    version: "1.0.0",
+    prompts: [
+      { id: "prompt-render-video", text: "Render the main composition of my Remotion project to a video file." },
+      { id: "prompt-render-social", text: "Render my Remotion composition as a vertical video for social media." },
+      { id: "prompt-render-draft", text: "Render a short draft of my Remotion composition so I can check the timing." },
+    ],
+    websiteUrl: "https://www.remotion.dev",
+    privacyPolicyUrl: null,
+    termsUrl: "https://www.remotion.dev/docs/terms-4-0",
+    featured: false,
+    apps: [
+      {
+        id: "app-remotion-mcp",
+        name: "Remotion",
+        description:
+          "Renders Remotion compositions into video files, over the local MCP server that runs the installed Remotion CLI. Needs a Remotion project folder with a composition.",
+        server: { name: "remotion", transport: "stdio", command: "bun", args: ["remotion-mcp-server.mjs"] },
       },
     ],
   },

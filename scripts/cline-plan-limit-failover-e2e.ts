@@ -29,7 +29,7 @@ const logPath = join(root, "cline.jsonl");
 const SPENT_FAILOVER = "cline-pass/glm-5.3";
 const SPENT_WAIT = "cline-pass/kimi-k3";
 const BACKUP = "anthropic/claude-sonnet-5.5";
-// Cline's "8h 30m", and the minute that OpenBot adds because the text rounds down.
+// Cline's "8h 30m", and the minute that BINDER adds because the text rounds down.
 const RESET_MS = (8 * 60 + 31) * 60_000;
 
 // Before the service modules load: the stores read the home folder.

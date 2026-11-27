@@ -67,7 +67,7 @@ import { ConversationBrowserTakeover } from "./ConversationBrowserTakeover";
 import { ConversationQuestionPrompt } from "./ConversationQuestionPrompt";
 import { continuesSenderRun } from "./chat-grouping";
 import { chatSearchCanOpen, chatSearchOpensMessage } from "./chat-search";
-import { ApprovalCard, preloadConversationCards, QuestionPromptBubble, UiBlockPrompt } from "./conversation-cards";
+import { ApprovalCard, CeoFirstDirectionCard, preloadConversationCards, QuestionPromptBubble, UiBlockPrompt } from "./conversation-cards";
 import { useConversationController } from "./conversation-controller-context";
 import { conversationPort } from "./conversation-port";
 import { isIncomingAgentMessage } from "./conversation-read-state";
@@ -817,7 +817,7 @@ export function ConversationTimeline() {
   const sampleRoutinePrompt = () =>
     props.routines?.find((routine) => routine.active && routine.instruction.trim())?.instruction ??
     props.routines?.find((routine) => routine.instruction.trim())?.instruction;
-  // A skill of the agent's own: every agent has the managed OpenBot skills.
+  // A skill of the agent's own: every agent has the managed BINDER skills.
   const sampleSkillName = () =>
     installedSkills().find((skill) => skill.enabled !== false && skill.origin !== "managed")?.name;
   return (
@@ -1394,6 +1394,15 @@ export function ConversationTimeline() {
                 }
                 if (untrack(() => initialMessage.kind === "memory-changes" || initialMessage.kind === "thinking")) {
                   // Only a finished turn with no answer gets this row: an answer shows the steps above it.
+                  // A failed turn shows its facts here too: its notice step counts as one failure, so the
+                  // row reads "1 langkah 1 gagal 9 dtk" instead of a bare "1 langkah". Other no-answer
+                  // rows keep their old shape (no duration, no badge).
+                  const rowMessage = () => message() ?? initialMessage;
+                  const rowSteps = () => turnSteps.stepsOfTurn(rowMessage().turnId);
+                  const rowFacts = () =>
+                    rowSteps().some((step) => step.kind === "notice")
+                      ? turnSteps.factsAbove(rowMessage().id)
+                      : undefined;
                   return (
                     <div
                       data-index={virtualRow.index}
@@ -1417,8 +1426,9 @@ export function ConversationTimeline() {
                       <ChatRowBoundary>
                         <article data-chat-search-message={message()?.id}>
                           <AgentStepsDisclosure
-                            steps={turnSteps.stepsOfTurn((message() ?? initialMessage).turnId)}
+                            steps={rowSteps()}
                             defaultOpen={showAgentSteps()}
+                            facts={rowFacts()}
                           />
                         </article>
                       </ChatRowBoundary>
@@ -1792,6 +1802,9 @@ export function ConversationTimeline() {
             </Show>
             {/* Under an open side thread, the thread draws the card of its own question. */}
             <Show when={!sideThreadOpen()}>
+              {/* B6 (D17): the CEO first-direction card, above the question prompt, in the live
+                  area. It renders nothing unless this is the contracted CEO's empty thread. */}
+              <CeoFirstDirectionCard />
               {/* A channel shows agent faces, so the card starts after their column, as their bubbles do. */}
               <div class={{ "question-prompt-with-author": Boolean(channel) }}>
                 <ConversationQuestionPrompt

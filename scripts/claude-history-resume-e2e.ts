@@ -6,7 +6,7 @@
 // 1. The first import reads all turns.
 // 2. The next start with an unchanged transcript reads all turns again and saves its turn list.
 // 3. A start with an unchanged transcript sends only the newest turn.
-// 4. New turns, made while OpenBot was closed, import.
+// 4. New turns, made while BINDER was closed, import.
 // 5. A rewind: a new prompt answers from inside an older turn, so later turns leave the branch. The
 //    turn list changed, so the read sends all the turns of the new branch, and the new turn imports.
 // 6. A rewritten transcript reads all turns, and its turns import.
@@ -177,7 +177,7 @@ async function run(): Promise<void> {
     appendFileSync(transcript, turns("n", 5));
     const added = await start("five new turns");
     assert.equal(added.sentTurns, 6, "the newest earlier turn and the five new turns are sent");
-    assert.ok(answers().includes("Answer n4"), "a turn made while OpenBot was closed imports");
+    assert.ok(answers().includes("Answer n4"), "a turn made while BINDER was closed imports");
     assert.equal(added.chatMessages, TURNS + 5);
 
     parent = `a-t${TURNS - 10}-final`;

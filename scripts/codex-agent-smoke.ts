@@ -1,17 +1,17 @@
-// Smoke test of a real OpenBot Codex agent thread with the prompt settings that `thread-lifecycle.ts`
+// Smoke test of a real BINDER Codex agent thread with the prompt settings that `thread-lifecycle.ts`
 // sends. Runs the real `codex app-server` with a copy of the user's Codex login (see
 // `codex-agent-harness.ts`), on GPT-6 Luna, in a temporary git workspace. One thread runs these turns:
 //   1. the core tools: update_plan, a shell command and apply_patch,
 //   2. a subagent: Codex reports the spawn as `subAgentActivity` items,
 //   3. a skill that Codex lists (`skill-creator`),
-//   4. a deferred OpenBot tool: tool_search finds it and tool_call runs it. The smoke answers both,
-//      as the OpenBot tool router does,
+//   4. a deferred BINDER tool: tool_search finds it and tool_call runs it. The smoke answers both,
+//      as the BINDER tool router does,
 //   5. a direct browser tool: `openbot_browser.list_tabs` with no tool_search or tool_call. The smoke
 //      answers it with a fixed tab,
 //   6. a web search with Codex's own inline search (a `webSearch` item),
 //   7. a git commit.
 // The checks also confirm, from the thread's rollout file, that the first request declares `web__run`,
-// the direct browser tools `open`, `list_tabs` and `run_script`, and no `request_plugin_install`, that the OpenBot catalog does not name `openbot.web_search`, and
+// the direct browser tools `open`, `list_tabs` and `run_script`, and no `request_plugin_install`, that the BINDER catalog does not name `openbot.web_search`, and
 // that the prompt lists none of the unfit skills.
 // Costs a few GPT-6 Luna turns. `bun run smoke:codex-agent`; `--model=<id>`
 // replaces GPT-6 Luna. Writes .openbot-build/codex-agent-smoke/report.json.
@@ -71,14 +71,14 @@ const TURNS: Array<{ step: string; prompt: string; expect: string[] }> = [
   {
     step: "deferred tool",
     prompt:
-      `Use the OpenBot tool_search tool to find the \`${ECHO_TOOL}\` tool, then run it once with tool_call. ` +
+      `Use the BINDER tool_search tool to find the \`${ECHO_TOOL}\` tool, then run it once with tool_call. ` +
       "Reply with the text it returns.",
     expect: ["dynamicToolCall:tool_search", "dynamicToolCall:tool_call"],
   },
   {
     step: "browser tool",
     prompt:
-      "List the tabs of the OpenBot browser with its list_tabs tool. Do not open a page. " +
+      "List the tabs of the BINDER browser with its list_tabs tool. Do not open a page. " +
       "Reply with the title of the first tab.",
     expect: ["dynamicToolCall:list_tabs"],
   },
@@ -126,7 +126,7 @@ function itemLabel(item: DynamicRecord): string {
 const browserCalls: string[] = [];
 
 /**
- * Answers `tool_search` and `tool_call` as the OpenBot tool router does, with the fixed echo tool added,
+ * Answers `tool_search` and `tool_call` as the BINDER tool router does, with the fixed echo tool added,
  * and a direct `openbot_browser.list_tabs` with one fixed tab.
  */
 async function answerTool(params: DynamicRecord): Promise<{ text: string; success: boolean }> {
@@ -247,7 +247,7 @@ const failures = [
   ...(commitMessage === "Add hello" ? [] : [`commit: last message is ${JSON.stringify(commitMessage)}`]),
   ...(prompt.requestPluginInstall ? ["the prompt declares request_plugin_install"] : []),
   ...(prompt.webRun ? [] : ["the prompt declares no web__run"]),
-  ...(prompt.catalogWebSearch ? ["the OpenBot catalog names openbot.web_search"] : []),
+  ...(prompt.catalogWebSearch ? ["the BINDER catalog names openbot.web_search"] : []),
   ...prompt.unfitSkills.map((skill) => `the prompt lists ${skill}`),
   ...(prompt.skillCreatorListed ? [] : ["the prompt does not list skill-creator"]),
 ];

@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { Effect, Option, Schema } from "effect";
 
 /**
- * macOS (#9776). After "Restart to update", OpenBot quits and Squirrel.Mac's ShipIt checks the new app
+ * macOS (#9776). After "Restart to update", BINDER quits and Squirrel.Mac's ShipIt checks the new app
  * for up to a minute before it replaces the old one. Nothing is on screen in that time. Just before the
- * swap, ShipIt cancels the install when OpenBot runs ("App Still Running"), and the old version stays.
- * Users opened OpenBot again in that minute and so cancelled their own update. Such a launch now exits
+ * swap, ShipIt cancels the install when BINDER runs ("App Still Running"), and the old version stays.
+ * Users opened BINDER again in that minute and so cancelled their own update. Such a launch now exits
  * at once: ShipIt opens the new version when it is done.
  *
  * Each doubt starts the app as before: no record, an old record, a newer version (the install worked),
@@ -17,7 +17,7 @@ import { Effect, Option, Schema } from "effect";
 
 /** In user data. Written just before the handover to the installer. */
 export const UPDATE_HANDOVER_FILE = "update-handover.json";
-const SHIPIT_JOB_LABEL = "app.openbot.desktop.ShipIt";
+const SHIPIT_JOB_LABEL = "app.binder.desktop.ShipIt";
 /** Squirrel stages the ZIP before the quit (up to `UPDATE_INSTALL_TIMEOUT_MS`), then ShipIt runs. A backstop only. */
 const HANDOVER_MAX_AGE_MS = 10 * 60 * 1_000;
 const LOG_TAIL_BYTES = 64 * 1024;

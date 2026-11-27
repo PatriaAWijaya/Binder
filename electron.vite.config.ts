@@ -35,7 +35,7 @@ export default defineConfig({
     build: {
       watch: devWatch,
       rollupOptions: {
-        // Optional peers of the vendored Baileys that OpenBot does not install: Baileys imports them
+        // Optional peers of the vendored Baileys that BINDER does not install: Baileys imports them
         // when it runs and goes on without them (no thumbnails, link previews or audio waveforms).
         external: ["jimp", "sharp", "audio-decode", "link-preview-js"],
         input: {

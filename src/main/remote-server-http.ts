@@ -62,6 +62,8 @@ export const requestJson = Effect.fn("RemoteHttp.requestJson")(function* <T>(
               channelIsolation: true,
               channelPicture: true,
               channelBrowser: true,
+              providerApiKeyVendor: true,
+              providerApiKeyClearVendor: true,
             }),
           )
         : codec.encodeRequest(method, path, options.body, {

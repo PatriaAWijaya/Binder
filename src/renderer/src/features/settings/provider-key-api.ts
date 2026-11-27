@@ -11,7 +11,8 @@ import type { ProviderKeyApi } from "@openbot/ui/features/settings/OpenCodeKeyDi
 export const providerKeyApi: ProviderKeyApi = {
   getProviderApiKeyState: (provider) => window.openbot.getProviderApiKeyState(provider),
   setProviderApiKey: (input) => window.openbot.setProviderApiKey(input),
-  clearProviderApiKey: (provider) => window.openbot.clearProviderApiKey(provider),
+  clearProviderApiKey: (provider, vendor) =>
+    window.openbot.clearProviderApiKey({ provider, ...(vendor === undefined ? {} : { vendor }) }),
   openExternal: (destination) => window.openbot.openExternal(destination),
 };
 
@@ -29,7 +30,8 @@ export function hostProviderKeyApi(
     onHost: true,
     getProviderApiKeyState: (provider) => admin().getApiKeyState(provider, serverId),
     setProviderApiKey: (input) => admin().setApiKey(input, serverId),
-    clearProviderApiKey: (provider) => admin().clearApiKey(provider, serverId),
+    clearProviderApiKey: (provider, vendor) =>
+      admin().clearApiKey({ provider, ...(vendor === undefined ? {} : { vendor }) }, serverId),
     openExternal,
   };
 }

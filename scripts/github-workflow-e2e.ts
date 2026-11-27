@@ -2,9 +2,9 @@
 // temporary profile. The events go through `receiveGitHubDelivery`, as the ingress socket gives them: a
 // comment starts a run; a second comment on the same issue waits and starts when the first run ends; a
 // comment on another issue runs at the same time; the same delivery again records nothing; a bot that is
-// not OpenBot's and OpenBot's own bot are refused by "not a bot"; "not a bot" also refuses a person's
+// not BINDER's and BINDER's own bot are refused by "not a bot"; "not a bot" also refuses a person's
 // label on a bot's issue and a bot's label on a person's issue;
-// the fourth run of a chain that OpenBot's bot caused on one issue is skipped (`chain`); an event of a
+// the fourth run of a chain that BINDER's bot caused on one issue is skipped (`chain`); an event of a
 // repository that no trigger watches gets 404 and a body that is not JSON gets 400; two close times
 // offline are one gap. A fake GitHub API takes the changes of GitHub outputs: a comment output posts
 // once, with the text of the step before it and not the event, and the event of that comment is skipped
@@ -282,7 +282,7 @@ try {
   check('"not a bot" refuses another bot', dependabotRow?.reason === "filter", dependabotRow);
   const ownBot = await send(comment("acme/app", 4, `${BOT}[bot]`, "Bot").body);
   const ownBotRow = await delivery(queue.summary.id, ownBot.deliveryId);
-  check('"not a bot" refuses OpenBot\'s own bot', ownBotRow?.reason === "filter", ownBotRow);
+  check('"not a bot" refuses BINDER\'s own bot', ownBotRow?.reason === "filter", ownBotRow);
 
   const chainRows = [];
   for (let index = 0; index < 4; index += 1) {
@@ -290,7 +290,7 @@ try {
     chainRows.push(await delivery(chain.summary.id, sent.deliveryId));
   }
   check(
-    "OpenBot's bot starts runs until the chain is too long",
+    "BINDER's bot starts runs until the chain is too long",
     chainRows.slice(0, 3).every((row) => row?.outcome === "started") && chainRows[3]?.reason === "chain",
     chainRows,
   );

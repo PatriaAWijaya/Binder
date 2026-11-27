@@ -26,7 +26,9 @@ import {
   agentProviderDescriptor,
   type CustomProviderHarness,
   type InstallerProviderId,
+  isAgentProvider,
   isKeyOnlyProvider,
+  isManagedRuntimeProvider,
   isManagedToolRuntime,
   KEY_ONLY_PROVIDERS,
   MANAGED_RUNTIME_PROVIDERS,
@@ -47,19 +49,31 @@ import lockValue from "../../native-runtime.lock.json";
 import { type AgentRuntimeLock, parseAgentRuntimeLock } from "../../scripts/agent-runtime-lock";
 import { PROCESSOR_FEATURE_MISSING } from "../backend/agent-client";
 import {
+  type AgentCliInfo,
   type BundledProviderExecutables,
   compareReleases,
   configuredCliPath,
   isVersion,
   olderVersion,
+  resolveAntigravityCli,
+  resolveClaudeCli,
+  resolveClineCli,
+  resolveCodexCli,
+  resolveCopilotCli,
+  resolveCursorCli,
+  resolveDevinCli,
+  resolveGrokCli,
+  resolveKimiCli,
+  resolveMistralCli,
+  resolveMuseCli,
   resolveOpencodeCli,
   resolvePiCli,
 } from "../backend/cli";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { sha256File } from "../backend/file-hash";
 import { type McpToolRuntimes, NO_MCP_TOOL_RUNTIMES } from "../backend/mcp-provider-shapes";
+import type { ProviderClientOperationError } from "../backend/provider-client-effects";
 import { measureTree } from "../backend/storage-usage";
-import type { HermesInstaller } from "./hermes-installer";
 import { isSafeLinkTarget } from "./provider-runtime-archive";
 import {
   type ArchiveDigest,
@@ -86,6 +100,29 @@ const PROVIDERS = MANAGED_RUNTIME_PROVIDERS;
  * need, so those paths walk this list; only the parts that mean "a provider" walk `PROVIDERS`.
  */
 const RUNTIMES = [...MANAGED_RUNTIME_PROVIDERS, ...MANAGED_TOOL_RUNTIMES] as const;
+/**
+ * The CLI resolver of each runtime BINDER downloads, by the runtime it installs. The resolver is
+ * the same one the provider's driver calls, so "the CLI this provider runs on" means one thing in
+ * the download paths and in the agent runtime.
+ */
+const MANAGED_RUNTIME_CLI_RESOLVERS: Record<
+  ManagedProviderId,
+  (input: { bundledExecutable?: string | null }) => Effect.Effect<AgentCliInfo, ProviderClientOperationError>
+> = {
+  codex: resolveCodexCli,
+  claude: resolveClaudeCli,
+  grok: resolveGrokCli,
+  opencode: resolveOpencodeCli,
+  antigravity: resolveAntigravityCli,
+  cursor: resolveCursorCli,
+  cline: resolveClineCli,
+  kimi: resolveKimiCli,
+  devin: resolveDevinCli,
+  copilot: resolveCopilotCli,
+  mistral: resolveMistralCli,
+  pi: resolvePiCli,
+  muse: resolveMuseCli,
+};
 const FREE_SPACE_HEADROOM = 100_000_000;
 /** What tar and the system write for ENOSPC, when the failure has no error code. */
 const DISK_FULL_OUTPUT = /no space left on device|not enough space on the disk/iu;
@@ -193,11 +230,6 @@ export interface ProviderRuntimeManagerOptions {
   availableDiskBytes?: () => Promise<number>;
   /** How long a commit waits for a stage that another program holds open. Tests shorten it. */
   heldStageWaitMs?: number;
-  /**
-   * Installs Hermes, which has no release archive, with its own installer. Its status joins the
-   * snapshot, and `download` and `cancel` of `hermes` go to it. Without it, Hermes has no status.
-   */
-  hermesInstaller?: HermesInstaller;
   /** The waits, in turn, of one move whose source another program holds open. Tests shorten them. */
   heldSourceWaitsMs?: readonly number[];
   /**
@@ -215,7 +247,7 @@ export interface ProviderRuntimeManagerOptions {
 /**
  * Where the downloaded provider CLIs live: one store for the whole computer, not one per profile.
  *
- * `appData/OpenBot` is exactly what Electron gives the packaged app as `userData` on macOS, Windows
+ * `appData/BINDER` is exactly what Electron gives the packaged app as `userData` on macOS, Windows
  * and Linux, so this is the path released builds already use and nothing has to be migrated. What
  * it changes is development, where every renderer port and every `--isolated` worktree gets a
  * profile of its own: each one used to start with an empty store, resolve the user's own CLI
@@ -228,7 +260,7 @@ export interface ProviderRuntimeManagerOptions {
 export function providerRuntimeRoot(input: { appData: string; userDataOverride: string }): string {
   const override = input.userDataOverride.trim();
   if (override) return join(resolve(override), "provider-runtimes");
-  return join(input.appData, "OpenBot", "provider-runtimes");
+  return join(input.appData, "BINDER", "provider-runtimes");
 }
 
 export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerEvents> {
@@ -242,7 +274,6 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
   readonly #availableDiskBytes: () => Promise<number>;
   readonly #heldStageWaitMs: number;
   readonly #heldSourceWaitsMs: readonly number[];
-  readonly #hermesInstaller: HermesInstaller | null;
   readonly #statuses: Record<ManagedRuntimeId, ProviderRuntimeStatus>;
   readonly #controllers = new Map<ManagedRuntimeId, AbortController>();
   readonly #tasks = new Map<ManagedRuntimeId, Fiber.Fiber<void, ProviderRuntimeFailure>>();
@@ -309,11 +340,6 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
       });
     this.#heldStageWaitMs = options.heldStageWaitMs ?? HELD_STAGE_WAIT_MS;
     this.#heldSourceWaitsMs = options.heldSourceWaitsMs ?? HELD_SOURCE_WAITS_MS;
-    this.#hermesInstaller = options.hermesInstaller ?? null;
-    this.#hermesInstaller?.on("status", () => {
-      this.#revision += 1;
-      this.emit("status", this.getStatus());
-    });
     const unsupportedMessage = this.#target ? null : "This platform is not supported.";
     this.#statuses = {
       codex: emptyStatus(unsupportedMessage),
@@ -376,10 +402,9 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
           offer && !configuredCliPath(provider) && !automatic && this.#isProviderOn(provider) ? version : null;
       }
     }
-    const hermes = this.#hermesInstaller?.status();
     return {
       revision: this.#revision,
-      providers: hermes ? { ...providers, hermes } : providers,
+      providers,
       toolRuntimes: { bun },
     };
   }
@@ -467,7 +492,7 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
 
   /**
    * What `removeDownload` frees now. Nothing for a provider that is on, or whose CLI the user pointed
-   * OpenBot at.
+   * BINDER at.
    */
   measureDownload(provider: ManagedProviderId): Effect.Effect<ProviderRuntimeDownload> {
     return Effect.gen({ self: this }, function* () {
@@ -641,8 +666,8 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
   }
 
   /**
-   * Whether the update check after an app upgrade updates this provider CLI: OpenBot installed it
-   * and a newer version exists. A CLI the user installed or pointed OpenBot at, and a provider that
+   * Whether the update check after an app upgrade updates this provider CLI: BINDER installed it
+   * and a newer version exists. A CLI the user installed or pointed BINDER at, and a provider that
    * is off, are left alone.
    */
   #updatesInstalled(provider: ManagedProviderId, target: RuntimeTarget): boolean {
@@ -794,14 +819,6 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
     runtime: ManagedRuntimeId | InstallerProviderId,
   ): Effect.Effect<ProviderRuntimeSnapshot, ProviderRuntimeFailure> {
     return Effect.gen({ self: this }, function* (): Effect.fn.Return<ProviderRuntimeSnapshot, ProviderRuntimeFailure> {
-      if (runtime === "hermes") {
-        if (!this.#hermesInstaller)
-          return yield* new ProviderRuntimeFailure({
-            cause: new Error(sourceText("error.provider.runtimesUnsupported")),
-          });
-        yield* this.#hermesInstaller.install();
-        return this.getStatus();
-      }
       if (!this.#target)
         return yield* new ProviderRuntimeFailure({
           cause: new Error(sourceText("error.provider.runtimesUnsupported")),
@@ -840,8 +857,13 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
       // the version still installed, so its Retry follows the same rule: when the block list has taken
       // the newer version away, the Retry ends the error on the installed one instead.
       if (current.version && !olderVersion(current.version, spec.version)) {
-        if (current.phase !== "ready") this.#setStatus(runtime, yield* this.#inspectEffect(runtime));
-        return this.getStatus();
+        // The cache can name a version that is no longer on disk: it was removed after startup,
+        // while its server still ran from the moved copy. Skipping then leaves no CLI to run, and
+        // the caller reports success. Only a version the disk still verifies earns the skip; a
+        // missing one falls through to the download below.
+        const inspected = yield* this.#inspectEffect(runtime);
+        this.#setStatus(runtime, inspected);
+        if (inspected.phase === "ready") return this.getStatus();
       }
 
       const controller = new AbortController();
@@ -912,28 +934,42 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
     });
   }
   /**
-   * Installs the Pi CLI that a key-only provider such as DeepSeek runs on, and waits for it. Only the
-   * Pi row has a Download button, so without this a saved key finds no CLI (#3273). A Pi that the
-   * provider can already start, from OpenBot or from the user, is kept.
+   * Installs the CLI that a provider runs on, and waits for it, so a saved key finds a process to
+   * restart on. A key-only provider such as DeepSeek runs on Pi; every other provider with a key
+   * dialog runs on its own CLI. Only the Pi row has a Download button, so without this a saved key
+   * finds no CLI (#3273). A CLI the provider can already start, from BINDER or from the user, is
+   * kept. A provider BINDER does not manage, such as a custom agent, needs nothing.
    */
   ensureKeyProviderCli(provider: AgentProviderRef): Effect.Effect<void, ProviderRuntimeFailure> {
-    if (!isKeyOnlyProvider(provider)) return Effect.void;
-    // A removal of Pi's download that runs now would take away the CLI that this finds.
-    const removal = this.#removals.get("pi");
+    // A key-only provider runs on Pi; a managed provider runs on its own CLI.
+    const runtime: ManagedProviderId | null = isKeyOnlyProvider(provider)
+      ? "pi"
+      : isAgentProvider(provider) && isManagedRuntimeProvider(provider)
+        ? provider
+        : null;
+    if (!runtime) return Effect.void;
+    const resolve = MANAGED_RUNTIME_CLI_RESOLVERS[runtime];
+    // A removal of this runtime's download that runs now would take away the CLI that this finds.
+    const removal = this.#removals.get(runtime);
     return (removal ? Fiber.await(removal) : Effect.void).pipe(
-      Effect.andThen(resolvePiCli({ bundledExecutable: this.executablePath("pi") })),
+      Effect.andThen(resolve({ bundledExecutable: this.executablePath(runtime) })),
       Effect.asVoid,
-      Effect.catch(() => this.downloadAndWait("pi")),
+      Effect.catch(() => this.downloadAndWait(runtime)),
     );
   }
   /**
    * `ensureKeyProviderCli` without the wait, for a joined server's request, which ends before a
-   * download does. True while that Pi download runs: the provider is checked again when Pi is ready.
-   * False when Pi starts, or when no download runs for a Pi that cannot start.
+   * download does. True while that provider's CLI download runs: the provider is checked again when
+   * the CLI is ready. False when the CLI starts, or when no download runs for a CLI that cannot start.
    */
   startKeyProviderCli(provider: AgentProviderRef): Effect.Effect<boolean, ProviderRuntimeFailure> {
-    if (!isKeyOnlyProvider(provider)) return Effect.succeed(false);
-    return this.#startMissingCli("pi");
+    const runtime: ManagedProviderId | null = isKeyOnlyProvider(provider)
+      ? "pi"
+      : isAgentProvider(provider) && isManagedRuntimeProvider(provider)
+        ? provider
+        : null;
+    if (!runtime) return Effect.succeed(false);
+    return this.#startMissingCli(runtime);
   }
   /**
    * Starts the download of the provider that runs a saved custom endpoint, when that provider is on
@@ -947,11 +983,11 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
     return this.#startMissingCli(harness).pipe(Effect.ignore, Effect.forkIn(this.#scope), Effect.asVoid);
   }
   /**
-   * Starts the download of a CLI that cannot start, and keeps one that can, from OpenBot or from the
+   * Starts the download of a CLI that cannot start, and keeps one that can, from BINDER or from the
    * user. True while that download runs.
    */
-  #startMissingCli(provider: CustomProviderHarness): Effect.Effect<boolean, ProviderRuntimeFailure> {
-    const resolveCli = provider === "pi" ? resolvePiCli : resolveOpencodeCli;
+  #startMissingCli(provider: ManagedProviderId): Effect.Effect<boolean, ProviderRuntimeFailure> {
+    const resolveCli = MANAGED_RUNTIME_CLI_RESOLVERS[provider];
     return Effect.suspend(() => {
       // A removal of the download that runs now would take away the CLI that this finds.
       const removal = this.#removals.get(provider);
@@ -970,10 +1006,6 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
     runtime: ManagedRuntimeId | InstallerProviderId,
   ): Effect.Effect<ProviderRuntimeSnapshot, ProviderRuntimeFailure> {
     return Effect.gen({ self: this }, function* (): Effect.fn.Return<ProviderRuntimeSnapshot, ProviderRuntimeFailure> {
-      if (runtime === "hermes") {
-        if (this.#hermesInstaller) yield* this.#hermesInstaller.cancel();
-        return this.getStatus();
-      }
       if (this.#statuses[runtime].phase !== "downloading") return this.getStatus();
       const task = this.#tasks.get(runtime);
       const spec = this.#transfers.get(runtime);
@@ -992,7 +1024,6 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
       if (this.#checkTimer) clearInterval(this.#checkTimer);
       this.#checkTimer = null;
       for (const controller of this.#controllers.values()) controller.abort();
-      if (this.#hermesInstaller) yield* this.#hermesInstaller.stop();
       yield* Effect.forEach(this.#tasks.values(), Fiber.await, { concurrency: "unbounded", discard: true });
       yield* Effect.forEach(this.#removals.values(), Fiber.await, { concurrency: "unbounded", discard: true });
       yield* Scope.close(this.#scope, Exit.void);
@@ -1504,7 +1535,7 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
       );
       const response = yield* runtimeIO((signal) =>
         this.#fetch(url, {
-          headers: { "User-Agent": "OpenBot-runtime-installer" },
+          headers: { "User-Agent": "BINDER-runtime-installer" },
           signal: AbortSignal.any([signal, controller.signal, AbortSignal.timeout(30_000)]),
         }),
       ).pipe(Effect.mapError(({ cause }) => requestFailure(url, cause)));
@@ -1534,7 +1565,7 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
           signal: AbortSignal.any([signal, effectSignal]),
           redirect: "follow",
           headers: {
-            "User-Agent": "OpenBot-runtime-installer",
+            "User-Agent": "BINDER-runtime-installer",
             ...(offset > 0 ? { Range: `bytes=${offset}-`, ...(etag ? { "If-Range": etag } : {}) } : {}),
           },
         }),

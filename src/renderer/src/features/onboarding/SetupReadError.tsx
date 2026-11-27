@@ -4,7 +4,7 @@ import { useText } from "@openbot/ui/text";
 import { usePlatform } from "../../platform";
 import { useSetup } from "./onboarding-context";
 
-const PRODUCT_NAME = "OpenBot";
+const PRODUCT_NAME = "BINDER";
 
 /**
  * Shown in place of first-run setup when the saved setup could not be read. A configured user
@@ -25,7 +25,10 @@ export function SetupReadError() {
             interactive
             class="account-login-logo"
           />
-          <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+          <span class="account-login-wordmark-column">
+            <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+            <span class="account-login-edition">{t("app.edition.community")}</span>
+          </span>
         </header>
         <section
           class="account-login"

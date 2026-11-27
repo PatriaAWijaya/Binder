@@ -1,8 +1,8 @@
 {
-  "name": "openbot",
-  "productName": "OpenBot",
-  "desktopName": "openbot.desktop",
-  "version": "0.72.0",
+  "name": "binder",
+  "productName": "BINDER",
+  "desktopName": "binder.desktop",
+  "version": "0.1.0",
   "description": "A local-first multi-agent desktop workspace for Codex, Claude, and Grok.",
   "author": {
     "name": "Norbert Bodziony",
@@ -11,12 +11,12 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nightly-labs/openbot.git"
+    "url": "git+https://github.com/PatriaAWijaya/Binder.git"
   },
   "bugs": {
-    "url": "https://github.com/nightly-labs/openbot/issues"
+    "url": "https://github.com/PatriaAWijaya/Binder/issues"
   },
-  "homepage": "https://github.com/nightly-labs/openbot#readme",
+  "homepage": "https://github.com/PatriaAWijaya/Binder#readme",
   "keywords": [
     "ai-agents",
     "bun",
@@ -157,7 +157,6 @@
     "dev:memory": "bun scripts/dev-automation/cli.ts memory",
     "dev:bench": "tsx scripts/dev-automation/bench.ts",
     "bench:browser-tools": "tsx scripts/browser-tools-bench.ts",
-    "bench:hermes-prompt-settings": "bun scripts/hermes-prompt-settings-bench.ts",
     "bench:opencode-prompt-settings": "bun scripts/opencode-prompt-settings-bench.ts",
     "bench:opencode-free-models": "bun scripts/opencode-free-models-bench.ts",
     "bench:tool-result-size": "bun scripts/tool-result-size-bench.ts",
@@ -280,8 +279,6 @@
     "test:provider-conformance": "bun scripts/provider-conformance-e2e.ts",
     "test:provider-cli-canary": "bun scripts/provider-cli-canary.ts",
     "test:provider-live": "bun scripts/provider-live-e2e.ts",
-    "test:hermes-catalog-tools": "bun scripts/hermes-catalog-tools-e2e.ts",
-    "test:hermes-server": "bun scripts/hermes-server-e2e.ts",
     "test:custom-agents": "bun scripts/custom-acp-agent-e2e.ts",
     "test:custom-agents:login-path": "bun scripts/custom-acp-agent-login-path-e2e.ts",
     "test:claude:login-path": "bun scripts/claude-session-login-path-e2e.ts",

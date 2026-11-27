@@ -58,6 +58,7 @@ import {
   agentQuickAcknowledgementEnabled,
   agentTaskLimit,
   type BackgroundProcess,
+  type BINDERDesktopApi,
   type BrowserProfileSummary,
   type BrowserProxySummary,
   type BrowsingMemoryPreference,
@@ -140,7 +141,6 @@ import {
   nextBrowserProfileHue,
   normalizeMcpConfig,
   type OpenAttachmentInput,
-  type OpenBotDesktopApi,
   type OpenSharedFileInput,
   type OpenWorkspaceFileInput,
   type PinnedMessage,
@@ -191,12 +191,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { ACTIVE_QUEUE_STATUSES } from "@openbot/contracts/team-protocol/agent-active-queues-v1";
 import { sourceText } from "@openbot/i18n/source";
-import {
-  AGENT_IMPORT_PREVIEW,
-  AGENT_IMPORT_SKILL,
-  HERMES_EXPORT_SKILL,
-  HERMES_IMPORT_PREVIEW,
-} from "../../stories/agent-import-fixtures";
+import { AGENT_IMPORT_PREVIEW, AGENT_IMPORT_SKILL } from "../../stories/agent-import-fixtures";
 import { filePreviewForPath } from "../../stories/file-previews";
 import { INSTANCE_TRANSFER_PREVIEW } from "../../stories/instance-transfer-fixtures";
 import { toggleChannelMember } from "../features/channels/channels-draft";
@@ -234,6 +229,7 @@ import { createMockBilling, previewBillingServers } from "./mock-billing";
 import { createMockBitwardenConnector } from "./mock-bitwarden-connector";
 import { createMockBrowser, type MockBrowserOptions } from "./mock-browser";
 import { createMockChannels, type MockChannelSeed } from "./mock-channels";
+import { type MockCompanySeed, mockCompany } from "./mock-company";
 import { type MockCrmSeed, mockCrm } from "./mock-crm";
 import { createMockEvents } from "./mock-events";
 import { createMockGitHubConnector } from "./mock-github-connector";
@@ -244,6 +240,7 @@ import { createMockHostUpdate, type MockHostUpdateOptions } from "./mock-host-up
 import { createMockHostedServers } from "./mock-hosted-servers";
 import { createMockLicense } from "./mock-license";
 import { createMockLinkAccount } from "./mock-link-account";
+import { createMockLocalTools } from "./mock-local-tools";
 import { createMockMessaging } from "./mock-messaging";
 import { createMockOnePasswordConnector } from "./mock-onepassword-connector";
 import { createMockPasswordManagers } from "./mock-password-managers";
@@ -305,6 +302,8 @@ export interface MockOpenBotOptions
   workflows?: MockWorkflowSeed[];
   /** The CRM when the preview starts. Without it, the CRM is empty. */
   crm?: MockCrmSeed;
+  /** The company when the preview starts. Without it, the preview has no company yet. */
+  company?: MockCompanySeed;
   customProviders?: CustomProviderSummary[];
   /** The read state of each agent's chat, keyed by agent id. An agent with none shows no unread count. */
   conversationReads?: Record<string, ConversationReadState>;
@@ -387,7 +386,7 @@ function mockCustomProviderModels(provider: CustomProviderSummary): ClientAgentM
 }
 
 export interface MockOpenBotControls {
-  api: OpenBotDesktopApi;
+  api: BINDERDesktopApi;
   emitAgentEvent: (event: AgentEvent) => void;
   onLatestConversationOpened: (listener: (agentId: string) => void) => () => void;
   onLatestDirectConversationOpened: (listener: (memberId: string) => void) => () => void;
@@ -1332,7 +1331,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }
   }
 
-  const api: OpenBotDesktopApi = {
+  const api: BINDERDesktopApi = {
     getAppInfo: async () => clone(appInfo),
     getSetupState: async () => clone(setupState),
     saveSetup: async ({ preferredProvider, preferredModel }) => {
@@ -1517,7 +1516,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onHighlightPlacement: () => () => undefined,
     },
     openExternal: async () => undefined,
-    // A preview user who has used OpenBot for a while, so the social toast can show.
+    // A preview user who has used BINDER for a while, so the social toast can show.
     getSentMessageStats: async () => ({ firstSentAt: "2026-10-01T09:00:00.000Z", sentCount: 40 }),
     connectProvider: async () => clone(agentStatus),
     connectProviderInMainlandChina: async () => clone(agentStatus),
@@ -1558,8 +1557,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     },
     // A code that never completes: the preview has no provider to finish the sign-in, so this shows
     // the waiting screen and leaves it there. Claude signs in with a code its page shows, which the
-    // user pastes back, Cursor with a page that signs its CLI in by itself, and Hermes with a Nous
-    // Portal code.
+    // user pastes back, and Cursor with a page that signs its CLI in by itself.
     startProviderCodeLogin: async (provider) =>
       provider === "claude"
         ? {
@@ -1573,19 +1571,12 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
               verificationUrl: "https://cursor.com/loginDeepControl?mode=login&redirectTarget=cli",
               expiresAt: Date.now() + 10 * 60_000,
             }
-          : provider === "hermes"
-            ? {
-                kind: "code",
-                userCode: "NOUS-1234",
-                verificationUrl: "https://portal.nousresearch.com",
-                expiresAt: Date.now() + 10 * 60_000,
-              }
-            : {
-                kind: "code",
-                userCode: "KTQ4-B62MX",
-                verificationUrl: "https://auth.openai.com/codex/device",
-                expiresAt: Date.now() + 10 * 60_000,
-              },
+          : {
+              kind: "code",
+              userCode: "KTQ4-B62MX",
+              verificationUrl: "https://auth.openai.com/codex/device",
+              expiresAt: Date.now() + 10 * 60_000,
+            },
     cancelProviderCodeLogin: async () => clone(agentStatus),
     cancelProviderSignIn: async () => clone(agentStatus),
     setProviderApiKey: async ({ provider, key }) => {
@@ -1604,7 +1595,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       providerApiKeys.add(provider);
       return clone(agentStatus);
     },
-    clearProviderApiKey: async (provider) => {
+    clearProviderApiKey: async ({ provider }) => {
       providerApiKeys.delete(provider);
       return clone(agentStatus);
     },
@@ -1742,7 +1733,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         limit: 3,
         used: hostedSites.filter((site) => site.status === "active").length,
       }),
-      chooseDirectory: async () => "/mock/OpenBot/Sites/launch-notes",
+      chooseDirectory: async () => "/mock/BINDER/Sites/launch-notes",
       publish: async (input) => {
         const hostname = `${input.title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}.openbot.site`;
         const site: HostedSiteSummary = {
@@ -1783,6 +1774,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     onePasswordConnector: createMockOnePasswordConnector(),
     bitwardenConnector: createMockBitwardenConnector(),
     passwordManagers: createMockPasswordManagers(),
+    localTools: createMockLocalTools(),
     vault: createMockVault(),
     billing: createMockBilling(billingPlans),
     license: createMockLicense(),
@@ -2018,7 +2010,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       cancelRelaySignIn: async () => clone(agentStatus),
       getApiKeyState: (provider) => api.getProviderApiKeyState(provider),
       setApiKey: (input) => api.setProviderApiKey(input),
-      clearApiKey: (provider) => api.clearProviderApiKey(provider),
+      clearApiKey: (input) => api.clearProviderApiKey(input),
       getRuntimes: () => api.providerRuntimes.getStatus(),
       downloadRuntime: (provider) => api.providerRuntimes.download(provider),
       cancelRuntime: (provider) => api.providerRuntimes.cancel(provider),
@@ -2238,6 +2230,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         if (!agent) throw new Error("Agent not found.");
         return mockAgentAnalytics(input, agent);
       },
+      // No surface reads runs yet: the preview returns the empty page a fresh server has.
+      listRuns: async () => ({ runs: [] }),
+      listCommentary: async () => ({ commentary: [] }),
       getUsage: async (agentId) => {
         if (!agentId) return clone(usage);
         const agent = agents.find((candidate) => candidate.id === agentId);
@@ -2346,6 +2341,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         return api.agent.getAgentBackupModels(input.agentId);
       },
       listAgentFolders: async (agentId) => mockAgentFolders(agentId),
+      ...mockCompany(options.company ?? {}, (type) => emitAgentEvent({ type })),
       chooseAgentFolder: async ({ agentId, replace }) =>
         addMockAgentFolder(agentId, replace ? `${replace} (found)` : "/mock/Projects/Leads", replace),
       addAgentFolder: async ({ agentId, path, replace }) => addMockAgentFolder(agentId, path, replace),
@@ -2711,6 +2707,24 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
       // The renderer's create sends a setup message; a saved profile sends a visible first message.
       createAgent: (input) => createMockAgent(input, true),
+      // A profile create sends no message at all, as the CEO setup wizard needs.
+      createAgentProfile: async (input) => {
+        const agent = createAgentSummary({
+          name: input.name,
+          title: input.title ?? "",
+          description: input.description,
+          avatarSeed: input.avatarSeed,
+          avatarHue: input.avatarHue,
+          ...(input.provider === undefined ? {} : { provider: input.provider }),
+          ...(input.model === undefined ? {} : { model: input.model }),
+          ...(input.reasoningEffort === undefined ? {} : { reasoningEffort: input.reasoningEffort }),
+        });
+        if (input.provider && input.model && input.providerAccountId) agent.providerAccountId = input.providerAccountId;
+        agents = [...agents, agent];
+        queues.set(agent.id, emptyQueue(agent.id));
+        emitAgentEvent({ type: "agents-changed", agents });
+        return clone(agent);
+      },
       duplicateAgent: async (agentId) => {
         const source = agents.find((agent) => agent.id === agentId);
         if (!source) throw new Error("Agent not found");
@@ -2793,6 +2807,10 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           allowNewChat,
           quickAcknowledgement,
           chatColor,
+          companyId,
+          divisionId,
+          teamId,
+          reportsToAgentId,
           ...updates
         } = input;
         const updated: ClientAgentSummary = { ...current, ...updates };
@@ -2814,6 +2832,15 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         else if (taskLimit) updated.taskLimit = taskLimit;
         if (chatColor === null) delete updated.chatColor;
         else if (chatColor) updated.chatColor = chatColor;
+        // `null` removes the agent from its company, division, team, or reporting line (A1).
+        if (companyId === null) delete updated.companyId;
+        else if (companyId !== undefined) updated.companyId = companyId;
+        if (divisionId === null) delete updated.divisionId;
+        else if (divisionId !== undefined) updated.divisionId = divisionId;
+        if (teamId === null) delete updated.teamId;
+        else if (teamId !== undefined) updated.teamId = teamId;
+        if (reportsToAgentId === null) delete updated.reportsToAgentId;
+        else if (reportsToAgentId !== undefined) updated.reportsToAgentId = reportsToAgentId;
         // As the store does: each fast mode change names the tier, and Ultrafast needs fast mode.
         if (updates.fastMode !== undefined && !(updates.fastMode && updates.ultrafast)) delete updated.ultrafast;
         if (!updated.fastMode) delete updated.ultrafast;
@@ -3933,22 +3960,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         return clone({ agents: imported, skipped: [], channels, skippedChannels, warnings: [] });
       },
       discard: async () => undefined,
-      readSkill: async (source) => (source === "hermes-agent" ? HERMES_EXPORT_SKILL : AGENT_IMPORT_SKILL),
+      readSkill: async () => AGENT_IMPORT_SKILL,
       saveSkill: async () => ({ saved: true }),
-      readHermes: async () => clone(HERMES_IMPORT_PREVIEW),
-      chooseHermes: async () => clone(HERMES_IMPORT_PREVIEW),
-      // Each profile becomes one agent, as the main process makes it; MCP servers are not added here.
-      applyHermes: async ({ token, profiles }) => {
-        if (token !== HERMES_IMPORT_PREVIEW.token)
-          throw new Error("The Hermes profiles are no longer open. Read them again.");
-        const imported = HERMES_IMPORT_PREVIEW.profiles
-          .filter((profile) => profiles.some((entry) => entry.key === profile.key))
-          .map((profile) => createAgentSummary({ name: profile.name, title: "", description: "" }));
-        agents = [...agents, ...imported];
-        emitAgentEvent({ type: "agents-changed", agents });
-        return clone({ agents: imported, skipped: [], channels: [], skippedChannels: [], warnings: [] });
-      },
-      discardHermes: async () => undefined,
     },
     instanceTransfer: {
       summary: async () =>

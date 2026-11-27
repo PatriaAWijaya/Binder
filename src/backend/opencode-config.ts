@@ -1,4 +1,4 @@
-// The OpenCode config OpenBot hands to a spawned `opencode acp` process.
+// The OpenCode config BINDER hands to a spawned `opencode acp` process.
 //
 // OpenCode reads its own global and project config files first and then applies
 // `OPENCODE_CONFIG_CONTENT` as one more layer, so this is an overlay: it adds a provider without
@@ -8,7 +8,14 @@
 // This lives beside `provider-drivers.ts` rather than inside it because the driver table is a table:
 // the shape of one CLI's config is a concern of its own, and it is the half worth unit testing.
 
-import type { CustomProviderHarness, CustomProviderHeader, CustomProviderModel } from "@openbot/contracts/ipc";
+import type {
+  CustomProviderAuthMode,
+  CustomProviderFormat,
+  CustomProviderHarness,
+  CustomProviderHeader,
+  CustomProviderModel,
+} from "@openbot/contracts/ipc";
+import { DEFAULT_CUSTOM_PROVIDER_AUTH_MODE } from "@openbot/contracts/ipc";
 
 /** One endpoint, as the main process stores it. Carries the secrets, so it never crosses IPC. */
 export interface CustomProviderConfig {
@@ -20,6 +27,14 @@ export interface CustomProviderConfig {
   readonly headers: readonly CustomProviderHeader[];
   /** The provider that runs the endpoint. Absent: OpenCode, as before the choice existed. */
   readonly harness?: CustomProviderHarness;
+  /**
+   * The protocol the endpoint speaks. Stored for the dialog; the adapter is still chosen from the
+   * host (see `providerEntry`), so a format the host cannot run is never offered in the first place.
+   * Absent: Chat Completions, as before the choice existed.
+   */
+  readonly format?: CustomProviderFormat;
+  /** How the endpoint authenticates. Absent: Bearer token, as before the choice existed. */
+  readonly authMode?: CustomProviderAuthMode;
 }
 
 /**
@@ -40,8 +55,8 @@ export function customProvidersOn(source: CustomProviderSource, harness: CustomP
  * How long a custom endpoint may send nothing before its turn fails. A local model can read a long
  * prompt for more than OpenCode's 5 minutes before its first token, and more so while the computer
  * does other work (#3823, #7330). Two limits get this value: OpenCode's wait for the response
- * headers (`headerTimeout`, 300,000 ms by default in OpenCode 2.2.7) and OpenBot's own stall limit.
- * OpenBot waits a little longer than OpenCode, so OpenCode's retry after its wait can start (#9941).
+ * headers (`headerTimeout`, 300,000 ms by default in OpenCode 2.2.7) and BINDER's own stall limit.
+ * BINDER waits a little longer than OpenCode, so OpenCode's retry after its wait can start (#9941).
  */
 export const CUSTOM_ENDPOINT_SILENCE_MS = 30 * 60_000;
 
@@ -108,7 +123,7 @@ interface OpenCodeNativeProviderEntry {
  * The stored OpenCode Go key, under the built-in `opencode-go` provider.
  *
  * OpenCode applies the key from its own `auth.json` (`opencode auth login`) after the environment
- * key, so an old key saved there replaced the key pasted into OpenBot, and a new key could not fix
+ * key, so an old key saved there replaced the key pasted into BINDER, and a new key could not fix
  * an expired one (#2544). Config `options.apiKey` comes after both. Checked in OpenCode 1.18.30 to
  * 1.18.35: with both keys present, the request carried the config key.
  */
@@ -116,10 +131,10 @@ interface OpenCodeKeyEntry {
   readonly options: { readonly apiKey: string };
 }
 
-/** One rule per tool pattern, which is all OpenBot sends under `permission`. */
+/** One rule per tool pattern, which is all BINDER sends under `permission`. */
 type OpenCodePermissionLayer = Readonly<Record<string, "allow" | "ask" | "deny">>;
 
-/** The config layer OpenBot owns on `OPENCODE_CONFIG_CONTENT`. The user's own file is untouched. */
+/** The config layer BINDER owns on `OPENCODE_CONFIG_CONTENT`. The user's own file is untouched. */
 interface OpenCodeConfig {
   readonly agent?: { readonly title: { readonly disable: true } };
   readonly permission?: OpenCodePermissionLayer;
@@ -131,7 +146,7 @@ interface OpenCodeConfig {
 export type OpenCodeConfigBase = Omit<OpenCodeConfig, "agent" | "provider" | "providers">;
 
 /**
- * OpenBot names its own chats and never reads OpenCode's titles. OpenCode asks its `small_model` for
+ * BINDER names its own chats and never reads OpenCode's titles. OpenCode asks its `small_model` for
  * a title on the first turn of each session, and a llama-swap server loads each model that a request
  * names: a `small_model` on the same server unloaded the agent's model and loaded it again for the
  * next turn. Checked in OpenCode 2.2.3 with `scripts/opencode-custom-model-e2e.ts`. OpenCode merges
@@ -153,7 +168,7 @@ export const OPENCODE_PROFILE_CONFIG: OpenCodeConfigBase = { permission: { "*": 
 
 /**
  * OpenCode 2.2.5 lists its `session_*` and `worktree_*` tools in the Code Mode catalog of each
- * request, about 1.2k characters. OpenBot names its own chats, and `session_move` would move the
+ * request, about 1.2k characters. BINDER names its own chats, and `session_move` would move the
  * session out of the agent's workspace. OpenCode leaves a denied tool out of the catalog. A rule names
  * the tool id, `opencode_<name>`, and OpenCode checks `worktree_remove` with the `edit` permission, so
  * that tool stays.
@@ -219,6 +234,19 @@ function isAzureOpenAiV1(provider: CustomProviderConfig): boolean {
 
 function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
   const anthropic = anthropicBaseUrl(provider.baseUrl);
+  const authMode: CustomProviderAuthMode = provider.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE;
+  /**
+   * Where the key travels. Bearer is the existing `options.apiKey` path: the OpenAI-compatible
+   * adapter sends it as `Authorization: Bearer <key>`, and the OpenAI adapter the same. With
+   * `x-api-key` the key travels as a header instead, and `options.apiKey` stays out, because the
+   * adapter would send it as Bearer beside the header. The Anthropic adapter is the exception: it
+   * sends `options.apiKey` as `x-api-key` itself, and reads `ANTHROPIC_API_KEY` from the
+   * environment when it is absent, so the key stays in `options` there and no header is added, or
+   * the environment key would answer for the endpoint. A saved header of the same name loses to
+   * the auth header, so the mode the user chose is the one the request carries.
+   */
+  const keyAsHeader = authMode === "x-api-key" && anthropic === null;
+  const headers = keyAsHeader ? customProviderAuthHeaders(provider) : provider.headers;
   return {
     npm: anthropic ? OPENCODE_ANTHROPIC_NPM : isAzureOpenAiV1(provider) ? OPENCODE_OPENAI_NPM : OPENCODE_COMPATIBLE_NPM,
     name: provider.name,
@@ -229,13 +257,26 @@ function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
       // An absent key and an empty key are different things to an HTTP client: an empty `apiKey`
       // would be sent as a blank Authorization header, which a keyless local endpoint may reject
       // outright. The spread keeps the key out of the object rather than setting it to undefined.
-      ...(provider.apiKey ? { apiKey: provider.apiKey } : {}),
-      ...(provider.headers.length > 0
-        ? { headers: Object.fromEntries(provider.headers.map((header) => [header.name, header.value])) }
+      ...(provider.apiKey && !keyAsHeader ? { apiKey: provider.apiKey } : {}),
+      ...(headers.length > 0
+        ? { headers: Object.fromEntries(headers.map((header) => [header.name, header.value])) }
         : {}),
     },
     models: Object.fromEntries(provider.models.map((model) => [model.id, modelEntry(model)])),
   };
+}
+
+/**
+ * The headers a spawn sends for an endpoint whose auth mode is `x-api-key`: the saved headers,
+ * with the key applied last as `x-api-key`, replacing a saved header of the same name. Any other
+ * auth mode returns the saved headers unchanged.
+ */
+export function customProviderAuthHeaders(provider: CustomProviderConfig): readonly CustomProviderHeader[] {
+  if (provider.authMode !== "x-api-key" || !provider.apiKey) return provider.headers;
+  return [
+    ...provider.headers.filter((header) => header.name.toLowerCase() !== "x-api-key"),
+    { name: "x-api-key", value: provider.apiKey },
+  ];
 }
 
 /** The output limit for a model with no saved `maxOutput`. Pi uses the same default. */

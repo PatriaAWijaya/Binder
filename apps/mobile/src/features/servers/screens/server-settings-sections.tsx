@@ -330,7 +330,7 @@ export function useAgentSettingsAvailable(serverId: string): boolean {
 }
 
 /**
- * The OpenBot update of the host, the server timezone and the Agents page, for an owner or admin of a
+ * The BINDER update of the host, the server timezone and the Agents page, for an owner or admin of a
  * host that serves them. While the server is offline, the rows that its last connection served stay
  * disabled. The host checks the role and the value again.
  */
@@ -507,7 +507,7 @@ export function ServerKeySettings({ server }: { server: MobileServer }) {
   );
 }
 
-/** Opens the OpenBot update of the host. The value is the version that runs there, or a new one. */
+/** Opens the BINDER update of the host. The value is the version that runs there, or a new one. */
 function ServerUpdatesRow({
   serverId,
   update,

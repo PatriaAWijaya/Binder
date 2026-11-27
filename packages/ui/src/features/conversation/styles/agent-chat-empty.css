@@ -53,12 +53,11 @@
   text-wrap: balance;
 }
 
-/* The one handwritten word. It writes itself once, from the start side. The brand has no hand
-   font, so the system ones stand in. */
+/* The one handwritten-style word. It writes itself once, from the start side. It uses the bundled Montserrat semibold. */
 .agent-chat-empty-hand {
   display: inline-block;
   color: var(--openbot-accent-text);
-  font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+  font-family: "Montserrat", var(--openbot-font-sans);
   font-size: var(--agent-chat-empty-hand-size);
   line-height: 1;
   transform: rotate(-2deg);

@@ -1,4 +1,5 @@
 import {
+  type BINDERDesktopApi,
   type CheckCustomAgentInput,
   type CustomAgentCheckResult,
   type CustomAgentResult,
@@ -6,13 +7,12 @@ import {
   type CustomAgentUsage,
   type DeleteCustomAgentInput,
   LOCAL_SERVER_ID,
-  type OpenBotDesktopApi,
   type SaveCustomAgentInput,
 } from "@openbot/contracts/ipc";
 
 /** What the custom agents context reaches in main: the ACP agents the user added. */
 interface CustomAgentsPort {
-  customAgents: OpenBotDesktopApi["customAgents"];
+  customAgents: BINDERDesktopApi["customAgents"];
 }
 
 /** Read on each call: tests and stories replace `window.openbot` per case. */

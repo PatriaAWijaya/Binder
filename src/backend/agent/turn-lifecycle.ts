@@ -22,6 +22,7 @@ import {
   latestTurnAnswer,
   PLAN_CONTINUATION_ITEM_TYPE,
   type QueueDelivery,
+  ROUTINE_QUIET_ANSWER_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -59,6 +60,7 @@ import type { AgentMemories } from "./agent-memories";
 import { answerFilePaths } from "./answer-file-paths";
 import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } from "./attention-registry";
 import type { BrowserUploadTarget } from "./browser-uploads";
+import type { BudgetGate } from "./budget-gate";
 import { type ContextCompaction, compactsOnRequest } from "./context-compaction";
 import type { ConversationRuntime } from "./conversation-runtime";
 import type { DeltaBuffer } from "./delta-buffer";
@@ -79,9 +81,17 @@ import {
   providerResetDelayMs,
 } from "./provider-diagnostics";
 import type { ProviderRuntime } from "./provider-runtime";
+import { isOrgDirectionRoutineDelivery } from "./org-direction-routine";
 import {
   answeredRequestId,
+  COMMENTARY_ROUTINE_ID,
+  type CommentaryRunOutcome,
+  commentaryRequestText,
+  commentaryRetryIdempotencyKey,
+  isCommentaryRoutineDelivery,
   isNoUpdateAnswer,
+  isTextAnswer,
+  nextCommentaryRetry,
   quietTeammateDelivery,
   quietTeammateTurnDelivery,
   settleQuietChannelTurn,
@@ -131,14 +141,14 @@ function modelAtCapacity(error: DynamicRecord | null, details: string | null): b
 }
 const ENDED_TURN_LIMIT = 256;
 /**
- * Failed turns in a row after which OpenBot closes an Antigravity session. Antigravity keeps the
+ * Failed turns in a row after which BINDER closes an Antigravity session. Antigravity keeps the
  * history of each session in its CLI, and a session can fail each turn while a new session of the
  * same agent works: a stopped turn left one that failed in 2 s (#8115), and another stalled for
- * minutes (#10284). The next turn opens a new session from the OpenBot transcript.
+ * minutes (#10284). The next turn opens a new session from the BINDER transcript.
  */
 const SESSION_FAILURE_LIMIT = 2;
 /**
- * How long a quiet turn may send nothing after its no-update call before OpenBot ends it. A model
+ * How long a quiet turn may send nothing after its no-update call before BINDER ends it. A model
  * that ends its turn does so in seconds; Grok tries a reply with only reasoning again for minutes
  * with no update, until the stall watch fails the finished run (#8629).
  */
@@ -149,7 +159,7 @@ const QUIET_END_MS = 30_000;
  * silence of `QUIET_END_MS` (#9831).
  */
 const QUIET_END_MAX_MS = 2 * 60_000;
-/** How often OpenBot checks again for the end of a quiet turn that called the no-update tool again. */
+/** How often BINDER checks again for the end of a quiet turn that called the no-update tool again. */
 const QUIET_REPEAT_POLL_MS = 1_000;
 /** How long before a turn's start its usage records can be, as in host analytics. */
 const TURN_USAGE_MARGIN_MS = 60 * 60 * 1_000;
@@ -202,6 +212,20 @@ interface HeldProviderError {
   quiet?: boolean;
   /** The Google page where the user fixes the account that failed the turn. */
   link?: string;
+}
+
+/**
+ * A commentary turn still owed to a finished run: the first turn's outcome, error and
+ * blocked-by, so a retry asks the same question about the same run. `attempts` counts the
+ * commentary turns that already ran for the run; `timer` is the pending retry, if one is
+ * scheduled.
+ */
+interface CommentaryRetryState {
+  attempts: number;
+  outcome: CommentaryRunOutcome;
+  error: string | null;
+  blockedBy: string | null;
+  timer: ReturnType<typeof setTimeout> | undefined;
 }
 
 /**
@@ -318,6 +342,34 @@ export interface TurnHooks {
   closeRoutineSession(externalThreadId: string, archive?: boolean): Effect.Effect<void>;
   /** Gives the answer of a routine run in its own session to the session of the agent's chat. */
   routineAnswered(agentId: string, deliveryId: string, answer: string): Effect.Effect<void>;
+  /**
+   * Whether this turn already sent commentary through the tool. A turn that did starts no
+   * commentary turn when its run ends: one run gets at most one automatic comment.
+   */
+  commentaryCalledInTurn?(turnId: string): boolean;
+  /** Whether a commentary row is already stored for one run. */
+  hasCommentaryForRun?(runId: string): boolean;
+  /**
+   * Stores one suggestion or complaint from an agent for the host; the stored row id, or null
+   * when the write failed. The turn that sent it keeps running either way.
+   */
+  submitCommentary?(input: {
+    agentId: string;
+    type: "suggestion" | "complaint";
+    message: string;
+    runId?: string | null;
+  }): string | null;
+  /**
+   * An organisation-direction turn ended (O2/O3). The queue moves on when the turn recorded its
+   * effect, and the delivery key is forgotten when it did not, so the org page can start it
+   * again. An interview turn waits for the user's answers, so it moves nothing. The hook never
+   * fails the turn that ended.
+   */
+  orgDirectionTurnEnded?(
+    agentId: string,
+    deliveryId: string,
+    terminal: "completed" | "failed" | "interrupted",
+  ): Effect.Effect<void>;
   /** Attaches the files that a finished answer names by path to it. It never fails the turn. */
   attachAnswerFiles(
     agentId: string,
@@ -385,6 +437,7 @@ export interface TurnLifecycleOptions {
   images: ImageGenRuntime;
   deltas: DeltaBuffer;
   usageLimits: UsageLimitGate;
+  budgets: BudgetGate;
   planContinuation: PlanContinuation;
   hooks: TurnHooks;
 }
@@ -412,6 +465,7 @@ export class TurnLifecycle {
   readonly #images: ImageGenRuntime;
   readonly #deltas: DeltaBuffer;
   readonly #usageLimits: UsageLimitGate;
+  readonly #budgets: BudgetGate;
   readonly #planContinuation: PlanContinuation;
   readonly #hooks: TurnHooks;
   readonly fileHistory = new ThreadFileHistory();
@@ -430,6 +484,8 @@ export class TurnLifecycle {
   readonly #turnErrors = new Map<string, string>();
   /** How many times the provider retried a request of each running turn. */
   readonly #turnRetries = new Map<string, number>();
+  /** The commentary retries still owed to a finished run, keyed by the run's delivery id. */
+  readonly #commentaryRetries = new Map<string, CommentaryRetryState>();
   /** The running turns that showed the model-at-capacity notice. A turn shows it one time. */
   readonly #capacityNotices = new Set<string>();
   /**
@@ -438,7 +494,7 @@ export class TurnLifecycle {
    * refused turn is run again only without one. A completed answer item with no text does not count.
    * `acted` is narrower: a tool step or answer text, which a turn run again would repeat. Thinking
    * and the echo of the user's message do not count. `sentAt` (when the message that started the
-   * turn was sent) and `firstOutputAt` split a slow reply into OpenBot's wait and the provider's.
+   * turn was sent) and `firstOutputAt` split a slow reply into BINDER's wait and the provider's.
    */
   readonly #runningTurns = new Map<
     string,
@@ -490,7 +546,7 @@ export class TurnLifecycle {
   /**
    * Running turns whose own compaction lost the connection, with the error in plain words. `stalled`:
    * the compaction deadline stopped the turn, so its `interrupted` end is a failure. The end of the
-   * turn continues it once, or shows the error. `loop`: OpenBot stopped a turn whose provider
+   * turn continues it once, or shows the error. `loop`: BINDER stopped a turn whose provider
    * compacted again and again with no use (#8985); it does not continue.
    */
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true }>();
@@ -522,7 +578,7 @@ export class TurnLifecycle {
   readonly #quietEmptyAnswers = new Set<string>();
   /** The check that ends each quiet turn that sends nothing after its no-update call (`QUIET_END_MS`). */
   readonly #quietEndTimers = new Map<string, NodeJS.Timeout>();
-  /** Quiet turns that OpenBot stopped after their no-update call. Their `interrupted` end completes them. */
+  /** Quiet turns that BINDER stopped after their no-update call. Their `interrupted` end completes them. */
   readonly #quietStops = new Set<string>();
   /** Quiet turns that called the no-update tool again after it told them to end (#9375). */
   readonly #quietRepeats = new Set<string>();
@@ -542,7 +598,7 @@ export class TurnLifecycle {
   readonly #lastEventAt = new Map<string, number>();
   /**
    * The running Codex subagents, under their own thread id, with the turn whose list shows them.
-   * Codex sends the items of these threads too, and OpenBot knows no agent for them.
+   * Codex sends the items of these threads too, and BINDER knows no agent for them.
    */
   readonly #codexChildren = new Map<string, CodexSubagentParent>();
   /**
@@ -570,6 +626,7 @@ export class TurnLifecycle {
     this.#images = options.images;
     this.#deltas = options.deltas;
     this.#usageLimits = options.usageLimits;
+    this.#budgets = options.budgets;
     this.#planContinuation = options.planContinuation;
     this.#hooks = options.hooks;
   }
@@ -636,7 +693,7 @@ export class TurnLifecycle {
     return earliest;
   }
 
-  /** When the provider last reported anything for this agent since OpenBot started. */
+  /** When the provider last reported anything for this agent since BINDER started. */
   lastEventAt(agentId: string): number | null {
     return this.#lastEventAt.get(agentId) ?? null;
   }
@@ -706,7 +763,7 @@ export class TurnLifecycle {
    * Ends each turn a client ran when the runtime stops it for a reason other than an exit: a
    * sign-out that an account refresh found, or a new client for the same provider. The stopped
    * process sends no `turn/completed` and `#handleExit` skips it, so without this its turns stay
-   * active, and its deliveries running, until OpenBot restarts.
+   * active, and its deliveries running, until BINDER restarts.
    *
    * `keepRecoverable` is for a client whose process exited. A turn with a message that is not settled
    * then stays for the delivery recovery, which reads the provider's history for its result and ends
@@ -725,7 +782,7 @@ export class TurnLifecycle {
       this.#capacityNotices.delete(turnId);
       const compactionFailure = this.#compactionFailures.get(turnId);
       this.#compactionFailures.delete(turnId);
-      // A quiet turn that OpenBot stopped after its no-update call completed, also when its process ended.
+      // A quiet turn that BINDER stopped after its no-update call completed, also when its process ended.
       const quietStop = this.#quietStops.has(turnId) && !this.#turnErrors.has(turnId);
       this.#clearQuietEnd(turnId);
       // A routine run's own session saves no history, so its turn ends now and closes the session.
@@ -848,7 +905,7 @@ export class TurnLifecycle {
     const timer = setTimeout(() => {
       this.#compactionDeadlines.delete(threadId);
       if (this.#observedCompactions.get(threadId) !== turnId || !this.#runningTurns.has(turnId)) return;
-      logger.warn("A provider compaction did not end; OpenBot stops its turn.", { provider: client.provider, runMs });
+      logger.warn("A provider compaction did not end; BINDER stops its turn.", { provider: client.provider, runMs });
       this.#holdCompactionFailure(
         turnId,
         {
@@ -878,7 +935,7 @@ export class TurnLifecycle {
     this.#clearCompactionDeadline(threadId);
     // Codex can start one more compaction before it handles the first stop.
     if (this.#compactionFailures.get(turnId)?.loop) return;
-    logger.warn("A provider compacted again and again; OpenBot stops its turn.", { provider: client.provider });
+    logger.warn("A provider compacted again and again; BINDER stops its turn.", { provider: client.provider });
     this.#holdCompactionFailure(
       turnId,
       {
@@ -925,7 +982,7 @@ export class TurnLifecycle {
           })
         : sourceText("error.agent.compactionConnectionLost"));
     // An error that Codex sends after the deadline stopped the turn keeps the turn stopped by it. A
-    // loop stop is always OpenBot's, so its `interrupted` end is a failure too.
+    // loop stop is always BINDER's, so its `interrupted` end is a failure too.
     const stopped = stalled || loop || held?.stalled === true;
     this.#compactionFailures.set(turnId, {
       message,
@@ -1405,7 +1462,7 @@ export class TurnLifecycle {
         const noAnswer = reported === "completed" && this.#holdCodexNoAnswer(agentId, threadId, turnId, source);
         // The compaction deadline stopped this turn, not the user: it failed. A quiet routine turn that
         // failed only because it gave no answer after the no-update call completed, as did one that
-        // OpenBot stopped because it sent nothing after that call.
+        // BINDER stopped because it sent nothing after that call.
         const status =
           ((reported === "failed" && this.#quietEmptyAnswers.has(turnId)) ||
             (reported === "interrupted" && this.#quietStops.has(turnId))) &&
@@ -1722,7 +1779,7 @@ export class TurnLifecycle {
    * The user gets a notice at the third retry. A large session also compacts before its next turn.
    *
    * A model at capacity gets its own notice, one time per turn, at the first capacity retry that
-   * OpenBot sees. Codex then waits about 5 minutes between tries and hides its first retry, so the
+   * BINDER sees. Codex then waits about 5 minutes between tries and hides its first retry, so the
    * agent showed as working with no output for more than 15 minutes before the general notice. A
    * capacity retry does not count toward a compaction: the request size is not its cause.
    */
@@ -1856,7 +1913,7 @@ export class TurnLifecycle {
    * completes it. An open tool step, an open approval or question, or a provider event of the turn,
    * such as thinking, keeps the turn. A Stop of the user and a reported failure keep their own end.
    * A second no-update call shows that the model does not end its turn: Kimi called the tool again
-   * every 2 s for an hour, and each call reset the silence (#9375). OpenBot then ends the turn when no
+   * every 2 s for an hour, and each call reset the silence (#9375). BINDER then ends the turn when no
    * tool step, approval or question is open, without the silence. Provider events keep the turn for
    * at most `QUIET_END_MAX_MS` after the call (#9831).
    */
@@ -1893,10 +1950,10 @@ export class TurnLifecycle {
       this.#quietStops.add(turnId);
       logger.info(
         repeated
-          ? "A quiet turn called the no-update tool again; OpenBot ends it."
+          ? "A quiet turn called the no-update tool again; BINDER ends it."
           : silentFor < quietFor
-            ? "A quiet turn did not end in time after its no-update call; OpenBot ends it."
-            : "A quiet turn sent nothing after its no-update call; OpenBot ends it.",
+            ? "A quiet turn did not end in time after its no-update call; BINDER ends it."
+            : "A quiet turn sent nothing after its no-update call; BINDER ends it.",
         { agentId, turnId, provider: client.provider },
       );
       Effect.runFork(client.request("turn/interrupt", { threadId, turnId }, decodeRecordResponse).pipe(Effect.ignore));
@@ -1981,6 +2038,301 @@ export class TurnLifecycle {
     return quietTeammateTurnDelivery(delivery, (request) => this.#mailbox.hasOwnReplyFrom(request.id));
   }
 
+  /**
+   * Notes that a finished run owes a commentary turn, so a transient failure of that turn can
+   * retry it (V7 retry, 27 Nov 2026). At most 128 runs wait for a retry at once; the oldest
+   * goes when the cap is hit.
+   */
+  #noteCommentaryRetry(runId: string, state: CommentaryRetryState): void {
+    this.#commentaryRetries.set(runId, state);
+    if (this.#commentaryRetries.size > 128) {
+      const oldest = this.#commentaryRetries.keys().next().value;
+      if (oldest !== undefined && oldest !== runId) this.#dropCommentaryRetry(oldest);
+    }
+  }
+
+  /** Drops a commentary retry: its row is stored, its budget is spent, or its turn was stopped. */
+  #dropCommentaryRetry(runId: string): void {
+    const record = this.#commentaryRetries.get(runId);
+    if (record?.timer !== undefined) clearTimeout(record.timer);
+    this.#commentaryRetries.delete(runId);
+  }
+
+  /**
+   * Schedules the next try of a commentary turn that a transient provider failure ended (V7
+   * retry, 27 Nov 2026). At most two retries: after 1 minute, then after 5 minutes. A retry
+   * that finds a row already stored for the run does nothing. The timer does not keep the
+   * process alive, and a restart loses the pending retry — the comment is then lost as before.
+   */
+  #scheduleCommentaryRetry(agentId: string, runId: string): void {
+    const record = this.#commentaryRetries.get(runId);
+    if (!record) return;
+    if (this.#hooks.hasCommentaryForRun?.(runId) === true) {
+      this.#dropCommentaryRetry(runId);
+      return;
+    }
+    record.attempts += 1;
+    const next = nextCommentaryRetry(record.attempts);
+    if (next === null) {
+      logger.warn("The commentary turn of a finished run failed twice; its comment is lost.", {
+        agentId,
+        runId,
+      });
+      this.#dropCommentaryRetry(runId);
+      return;
+    }
+    logger.info("The commentary turn of a finished run failed; its retry is scheduled.", {
+      agentId,
+      runId,
+      retryNumber: next.retryNumber,
+      delayMs: next.delayMs,
+    });
+    record.timer = setTimeout(() => {
+      void this.#runCommentaryRetry(agentId, runId);
+    }, next.delayMs);
+    record.timer.unref();
+  }
+
+  /**
+   * Runs one scheduled retry of a commentary turn: the same question about the same run, under
+   * its own idempotency key, so the mailbox cannot mistake it for the first try. A row stored
+   * for the run in the meantime cancels the retry.
+   */
+  readonly #runCommentaryRetry = async (agentId: string, runId: string): Promise<void> => {
+    const record = this.#commentaryRetries.get(runId);
+    if (!record) return;
+    record.timer = undefined;
+    if (this.#hooks.hasCommentaryForRun?.(runId) === true) {
+      this.#commentaryRetries.delete(runId);
+      return;
+    }
+    const retryNumber = record.attempts;
+    const receipt = await Effect.runPromise(
+      this.#mailbox
+        .enqueue({
+          sender: {
+            kind: "routine",
+            routineId: COMMENTARY_ROUTINE_ID,
+            runId,
+            routineName: "Commentary",
+            scheduledFor: new Date().toISOString(),
+          },
+          recipientAgentIds: [agentId],
+          text: commentaryRequestText({
+            runId,
+            outcome: record.outcome,
+            error: record.error,
+            blockedBy: record.blockedBy,
+          }),
+          draftIds: [],
+          replyToMessageId: null,
+          idempotencyKey: commentaryRetryIdempotencyKey(runId, retryNumber),
+        })
+        .pipe(
+          Effect.catchCause((cause) =>
+            Effect.sync(() => {
+              logger.warn("Could not start the retry of a commentary turn.", {
+                agentId,
+                runId,
+                retryNumber,
+                error: Cause.pretty(cause),
+              });
+              return null;
+            }),
+          ),
+        ),
+    );
+    if (receipt === null) {
+      this.#commentaryRetries.delete(runId);
+      return;
+    }
+    try {
+      this.#mailboxSync.emitQueue(agentId);
+    } catch (caught) {
+      logger.warn("Could not announce the queued commentary retry.", { agentId, error: caught });
+    }
+    this.#hooks.scheduleDrain(agentId);
+  };
+
+  /**
+   * Settles the commentary of a turn whose deliveries just ended (V7, 27 Nov 2026): the automatic
+   * trigger of `submit_commentary`, so feedback no longer depends on the agent remembering to call
+   * the tool in its own turn. One run gets at most one automatic comment.
+   *
+   * A commentary delivery settles its own turn: when the model answered in prose instead of
+   * calling the tool, the prose itself is the commentary and is stored against the run it is
+   * about — the live failure where the agent answered prose without calling the tool. A tool call
+   * in the turn already stored it, and a no-update call or marker means there is nothing to say.
+   * Any other delivery starts one commentary turn for its run, unless the turn already commented,
+   * a row already exists for the run, or the delivery is a welcome or setup message with no work
+   * to comment on. The commentary turn is quiet, so nothing from it shows in the chat; a prose
+   * answer that was stored as commentary is folded into the collapsed run the same way.
+   * A commentary turn that a transient provider failure ended retries at most twice, after
+   * 1 minute and then 5 minutes; a turn that ended without a comment because the model chose
+   * not to comment does not retry.
+   *
+   * The trigger never fails the turn that ended: each step that can throw is caught and only
+   * logged. A turn that ends with a plan continuation does not reach this: its run has not ended.
+   */
+  readonly #settleCommentary = Effect.fn("TurnLifecycle.settleCommentary")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    turnId: string,
+    snapshot: ConversationSnapshot,
+    deliveries: readonly DeliveryContext[],
+    terminal: "completed" | "failed" | "interrupted",
+    latestAssistant: ConversationMessage | undefined,
+    markerAnswer: boolean,
+    noUpdateCalled: boolean,
+    error: string | undefined,
+  ) {
+    const outcome: CommentaryRunOutcome =
+      terminal === "completed" ? "succeeded" : terminal === "failed" ? "failed" : "other";
+    const errorExcerpt =
+      terminal === "failed" && error !== undefined ? redactText(this.#hooks.redactMcp(error)).slice(0, 200) : null;
+    // The run's task waits for a third party when the task has a reply it still awaits, or when
+    // the turn ended on a question the user must answer.
+    const awaited = (() => {
+      try {
+        return this.#mailbox.awaitedThreadRequests();
+      } catch (caught) {
+        logger.warn("Could not read the awaited replies for the commentary trigger.", { agentId, error: caught });
+        return [];
+      }
+    })();
+    const askedUser = snapshot.messages.some(
+      (message) => message.turnId === turnId && message.itemType === "question_prompt",
+    );
+    const blockedBy = (deliveryId: string): string | null => {
+      const taskId = this.#mailbox.taskIdForDelivery(deliveryId);
+      const entry = taskId === null ? undefined : awaited.find((row) => row.taskId === taskId);
+      if (entry) {
+        const name = this.#hooks.listAgents().find((agent) => agent.id === entry.recipientAgentId)?.name;
+        return name ? `another agent (${name})` : "another agent";
+      }
+      return askedUser ? "the user" : null;
+    };
+    for (const { delivery } of deliveries) {
+      try {
+        if (isOrgDirectionRoutineDelivery(delivery)) {
+          // This turn IS an organisation-direction turn: the queue moves on when the turn
+          // recorded its effect. It starts no commentary turn: a system-prompted workflow
+          // turn has no work of its own to comment on, the way a welcome or setup message
+          // has none, and its result is the proposal the user already sees.
+          yield* this.#hooks.orgDirectionTurnEnded?.(agentId, delivery.id, terminal) ?? Effect.void;
+          continue;
+        }
+        if (isCommentaryRoutineDelivery(delivery)) {
+          // This turn IS the commentary turn of the run its sender names.
+          const originalRunId = delivery.sender.runId;
+          if (terminal === "completed") {
+            const called = this.#hooks.commentaryCalledInTurn?.(turnId) === true;
+            const text = latestAssistant?.text.trim() ?? "";
+            let stored = called;
+            if (!called && !noUpdateCalled && !markerAnswer && text !== "") {
+              const already = this.#hooks.hasCommentaryForRun?.(originalRunId) === true;
+              if (!already) {
+                try {
+                  const rowId = this.#hooks.submitCommentary?.({
+                    agentId,
+                    type: "suggestion",
+                    message: text,
+                    runId: originalRunId,
+                  });
+                  stored = rowId !== null && rowId !== undefined;
+                } catch (caught) {
+                  logger.warn("Could not store the prose answer of a commentary turn.", {
+                    agentId,
+                    runId: originalRunId,
+                    error: caught,
+                  });
+                }
+              }
+            }
+            // The feedback travelled through the tool or the stored prose, so the turn's own text
+            // answers fold into the collapsed run instead of showing in the chat.
+            if (stored) {
+              for (const [index, message] of snapshot.messages.entries()) {
+                if (message.turnId === turnId && message.author === "assistant" && isTextAnswer(message)) {
+                  snapshot.messages[index] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
+                }
+              }
+            }
+            // A completed turn that stored nothing is a model that chose not to comment, not a
+            // transient failure: asking the same question again is unlikely to change its answer,
+            // so there is no retry and the run keeps no row.
+            this.#dropCommentaryRetry(originalRunId);
+            continue;
+          }
+          // A commentary turn that a transient provider failure ended stores nothing, so the run
+          // would keep no row. Retry it, at most twice, after a delay (V7 retry, 27 Nov 2026).
+          // A turn that was stopped on purpose gets no retry.
+          if (terminal === "failed") this.#scheduleCommentaryRetry(agentId, originalRunId);
+          else this.#dropCommentaryRetry(originalRunId);
+          continue;
+        }
+        if (this.#mailbox.isWelcomeDelivery(delivery.id) || this.#mailbox.isAgentSetupDelivery(delivery.id)) continue;
+        if (this.#hooks.commentaryCalledInTurn?.(turnId) === true) continue;
+        if (this.#hooks.hasCommentaryForRun?.(delivery.id) === true) continue;
+        const blocked = blockedBy(delivery.id);
+        const receipt = yield* this.#mailbox
+          .enqueue({
+            sender: {
+              kind: "routine",
+              routineId: COMMENTARY_ROUTINE_ID,
+              runId: delivery.id,
+              routineName: "Commentary",
+              scheduledFor: new Date().toISOString(),
+            },
+            recipientAgentIds: [agentId],
+            text: commentaryRequestText({
+              runId: delivery.id,
+              outcome,
+              error: errorExcerpt,
+              blockedBy: blocked,
+            }),
+            draftIds: [],
+            replyToMessageId: null,
+            idempotencyKey: commentaryRetryIdempotencyKey(delivery.id, 0),
+          })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.sync(() => {
+                logger.warn("Could not start the commentary turn for a finished run.", {
+                  agentId,
+                  deliveryId: delivery.id,
+                  error: Cause.pretty(cause),
+                });
+                return null;
+              }),
+            ),
+          );
+        if (receipt !== null) {
+          this.#noteCommentaryRetry(delivery.id, {
+            attempts: 0,
+            outcome,
+            error: errorExcerpt,
+            blockedBy: blocked,
+            timer: undefined,
+          });
+          try {
+            this.#mailboxSync.emitQueue(agentId);
+          } catch (caught) {
+            logger.warn("Could not announce the queued commentary turn.", { agentId, error: caught });
+          }
+          this.#hooks.scheduleDrain(agentId);
+        }
+      } catch (caught) {
+        // The trigger must never fail the run that just ended.
+        logger.warn("The commentary trigger failed for a finished run.", {
+          agentId,
+          deliveryId: delivery.id,
+          error: caught,
+        });
+      }
+    }
+  });
+
   readonly #completeTurn = Effect.fn("TurnLifecycle.completeTurn")(
     function* (this: TurnLifecycle, agentId: string, threadId: string, turnId: string, status: string) {
       const running = this.#runningTurns.get(turnId);
@@ -1997,7 +2349,7 @@ export class TurnLifecycle {
       this.#reportedFailures.delete(turnId);
       if (running) {
         this.#keepTurnTiming(turnId, running);
-        // `waitMs` is OpenBot's part of a slow reply: the queue (a usage-limit hold included), the
+        // `waitMs` is BINDER's part of a slow reply: the queue (a usage-limit hold included), the
         // provider start, the session and its settings. `firstOutputMs` is the provider's: the time
         // to its first text, thinking or tool step.
         logger.info("A turn finished.", {
@@ -2304,6 +2656,10 @@ export class TurnLifecycle {
         this.#showFailoverError(agentId, threadId, compactionFailure);
       if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model);
       else if (status === "completed") yield* this.#usageLimits.completed(agentId, model);
+      // The budget check runs on a turn that spent tokens — completed or failed — so a budget
+      // an agent burns through failed turns still pauses it. It never fails this turn: a read
+      // that throws only waits for the next one.
+      if (status === "completed" || status === "failed") this.#budgets.checkAfterTurn(agentId);
       // After the limit is recorded, so the channel does not assign the task to this agent again
       // before the reset. A channel that took the task back ends this turn as interrupted.
       let requeued = repeatable && channelTurn;
@@ -2412,6 +2768,11 @@ export class TurnLifecycle {
         );
       if (deliveries.length > 0) {
         const terminal = outcome === "failed" ? "failed" : outcome === "interrupted" ? "interrupted" : "completed";
+        // The run's summary: the agent's final answer, without the no-update marker a routine
+        // run leaves when it has nothing to say. Redacted for MCP secrets here; the run store
+        // redacts the rest before it writes.
+        const answer = quiet ? answerText : latestAssistant?.text;
+        const runSummary = markerAnswer || answer === undefined ? null : this.#hooks.redactMcp(answer);
         for (const delivery of deliveries) {
           this.#refusedRetries.delete(delivery.delivery.id);
           this.#failoverRetries.delete(delivery.delivery.id);
@@ -2429,9 +2790,25 @@ export class TurnLifecycle {
                   (delivery.delivery.sender.kind === "routine" || delivery.channelId !== undefined)
                 ? this.#hooks.redactMcp(reportedFailure)
                 : null;
-          yield* this.#mailbox.markTerminal(delivery.delivery.id, terminal, reason).pipe(toTurnOperationFailed);
+          yield* this.#mailbox
+            .markTerminal(delivery.delivery.id, terminal, reason, runSummary)
+            .pipe(toTurnOperationFailed);
           this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.delivery.id);
         }
+        // The run just ended, and no continuation keeps it: settle its commentary (V7). The
+        // trigger never fails this turn; the method catches its own failures.
+        if (!continuation)
+          yield* this.#settleCommentary(
+            agentId,
+            turnId,
+            snapshot,
+            deliveries,
+            terminal,
+            latestAssistant,
+            markerAnswer,
+            noUpdateCalled,
+            failure ?? reportedFailure,
+          );
         // A turn can start with the answers of several teammates. `#relayAgentResult` skips each one
         // that wants no answer, so only a teammate that asked for a result gets one.
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
@@ -2688,7 +3065,7 @@ export class TurnLifecycle {
     threadId: string,
     provider: AgentClient["provider"],
   ) {
-    logger.warn("A provider session failed turns in a row; OpenBot opens a new one.", {
+    logger.warn("A provider session failed turns in a row; BINDER opens a new one.", {
       provider,
       failures: SESSION_FAILURE_LIMIT,
     });
@@ -3406,7 +3783,7 @@ function noResultNote(
         : "Check what is done, then finish the rest yourself or send the teammate a narrower request.";
   return [
     "Status: blocked",
-    "Result: OpenBot note, not written by this teammate: the teammate's turn ended with no written result and no error. The requested work can be unfinished.",
+    "Result: BINDER note, not written by this teammate: the teammate's turn ended with no written result and no error. The requested work can be unfinished.",
     `Evidence: ${evidence.length > 0 ? evidence.join(" ") : "none"}`,
     `Unblock: ${unblock}`,
   ].join("\n");

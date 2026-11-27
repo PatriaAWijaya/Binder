@@ -1,6 +1,6 @@
-// Measures what the Codex features that OpenBot agents do not use cost in each request. Runs the
+// Measures what the Codex features that BINDER agents do not use cost in each request. Runs the
 // real `codex app-server` with a copy of the user's Codex login (see `codex-agent-harness.ts`), on
-// GPT-6 Luna, with OpenBot's thread configuration and dynamic tools, in a temporary git workspace.
+// GPT-6 Luna, with BINDER's thread configuration and dynamic tools, in a temporary git workspace.
 // `current` is the configuration that `thread-lifecycle.ts` sends; `base` is the same without
 // `codexPromptSettings`; each other variant adds settings to `current`. Each variant runs these
 // turns, each in a new thread:
@@ -10,7 +10,7 @@
 // ChatGPT plugins load before each thread starts, so each run lists the same skills.
 //
 // The `user-set` setup writes a `config.toml` that sets `features.tool_suggest` and enables
-// `openai-docs`, and checks that OpenBot keeps `openai-docs` but still turns `tool_suggest` off. Both
+// `openai-docs`, and checks that BINDER keeps `openai-docs` but still turns `tool_suggest` off. Both
 // setups check, from the rollout file of the reply thread, that `current` drops
 // `request_plugin_install` and the unfit skills, and keeps `web__run` and all other skills.
 //
@@ -162,7 +162,7 @@ async function runVariant(
 
 const setups: Array<{ setup: RunReport["setup"]; config: string; variants: Variant[]; runs: number }> = [
   { setup: "plain", config: "", variants, runs: RUNS },
-  // One run is enough to check what OpenBot keeps of the user's settings.
+  // One run is enough to check what BINDER keeps of the user's settings.
   {
     setup: "user-set",
     config: USER_CONFIG,
@@ -217,7 +217,7 @@ try {
       for (const skill of listed) assert.ok(!listsSkill(current.context, skill), `current still lists ${skill}.`);
       report.checks.plain = `request_plugin_install and ${listed.join(", ")} dropped; web__run kept`;
     } else {
-      assert.equal(settings["features.tool_suggest"], false, "OpenBot keeps the user's tool_suggest.");
+      assert.equal(settings["features.tool_suggest"], false, "BINDER keeps the user's tool_suggest.");
       assert.deepEqual(
         settings["skills.config"]?.[0],
         { name: "openai-docs", enabled: true },

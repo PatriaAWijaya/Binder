@@ -35,7 +35,7 @@ export const messages = {
   "provider.status.checking": "检查中",
   "provider.status.off": "已关闭",
   "provider.gemini.hostSignIn":
-    "要连接 Gemini，请在主机上打开 OpenBot，然后在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
+    "要连接 Gemini，请在主机上打开 BINDER，然后在“公司设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
 
   // Which account tier the OpenCode row runs on. It shows only while it adds to the runtime
   // badge: a saved key leaves the runtime "Connected" to speak for the row.
@@ -67,15 +67,15 @@ export const messages = {
   "provider.aria.cancelSignIn": "取消 {name} 的登录",
   "provider.aria.apiKey": "{name} API 密钥",
   "provider.connecting.browserHint": "如果弹出浏览器页面，请在那里完成登录。",
-  "provider.connecting.cancelFailed": "OpenBot 无法取消 {name} 的登录，请重试。",
+  "provider.connecting.cancelFailed": "BINDER 无法取消 {name} 的登录，请重试。",
   "provider.aria.install": "安装 {name}",
   "provider.aria.signIn": "登录 {name}",
   "provider.aria.codeFallback": "用验证码登录 {name}",
   "provider.aria.moreActions": "{name} 的更多操作",
 
-  // The switch that turns a provider on or off in OpenBot. While an agent uses the provider, the
+  // The switch that turns a provider on or off in BINDER. While an agent uses the provider, the
   // switch stays on and a toast names the agent, or counts the agents when there are more.
-  "provider.aria.use": "在 OpenBot 中使用 {name}",
+  "provider.aria.use": "在 BINDER 中使用 {name}",
   "provider.use.inUseOne": "{agent} 正在使用 {name}。请先更改该助手的模型，再关闭 {name}。",
   "provider.use.inUse": {
     other: "{count} 个助手正在使用 {name}。请先更改这些助手的模型，再关闭 {name}。",
@@ -83,7 +83,7 @@ export const messages = {
 
   // The dialog that signs in to a provider with a code on another device.
   "provider.codeLogin.title": "用验证码登录 {name}",
-  "provider.codeLogin.description": "在你的手机或另一个浏览器上完成，OpenBot 会在这里等待。",
+  "provider.codeLogin.description": "在你的手机或另一个浏览器上完成，BINDER 会在这里等待。",
   "provider.codeLogin.starting": "正在从 {name} 获取验证码…",
   "provider.codeLogin.qrLabel": "{name} 登录页面的二维码",
   "provider.codeLogin.open": "打开",
@@ -104,14 +104,14 @@ export const messages = {
   "provider.codeLogin.pageDescription": "该页面已在 {host} 的浏览器中打开，请在这里登录。",
   "provider.codeLogin.relayStarting": "正在 {host} 上启动 {name} 登录…",
   "provider.codeLogin.pageOpening": "正在 {host} 上打开 {name} 登录页面…",
-  "provider.codeLogin.linkStep": "登录 {name}，OpenBot 会自动继续。",
+  "provider.codeLogin.linkStep": "登录 {name}，BINDER 会自动继续。",
   "provider.codeLogin.chatgptDeviceSetting":
     "在电脑上的 ChatGPT 中打开安全设置，为 Codex 开启设备代码登录。工作账号由工作区管理员开启。",
 
-  // A provider that only the OpenBot app can sign in, from a browser tab.
-  "provider.useApp.title": "在 OpenBot 应用中连接 {name}",
+  // A provider that only the BINDER app can sign in, from a browser tab.
+  "provider.useApp.title": "在 BINDER 应用中连接 {name}",
   "provider.useApp.description":
-    "{name} 的登录结果会返回发起登录的电脑，浏览器标签页无法接收。请在 OpenBot 应用中连接 {name}，应用会自动完成登录。",
+    "{name} 的登录结果会返回发起登录的电脑，浏览器标签页无法接收。请在 BINDER 应用中连接 {name}，应用会自动完成登录。",
   "provider.useApp.download": "获取应用",
 
   // The agent model picker.
@@ -123,7 +123,7 @@ export const messages = {
   "provider.picker.providers": "模型服务商",
   "provider.picker.downloading": "正在下载 {percent}",
   "provider.picker.unavailable": "{name} 不可用。",
-  "provider.picker.updateToUse": "更新 OpenBot 以使用 {name}",
+  "provider.picker.updateToUse": "更新 BINDER 以使用 {name}",
   "provider.picker.models": "{name} 的模型",
   "provider.picker.addProvider": "添加服务商",
   "provider.picker.download": "{name} 下载",
@@ -186,29 +186,64 @@ export const messages = {
   "provider.geminiKey.descriptionHost":
     "在主机上保存 Gemini API 密钥。保存后会替代 Google 账号登录。若要用 Google 登录，请先移除密钥，再在 Gemini 行上选择“连接”。",
   "provider.geminiKey.label": "Gemini API 密钥",
+  "provider.grokKey.title": "xAI API 密钥",
+  "provider.grokKey.description":
+    "在主机上保存 xAI API 密钥。保存后会替代 Grok 账号登录。若要用 Grok 登录，请先移除密钥，再在 Grok 行上选择“连接”。",
+  "provider.grokKey.label": "xAI API 密钥",
+  "provider.clineKey.title": "Cline API 密钥",
+  "provider.clineKey.description":
+    "在主机上保存 Cline API 密钥。保存后会替代 Cline 账号登录。若要用 Cline 登录，请先移除密钥，再在 Cline 行上选择“连接”。",
+  "provider.clineKey.label": "Cline API 密钥",
+  "provider.copilotKey.title": "GitHub 令牌",
+  "provider.copilotKey.description":
+    "在主机上保存 GitHub 令牌。保存后会替代 GitHub 账号登录。若要用 GitHub 登录，请先移除令牌，再在 GitHub Copilot 行上选择“连接”。",
+  "provider.copilotKey.label": "GitHub 令牌",
   "provider.cursorKey.title": "Cursor API 密钥",
   "provider.cursorKey.description":
     "第一个之后的每个 Cursor 账号都使用 API 密钥。在 Cursor 控制台的 Integrations 中创建密钥，然后粘贴到这里。密钥保存在这台电脑上。",
   "provider.cursorKey.descriptionHost":
     "第一个之后的每个 Cursor 账号都使用 API 密钥。在 Cursor 控制台的 Integrations 中创建密钥，然后粘贴到这里。密钥保存在主机上。",
+  "provider.cursorKey.primaryDescription":
+    "在主机上保存 Cursor API 密钥。保存后会替代 Cursor 账号登录。在 Cursor 控制台的 Integrations 中创建密钥，然后粘贴到这里。若要用 Cursor 登录，请先移除密钥，再在 Cursor 行上选择“连接”。",
   "provider.cursorKey.label": "Cursor API 密钥",
+  "provider.kimiKey.title": "Kimi API 密钥",
+  "provider.kimiKey.description":
+    "在主机上保存 Kimi API 密钥。保存后会替代 Kimi 账号登录。若要用 Kimi 登录，请先移除密钥，再在 Kimi 行上选择“连接”。",
+  "provider.kimiKey.label": "Kimi API 密钥",
+  "provider.devinKey.title": "Devin API 密钥",
+  "provider.devinKey.description":
+    "在主机上保存 Devin API 密钥。保存后会替代 Devin 账号登录。在 Devin 设置的 Service users 中创建服务用户密钥，然后粘贴到这里。若要用 Devin 登录，请先移除密钥，再在 Devin 行上选择“连接”。",
+  "provider.devinKey.label": "Devin API 密钥",
+  "provider.mistralKey.title": "Mistral API 密钥",
+  "provider.mistralKey.description":
+    "在主机上保存 Mistral API 密钥。保存后会替代 Mistral 账号登录。在 Mistral 控制台 console.mistral.ai 中创建密钥，然后粘贴到这里。若要用 Mistral 登录，请先移除密钥，再在 Mistral 行上选择“连接”。",
+  "provider.mistralKey.label": "Mistral API 密钥",
+  "provider.piKey.title": "Pi API 密钥",
+  "provider.piKey.description":
+    "在此电脑上为一个 Pi 厂商保存 API 密钥。选择厂商并粘贴密钥，BINDER 会将其写入 Pi 的 auth.json，Pi 会立即列出该厂商的模型。",
+  "provider.piKey.descriptionHost":
+    "在主机上为一个 Pi 厂商保存 API 密钥。选择厂商并粘贴密钥，BINDER 会将其写入主机 Pi 的 auth.json，Pi 会立即列出该厂商的模型。",
+  "provider.piKey.label": "Pi API 密钥",
+  "provider.piKey.vendorLabel": "厂商",
+  "provider.piKey.vendorHint": "该密钥所属的厂商。Pi 从 auth.json 中按厂商读取密钥。",
+  "provider.piKey.extraHint": "该厂商除密钥外还需要其他配置。Pi 从 auth.json 条目的 env 中读取这些值。",
   "provider.inceptionKey.title": "Inception API 密钥",
   "provider.inceptionKey.description":
-    "在这台电脑上保存 Inception API 密钥，即可使用 Mercury 模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在这台电脑上保存 Inception API 密钥，即可使用 Mercury 模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.inceptionKey.descriptionHost":
-    "在主机上保存 Inception API 密钥，即可使用 Mercury 模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在主机上保存 Inception API 密钥，即可使用 Mercury 模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.inceptionKey.label": "Inception API 密钥",
   "provider.deepseekKey.title": "DeepSeek API 密钥",
   "provider.deepseekKey.description":
-    "在这台电脑上保存 DeepSeek API 密钥，即可使用 DeepSeek 模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在这台电脑上保存 DeepSeek API 密钥，即可使用 DeepSeek 模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.deepseekKey.descriptionHost":
-    "在主机上保存 DeepSeek API 密钥，即可使用 DeepSeek 模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在主机上保存 DeepSeek API 密钥，即可使用 DeepSeek 模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.deepseekKey.label": "DeepSeek API 密钥",
   "provider.openrouterKey.title": "OpenRouter API 密钥",
   "provider.openrouterKey.description":
-    "在这台电脑上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在这台电脑上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.openrouterKey.descriptionHost":
-    "在主机上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
+    "在主机上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。BINDER 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.openrouterKey.label": "OpenRouter API 密钥",
 
   // The optional OpenCode Go key dialog.
@@ -285,11 +320,11 @@ export const messages = {
   "provider.settings.removeTitle": "移除 {name}？",
   "provider.settings.removeMoves": "{agents} 将改用 {name}。",
   "provider.settings.removeUnused": "没有助手使用该账号。",
-  "provider.settings.removeCredentials": "OpenBot 会从这台电脑删除该账号的登录凭据。",
+  "provider.settings.removeCredentials": "BINDER 会从这台电脑删除该账号的登录凭据。",
   "provider.settings.disconnectTitle": "断开 {name}？",
   "provider.settings.disconnectOthers": "在你重新连接 {provider} 之前，其他 {provider} 账号会等待。",
-  "provider.settings.disconnectLocal": "OpenBot 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 也会退出。",
-  "provider.settings.disconnectHost": "OpenBot 会在服务器上退出 {provider}。",
+  "provider.settings.disconnectLocal": "BINDER 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 也会退出。",
+  "provider.settings.disconnectHost": "BINDER 会在公司上退出 {provider}。",
   "provider.settings.usageLow": "剩余 {percent} · {window}",
   "provider.settings.usageOf": "{name} 的用量",
   "provider.settings.signIn": "登录",
@@ -307,11 +342,11 @@ export const messages = {
   "provider.settings.version": "版本",
   "provider.settings.versionAvailable": "{installed} · 有 {available} 可用",
   "provider.settings.versionInstalledByUser": "{version} · 你自己安装的",
-  "provider.settings.versionDownloaded": "{version} · 由 OpenBot 下载",
+  "provider.settings.versionDownloaded": "{version} · 由 BINDER 下载",
   "provider.settings.otherVersionInstalledByUser": "未使用：{version} · 你自己安装的",
-  "provider.settings.otherVersionDownloaded": "未使用：{version} · 由 OpenBot 下载",
+  "provider.settings.otherVersionDownloaded": "未使用：{version} · 由 BINDER 下载",
   "provider.settings.useInstalledVersion": "使用已安装的版本",
-  "provider.settings.useDownloadedVersion": "使用 OpenBot 的版本",
+  "provider.settings.useDownloadedVersion": "使用 BINDER 的版本",
   "provider.settings.update": "更新",
   "provider.settings.downloadLabel": "{name} 的下载",
   "provider.settings.diagnostics": "诊断",
@@ -320,13 +355,13 @@ export const messages = {
   "provider.settings.promptCacheDescription": "Claude 在两轮对话之间把助手的上下文保留在缓存中的时长。",
   "provider.settings.promptCacheHour": "1 小时",
   "provider.settings.promptCacheDefault": "Claude Code 默认",
-  "provider.settings.promptCacheLoadFailed": "无法加载该服务器的提示缓存时长。",
+  "provider.settings.promptCacheLoadFailed": "无法加载该公司的提示缓存时长。",
   "provider.settings.claudeSetup": "Claude Code",
   "provider.settings.claudeUserSetup": "使用我的 Claude Code 配置",
   "provider.settings.claudeUserSetupDescription":
     "智能体会从 ~/.claude 加载你的 CLAUDE.md、技能、智能体、钩子和插件。关闭后，每轮发送的提示更短。工作区文件仍会加载。",
   "provider.settings.claudeUserSetupServerDescription":
-    "代理会从服务器上的 ~/.claude 加载 CLAUDE.md、技能、代理、钩子和插件。关闭后，每轮发送的提示更短。工作区文件仍会加载。",
+    "代理会从公司上的 ~/.claude 加载 CLAUDE.md、技能、代理、钩子和插件。关闭后，每轮发送的提示更短。工作区文件仍会加载。",
   "provider.settings.claudeUserSetupLoadFailed": "无法加载 Claude Code 设置。",
   "provider.settings.context": "上下文",
   "provider.settings.compactWindow": "压缩聊天的大小",
@@ -334,7 +369,7 @@ export const messages = {
     "当聊天达到此大小时，Claude Code 会总结较早的轮次。较低可使轮次更快、更便宜。较高会保留更多细节。窗口较小的模型会在其自身上限处压缩。",
   "provider.settings.compactWindowDefault": "Claude Code 默认",
   "provider.settings.compactWindowTokens": "{size} 个 token",
-  "provider.settings.compactWindowLoadFailed": "无法加载该服务器的压缩大小。",
+  "provider.settings.compactWindowLoadFailed": "无法加载该公司的压缩大小。",
   "provider.settings.environment": "环境",
   "provider.settings.environmentVariables": "变量",
   "provider.settings.environmentDescription":
@@ -352,7 +387,7 @@ export const messages = {
   "provider.settings.environmentSensitiveLabel": "将 {name} 保密",
   "provider.settings.environmentRemoveLabel": "移除 {name}",
   "provider.settings.environmentUnnamed": "变量 {index}",
-  "provider.settings.environmentPending": "保存后，{name} 会在当前回合结束后重启。敏感值保留在服务器上。",
+  "provider.settings.environmentPending": "保存后，{name} 会在当前回合结束后重启。敏感值保留在公司上。",
   "provider.settings.environmentDone": "已保存。{name} 会在当前回合结束后重启。",
   "provider.settings.environmentDiscard": "放弃",
   "provider.settings.environmentSave": "保存",
@@ -368,7 +403,7 @@ export const messages = {
   "provider.settings.modelsShowAll": "全部显示",
   "provider.settings.modelShow": "在模型选择器中显示 {name}（{id}）",
   "provider.settings.modelsNoMatch": "没有与搜索匹配的模型。",
-  "provider.settings.modelsLoadFailed": "无法加载该服务器的模型。",
+  "provider.settings.modelsLoadFailed": "无法加载该公司的模型。",
   "provider.settings.use": "使用",
   "provider.settings.defaultForNew": "新助手的默认选项",
   "provider.settings.startsWith": "新助手默认使用 {name}。",
@@ -377,12 +412,12 @@ export const messages = {
   "provider.settings.makeDefault": "设为默认",
   "provider.settings.useTitle": "使用 {name}",
   "provider.settings.deleteTitle": "删除 {name}",
-  "provider.settings.deleteOn": "关闭 {name}，并删除 OpenBot 下载的 CLI。账户、登录和智能体会保留。",
-  "provider.settings.deleteOff": "删除 OpenBot 为 {name} 下载的 CLI（{size}）。账户、登录和智能体会保留。",
+  "provider.settings.deleteOn": "关闭 {name}，并删除 BINDER 下载的 CLI。账户、登录和智能体会保留。",
+  "provider.settings.deleteOff": "删除 BINDER 为 {name} 下载的 CLI（{size}）。账户、登录和智能体会保留。",
   "provider.settings.removeDownloadFailed": "无法移除下载。",
   "provider.settings.endpoints": "端点",
   "provider.settings.noEndpoints": "没有端点。",
   "provider.settings.endpointModels": { other: "{url} · {count} 个模型" },
   "provider.settings.disconnectLocalOnly":
-    "OpenBot 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 保持自己的登录。",
+    "BINDER 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 保持自己的登录。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -15,11 +15,11 @@ import { supportLog } from "@/features/support/model/support-log";
 import { clearSupportLog, phoneFeedback, supportLogFileText } from "@/features/support/model/support-log-capture";
 import { useText } from "@/shared/lib/text";
 
-/** The OpenBot Discord community, the same address as the desktop app. Its tickets get the fastest answer. */
+/** The BINDER Discord community, the same address as the desktop app. Its tickets get the fastest answer. */
 const DISCORD_URL = "https://discord.openbot.run";
-/** The OpenBot account, the same contact as the website. */
-const SUPPORT_X_HANDLE = "@OpenBot_";
-const SUPPORT_X_URL = "https://x.com/OpenBot_";
+/** The BINDER account, the same contact as the website. */
+const SUPPORT_X_HANDLE = "@BINDER_";
+const SUPPORT_X_URL = "https://x.com/BINDER_";
 
 export function SupportSettingsScreen() {
   const { t } = useText();

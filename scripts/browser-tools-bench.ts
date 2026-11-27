@@ -17,7 +17,7 @@
 // Ground truth is read from the sites at run time. The calendar tasks use a loopback lesson
 // calendar instead (#4264): their score is the registration the server recorded, not the reply.
 //
-// Everything runs on the bench's own profile (`OpenBot Dev wt-<hash>#browser-tools-bench`) and the
+// Everything runs on the bench's own profile (`BINDER Dev wt-<hash>#browser-tools-bench`) and the
 // process group it started. It never reaches a dev instance or the developer's own profile.
 
 import { execFileSync } from "node:child_process";
@@ -52,7 +52,7 @@ const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const READY_TIMEOUT_MS = 90 * SECOND;
 const TURN_TIMEOUT_MS = 10 * MINUTE;
-const USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) OpenBotBench/1.0";
+const USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) BINDERBench/1.0";
 const PLAYWRIGHT_MCP_NAME = "bench_playwright";
 const DEVTOOLS_MCP_NAME = "bench_devtools";
 // A named Browser Harness daemon opens its own tab with `Target.createTarget`, which Electron does not
@@ -699,7 +699,7 @@ const EXTERNAL_TAB = (tab: { url: string } | null) =>
   (tab
     ? `The page is already open in a tab whose URL is ${tab.url}. Select that tab first. `
     : "Open the page in a new tab. ") +
-  "Never use or change a page whose URL starts with openbot-app://: it is the OpenBot app window.";
+  "Never use or change a page whose URL starts with openbot-app://: it is the BINDER app window.";
 const OWN_TAB = (tab: { id: string; url: string } | null) =>
   tab ? `The page is already open in tab ${tab.id} at ${tab.url}; use that tab.` : "No browser tab is open.";
 

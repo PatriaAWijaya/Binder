@@ -3,22 +3,22 @@ import { defineMessages } from "../../message";
 export const messages = defineMessages("billing", {
   // The Billing tab in Settings and the Billing dialog in the web client.
   "billing.title": "Billing",
-  "billing.description": "Each server has its own plan. Stripe handles the payment.",
+  "billing.description": "Each company has its own plan. Stripe handles the payment.",
   "billing.loading": "Loading billing…",
-  "billing.unavailable": "Billing is not available on this account server.",
+  "billing.unavailable": "Billing is not available on this account company.",
   "billing.loadFailed": "Could not load billing.",
   "billing.portalFailed": "Could not open billing management.",
-  "billing.servers.title": "Server plans",
+  "billing.servers.title": "Company plans",
   "billing.manage": "Payment method and invoices",
   "billing.opening": "Opening…",
-  "billing.empty": "None of your servers has a plan.",
+  "billing.empty": "None of your companies has a plan.",
   "billing.paymentFailed": "A payment failed. Update the payment method to keep the plan.",
   "billing.interval.month": "Monthly",
   "billing.interval.year": "Yearly",
   "billing.plan.starter": "Starter",
   "billing.plan.standard": "Standard",
   "billing.plan.pro": "Pro",
-  "billing.server.unnamed": "Unnamed server",
+  "billing.server.unnamed": "Unnamed company",
   // For example "Standard · 50 GB".
   "billing.server.summary": "{plan} · {size} GB",
   // {amount} is a formatted price, for example "€40".
@@ -29,7 +29,7 @@ export const messages = defineMessages("billing", {
   "billing.status.trialing": "Trial",
   "billing.status.paymentFailed": "Payment failed",
   "billing.status.paused": "Paused",
-  "billing.otherServers": "Other servers",
+  "billing.otherServers": "Other companies",
   "billing.action.menu": "Plan actions for {server}",
   "billing.action.addStorage": "Add storage",
   "billing.action.cancel": "Cancel plan",
@@ -43,17 +43,17 @@ export const messages = defineMessages("billing", {
   "billing.lifecycle.cancelRenewal": "Cancel renewal",
   "billing.lifecycle.cancelTitle": "Cancel renewal for {name}?",
   "billing.lifecycle.cancelDescription":
-    "This server works until the end of the paid period. Then it stops. Its agents, conversations and files stay. Other servers are not affected.",
+    "This company works until the end of the paid period. Then it stops. Its agents, conversations and files stay. Other companies are not affected.",
   "billing.lifecycle.resumeDescription":
-    "Automatic renewal will resume for this server. Its agents, conversations and files stay.",
+    "Automatic renewal will resume for this company. Its agents, conversations and files stay.",
   "billing.lifecycle.dataStays": "Renewal is off. Your data stays when the plan ends.",
-  "billing.lifecycle.deleteServer": "Delete server…",
-  "billing.lifecycle.whenDelete": "When should this server be deleted?",
+  "billing.lifecycle.deleteServer": "Delete company…",
+  "billing.lifecycle.whenDelete": "When should this company be deleted?",
   "billing.lifecycle.atPeriodEnd": "At period end · {date}",
   "billing.lifecycle.planEndsLabel": "Plan ends",
-  "billing.lifecycle.plansDescription": "Manage each server separately. Cancelling renewal keeps its data.",
+  "billing.lifecycle.plansDescription": "Manage each company separately. Cancelling renewal keeps its data.",
   "billing.lifecycle.actions": "Actions for {name}",
-  "billing.lifecycle.serverLabel": "Server",
+  "billing.lifecycle.serverLabel": "Company",
   "billing.lifecycle.renewalLabel": "Next renewal",
   "billing.lifecycle.deletionLabel": "Deletion date",
   "billing.lifecycle.billingLabel": "Billing",
@@ -64,18 +64,18 @@ export const messages = defineMessages("billing", {
   "billing.lifecycle.dateUtc": "{date} UTC",
   "billing.lifecycle.renews": "Automatic renewal is on.",
   "billing.lifecycle.schedule": "Delete at period end",
-  "billing.lifecycle.keep": "Keep server",
+  "billing.lifecycle.keep": "Keep company",
   "billing.lifecycle.deleteNow": "Delete now",
   "billing.lifecycle.deletesOn": "Deletes on {date}",
-  "billing.lifecycle.scheduledDescription": "Renewal is off. Your server and data will be deleted.",
+  "billing.lifecycle.scheduledDescription": "Renewal is off. Your company and data will be deleted.",
   "billing.lifecycle.scheduleDescription":
-    "Use your server for the rest of your paid period. Then its agents, conversations and files will be permanently deleted. You can stop deletion with Keep server before that date.",
+    "Use your company for the rest of your paid period. Then its agents, conversations and files will be permanently deleted. You can stop deletion with Keep company before that date.",
   "billing.lifecycle.keepTitle": "Keep {name}?",
   "billing.lifecycle.keepDescription":
-    "Your server and its data will stay. Scheduled deletion will stop and automatic renewal will resume.",
+    "Your company and its data will stay. Scheduled deletion will stop and automatic renewal will resume.",
   "billing.lifecycle.deleteTitle": "Delete {name}?",
   "billing.lifecycle.deleteDescription":
-    "Permanently delete this server, its agents, conversations and files. Your subscription ends now. You cannot undo this.",
+    "Permanently delete this company, its agents, conversations and files. Your subscription ends now. You cannot undo this.",
   "billing.lifecycle.saving": "Saving…",
   "billing.lifecycle.failed": "The change could not be confirmed. Refresh Billing and try again.",
   "billing.lifecycle.deleted": "{name} was deleted. Its subscription has ended.",
@@ -83,7 +83,7 @@ export const messages = defineMessages("billing", {
   "billing.lifecycle.reset": "Reset preview",
   // The commercial license of the account, above the server plans.
   "billing.license.title": "License",
-  "billing.license.description": "For work at a company. It does not include a server.",
+  "billing.license.description": "For work at a company. It does not include a company.",
   "billing.license.loadFailed": "Could not load the license.",
   "billing.license.actionFailed": "Could not change the license.",
   "billing.license.contactSales": "Reach out to licenses@openbot.run for more information.",
@@ -98,7 +98,7 @@ export const messages = defineMessages("billing", {
   // The row under the current license row that sells a license. {count} is the smallest Team license.
   "billing.license.offer.title": "Commercial license",
   "billing.license.offer.description": "Starter for 1 user, or Team for {count} or more users.",
-  "billing.license.buy.description": "How many people use OpenBot at work? AI agents are not users.",
+  "billing.license.buy.description": "How many people use BINDER at work? AI agents are not users.",
   "billing.license.buy.confirm": "Continue to payment",
   "billing.license.trial.until": "Free until {date}",
   "billing.license.trial.confirm": "Start free trial",
@@ -106,7 +106,7 @@ export const messages = defineMessages("billing", {
   "billing.license.work.used": "{used} of {users} users",
   "billing.license.tier.starter.title": "Starter license",
   "billing.license.tier.team.title": "Team license",
-  "billing.license.starter.inUse": "{used} people use your servers. Starter is for 1 user.",
+  "billing.license.starter.inUse": "{used} people use your companies. Starter is for 1 user.",
   "billing.license.users.label": "Users",
   "billing.license.line.base": { one: "First {count} user", other: "First {count} users" },
   // For example "3 more users × €15".
@@ -129,7 +129,7 @@ export const messages = defineMessages("billing", {
     "{used} people use the license, but it is for 1 user. Change it to Team so that new people can join.",
   "billing.license.covered.title": "Covered by a license",
   // {owners} is a list of names, for example "Ana and Jan".
-  "billing.license.covered.description": "Work on servers of {owners} is covered by their license.",
+  "billing.license.covered.description": "Work on companies of {owners} is covered by their license.",
   "billing.license.change.title": "Change users",
   "billing.license.change.description": "Now: {users} users, {amount} a month. AI agents are not users.",
   "billing.license.change.minimum": "{used} people use the license now. You cannot set fewer users.",
@@ -147,13 +147,13 @@ export const messages = defineMessages("billing", {
   "billing.license.plan.charge": "You pay the difference for the rest of this period now.",
   "billing.license.change.decrease": "The lower price starts on the next invoice. There is no refund.",
   "billing.license.users.title": "License users",
-  "billing.license.users.description": "{used} of {users} users. Members of your servers count. AI agents do not.",
+  "billing.license.users.description": "{used} of {users} users. Members of your companies count. AI agents do not.",
   "billing.license.users.owner": "Owner",
   "billing.license.cancel.title": "Cancel the license?",
   "billing.license.cancel.description":
-    "The license stays active until {date}. Then it ends. Your servers are not affected.",
+    "The license stays active until {date}. Then it ends. Your companies are not affected.",
   "billing.license.cancel.descriptionNow":
-    "The license ends at the end of the paid period. Your servers are not affected.",
+    "The license ends at the end of the paid period. Your companies are not affected.",
   "billing.license.cancel.keep": "Keep license",
   // The order form: a hosted server and a license in one order. The pricing page and Billing show it.
   "billing.order.billing": "Billing period",
@@ -163,9 +163,9 @@ export const messages = defineMessages("billing", {
   // {percent} is a whole number, such as 20.
   "billing.order.yearlySaving": "−{percent}% yearly",
   "billing.order.server.title": "Hosted server",
-  "billing.order.server.summary": "We run OpenBot for your team.",
+  "billing.order.server.summary": "We run BINDER for your team.",
   "billing.order.server.none": "No server",
-  "billing.order.server.noneDetail": "Run OpenBot on your own computer",
+  "billing.order.server.noneDetail": "Run BINDER on your own computer",
   // The free choice of the order form in the app, which already runs on this computer. The web page says "No server".
   "billing.order.server.thisComputer": "Your computer",
   "billing.order.server.bestValue": "Best value",
@@ -177,18 +177,18 @@ export const messages = defineMessages("billing", {
   // {speed} is how many times faster than the Starter server, such as 2.
   "billing.order.server.speed": "{speed}× speed",
   "billing.order.license.title": "License",
-  "billing.order.license.summary": "To use OpenBot at work.",
+  "billing.order.license.summary": "To use BINDER at work.",
   "billing.order.license.none": "No license",
   "billing.order.license.noneDetail": "Personal and noncommercial use",
   "billing.order.license.starter": "Starter license",
   "billing.order.license.team": "Team license",
   // {percent} is a whole number, such as 20.
-  "billing.order.license.bundleSaving": "−{percent}% with your server",
+  "billing.order.license.bundleSaving": "−{percent}% with your company",
   // {included} is the number of members in the base price. {price} is the monthly price of one more member.
   "billing.order.license.teamDetail": "{included} included, +{price} for each more",
   "billing.order.license.serverMembers": {
-    one: "Your server has {count} member",
-    other: "Your server has {count} members",
+    one: "Your company has {count} member",
+    other: "Your company has {count} members",
   },
   "billing.order.license.members": "Team license members",
   "billing.order.license.fewer": "Fewer members",
@@ -197,8 +197,8 @@ export const messages = defineMessages("billing", {
   "billing.order.summary.title": "Your plan",
   // {plan} is a server plan name, such as Standard.
   "billing.order.summary.server": {
-    one: "{plan} server, {count} member",
-    other: "{plan} server, up to {count} members",
+    one: "{plan} company, {count} member",
+    other: "{plan} company, up to {count} members",
   },
   "billing.order.summary.starterLicense": "Starter license, 1 member",
   "billing.order.summary.license": { one: "Team license, {count} member", other: "Team license, {count} members" },
@@ -213,7 +213,7 @@ export const messages = defineMessages("billing", {
   "billing.order.unit.monthExclVat": "a month, excl. VAT",
   "billing.order.unit.monthBilledYearlyExclVat": "a month, billed yearly, excl. VAT",
   "billing.order.unit.free": "forever",
-  "billing.order.cta.server": "Create a server",
+  "billing.order.cta.server": "Create a company",
   "billing.order.cta.license": "Buy a license",
   "billing.order.cta.download": "Download",
   // The button of the order form in the app when the order has no server and no license. It closes the page.
@@ -226,9 +226,9 @@ export const messages = defineMessages("billing", {
     "Your license is for 1 user. This invite changes it to Team for {users} users: {price} more a month.",
   "billing.license.invite.confirmTeam": "Change to Team and invite",
   "billing.license.invite.max": {
-    one: "Your license has {count} user, the maximum. Contact us for a larger license. New people cannot join your servers.",
+    one: "Your license has {count} user, the maximum. Contact us for a larger license. New people cannot join your companies.",
     other:
-      "Your license has {count} users, the maximum. Contact us for a larger license. New people cannot join your servers.",
+      "Your license has {count} users, the maximum. Contact us for a larger license. New people cannot join your companies.",
   },
   // The billing country and the EU VAT ID before the payment page. They decide the VAT.
   "billing.details.country": "Billing country",

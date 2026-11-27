@@ -1,10 +1,10 @@
-import type { OpenBotDesktopApi, PromptCacheTtl } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, PromptCacheTtl } from "@openbot/contracts/ipc";
 import type { ProviderPromptCache } from "@openbot/ui/features/settings/ProviderSettingsPage";
 import { useText } from "@openbot/ui/text";
 import { createHostSetting } from "./host-setting-state";
 
 /** The prompt cache calls of one server's host. The desktop reaches them through main. */
-export type HostPromptCacheTtlCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getPromptCacheTtl" | "setPromptCacheTtl">;
+export type HostPromptCacheTtlCalls = Pick<BINDERDesktopApi["hostAdmin"], "getPromptCacheTtl" | "setPromptCacheTtl">;
 
 export interface HostPromptCacheTtlOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

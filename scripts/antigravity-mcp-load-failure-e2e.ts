@@ -1,26 +1,26 @@
-// Adapted from the report in nightly-labs/openbot#3824: "Gemini shows MCP errors for cloudflare and
-// higgsfield servers". An agent saved an http MCP server that asks for a sign-in OpenBot does not
-// hold. OpenBot gives such a row to the provider as written, the server answers 401, and Antigravity
+// Adapted from the report in PatriaAWijaya/Binder#3824: "Gemini shows MCP errors for cloudflare and
+// higgsfield servers". An agent saved an http MCP server that asks for a sign-in BINDER does not
+// hold. BINDER gives such a row to the provider as written, the server answers 401, and Antigravity
 // ends every turn with "The MCP server 'higgsfield' failed to initialize". Other providers start
 // without that server. Runs the real Antigravity driver for CLI 1.5.4 over a fake that sends the
-// failure as 1.4.4 does, a form that OpenBot still accepts.
+// failure as 1.4.4 does, a form that BINDER still accepts.
 // Cases: the turn resumes the session without the server and answers, the server is reported as a
 // drop, a new session gets the server again (a sign-in or a fix can have changed it) and leaves it
-// out the same way, and a failed server that OpenBot did not give
+// out the same way, and a failed server that BINDER did not give
 // (the user's own `mcp_config.json`) stays the turn's error. A last case sends the failure message
 // before the stderr line: the turn still goes on, and the message is not shown as an answer.
-// From #7785: the user's own `mcp_config.json` has a server with the name of one that OpenBot gives.
-// The CLI then starts only its own entry, so OpenBot's server travels as `openbot_<name>`.
+// From #7785: the user's own `mcp_config.json` has a server with the name of one that BINDER gives.
+// The CLI then starts only its own entry, so BINDER's server travels as `openbot_<name>`.
 // From #7228: the CLI 1.5.6 refuses a tool schema of a server that started, names the tool only in
 // its own log, and keeps the server after a resume in the same process. The session opens again on a
 // new process without the server, and the turn answers. A refused tool of the user's own server
-// leaves out no server of OpenBot's, also when an OpenBot server name is the start of its name.
+// leaves out no server of BINDER's, also when a BINDER server name is the start of its name.
 // From #9568: the CLI 1.5.9 names the refused tool in its answer, and no longer answers with the
-// short text after which OpenBot reads the log. The server is left out the same way.
+// short text after which BINDER reads the log. The server is left out the same way.
 // From #11063: the CLI refuses the tool again from the second prompt after the resume. Each later
 // turn leaves the server out again, and answers.
 // From #7482: Google refuses a tool schema (an array with no `items`, an empty `enum` value) and names the
-// tool only by its place in the request. OpenBot finds the tool in the schemas that the CLI saved, leaves
+// tool only by its place in the request. BINDER finds the tool in the schemas that the CLI saved, leaves
 // out its server, and the turn answers.
 // From #11746: Google refuses `items` on a field that is not an array. Its server is left out the same way.
 // `bun run test:antigravity-mcp-load-failure`. Writes
@@ -119,7 +119,7 @@ try {
   });
   client.start();
 
-  // 1. The server that OpenBot gave fails: the session opens again without it, and the turn answers.
+  // 1. The server that BINDER gave fails: the session opens again without it, and the turn answers.
   const thread = await startThread(client, { cwd: workspace });
   const first = await runTurn(client, thread, { text: "Reply with OK only.", timeoutMs: 30_000 });
   report.turns.first = first;
@@ -145,7 +145,7 @@ try {
     "Each session reports the server that it left out.",
   );
 
-  // 3. A server that OpenBot did not give is not OpenBot's to leave out: the turn fails as before.
+  // 3. A server that BINDER did not give is not BINDER's to leave out: the turn fails as before.
   const foreign = await runTurn(client, thread, { text: "fail cloudflare", timeoutMs: 30_000 });
   report.turns.foreign = foreign;
   assert.equal(foreign.status, "failed", "The turn fails.");
@@ -179,7 +179,7 @@ try {
   assert.deepEqual(
     resumed[0]?.names?.filter((name) => !opened[0]?.names?.includes(name)),
     [],
-    "The resumed session keeps the same OpenBot tools.",
+    "The resumed session keeps the same BINDER tools.",
   );
   const prompts = requests.filter((request) => request.method === "session/prompt");
   assert.deepEqual(
@@ -295,7 +295,7 @@ try {
   assert.ok(!refusedResume?.names?.includes("resend"), "The resumed session does not get the server.");
   assert.ok(refusedResume?.names?.includes("wiki"), "The resumed session keeps the other servers.");
 
-  // 7. A refused tool of the user's own server `wiki_extra` does not leave out OpenBot's `wiki`.
+  // 7. A refused tool of the user's own server `wiki_extra` does not leave out BINDER's `wiki`.
   await mkdir(join(refusedWorkspace, ".agents"), { recursive: true });
   await writeFile(
     join(refusedWorkspace, ".agents", "mcp_config.json"),
@@ -307,7 +307,7 @@ try {
   });
   report.turns.ownRefusedTool = ownRefused;
   assert.equal(ownRefused.status, "failed", "The turn fails.");
-  assert.equal(refusedDrops.length, 1, "No server of OpenBot is left out.");
+  assert.equal(refusedDrops.length, 1, "No server of BINDER is left out.");
 
   // 8. The CLI 1.5.9 names the refused tool in its answer (#9568). The fake writes no log line for
   // it, so only the answer can name the tool.

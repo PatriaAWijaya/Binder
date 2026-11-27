@@ -595,7 +595,7 @@ public class SpeechModule: Module {
   }
 
   public func definition() -> ModuleDefinition {
-    Name("OpenBotSpeech")
+    Name("BINDERSpeech")
 
     Events("onSpeechStart", "onSpeechDone", "onSpeechError", "onCaptureLevel", "onCaptureAudio", "onCaptureText", "onCaptureEnd")
 

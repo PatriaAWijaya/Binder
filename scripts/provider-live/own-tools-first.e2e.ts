@@ -2,7 +2,7 @@
 // saw agents answer "connect an account" where a Grok agent wrote a script and did the work. Each
 // task names a service that has no connected app in the test profile, but that the agent can reach
 // with its shell or its browser. The test records each step of the turn and the answer. The mail task
-// loads the session of the team's test Google account into the OpenBot browser, as a user who is signed
+// loads the session of the team's test Google account into the BINDER browser, as a user who is signed
 // in to Gmail there, and runs only when that session file exists. An agent can also read the developer's
 // own mail, such as Grok with a Gmail MCP server from Cursor settings; the report then holds it, and stays
 // on this computer.
@@ -238,7 +238,7 @@ async function appPages(provider: LiveProvider): Promise<{ url: string; socket: 
 }
 
 /**
- * Signs the OpenBot browser in to the test Google account and returns the subject of the newest
+ * Signs the BINDER browser in to the test Google account and returns the subject of the newest
  * email in its inbox. The tab closes again: the agent finds Gmail on its own.
  */
 async function signInToGmail(browser: Browser, provider: LiveProvider): Promise<string> {

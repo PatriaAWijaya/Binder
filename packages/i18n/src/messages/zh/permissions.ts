@@ -1,0 +1,36 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/permissions";
+
+export const messages = {
+  "permissions.org.title": "权限",
+  "permissions.org.description":
+    "每位成员的精细权限。只有所有者可以更改。在成员编辑器中更改角色会将权限重置为该角色的预设。",
+  "permissions.org.member": "成员",
+  "permissions.org.selectMember": "选择成员",
+  "permissions.org.noMember": "选择一位成员以查看其权限。",
+  "permissions.org.preset": "从角色开始",
+  "permissions.org.save": "保存权限",
+  "permissions.org.saved": "权限已保存。",
+  "permissions.org.saveFailed": "无法保存权限。",
+  "permissions.org.loadFailed": "无法加载权限。",
+  "permissions.org.ownerOnly": "只有所有者可以编辑权限。您可以查看。",
+  "permissions.org.scopeNote": "范围保持原样，无法在此更改。",
+  "permissions.org.groupCompany": "公司",
+  "permissions.org.groupDivision": "部门",
+  "permissions.org.groupTeam": "团队",
+  "permissions.org.groupMembers": "成员",
+  "permissions.org.groupAgents": "助手",
+  "permissions.org.groupTasks": "任务",
+  "permissions.org.keyCompanyView": "查看公司",
+  "permissions.org.keyCompanyManage": "管理公司",
+  "permissions.org.keyCompanyInvite": "邀请人员和助手",
+  "permissions.org.keyCompanyApproveJoins": "批准加入请求",
+  "permissions.org.keyDivisionManage": "管理部门",
+  "permissions.org.keyTeamManage": "管理团队",
+  "permissions.org.keyMembersView": "查看成员",
+  "permissions.org.keyMembersManage": "管理成员",
+  "permissions.org.keyMembersEditRoles": "编辑成员角色和权限",
+  "permissions.org.keyAgentsCreate": "创建助手",
+  "permissions.org.keyAgentsManage": "管理助手",
+  "permissions.org.keyTasksAssign": "分配任务",
+} as const satisfies PartialTranslation<typeof source>;

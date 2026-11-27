@@ -64,7 +64,7 @@ const NOW = args.now ?? new Date().toISOString();
 if (Number.isNaN(Date.parse(NOW))) throw new Error(`--now: "${NOW}" is not a time.`);
 const RETRY_DELAY_MS = Number(args["retry-delay"] ?? 10_000);
 
-const REPOSITORY = process.env.GITHUB_REPOSITORY ?? "nightly-labs/openbot";
+const REPOSITORY = process.env.GITHUB_REPOSITORY ?? "PatriaAWijaya/Binder";
 const TOKEN = process.env.GITHUB_TOKEN?.trim() || null;
 if (TOKEN) registerSecretValue(TOKEN);
 if (!DRY_RUN && !TOKEN && !args["issues-file"]) throw new Error("GITHUB_TOKEN is necessary to write issues.");
@@ -108,7 +108,7 @@ const jsonBody = (body: string, test: (value: unknown) => boolean) => {
   }
 };
 
-const RELEASE_PATH = "/nightly-labs/openbot/releases/latest/download";
+const RELEASE_PATH = "/PatriaAWijaya/Binder/releases/latest/download";
 const PROBES: Record<ServiceId, Probe> = {
   accounts: { origin: "api", paths: ["/health/ready"], healthy: (b) => jsonBody(b, isReady) },
   connections: {
@@ -598,12 +598,12 @@ function atomFeed(incidents: readonly Incident[]): string {
   const lines = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
-    "  <title>OpenBot status</title>",
+    "  <title>BINDER status</title>",
     `  <id>${SITE_URL}/</id>`,
     `  <link href="${SITE_URL}/"/>`,
     `  <link rel="self" href="${SITE_URL}/feed.xml"/>`,
     `  <updated>${updated}</updated>`,
-    "  <author><name>OpenBot</name></author>",
+    "  <author><name>BINDER</name></author>",
   ];
   for (const { incident, update } of entries) {
     const stage = update.stage.charAt(0).toUpperCase() + update.stage.slice(1);

@@ -217,7 +217,7 @@ export interface ConversationProps {
   /**
    * Take the user to the provider's sign-in. Separate from `onConnectProvider`, which is the
    * managed-download path and is withheld when downloads are unavailable: a signed-out provider
-   * needs a way in whether or not OpenBot manages its CLI.
+   * needs a way in whether or not BINDER manages its CLI.
    */
   onSignInProvider?: ((provider: AgentProviderId) => void | Promise<void>) | undefined;
   /** The code sign-in, for a provider that has one, when the browser sign-in is slow or fails. */
@@ -414,7 +414,7 @@ export interface ConversationProps {
   onClearAgentContext?: (() => Promise<void>) | undefined;
   /** "Delete history" of the agent's own chat. Only this computer has it. */
   onDeleteAgentHistory?: (() => Promise<void>) | undefined;
-  /** Compacts the agent's context now. The context ring offers it only where OpenBot compacts. */
+  /** Compacts the agent's context now. The context ring offers it only where BINDER compacts. */
   onCompactAgentContext?: (() => Promise<void>) | undefined;
   /** Answers `browserTakeover`. */
   onRespondToBrowserTakeover: (decision: "complete" | "cancel", options?: PromptAnswerOptions) => Promise<boolean>;

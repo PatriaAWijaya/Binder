@@ -63,7 +63,7 @@ export interface AcpModel {
   reasoningEffortWireValues: Map<string, string>;
   usesModelReasoningEffort: boolean | null;
   /**
-   * A model that OpenBot adds and the agent does not list. The agent takes it as the value of its
+   * A model that BINDER adds and the agent does not list. The agent takes it as the value of its
    * `model` option after each option in `config` has the value given there.
    */
   unlisted?: { config: Readonly<Record<string, string>> };
@@ -186,7 +186,7 @@ export class AcpConfiguration {
   }
 
   /**
-   * The end of a probe session that is not kept. The probe got no prompt and is OpenBot's own, so an
+   * The end of a probe session that is not kept. The probe got no prompt and is BINDER's own, so an
    * agent that can delete it does: a close leaves it in the agent's session history. A failed delete
    * still closes it.
    */
@@ -390,7 +390,7 @@ export class AcpConfiguration {
           candidate.category === category && candidate.type === "select",
       );
       // Cline puts a provider option of the model category before its model option. The first option
-      // of the category did not list the model, and the model was never sent. A model OpenBot added
+      // of the category did not list the model, and the model was never sent. A model BINDER added
       // goes to the agent's `model` option, which takes a value it did not list.
       const option =
         (category === "model" &&
@@ -419,7 +419,7 @@ export class AcpConfiguration {
         }
         continue;
       }
-      // An effort travels by OpenBot's name, and the agent's own name for it is read from the option
+      // An effort travels by BINDER's name, and the agent's own name for it is read from the option
       // this session published, not from the catalog: the session is the one that has to accept it.
       const values = selectValues(option);
       const wanted = category === "thought_level" ? effortWireValue(values, value) : value;
@@ -855,10 +855,10 @@ function selectValues(option: Extract<SessionConfigOption, { type: "select" }>) 
 }
 
 /**
- * What OpenBot's effort names are sent as, keyed by the OpenBot name.
+ * What BINDER's effort names are sent as, keyed by the BINDER name.
  *
  * The exact name wins over an alias, whichever comes first. An agent can offer `off` and `none`
- * for the same level: first value per key would make OpenBot's `none` send `off`. An alias is kept
+ * for the same level: first value per key would make BINDER's `none` send `off`. An alias is kept
  * for a key the agent has no exact name for, which is how a model with `off` and no `none` stays
  * reachable.
  */
@@ -869,7 +869,7 @@ function reasoningEffortWireValues(values: string[]): Map<string, string> {
     if (!normalized) continue;
     const held = result.get(normalized);
     // `value.toLowerCase()` and not the normalized form of it: an exact name is the agent's own
-    // spelling of the key, and every key OpenBot has is one word.
+    // spelling of the key, and every key BINDER has is one word.
     if (held === undefined || (held !== normalized && value.toLowerCase() === normalized)) {
       result.set(normalized, value);
     }
@@ -884,7 +884,7 @@ function effortWireValue(values: { value: string }[], effort: string): string | 
 }
 
 /**
- * The level to send for a saved effort. `minimal`, `none` and `off` were `low` before OpenBot had a
+ * The level to send for a saved effort. `minimal`, `none` and `off` were `low` before BINDER had a
  * name for them, so an agent saved as `low` on a model without it still sends the lowest level.
  */
 function listedEffort(effort: string, listed: (level: string) => boolean): string | undefined {

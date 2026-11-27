@@ -16,7 +16,7 @@ export class CredentialStoreFailure extends Schema.TaggedError<CredentialStoreFa
 const { io: credentialIO, sync: credentialSync } = causeHelpers(CredentialStoreFailure);
 
 /** The name of a key in the envelope that is not a provider's. */
-export type OpenBotSecretName = `openbot:${string}`;
+export type BINDERSecretName = `openbot:${string}`;
 
 function accountKeyName(provider: AgentProviderId, accountId: string): string {
   return `${provider}:${accountId}`;
@@ -25,8 +25,8 @@ function accountKeyName(provider: AgentProviderId, accountId: string): string {
 /**
  * One envelope holding every provider's key, each encrypted on its own.
  *
- * `version` is checked rather than tolerated: an envelope OpenBot does not understand is reported
- * as unreadable instead of silently read as empty, because "no key" and "a key OpenBot cannot
+ * `version` is checked rather than tolerated: an envelope BINDER does not understand is reported
+ * as unreadable instead of silently read as empty, because "no key" and "a key BINDER cannot
  * decode" have to behave differently -- one starts the free tier, the other must not quietly drop a
  * saved account.
  */
@@ -118,6 +118,21 @@ export class ProviderCredentialStore {
     return this.#keys.get(accountKeyName(provider, accountId)) ?? null;
   }
 
+  /**
+   * The account ids with a key for `provider`, from the `provider:accountId` names. Pi keeps one
+   * key per vendor under its own id, so removing one vendor re-points the plain mirror at another
+   * id that is still here.
+   */
+  accountIds(provider: AgentProviderId): string[] {
+    if (!this.#loaded) throw new Error("The provider credential store is not loaded.");
+    const prefix = `${provider}:`;
+    const ids: string[] = [];
+    for (const name of this.#keys.keys()) {
+      if (name.startsWith(prefix)) ids.push(name.slice(prefix.length));
+    }
+    return ids;
+  }
+
   /** Saves the key of a provider account, or removes it when `key` is null. */
   setAccountKey(
     provider: AgentProviderId,
@@ -141,7 +156,7 @@ export class ProviderCredentialStore {
    * `openbot:`, so no provider and no account of a provider can have it, and a build that does not
    * know it keeps it and never reads it.
    */
-  secret(name: OpenBotSecretName): string | null {
+  secret(name: BINDERSecretName): string | null {
     if (!this.#loaded) throw new Error("The provider credential store is not loaded.");
     return this.#keys.get(name) ?? null;
   }
@@ -151,7 +166,7 @@ export class ProviderCredentialStore {
    * change of many keys encrypts and writes the envelope one time.
    */
   setSecrets(
-    changes: readonly (readonly [OpenBotSecretName, string | null])[],
+    changes: readonly (readonly [BINDERSecretName, string | null])[],
   ): Effect.Effect<void, CredentialStoreFailure> {
     return this.#edit((keys) => {
       let changed = false;

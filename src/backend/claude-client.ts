@@ -145,8 +145,8 @@ type ClaudeEffort = (typeof CLAUDE_EFFORTS)[number];
 /**
  * Claude's own scheduling: session crons, the `/loop` wake-ups, and the `schedule` skill, alias
  * `routines`, that makes claude.ai cloud agents. A routine request matched that skill, and the
- * routine ran outside OpenBot, where the user cannot see or stop it. Scheduled work belongs to the
- * OpenBot routine tools. A deny rule takes the tools out of the model's context; the CLI still lists
+ * routine ran outside BINDER, where the user cannot see or stop it. Scheduled work belongs to the
+ * BINDER routine tools. A deny rule takes the tools out of the model's context; the CLI still lists
  * the two skills, but the rule refuses their call.
  */
 const CLAUDE_NATIVE_SCHEDULING = [
@@ -159,17 +159,17 @@ const CLAUDE_NATIVE_SCHEDULING = [
   "Skill(loop)",
 ];
 /**
- * Claude tools that duplicate an OpenBot feature, which OpenBot does not show: `ListAgents` finds the
+ * Claude tools that duplicate a BINDER feature, which BINDER does not show: `ListAgents` finds the
  * user's other Claude sessions for `SendMessage`, past the teammate rules, and `Workflow` runs a
  * background agent fleet. Their schemas cost about 1.9k tokens in each request. The
- * `workflow-authoring` skill documents only that `Workflow` tool. A request for an OpenBot workflow
+ * `workflow-authoring` skill documents only that `Workflow` tool. A request for a BINDER workflow
  * matched it, and its 17 KB reference went into the context before the agent searched for the
- * OpenBot workflow tools.
+ * BINDER workflow tools.
  */
 const CLAUDE_DUPLICATE_TOOLS = ["ListAgents", "Workflow", "Skill(workflow-authoring)"];
 /**
- * Claude tools and agent types for a Claude Code host, which OpenBot is not. `ReportFindings` puts
- * code review findings in the Claude Code review panel, which OpenBot does not have, and tells the
+ * Claude tools and agent types for a Claude Code host, which BINDER is not. `ReportFindings` puts
+ * code review findings in the Claude Code review panel, which BINDER does not have, and tells the
  * model not to also write them as text. `DesignSync` and `PushNotification` send to
  * claude.ai Design and the Claude mobile app. The `statusline-setup` agent edits the Claude Code
  * status line, `claude-code-guide` answers questions about the Claude Code CLI, and `claude` is a
@@ -186,9 +186,9 @@ export const CLAUDE_HOST_TOOLS = [
 ];
 
 /**
- * Bundled skills that cannot work in an OpenBot agent: their tools are blocked or off there
+ * Bundled skills that cannot work in a BINDER agent: their tools are blocked or off there
  * (`Workflow`, the cron tools, Artifact, Remote Control), or they edit the Claude Code setup that
- * OpenBot owns. A deny rule refuses a skill's call but keeps its listing, so they go off.
+ * BINDER owns. A deny rule refuses a skill's call but keeps its listing, so they go off.
  */
 export const CLAUDE_UNFIT_SKILLS = [
   "deep-research",
@@ -219,15 +219,15 @@ const CLAUDE_NAME_ONLY_SKILLS = [
   "verify",
 ];
 /**
- * The settings that OpenBot adds to each query. `disableRemoteControl` takes away `SendToProject`
- * and `SendToProjectContext`, which send work to other Claude Code sessions, outside OpenBot. The
+ * The settings that BINDER adds to each query. `disableRemoteControl` takes away `SendToProject`
+ * and `SendToProjectContext`, which send work to other Claude Code sessions, outside BINDER. The
  * empty `attribution` keeps Claude's co-author line out of the user's commits and pull requests, and
  * its instructions out of each request.
  * `bun run bench:claude-prompt-settings` measured the prompt of each request on CLI 2.1.318, Haiku 5.5,
  * without the user setup: 16,350 tokens before the skill overrides and Remote Control setting, 14,156
  * after; then 14,130 before `CLAUDE_HOST_TOOLS`, the extra skills and `attribution`.
  *
- * Flag settings come before the user, project and local settings, so a value of OpenBot would
+ * Flag settings come before the user, project and local settings, so a value of BINDER would
  * replace a value that the user set. The query leaves out each skill override whose name is a skill
  * of the user or the project that the query loads, and each key that a settings file it loads sets.
  * The exception is an automatic `ENABLE_TOOL_SEARCH` mode: see `isClaudeAutoToolSearch`.
@@ -294,9 +294,9 @@ const CLAUDE_OTHER_API_VARIABLES = [
  * Whether an `ENABLE_TOOL_SEARCH` value is an automatic mode: `auto`, or `auto:N` with N between 0
  * and 100. Then the CLI sends each tool schema in full while the schemas fit under N% (10% for
  * `auto`) of the context window, and a late MCP server changes the cached tool list
- * (pingdotgg/t3code#24654). The OpenBot tools (about 26k tokens) fit under 10% of a 1M context:
+ * (pingdotgg/t3code#24654). The BINDER tools (about 26k tokens) fit under 10% of a 1M context:
  * `scripts/claude-mcp-cache-bench.ts` measured 39k prompt tokens per request there, 13k with tool
- * search. OpenBot sets `true`, the CLI default on the Anthropic API, for these modes. It does not
+ * search. BINDER sets `true`, the CLI default on the Anthropic API, for these modes. It does not
  * change the mode on another API backend (`CLAUDE_OTHER_API_VARIABLES`). `false`, `auto:0` and
  * `auto:100` stay as the user set them. The CLI clamps N to 0–100 and reads a value that is not a
  * number as `auto`. A thread that ran in an automatic mode writes its prompt cache again once, at
@@ -315,10 +315,10 @@ const TOOL_DESCRIPTION_LIMIT = 120;
 const LABELLED_TOOLS: ReadonlySet<string> = new Set(["Bash", "Task", "Agent"]);
 
 /**
- * Names OpenBot to Claude. Without `CLAUDE_CODE_ENTRYPOINT` the SDK labels each request `sdk-ts`, and
+ * Names BINDER to Claude. Without `CLAUDE_CODE_ENTRYPOINT` the SDK labels each request `sdk-ts`, and
  * Claude's 5-hour window counts `sdk-*` requests about twice as heavily (anthropics/claude-code#97074).
  * With a label other than `sdk-*`, the CLI turns on the claude.ai Artifact tools for accounts that
- * have Artifacts. They publish pages to the user's claude.ai account, outside OpenBot, and their
+ * have Artifacts. They publish pages to the user's claude.ai account, outside BINDER, and their
  * schemas cost about 13k tokens in each request. `CLAUDE_CODE_ARTIFACT=0` keeps them off.
  */
 const OPENBOT_CLAUDE_CLIENT = {
@@ -393,10 +393,10 @@ function withClaudeClientLabels(environment: NodeJS.ProcessEnv): NodeJS.ProcessE
 const CLAUDE_MCP_USER_AGENT = "claude-code-mcp-client";
 /**
  * The name of a new Claude session. Without one, the CLI sends an extra model request at the first
- * prompt to make a title (about 1.2k input tokens) that OpenBot never shows. Only a new session gets
+ * prompt to make a title (about 1.2k input tokens) that BINDER never shows. Only a new session gets
  * it: the CLI does not name a resumed session, and a title on resume would rename an older session.
  */
-const CLAUDE_SESSION_TITLE = "OpenBot";
+const CLAUDE_SESSION_TITLE = "BINDER";
 
 interface ClientEvents {
   notification: [notification: AppServerNotification];
@@ -486,14 +486,14 @@ interface ActiveTurn {
   retrying: boolean;
   /** The chat already told the user in this turn that the sandbox cannot start a command (#9909). */
   sandboxBlockedWarned: boolean;
-  /** The CLI started this turn itself, with no message from OpenBot, such as after a background task ended. */
+  /** The CLI started this turn itself, with no message from BINDER, such as after a background task ended. */
   unprompted: boolean;
   /**
-   * The message that started the turn, and the id that OpenBot asked for. The CLI skips a uuid that
+   * The message that started the turn, and the id that BINDER asked for. The CLI skips a uuid that
    * its saved session holds and ends no turn, so the message goes again with a new uuid (#9270).
    */
   prompt: { requestedId: string | null; message: SDKUserMessage; retries: number } | null;
-  /** The uuids of the messages that OpenBot sent in this turn: the prompt, its new uuids and the steers. */
+  /** The uuids of the messages that BINDER sent in this turn: the prompt, its new uuids and the steers. */
   messageIds: Set<string>;
   /** The CLI started the prompt, or sent a frame of the turn. */
   promptStarted: boolean;
@@ -525,7 +525,7 @@ interface ThreadRuntime {
   consume: Fiber.Fiber<void, ProviderClientOperationError> | null;
   idleRelease: ReturnType<typeof setTimeout> | null;
   idleSince: number;
-  /** The plan Claude keeps with its todo and task tools, which OpenBot shows as a task list. */
+  /** The plan Claude keeps with its todo and task tools, which BINDER shows as a task list. */
   plan: ClaudePlanState;
   /** The subagents of the `Agent` tool, which can outlive their turn when they run in the background. */
   subagents: SubagentState;
@@ -565,7 +565,7 @@ interface ThreadRuntime {
   mcpConfigFile: string | null;
   /** The `--settings` file of this query until it closes. See `writeClaudeFlagSettings`. */
   settingsFile: string | null;
-  /** The end of the CLI's stderr when OpenBot starts the CLI. See `spawnClaudeProcessGroup`. */
+  /** The end of the CLI's stderr when BINDER starts the CLI. See `spawnClaudeProcessGroup`. */
   stderr: ClaudeStderrTail;
 }
 
@@ -596,7 +596,7 @@ const CLAUDE_BACKGROUND_QUIET_RELEASE_MS = 30 * 60_000;
 
 /**
  * How long a stopped turn can run on before its query closes. A CLI that does not end the turn after
- * the stop otherwise holds the agent's queue until OpenBot restarts (#6348).
+ * the stop otherwise holds the agent's queue until BINDER restarts (#6348).
  */
 const CLAUDE_STOP_CONFIRM_MS = 10_000;
 
@@ -645,7 +645,7 @@ interface ClaudeStreamMessage {
   tasks?: unknown;
   /** `task_started`, `task_updated` and `task_notification`: the CLI's id of the background task. */
   task_id?: unknown;
-  /** `command_lifecycle`: the uuid of the message that OpenBot sent, and its state, such as `started` or `completed`. */
+  /** `command_lifecycle`: the uuid of the message that BINDER sent, and its state, such as `started` or `completed`. */
   command_uuid?: unknown;
   state?: unknown;
   /** The uuid of the user message that the turn answers, on the turn's first stream event and assistant message. */
@@ -715,7 +715,7 @@ const readClaudeSettingsFile = Effect.fn("readClaudeSettingsFile")(function* (pa
   try {
     parsed = JSON.parse(text.value);
   } catch {
-    queryLogger.warn("OpenBot reads no values from a Claude settings file: the file is not valid JSON.", { path });
+    queryLogger.warn("BINDER reads no values from a Claude settings file: the file is not valid JSON.", { path });
     return {};
   }
   const record: DynamicRecord = isDynamicRecord(parsed) ? parsed : {};
@@ -723,7 +723,7 @@ const readClaudeSettingsFile = Effect.fn("readClaudeSettingsFile")(function* (pa
 });
 
 /**
- * The copied user `env` without the variables that choose the API and its credential, when OpenBot
+ * The copied user `env` without the variables that choose the API and its credential, when BINDER
  * gives the process a gateway of its own: the provider's variables set `ANTHROPIC_BASE_URL`, with a
  * token or a key. The flag settings come before the process environment, so the copy would send the
  * requests to the user's own gateway. With the user setup the user settings file loads as it is, and
@@ -801,7 +801,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #mcpEndpoint: McpEndpointSource | undefined;
   /** Where a Workspace only query keeps its skill plugin. Without it, such a query has no workspace skills. */
   readonly #stateDirectory: string | undefined;
-  /** Read at each session start, so a GitHub connection made while OpenBot runs reaches the next session. */
+  /** Read at each session start, so a GitHub connection made while BINDER runs reaches the next session. */
   readonly #agentEnvironment: ((inherited?: NodeJS.ProcessEnv) => Readonly<Record<string, string>>) | undefined;
   /**
    * The saved Anthropic API key, for the provider's own sign-in only. The CLI uses `ANTHROPIC_API_KEY`
@@ -1302,7 +1302,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   });
 
   /**
-   * Whether `auth status` names an API key that OpenBot did not give the CLI: an `apiKeyHelper`, or a key
+   * Whether `auth status` names an API key that BINDER did not give the CLI: an `apiKeyHelper`, or a key
    * in the user's environment or Claude settings. A Console sign-in (`/login managed key`) and a cloud
    * backend are not such a key. The status does not name a gateway that takes the key, so a base URL in
    * the environment or the settings is not Anthropic billing.
@@ -1478,7 +1478,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     // Without this callback the SDK declines each MCP server question, so the user never saw it (#6166).
     const onElicitation: OnElicitation = (request, { signal }) =>
       runCauseEffect(this.#requestElicitationEffect(threadId, request, signal));
-    // OpenBot's own servers spread last: Claude keys this record by name, so a user configuration
+    // BINDER's own servers spread last: Claude keys this record by name, so a user configuration
     // that reached one of those names would take the agent's own tools away. Profile generation
     // asks one question and must not act, so it gets neither set.
     const usable = config.profileGeneration
@@ -1543,11 +1543,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const cliEnvironment: NodeJS.ProcessEnv = {
       ...claudeEnvironment(this.#cli),
       // The login shell's `PATH`, so the Bash tool and hooks find Homebrew and `~/.local/bin`
-      // tools when Finder starts OpenBot. An `env.PATH` in the Claude settings still wins.
+      // tools when Finder starts BINDER. An `env.PATH` in the Claude settings still wins.
       ...(launchPath ? { PATH: launchPath } : {}),
       ...this.#environment(this.#onApiKey),
     };
-    // A profile generation has no tools and no skills, so it needs none of the OpenBot settings.
+    // A profile generation has no tools and no skills, so it needs none of the BINDER settings.
     const openBotSettings: Settings = config.profileGeneration
       ? {}
       : yield* claudeFlagSettings(userSettingsFile, configDirectory, config.cwd, settingSources, cliEnvironment);
@@ -1615,7 +1615,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           ...(config.model ? { model: this.#sdkModel(config.model) } : {}),
           ...(appliedEffort ? { effort: appliedEffort } : {}),
           ...(resume ? { resume: threadId } : { sessionId: threadId, title: CLAUDE_SESSION_TITLE }),
-          // A call without tools gets only OpenBot's instructions: the `claude_code` preset adds the
+          // A call without tools gets only BINDER's instructions: the `claude_code` preset adds the
           // coding rules of an agent with tools, which such a call never uses.
           systemPrompt: config.profileGeneration
             ? config.developerInstructions
@@ -1627,7 +1627,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           settingSources,
           // The MCP panel is the only door. Without this, Claude merges project `.mcp.json`, user
           // settings, plugin and agent-frontmatter servers into the record above, so two computers
-          // with the same OpenBot settings give their agents different tools and "which servers does
+          // with the same BINDER settings give their agents different tools and "which servers does
           // my agent have" has no answer. The flag takes away MCP and nothing else, so permissions and
           // hooks still load from those files. Workspace only loads the user settings alone: see
           // `claude-workspace-sandbox.ts`.
@@ -1664,9 +1664,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
               ? { MCP_CONNECTION_NONBLOCKING: "0" }
               : {}),
             // Without a terminal, the CLI gives the newer models no TodoWrite or task tools, so the
-            // agent has no plan for OpenBot to show as a task list.
+            // agent has no plan for BINDER to show as a task list.
             CLAUDE_CODE_ENABLE_TODO_TOOLS: "1",
-            // OpenBot memory is the agent's memory, shown and edited in the app. Claude's auto memory
+            // BINDER memory is the agent's memory, shown and edited in the app. Claude's auto memory
             // kept a second store under `~/.claude/projects` that the app cannot see, and its rules
             // took about 0.7k tokens in each request. The files stay on disk.
             CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
@@ -2545,7 +2545,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ): void {
     const turn = runtime.activeTurn;
     if (!turn) return;
-    // A bridged call names the OpenBot tool and holds its own arguments in `arguments`.
+    // A bridged call names the BINDER tool and holds its own arguments in `arguments`.
     const bridged = name === "mcp__openbot__tool_call" && isRecord(input) && input.name === "openbot.send_message";
     const message = name === "mcp__openbot__send_message" ? input : bridged ? input.arguments : undefined;
     const recipients =
@@ -3160,7 +3160,7 @@ type ClaudeSdkLaunch = Pick<Options, "pathToClaudeCodeExecutable" | "spawnClaude
  * command line longer than 32,767 characters with `spawn ENAMETOOLONG` (#4853). The file holds the
  * environment and the headers of the servers, so only this user can read it, and it is deleted when
  * the CLI has started, or when the query closes or cannot start. Each query has its own file: a
- * released query can close while the same thread opens again. OpenBot's own servers stay in `mcpServers`: the SDK must hold them to answer their
+ * released query can close while the same thread opens again. BINDER's own servers stay in `mcpServers`: the SDK must hold them to answer their
  * tool calls.
  */
 const writeClaudeMcpConfig = Effect.fn("ClaudeAgentClient.writeMcpConfig")(function* (
@@ -3193,9 +3193,9 @@ const writeClaudeFlagSettings = Effect.fn("ClaudeAgentClient.writeFlagSettings")
 });
 
 /**
- * The tools of OpenBot's in-process MCP server for Claude. Claude uses the SDK's AskUserQuestion permission
+ * The tools of BINDER's in-process MCP server for Claude. Claude uses the SDK's AskUserQuestion permission
  * flow. The SDK lists the JSON Schema of each shape, so the shape is the advertised schema that Codex also
- * gets, without validation-only keywords. The OpenBot tool router decodes each call with the full schema.
+ * gets, without validation-only keywords. The BINDER tool router decodes each call with the full schema.
  * A channel thread also gets the channel tools that end a turn (`CLAUDE_TERMINAL_CHANNEL_TOOLS`).
  */
 export function claudeOpenBotTools(
@@ -3239,11 +3239,11 @@ export function claudeBrowserTools(call: (name: string, args: unknown) => Promis
  * Removes the CLI's "needs sign-in" marks of the servers in `names` before a query starts (#6325).
  * After a 401, the CLI writes the server name to `mcp-needs-auth-cache.json` in its configuration
  * folder, and for 15 minutes each new process skips a server of that name without a connection,
- * whatever its URL and headers are now. The names are all the http rows that OpenBot hands over.
+ * whatever its URL and headers are now. The names are all the http rows that BINDER hands over.
  * A row that goes through the sign-in proxy never answers 401, so its mark is from before the
  * sign-in. A row with headers the user typed, such as an API key, can have a mark from before the
  * key (#6556). A row with neither can have a mark from a 401 that the server no longer sends, while
- * OpenBot's own test finds it ready, and the user had no way to clear the mark (#10152). When the
+ * BINDER's own test finds it ready, and the user had no way to clear the mark (#10152). When the
  * server still refuses, the CLI asks it once and marks the row again. The file is the CLI's own: a
  * missing or unknown file stays as it is.
  */
@@ -3271,7 +3271,7 @@ function removeClaudeQueryFile(file: string | null): Effect.Effect<void> {
 
 /**
  * The error of a Workspace only query when the CLI cannot make its sandbox (`failIfUnavailable`).
- * It tells the user to set `sandbox.failIfUnavailable=false`, which OpenBot does not show and which
+ * It tells the user to set `sandbox.failIfUnavailable=false`, which BINDER does not show and which
  * would let commands run with no sandbox. Windows gets it on every turn: the Windows sandbox of
  * Claude Code 2.1.309 is behind a feature gate (#4094). The chat gives no CLI words, such as the
  * feature gate or the tools that Linux lacks (#9925); `#consume` writes the reason to the log.
@@ -3444,7 +3444,7 @@ class ClaudeStderrTail {
 
 /**
  * Outside Windows, the CLI of a thread starts as the leader of a process group of its own. The SDK
- * starts it in OpenBot's group, where the child of an MCP server outlived the CLI with no owner
+ * starts it in BINDER's group, where the child of an MCP server outlived the CLI with no owner
  * (`provider-process-group.ts`). The SDK closes stdin first and sends SIGTERM to the CLI 2 seconds
  * later, as before; when the CLI exits, what is left of its group ends. Shell commands and
  * background tasks run in groups of their own, so they are not in it.
@@ -3680,7 +3680,7 @@ function messageText(message: unknown): string {
       (block) =>
         block.type === "text" &&
         isString(block.text) &&
-        // OpenBot's memory block is not text that the user wrote.
+        // BINDER's memory block is not text that the user wrote.
         !(message.role === "user" && isTurnContextBlock(block.text)),
     )
     .map((block) => block.text)

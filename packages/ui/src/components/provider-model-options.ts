@@ -50,7 +50,7 @@ export interface PickerModelGroup {
 }
 
 /**
- * How a provider id inside a custom agent reads in a group heading. An id that is also an OpenBot
+ * How a provider id inside a custom agent reads in a group heading. An id that is also a BINDER
  * provider takes its display name; a few other well-known ids keep their brand casing here; any
  * other id falls back to one capitalized word per `-`, `_` or space.
  */
@@ -182,14 +182,6 @@ export function pickerModels(
         service = labNames.get(lab) ?? providerLabel(lab);
         if (name.startsWith(`${service}: `)) name = name.slice(service.length + 2);
       }
-      // Hermes lists the models of each provider it is signed in to, as `<provider> · <model>`.
-      if (model.provider === "hermes") {
-        const provider = name.indexOf(" · ");
-        if (provider > 0) {
-          service = name.slice(0, provider);
-          name = name.slice(provider + 3);
-        }
-      }
       name = name.replace(/^[\s:–—-]+/, "") || model.id;
       return {
         id: model.id,
@@ -285,7 +277,7 @@ export function providerTurnedOff(status: AgentStatus, provider: AgentProviderId
 }
 
 /**
- * Whether the user can choose a model of the provider now, or soon: it is available, OpenBot checks
+ * Whether the user can choose a model of the provider now, or soon: it is available, BINDER checks
  * it, it signs in, or its runtime downloads. A provider that is not connected cannot.
  */
 export function providerUsable(status: AgentProviderStatus, runtime?: ProviderRuntimeStatus): boolean {

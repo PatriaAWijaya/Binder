@@ -4,7 +4,7 @@ import type { messages as source } from "../../en/mobile/chat";
 export const messages = {
   "mobile.chat.dictation.microphoneOffTitle": "Mikrofonzugriff ist deaktiviert",
   "mobile.chat.dictation.microphoneOffMessage":
-    "Um eine Nachricht zu diktieren, erlaube OpenBot in den Einstellungen, das Mikrofon und die Spracherkennung zu verwenden.",
+    "Um eine Nachricht zu diktieren, erlaube BINDER in den Einstellungen, das Mikrofon und die Spracherkennung zu verwenden.",
   "mobile.chat.dictation.stopped": "Diktat gestoppt",
   "mobile.chat.dictation.tryAgain": "Versuche es erneut.",
   "mobile.chat.dictation.unavailable": "Diktat ist nicht verfügbar",
@@ -143,7 +143,7 @@ export const messages = {
   "mobile.chat.attachment.openFailed": "Anhang konnte nicht geöffnet werden",
   "mobile.chat.attachment.photosNeedUpdate": "Zum Speichern von Fotos wird die neueste Version der App benötigt.",
   "mobile.chat.attachment.photosPermission":
-    "Erlaube OpenBot in den Einstellungen, Fotos hinzuzufügen, um dieses Bild zu speichern.",
+    "Erlaube BINDER in den Einstellungen, Fotos hinzuzufügen, um dieses Bild zu speichern.",
   "mobile.chat.attachment.imageUnavailable": "Das Bild ist nicht verfügbar. Versuche es erneut.",
   "mobile.chat.attachment.saveImageFailed": "Bild konnte nicht gespeichert werden",
   "mobile.chat.attachment.copyImageFailed": "Bild konnte nicht kopiert werden",
@@ -175,9 +175,9 @@ export const messages = {
   "mobile.chat.attachment.unsupported":
     "{name}: Wähle Bilder, MP3-Audio, MOV- oder MP4-Video, ZIP-Archive, PDF, Office-Dokumente, EML, Text, Markdown, Daten- oder Quelltextdateien.",
   "mobile.chat.attachment.hostRejectsType":
-    "{name}: Der Host-Computer akzeptiert keine {type}-Dateien. Aktualisiere OpenBot dort, um sie anzuhängen.",
+    "{name}: Der Host-Computer akzeptiert keine {type}-Dateien. Aktualisiere BINDER dort, um sie anzuhängen.",
   "mobile.chat.attachment.hostRejects":
-    "{name}: Der Host-Computer akzeptiert diese Dateien nicht. Aktualisiere OpenBot dort, um sie anzuhängen.",
+    "{name}: Der Host-Computer akzeptiert diese Dateien nicht. Aktualisiere BINDER dort, um sie anzuhängen.",
   "mobile.chat.attachment.nameTooLong": "Wähle eine Datei mit einem kürzeren Namen.",
   "mobile.chat.attachment.damaged": "Der Anhang ist beschädigt. Wähle ihn erneut aus.",
   "mobile.chat.attachment.tooLarge": "{name} ist größer als {limit}.",
@@ -226,12 +226,12 @@ export const messages = {
   "mobile.chat.liveVoice.voiceServerFailed":
     "Dein Sprachserver konnte die Antwort nicht vorlesen. Prüfe ihn unter Einstellungen > Sprache.",
   "mobile.chat.liveVoice.gptUnsupported":
-    "Dieser Server unterstützt GPT Live Voice nicht. Aktualisiere OpenBot auf dem Computer, auf dem er läuft.",
+    "Dieser Server unterstützt GPT Live Voice nicht. Aktualisiere BINDER auf dem Computer, auf dem er läuft.",
   "mobile.chat.liveVoice.gptFailed":
     "GPT Live Voice konnte nicht starten. Hebe die Stummschaltung auf, um es erneut zu versuchen.",
   "mobile.chat.liveVoice.gptEnded": "GPT Live Voice wurde beendet. Hebe die Stummschaltung auf, um es neu zu starten.",
   "mobile.chat.liveVoice.gptMicrophoneOff":
-    "Erlaube OpenBot in den Einstellungen, das Mikrofon zu verwenden. Hebe dann die Stummschaltung auf.",
+    "Erlaube BINDER in den Einstellungen, das Mikrofon zu verwenden. Hebe dann die Stummschaltung auf.",
   "mobile.chat.composer.addAttachment": "Anhang hinzufügen",
   "mobile.chat.composer.ask": "{name} fragen",
   "mobile.chat.composer.stopFailed": "Der Agent konnte nicht gestoppt werden. Möglicherweise ist er bereits fertig.",
@@ -252,7 +252,7 @@ export const messages = {
   "mobile.chat.pins.unpin": "Lösen",
   "mobile.chat.pins.failed": "Die Anheftung wurde nicht geändert.",
   "mobile.chat.pins.loadFailed": "Die angehefteten Nachrichten konnten nicht geladen werden.",
-  "mobile.chat.pins.unsupported": "Dieser Host kann keine Nachrichten anheften. Aktualisiere OpenBot auf dem Host.",
+  "mobile.chat.pins.unsupported": "Dieser Host kann keine Nachrichten anheften. Aktualisiere BINDER auf dem Host.",
   "mobile.chat.pins.mainChat": "Hauptchat",
   "mobile.chat.pins.thread": "Nebenthread",
   "mobile.chat.pins.pinnedBy": "Angeheftet von {name}",
@@ -344,7 +344,7 @@ export const messages = {
   "mobile.chat.imageGallery.saved": "In Fotos gespeichert",
   "mobile.chat.imageGallery.shareAll": "Alle teilen",
   "mobile.chat.imageGallery.photosPermission":
-    "Erlaube OpenBot in den Einstellungen, Fotos hinzuzufügen, um diese Bilder zu speichern.",
+    "Erlaube BINDER in den Einstellungen, Fotos hinzuzufügen, um diese Bilder zu speichern.",
   "mobile.chat.imageGallery.saveFailed": "Bilder konnten nicht gespeichert werden",
   "mobile.chat.imageGallery.shareFailed": "Bilder konnten nicht geteilt werden",
   "mobile.chat.imageGallery.shareNeedsUpdate": "Zum Teilen mehrerer Bilder wird die neueste Version der App benötigt.",
@@ -355,7 +355,7 @@ export const messages = {
   "mobile.chat.video.share": "{name} teilen",
   "mobile.chat.video.save": "{name} in Fotos sichern",
   "mobile.chat.video.photosPermission":
-    "Erlaube OpenBot in den Einstellungen, Fotos hinzuzufügen, um dieses Video zu sichern.",
+    "Erlaube BINDER in den Einstellungen, Fotos hinzuzufügen, um dieses Video zu sichern.",
   "mobile.chat.video.saveFailed": "Video konnte nicht gespeichert werden",
   "mobile.chat.audio.play": "{name} abspielen",
   "mobile.chat.audio.pause": "{name} pausieren",
@@ -370,29 +370,29 @@ export const messages = {
   "mobile.chat.browserSecret.oneTimeCode": "Einmalcode",
   "mobile.chat.browserSecret.takeoverTitle": "Browserübernahme",
   "mobile.chat.browserSecret.takeoverBody":
-    "Schließe diesen Schritt im Browser auf dem Computer ab, auf dem OpenBot läuft.",
+    "Schließe diesen Schritt im Browser auf dem Computer ab, auf dem BINDER läuft.",
   "mobile.chat.browserSecret.signInBlockedTitle": "Melde dich auf deinem Computer an",
   "mobile.chat.browserSecret.signInBlockedBody":
-    "Diese Website akzeptiert keine Anmeldung vom Server. Öffne diesen Chat in der OpenBot-Desktop-App auf deinem Computer und melde dich dort an.",
+    "Diese Website akzeptiert keine Anmeldung vom Server. Öffne diesen Chat in der BINDER-Desktop-App auf deinem Computer und melde dich dort an.",
   "mobile.chat.browserSecret.takeoverReload":
-    "OpenBot konnte das Passwort oder den Code nicht vollständig eingeben. Gib auf der Seite ein, was fehlt. Lade dann die Seite neu, bevor du „Fertig“ wählst.",
+    "BINDER konnte das Passwort oder den Code nicht vollständig eingeben. Gib auf der Seite ein, was fehlt. Lade dann die Seite neu, bevor du „Fertig“ wählst.",
   "mobile.chat.browserSecret.takeoverFailed": "Die Anfrage konnte nicht abgeschlossen werden.",
   "mobile.chat.browserSecret.done": "Fertig",
   "mobile.chat.browserSecret.submitOnce": "Einmal an {origin} senden. Dieser Wert wird nicht zum Chat hinzugefügt.",
   "mobile.chat.browserSecret.submitFailed":
     "Die Anfrage konnte nicht abgeschlossen werden. Prüfe die Verbindung und versuche es erneut.",
   "mobile.chat.browserSecret.vaultSkip.agentScript":
-    "OpenBot hat deine gespeicherten Zugangsdaten nicht verwendet, weil der Agent ein Skript auf dieser Seite ausgeführt hat. Bitte den Agenten, die Seite neu zu laden und es noch einmal zu versuchen.",
+    "BINDER hat deine gespeicherten Zugangsdaten nicht verwendet, weil der Agent ein Skript auf dieser Seite ausgeführt hat. Bitte den Agenten, die Seite neu zu laden und es noch einmal zu versuchen.",
   "mobile.chat.browserSecret.vaultSkip.fieldKind":
-    "OpenBot hat deine gespeicherten Zugangsdaten nicht verwendet, weil der Agent das falsche Feld auf der Seite gewählt hat.",
+    "BINDER hat deine gespeicherten Zugangsdaten nicht verwendet, weil der Agent das falsche Feld auf der Seite gewählt hat.",
   "mobile.chat.browserSecret.vaultSkip.loginChoice":
-    "OpenBot hat keine gespeicherten Zugangsdaten verwendet, weil der Agent keine der für diese Website gespeicherten Zugangsdaten gewählt hat. Sag dem Agenten, welches Konto er verwenden soll.",
+    "BINDER hat keine gespeicherten Zugangsdaten verwendet, weil der Agent keine der für diese Website gespeicherten Zugangsdaten gewählt hat. Sag dem Agenten, welches Konto er verwenden soll.",
   "mobile.chat.browserSecret.vaultSkip.noPassword":
-    "OpenBot hat deine gespeicherten Zugangsdaten nicht verwendet, weil sie kein Passwort für diese Website enthalten.",
+    "BINDER hat deine gespeicherten Zugangsdaten nicht verwendet, weil sie kein Passwort für diese Website enthalten.",
   "mobile.chat.browserSecret.vaultSkip.noAuthenticatorKey":
-    "OpenBot hat deine gespeicherten Zugangsdaten nicht verwendet, weil sie keinen Authenticator-Schlüssel enthalten.",
+    "BINDER hat deine gespeicherten Zugangsdaten nicht verwendet, weil sie keinen Authenticator-Schlüssel enthalten.",
   "mobile.chat.browserSecret.vaultSkip.vaultUnreadable":
-    "OpenBot hat keine gespeicherten Zugangsdaten verwendet, weil dein Passwort-Manager nicht gelesen werden konnte.",
+    "BINDER hat keine gespeicherten Zugangsdaten verwendet, weil dein Passwort-Manager nicht gelesen werden konnte.",
   "mobile.chat.browserSecret.submit": "Senden",
   "mobile.chat.browserSecret.takeOver": "Übernehmen",
   "mobile.chat.starter.title": "Woran sollen wir zuerst arbeiten?",
@@ -462,7 +462,7 @@ export const messages = {
   "mobile.chat.approval.effect.permissions":
     "Mit „Erlauben“ erhält {name} diese Berechtigungen auf {server}. Mit „Ablehnen“ bleiben die aktuellen Berechtigungen.",
   "mobile.chat.approval.partial":
-    "{server} sendet nur den Anfang dieser Anfrage an das Telefon. Um sie zu erlauben, aktualisiere OpenBot auf {server} oder öffne diesen Chat in der OpenBot-Desktop-App. Ablehnen kannst du sie hier.",
+    "{server} sendet nur den Anfang dieser Anfrage an das Telefon. Um sie zu erlauben, aktualisiere BINDER auf {server} oder öffne diesen Chat in der BINDER-Desktop-App. Ablehnen kannst du sie hier.",
   "mobile.chat.approval.loading": "Vollständige Anfrage wird geladen …",
   "mobile.chat.approval.loadFailed":
     "Die vollständige Anfrage konnte nicht geladen werden. Ablehnen kannst du sie hier.",
@@ -470,7 +470,7 @@ export const messages = {
   "mobile.chat.approval.report.bugHeadline": "Einen Fehler gefunden? Lass ihn uns beheben.",
   "mobile.chat.approval.report.ideaHeadline": "Eine Idee? Lass sie uns umsetzen.",
   "mobile.chat.approval.report.dontSend": "Nicht jetzt",
-  "mobile.chat.approval.report.send": "An das OpenBot-Team senden",
+  "mobile.chat.approval.report.send": "An das BINDER-Team senden",
   "mobile.chat.approval.report.phoneAdds": "Dieses Telefon fügt dem Bericht hinzu:",
   "mobile.chat.approval.allow": "Erlauben",
   "mobile.chat.approval.deny": "Ablehnen",
@@ -557,7 +557,7 @@ export const messages = {
   "mobile.chat.queue.sendNowNeedsTurn": "Jetzt senden braucht einen laufenden Durchlauf.",
   "mobile.chat.queue.stillHoldingTitle": "Nachricht wird noch angehalten",
   "mobile.chat.queue.stillHoldingMessage":
-    "OpenBot konnte diese Nachricht nicht freigeben, daher wartet der Agent weiter auf sie. Versuche es erneut, sobald das Telefon wieder verbunden ist.",
+    "BINDER konnte diese Nachricht nicht freigeben, daher wartet der Agent weiter auf sie. Versuche es erneut, sobald das Telefon wieder verbunden ist.",
   "mobile.chat.queue.keepEditing": "Weiter bearbeiten",
   "mobile.chat.queue.leaveAnyway": "Trotzdem verlassen",
   "mobile.chat.queue.discardTitle": "Änderungen verwerfen?",
@@ -568,7 +568,7 @@ export const messages = {
   "mobile.chat.queue.alreadyReceivedKept":
     "Der Agent hat diese Nachricht bereits erhalten, daher kann sie nicht mehr geändert werden. Wenn du diesen Bildschirm schließt, kommt dein Text ins Nachrichtenfeld.",
   "mobile.chat.queue.holding": "Die Nachricht wird für dich angehalten…",
-  "mobile.chat.queue.holdFailed": "OpenBot konnte diese Nachricht nicht zur Bearbeitung anhalten.",
+  "mobile.chat.queue.holdFailed": "BINDER konnte diese Nachricht nicht zur Bearbeitung anhalten.",
   "mobile.chat.queue.messageLabel": "Nachricht",
   "mobile.chat.queue.messagePlaceholder": "Nachrichtentext",
   "mobile.chat.queue.save": "Nachricht in der Warteschlange speichern",
@@ -602,15 +602,15 @@ export const messages = {
   "mobile.chat.threads.renameSave": "Sichern",
   "mobile.chat.threads.name": "Thread-Name",
   "mobile.chat.threads.renameUnavailable":
-    "Du kannst diesen Thread jetzt nicht umbenennen. Verbinde dich mit dem Server oder aktualisiere OpenBot auf dem Host.",
+    "Du kannst diesen Thread jetzt nicht umbenennen. Verbinde dich mit dem Server oder aktualisiere BINDER auf dem Host.",
   "mobile.chat.threads.delete.action": "Löschen",
   "mobile.chat.threads.delete.title": "Diesen Thread löschen?",
   "mobile.chat.threads.delete.body":
-    "OpenBot löscht den Thread, seine Nachrichten und seine Dateien endgültig. Der Haupt-Chat bleibt, wie er ist.",
+    "BINDER löscht den Thread, seine Nachrichten und seine Dateien endgültig. Der Haupt-Chat bleibt, wie er ist.",
   "mobile.chat.threads.filesUnsupported":
-    "Dieser Host kann keine Dateien in einem Thread annehmen. Aktualisiere OpenBot auf dem Host.",
+    "Dieser Host kann keine Dateien in einem Thread annehmen. Aktualisiere BINDER auf dem Host.",
   "mobile.chat.threads.unsupported":
-    "Dieser Host kann Threads nicht umbenennen oder löschen. Aktualisiere OpenBot auf dem Host.",
+    "Dieser Host kann Threads nicht umbenennen oder löschen. Aktualisiere BINDER auf dem Host.",
   "mobile.chat.threads.error.rename": "Der Thread konnte nicht umbenannt werden.",
   "mobile.chat.threads.error.delete": "Der Thread konnte nicht gelöscht werden.",
   "mobile.chat.channelWork.working": "Arbeitet in {channel}",

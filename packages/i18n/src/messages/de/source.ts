@@ -10,6 +10,7 @@ import { messages as errorCrm } from "./error/crm";
 import { messages as errorHost } from "./error/host";
 import { messages as errorImport } from "./error/import";
 import { messages as errorKind } from "./error/kind";
+import { messages as errorLocalTools } from "./error/localTools";
 import { messages as errorMarketplace } from "./error/marketplace";
 import { messages as errorMcp } from "./error/mcp";
 import { messages as errorMessaging } from "./error/messaging";
@@ -34,6 +35,7 @@ import { messages as statusUpdate } from "./status/update";
 
 export const source = {
   ...errorKind,
+  ...errorLocalTools,
   ...errorReference,
   ...errorApp,
   ...errorTeam,

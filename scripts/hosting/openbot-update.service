@@ -1,9 +1,9 @@
-# Downloads and unpacks a newer OpenBot release next to the running one. openbot-update.timer starts
+# Downloads and unpacks a newer BINDER release next to the running one. openbot-update.timer starts
 # it each hour, and `check` stages about each 6 hours; openbot-update-apply.service moves the release
-# into place at the next start of the server. When OpenBot stopped its start loop, `check` stages,
-# moves the release into place at once and starts OpenBot.
+# into place at the next start of the server. When BINDER stopped its start loop, `check` stages,
+# moves the release into place at once and starts BINDER.
 [Unit]
-Description=Stage an OpenBot update
+Description=Stage a BINDER update
 Wants=network-online.target
 After=network-online.target
 

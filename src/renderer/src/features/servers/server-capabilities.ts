@@ -163,7 +163,6 @@ export function serverSupportsCapability(
       capability === "claude-compact-window-v1" ||
       capability === "provider-environment-v1" ||
       capability === "agent-usage-limit-v1" ||
-      capability === "hermes-import-v1" ||
       capability === "provider-detection-v1") &&
     server?.kind === "remote"
   ) {
@@ -260,8 +259,8 @@ export function serverCanAdminister(
  * `providers-v3` alone signs in its own list, and a host with `providers-v1` alone Codex only. The
  * providers that a host signs in on a page are in `hostSignInProviders` and `relaySignInProviders`.
  *
- * A host with `providers-v8` also signs in each later provider that has a device code, such as Kimi
- * and Hermes: it takes any provider id, and the descriptor's `localCodeSignIn` mirrors the driver's
+ * A host with `providers-v8` also signs in each later provider that has a device code, such as Kimi:
+ * it takes any provider id, and the descriptor's `localCodeSignIn` mirrors the driver's
  * code sign-in. A provider that the relay already signs in, such as Muse, keeps the relay. Mistral's
  * code sign-in is a page, not a device code, so it needs `mistral-code-sign-in-v1`. The mobile app's
  * `codeSignInProviders` uses the same rule.
@@ -288,7 +287,7 @@ export function serverCodeRouteProviders(server: ServerSummary | undefined): rea
 
 /**
  * The providers that a code sign-in reaches on this computer, for when the browser callback cannot
- * reach OpenBot: each provider whose driver has one. A pasted code needs a terminal that only some
+ * reach BINDER: each provider whose driver has one. A pasted code needs a terminal that only some
  * platforms give it.
  */
 export function localCodeSignInProviders(platform: string | undefined): readonly AgentProviderId[] {
@@ -334,7 +333,7 @@ export function serverHasAgentDefaults(server: ServerSummary): boolean {
 }
 
 /**
- * Which side of a connection runs the older OpenBot release, so a version notice can say what to
+ * Which side of a connection runs the older BINDER release, so a version notice can say what to
  * update. Only the release numbers count. `null` when they are equal or one does not parse.
  */
 export function olderAppSide(clientVersion: string, hostVersion: string): "client" | "host" | null {

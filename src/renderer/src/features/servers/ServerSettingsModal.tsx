@@ -18,7 +18,6 @@ import {
   AlertContent,
   AlertDescription,
   AlertIcon,
-  AlertTitle,
   AppWindow,
   ArrowLeftRight,
   Bot,
@@ -34,19 +33,16 @@ import {
   KeyRound,
   Monitor,
   RefreshCw,
-  Settings,
+  type Settings,
   SettingsSection,
   ShieldCheck,
   Smile,
   Sparkles,
   Tabs,
-  Text,
-  UsersRound,
 } from "@openbot/ui";
 import type { LicenseCalls } from "@openbot/ui/features/billing/license-store";
 import type { ProviderSettingsDetail } from "@openbot/ui/features/settings/ProviderSettingsPage";
 import {
-  SaveBarDock,
   SettingsDialogShell,
   SettingsNavGroupLabel,
   type SettingsPagePlacement,
@@ -57,7 +53,7 @@ import {
   type HostedSiteDeleteResult,
 } from "@openbot/ui/features/settings/stores/hosted-sites-store";
 import { useText } from "@openbot/ui/text";
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { type ServerBrowserProfilesOptions, ServerBrowserProfilesPanel } from "../browser/ServerBrowserProfilesPanel";
 import type { CrmHost } from "../crm/crm-port";
@@ -77,17 +73,10 @@ import { type ServerVaultOptions, ServerVaultPanel } from "../vault/ServerVaultP
 import { createServerAgentsSection, type ServerAgentDefaultsOptions } from "./ServerAgentsSection";
 import { createServerAuditSection, type ServerAuditOptions } from "./ServerAuditSection";
 import type { ServerBrowsingMemoryOptions } from "./ServerBrowsingMemorySetting";
-import { type CompanySignInCalls, createServerCompanySignInSection } from "./ServerCompanySignInSection";
+import type { CompanySignInCalls } from "./ServerCompanySignInSection";
 import { ServerCrmSetting } from "./ServerCrmSetting";
 import { ServerDesktopPanel } from "./ServerDesktopPanel";
-import { createServerGeneralSection } from "./ServerGeneralSection";
-import {
-  type HermesFolderPlace,
-  type ServerImportDetail,
-  type ServerImportOptions,
-  ServerImportPanel,
-} from "./ServerImportPanel";
-import { createServerMembersSection } from "./ServerMembersSection";
+import { type ServerImportDetail, type ServerImportOptions, ServerImportPanel } from "./ServerImportPanel";
 import type { ServerMemoryLimitOptions } from "./ServerMemoryLimitSetting";
 import type { ServerMemoryReviewOptions } from "./ServerMemoryReviewSetting";
 import { createServerMemorySection } from "./ServerMemorySection";
@@ -155,7 +144,7 @@ export interface ServerSettingsModalProps {
    * The Remove section appears only when a caller supplies this.
    */
   onRemoveServer?: (() => Promise<void>) | undefined;
-  /** Opens the macOS pane that grants OpenBot screen recording, for the host that was refused it. */
+  /** Opens the macOS pane that grants BINDER screen recording, for the host that was refused it. */
   onOpenScreenRecordingSettings: () => Promise<void>;
   /** Asks the host to read the grant again, so the owner who gave it sees the warning go. */
   onRecheckScreenRecording: () => Promise<void>;
@@ -324,12 +313,10 @@ export interface ServerHostedSitesOptions {
 }
 
 export type ServerSettingsSection =
-  | "general"
   | "personality"
   | "agents"
   | "memory"
   | "vault"
-  | "members"
   | "roles"
   | "audit"
   | "desktop"
@@ -345,12 +332,10 @@ export type ServerSettingsSection =
 type Section = ServerSettingsSection;
 
 const sections = {
-  general: { title: "server.settings.generalTitle", description: "server.settings.generalDescription" },
   personality: { title: "server.settings.personalityTitle", description: "server.settings.personalityDescription" },
   agents: { title: "server.settings.agentDefaultsTitle", description: "server.settings.agentsDescription" },
   memory: { title: "server.settings.memoryTitle", description: "server.settings.memoryDescription" },
   vault: { title: "server.settings.vaultTitle", description: "server.settings.vaultDescription" },
-  members: { title: "server.settings.membersTitle", description: "server.settings.membersDescription" },
   roles: { title: "server.settings.rolesTitle", description: "server.settings.rolesDescription" },
   audit: { title: "server.settings.auditTitle", description: "server.settings.auditDescription" },
   desktop: { title: "server.settings.desktopTitle", description: "server.settings.desktopDescription" },
@@ -370,13 +355,6 @@ const sections = {
 
 /** The row names of a section, so that the section search also finds a section by one of its rows. */
 const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
-  general: [
-    "server.settings.name",
-    "server.settings.logo",
-    "server.settings.hostKeyTitle",
-    "server.settings.leaveTitle",
-    "server.settings.removeTitle",
-  ],
   agents: [
     "server.settings.timezone",
     "server.settings.turnLimit",
@@ -393,12 +371,6 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
     "server.settings.skillLearning",
     "server.settings.browsingMemory",
   ],
-  members: [
-    "server.settings.publish",
-    "server.companySignIn.title",
-    "server.companySignIn.sso",
-    "server.companySignIn.scim",
-  ],
   storage: ["settings.backgroundProcesses.title"],
   experimental: ["server.settings.experimentalCrm"],
 };
@@ -408,7 +380,6 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
  * them starts with its label. A section shows only when the server and the caller support it.
  */
 const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group?: AppTextKey }> = [
-  { value: "general", icon: Settings },
   { value: "providers", icon: Sparkles },
   { value: "personality", icon: Smile },
   { value: "agents", icon: Bot, group: "server.settings.group.agents" },
@@ -417,7 +388,6 @@ const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group
   { value: "browser-profiles", icon: AppWindow, group: "server.settings.group.agents" },
   { value: "routines", icon: CalendarClock, group: "server.settings.group.agents" },
   { value: "sites", icon: Globe2, group: "server.settings.group.agents" },
-  { value: "members", icon: UsersRound, group: "server.settings.group.people" },
   { value: "roles", icon: ShieldCheck, group: "server.settings.group.people" },
   { value: "audit", icon: History, group: "server.settings.group.people" },
   { value: "storage", icon: HardDrive, group: "server.settings.group.server" },
@@ -430,7 +400,7 @@ const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group
 
 export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const { t, errorMessage } = useText();
-  const [section, setSection] = createSignal<Section>("general");
+  const [section, setSection] = createSignal<Section>("providers");
   createEffect(
     () => ({ shown: section(), notify: props.onSectionChange }),
     ({ shown, notify }) => {
@@ -439,7 +409,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   );
   /** Set while a provider page is open, so the header reads `Providers › Codex`. */
   const [providerDetail, setProviderDetail] = createSignal<ProviderSettingsDetail | null>(null);
-  /** Set while an import source is open, so the header reads `Import › Hermes Agent`. */
+  /** Set while an import source is open, so the header reads `Import › Grok Bot`. */
   const [importDetail, setImportDetail] = createSignal<ServerImportDetail | null>(null);
   const crumbDetail = () => {
     if (section() === "import") return importDetail();
@@ -450,12 +420,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   /** The key of the one action in flight, gating every panel at once rather than belonging to any. */
   const [busy, setBusy] = createSignal<string | null>(null);
   const [modalElement, setModalElement] = createSignal<HTMLElement | undefined>();
-  /**
-   * The height of the error toast, or 0 while no toast is shown. The panel reserves this much
-   * room at its end: the toast floats over the bottom of the panel, so without the reserve it
-   * covers - and swallows the clicks of - whatever the open panel puts last.
-   */
-  const [toastHeight, setToastHeight] = createSignal(0);
   let syncedServerId = "";
 
   const local = () => props.server.kind === "local";
@@ -467,12 +431,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const remoteDesktopSection = () => props.remoteDesktopSupported !== false && (props.platform === "darwin" || local());
   const configured = () => (local() ? Boolean(props.hostStatus?.configured) : true);
   const actionsAvailable = () => local() || props.server.state === "online";
-  // A joined server reads its own Hermes folder for an owner or admin. Only this computer's server lets
-  // the user choose another folder: the folder dialog shows this computer's files.
-  const hermesFolderPlace = (): HermesFolderPlace | undefined => {
-    if (local()) return "computer";
-    return serverCanAdminister(props.server, "hermes-import-v1") ? "server" : undefined;
-  };
   function promptCacheSource(): ProviderPromptCacheSource | undefined {
     const options = props.hostPromptCacheTtl;
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, "prompt-cache-ttl-v1")) return undefined;
@@ -555,8 +513,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
       });
     },
   };
-  const general = createServerGeneralSection(host);
-  const roles = createServerRolesSection(host, () => section() === "roles" || section() === "members");
+  const roles = createServerRolesSection(host, () => section() === "roles");
   const audit = createServerAuditSection(host, () => section() === "audit");
   const agents = createServerAgentsSection(host, () => section() === "agents");
   const memory = createServerMemorySection(host);
@@ -564,9 +521,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   /** Whether this server and the caller support the section. */
   const sectionSupported = (value: Section): boolean => {
     switch (value) {
-      case "general":
-      case "members":
-        return true;
       case "personality":
         return Boolean(personalityOptions());
       case "agents":
@@ -601,6 +555,11 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         return Boolean(crmHost());
     }
   };
+  /**
+   * The first section this server supports: the modal opens there now that General and
+   * Members moved to the Company Settings page (Q16, Tahap 2, Perintah 9).
+   */
+  const defaultSection = (): Section => NAV_SECTIONS.find((item) => sectionSupported(item.value))?.value ?? "providers";
   /** Whether the title or the description of the section holds the search of the page. */
   const sectionMatches = (value: Section): boolean => {
     const needle = props.sectionQuery?.trim().toLocaleLowerCase();
@@ -642,20 +601,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     const count = matchingSections().length;
     return count > 0 ? t("app.settingsPage.resultCount", { count }) : t("app.settingsPage.noResults");
   };
-  const members = createServerMembersSection(
-    host,
-    {
-      onSetUpDesktop: () => setSection("desktop"),
-      saveIdentityDraft: general.saveIdentityDraft,
-    },
-    roles,
-  );
-  const companySignIn = createServerCompanySignInSection(
-    host,
-    () => props.companySignIn,
-    () => props.onDownloadDesktopApp,
-    () => props.open && section() === "members",
-  );
   const hostedSites = createSettingsHostedSitesStore(
     {
       get open() {
@@ -674,48 +619,17 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     () => section() === "sites",
   );
 
-  /** Publishes the reserve to the shell stylesheet, which spends it as the panel's end padding. */
   createEffect(
-    () => ({ element: modalElement(), height: toastHeight() }),
-    ({ element, height }) => {
-      element?.style.setProperty("--settings-modal-floating-space", `${height}px`);
-    },
-  );
-  /** Follows the toast, which grows with the length of the sentence the failure produced. */
-  function measureToast(element: HTMLElement): void {
-    const observer = new ResizeObserver(() => setToastHeight(element.offsetHeight));
-    observer.observe(element);
-    setToastHeight(element.offsetHeight);
-    onCleanup(() => {
-      observer.disconnect();
-      setToastHeight(0);
-    });
-  }
-  // The save bar docks over the footer, so the toast has to lift for it. It is `position: absolute`
-  // over the footer: without this it covers the bar and swallows its clicks.
-  const saveBarDocked = () => section() === "general" && general.identityDirty();
-
-  createEffect(
-    () => ({
-      open: props.open,
-      id: props.server.id,
-      name: props.server.kind === "local" && !props.hostStatus?.configured ? "" : props.server.name,
-      logoUrl: props.server.logoUrl,
-      editing: general.editing(),
-    }),
-    ({ open, id, name, logoUrl, editing }) => {
+    () => ({ open: props.open, id: props.server.id }),
+    ({ open, id }) => {
       if (!open) return;
       if (syncedServerId !== id) {
         syncedServerId = id;
-        setSection(untrack(availableInitialSection) ?? "general");
-        general.resetForServer();
-        members.resetForServer();
-        companySignIn.resetForServer();
+        setSection(untrack(availableInitialSection) ?? defaultSection());
         roles.resetForServer();
         audit.resetForServer();
         agents.resetForServer();
       }
-      if (!editing) general.syncFromServer(name, logoUrl);
     },
   );
 
@@ -723,7 +637,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   createEffect(
     () => section() === "roles" && !roles.available(),
     (gone) => {
-      if (gone) setSection("members");
+      if (gone) setSection(defaultSection());
     },
   );
 
@@ -731,7 +645,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   createEffect(
     () => section() === "audit" && !audit.available(),
     (gone) => {
-      if (gone) setSection("members");
+      if (gone) setSection(defaultSection());
     },
   );
 
@@ -739,7 +653,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   createEffect(
     () => section() === "agents" && !agents.available(),
     (gone) => {
-      if (gone) setSection("general");
+      if (gone) setSection(defaultSection());
     },
   );
 
@@ -747,7 +661,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   createEffect(
     () => section() === "memory" && !memory.available(),
     (gone) => {
-      if (gone) setSection("general");
+      if (gone) setSection(defaultSection());
     },
   );
 
@@ -755,7 +669,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   createEffect(
     () => section() === "vault" && !props.vault,
     (gone) => {
-      if (gone) setSection("general");
+      if (gone) setSection(defaultSection());
     },
   );
 
@@ -784,12 +698,10 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     activationMode: "automatic" as const,
     onChange(value: string) {
       if (
-        value === "general" ||
         value === "personality" ||
         value === "agents" ||
         value === "memory" ||
         value === "vault" ||
-        value === "members" ||
         value === "roles" ||
         value === "audit" ||
         value === "desktop" ||
@@ -819,74 +731,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         contentKey={`${props.server.id}:${section()}`}
         restoreFocusTarget={props.restoreFocusTarget}
         onContentElement={(element) => setModalElement(element)}
-        floatingContent={
-          <Show when={props.loadError && (section() === "general" || section() === "members")}>
-            <Alert
-              ref={measureToast}
-              class="server-settings-error-toast"
-              data-with-save-bar={saveBarDocked() ? "" : undefined}
-              tone="danger"
-              role="alert"
-            >
-              <AlertIcon>
-                <ShieldCheck />
-              </AlertIcon>
-              <AlertContent>
-                <AlertTitle>{t("server.settings.unavailableTitle")}</AlertTitle>
-                <AlertDescription>{props.loadError}</AlertDescription>
-              </AlertContent>
-              <AlertActions>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  loading={props.loading}
-                  onClick={() => void run("retry", props.onRetry)}
-                >
-                  <RefreshCw aria-hidden="true" />
-                  {t("common.retry")}
-                </Button>
-              </AlertActions>
-            </Alert>
-          </Show>
-        }
-        footer={
-          <>
-            {/* `true` while the identity form is dirty: the dock only needs to know that there is
-                something to show, so the bar's own markup stays as it was. */}
-            <SaveBarDock value={section() === "general" && general.identityDirty() ? true : null}>
-              {() => (
-                <section class="settings-modal-save-bar" aria-label={t("server.settings.unsavedChanges")}>
-                  <Text variant="caption" tone="muted">
-                    {t("server.settings.changesNotSaved")}
-                  </Text>
-                  <div class="settings-modal-save-actions">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={Boolean(busy())}
-                      onClick={general.resetIdentity}
-                    >
-                      {t("server.settings.reset")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="default"
-                      loading={busy() === "identity"}
-                      loadingLabel={t("common.saving")}
-                      disabled={Boolean(busy())}
-                      onClick={() => void general.saveIdentity()}
-                    >
-                      {t("common.save")}
-                    </Button>
-                  </div>
-                </section>
-              )}
-            </SaveBarDock>
-          </>
-        }
         sidebar={
           <>
             <Tabs.List class="settings-modal-nav" aria-label={t("server.settings.sections")}>
@@ -916,9 +760,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
           </>
         }
       >
-        <Tabs.Content value="general" class="settings-modal-tab-panel server-settings-panel" data-tab="general">
-          <general.Panel />
-        </Tabs.Content>
         <Show when={memory.available()}>
           <Tabs.Content value="memory" class="settings-modal-tab-panel server-settings-panel" data-tab="memory">
             <memory.Panel />
@@ -957,10 +798,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
             </Tabs.Content>
           )}
         </Show>
-        <Tabs.Content value="members" class="settings-modal-tab-panel server-settings-panel" data-tab="members">
-          <members.Panel />
-          <companySignIn.Panel />
-        </Tabs.Content>
         <Show when={roles.available()}>
           <Tabs.Content value="roles" class="settings-modal-tab-panel server-settings-panel" data-tab="roles">
             <roles.Panel />
@@ -1067,7 +904,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                   <ServerImportPanel
                     serverId={serverId}
                     {...agentImport()}
-                    hermes={hermesFolderPlace()}
                     onServer={!local()}
                     onOpenTransfer={props.instanceTransfer ? () => setSection("transfer") : undefined}
                     onDetailChange={setImportDetail}
@@ -1127,10 +963,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
           )}
         </Show>
       </SettingsDialogShell>
-
-      <members.ConfirmDialogs />
-      <general.LeaveDialog />
-      <general.RotateKeyDialog />
     </Tabs.Root>
   );
 }

@@ -23,6 +23,7 @@ import { AGENT_NEW_CHAT_CAPABILITY } from "./agent-new-chat-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "./agent-notification-levels-v1";
 import { AGENT_PENDING_RUNTIME_CAPABILITY } from "./agent-pending-runtime-v1";
 import { AGENT_PLAN_CARD_CAPABILITY } from "./agent-plan-card-v1";
+import { AGENT_PROFILE_CREATE_CAPABILITY } from "./agent-profile-create-v1";
 import { AGENT_PUBLISH_CAPABILITY } from "./agent-publish-v1";
 import { AGENT_QUEUE_TASK_CAPABILITY } from "./agent-queue-task-v1";
 import { AGENT_SESSION_SETTINGS_CAPABILITY } from "./agent-session-settings-v1";
@@ -78,6 +79,8 @@ import { CLAUDE_API_KEY_CAPABILITY } from "./claude-api-key-v1";
 import { CLAUDE_COMPACT_WINDOW_CAPABILITY } from "./claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CAPABILITY } from "./claude-user-setup-v1";
 import { CODEX_API_KEY_CAPABILITY } from "./codex-api-key-v1";
+import { COMPANY_CONTRACT_CAPABILITY } from "./company-contract-v1";
+import { COMPANY_CAPABILITY } from "./company-v1";
 import { COMPUTER_ACTIVITY_CAPABILITY } from "./computer-activity-v1";
 import { CONNECTORS_CAPABILITY } from "./connectors-v1";
 import { CONTEXT_COMPACT_CAPABILITY } from "./context-compact-v1";
@@ -88,6 +91,7 @@ import { CONVERSATION_UNREAD_FROM_CAPABILITY } from "./conversation-unread-from-
 import { CRM_CAPABILITY } from "./crm-v1";
 import { CUSTOM_AGENTS_CAPABILITY } from "./custom-agents-v1";
 import { CUSTOM_PROVIDER_EDIT_CAPABILITY } from "./custom-provider-edit-v1";
+import { CUSTOM_PROVIDER_EDIT_V2_CAPABILITY } from "./custom-provider-edit-v2";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY } from "./custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "./custom-provider-harness-v1";
 import { DISCORD_ACCESS_CAPABILITY } from "./discord-access-v1";
@@ -95,7 +99,6 @@ import { EVENTS_CAPABILITY } from "./events-v1";
 import { FEEDBACK_WITHDRAW_CAPABILITY } from "./feedback-withdraw-v1";
 import { FOCUS_USE_CAPABILITY } from "./focus-use-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "./github-skills-v1";
-import { HERMES_IMPORT_CAPABILITY } from "./hermes-import-v1";
 import { TEAM_HISTORY_EXTENT_CAPABILITY } from "./history-extent-v1";
 import { HOST_ADMIN_CAPABILITY } from "./host-admin-v1";
 import { HOST_APPEARANCE_CAPABILITY } from "./host-appearance-v1";
@@ -171,6 +174,7 @@ import { ROUTINE_RESULTS_CAPABILITY } from "./routine-results-v1";
 import { ROUTINE_RUN_COMMAND_CAPABILITY } from "./routine-run-command-v1";
 import { ROUTINE_RUN_PLACE_CAPABILITY } from "./routine-run-place-v1";
 import { ROUTINES_ONCE_CAPABILITY } from "./routines-once-v1";
+import { AGENT_RUNS_CAPABILITY } from "./runs-v1";
 import { SERVER_AUDIT_CAPABILITY } from "./server-audit-v1";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "./setting-link-markers-v1";
 import { SHARED_TABLES_CAPABILITY } from "./shared-tables-v1";
@@ -354,6 +358,7 @@ export {
   CRM_CAPABILITY,
   CUSTOM_AGENTS_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
   DISCORD_ACCESS_CAPABILITY,
@@ -496,8 +501,10 @@ export const TEAM_CURRENT_CAPABILITIES = [
   TEAM_BROWSER_VIEW_VIEWPORT_CAPABILITY,
   TEAM_BROWSER_VIEW_CONTEXT_MENU_CAPABILITY,
   "agent-profile-generation",
+  AGENT_PROFILE_CREATE_CAPABILITY,
   "agent-analytics",
   "host-analytics",
+  AGENT_RUNS_CAPABILITY,
   TEAM_SEMANTIC_TAGS_CAPABILITY,
   TEAM_AGENT_ACTIVITY_CAPABILITY,
   TEAM_CONVERSATION_UNREAD_CAPABILITY,
@@ -666,7 +673,6 @@ export const TEAM_CURRENT_CAPABILITIES = [
   CLAUDE_USER_SETUP_CAPABILITY,
   AGENT_THREAD_QUEUE_CAPABILITY,
   AGENT_USAGE_LIMIT_CAPABILITY,
-  HERMES_IMPORT_CAPABILITY,
   PROVIDER_DETECTION_CAPABILITY,
   PUSH_NOTIFICATION_THREADS_CAPABILITY,
   CLAUDE_COMPACT_WINDOW_CAPABILITY,
@@ -710,6 +716,7 @@ export const TEAM_CURRENT_CAPABILITIES = [
   WORKFLOWS_HIGGSFIELD_CAPABILITY,
   PROVIDER_ENVIRONMENT_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
   FEEDBACK_WITHDRAW_CAPABILITY,
   WHATSAPP_STATUS_REACTIONS_CAPABILITY,
   CRM_CAPABILITY,
@@ -724,6 +731,8 @@ export const TEAM_CURRENT_CAPABILITIES = [
   UI_BLOCK_PREVIEW_EDIT_CAPABILITY,
   WORKFLOWS_MEDIA_CATALOG_CAPABILITY,
   AGENT_ACTIVE_QUEUES_CAPABILITY,
+  COMPANY_CAPABILITY,
+  COMPANY_CONTRACT_CAPABILITY,
 ] as const;
 
 export type TeamCurrentCapability = (typeof TEAM_CURRENT_CAPABILITIES)[number];
@@ -774,6 +783,22 @@ export function isAgentAnalyticsRoute(method: string, path: string): boolean {
 
 export function isHostAnalyticsRoute(method: string, path: string): boolean {
   return method === "GET" && new URL(path, "http://openbot.invalid").pathname === "/v1/analytics";
+}
+
+export function isAgentRunsRoute(method: string, path: string): boolean {
+  return method === "GET" && new URL(path, "http://openbot.invalid").pathname === "/v1/runs";
+}
+
+export function isCommentaryRoute(method: string, path: string): boolean {
+  return method === "GET" && new URL(path, "http://openbot.invalid").pathname === "/v1/commentary";
+}
+
+export function isBudgetPoliciesRoute(method: string, path: string): boolean {
+  return method === "POST" && new URL(path, "http://openbot.invalid").pathname === "/v1/company/budget-policies";
+}
+
+export function isBudgetPolicySaveRoute(method: string, path: string): boolean {
+  return method === "POST" && new URL(path, "http://openbot.invalid").pathname === "/v1/company/budget-policies/save";
 }
 
 export function isAgentCreateRoute(method: string, path: string): boolean {
@@ -932,7 +957,6 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== CLAUDE_USER_SETUP_CAPABILITY &&
     capability !== AGENT_THREAD_QUEUE_CAPABILITY &&
     capability !== AGENT_USAGE_LIMIT_CAPABILITY &&
-    capability !== HERMES_IMPORT_CAPABILITY &&
     capability !== PROVIDER_DETECTION_CAPABILITY &&
     capability !== PUSH_NOTIFICATION_THREADS_CAPABILITY &&
     capability !== CLAUDE_COMPACT_WINDOW_CAPABILITY &&
@@ -976,6 +1000,7 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== WORKFLOWS_HIGGSFIELD_CAPABILITY &&
     capability !== PROVIDER_ENVIRONMENT_CAPABILITY &&
     capability !== CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY &&
+    capability !== CUSTOM_PROVIDER_EDIT_V2_CAPABILITY &&
     capability !== FEEDBACK_WITHDRAW_CAPABILITY &&
     capability !== WHATSAPP_STATUS_REACTIONS_CAPABILITY &&
     capability !== CRM_CAPABILITY &&
@@ -989,7 +1014,10 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== TEAM_BROWSER_VIEW_PAGE_COPY_CAPABILITY &&
     capability !== UI_BLOCK_PREVIEW_EDIT_CAPABILITY &&
     capability !== WORKFLOWS_MEDIA_CATALOG_CAPABILITY &&
-    capability !== AGENT_ACTIVE_QUEUES_CAPABILITY,
+    capability !== AGENT_ACTIVE_QUEUES_CAPABILITY &&
+    capability !== COMPANY_CAPABILITY &&
+    capability !== COMPANY_CONTRACT_CAPABILITY &&
+    capability !== AGENT_PROFILE_CREATE_CAPABILITY,
 );
 /**
  * The capabilities that only a protocol 9 peer sends and gets. Protocols 7 and 8 read at most 128
@@ -1066,7 +1094,6 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   CLAUDE_USER_SETUP_CAPABILITY,
   AGENT_THREAD_QUEUE_CAPABILITY,
   AGENT_USAGE_LIMIT_CAPABILITY,
-  HERMES_IMPORT_CAPABILITY,
   PROVIDER_DETECTION_CAPABILITY,
   PUSH_NOTIFICATION_THREADS_CAPABILITY,
   CLAUDE_COMPACT_WINDOW_CAPABILITY,
@@ -1110,6 +1137,7 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   WORKFLOWS_HIGGSFIELD_CAPABILITY,
   PROVIDER_ENVIRONMENT_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
   FEEDBACK_WITHDRAW_CAPABILITY,
   WHATSAPP_STATUS_REACTIONS_CAPABILITY,
   CRM_CAPABILITY,
@@ -1124,6 +1152,10 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   UI_BLOCK_PREVIEW_EDIT_CAPABILITY,
   WORKFLOWS_MEDIA_CATALOG_CAPABILITY,
   AGENT_ACTIVE_QUEUES_CAPABILITY,
+  COMPANY_CAPABILITY,
+  COMPANY_CONTRACT_CAPABILITY,
+  AGENT_PROFILE_CREATE_CAPABILITY,
+  AGENT_RUNS_CAPABILITY,
 ]);
 // A v8 host reads at most 128 capabilities, so a client sends the protocol 9 ones only after it
 // negotiates protocol 9.
@@ -1154,9 +1186,23 @@ export function teamWebRtcClientProtocol(
   return { protocol: highestCommonTeamProtocol(client, host), update: teamProtocolUpdateDirection(client, host) };
 }
 
+/**
+ * The capabilities that a client sends to a peer of `protocol`. A protocol 9 peer reads at most
+ * 256 capabilities, and the current list has 259 entries, so the client does not send the three
+ * host properties: the Mac-apps limit, the workspace-only process limit, and the remote desktop
+ * setup. Each is a property of the host, not a capability the client offers. The host advertises
+ * each from its own platform, and no route reads any of them from a client request. Without this,
+ * the host reads the header as no capabilities at all, and every capability-gated route answers 400.
+ */
 export function teamCapabilitiesForProtocol(protocol: number | null | undefined): readonly TeamCurrentCapability[] {
   if (protocol === null || protocol === undefined || protocol < 7) return TEAM_BOOTSTRAP_CAPABILITIES;
-  if (protocol >= 9) return TEAM_CURRENT_CAPABILITIES;
+  if (protocol >= 9)
+    return TEAM_CURRENT_CAPABILITIES.filter(
+      (capability) =>
+        capability !== MAC_APPS_LIMIT_CAPABILITY &&
+        capability !== WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY &&
+        capability !== "remote-desktop-setup",
+    );
   return protocol === 8 ? TEAM_PROTOCOL_V8_CURRENT_CAPABILITIES : TEAM_PROTOCOL_V7_CURRENT_CAPABILITIES;
 }
 /** The capabilities that a peer of `protocol` reads: below protocol 9, without the protocol 9 ones. */
@@ -1301,7 +1347,6 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== CLAUDE_USER_SETUP_CAPABILITY &&
       capability !== AGENT_THREAD_QUEUE_CAPABILITY &&
       capability !== AGENT_USAGE_LIMIT_CAPABILITY &&
-      capability !== HERMES_IMPORT_CAPABILITY &&
       capability !== PROVIDER_DETECTION_CAPABILITY &&
       capability !== PUSH_NOTIFICATION_THREADS_CAPABILITY &&
       capability !== CLAUDE_COMPACT_WINDOW_CAPABILITY &&
@@ -1358,6 +1403,9 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== TEAM_BROWSER_VIEW_PAGE_COPY_CAPABILITY &&
       capability !== UI_BLOCK_PREVIEW_EDIT_CAPABILITY &&
       capability !== WORKFLOWS_MEDIA_CATALOG_CAPABILITY &&
-      capability !== AGENT_ACTIVE_QUEUES_CAPABILITY,
+      capability !== AGENT_ACTIVE_QUEUES_CAPABILITY &&
+      capability !== COMPANY_CAPABILITY &&
+      capability !== COMPANY_CONTRACT_CAPABILITY &&
+      capability !== AGENT_PROFILE_CREATE_CAPABILITY,
   );
 }

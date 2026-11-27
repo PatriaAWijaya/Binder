@@ -9,6 +9,7 @@ import {
   AGENT_PENDING_RUNTIME_ROUTES,
   pendingRuntimeUpdateBody,
 } from "@openbot/contracts/team-protocol/agent-pending-runtime-v1";
+import { AGENT_PROFILE_CREATE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-profile-create-v1";
 import {
   AGENT_SESSION_SETTINGS_CAPABILITY,
   AGENT_SESSION_SETTINGS_ROUTES,
@@ -37,7 +38,9 @@ import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "@openbot/contracts/team
 
 import {
   type AgentTaskInput,
+  agentRunsQuery,
   analyticsQuery,
+  assertAgentRunsScope,
   assertAnalyticsScope,
   assertHostAnalyticsScope,
   BROWSER_SECRET_RESPONSE_PATH,
@@ -57,6 +60,8 @@ import {
   isAgentModelOption,
   LOCAL_SERVER_ID,
   parseAgentAnalyticsInput,
+  parseAgentCommentaryInput,
+  parseAgentRunsInput,
   parseAskSideQuestion,
   parseChannelCommand,
   parseChannelRead,
@@ -80,6 +85,7 @@ import {
   withUsageCredits,
   withWorkspaceOnlyLimit,
 } from "@openbot/contracts/ipc";
+import { agentCommentaryQuery, assertAgentCommentaryScope } from "@openbot/contracts/ipc-agent-commentary";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import {
@@ -135,6 +141,7 @@ import {
 } from "@openbot/contracts/team-protocol/agent-waits-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
+import { COMPANY_CAPABILITY } from "@openbot/contracts/team-protocol/company-v1";
 import {
   CONTEXT_COMPACT_CAPABILITY,
   CONTEXT_COMPACT_ROUTES,
@@ -169,6 +176,7 @@ import {
   PROVIDER_ACCOUNTS_CAPABILITY,
   PROVIDER_ACCOUNTS_ROUTES,
 } from "@openbot/contracts/team-protocol/provider-accounts-v1";
+import { AGENT_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/runs-v1";
 import {
   decodeSideQuestionResponse,
   SIDE_QUESTION_CAPABILITY,
@@ -194,7 +202,9 @@ import type { ModelVisibility } from "../model-visibility";
 import {
   decodeAccountUsageFromHost,
   decodeAgentAnalyticsFromHost,
+  decodeAgentCommentaryFromHost,
   decodeAgentModelOptions,
+  decodeAgentRunsFromHost,
   decodeAgentSessionSettingsFromHost,
   decodeAgentSummaries,
   decodeAgentSummary,
@@ -219,6 +229,7 @@ import {
 } from "../remote-agent-decoding";
 import { decodeConversationReadState } from "../remote-conversation-decoding";
 import { acceptEmpty, decodeVoid, type ResponseDecoder } from "../remote-host-decoding";
+import { RemoteRequestError } from "../remote-server-errors";
 import type { RemoteServerManager } from "../remote-server-manager";
 import { OWNER_PIN_KEY, type SidebarPinStore } from "../sidebar-pin-store";
 import type { SkillMarketplaceService } from "../skill-marketplace-service";
@@ -235,6 +246,7 @@ import {
   parseCancelQueuedMessage,
   parseChannelId,
   parseCreateAgent,
+  parseCreateAgentProfile,
   parseDeleteChannelMessage,
   parseDeleteConversationMessage,
   parseInterrupt,
@@ -484,6 +496,36 @@ export function agentIpcHandlers({
                 ),
               )
             : null,
+      }),
+      listRuns: scopedHandler(parseAgentRunsInput, {
+        local: (input) => service.listRuns(input),
+        remote: (input, serverId) =>
+          remoteServers.supportsCapability(serverId, AGENT_RUNS_CAPABILITY)
+            ? runCauseEffect(
+                remoteServers.request(serverId, `${TEAM_API_ROUTES.runs}?${agentRunsQuery(input)}`, (value) =>
+                  assertAgentRunsScope(decodeAgentRunsFromHost(value), input),
+                ),
+              )
+            : null,
+      }),
+      listCommentary: scopedHandler(parseAgentCommentaryInput, {
+        local: (input) => service.listCommentary(input),
+        // Commentary rides under the company capability: no new capability string exists, the
+        // protocol 9 list is full. A host that has the company capability but predates this route
+        // answers 404, and that reads as "no commentary yet", not as a failure.
+        remote: async (input, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, COMPANY_CAPABILITY)) return null;
+          try {
+            return await runCauseEffect(
+              remoteServers.request(serverId, `${TEAM_API_ROUTES.commentary}?${agentCommentaryQuery(input)}`, (value) =>
+                assertAgentCommentaryScope(decodeAgentCommentaryFromHost(value), input),
+              ),
+            );
+          } catch (error) {
+            if (error instanceof RemoteRequestError && error.status === 404) return null;
+            throw error;
+          }
+        },
       }),
       getUsage: scopedHandler(parseOptionalAgentId, {
         local: (agentId) => runCauseEffect(service.getUsage(agentId)),
@@ -890,6 +932,24 @@ export function agentIpcHandlers({
               ),
           );
           return remoteServers.agentWithColor(serverId, agent);
+        },
+      }),
+      createAgentProfile: scopedHandler(parseCreateAgentProfile, {
+        // The CEO setup wizard creates the CEO profile without an initial message, so no chat
+        // turn starts. The host route (`agent-profile-create-v1`) carries the profile without
+        // one too, including the provider account the released agent route does not carry. A host
+        // from before that capability has no such route, so the branch refuses with the
+        // local-only error there.
+        local: (parsed) => runCauseEffect(service.createAgentProfile(parsed)),
+        remote: async (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, AGENT_PROFILE_CREATE_CAPABILITY))
+            throw new Error(sourceText("error.agent.addLocalOnly"));
+          return runCauseEffect(
+            remoteServers.request(serverId, TEAM_API_ROUTES.agents.createProfile, decodeAgentSummary, {
+              method: "POST",
+              body: parsed,
+            }),
+          );
         },
       }),
       duplicateAgent: scopedHandler(parseAgentId, {

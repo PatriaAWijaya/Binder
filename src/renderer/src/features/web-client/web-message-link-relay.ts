@@ -3,9 +3,9 @@
 // browser shows at the end, because a browser cannot listen for the callback.
 
 import {
+  type BINDERDesktopApi,
   type McpSignInRelayPage,
   type McpTestResult,
-  type OpenBotDesktopApi,
   relayableSignInLink,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
@@ -14,7 +14,7 @@ import { openWebLink } from "./web-attachments";
 import { webMcpRelay } from "./web-mcp-relay";
 
 export type WebMessageLinks = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   "openMessageLink" | "pasteMessageLink" | "cancelMessageLink"
 >;
 

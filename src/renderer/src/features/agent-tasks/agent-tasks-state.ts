@@ -1,6 +1,8 @@
 import type { AgentEvent, AgentTask, AgentTasksSnapshot, ConversationSnapshot } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
+import { matchingSourceKeys } from "@openbot/i18n";
 import { currentText } from "@openbot/ui/text";
+import { normalizeMessage } from "@openbot/user-errors/reference";
 import { createEffect, createMemo, createStore, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
@@ -20,6 +22,15 @@ export function isAgentTaskEvent(event: { type: string }): event is AgentTaskEve
     event.type === "agent-task-conversation" ||
     event.type === "agent-task-conversation-delta"
   );
+}
+
+/**
+ * The host answered that the agent does not exist on it. A first background read for a newly
+ * selected agent can race the switch to that agent's server, so the read goes to the server the
+ * switch is leaving; that 404 is the race, not a missing agent, and the read must stay silent.
+ */
+function isAgentNotFound(error: unknown): boolean {
+  return matchingSourceKeys(normalizeMessage(error))[0] === "error.team.agentNotFound";
 }
 
 interface AgentTasksState {
@@ -531,6 +542,10 @@ export function createAgentTasks(options: AgentTasksOptions) {
       })
       .catch((error) => {
         if (!scopeIsCurrent() || listRequests.get(agentId) !== request || agentId !== activeAgentId()) return false;
+        // A first read for a newly selected agent can race the switch: the agent has no list
+        // here yet, so a 404 says nothing about the agent. A later read, after a list loaded
+        // once, still toasts: then the agent really went away.
+        if (isAgentNotFound(error) && !untrack(() => state.snapshots[agentId])) return false;
         const { t, errorMessage } = currentText();
         actionToast.error(errorMessage(error, t("conversation.threads.error.load")));
         return false;

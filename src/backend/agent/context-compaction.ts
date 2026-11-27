@@ -47,18 +47,18 @@ const CONTEXT_COMPACTION_THRESHOLD = 0.8;
  * one turn: one chat compacted 25 times in 27 minutes.
  */
 const INEFFECTIVE_COMPACTION_SHARE = CONTEXT_COMPACTION_THRESHOLD - 0.1;
-/** After this many such compactions in a row, OpenBot stops asking for more and tells the user. */
+/** After this many such compactions in a row, BINDER stops asking for more and tells the user. */
 const INEFFECTIVE_COMPACTION_LIMIT = 2;
 /**
- * After this many failed compactions in a row, OpenBot stops asking for more and tells the user. A
+ * After this many failed compactions in a row, BINDER stops asking for more and tells the user. A
  * failed compaction leaves the session full, and each one sends the whole session to the model: one
  * session compacted every 19 seconds for 7 hours and used up the plan limit.
  */
 const FAILED_COMPACTION_LIMIT = 2;
 /**
  * After this many compactions in a row that the provider started with almost no growth since the
- * last result, OpenBot stops the turn. Codex compacts again after each step while a compaction
- * leaves the session above its own limit, which OpenBot cannot read: one session compacted 559
+ * last result, BINDER stops the turn. Codex compacts again after each step while a compaction
+ * leaves the session above its own limit, which BINDER cannot read: one session compacted 559
  * times (#8985).
  */
 const REPEATED_COMPACTION_LIMIT = 2;
@@ -88,7 +88,7 @@ function unknownBudget(): ThreadContextBudget {
   };
 }
 
-/** Whether OpenBot asks for no more automatic compactions of this session. "Compact now" still works. */
+/** Whether BINDER asks for no more automatic compactions of this session. "Compact now" still works. */
 function stopped(budget: ThreadContextBudget): boolean {
   return (
     budget.ineffectiveCompactions >= INEFFECTIVE_COMPACTION_LIMIT || budget.failedCompactions >= FAILED_COMPACTION_LIMIT
@@ -113,7 +113,7 @@ export const USAGE_CHANGE_DELAY_MS = 250;
 
 export interface ContextCompactionOptions {
   /**
-   * How long the provider takes to start a compaction before OpenBot stops it. A started compaction
+   * How long the provider takes to start a compaction before BINDER stops it. A started compaction
    * runs `CONTEXT_COMPACTION_RUN_FACTOR` times as long. Tests make it short.
    */
   timeoutMs?: number | undefined;
@@ -141,7 +141,7 @@ export interface ContextCompactionOptions {
   compacted?(threadId: string): void;
 }
 
-/** Whether OpenBot can ask for a compaction of this client, automatically or for the user. */
+/** Whether BINDER can ask for a compaction of this client, automatically or for the user. */
 export function compactsOnRequest(mode: AgentClient["contextCompaction"]): boolean {
   return mode === "events" || mode === "request" || mode === "handoff";
 }
@@ -191,14 +191,14 @@ export class ContextCompaction {
   readonly #compacting = new Map<string, CompactionHold>();
   readonly #refusals = new Map<string, RefusalHold>();
   readonly #timeoutMs: number;
-  /** How long a started compaction runs before OpenBot stops it. */
+  /** How long a started compaction runs before BINDER stops it. */
   readonly #runTimeoutMs: number;
   /** How long a stopped compaction, or a refused queue, waits for the turn to end. */
   readonly #graceMs: number;
   readonly #display = new Map<string, Omit<AgentContextState, "agentId" | "threadId">>();
   readonly #awaitingPostCompaction = new Set<string>();
   /**
-   * Sessions in a compaction whose usage OpenBot compares: until it ends, Codex 0.167.0 reports an
+   * Sessions in a compaction whose usage BINDER compares: until it ends, Codex 0.167.0 reports an
    * estimate of its result, which can be much smaller than the next request (#6845).
    */
   readonly #estimating = new Set<string>();
@@ -224,7 +224,7 @@ export class ContextCompaction {
     this.#isStopping = options.isStopping;
   }
 
-  /** How long a started compaction runs before OpenBot stops it. */
+  /** How long a started compaction runs before BINDER stops it. */
   get runTimeoutMs(): number {
     return this.#runTimeoutMs;
   }

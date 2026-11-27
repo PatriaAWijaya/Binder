@@ -5,9 +5,6 @@ import {
   type AgentImportPreviewAgent,
   type AgentImportPreviewChannel,
   type AgentImportResult,
-  type AgentImportSkillSource,
-  HERMES_EXPORT_PROMPT,
-  HERMES_SKILL_COMMAND,
 } from "@openbot/contracts/ipc";
 import type { AppFormat, AppTranslate } from "@openbot/i18n";
 import {
@@ -42,13 +39,11 @@ export type AgentImportPhase = "idle" | "reading" | "review" | "importing" | "do
 
 /**
  * How the user starts the export. Grok Bot: `agent` installs the ready export agent from its link,
- * `skill` adds the export skill to a new agent by hand. Hermes: `folder` reads the Hermes folder on
- * this computer with no export, `command` installs the export skill with `/skills install`, and
- * `skill` adds it by hand.
+ * `skill` adds the export skill to a new agent by hand.
  */
-export type AgentImportSetup = "agent" | "skill" | "folder" | "command";
+export type AgentImportSetup = "agent" | "skill";
 
-const SETUPS: readonly AgentImportSetup[] = ["agent", "skill", "folder", "command"];
+const SETUPS: readonly AgentImportSetup[] = ["agent", "skill"];
 
 const EXPORT_SKILL_FILE = "SKILL.md";
 const EXPORT_SKILL_ID = "openbot-export";
@@ -56,8 +51,6 @@ const EXPORT_SKILL_ID = "openbot-export";
 type CountKind = "agent" | "channel" | "skill" | "routine" | "memory" | "file";
 
 export interface AgentImportViewProps {
-  /** The app the export comes from. Grok Bot when not set. */
-  source?: AgentImportSkillSource;
   phase: AgentImportPhase;
   error?: string | null;
   preview?: AgentImportPreview | null;
@@ -69,10 +62,6 @@ export interface AgentImportViewProps {
   onSetupChange: (setup: AgentImportSetup) => void;
   onOpenExportAgent: () => void;
   onSaveExportSkill: () => void;
-  /** Hermes on the server: reads its folder with no export. Without it, Hermes offers the export only. */
-  onReadFolder?: (() => void) | undefined;
-  /** The Hermes folder is on a joined server, not on this computer. */
-  folderOnServer?: boolean;
   onChoose: () => void;
   onImport: (keys: string[], channelKeys: string[]) => void;
   onCancel: () => void;
@@ -111,9 +100,6 @@ export function AgentImportView(props: AgentImportViewProps) {
       </Show>
       <Show when={props.phase === "idle" || (props.phase === "reading" && !props.preview)}>
         <ImportGuide
-          source={props.source ?? "grok-bot"}
-          onReadFolder={props.onReadFolder}
-          folderOnServer={props.folderOnServer === true}
           reading={props.phase === "reading"}
           error={props.error}
           setup={props.setup}
@@ -129,9 +115,6 @@ export function AgentImportView(props: AgentImportViewProps) {
 }
 
 function ImportGuide(props: {
-  source: AgentImportSkillSource;
-  onReadFolder?: (() => void) | undefined;
-  folderOnServer: boolean;
   reading: boolean;
   error?: string | null | undefined;
   setup: AgentImportSetup;
@@ -143,22 +126,14 @@ function ImportGuide(props: {
 }) {
   const { t, format, sourceText } = useText();
   const headingId = `agent-import-${createUniqueId()}`;
-  const hermes = () => props.source === "hermes-agent";
-  // The lede names the folder only when the panel can read it.
-  function hermesLede() {
-    if (!props.onReadFolder) return t("import.guide.hermesLedeExport");
-    return t(props.folderOnServer ? "import.guide.hermesLedeServer" : "import.guide.hermesLede");
-  }
-  // Reading the Hermes folder needs no export, so its tab has one step.
-  const exports = () => props.setup !== "folder";
-  const prompt = () => (hermes() ? HERMES_EXPORT_PROMPT : AGENT_IMPORT_PROMPT);
+  const prompt = () => AGENT_IMPORT_PROMPT;
   return (
     <section class="agent-import-guide" aria-labelledby={headingId}>
       <header class="agent-import-intro">
         <h3 id={headingId} class="agent-import-heading">
-          {hermes() ? t("import.guide.hermesTitle") : t("import.guide.title")}
+          {t("import.guide.title")}
         </h3>
-        <p class="agent-import-lede">{hermes() ? hermesLede() : t("import.guide.lede")}</p>
+        <p class="agent-import-lede">{t("import.guide.lede")}</p>
       </header>
 
       <Show when={props.error}>
@@ -171,81 +146,31 @@ function ImportGuide(props: {
             1
           </span>
           <div class="agent-import-step-body">
-            <p class="agent-import-step-title">
-              {!hermes()
-                ? t("import.guide.step1")
-                : exports()
-                  ? t("import.guide.hermesStep1")
-                  : t("import.guide.hermesStepFolder")}
-            </p>
+            <p class="agent-import-step-title">{t("import.guide.step1")}</p>
             <SlidingTabs.Root
               class="agent-import-setup"
               value={props.setup}
               onChange={(value) => props.onSetupChange(SETUPS.find((setup) => setup === value) ?? props.setup)}
             >
-              <SlidingTabs.List
-                aria-label={hermes() ? t("import.guide.hermesSetupLabel") : t("import.guide.setupLabel")}
-              >
-                <Show when={hermes() && props.onReadFolder}>
-                  <SlidingTabs.Trigger value="folder">
-                    {props.folderOnServer ? t("import.guide.setupServer") : t("import.guide.setupFolder")}
-                  </SlidingTabs.Trigger>
-                </Show>
-                <Show
-                  when={hermes()}
-                  fallback={<SlidingTabs.Trigger value="agent">{t("import.guide.setupAgent")}</SlidingTabs.Trigger>}
-                >
-                  <SlidingTabs.Trigger value="command">{t("import.guide.setupCommand")}</SlidingTabs.Trigger>
-                </Show>
+              <SlidingTabs.List aria-label={t("import.guide.setupLabel")}>
+                <SlidingTabs.Trigger value="agent">{t("import.guide.setupAgent")}</SlidingTabs.Trigger>
                 <SlidingTabs.Trigger value="skill">{t("import.guide.setupSkill")}</SlidingTabs.Trigger>
               </SlidingTabs.List>
               <SlidingTabs.ContentSlot>
-                <Show when={hermes() && props.onReadFolder}>
-                  {(readFolder) => (
-                    <SlidingTabs.Content value="folder" class="agent-import-setup-panel agent-import-setup-folder">
-                      <Button type="button" variant="ghost" class="agent-import-picker" onClick={() => readFolder()()}>
-                        <FolderOpen class="agent-import-picker-icon" aria-hidden="true" />
-                        <span class="agent-import-picker-copy">
-                          <span class="agent-import-picker-title">{t("import.guide.readFolder")}</span>
-                          <span class="agent-import-picker-meta">{t("import.guide.readFolderMeta")}</span>
-                        </span>
-                      </Button>
-                      <p class="agent-import-step-note">{t("import.guide.readFolderNote")}</p>
-                    </SlidingTabs.Content>
-                  )}
-                </Show>
-                <Show
-                  when={hermes()}
-                  fallback={
-                    <SlidingTabs.Content value="agent" class="agent-import-setup-panel">
-                      <div class="agent-import-card">
-                        <AgentAvatar seed="openbot-export" class="storage-row-avatar" />
-                        <span class="agent-import-card-copy">
-                          <span class="agent-import-card-name">{AGENT_IMPORT_EXPORT_AGENT_NAME}</span>
-                          <span class="agent-import-card-meta">{t("import.guide.agentMeta")}</span>
-                        </span>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => props.onOpenExportAgent()}>
-                          <ExternalLink aria-hidden="true" />
-                          {t("import.guide.openAgent")}
-                        </Button>
-                      </div>
-                      <p class="agent-import-step-note">{t("import.guide.agentNote")}</p>
-                    </SlidingTabs.Content>
-                  }
-                >
-                  <SlidingTabs.Content value="command" class="agent-import-setup-panel">
-                    <div class="agent-import-prompt">
-                      <code class="agent-import-prompt-text agent-import-command">{HERMES_SKILL_COMMAND}</code>
-                      <CopyButton
-                        iconOnly
-                        value={HERMES_SKILL_COMMAND}
-                        label={t("import.guide.copyCommand")}
-                        copiedLabel={t("import.guide.commandCopied")}
-                      />
-                    </div>
-                    <p class="agent-import-step-note">{t("import.guide.commandNote")}</p>
-                  </SlidingTabs.Content>
-                </Show>
+                <SlidingTabs.Content value="agent" class="agent-import-setup-panel">
+                  <div class="agent-import-card">
+                    <AgentAvatar seed="openbot-export" class="storage-row-avatar" />
+                    <span class="agent-import-card-copy">
+                      <span class="agent-import-card-name">{AGENT_IMPORT_EXPORT_AGENT_NAME}</span>
+                      <span class="agent-import-card-meta">{t("import.guide.agentMeta")}</span>
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => props.onOpenExportAgent()}>
+                      <ExternalLink aria-hidden="true" />
+                      {t("import.guide.openAgent")}
+                    </Button>
+                  </div>
+                  <p class="agent-import-step-note">{t("import.guide.agentNote")}</p>
+                </SlidingTabs.Content>
                 <SlidingTabs.Content value="skill" class="agent-import-setup-panel">
                   <div class="agent-import-card">
                     <File class="agent-import-card-icon" aria-hidden="true" />
@@ -268,58 +193,52 @@ function ImportGuide(props: {
                       {t("import.guide.saveFile")}
                     </Button>
                   </div>
-                  <p class="agent-import-step-note">
-                    {hermes() ? t("import.guide.hermesSkillNote") : t("import.guide.skillNote")}
-                  </p>
+                  <p class="agent-import-step-note">{t("import.guide.skillNote")}</p>
                 </SlidingTabs.Content>
               </SlidingTabs.ContentSlot>
             </SlidingTabs.Root>
           </div>
         </li>
-        <Show when={exports()}>
-          <li class="agent-import-step">
-            <span class="agent-import-marker" aria-hidden="true">
-              2
-            </span>
-            <div class="agent-import-step-body">
-              <p class="agent-import-step-title">{t("import.guide.step2")}</p>
-              <div class="agent-import-prompt">
-                <span class="agent-import-prompt-text">{prompt()}</span>
-                <CopyButton
-                  iconOnly
-                  value={prompt()}
-                  label={t("import.guide.copyMessage")}
-                  copiedLabel={t("import.guide.messageCopied")}
-                />
-              </div>
-              <p class="agent-import-step-note">
-                {hermes() ? t("import.guide.hermesMessageNote") : t("import.guide.messageNote")}
-              </p>
+        <li class="agent-import-step">
+          <span class="agent-import-marker" aria-hidden="true">
+            2
+          </span>
+          <div class="agent-import-step-body">
+            <p class="agent-import-step-title">{t("import.guide.step2")}</p>
+            <div class="agent-import-prompt">
+              <span class="agent-import-prompt-text">{prompt()}</span>
+              <CopyButton
+                iconOnly
+                value={prompt()}
+                label={t("import.guide.copyMessage")}
+                copiedLabel={t("import.guide.messageCopied")}
+              />
             </div>
-          </li>
-          <li class="agent-import-step">
-            <span class="agent-import-marker" aria-hidden="true">
-              3
-            </span>
-            <div class="agent-import-step-body">
-              <p class="agent-import-step-title">{t("import.guide.step3")}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                class="agent-import-picker"
-                loading={props.reading}
-                loadingLabel={t("import.guide.reading")}
-                onClick={() => props.onChoose()}
-              >
-                <FolderOpen class="agent-import-picker-icon" aria-hidden="true" />
-                <span class="agent-import-picker-copy">
-                  <span class="agent-import-picker-title">{t("import.guide.choose")}</span>
-                  <span class="agent-import-picker-meta">{t("import.guide.chooseNote")}</span>
-                </span>
-              </Button>
-            </div>
-          </li>
-        </Show>
+            <p class="agent-import-step-note">{t("import.guide.messageNote")}</p>
+          </div>
+        </li>
+        <li class="agent-import-step">
+          <span class="agent-import-marker" aria-hidden="true">
+            3
+          </span>
+          <div class="agent-import-step-body">
+            <p class="agent-import-step-title">{t("import.guide.step3")}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              class="agent-import-picker"
+              loading={props.reading}
+              loadingLabel={t("import.guide.reading")}
+              onClick={() => props.onChoose()}
+            >
+              <FolderOpen class="agent-import-picker-icon" aria-hidden="true" />
+              <span class="agent-import-picker-copy">
+                <span class="agent-import-picker-title">{t("import.guide.choose")}</span>
+                <span class="agent-import-picker-meta">{t("import.guide.chooseNote")}</span>
+              </span>
+            </Button>
+          </div>
+        </li>
       </ol>
     </section>
   );
@@ -586,7 +505,7 @@ function NameExistsHint(props: { name: string }) {
   );
 }
 
-/** The result of one import. A Hermes import names the agents it updated rather than made. */
+/** The result of one import. It names the agents it updated rather than made. */
 export function ImportResult(props: {
   result: AgentImportResult;
   /** Ids of the agents in the result that existed before the import. */
@@ -774,7 +693,6 @@ function countLabel(count: number, kind: CountKind, t: AppTranslate): string {
 
 function sourceLabel(app: string): string {
   if (app === "grok-bot") return "Grok Bot";
-  if (app === "hermes-agent") return "Hermes Agent";
   return app;
 }
 

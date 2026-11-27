@@ -1,4 +1,4 @@
-// Moves a whole setup between two OpenBot profiles with the real transfer service and checks what
+// Moves a whole setup between two BINDER profiles with the real transfer service and checks what
 // arrives. Two real agent services run on temporary profiles with a fake Codex app-server.
 //
 // The source has two agents with memories, routines, a chat with a file, a side thread made by a
@@ -192,7 +192,7 @@ function codexLog(): Array<{ method: string; params: unknown }> {
   }
 }
 
-/** One OpenBot profile: its database, stores, agent service and transfer service. */
+/** One BINDER profile: its database, stores, agent service and transfer service. */
 function profile(name: string) {
   const userData = join(root, name, "user-data");
   const profileHome = join(root, name, "home");

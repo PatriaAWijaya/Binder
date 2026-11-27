@@ -1,4 +1,4 @@
-// Checks that OpenBot keeps a provider session when nothing in it is out of date, so the provider
+// Checks that BINDER keeps a provider session when nothing in it is out of date, so the provider
 // keeps its history and its prompt cache. Runs the real agent service on a temporary profile with
 // stand-in provider executables. Cases:
 // - claude-refresh-resumes: a runtime refresh (an MCP or skill change) closes the Claude process and
@@ -9,7 +9,7 @@
 //   in its next turn on the same session. Before, each turn got the complete channel packet.
 // - claude-release-ends-process-group, codex-stop-ends-process-group:
 //   each stand-in starts a child in its own process group and does not stop it, as an MCP server
-//   leaves its child. When OpenBot closes the provider process, the child must end too. Before, it
+//   leaves its child. When BINDER closes the provider process, the child must end too. Before, it
 //   stayed with no owner. Each child holds a socket to this check, and the check waits for it to close.
 // `bun scripts/provider-session-reuse-e2e.ts`. Writes .openbot-build/provider-session-reuse-e2e/report.json.
 import assert from "node:assert/strict";
@@ -234,7 +234,7 @@ function handle(message) {
     const text = params.prompt.map((block) => block.text ?? "").join("");
     log({ sessionId: params.sessionId, length: text.length, text });
     // The context fill: a drop is a compaction that the agent does by itself, and a nearly full
-    // context makes OpenBot replace the session.
+    // context makes BINDER replace the session.
     const used = text.includes("usage-high") ? 900000 : text.includes("usage-drop") ? 1000 : 400000;
     write({ method: "session/update", params: { sessionId: params.sessionId, update: { sessionUpdate: "usage_update", used, size: 1000000 } } });
     write({ method: "session/update", params: { sessionId: params.sessionId, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Done." } } } });
@@ -650,7 +650,7 @@ try {
       url: "",
       headers: [],
     };
-    // The entry that Codex keeps for this server: OpenBot's disabled placeholder, with the approvals.
+    // The entry that Codex keeps for this server: BINDER's disabled placeholder, with the approvals.
     const key = codexMcpServerKey(server);
     const writeConfig = (tools: { echo: { approval_mode: "approve" | "prompt" } } | null) =>
       writeFileSync(
@@ -710,7 +710,7 @@ try {
     const SECOND = "second-channel-request-9b4d";
     // The agent compacts by itself during this turn, so the next packet is complete again.
     const THIRD = "third-channel-request-usage-drop-2f6a";
-    // The context is nearly full after this turn, so OpenBot replaces the channel session.
+    // The context is nearly full after this turn, so BINDER replaces the channel session.
     const FOURTH = "fourth-channel-request-usage-high-5d3c";
     const FIFTH = "fifth-channel-request-a81b";
     const prompts = () => entries<{ sessionId: string; length: number; text: string }>(agyLog);

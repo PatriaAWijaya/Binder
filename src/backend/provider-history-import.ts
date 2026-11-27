@@ -87,7 +87,7 @@ export interface ProviderHistoryImportInput {
   continuesQuietRun?(delivery: DeliveryContext["delivery"]): boolean;
   /**
    * Whether this teammate request has its result: the agent's own `send_message` reply in the turn that
-   * ran it (#7465), or the turn's answer that OpenBot sent when the turn ended (#8021). The turn can
+   * ran it (#7465), or the turn's answer that BINDER sent when the turn ended (#8021). The turn can
    * then have ended quiet, as at the turn completion. Left out, it cannot.
    */
   requestAnswered?(deliveryId: string): boolean;
@@ -170,9 +170,9 @@ export function importProviderHistory(
           yield* providerSync(() => input.database.dropCompactedProviderHistoryItems(input.sessionId, fragment.turnId));
         }
         // ACP replay has stable item IDs only inside the provider transcript. It has no stable
-        // OpenBot turn ID, so normalizing it into the conversation projection would duplicate a
+        // BINDER turn ID, so normalizing it into the conversation projection would duplicate a
         // live turn after release and reload. Keep the bounded raw records for handoff and reads;
-        // live OpenBot turns already committed their normalized messages under durable IDs.
+        // live BINDER turns already committed their normalized messages under durable IDs.
         if (fragment.recordsOnly) {
           yield* providerSync(() =>
             input.database.importProviderHistoryMessages({
@@ -355,7 +355,7 @@ function importCompletedTurn(
       const reconciled =
         input.provider === "claude"
           ? mergeProviderHistoryMessages(
-              // Claude can use a new provider ID for a reply that OpenBot already published under the
+              // Claude can use a new provider ID for a reply that BINDER already published under the
               // live turn ID. Read only matching IDs from SQLite, so reconciliation never materializes
               // the full chat or the full turn.
               readStoredTurnMessages(input.database, input.publicThreadId, fragment.turnId, pageMessages),
@@ -464,7 +464,7 @@ function routineTurnAnswers(
 }
 
 /**
- * Whether the chat holds a file or a question of this turn. OpenBot writes them to the chat itself, so
+ * Whether the chat holds a file or a question of this turn. BINDER writes them to the chat itself, so
  * the provider history does not hold them; the import reads the stored messages instead.
  */
 function storedTurnReport(input: ProviderHistoryImportInput, turnId: string): boolean {

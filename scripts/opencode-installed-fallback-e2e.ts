@@ -1,7 +1,7 @@
-// Starts OpenCode on the real driver and `ProviderRuntime` when OpenBot's newer copy (2.3.0) fails
+// Starts OpenCode on the real driver and `ProviderRuntime` when BINDER's newer copy (2.3.0) fails
 // each `initialize` and the user installed an older CLI (1.19.5) that works (#10174). Checks that
 // the user's CLI runs after the copy's third failed start, that the row offers the copy back, that
-// the choice is not saved, and that "Use OpenBot's version" starts the copy again.
+// the choice is not saved, and that "Use BINDER's version" starts the copy again.
 // `bun scripts/opencode-installed-fallback-e2e.ts`. Writes .openbot-build/opencode-installed-fallback-e2e/report.json.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -17,7 +17,7 @@ import { BUILT_IN_PROVIDER_DRIVERS, NO_PROVIDER_CREDENTIALS } from "../src/backe
 import { installFakeAgent, readJsonl } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-installed-fallback-e2e");
-// The copy fails 3 starts, with OpenBot's retries after 5 s and 10 s between them.
+// The copy fails 3 starts, with BINDER's retries after 5 s and 10 s between them.
 const WAIT_MS = 60_000;
 const COPY = "2.3.0";
 const INSTALLED = "1.19.5";
@@ -38,7 +38,7 @@ interface Report {
 const root = await mkdtemp(join(tmpdir(), "openbot-opencode-installed-fallback-e2e-"));
 const log = join(root, "starts.jsonl");
 const report: Report = { passed: false };
-// The user's CLI is on `PATH`, where OpenBot looks for it after the login shell's folders.
+// The user's CLI is on `PATH`, where BINDER looks for it after the login shell's folders.
 const userBin = join(root, "user-bin");
 process.env.PATH = [userBin, process.env.PATH].filter(Boolean).join(delimiter);
 process.env.FAKE_LOG = log;
@@ -117,11 +117,11 @@ try {
   report.savedChoices = savedChoices;
   assert.equal(row()?.version, INSTALLED, "the user's CLI runs");
   assert.equal(row()?.cliSource, "system");
-  assert.equal(row()?.otherCliVersion, COPY, "the row offers OpenBot's version back");
+  assert.equal(row()?.otherCliVersion, COPY, "the row offers BINDER's version back");
   assert.deepEqual(report.starts, [COPY, COPY, COPY, INSTALLED], "the copy gets its 3 starts first");
   assert.equal(savedChoices, 0, "the fallback is not saved as the user's choice");
 
-  // 2. "Use OpenBot's version" starts the copy again.
+  // 2. "Use BINDER's version" starts the copy again.
   await runCauseEffect(providers.chooseInstalledCli("opencode", false));
   await waitFor("the copy to start again", async () => (await copyStarts()) === 4);
   report.copyChosen = { copyStarts: await copyStarts() };

@@ -37,7 +37,7 @@ export interface LoopbackCallbackServerOptions {
   paths: readonly string[];
   /**
    * Answers a callback that passed the checks. It is synchronous, so the browser does not wait for
-   * the network: the sign-in shows its own end in OpenBot.
+   * the network: the sign-in shows its own end in BINDER.
    */
   receive: (url: URL) => CallbackAnswer;
   /** Read on each request, so the page uses the language that is set at that time. */
@@ -85,7 +85,7 @@ export async function startLoopbackCallbackServer(
     void readFormBody(request).then((form) => {
       reading.delete(socket);
       if (form === null) {
-        logger.warn("A sign-in callback was posted with a body that OpenBot cannot read.", {
+        logger.warn("A sign-in callback was posted with a body that BINDER cannot read.", {
           contentType: request.headers["content-type"] ?? null,
         });
         return send({ status: 400, message: "error.mcp.redirectNotSignIn" });
@@ -180,5 +180,5 @@ function isLoopbackHost(host: string | undefined): boolean {
  * authorization server reaches the markup.
  */
 function callbackPage(locale: string, message: string): string {
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>OpenBot</title></head><body style="font-family:system-ui;padding:2rem"><p>${message}</p></body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>BINDER</title></head><body style="font-family:system-ui;padding:2rem"><p>${message}</p></body></html>`;
 }

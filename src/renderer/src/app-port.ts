@@ -1,4 +1,4 @@
-import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi } from "@openbot/contracts/ipc";
 import type { CompanySignInCalls } from "./features/servers/ServerCompanySignInSection";
 
 /**
@@ -6,44 +6,44 @@ import type { CompanySignInCalls } from "./features/servers/ServerCompanySignInS
  * (`openUrl`, `openExternal`) that several domains share.
  */
 export interface AppPort {
-  getAppInfo: OpenBotDesktopApi["getAppInfo"];
-  getAppAppearancePreference: OpenBotDesktopApi["getAppAppearancePreference"];
-  getAppInterfaceSizePreference: OpenBotDesktopApi["getAppInterfaceSizePreference"];
-  getAppLanguagePreference: OpenBotDesktopApi["getAppLanguagePreference"];
-  getAppLogoColorPreference: OpenBotDesktopApi["getAppLogoColorPreference"];
-  listInstalledFonts: OpenBotDesktopApi["listInstalledFonts"];
-  onAppAppearancePreference: OpenBotDesktopApi["onAppAppearancePreference"];
-  onAppInterfaceSizePreference: OpenBotDesktopApi["onAppInterfaceSizePreference"];
-  onAppLanguagePreference: OpenBotDesktopApi["onAppLanguagePreference"];
-  onAppLogoColorPreference: OpenBotDesktopApi["onAppLogoColorPreference"];
-  openExternal: OpenBotDesktopApi["openExternal"];
-  getSentMessageStats: OpenBotDesktopApi["getSentMessageStats"];
-  reportRendererTiming: OpenBotDesktopApi["reportRendererTiming"];
-  openUrl: OpenBotDesktopApi["openUrl"];
-  openChatWindow: OpenBotDesktopApi["openChatWindow"];
-  getChatWindows: OpenBotDesktopApi["getChatWindows"];
-  onChatWindows: OpenBotDesktopApi["onChatWindows"];
-  onQuitShortcutHint: OpenBotDesktopApi["onQuitShortcutHint"];
-  setAppAppearancePreference: OpenBotDesktopApi["setAppAppearancePreference"];
-  setAppInterfaceSizePreference: OpenBotDesktopApi["setAppInterfaceSizePreference"];
-  setAppLanguagePreference: OpenBotDesktopApi["setAppLanguagePreference"];
-  setAppLogoColorPreference: OpenBotDesktopApi["setAppLogoColorPreference"];
+  getAppInfo: BINDERDesktopApi["getAppInfo"];
+  getAppAppearancePreference: BINDERDesktopApi["getAppAppearancePreference"];
+  getAppInterfaceSizePreference: BINDERDesktopApi["getAppInterfaceSizePreference"];
+  getAppLanguagePreference: BINDERDesktopApi["getAppLanguagePreference"];
+  getAppLogoColorPreference: BINDERDesktopApi["getAppLogoColorPreference"];
+  listInstalledFonts: BINDERDesktopApi["listInstalledFonts"];
+  onAppAppearancePreference: BINDERDesktopApi["onAppAppearancePreference"];
+  onAppInterfaceSizePreference: BINDERDesktopApi["onAppInterfaceSizePreference"];
+  onAppLanguagePreference: BINDERDesktopApi["onAppLanguagePreference"];
+  onAppLogoColorPreference: BINDERDesktopApi["onAppLogoColorPreference"];
+  openExternal: BINDERDesktopApi["openExternal"];
+  getSentMessageStats: BINDERDesktopApi["getSentMessageStats"];
+  reportRendererTiming: BINDERDesktopApi["reportRendererTiming"];
+  openUrl: BINDERDesktopApi["openUrl"];
+  openChatWindow: BINDERDesktopApi["openChatWindow"];
+  getChatWindows: BINDERDesktopApi["getChatWindows"];
+  onChatWindows: BINDERDesktopApi["onChatWindows"];
+  onQuitShortcutHint: BINDERDesktopApi["onQuitShortcutHint"];
+  setAppAppearancePreference: BINDERDesktopApi["setAppAppearancePreference"];
+  setAppInterfaceSizePreference: BINDERDesktopApi["setAppInterfaceSizePreference"];
+  setAppLanguagePreference: BINDERDesktopApi["setAppLanguagePreference"];
+  setAppLogoColorPreference: BINDERDesktopApi["setAppLogoColorPreference"];
   agent: Pick<
-    OpenBotDesktopApi["agent"],
+    BINDERDesktopApi["agent"],
     "readConversationPage" | "searchConversationMessages" | "searchConversationFiles" | "listRoutines" | "listAgents"
   >;
-  agentTemplates: Pick<OpenBotDesktopApi["agentTemplates"], "onOpenLink" | "takePendingLink">;
-  acpRegistry: OpenBotDesktopApi["acpRegistry"];
-  hostedSites: OpenBotDesktopApi["hostedSites"];
-  billing: OpenBotDesktopApi["billing"];
-  license: OpenBotDesktopApi["license"];
+  agentTemplates: Pick<BINDERDesktopApi["agentTemplates"], "onOpenLink" | "takePendingLink">;
+  acpRegistry: BINDERDesktopApi["acpRegistry"];
+  hostedSites: BINDERDesktopApi["hostedSites"];
+  billing: BINDERDesktopApi["billing"];
+  license: BINDERDesktopApi["license"];
   auth: CompanySignInCalls;
-  hostedServers: OpenBotDesktopApi["hostedServers"];
-  routineFeed: OpenBotDesktopApi["routineFeed"];
-  events: OpenBotDesktopApi["events"];
-  plugins: Pick<OpenBotDesktopApi["plugins"], "onOpenListing" | "takePendingListing">;
-  marketplace: Pick<OpenBotDesktopApi["marketplace"], "onOpenListing" | "takePendingListing">;
-  servers: Pick<OpenBotDesktopApi["servers"], "onInvite" | "takePendingInvite">;
+  hostedServers: BINDERDesktopApi["hostedServers"];
+  routineFeed: BINDERDesktopApi["routineFeed"];
+  events: BINDERDesktopApi["events"];
+  plugins: Pick<BINDERDesktopApi["plugins"], "onOpenListing" | "takePendingListing">;
+  marketplace: Pick<BINDERDesktopApi["marketplace"], "onOpenListing" | "takePendingListing">;
+  servers: Pick<BINDERDesktopApi["servers"], "onInvite" | "takePendingInvite">;
 }
 
 /** Read on each call: tests and stories replace `window.openbot` per case. */

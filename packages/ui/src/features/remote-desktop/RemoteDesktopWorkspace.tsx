@@ -208,6 +208,7 @@ export function RemoteDesktopWorkspace(props: RemoteDesktopWorkspaceProps) {
                 </Select>
               </div>
             </Show>
+            <span class="account-login-edition">{t("app.edition.community")}</span>
             <div class="no-drag remote-desktop-actions">
               <Button
                 type="button"

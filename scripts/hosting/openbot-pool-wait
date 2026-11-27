@@ -3,7 +3,7 @@
 # (docs/hosted-servers.md#a-new-server-on-a-pool-machine). The account service cannot reach a machine,
 # so the machine asks: each 10 seconds it sends its ID and its token, and the answer says when a
 # customer bought a server that this machine must run. It then writes the server ID and the claim for
-# OpenBot, enables and starts OpenBot, and stops itself. `move-from-boat.sh offer` installs it.
+# BINDER, enables and starts BINDER, and stops itself. `move-from-boat.sh offer` installs it.
 #
 # The token and the claim are secrets. They go in files of root, in the body of the request and in the
 # environment of one command, and never on a command line or in the journal.

@@ -213,7 +213,7 @@ function fromAnotherDevice(provider: AgentProvider, atHost: boolean): boolean {
   return !(atHost && provider === "antigravity" && process.platform === "win32");
 }
 /**
- * Starts that fail in a row before OpenBot stops starting a provider by itself. A start that fails,
+ * Starts that fail in a row before BINDER stops starting a provider by itself. A start that fails,
  * that times out, or whose process ends within `STABLE_RUN_MS` counts. Only a user action starts the
  * provider again: each start of the Windows Gemini server unpacks about 310 MB, and a loop of starts
  * filled the disk.
@@ -275,7 +275,6 @@ const SPAWN_ENVIRONMENT_PROVIDERS: readonly AgentProvider[] = [
   "devin",
   "copilot",
   "mistral",
-  "hermes",
   "acp",
 ];
 
@@ -628,10 +627,10 @@ export class ProviderRuntime implements ProviderPort {
   readonly #modelCatalog: ModelCatalog;
   readonly #off: Set<AgentProvider>;
   readonly #saveProviderUse: (provider: AgentProvider, on: boolean) => Effect.Effect<void, ProviderOperationFailed>;
-  /** The managed CLIs that the user chose to run in their own install, also when OpenBot's copy is newer. */
+  /** The managed CLIs that the user chose to run in their own install, also when BINDER's copy is newer. */
   readonly #installedChosen: Set<AgentProvider>;
   /**
-   * The managed CLIs whose newer copy from OpenBot failed each start, so the CLI that the user installed
+   * The managed CLIs whose newer copy from BINDER failed each start, so the CLI that the user installed
    * runs in its place until the app restarts, the copy changes, or the user chooses (#10174). Not saved.
    */
   readonly #installedFallback = new Set<AgentProvider>();
@@ -1312,7 +1311,7 @@ export class ProviderRuntime implements ProviderPort {
               !accounts.usageLeavesSession
             ) {
               // The CLI stopped when idle. A short process reads the usage, as for an account after the first,
-              // so use outside OpenBot shows and the CLI stays stopped (#6818). The gate paces these reads.
+              // so use outside BINDER shows and the CLI stays stopped (#6818). The gate paces these reads.
               usage = yield* Effect.acquireUseRelease(
                 this.#authenticateClient(provider, cli, { interruptibleStart: true }),
                 ({ client }) => this.#refreshUsage(client, defaultUsageModel(provider), false),
@@ -1731,7 +1730,7 @@ export class ProviderRuntime implements ProviderPort {
    * Only a signed-out row is checked again: the CLI also writes the file to refresh a token, and a
    * provider that stopped at `START_FAILURE_LIMIT` must wait for the user. A change that comes while
    * a check runs keeps its new version, so a later poll checks it. A sign-in or a Connect that
-   * OpenBot started checks the account itself when it ends.
+   * BINDER started checks the account itself when it ends.
    */
   #checkSignInFiles(): void {
     if (this.#status.phase === "starting" || this.#status.phase === "restarting" || this.#providerRefresh) return;
@@ -1794,7 +1793,7 @@ export class ProviderRuntime implements ProviderPort {
   }).bind(this);
 
   /**
-   * `automatic`: the app asked, not the user, so a provider that OpenBot stopped starting
+   * `automatic`: the app asked, not the user, so a provider that BINDER stopped starting
    * (`START_FAILURE_LIMIT`) stays stopped.
    */
   readonly refreshProviders = Effect.fn("ProviderRuntime.refreshProviders")(function* (
@@ -1859,8 +1858,8 @@ export class ProviderRuntime implements ProviderPort {
   /**
    * Signs the user in to one provider, in the way that provider's driver declares. `openExternal`
    * is only reached by a `browser` or `muse-device` sign-in, whose login hands back a URL; a
-   * `cli-command` sign-in opens its own browser window from the CLI OpenBot spawns, and an
-   * `external` sign-in happens outside OpenBot, so Connect only asks the provider again.
+   * `cli-command` sign-in opens its own browser window from the CLI BINDER spawns, and an
+   * `external` sign-in happens outside BINDER, so Connect only asks the provider again.
    */
   readonly connectProvider = Effect.fn("ProviderRuntime.connectProvider")(function* (
     this: ProviderRuntime,
@@ -2683,6 +2682,20 @@ export class ProviderRuntime implements ProviderPort {
   }, Effect.uninterruptible);
 
   /**
+   * Whether a failure is a CLI that is not downloaded: no candidate executable was found. The
+   * resolver reports any CLI it found but could not start as "invalid", so "missing" only means
+   * there is no copy on disk to restart on.
+   */
+  #isMissingCliFailure(cause: unknown): boolean {
+    let current: unknown = cause;
+    while (current instanceof Error) {
+      if (current instanceof CodexCliError && current.code === "missing") return true;
+      current = "cause" in current && typeof current === "object" ? current.cause : undefined;
+    }
+    return false;
+  }
+
+  /**
    * Changes a provider's stored credential and restarts the provider on it, as one step.
    *
    * A CLI reads its credential when it spawns, so a new key only takes effect in a new process.
@@ -2725,7 +2738,20 @@ export class ProviderRuntime implements ProviderPort {
     this.#countActivation(provider);
     // The new credential's usage is read at the next poll, not after the old one's wait.
     this.#forgetUsage(provider);
-    return yield* this.#reprobeProvider(provider);
+    // The credential changed. A provider with no CLI has no process to restart on it: the reprobe
+    // reports "not installed", and the change still stands, so a removed key is not stuck behind a
+    // download that never happened. Any other reprobe failure still fails the change, so a
+    // half-restarted provider is not reported as changed.
+    return yield* this.#reprobeProvider(provider).pipe(
+      Effect.catch((failure) =>
+        this.#isMissingCliFailure(failure.cause)
+          ? this.#stopProviderClient(provider).pipe(
+              Effect.catch(() => Effect.void),
+              Effect.map(() => this.status()),
+            )
+          : Effect.fail(failure),
+      ),
+    );
   }, Effect.uninterruptible);
 
   /**
@@ -2848,7 +2874,7 @@ export class ProviderRuntime implements ProviderPort {
           this.#environmentReloadPending.delete(provider);
           // The new copy runs from now on, also when a client of the user's CLI ran during the update.
           this.#installedFallback.delete(provider);
-          // An update asks for OpenBot's copy, so it ends the choice of the user's own CLI.
+          // An update asks for BINDER's copy, so it ends the choice of the user's own CLI.
           if (this.#installedChosen.delete(provider))
             yield* this.#saveInstalledChoice(provider, false).pipe(
               Effect.catch(() => Effect.sync(() => logger.warn("The provider CLI choice did not save.", { provider }))),
@@ -3227,7 +3253,7 @@ export class ProviderRuntime implements ProviderPort {
   }).bind(this);
 
   /**
-   * `installed`: runs the CLI the user installed, also when OpenBot's copy is newer. A launcher of
+   * `installed`: runs the CLI the user installed, also when BINDER's copy is newer. A launcher of
    * theirs, such as a script that picks Pi's settings folder, then runs again (#6327). Otherwise the
    * newer of the two runs, as before the choice. The provider restarts when its turns end. A provider
    * that runs on its CLI, such as DeepSeek on Pi, takes the choice at its next start: both CLIs stay
@@ -3611,7 +3637,7 @@ export class ProviderRuntime implements ProviderPort {
       .request(
         "initialize",
         {
-          clientInfo: { name: "openbot", title: "OpenBot", version: "0.1.0" },
+          clientInfo: { name: "openbot", title: "BINDER", version: "0.1.0" },
           capabilities: { experimentalApi: true, mcpServerOpenaiFormElicitation: true },
         },
         decodeRecordResponse,
@@ -3863,9 +3889,7 @@ export class ProviderRuntime implements ProviderPort {
               ? sourceText("error.provider.deepseekSignIn")
               : provider === "openrouter"
                 ? sourceText("error.provider.openrouterSignIn")
-                : provider === "hermes"
-                  ? sourceText("error.provider.hermesSignIn")
-                  : agentProviderDescriptor(provider).signInMessage)
+                : agentProviderDescriptor(provider).signInMessage)
     );
   }
 
@@ -3898,7 +3922,7 @@ export class ProviderRuntime implements ProviderPort {
     keepsReleased = false,
   ): void {
     const hasActiveClient = this.#clients.has(provider) || (keepsReleased && this.#released.has(provider));
-    const fallbackMessage = `OpenBot could not connect ${providerLabel(provider)}. Try again.`;
+    const fallbackMessage = `BINDER could not connect ${providerLabel(provider)}. Try again.`;
     const rawMessage = error instanceof Error ? error.message : String(error);
     const timeout = isProviderTimeout(error);
     // A timeout says which stage did not answer, and the row's last error keeps it. Only a catalog
@@ -3907,7 +3931,7 @@ export class ProviderRuntime implements ProviderPort {
     const message =
       (timeout && matchingSourceKeys(rawMessage).length > 0) ||
       error instanceof ProviderSignInError ||
-      /^(ChatGPT connection|OpenBot)/u.test(rawMessage)
+      /^(ChatGPT connection|BINDER)/u.test(rawMessage)
         ? rawMessage
         : fallbackMessage;
     const status = hasActiveClient
@@ -4000,7 +4024,7 @@ export class ProviderRuntime implements ProviderPort {
   }, Effect.uninterruptible);
 
   /**
-   * Connects a provider that OpenBot never spawns a login for. The user signed in with the
+   * Connects a provider that BINDER never spawns a login for. The user signed in with the
    * provider's own CLI in a terminal, so this only starts a fresh client and asks the provider
    * which account it now has. A provider with a free tier answers with an account either way.
    */
@@ -4110,7 +4134,7 @@ export class ProviderRuntime implements ProviderPort {
     } = {},
   ) {
     requestedProviders = requestedProviders.filter((provider) => !this.#off.has(provider));
-    // A provider OpenBot stopped starting keeps its row as it is, and no process starts.
+    // A provider BINDER stopped starting keeps its row as it is, and no process starts.
     const stopped = requestedProviders.filter(
       (provider) => this.#startStopped(provider) && !this.#clients.has(provider),
     );
@@ -4277,7 +4301,7 @@ export class ProviderRuntime implements ProviderPort {
                 return message;
               }
               // Codex could not reach its service to check the account, for example before the network
-              // is ready. A later check works, so OpenBot tries again and does not count it (#11632).
+              // is ready. A later check works, so BINDER tries again and does not count it (#11632).
               const unreachable = provider === "codex" && stage === "account" && isCodexServiceUnreachable(error);
               const retrying = unreachable && this.#scheduleStartRetry(provider, !disposed());
               // An expired sign-in fails the account check in the CLI's own words, such as Codex's
@@ -4440,10 +4464,10 @@ export class ProviderRuntime implements ProviderPort {
       // half is a value the redactor does not match.
       const redacted = this.#redactMcp(raw);
       const message = shortenDiagnostic(redacted);
-      // An agent that tears down its sessions while OpenBot stops it (idle release, restart, quit)
+      // An agent that tears down its sessions while BINDER stops it (idle release, restart, quit)
       // can write an error for each one. It is not a failure the user can act on, so it goes to the log.
       if (origin?.duringStop) {
-        stderrLogger.warn("A provider wrote an error while OpenBot stopped it.", {
+        stderrLogger.warn("A provider wrote an error while BINDER stopped it.", {
           provider: client.provider,
           message,
         });
@@ -4511,20 +4535,12 @@ export class ProviderRuntime implements ProviderPort {
         stderrLogger.warn("Codex logged a diagnostic.", { provider: client.provider, message });
         return;
       }
-      if (client.provider === "hermes") {
-        // Hermes Agent 0.21.5 reports each failure in the protocol: a failed turn in its prompt error,
-        // a missing sign-in in the auth methods of `initialize`, and a crash as the process exit. Its
-        // stderr is the Python log, `2026-11-02 10:00:00 [WARNING] mcp: …`, which repeats them as
-        // records and tracebacks, one "Hermes error" toast per line at each start.
-        stderrLogger.warn("Hermes logged a diagnostic.", { provider: client.provider, message });
-        return;
-      }
       if (client.provider === "acp" && origin?.stderr) {
-        // A custom agent can be any program, and its stderr is a log in a form OpenBot cannot read.
+        // A custom agent can be any program, and its stderr is a log in a form BINDER cannot read.
         // A Python traceback is one record per line, so one failure was a stack of toasts with lines
         // such as `raise HTTPError(...)` (#10908). Failures reach the user in the protocol: a failed
         // request or turn, and a crash as the process exit, which keeps the last stderr line.
-        // OpenBot's own reports of the agent, such as a model list that failed, have no stderr mark.
+        // BINDER's own reports of the agent, such as a model list that failed, have no stderr mark.
         stderrLogger.warn("A custom agent logged a diagnostic.", { provider: client.provider, message });
         return;
       }
@@ -4585,7 +4601,7 @@ export class ProviderRuntime implements ProviderPort {
    * no server in it. Codex names a server by its key (`codexMcpServerKey`): the name in the form it
    * accepts with `openbot_` in front, or without it when that key is reserved or the user's. Each
    * server of that file goes to Codex turned off (`codexDisabledServers`), so it does not start and
-   * a failure under either key is the failure of OpenBot's server. A key that matches no row, and a
+   * a failure under either key is the failure of BINDER's server. A key that matches no row, and a
    * built-in server, go to the log only, as from stderr.
    */
   #reportMcpStartupStatus(client: AgentClient, params: unknown): void {
@@ -4645,7 +4661,7 @@ export class ProviderRuntime implements ProviderPort {
               capabilities: { ...this.#status.capabilities, chat: "unavailable" },
               message: startStopped
                 ? this.#startStoppedMessage(client.provider, error.message)
-                : `${providerLabel(client.provider)} stopped repeatedly. Restart OpenBot after checking the CLI.`,
+                : `${providerLabel(client.provider)} stopped repeatedly. Restart BINDER after checking the CLI.`,
             },
       );
       return;
@@ -4719,14 +4735,14 @@ export class ProviderRuntime implements ProviderPort {
     return (this.#startFailures.get(provider) ?? 0) >= START_FAILURE_LIMIT;
   }
 
-  /** Counts one failed start, and answers whether OpenBot now stops starting the provider. */
+  /** Counts one failed start, and answers whether BINDER now stops starting the provider. */
   #countStartFailure(provider: AgentProvider): boolean {
     const failures = (this.#startFailures.get(provider) ?? 0) + 1;
     this.#startFailures.set(provider, failures);
     if (failures < START_FAILURE_LIMIT) return false;
     clearTimeout(this.#restartTimers.get(provider));
     this.#restartTimers.delete(provider);
-    if (failures === START_FAILURE_LIMIT) logger.warn("OpenBot stopped starting a provider.", { provider, failures });
+    if (failures === START_FAILURE_LIMIT) logger.warn("BINDER stopped starting a provider.", { provider, failures });
     return true;
   }
 
@@ -4744,7 +4760,7 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   /**
-   * OpenBot's copy failed each start, and the CLI that the user installed was passed over because it
+   * BINDER's copy failed each start, and the CLI that the user installed was passed over because it
    * is older. That CLI starts now, and the row offers the copy back. The copy showed its version but
    * failed its first request, so the next refresh started it again and the provider stayed off (#10174).
    * A CLI of the user's that lacks parts runs only when the user chooses it.
@@ -4759,7 +4775,7 @@ export class ProviderRuntime implements ProviderPort {
       this.#installedFallback.has(cliProvider)
     )
       return false;
-    logger.warn("OpenBot's provider CLI did not start, so the installed CLI runs.", {
+    logger.warn("BINDER's provider CLI did not start, so the installed CLI runs.", {
       provider,
       version: cli.version,
       installedVersion: installed.version,
@@ -4771,7 +4787,7 @@ export class ProviderRuntime implements ProviderPort {
     return true;
   }
 
-  /** Shows on the provider row that OpenBot stopped starting it, and answers the message. */
+  /** Shows on the provider row that BINDER stopped starting it, and answers the message. */
   #showStartStopped(provider: AgentProvider): string {
     const row = this.#status.providers?.find((candidate) => candidate.id === provider);
     const message = this.#startStoppedMessage(provider, row?.message);
@@ -4817,7 +4833,7 @@ export class ProviderRuntime implements ProviderPort {
   /**
    * Starts a provider whose CLI did not answer in time, or whose start OpenCode failed, again later,
    * with the backoff and the attempt count of `#handleExit`. Answers the status message for a
-   * timeout: whether OpenBot tries again, or the user has to.
+   * timeout: whether BINDER tries again, or the user has to.
    */
   #retryAfterTimeout(provider: AgentProvider, schedule: boolean): string {
     return sourceText(
@@ -4826,7 +4842,7 @@ export class ProviderRuntime implements ProviderPort {
     );
   }
 
-  /** Starts a provider again after 5, 10 and 20 s, at most 3 times. Answers whether OpenBot will try again. */
+  /** Starts a provider again after 5, 10 and 20 s, at most 3 times. Answers whether BINDER will try again. */
   #scheduleStartRetry(provider: AgentProvider, schedule: boolean): boolean {
     const attempts = this.#restartAttempts.get(provider) ?? 0;
     if (!schedule || attempts >= 3) return false;
@@ -4842,6 +4858,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #refreshModelCatalog = Effect.fn("ProviderRuntime.refreshModelCatalog")(function* (this: ProviderRuntime) {
     this.#modelsReadAt = Date.now();
     const errorSerialAtStart = this.#errorSerial;
+    const modelsBefore = JSON.stringify(this.#modelCatalog.list());
     const { fresh, timedOut, failed, sourceChanged } = yield* this.#modelCatalog.refresh();
     let changed = false;
     for (const provider of fresh) {
@@ -4857,6 +4874,11 @@ export class ProviderRuntime implements ProviderPort {
       this.#recordProviderError(provider, cause);
       changed = true;
     }
+    // A list that gained or lost a model goes out too. The status event tells the renderer to read
+    // the catalogue again, and a provider can report available before its first list lands in the
+    // catalogue, so without this the picker keeps the old list until the scope loads again. The
+    // same comparison already guards the quiet reread in `#rereadModels`.
+    if (JSON.stringify(this.#modelCatalog.list()) !== modelsBefore) changed = true;
     if (changed || sourceChanged) this.#setStatus({});
     // A CLI can need more than the 5 s of a pass while many agents start. Without one more read,
     // the picker kept the built-in models until a provider started again (#6212).
@@ -5010,7 +5032,7 @@ export class ProviderRuntime implements ProviderPort {
    * Shows that a provider could not use an MCP server from this app's list, once for each server and
    * kind in this run: a server spawns for each session, so the same line arrives at every start. The
    * provider works without the server, so its row keeps no error, and the toast links to the MCP
-   * settings. The provider connects with its own client, so OpenBot's connection test can pass while
+   * settings. The provider connects with its own client, so BINDER's connection test can pass while
    * the provider fails, and the toast does not send the user to the test for the cause (#7370).
    */
   #reportMcpServerFailure(

@@ -3,7 +3,7 @@ import { isDynamicRecord, isOneOf } from "./runtime-values";
 
 /**
  * The subagents that an agent started in one turn: Claude `Task` and `Agent` calls, Codex
- * `spawnAgent` calls, OpenCode child sessions, and the subagent tool calls of Kimi, Cline and Hermes.
+ * `spawnAgent` calls, OpenCode child sessions, and the subagent tool calls of Kimi and Cline.
  * The backend maps each provider to this one shape. Each update holds the full list, and it is stored
  * on one message of the turn, as the plan is.
  */

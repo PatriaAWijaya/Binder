@@ -1,14 +1,5 @@
-import {
-  type ClientAgentSummary,
-  decodeRemoteAgentImportResult,
-  GROK_BOT_EXPORT_URL,
-  resolveRemoteAgentImportResult,
-} from "@openbot/contracts/ipc";
+import { type ClientAgentSummary, GROK_BOT_EXPORT_URL, resolveRemoteAgentImportResult } from "@openbot/contracts/ipc";
 import { AGENT_IMPORT_UPLOAD_BYTES } from "@openbot/contracts/team-protocol/agent-import-v1";
-import {
-  decodeHermesImportReadResponse,
-  HERMES_IMPORT_ROUTES,
-} from "@openbot/contracts/team-protocol/hermes-import-v1";
 import {
   applyAgentImport,
   discardAgentImport,
@@ -40,8 +31,7 @@ export function readBase64(file: Blob): Promise<string> {
 /**
  * Server settings > Import in the browser client: the export goes to the connected host in parts
  * with `agent-import-v2`, or with `agent-import-v1`. The export skill ships with the web client,
- * and saving it downloads it. The host reads its own Hermes folder with `hermes-import-v1`; the
- * panel offers it only when the host has it.
+ * and saving it downloads it.
  */
 export function createWebAgentImportCalls(options: {
   request: (serverId: string) => TeamApiRequest;
@@ -86,15 +76,12 @@ export function createWebAgentImportCalls(options: {
       Effect.runPromise(
         discardAgentImport(options.request(serverId), token).pipe(Effect.mapError((error) => error.cause)),
       ),
-    async readSkill(source) {
-      const skill =
-        source === "hermes-agent"
-          ? await import("../../../../../resources/agent-import/hermes-agent/SKILL.md?raw")
-          : await import("../../../../../resources/agent-import/grok-bot/SKILL.md?raw");
+    async readSkill() {
+      const skill = await import("../../../../../resources/agent-import/grok-bot/SKILL.md?raw");
       return skill.default;
     },
-    async saveSkill(source) {
-      const text = await this.readSkill(source);
+    async saveSkill() {
+      const text = await this.readSkill("grok-bot");
       const bytes = new TextEncoder().encode(text);
       let binary = "";
       for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -103,26 +90,6 @@ export function createWebAgentImportCalls(options: {
     },
     openExportAgent() {
       void openWebLink(GROK_BOT_EXPORT_URL);
-    },
-    // No folder choice: a browser cannot name a folder of the host.
-    hermes: {
-      readHermes: (serverId) =>
-        options.request(serverId)("POST", HERMES_IMPORT_ROUTES.read, decodeHermesImportReadResponse, {}),
-      async applyHermes(input, serverId) {
-        const result = await options.request(serverId)(
-          "POST",
-          HERMES_IMPORT_ROUTES.apply,
-          decodeRemoteAgentImportResult,
-          {
-            token: input.token,
-            profiles: input.profiles.map((profile) => ({ key: profile.key, allow: profile.allow })),
-          },
-        );
-        return resolveRemoteAgentImportResult(result, await options.listAgents());
-      },
-      async discardHermes(token, serverId) {
-        await options.request(serverId)("POST", HERMES_IMPORT_ROUTES.discard, () => undefined, { token });
-      },
     },
   };
 }

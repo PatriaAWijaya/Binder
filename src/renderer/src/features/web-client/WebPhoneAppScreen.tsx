@@ -7,7 +7,7 @@ import { IOS_APP_STORE_URL } from "@openbot/ui/features/mobile-app/ios-app-store
 import { useText } from "@openbot/ui/text";
 import { For } from "solid-js";
 
-const PRODUCT_NAME = "OpenBot";
+const PRODUCT_NAME = "BINDER";
 const STORAGE_KEY = "openbot.web.phoneBrowser";
 /**
  * A phone: a touch pointer and a narrow screen, or a short screen when the phone is in landscape. A
@@ -65,7 +65,10 @@ export function WebPhoneAppScreen(props: { variant: AppVariant; onContinue: () =
       <div class="account-login-shell">
         <header class="account-login-brand-lockup">
           <AppLogo variant={props.variant} animation="blink" interactive class="account-login-logo" />
-          <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+          <span class="account-login-wordmark-column">
+            <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+            <span class="account-login-edition">{t("app.edition.community")}</span>
+          </span>
         </header>
         <section class="account-login" aria-labelledby="web-phone-app-title">
           <h1 id="web-phone-app-title" class="account-login-title">

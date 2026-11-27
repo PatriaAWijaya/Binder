@@ -1,5 +1,6 @@
 import type { Effect } from "effect";
 import type { ChannelService } from "../../backend/channel-service";
+import type { CompanyServiceHandle } from "../../backend/company/company-service";
 import type { AcpRegistry } from "../acp-registry";
 import type { AgentAccessStore } from "../agent-access-store";
 import type { AgentAdminSettingsService } from "../agent-admin-settings";
@@ -87,7 +88,6 @@ import type { AgentImportService } from "../agent-import-service";
 import type { BitwardenConnectorService } from "../bitwarden-connector-service";
 import type { BrowserViewGateway } from "../browser-view-gateway";
 import type { GitHubConnectorService } from "../github-connector-service";
-import type { HermesImportService } from "../hermes-import-service";
 import type { HostedSiteDesktopService } from "../hosted-site-service";
 import type { InstanceTransferService } from "../instance-transfer-service";
 import type { McpToolRuntimePreparation } from "../ipc/mcp-server-handlers";
@@ -115,6 +115,8 @@ type TeamApiAgentMethods = Pick<
   | "getUsage"
   | "getAnalytics"
   | "getHostAnalytics"
+  | "listRuns"
+  | "listCommentary"
   | "listModels"
   | "listAgents"
   | "sidebarChatIds"
@@ -125,6 +127,7 @@ type TeamApiAgentMethods = Pick<
   | "withdrawFeedback"
   | "saveProfile"
   | "createAgent"
+  | "createAgentProfile"
   | "committedAgentDuplication"
   | "duplicateAgent"
   | "commitAgentDuplication"
@@ -423,14 +426,6 @@ export type TeamApiAgentImport = Pick<
 >;
 
 /**
- * Its presence is what `#protocolSupport` advertises `hermes-import-v1` on. Only owners and admins use
- * it. `read` reads the Hermes folder of the host; the client cannot name a folder.
- */
-export interface TeamApiHermesImport extends Pick<HermesImportService, "apply" | "discard"> {
-  read: () => ReturnType<HermesImportService["stage"]>;
-}
-
-/**
  * Its presence is what `#protocolSupport` advertises `instance-transfer-v1` and
  * `instance-transfer-chunks-v1` on. Only admins use it.
  */
@@ -535,6 +530,8 @@ export interface TeamApiAdmin {
   release?: Pick<HostReleaseService, "snapshot" | "check">;
   /** `agent-admin-v1`: access and auto-approve of one agent. */
   agents?: AgentAdminSettingsService;
+  /** `company-v1`, `division-v1`, `team-v1`: the organisation of this server. */
+  company?: CompanyServiceHandle;
   /**
    * `agent-host-settings-v1`: Computer Use, local scripts and the busy-message mode of one agent.
    * `agent-backup-models-v1`: its backup models.
@@ -654,7 +651,10 @@ interface TeamApiProviders {
     | "getStatus"
     | "setProviderOn"
   >;
-  credentials: Pick<ProviderCredentialStore, "status" | "set" | "clear">;
+  credentials: Pick<
+    ProviderCredentialStore,
+    "status" | "set" | "setAccountKey" | "accountKey" | "accountIds" | "clear"
+  >;
   runtimes: Pick<
     ProviderRuntimeManager,
     "getStatus" | "download" | "cancel" | "checkForUpdates" | "startKeyProviderCli"
@@ -782,7 +782,6 @@ export interface TeamApiOptions {
   liveVoice?: TeamApiLiveVoice;
   hostedSites?: TeamApiHostedSites;
   agentImport?: TeamApiAgentImport;
-  hermesImport?: TeamApiHermesImport;
   instanceTransfer?: TeamApiInstanceTransfer;
   routineFlows?: TeamApiRoutineFlows;
   workflows?: TeamApiWorkflows;
@@ -825,7 +824,7 @@ export interface TeamApiOptions {
   onDirectTyping?: ((event: DirectTypingRealtimeEvent) => void) | undefined;
   createInvite?: OmitThisParameter<HostService["createInvite"]> | undefined;
   /**
-   * Changes and removes members as the desktop app does. With an OpenBot account, the account
+   * Changes and removes members as the desktop app does. With a BINDER account, the account
    * directory holds the membership; a change only in the team file has no effect there.
    */
   updateMember?: OmitThisParameter<HostService["updateMember"]> | undefined;

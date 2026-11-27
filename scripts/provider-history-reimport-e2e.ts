@@ -424,7 +424,7 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
       .readConversation(agentId, threadId)
       .messages.filter((message) => message.turnId === requestTurnId && message.author === "assistant");
 
-    // The same, but the turn also asked the user a question. OpenBot stored the question in the chat,
+    // The same, but the turn also asked the user a question. BINDER stored the question in the chat,
     // and the provider history does not hold it, so the import reads it there and keeps the turn shown.
     const questionTurnId = "claude-question-turn";
     database.persistConversationChanges({

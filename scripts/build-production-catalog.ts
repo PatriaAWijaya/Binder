@@ -32,7 +32,22 @@ interface UpstreamSource {
   commit: string;
 }
 
-type UpstreamProvider = "openai" | "anthropic" | "cursor";
+type UpstreamProvider =
+  | "openai"
+  | "anthropic"
+  | "cursor"
+  | "egm"
+  | "a2ui"
+  | "rust-anything"
+  | "rea"
+  | "video-shotcraft"
+  | "claude-remotion-skill"
+  | "social-media-skills"
+  | "storyskills"
+  | "storytelling-skills"
+  | "nonprofit-team-skills"
+  | "marketing-agent-skills"
+  | "claude-skills";
 
 /**
  * A vendored plugin in `bundles/<slug>/`, published as one skill `<slug>`. Its archive holds an index
@@ -115,6 +130,19 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
   validateOutputTarget(output);
   const version = catalogVersionNumber(spec.catalogVersion);
   const license = await readFile(join(sourceRoot, "licenses", "APACHE-2.0.txt"), "utf8");
+  const mitRustAnything = await readFile(join(sourceRoot, "licenses", "MIT-rust-anything.txt"), "utf8");
+  const mitRea = await readFile(join(sourceRoot, "licenses", "MIT-rea.txt"), "utf8");
+  const mitClaudeRemotion = await readFile(join(sourceRoot, "licenses", "MIT-claude-remotion-skill.txt"), "utf8");
+  const mitPstack = await readFile(join(sourceRoot, "licenses", "MIT-pstack.txt"), "utf8");
+  const mitSocialMediaSkills = await readFile(join(sourceRoot, "licenses", "MIT-social-media-skills.txt"), "utf8");
+  const mitStoryskills = await readFile(join(sourceRoot, "licenses", "MIT-storyskills.txt"), "utf8");
+  const mitStorytellingSkills = await readFile(join(sourceRoot, "licenses", "MIT-storytelling-skills.txt"), "utf8");
+  const mitNonprofitTeamSkills = await readFile(join(sourceRoot, "licenses", "MIT-nonprofit-team-skills.txt"), "utf8");
+  const mitMarketingAgentSkills = await readFile(
+    join(sourceRoot, "licenses", "MIT-marketing-agent-skills.txt"),
+    "utf8",
+  );
+  const mitClaudeSkills = await readFile(join(sourceRoot, "licenses", "MIT-claude-skills.txt"), "utf8");
   const openbotLicense = await readFile(join(projectRoot, "LICENSE"), "utf8");
   const staging = await mkdtemp(join(tmpdir(), "openbot-production-catalog-"));
 
@@ -128,7 +156,24 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
       const archive =
         skill.source !== "openbot" && pack
           ? await packArchive(pack, spec.sources[skill.source])
-          : await promptArchive(skill, skill.source === "openbot" ? openbotLicense : license, spec.sources);
+          : await promptArchive(
+              skill,
+              promptLicenseText(skill.source, {
+                apache: license,
+                mitRustAnything,
+                mitRea,
+                mitClaudeRemotion,
+                mitPstack,
+                mitSocialMediaSkills,
+                mitStoryskills,
+                mitStorytellingSkills,
+                mitNonprofitTeamSkills,
+                mitMarketingAgentSkills,
+                mitClaudeSkills,
+                openbot: openbotLicense,
+              }),
+              spec.sources,
+            );
       const preview = inspectGeneratedArchive(archive, pack !== undefined);
       if (preview.slug !== skill.slug) {
         throw new Error(`Skill folder ${skill.slug} does not match its SKILL.md name (${preview.slug}).`);
@@ -199,8 +244,12 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
   }
 }
 
-export function validateSkillMarkdown(slug: string, markdown: string): void {
+export function validateSkillFrontmatter(slug: string, markdown: string): void {
   if (!markdown.startsWith("---\n")) throw new Error(`${slug}/SKILL.md must start with YAML frontmatter.`);
+}
+
+export function validateSkillMarkdown(slug: string, markdown: string): void {
+  validateSkillFrontmatter(slug, markdown);
   if (dependencyPattern.test(markdown)) {
     throw new Error(`${slug}/SKILL.md requires a forbidden external dependency or network resource.`);
   }
@@ -208,10 +257,17 @@ export function validateSkillMarkdown(slug: string, markdown: string): void {
 
 async function promptArchive(skill: SkillSpec, license: string, sources: CatalogSpec["sources"]): Promise<Uint8Array> {
   const markdown = await readFile(join(sourceRoot, "skills", skill.slug, "SKILL.md"), "utf8");
-  validateSkillMarkdown(skill.slug, markdown);
+  // BINDER-authored skills and OpenAI/Anthropic derivatives are stripped of external
+  // requirements, so their text must pass the dependency check. Skills adapted from the
+  // new upstream providers keep the requirements their text states, as pack text does.
+  if (skill.source === "openbot" || skill.source === "openai" || skill.source === "anthropic") {
+    validateSkillMarkdown(skill.slug, markdown);
+  } else {
+    validateSkillFrontmatter(skill.slug, markdown);
+  }
   const notice =
     skill.source === "openbot"
-      ? "Original Skill instructions by the OpenBot team. Licensed under PolyForm Noncommercial 1.0.0 (LICENSE.txt).\n"
+      ? "Original Skill instructions by the BINDER team. Licensed under PolyForm Noncommercial 1.0.0 (LICENSE.txt).\n"
       : createSkillNotice(skill, sources[skill.source]);
   return zipSync(
     {
@@ -314,7 +370,7 @@ function packSkillMarkdown(markdown: string, pack: Pack, folder: string, hasAgen
     (alias) => ` A ${alias.replace(/-$/u, "")} \`<name>\` is \`${prefix}-${alias}<name>\`.`,
   );
   const notes = [
-    `This skill is part of ${prefix}. OpenBot installs each ${prefix} skill as its own skill: the skill \`<name>\` is \`${prefix}-<name>\`.${aliases.join("")} Call a skill with \`$${prefix}-<name>\`.`,
+    `This skill is part of ${prefix}. BINDER installs each ${prefix} skill as its own skill: the skill \`<name>\` is \`${prefix}-<name>\`.${aliases.join("")} Call a skill with \`$${prefix}-<name>\`.`,
     ...(hasAgents
       ? [
           'For `subagent_type: "<agent>"`, when your harness does not know that type, start a general subagent. Give it the body of `agents/<agent>.md` first, then the task.',
@@ -325,7 +381,7 @@ function packSkillMarkdown(markdown: string, pack: Pack, folder: string, hasAgen
       : []),
     `The license and notice are in \`../${prefix}/LICENSE\` and \`../${prefix}/NOTICE.md\`.`,
   ];
-  return `${frontmatter}${markdown.slice(end).trimEnd()}\n\n## ${prefix} in OpenBot\n\n${notes.map((note) => `- ${note}`).join("\n")}\n`;
+  return `${frontmatter}${markdown.slice(end).trimEnd()}\n\n## ${prefix} in BINDER\n\n${notes.map((note) => `- ${note}`).join("\n")}\n`;
 }
 
 /**
@@ -360,7 +416,7 @@ function renamePackReferences(
       const installed = installedPackPath(resolved, pack);
       const next = installed
         ? posix.relative(posix.dirname(installedFile), installed)
-        : `${upstream.repository}/blob/${upstream.commit}/${pack.spec.upstreamPath}/${resolved}`;
+        : `${upstream.repository}/blob/${upstream.commit}/${posix.join(pack.spec.upstreamPath, resolved)}`;
       return `](${next}${anchor === undefined ? "" : `#${anchor}`})`;
     })
     .replace(
@@ -386,7 +442,7 @@ function installedPackPath(path: string, pack: Pack): string | null {
 
 function packNotice(notice: string, pack: Pack, upstream: UpstreamSource): string {
   const prefix = pack.spec.slug;
-  return `${notice.trimEnd()}\n\nOpenBot publishes that plugin at commit \`${upstream.commit}\` as the skill \`${prefix}\`, which installs\neach folder of its \`skills/\` as the skill \`${prefix}-<folder>\`. The changes are: names of other ${prefix}\nskills in links, commands and mentions start with \`${prefix}-\`, \`disable-model-invocation\` is removed, the\n\`${prefix} in OpenBot\` section is added to each \`SKILL.md\`, a skill that names a subagent gets \`agents/\`, links\nto files outside the skills go to the upstream commit, and the index \`SKILL.md\` is added.\n`;
+  return `${notice.trimEnd()}\n\nOpenBot publishes that plugin at commit \`${upstream.commit}\` as the skill \`${prefix}\`, which installs\neach folder of its \`skills/\` as the skill \`${prefix}-<folder>\`. The changes are: names of other ${prefix}\nskills in links, commands and mentions start with \`${prefix}-\`, \`disable-model-invocation\` is removed, the\n\`${prefix} in BINDER\` section is added to each \`SKILL.md\`, a skill that names a subagent gets \`agents/\`, links\nto files outside the skills go to the upstream commit, and the index \`SKILL.md\` is added.\n`;
 }
 
 function escapeRegExp(value: string): string {
@@ -395,7 +451,52 @@ function escapeRegExp(value: string): string {
 
 function skillLicense(source: SkillSpec["source"]): BuiltSkill["license"] {
   if (source === "openbot") return "PolyForm-Noncommercial-1.0.0";
-  return source === "cursor" ? "MIT" : "Apache-2.0";
+  if (
+    source === "cursor" ||
+    source === "rust-anything" ||
+    source === "rea" ||
+    source === "claude-remotion-skill" ||
+    source === "social-media-skills" ||
+    source === "storyskills" ||
+    source === "storytelling-skills" ||
+    source === "nonprofit-team-skills" ||
+    source === "marketing-agent-skills" ||
+    source === "claude-skills"
+  )
+    return "MIT";
+  return "Apache-2.0";
+}
+
+/** The LICENSE.txt text of a prompt skill archive, by the license of its source. */
+function promptLicenseText(
+  source: SkillSpec["source"],
+  texts: {
+    apache: string;
+    mitRustAnything: string;
+    mitRea: string;
+    mitClaudeRemotion: string;
+    mitPstack: string;
+    mitSocialMediaSkills: string;
+    mitStoryskills: string;
+    mitStorytellingSkills: string;
+    mitNonprofitTeamSkills: string;
+    mitMarketingAgentSkills: string;
+    mitClaudeSkills: string;
+    openbot: string;
+  },
+): string {
+  if (source === "openbot") return texts.openbot;
+  if (source === "rust-anything") return texts.mitRustAnything;
+  if (source === "rea") return texts.mitRea;
+  if (source === "claude-remotion-skill") return texts.mitClaudeRemotion;
+  if (source === "cursor") return texts.mitPstack;
+  if (source === "social-media-skills") return texts.mitSocialMediaSkills;
+  if (source === "storyskills") return texts.mitStoryskills;
+  if (source === "storytelling-skills") return texts.mitStorytellingSkills;
+  if (source === "nonprofit-team-skills") return texts.mitNonprofitTeamSkills;
+  if (source === "marketing-agent-skills") return texts.mitMarketingAgentSkills;
+  if (source === "claude-skills") return texts.mitClaudeSkills;
+  return texts.apache;
 }
 
 function inspectGeneratedArchive(archive: Uint8Array, vendored: boolean) {
@@ -515,7 +616,21 @@ function parsePackSpec(value: unknown): PackSpec {
     !isDynamicRecord(value) ||
     !isString(value.slug) ||
     !/^[a-z0-9][a-z0-9-]{0,31}$/u.test(value.slug) ||
-    (value.source !== "openai" && value.source !== "anthropic" && value.source !== "cursor") ||
+    (value.source !== "openai" &&
+      value.source !== "anthropic" &&
+      value.source !== "cursor" &&
+      value.source !== "egm" &&
+      value.source !== "a2ui" &&
+      value.source !== "rust-anything" &&
+      value.source !== "rea" &&
+      value.source !== "video-shotcraft" &&
+      value.source !== "claude-remotion-skill" &&
+      value.source !== "social-media-skills" &&
+      value.source !== "storyskills" &&
+      value.source !== "storytelling-skills" &&
+      value.source !== "nonprofit-team-skills" &&
+      value.source !== "marketing-agent-skills" &&
+      value.source !== "claude-skills") ||
     !isString(value.upstreamPath) ||
     !Array.isArray(value.aliasPrefixes) ||
     !value.aliasPrefixes.every(isString) ||
@@ -559,6 +674,18 @@ function parseSources(value: unknown): CatalogSpec["sources"] {
     openai: parseSource(value.openai, "openai"),
     anthropic: parseSource(value.anthropic, "anthropic"),
     cursor: parseSource(value.cursor, "cursor"),
+    egm: parseSource(value.egm, "egm"),
+    a2ui: parseSource(value.a2ui, "a2ui"),
+    "rust-anything": parseSource(value["rust-anything"], "rust-anything"),
+    rea: parseSource(value.rea, "rea"),
+    "video-shotcraft": parseSource(value["video-shotcraft"], "video-shotcraft"),
+    "claude-remotion-skill": parseSource(value["claude-remotion-skill"], "claude-remotion-skill"),
+    "social-media-skills": parseSource(value["social-media-skills"], "social-media-skills"),
+    storyskills: parseSource(value.storyskills, "storyskills"),
+    "storytelling-skills": parseSource(value["storytelling-skills"], "storytelling-skills"),
+    "nonprofit-team-skills": parseSource(value["nonprofit-team-skills"], "nonprofit-team-skills"),
+    "marketing-agent-skills": parseSource(value["marketing-agent-skills"], "marketing-agent-skills"),
+    "claude-skills": parseSource(value["claude-skills"], "claude-skills"),
   };
 }
 
@@ -579,7 +706,22 @@ function parseSkillSpec(value: unknown): SkillSpec {
     !isDynamicRecord(value) ||
     !isString(value.slug) ||
     !isSkillCategory(value.category) ||
-    (value.source !== "openai" && value.source !== "anthropic" && value.source !== "openbot") ||
+    (value.source !== "openai" &&
+      value.source !== "anthropic" &&
+      value.source !== "openbot" &&
+      value.source !== "cursor" &&
+      value.source !== "egm" &&
+      value.source !== "a2ui" &&
+      value.source !== "rust-anything" &&
+      value.source !== "rea" &&
+      value.source !== "video-shotcraft" &&
+      value.source !== "claude-remotion-skill" &&
+      value.source !== "social-media-skills" &&
+      value.source !== "storyskills" &&
+      value.source !== "storytelling-skills" &&
+      value.source !== "nonprofit-team-skills" &&
+      value.source !== "marketing-agent-skills" &&
+      value.source !== "claude-skills") ||
     (value.source !== "openbot" && !isString(value.upstreamSkill)) ||
     (value.featured !== undefined && typeof value.featured !== "boolean")
   ) {
@@ -634,24 +776,41 @@ function parseAgentSpec(value: unknown): AgentSpec {
 }
 
 function createSkillNotice(skill: Extract<SkillSpec, { upstreamSkill: string }>, upstream: UpstreamSource): string {
-  return `OpenBot production catalog\n\nThis skill is an OpenBot-authored derivative of ${skill.upstreamSkill}\nfrom ${upstream.repository} at commit ${upstream.commit}.\n\nThe instructions were modified for brand-neutral use, reduced to prompt-only content,\nand stripped of external service, connector, executable, and package requirements.\n\nUpstream source: ${upstreamSkillUrl(skill, upstream)}\nLicense: Apache License 2.0 (included as LICENSE.txt)\n`;
+  const licenseLabel = skillLicense(skill.source) === "MIT" ? "MIT License" : "Apache License 2.0";
+  if (skill.source === "openai" || skill.source === "anthropic") {
+    return `BINDER production catalog\n\nThis skill is a BINDER-authored derivative of ${skill.upstreamSkill}\nfrom ${upstream.repository} at commit ${upstream.commit}.\n\nThe instructions were modified for brand-neutral use, reduced to prompt-only content,\nand stripped of external service, connector, executable, and package requirements.\n\nUpstream source: ${upstreamSkillUrl(skill, upstream)}\nLicense: Apache License 2.0 (included as LICENSE.txt)\n`;
+  }
+  const origin = skill.upstreamSkill ? skill.upstreamSkill : `the ${skill.slug} project`;
+  return `BINDER production catalog\n\nThis skill is a BINDER adaptation of ${origin}\nfrom ${upstream.repository} at commit ${upstream.commit}.\n\nThe instructions were adapted for BINDER use. External service, connector, executable,\nand package requirements are kept as the upstream text states them.\n\nUpstream source: ${upstreamSkillUrl(skill, upstream)}\nLicense: ${licenseLabel} (included as LICENSE.txt)\n`;
 }
 
 function createUpstreamNotices(spec: CatalogSpec, skills: BuiltSkill[]): string {
-  const entries = skills.map((skill) =>
-    skill.source.provider === "openbot"
-      ? `- **${skill.slug}** — original OpenBot team instructions; PolyForm Noncommercial 1.0.0.`
-      : skill.source.provider === "cursor"
-        ? `- **${skill.slug}** — copy of [${skill.source.upstreamSkill}](${skill.source.url}) from cursor commit \`${skill.source.commit}\`, with pstack skill names prefixed; MIT.`
-        : `- **${skill.slug}** — derivative of [${skill.source.upstreamSkill}](${skill.source.url}) from ${skill.source.provider} commit \`${skill.source.commit}\`.`,
-  );
-  return `# Upstream Notices\n\nThis catalog contains original OpenBot team skills under PolyForm Noncommercial 1.0.0, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, and the skills of the pinned Cursor pstack plugin, with their names prefixed, under the MIT License. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
+  const entries = skills.map((skill) => {
+    if (skill.source.provider === "openbot")
+      return `- **${skill.slug}** — original BINDER team instructions; PolyForm Noncommercial 1.0.0.`;
+    if (skill.source.provider === "cursor")
+      return `- **${skill.slug}** — copy of [${skill.source.upstreamSkill}](${skill.source.url}) from cursor commit \`${skill.source.commit}\`, with pstack skill names prefixed; MIT.`;
+    if (skill.source.provider === "egm")
+      return `- **${skill.slug}** — the skills of the Elephant & Goldfish Model plugin from [google/elephant-goldfish-model](${skill.source.url}) at commit \`${skill.source.commit}\`, with \`egm-\` prefixed names; Apache-2.0.`;
+    if (skill.source.provider === "openai" || skill.source.provider === "anthropic")
+      return `- **${skill.slug}** — derivative of [${skill.source.upstreamSkill}](${skill.source.url}) from ${skill.source.provider} commit \`${skill.source.commit}\`.`;
+    const repo = skill.source.repository.replace(/^https:\/\/github\.com\//u, "");
+    return `- **${skill.slug}** — BINDER adaptation of [${skill.source.upstreamSkill || skill.slug}](${skill.source.url}) from ${repo} at commit \`${skill.source.commit}\`; ${skill.license}.`;
+  });
+  return `# Upstream Notices\n\nThis catalog contains original BINDER team skills under PolyForm Noncommercial 1.0.0, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, BINDER adaptations of the pinned a2ui, rust-anything, reverse-engineer-anything, video-shotcraft, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills and claude-skills repositories (Apache License 2.0 for a2ui and video-shotcraft, MIT License for rust-anything, reverse-engineer-anything, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills and claude-skills), and the 60 skills of the pinned Elephant & Goldfish Model plugin and Cursor pstack plugin, each as its own entry with its name prefixed (egm- or pstack-), under Apache License 2.0 for egm and the MIT License for pstack. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
 }
 
 function upstreamSkillUrl(skill: Extract<SkillSpec, { upstreamSkill: string }>, upstream: UpstreamSource): string {
   if (skill.source === "cursor") return `${upstream.repository}/tree/${upstream.commit}/${skill.upstreamSkill}`;
-  const segment = skill.source === "openai" ? "skills/.curated" : "skills";
-  return `${upstream.repository}/tree/${upstream.commit}/${segment}/${skill.upstreamSkill}`;
+  if (skill.source === "openai" || skill.source === "anthropic") {
+    const segment = skill.source === "openai" ? "skills/.curated" : "skills";
+    return `${upstream.repository}/tree/${upstream.commit}/${segment}/${skill.upstreamSkill}`;
+  }
+  // The new providers name a skill path inside the repository, or nothing when the
+  // skill is an adaptation of the repository itself.
+  return skill.upstreamSkill
+    ? `${upstream.repository}/tree/${upstream.commit}/${skill.upstreamSkill}`
+    : `${upstream.repository}/tree/${upstream.commit}`;
 }
 
 function skillId(slug: string): string {
@@ -686,6 +845,10 @@ const categoryArtwork: Record<SkillCategory, { background: string; mark: string 
   design: {
     background: "#be4d86",
     mark: '<circle cx="9" cy="9" r="5.5"/><rect x="10.5" y="10.5" width="9" height="9" rx="1.5"/>',
+  },
+  video: {
+    background: "#b3382e",
+    mark: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10 6-3v10l-6-3"/>',
   },
   "data-analytics": { background: "#268477", mark: '<path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/>' },
   documents: {

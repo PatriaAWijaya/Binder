@@ -129,7 +129,7 @@ export interface LiveActivityViewInput {
  * ActivityKit fixes the URL of an activity when it starts, but the activity shows different chats
  * over its life. So the activity sets its tap link from the props, and each link says what it opens.
  */
-export const LIVE_ACTIVITY_URL = "openbot://live-activity";
+export const LIVE_ACTIVITY_URL = "binder://live-activity";
 /** Opens the chat list. It starts no action, so it needs no signature. */
 export const LIVE_ACTIVITY_LIST_URL = `${LIVE_ACTIVITY_URL}?list=1`;
 /** The link parameter that names the thread to open. An app from before it opens the agent's own chat. */
@@ -546,7 +546,7 @@ export type LiveActivityLink =
   | { type: "action"; action: LiveActivityAction; command: string | null; threadId: string | null };
 
 /**
- * Reads a Live Activity link. Any app can open an `openbot://` link, so a link that changes host
+ * Reads a Live Activity link. Any app can open an `binder://` link, so a link that changes host
  * state counts only with a valid signature. The key is the one of the host that the action goes to,
  * so one host cannot sign an action for another. Without a key, or with a wrong signature, the link
  * opens the list.

@@ -75,8 +75,8 @@ function fakeSignal(now: number, answer: (body: string) => number = () => 204) {
       verifyRemoteServiceSignature(
         SECRET,
         body,
-        headers.get("OpenBot-Timestamp") ?? "",
-        headers.get("OpenBot-Signature") ?? "",
+        headers.get("BINDER-Timestamp") ?? "",
+        headers.get("BINDER-Signature") ?? "",
         now,
       ),
     );
@@ -358,8 +358,8 @@ async function eachSignalGetsEachEventAndOnlyTheFailedOneRetries() {
       verifyRemoteServiceSignature(
         SECRET,
         body,
-        headers.get("OpenBot-Timestamp") ?? "",
-        headers.get("OpenBot-Signature") ?? "",
+        headers.get("BINDER-Timestamp") ?? "",
+        headers.get("BINDER-Signature") ?? "",
         state.sentAt,
       ),
     );

@@ -4,6 +4,8 @@
 
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
+  CustomProviderAuthMode,
+  CustomProviderFormat,
   CustomProviderHarness,
   CustomProviderInputKind,
   CustomProviderReasoningEffort,
@@ -13,13 +15,17 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   AGENT_PROVIDERS,
+  CUSTOM_PROVIDER_FORMATS,
   CUSTOM_PROVIDER_ID_PATTERN,
   CUSTOM_PROVIDER_INPUT_KINDS,
   CUSTOM_PROVIDER_LIMITS,
   CUSTOM_PROVIDER_REASONING_EFFORTS,
   composedCustomModelId,
+  DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  DEFAULT_CUSTOM_PROVIDER_FORMAT,
   isAgentModel,
   isCustomProviderContextWindow,
+  isCustomProviderFormat,
   isCustomProviderHeaderName,
   isCustomProviderMaxOutput,
 } from "@openbot/contracts/ipc";
@@ -55,6 +61,16 @@ export interface CustomProviderDraft {
   headers: CustomHeaderDraft[];
   /** The provider that runs the endpoint. Absent: the form sends none, and main keeps OpenCode. */
   harness?: CustomProviderHarness;
+  /**
+   * The protocol the endpoint speaks (the gateway dialog). Absent: the form sends none, and main
+   * keeps Chat Completions. The old dialog never sets it.
+   */
+  format?: CustomProviderFormat;
+  /**
+   * How the endpoint authenticates (the gateway dialog). Absent: the form sends none, and main
+   * keeps Bearer token. The old dialog never sets it.
+   */
+  authMode?: CustomProviderAuthMode;
 }
 
 /** One message per field, plus one per repeatable row, indexed the way the form renders them. */
@@ -63,6 +79,8 @@ export interface CustomProviderErrors {
   displayName?: string;
   baseUrl?: string | undefined;
   apiKey?: string;
+  /** The chosen format cannot run on this URL with this harness, or none can. */
+  format?: string;
   /** Nothing usable in the whole list, so no single row owns the message. */
   models?: string;
   modelRows: (string | undefined)[];
@@ -114,6 +132,71 @@ export function savedCustomProviderDraft(
     headers: savedHeaderDrafts(provider.headerNames),
     ...(provider.harness ? { harness: provider.harness } : {}),
   };
+}
+
+/**
+ * The form for a saved gateway: the saved endpoint, plus the format and auth mode the summary
+ * carries. A summary without them is a gateway saved before B5, or an endpoint the Team API
+ * listed, so both read as the defaults rather than as a missing choice.
+ */
+export function savedGatewayDraft(
+  provider: CustomProviderSummary,
+  format: Pick<AppFormat, "number">,
+): CustomProviderDraft {
+  return {
+    ...savedCustomProviderDraft(provider, format),
+    format: provider.format ?? DEFAULT_CUSTOM_PROVIDER_FORMAT,
+    authMode: provider.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  };
+}
+
+/**
+ * Which API format a harness can run for a URL. The harness chooses its adapter from the host, not
+ * from the saved format (`providerEntry` in `opencode-config.ts`): Anthropic Messages only on
+ * `api.anthropic.com`, OpenAI Responses only on an Azure OpenAI v1 URL, both only through OpenCode.
+ * Pi registers every endpoint as `openai-completions`, so it runs Chat Completions only, and not
+ * even that on an Anthropic host, which serves no Chat Completions endpoint. Chat Completions is
+ * unavailable on an Anthropic or Azure v1 host on either harness, because the harness speaks the
+ * other protocol there. An unparsable URL reads as Chat Completions, which is the default the form
+ * opens with.
+ */
+export function gatewayFormatAvailability(
+  baseUrl: string,
+  harness: CustomProviderHarness,
+): Readonly<Record<CustomProviderFormat, boolean>> {
+  const kind = gatewayUrlKind(baseUrl);
+  return {
+    "chat-completions": kind === "other",
+    "anthropic-messages": harness === "opencode" && kind === "anthropic",
+    "openai-responses": harness === "opencode" && kind === "azure",
+  };
+}
+
+/** Why the format list looks the way it does, for the hint under the field. */
+export function gatewayFormatHintKind(
+  baseUrl: string,
+  harness: CustomProviderHarness,
+): "anthropic" | "responses" | "pi" | "default" {
+  const kind = gatewayUrlKind(baseUrl);
+  if (harness === "opencode" && kind === "anthropic") return "anthropic";
+  if (harness === "opencode" && kind === "azure") return "responses";
+  if (harness === "pi") return "pi";
+  return "default";
+}
+
+/** The host a URL speaks to: the Anthropic API, an Azure OpenAI v1 resource, or anything else. */
+function gatewayUrlKind(baseUrl: string): "anthropic" | "azure" | "other" {
+  const url = parseUrl(baseUrl.trim());
+  if (!url) return "other";
+  const host = url.hostname.toLowerCase();
+  if (url.protocol === "https:" && host === "api.anthropic.com") return "anthropic";
+  if (
+    url.protocol === "https:" &&
+    (host.endsWith(".openai.azure.com") || host.endsWith(".services.ai.azure.com")) &&
+    (url.pathname === "/openai/v1" || url.pathname === "/openai/v1/")
+  )
+    return "azure";
+  return "other";
 }
 
 /** A row the user has not filled in yet: carried by the form, ignored by validation and submit. */
@@ -183,13 +266,20 @@ export function keepsHeaderValue(header: CustomHeaderDraft): boolean {
 
 /**
  * A locked ID names a saved endpoint, so it has no ID checks: main accepts a saved ID that a later
- * release made a built-in provider name, and the user cannot change a locked field.
+ * release made a built-in provider name, and the user cannot change a locked field. The gateway
+ * dialog locks its fixed id the same way.
+ *
+ * `apiKeyRequired` is the gateway rule: an auth mode that needs a key refuses an empty key, unless
+ * the caller keeps a saved one (a blank field keeps it, as the old dialog does). `harness` is the
+ * harness the dialog runs the endpoint on: the availability of a format is read for it, because a
+ * draft that never named one reads as OpenCode, which is not the harness a dialog may have chosen.
  */
 export function validateCustomProvider(
   draft: CustomProviderDraft,
   ids: { taken?: readonly string[] | undefined; locked?: boolean | undefined } = {},
   t: AppTranslate = currentText().t,
   format: AppFormat = currentText().format,
+  opts: { apiKeyRequired?: boolean | undefined; harness?: CustomProviderHarness | undefined } = {},
 ): CustomProviderErrors {
   const providerId = draft.providerId.trim();
   const errors: CustomProviderErrors = {
@@ -220,8 +310,26 @@ export function validateCustomProvider(
 
   errors.baseUrl = baseUrlError(draft.baseUrl.trim(), t);
 
+  if (draft.format !== undefined) {
+    // A format the harness cannot run for this URL is a dead end the dialog must not save: the
+    // select disables it, and this refuses a stale draft that still holds it (the URL changed
+    // after the format was chosen, or the harness did).
+    if (!isCustomProviderFormat(draft.format)) {
+      errors.format = t("company.setup.gateway.error.formatUnavailable");
+    } else {
+      const available = gatewayFormatAvailability(draft.baseUrl, opts.harness ?? draft.harness ?? "opencode");
+      if (!CUSTOM_PROVIDER_FORMATS.some((candidate) => available[candidate])) {
+        errors.format = t("company.setup.gateway.error.noFormat");
+      } else if (!available[draft.format]) {
+        errors.format = t("company.setup.gateway.error.formatUnavailable");
+      }
+    }
+  }
+
   if (draft.apiKey.length > CUSTOM_PROVIDER_LIMITS.apiKey) {
     errors.apiKey = t("customProvider.error.apiKeyLength", { max: CUSTOM_PROVIDER_LIMITS.apiKey });
+  } else if (opts.apiKeyRequired && !draft.apiKey.trim()) {
+    errors.apiKey = t("company.setup.gateway.error.apiKeyRequired");
   }
 
   const filled = draft.models.filter((model) => !blankModel(model));
@@ -332,6 +440,7 @@ export function hasCustomProviderError(errors: CustomProviderErrors): boolean {
       errors.displayName ||
       errors.baseUrl ||
       errors.apiKey ||
+      errors.format ||
       errors.models ||
       errors.modelRows.some(Boolean) ||
       errors.headerRows.some(Boolean),
@@ -378,6 +487,8 @@ export function customProviderValue(draft: CustomProviderDraft): SaveCustomProvi
       .filter((header) => !blankHeader(header))
       .map((header) => ({ name: header.name.trim(), value: header.value.trim() })),
     ...(draft.harness ? { harness: draft.harness } : {}),
+    ...(draft.format ? { format: draft.format } : {}),
+    ...(draft.authMode ? { authMode: draft.authMode } : {}),
   };
 }
 
@@ -396,6 +507,8 @@ export function customProviderUpdate(value: SaveCustomProviderInput): UpdateCust
     ...(value.apiKey === null ? {} : { apiKey: value.apiKey }),
     headers: value.headers.map((header) => ({ name: header.name, value: header.value || null })),
     ...(value.harness ? { harness: value.harness } : {}),
+    ...(value.format ? { format: value.format } : {}),
+    ...(value.authMode ? { authMode: value.authMode } : {}),
   };
 }
 

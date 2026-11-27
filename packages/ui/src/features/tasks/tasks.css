@@ -342,11 +342,10 @@ html.panel-resizing .tasks-page-side {
   color: var(--openbot-text-muted);
 }
 
-/* The one handwritten word of the title. It writes itself once. The app has no hand font, so it uses
- * the one of the system. Inline, not inline-block: a reader then hears "answer." with no space. */
+/* The one handwritten-style word of the title. It writes itself once. It uses the bundled Montserrat semibold. Inline, not inline-block: a reader then hears "answer." with no space. */
 .tasks-page-empty-word {
   color: var(--openbot-accent-text);
-  font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+  font-family: "Montserrat", var(--openbot-font-sans);
   font-size: var(--tasks-page-empty-hand-size);
   clip-path: inset(-0.4em 100% -0.4em -0.2em);
   animation: tasks-page-empty-write 640ms linear 500ms forwards;

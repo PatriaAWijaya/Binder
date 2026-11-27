@@ -17,7 +17,7 @@ let handled: string | null = null;
 
 /**
  * Opens the conversation of a notification that the user taps, also when the tap starts the app. The
- * Notification Service Extension on iOS, and `OpenBotMessagingService.kt` on Android, put the agent
+ * Notification Service Extension on iOS, and `BINDERMessagingService.kt` on Android, put the agent
  * and the thread into the notification data when they open the seal.
  * While the app is on screen, a notification of the conversation that shows is not shown again:
  * `onScreen` says whether the screen shows the chat or the thread of a target.

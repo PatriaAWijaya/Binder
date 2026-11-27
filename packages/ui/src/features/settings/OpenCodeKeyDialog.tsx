@@ -7,7 +7,7 @@
  * could show a key would carry it into every screenshot and crash report that follows.
  */
 
-import { isKeyOnlyProvider } from "@openbot/contracts/agent-providers";
+import { isKeyOnlyProvider, PI_API_KEY_VENDORS, piVendorExtraEnv } from "@openbot/contracts/agent-providers";
 import type {
   AgentProviderId,
   ExternalDestination,
@@ -26,13 +26,18 @@ import {
   Field,
   Input,
   OctagonX,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@openbot/ui";
-import { createSignal, onSettled, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import { useText } from "../../text";
 
 /**
- * The text of each provider whose key this dialog saves. Muse, Gemini, Claude and Codex also sign in
- * without a key. Codex keeps its key in its own login, not in OpenBot's store.
+ * The text of each provider whose key this dialog saves. Muse, Gemini, Claude, Codex, Grok,
+ * Cline, GitHub Copilot, Cursor, Kimi, Devin, Mistral and Pi also sign in without a key. Codex keeps its key in its own login, not in BINDER's store.
  */
 const KEY_TEXT = {
   opencode: {
@@ -66,6 +71,57 @@ const KEY_TEXT = {
     description: "provider.codexKey.description",
     descriptionHost: "provider.codexKey.descriptionHost",
     label: "provider.codexKey.label",
+  },
+  grok: {
+    name: "Grok",
+    title: "provider.grokKey.title",
+    description: "provider.grokKey.description",
+    label: "provider.grokKey.label",
+  },
+  cline: {
+    name: "Cline",
+    title: "provider.clineKey.title",
+    description: "provider.clineKey.description",
+    label: "provider.clineKey.label",
+  },
+  copilot: {
+    name: "GitHub Copilot",
+    title: "provider.copilotKey.title",
+    description: "provider.copilotKey.description",
+    label: "provider.copilotKey.label",
+  },
+  cursor: {
+    name: "Cursor",
+    title: "provider.cursorKey.title",
+    // The key that is already there describes an account after the first; the key of the own
+    // sign-in needs its own text, so this entry points at the primary description.
+    description: "provider.cursorKey.primaryDescription",
+    label: "provider.cursorKey.label",
+  },
+  kimi: {
+    name: "Kimi",
+    title: "provider.kimiKey.title",
+    description: "provider.kimiKey.description",
+    label: "provider.kimiKey.label",
+  },
+  devin: {
+    name: "Devin",
+    title: "provider.devinKey.title",
+    description: "provider.devinKey.description",
+    label: "provider.devinKey.label",
+  },
+  mistral: {
+    name: "Mistral",
+    title: "provider.mistralKey.title",
+    description: "provider.mistralKey.description",
+    label: "provider.mistralKey.label",
+  },
+  pi: {
+    name: "Pi",
+    title: "provider.piKey.title",
+    description: "provider.piKey.description",
+    descriptionHost: "provider.piKey.descriptionHost",
+    label: "provider.piKey.label",
   },
   inception: {
     name: "Inception",
@@ -122,8 +178,13 @@ export interface ProviderKeyApi {
   /** Whether the key goes to the host of a joined server, not to this computer. */
   onHost?: boolean | undefined;
   getProviderApiKeyState: (provider: AgentProviderId) => Promise<ProviderApiKeyState>;
-  setProviderApiKey: (input: { provider: AgentProviderId; key: string }) => Promise<unknown>;
-  clearProviderApiKey: (provider: AgentProviderId) => Promise<unknown>;
+  setProviderApiKey: (input: {
+    provider: AgentProviderId;
+    key: string;
+    vendor?: string;
+    vendorEnv?: Record<string, string>;
+  }) => Promise<unknown>;
+  clearProviderApiKey: (provider: AgentProviderId, vendor?: string) => Promise<unknown>;
   openExternal: (destination: ExternalDestination) => Promise<void>;
 }
 
@@ -157,6 +218,28 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
   };
   const [key, setKey] = createSignal("");
   const [stored, setStored] = createSignal<ProviderApiKeyStatus>("missing");
+  // Pi keeps one key per vendor, so the dialog picks the vendor first. The vendor the user
+  // already saved, if any, is the one the dialog opens on, so Remove removes that one.
+  const [vendor, setVendor] = createSignal<string>(PI_API_KEY_VENDORS[0]?.id ?? "anthropic");
+  const [vendorEnv, setVendorEnv] = createSignal<Record<string, string>>({});
+  const [vendors, setVendors] = createSignal<string[]>([]);
+  // Whether the last state answer named the Pi vendors with a key. A joined host answers with
+  // the status alone, so there the per-provider status stands and nothing is hidden.
+  const [vendorsKnown, setVendorsKnown] = createSignal(false);
+  /**
+   * Whether the chosen Pi vendor has a key stored. A non-Pi provider keeps one key, so its
+   * provider status already answers it.
+   */
+  const vendorSaved = () => !isPi() || !vendorsKnown() || vendors().includes(vendor());
+  const isPi = () => provider() === "pi" && props.text === undefined;
+  const vendorName = (id: string): string => PI_API_KEY_VENDORS.find((entry) => entry.id === id)?.name ?? id;
+  /** The extra values the chosen Pi vendor needs besides the key, if any. */
+  const extraEnv = (): readonly string[] => {
+    if (!isPi()) return [];
+    return piVendorExtraEnv(vendor());
+  };
+  /** The extra values the chosen vendor needs that are still empty. */
+  const extraMissing = () => extraEnv().filter((name) => !vendorEnv()[name]?.trim());
   const [phase, setPhase] = createSignal<DialogPhase>("loading");
   const [error, setError] = createSignal<string | null>(null);
   const busy = () => phase() !== "idle";
@@ -166,14 +249,22 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
   });
 
   async function readState(): Promise<void> {
-    // Codex keeps its key in its own login, so OpenBot's store has no state for it. Disconnect removes it.
+    // Codex keeps its key in its own login, so BINDER's store has no state for it. Disconnect removes it.
     if (provider() === "codex") {
       setPhase("idle");
       return;
     }
     setPhase("loading");
     try {
-      setStored((await props.api.getProviderApiKeyState(provider())).status);
+      const state = await props.api.getProviderApiKeyState(provider());
+      setStored(state.status);
+      const savedVendors = state.vendors ?? [];
+      setVendors(savedVendors);
+      setVendorsKnown(state.vendors !== undefined);
+      if (provider() === "pi" && savedVendors.length > 0 && !savedVendors.includes(vendor())) {
+        const first = savedVendors[0];
+        if (first !== undefined) setVendor(first);
+      }
     } catch (cause) {
       setError(errorMessage(cause, t("provider.openCodeKey.readFailed")));
     } finally {
@@ -187,7 +278,20 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
     setPhase("saving");
     setError(null);
     try {
-      await props.api.setProviderApiKey({ provider: provider(), key: value });
+      await props.api.setProviderApiKey({
+        provider: provider(),
+        key: value,
+        ...(isPi()
+          ? {
+              vendor: vendor(),
+              ...(extraEnv().length === 0
+                ? {}
+                : {
+                    vendorEnv: Object.fromEntries(extraEnv().map((name) => [name, (vendorEnv()[name] ?? "").trim()])),
+                  }),
+            }
+          : {}),
+      });
       // The typed key is dropped rather than kept as a draft: OpenCode has restarted with it, and
       // the dialog keeps no copy of a secret it no longer needs.
       setKey("");
@@ -203,7 +307,7 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
     setPhase("removing");
     setError(null);
     try {
-      await props.api.clearProviderApiKey(provider());
+      await props.api.clearProviderApiKey(provider(), isPi() ? vendor() : undefined);
       setKey("");
       props.onClose();
     } catch (cause) {
@@ -236,7 +340,7 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
                   fact, or the unreadable warning. A second text block would repeat it. */}
               <Dialog.Description class="opencode-key-description">
                 <Show
-                  when={stored() === "saved"}
+                  when={stored() === "saved" && vendorSaved()}
                   fallback={
                     <Show when={stored() === "unreadable"} fallback={t(description())}>
                       {t("provider.openCodeKey.unreadable")}
@@ -256,6 +360,43 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
                 void save();
               }}
             >
+              <Show when={isPi()}>
+                <Field label={t("provider.piKey.vendorLabel")} description={t("provider.piKey.vendorHint")}>
+                  <Select<string>
+                    options={PI_API_KEY_VENDORS.map((entry) => entry.id)}
+                    value={vendor()}
+                    disabled={busy()}
+                    onChange={(next) => {
+                      if (next !== null) setVendor(next);
+                    }}
+                    itemComponent={(itemProps) => (
+                      <SelectItem item={itemProps.item}>
+                        {vendorName(itemProps.item.rawValue)}
+                        <Show when={vendors().includes(itemProps.item.rawValue)}> ✓</Show>
+                      </SelectItem>
+                    )}
+                  >
+                    <SelectTrigger aria-label={t("provider.piKey.vendorLabel")}>
+                      <SelectValue<string>>{() => vendorName(vendor())}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent />
+                  </Select>
+                </Field>
+                <For each={extraEnv()}>
+                  {(name) => (
+                    <Field label={name} description={t("provider.piKey.extraHint")}>
+                      <Input
+                        type="text"
+                        autocomplete="off"
+                        spellcheck={false}
+                        value={vendorEnv()[name] ?? ""}
+                        disabled={busy()}
+                        onValueChange={(next) => setVendorEnv((current) => ({ ...current, [name]: next }))}
+                      />
+                    </Field>
+                  )}
+                </For>
+              </Show>
               <Field label={t(text().label)}>
                 <Input
                   type="password"
@@ -303,7 +444,7 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
                     {t("provider.action.reconnect")}
                   </Button>
                 </Show>
-                <Show when={stored() !== "missing"}>
+                <Show when={stored() !== "missing" && vendorSaved()}>
                   <Button
                     type="button"
                     variant="destructive-ghost"
@@ -322,7 +463,7 @@ export function OpenCodeKeyDialog(props: OpenCodeKeyDialogProps) {
                   variant="default"
                   loading={phase() === "saving"}
                   loadingLabel={t("common.saving")}
-                  disabled={busy() || !key().trim()}
+                  disabled={busy() || !key().trim() || extraMissing().length > 0}
                 >
                   {t("provider.openCodeKey.save")}
                 </Button>

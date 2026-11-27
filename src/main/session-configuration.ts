@@ -10,8 +10,9 @@
  * `session.defaultSession` only when called, and each is called from inside `app.whenReady()`.
  */
 
+import { existsSync, mkdirSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve } from "node:path";
+import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { CHAT_VISUAL_PAGE_LIMIT, isChatVisualMimeType } from "@openbot/contracts/chat-visual";
 import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
@@ -69,6 +70,53 @@ export function configureRendererPermissions(): void {
       }),
     );
   });
+}
+
+/**
+ * Renderer-initiated downloads (an anchor with a download attribute, such as the
+ * Activity tab's "Export CSV") reach the default session as a `will-download`
+ * event. Electron cancels a download the app does not handle, so without a
+ * handler here the click silently saves nothing: no file, no dialog, no error.
+ * This handler saves every such download to the OS Downloads folder under a
+ * unique name, with no save dialog — the file the user asked for when they
+ * clicked an export button.
+ *
+ * Other windows keep their own sessions and their own rules (several cancel
+ * downloads outright); this handler only covers the default session.
+ */
+export function configureDownloadHandler(): void {
+  const logger = createOpenBotLogger("download-handler");
+  const reserved = new Set<string>();
+  session.defaultSession.on("will-download", (_event, item) => {
+    const downloads = app.getPath("downloads");
+    try {
+      mkdirSync(downloads, { recursive: true });
+    } catch {
+      // Without the folder, setSavePath fails; let the `done` handler below
+      // record the failure instead of throwing here.
+    }
+    const safeName = basename(item.getFilename()).replace(/[^a-zA-Z0-9._ -]/g, "_") || `download-${Date.now()}`;
+    const savePath = uniqueDownloadPath(downloads, safeName, reserved);
+    reserved.add(savePath);
+    item.setSavePath(savePath);
+    item.once("done", (_doneEvent, state) => {
+      reserved.delete(savePath);
+      if (state === "completed") {
+        logger.info("Download saved.", { path: savePath });
+      } else {
+        logger.warn("Download did not complete.", { path: savePath, state });
+      }
+    });
+  });
+}
+
+function uniqueDownloadPath(root: string, name: string, reserved: Set<string>): string {
+  const extension = extname(name);
+  const stem = extension ? name.slice(0, -extension.length) : name;
+  for (let suffix = 1; ; suffix += 1) {
+    const candidate = join(root, suffix === 1 ? name : `${stem} (${suffix})${extension}`);
+    if (!reserved.has(candidate) && !existsSync(candidate)) return candidate;
+  }
 }
 
 export interface AttachmentProtocolDependencies {

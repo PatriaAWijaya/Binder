@@ -77,7 +77,7 @@ export class WhatsAppTransport implements MessagingTransport {
   #unsubscribe: Array<() => void> = [];
   #prune: ReturnType<typeof setInterval> | null = null;
   readonly #selfChatLimit = new WhatsAppSelfChatLimit();
-  /** The owner was told once that another OpenBot posts in their own chat. */
+  /** The owner was told once that another BINDER posts in their own chat. */
   #toldOtherOpenBot = false;
 
   constructor(options: WhatsAppTransportOptions) {
@@ -266,7 +266,7 @@ export class WhatsAppTransport implements MessagingTransport {
     this.#handed.set(dedupKey, timer);
   }
 
-  /** A dedicated number answers an unknown person once, with the code the owner sees in OpenBot. */
+  /** A dedicated number answers an unknown person once, with the code the owner sees in BINDER. */
   async #pair(event: Extract<WhatsAppEvent, { type: "pairing" }>): Promise<void> {
     const request = this.#runtime.policy.pairing(this.#workspaceId, event.senderId, event.name);
     if (!request?.created) return;
@@ -279,7 +279,7 @@ export class WhatsAppTransport implements MessagingTransport {
 
   /**
    * Posts a notice in the owner's own chat, and tells whether it was sent. It is an own post, so this
-   * OpenBot does not read it as a request.
+   * BINDER does not read it as a request.
    */
   #tell(chatJid: string, key: "status.messaging.whatsappOtherOpenBot" | "status.messaging.whatsappPaused") {
     return Effect.runPromise(

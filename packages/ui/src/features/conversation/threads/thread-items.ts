@@ -37,7 +37,8 @@ export interface ThreadLists {
 /**
  * The thread lists of the header. The agent's own chat is in neither list: the agent's name in the
  * header opens it. The menu lists the side threads that changed last first. A tab of a thread that is
- * archived or deleted, also on another device, does not show.
+ * archived or deleted, also on another device, does not show - unless this device keeps the tab open
+ * after archiving it (V4c, 27 Nov 2026): then the tab stays, and the thread header shows Restore.
  */
 export function threadLists(input: ThreadListsInput): ThreadLists {
   const items = new Map<string, ThreadItem>();
@@ -68,7 +69,7 @@ export function threadLists(input: ThreadListsInput): ThreadLists {
   }
   const tabs: ThreadItem[] = [];
   for (const id of input.open) {
-    const item = items.get(id);
+    const item = items.get(id) ?? archived.find((archivedItem) => archivedItem.id === id);
     if (item) tabs.push(item);
   }
   if (input.draft)

@@ -6,8 +6,8 @@
 // `nothingToReset`, spends none, and ends a hold that a refused turn left; a credential change, as when a
 // key is saved, ends a hold; a message from the user tries one turn before the reset, which a spent
 // plan refuses again with no second notice, and which runs the held messages after the account changed
-// outside OpenBot; an agent set to switch without asking tries the held model before its backup, and
-// stays on it after the plan was reset outside OpenBot (#7068); another provider is refused.
+// outside BINDER; an agent set to switch without asking tries the held model before its backup, and
+// stays on it after the plan was reset outside BINDER (#7068); another provider is refused.
 // `bun scripts/codex-usage-reset-e2e.ts`. Writes .openbot-build/codex-usage-reset-e2e/report.json.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -348,7 +348,7 @@ try {
   });
   assert.equal(notices.length, 1, "A refused try does not announce the limit again.");
   assert.equal(turnInputs().length, turnsBefore + 1, "One message from the user tries one turn.");
-  // The user signs Codex in to another account outside OpenBot. Nothing tells the gate, so only a
+  // The user signs Codex in to another account outside BINDER. Nothing tells the gate, so only a
   // new message tries again, long before the old account's reset.
   writeFileSync(switchedFlag, "");
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "After the account switch." }));
@@ -396,7 +396,7 @@ try {
 
   // The plan is still spent. An agent set to switch without asking goes to the model that the limit
   // holds. A message from the user tries that model first, as the plan can have been reset outside
-  // OpenBot, and the agent moves to its backup only after the refusal (#7068).
+  // BINDER, and the agent moves to its backup only after the refusal (#7068).
   await waitFor("the spent plan to hold GPT-6 Luna", () =>
     agents.getRuntimeSnapshot().usageLimitedModels?.some((limit) => limit.model === "gpt-6-luna"),
   );
@@ -426,15 +426,15 @@ try {
   await waitFor("the message to run on the backup", () => done() && modelOf() === "gpt-6-terra");
   const tried = turnModels().slice(triesFrom);
   assert.deepEqual(tried, ["gpt-6-luna", "gpt-6-terra"], "The message tries the held model, then the backup.");
-  // The plan is reset outside OpenBot, and the user puts the agent back on GPT-6 Luna. The next
+  // The plan is reset outside BINDER, and the user puts the agent back on GPT-6 Luna. The next
   // message runs there, and the agent stays.
   writeFileSync(switchedFlag, "");
   await runCauseEffect(agents.updateAgent({ agentId: backup.id, model: "gpt-6-luna" }));
   const returnFrom = turnModels().length;
-  await runCauseEffect(agents.sendMessage({ agentId: backup.id, text: "Reset outside OpenBot." }));
+  await runCauseEffect(agents.sendMessage({ agentId: backup.id, text: "Reset outside BINDER." }));
   await waitFor("the message to run on the model that the limit held", done);
   const returned = turnModels().slice(returnFrom);
-  assert.deepEqual(returned, ["gpt-6-luna"], "After a reset outside OpenBot, the message runs on the held model.");
+  assert.deepEqual(returned, ["gpt-6-luna"], "After a reset outside BINDER, the message runs on the held model.");
   assert.equal(modelOf(), "gpt-6-luna", "The agent stays on the model that it tried.");
   assert.ok(
     !agents.getRuntimeSnapshot().usageLimitedModels?.some((limit) => limit.model === "gpt-6-luna"),

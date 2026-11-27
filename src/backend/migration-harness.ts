@@ -166,6 +166,30 @@ const ROW_VALUES: Record<string, { readonly count: number; readonly values: (row
   projection_provider_sessions: { count: 2, values: (row) => (row === 0 ? { state: "active" } : {}) },
   // Migration 21 renames a server that has the name of Computer Use.
   projection_mcp_servers: { count: 2, values: (row) => (row === 0 ? { name: "Computer_Use" } : {}) },
+  // Migration 73 gives the default avatar a flat squircle seed; a face the agent picked stays.
+  projection_agents: {
+    count: 2,
+    values: (row) =>
+      row === 0
+        ? {
+            agent_json: JSON.stringify({
+              id: "agent_id-0",
+              avatarSeed: "first-bot:face:193",
+              avatarHue: null,
+              avatarColor: null,
+              avatarUrl: null,
+            }),
+          }
+        : {
+            agent_json: JSON.stringify({
+              id: "agent_id-1",
+              avatarSeed: "agent_id-1:face:7",
+              avatarHue: null,
+              avatarColor: null,
+              avatarUrl: null,
+            }),
+          },
+  },
   // One proxy of each kind; a CHECK ties each kind to its columns.
   browser_proxies: {
     count: 2,
@@ -484,6 +508,75 @@ function deleteOrphanReceipts(tables: TableRows): void {
  * migration that only adds tables, columns or indexes needs no entry: the harness checks that every row
  * and value stays.
  */
+
+// The Bloub profile derivation, copied from migration 73 (which froze it from
+// `packages/brand/src/bloub-avatar.ts` and `@norbert_bodziony/bloub@0.6.5`): the shape and expression
+// lists and the FNV-1a hash. The harness models the migration's promise, so the expected rows carry
+// the seed the migration must write.
+const AVATAR_SHAPES: readonly string[] = [
+  "cercle",
+  "galet",
+  "squircle",
+  "capsule",
+  "triangle",
+  "hexagone",
+  "nuage",
+  "goutte",
+  "carre",
+  "losange",
+  "pentagone",
+];
+const AVATAR_SUPPORTED_SHAPES: readonly string[] = AVATAR_SHAPES.filter((shape) => shape !== "goutte");
+const AVATAR_EXPRESSIONS: readonly string[] = [
+  "neutre",
+  "attentif",
+  "surpris",
+  "excite",
+  "heureux",
+  "hilare",
+  "colere",
+  "triste",
+  "effraye",
+  "mefiant",
+  "confus",
+  "curieux",
+  "fier",
+  "timide",
+  "blase",
+  "somnolent",
+];
+
+function avatarStableIndex(value: string, length: number): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) % length;
+}
+
+function avatarProfileShape(seed: string): string {
+  const stored = AVATAR_SHAPES[avatarStableIndex(`${seed}:shape`, AVATAR_SHAPES.length)] ?? "cercle";
+  if (stored !== "goutte") return stored;
+  return (
+    AVATAR_SUPPORTED_SHAPES[avatarStableIndex(`${seed}:shape:replacement`, AVATAR_SUPPORTED_SHAPES.length)] ??
+    "squircle"
+  );
+}
+
+function avatarProfileExpression(seed: string): string {
+  return AVATAR_EXPRESSIONS[avatarStableIndex(`${seed}:expression`, AVATAR_EXPRESSIONS.length)] ?? "neutre";
+}
+
+function flatSquircleAvatarSeed(agentId: string, expression: string): string | null {
+  for (let index = 0; index < 10_000; index += 1) {
+    const candidate = `${agentId}:flat:${index}`;
+    if (avatarProfileShape(candidate) === "squircle" && avatarProfileExpression(candidate) === expression)
+      return candidate;
+  }
+  return null;
+}
+
 const ROW_CHANGES: Record<number, RowChange> = {
   // The baseline compacts the event history and fills the read state. `pre-registry-schema-migration.test.ts`
   // checks those rows; here they are not compared. Old reactions become reactions of the user.
@@ -602,6 +695,27 @@ const ROW_CHANGES: Record<number, RowChange> = {
           archived_at: task.closed_at ?? null,
           last_event_sequence: task.last_event_sequence ?? null,
         })),
+    });
+  },
+  // A default avatar seed becomes a flat squircle seed that keeps the agent's expression; a face an
+  // agent picked, its own face, and a photo stay. The newest roster event carries the same rewrite,
+  // and the harness seeds no roster event, so `default-avatar-migration.test.ts` proves that half.
+  73: (tables) => {
+    const agents = tables.get("projection_agents");
+    if (!agents) return;
+    agents.rows = agents.rows.map((row) => {
+      let agent: DynamicRecord;
+      try {
+        agent = JSON.parse(String(row.agent_json ?? ""));
+      } catch {
+        return row;
+      }
+      if (typeof agent.avatarSeed !== "string") return row;
+      if (agent.avatarUrl !== null && agent.avatarUrl !== undefined) return row;
+      if (agent.avatarSeed !== "first-bot" && !/^first-bot:face:\d+$/.test(agent.avatarSeed)) return row;
+      const next = flatSquircleAvatarSeed(String(row.agent_id), avatarProfileExpression(agent.avatarSeed));
+      if (next === null) return row;
+      return { ...row, agent_json: JSON.stringify({ ...agent, avatarSeed: next }) };
     });
   },
 };

@@ -54,7 +54,7 @@ const PLACE_NAME_TIMEOUT_MS = 5_000;
  * broken connection. The rules are in `senderDecision` and `whatsAppInbound`.
  */
 const SAVED_HISTORY_NOTE =
-  "WhatsApp sends no older messages to OpenBot. OpenBot has only the messages that it received after the number was linked and the chat was allowed, up to 1 day old on arrival, for 90 days. In a chat with a contact, the messages that the user sent from their phone are not saved. Fewer messages here does not mean that the connection has a problem: tell the user what OpenBot can read.";
+  "WhatsApp sends no older messages to BINDER. BINDER has only the messages that it received after the number was linked and the chat was allowed, up to 1 day old on arrival, for 90 days. In a chat with a contact, the messages that the user sent from their phone are not saved. Fewer messages here does not mean that the connection has a problem: tell the user what BINDER can read.";
 
 /** The reaction on the person's message: arrived, then done, failed or stopped. */
 const REACTIONS: Record<StatusReaction, string> = {
@@ -371,7 +371,7 @@ class WhatsAppAdapter implements MessagingAdapter {
     });
   }
 
-  /** The owner's own chat and the allowed chats. OpenBot posts nowhere else. */
+  /** The owner's own chat and the allowed chats. BINDER posts nowhere else. */
   places(): Effect.Effect<MessagingPlaces, MessagingAdapterError> {
     return Effect.gen({ self: this }, function* () {
       const identity = whatsAppIdentity(this.#handle);
@@ -459,7 +459,7 @@ class WhatsAppAdapter implements MessagingAdapter {
       threadKey: this.#threadKey(target, postId),
       // The linked number sent it: an edit or a delete from the owner's phone matches.
       authorId: whatsAppIdentity(this.#handle)?.number ?? "",
-      authorName: "OpenBot",
+      authorName: "BINDER",
       text,
       sentAt: new Date().toISOString(),
     });
@@ -479,7 +479,7 @@ class WhatsAppAdapter implements MessagingAdapter {
     });
   }
 
-  /** The message to quote. WhatsApp needs its key and some content; the text is what OpenBot saw of it. */
+  /** The message to quote. WhatsApp needs its key and some content; the text is what BINDER saw of it. */
   #quoted(target: MessageTarget, messageId: string): WAMessage {
     const facts = this.#handle.chats.keyOf(messageId);
     return {

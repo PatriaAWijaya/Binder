@@ -1,0 +1,941 @@
+/* The Companies page fills the pane and scrolls inside it, as the schedule does. */
+.companies-page {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--openbot-bg-canvas);
+  padding: var(--openbot-space-4) var(--openbot-space-6) var(--openbot-space-6);
+}
+
+.companies-description {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-2) 0 var(--openbot-space-4);
+}
+
+.companies-empty {
+  color: var(--openbot-text-secondary);
+  margin-top: var(--openbot-space-4);
+}
+
+.companies-hidden-host {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-2) 0 var(--openbot-space-4);
+}
+
+.companies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--openbot-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.company-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+
+.company-card[data-current] {
+  border-color: var(--openbot-accent);
+}
+
+.company-card-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--openbot-space-3);
+  min-width: 0;
+}
+
+.company-card-names {
+  flex: 1;
+  min-width: 0;
+}
+
+.company-card-name {
+  overflow-wrap: anywhere;
+  font-size: var(--openbot-text-xl);
+  font-weight: 600;
+  margin: 0;
+}
+
+.company-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1) var(--openbot-space-2);
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-1) 0 0;
+}
+
+.company-card-prefix {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--openbot-text-primary);
+}
+
+.company-card-current {
+  flex: none;
+  color: var(--openbot-accent);
+  font-weight: 600;
+}
+
+.company-card-archived {
+  flex: none;
+  color: var(--openbot-text-secondary);
+  font-weight: 600;
+}
+
+/* A host that negotiated capabilities without `company-v1` (R3): its company cannot be read. */
+.company-card-unsupported {
+  flex: none;
+  color: var(--openbot-text-secondary);
+  font-weight: 600;
+}
+
+/* The read failure note beside the retry button on a company card. */
+.company-card-read-failed {
+  align-self: center;
+  color: var(--openbot-text-secondary);
+}
+
+/* The reason a company read failed, on its own line under the retry row. */
+.company-card-read-reason {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--openbot-text-secondary);
+}
+
+.companies-error {
+  color: var(--openbot-danger-text);
+  margin: 0 0 var(--openbot-space-4);
+}
+
+.company-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+}
+
+/* The company setup wizard: a wide dialog over the Companies page. The overlay comes from the
+ * shared dialog layer, so the wizard sits above the pane and the sidebar; nested dialogs (More,
+ * key, custom provider, sign-in) mount after it in the document and paint above it. */
+.company-setup-backdrop {
+  z-index: var(--openbot-layer-dialog);
+}
+
+.company-setup-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(880px, calc(100vw - var(--openbot-space-6) * 2));
+  max-height: calc(100vh - var(--openbot-space-6) * 2);
+  overflow: hidden;
+  background: var(--openbot-bg-control);
+  border-radius: var(--openbot-radius-xl);
+  padding: var(--openbot-space-6);
+  color: var(--openbot-text-primary);
+}
+
+/* The step content scrolls inside the dialog while the header and the footer stay visible
+ * (B4, lab observation 1): on a short viewport the Lanjut button was only reachable after
+ * scrolling the whole dialog, because the footer scrolled away with the content. */
+.company-setup-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.company-setup-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--openbot-space-4);
+}
+
+.company-setup-title {
+  font-size: var(--openbot-text-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.company-setup-company {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.company-setup-step {
+  color: var(--openbot-text-muted);
+  margin: var(--openbot-space-1) 0 0;
+}
+
+.company-setup-step-title {
+  font-size: var(--openbot-text-xl);
+  font-weight: 700;
+  margin: var(--openbot-space-4) 0 0;
+}
+
+.company-setup-description {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-2) 0 0;
+}
+
+.company-setup-progress {
+  color: var(--openbot-text-secondary);
+  font-weight: 600;
+  margin: var(--openbot-space-4) 0 0;
+}
+
+.company-setup-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+}
+
+.company-setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+
+.company-setup-card[data-connected] {
+  border-color: var(--openbot-accent);
+}
+
+.company-setup-card-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-3);
+}
+
+.company-setup-logo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+/* The gateway has no provider logo, so its mark is the same sliders icon its dialog uses. */
+.company-setup-gateway-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--openbot-text-secondary);
+}
+
+.company-setup-card-names {
+  min-width: 0;
+}
+
+.company-setup-card-name {
+  font-size: var(--openbot-text-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.company-setup-card-subtext {
+  color: var(--openbot-text-muted);
+  margin: 0;
+}
+
+.company-setup-card-status {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  color: var(--openbot-text-secondary);
+  margin: 0;
+}
+
+.company-setup-card-model {
+  color: var(--openbot-text-secondary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-setup-change-model {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--openbot-accent);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.company-setup-card-note {
+  color: var(--openbot-text-muted);
+  margin: 0;
+}
+
+.company-setup-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+  margin-top: auto;
+}
+
+.company-setup-card-error {
+  color: var(--openbot-danger-text);
+  margin: 0;
+}
+
+.company-setup-more-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--openbot-space-2);
+  min-height: 160px;
+  background: none;
+  border: 1px dashed var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  color: var(--openbot-text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.company-setup-more-card:hover {
+  border-color: var(--openbot-accent);
+  color: var(--openbot-text-primary);
+}
+
+.company-setup-billing {
+  color: var(--openbot-text-muted);
+  margin: var(--openbot-space-4) 0 0;
+}
+
+.company-setup-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-6);
+}
+
+.company-setup-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--openbot-space-2);
+}
+
+.company-setup-next-reason {
+  color: var(--openbot-text-muted);
+  margin: 0;
+  text-align: right;
+}
+
+/* Step 2 (B2): the hire sections, the name field, and the model and agent rows. */
+.company-setup-hire {
+  margin-top: var(--openbot-space-5);
+}
+
+.company-setup-hire-title {
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+  margin: 0 0 var(--openbot-space-2);
+}
+
+.company-setup-field-label {
+  color: var(--openbot-text-secondary);
+  font-weight: 600;
+  margin: var(--openbot-space-4) 0 var(--openbot-space-2);
+}
+
+.company-setup-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  list-style: none;
+  margin: 0 0 var(--openbot-space-3);
+  padding: 0;
+}
+
+.company-setup-model-row {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-3);
+  width: 100%;
+  text-align: left;
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  color: var(--openbot-text-primary);
+  cursor: pointer;
+  padding: var(--openbot-space-3);
+}
+
+.company-setup-model-row[data-selected] {
+  border-color: var(--openbot-accent);
+}
+
+.company-setup-model-row:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.company-setup-model-logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.company-setup-model-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.company-setup-model-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.company-setup-model-provider {
+  color: var(--openbot-text-muted);
+}
+
+.company-setup-summary {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-3) 0;
+}
+
+/* The CEO first-direction card (B6, D17): the one question in the CEO chat after Contract. It
+   sits in the live area above the question prompt, as a surface card, not a message bubble. */
+.ceo-first-direction-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.ceo-first-direction-greeting {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ceo-first-direction-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+}
+
+.ceo-first-direction-title {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-lg);
+  font-weight: var(--openbot-weight-semibold);
+  margin: 0;
+}
+
+.ceo-first-direction-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+}
+
+/* An option is a two-line button: the shared Button is one line and fixed height, so the option
+   resets both and fills the card width. */
+.ceo-first-direction-options .ui-button {
+  height: auto;
+  min-height: var(--openbot-control-lg);
+  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  white-space: normal;
+  padding-top: var(--openbot-space-2);
+  padding-bottom: var(--openbot-space-2);
+}
+
+.ceo-first-direction-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-1);
+  min-width: 0;
+}
+
+.ceo-first-direction-option-label {
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-medium);
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.ceo-first-direction-option-description {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  font-weight: var(--openbot-weight-regular);
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.ceo-first-direction-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-2);
+}
+
+.ceo-first-direction-error {
+  color: var(--openbot-danger-text);
+  font-size: var(--openbot-text-sm);
+  margin: 0;
+}
+
+/* The company dashboard (B7, D18): the active company only. It fills the pane and scrolls
+ * inside it, as the Companies page does. */
+.company-dashboard {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--openbot-bg-canvas);
+  padding: var(--openbot-space-4) var(--openbot-space-6) var(--openbot-space-6);
+}
+
+.company-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+}
+
+.company-dashboard-stat {
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+
+.company-dashboard-stat h2 {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-md);
+  font-weight: 600;
+  margin: 0;
+}
+
+.company-dashboard-stat-value {
+  font-size: var(--openbot-text-xl);
+  font-weight: 700;
+  margin: var(--openbot-space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-stat-detail {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-1) 0 0;
+}
+
+/* A stat card opens its page (Tahap 1, Perintah 1): the pointer and the focus ring say so. */
+.company-dashboard-stat-clickable {
+  cursor: pointer;
+}
+
+.company-dashboard-stat-clickable:hover {
+  background: var(--openbot-bg-control-hover);
+}
+
+.company-dashboard-stat-clickable:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+}
+
+/* The invite to make a company on an empty dashboard (Q1-(d)). */
+.company-dashboard-create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-2);
+  margin-top: var(--openbot-space-4);
+}
+
+.company-dashboard-create .companies-empty {
+  margin-top: 0;
+}
+
+/* The honest empty state of the Approvals stub (Tahap 1, Perintah 6). */
+.company-approvals-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+}
+
+/* The Approvals page (Tahap 2, Perintah 6): Pending/All tabs over a table of waiting tasks. */
+.company-approvals-tabs {
+  display: flex;
+  gap: var(--openbot-space-1);
+  margin: var(--openbot-space-4) 0 var(--openbot-space-3);
+  border-bottom: 1px solid var(--openbot-border);
+}
+
+.company-approvals-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  font-size: var(--openbot-text-md);
+  color: var(--openbot-text-muted);
+  cursor: pointer;
+}
+
+.company-approvals-tab:hover {
+  color: var(--openbot-text-primary);
+}
+
+.company-approvals-tab[data-state="active"] {
+  color: var(--openbot-text-primary);
+  border-bottom-color: var(--openbot-accent);
+  font-weight: 700;
+}
+
+.company-approvals-tab:focus-visible {
+  outline: 2px solid var(--openbot-focus-ring);
+  outline-offset: 2px;
+}
+
+.company-approvals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--openbot-text-md);
+}
+
+.company-approvals-table th {
+  text-align: left;
+  color: var(--openbot-text-muted);
+  font-weight: 600;
+  padding: var(--openbot-space-2);
+  border-bottom: 1px solid var(--openbot-border);
+}
+
+.company-approvals-table td {
+  padding: var(--openbot-space-2);
+  border-bottom: 1px solid var(--openbot-border);
+  vertical-align: top;
+}
+
+.company-approvals-table td:last-child {
+  white-space: nowrap;
+}
+
+.company-approvals-task-button {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-width: 0;
+  text-align: left;
+}
+
+.company-approvals-task-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.company-approvals-task-agent {
+  color: var(--openbot-text-muted);
+  white-space: nowrap;
+}
+
+.company-approvals-note {
+  overflow-wrap: anywhere;
+}
+
+.company-approvals-actions {
+  display: flex;
+  gap: var(--openbot-space-2);
+}
+
+.company-dashboard-section {
+  margin-top: var(--openbot-space-6);
+}
+
+.company-dashboard-section-title {
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+  margin: 0 0 var(--openbot-space-3);
+}
+
+.company-dashboard-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--openbot-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.company-dashboard-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-2);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+
+.company-dashboard-agent-identity {
+  min-width: 0;
+}
+
+.company-dashboard-agent-name {
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-agent-model {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-agent-status {
+  color: var(--openbot-text-secondary);
+  font-weight: 600;
+  margin: 0;
+}
+
+.company-dashboard-agent-task {
+  color: var(--openbot-text-secondary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-agent-task-label {
+  color: var(--openbot-text-muted);
+}
+
+/* The last task of an agent card opens that task (Tahap 1, Perintah 2): a button that reads as text. */
+.company-dashboard-agent-task-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.company-dashboard-agent-task-button:hover {
+  color: var(--openbot-text-primary);
+  text-decoration: underline;
+}
+
+.company-dashboard-agent-task-button:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+  border-radius: var(--openbot-radius-sm);
+}
+
+/* One bar per day, scaled to the largest day; the day number sits under each bar. */
+.company-dashboard-chart-total {
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+  margin: 0 0 var(--openbot-space-2);
+}
+
+.company-dashboard-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--openbot-space-1);
+  height: 120px;
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-3);
+}
+
+.company-dashboard-bar-cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--openbot-space-1);
+  min-width: 0;
+  height: 100%;
+}
+
+.company-dashboard-bar {
+  width: 100%;
+  min-height: 2px;
+  background: var(--openbot-accent);
+  border-radius: var(--openbot-radius-pill) var(--openbot-radius-pill) 0 0;
+}
+
+.company-dashboard-bar-day {
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+}
+
+/* The three dashboard charts sit side by side where the pane is wide, and stack where it is narrow (the attachment layout). */
+.company-dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--openbot-space-6);
+}
+
+.company-dashboard-charts .company-dashboard-section {
+  margin-top: 0;
+}
+
+/* The context line under a chart total: numbers with their meaning, in secondary text. */
+.company-dashboard-chart-detail {
+  color: var(--openbot-text-secondary);
+  margin: 0 0 var(--openbot-space-2);
+}
+
+/* The single-series tones: Done is success green, Success Rate is warning amber. */
+.company-dashboard-bar-success {
+  background: var(--openbot-success);
+}
+
+.company-dashboard-bar-warning {
+  background: var(--openbot-warning);
+}
+
+/* A stacked Run Activity bar: segments fill the column, Succeeded at the bottom, Other on top. */
+.company-dashboard-bar-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--openbot-radius-pill) var(--openbot-radius-pill) 0 0;
+}
+
+.company-dashboard-bar-segment {
+  width: 100%;
+}
+
+.company-dashboard-bar-segment-succeeded {
+  background: var(--openbot-success);
+}
+
+.company-dashboard-bar-segment-failed {
+  background: var(--openbot-danger);
+}
+
+.company-dashboard-bar-segment-other {
+  background: var(--openbot-text-muted);
+}
+
+/* The chart legend: a colour dot plus a label with its count, never colour alone (HIG). */
+.company-dashboard-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2) var(--openbot-space-4);
+  list-style: none;
+  margin: var(--openbot-space-3) 0 0;
+  padding: 0;
+}
+
+.company-dashboard-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  color: var(--openbot-text-secondary);
+}
+
+.company-dashboard-chart-legend-dot {
+  width: var(--openbot-space-2);
+  height: var(--openbot-space-2);
+  border-radius: var(--openbot-radius-pill);
+}
+
+.company-dashboard-chart-legend-dot-success {
+  background: var(--openbot-success);
+}
+
+.company-dashboard-chart-legend-dot-danger {
+  background: var(--openbot-danger);
+}
+
+.company-dashboard-chart-legend-dot-muted {
+  background: var(--openbot-text-muted);
+}
+
+.company-dashboard-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--openbot-space-6);
+}
+
+.company-dashboard-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.company-dashboard-feed-row {
+  padding: var(--openbot-space-2) 0;
+  border-bottom: 1px solid var(--openbot-border);
+}
+
+.company-dashboard-feed-row:last-child {
+  border-bottom: 0;
+}
+
+.company-dashboard-feed-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-feed-meta {
+  color: var(--openbot-text-muted);
+  margin: var(--openbot-space-1) 0 0;
+}
+
+/* The text and meta inside a feed button are spans, so they stack like the paragraphs they replace. */
+.company-dashboard-feed-button .company-dashboard-feed-text,
+.company-dashboard-feed-button .company-dashboard-feed-meta {
+  display: block;
+}
+
+/* A Recent row that opens its task: a button that reads as the row itself. */
+.company-dashboard-feed-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.company-dashboard-feed-button:hover .company-dashboard-feed-text {
+  color: var(--openbot-text-primary);
+  text-decoration: underline;
+}
+
+.company-dashboard-feed-button:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+  border-radius: var(--openbot-radius-sm);
+}

@@ -1,7 +1,7 @@
 // The user's own model endpoints: what is on disk, and every write that changes it.
 //
 // An endpoint carries an API key, and often a header that is a credential as well, so this file is
-// the only place either exists outside the OpenCode process OpenBot spawns. The renderer is given
+// the only place either exists outside the OpenCode process BINDER spawns. The renderer is given
 // `list()`, which cannot carry a secret; the backend is given `configs()`, which is what a spawn
 // needs. Nothing else reads the file.
 //
@@ -9,6 +9,8 @@
 
 import { readFile } from "node:fs/promises";
 import type {
+  CustomProviderAuthMode,
+  CustomProviderFormat,
   CustomProviderHarness,
   CustomProviderHeader,
   CustomProviderHeaderInput,
@@ -20,7 +22,11 @@ import type {
   UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
 import {
+  CUSTOM_PROVIDER_AUTH_MODES,
+  CUSTOM_PROVIDER_FORMATS,
   CUSTOM_PROVIDER_HARNESSES,
+  DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  DEFAULT_CUSTOM_PROVIDER_FORMAT,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   isCustomProviderContextWindow,
   isCustomProviderInputs,
@@ -81,6 +87,13 @@ const entrySchema = z.object({
    * without it, and a value this build does not know, run on OpenCode; an older build drops it.
    */
   harness: z.enum(CUSTOM_PROVIDER_HARNESSES).optional().catch(undefined),
+  /**
+   * The protocol the endpoint speaks, and how it authenticates (the gateway, B5). Both follow the
+   * `harness` pattern: optional, dropped when unknown, and absent for an endpoint saved before
+   * them, which then reads as Chat Completions with a Bearer token.
+   */
+  format: z.enum(CUSTOM_PROVIDER_FORMATS).optional().catch(undefined),
+  authMode: z.enum(CUSTOM_PROVIDER_AUTH_MODES).optional().catch(undefined),
 });
 
 const fileSchema = z.object({ version: z.literal(1), providers: z.array(entrySchema) });
@@ -168,6 +181,10 @@ export class CustomProviderStore {
       // Copied, not shared: the renderer's list must not alias the stored entry.
       models: stored.models.map(copyModel),
       harness: harnessOf(stored),
+      // Absent when never saved, as the Team API summary expects: a default that is written in
+      // would change the shape of an endpoint an older build saved.
+      ...storedFormat(stored.format),
+      ...storedAuthMode(stored.authMode),
     }));
   }
 
@@ -181,6 +198,8 @@ export class CustomProviderStore {
       models: stored.models.map(copyModel),
       headers: secret?.headers ?? [],
       harness: harnessOf(stored),
+      ...storedFormat(stored.format),
+      ...storedAuthMode(stored.authMode),
     }));
   }
 
@@ -207,6 +226,8 @@ export class CustomProviderStore {
             models: input.models.map(copyModel),
             secret: secret ? this.#cipher.encrypt(JSON.stringify(secret)).toString("base64") : null,
             ...storedHarness(input.harness),
+            ...storedFormat(input.format),
+            ...storedAuthMode(input.authMode),
           },
           secret,
         },
@@ -243,6 +264,8 @@ export class CustomProviderStore {
           models: input.models.map(copyModel),
           secret: sealed,
           ...storedHarness(input.harness ?? current.stored.harness),
+          ...storedFormat(input.format ?? current.stored.format),
+          ...storedAuthMode(input.authMode ?? current.stored.authMode),
         },
         secret,
       };
@@ -366,6 +389,16 @@ function harnessOf(stored: StoredEntry): CustomProviderHarness {
 /** OpenCode is not written, so a file with OpenCode endpoints only stays as an older build wrote it. */
 function storedHarness(harness: CustomProviderHarness | undefined): { harness?: CustomProviderHarness } {
   return harness && harness !== DEFAULT_CUSTOM_PROVIDER_HARNESS ? { harness } : {};
+}
+
+/** Chat Completions is not written, so a file with Chat Completions endpoints only stays as an older build wrote it. */
+function storedFormat(format: CustomProviderFormat | undefined): { format?: CustomProviderFormat } {
+  return format && format !== DEFAULT_CUSTOM_PROVIDER_FORMAT ? { format } : {};
+}
+
+/** Bearer token is not written, so a file with Bearer endpoints only stays as an older build wrote it. */
+function storedAuthMode(authMode: CustomProviderAuthMode | undefined): { authMode?: CustomProviderAuthMode } {
+  return authMode && authMode !== DEFAULT_CUSTOM_PROVIDER_AUTH_MODE ? { authMode } : {};
 }
 
 /** The parse keeps an invalid `contextWindow`, `maxOutput`, `reasoningEfforts` or `inputs` key as undefined. The copy drops that key. */

@@ -19,6 +19,9 @@ export const AgentTemplateInstall = lazy(() =>
 export const AgentUsagePanel = lazy(() =>
   import("./features/usage/AgentUsagePanel").then((module) => ({ default: module.AgentUsagePanel })),
 );
+export const UsageAuditPage = lazy(() =>
+  import("./features/usage/UsageAuditPage").then((module) => ({ default: module.UsageAuditPage })),
+);
 export const LibraryPanel = lazy(() =>
   import("./features/files/LibraryPanel").then((module) => ({ default: module.LibraryPanel })),
 );

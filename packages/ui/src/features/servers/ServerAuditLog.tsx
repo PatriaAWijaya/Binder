@@ -67,6 +67,9 @@ function category(change: ServerAuditChange): Exclude<AuditFilter, "all"> {
     case "member-role":
       return "members";
     case "agent-level":
+    case "ceo-contracted":
+    case "org-direction-approved":
+    case "org-proposal-decided":
       return "agents";
     default:
       return "roles";
@@ -79,7 +82,9 @@ type Keyword =
   | { kind: "role"; name: string }
   | { kind: "agent"; agent: ServerAuditName }
   | { kind: "level"; value: AgentAccessLevel }
-  | { kind: "memberRole"; value: ServerAuditMemberRole };
+  | { kind: "memberRole"; value: ServerAuditMemberRole }
+  /** Plain text, such as a model or provider id: no label of its own (B3, `ceo-contracted`). */
+  | { kind: "text"; name: string };
 
 /** A change from one keyword to the next, shown with an arrow. */
 type Step = { kind: "step"; from: Keyword; to: Keyword };
@@ -137,6 +142,22 @@ function changeLine(entry: ServerAuditEntry, t: AppTranslate, show: (value: Valu
           to: { kind: "level", value: change.to },
         }),
       });
+    case "ceo-contracted":
+      return t("server.audit.ceoContracted", {
+        agent: show({ kind: "agent", agent: change.agent }),
+        model: show({ kind: "text", name: change.model }),
+        provider: show({ kind: "text", name: change.provider }),
+      });
+    case "org-direction-approved":
+      return t("server.audit.orgDirectionApproved", {
+        direction: show({ kind: "text", name: change.direction.name }),
+      });
+    case "org-proposal-decided": {
+      const proposal = show({ kind: "text", name: change.proposal.name });
+      if (change.decision === "approved") return t("server.audit.orgProposalApproved", { proposal });
+      if (change.decision === "changes_requested") return t("server.audit.orgProposalChangesRequested", { proposal });
+      return t("server.audit.orgProposalRejected", { proposal });
+    }
   }
 }
 
@@ -154,6 +175,16 @@ function changeMark(change: ServerAuditChange): { icon: () => JSX.Element; tone:
       return { icon: () => <LogOut />, tone: "danger" };
     case "member-role":
       return { icon: () => <Crown />, tone: change.to === "admin" ? "success" : "danger" };
+    case "ceo-contracted":
+      return { icon: () => <Crown />, tone: "success" };
+    case "org-direction-approved":
+      return { icon: () => <ShieldCheck />, tone: "success" };
+    case "org-proposal-decided":
+      return change.decision === "approved"
+        ? { icon: () => <ShieldCheck />, tone: "success" }
+        : change.decision === "changes_requested"
+          ? { icon: () => <Pencil />, tone: "accent" }
+          : { icon: () => <Trash2 />, tone: "danger" };
     case "role-created":
       return { icon: () => <ShieldCheck />, tone: "success" };
     case "role-renamed":
@@ -197,6 +228,7 @@ export function ServerAuditLogPanel(props: ServerAuditLogPanelProps) {
     switch (keyword.kind) {
       case "member":
       case "role":
+      case "text":
         return keyword.name;
       case "agent":
         return keyword.agent.name;
@@ -267,7 +299,8 @@ export function ServerAuditLogPanel(props: ServerAuditLogPanelProps) {
     const mark = () => changeMark(change());
     const levelAgent = () => {
       const value = change();
-      return value.kind === "agent-level" ? value.agent : undefined;
+      // The contracted CEO shows its face, as a level change does.
+      return value.kind === "agent-level" || value.kind === "ceo-contracted" ? value.agent : undefined;
     };
     return (
       <Item class="settings-modal-row server-audit-row">

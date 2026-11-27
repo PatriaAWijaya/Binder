@@ -63,6 +63,7 @@ import type {
   UpdateAgentPlanCardInput,
 } from "./ipc-agent-admin";
 import type { AgentAnalytics, AgentAnalyticsInput } from "./ipc-agent-analytics";
+import type { AgentCommentaryInput, AgentCommentaryPage } from "./ipc-agent-commentary";
 import type {
   AgentDockAction,
   AgentDockDisplayInfo,
@@ -111,12 +112,14 @@ import type {
   SaveAgentProfileInput,
   SaveAgentProfileResult,
 } from "./ipc-agent-profile";
+import type { AgentRunsInput, AgentRunsPage } from "./ipc-agent-runs";
 import type { AgentRuntimeSnapshot } from "./ipc-agent-runtime";
 import type { AskSideQuestionInput } from "./ipc-agent-side-question";
 import type {
   AccountUsage,
   AgentProviderId,
   AgentStatus,
+  ClearProviderApiKeyInput,
   ConnectProviderAccountInput,
   ConnectProviderAccountKeyInput,
   HostProviderAccounts,
@@ -166,6 +169,7 @@ import type {
   AvatarImageInput,
   ClientAgentSummary,
   CreateAgentInput,
+  CreateAgentProfileInput,
   DuplicateAgentResult,
   SetAgentAvatarInput,
   UpdateAgentInput,
@@ -267,6 +271,7 @@ import type {
   SetBrowserProfileProxyInput,
 } from "./ipc-browser-proxies";
 import type { LocalBrowserSecretResponse } from "./ipc-browser-secret";
+import type { BudgetPoliciesPage, SaveBudgetPoliciesInput } from "./ipc-budget-policies";
 import type {
   ChannelMemory,
   CreateChannelMemoryInput,
@@ -293,6 +298,50 @@ import type {
 } from "./ipc-chat-channels";
 import type { ClaudeCompactWindowSetting } from "./ipc-claude-compact-window";
 import type { ClaudeUserSetupSetting } from "./ipc-claude-user-setup";
+import type {
+  AcceptCompanyInviteInput,
+  ArchiveCompanyMemberInput,
+  AssignDivisionMemberInput,
+  AssignTeamMemberInput,
+  ClaimCompanyJoinRequestInput,
+  CompanyClaimResult,
+  CompanyDeleteResult,
+  CompanyDivisionList,
+  CompanyDivisionRow,
+  CompanyGrantList,
+  CompanyGrantsInput,
+  CompanyInviteAccepted,
+  CompanyInviteCreated,
+  CompanyInviteList,
+  CompanyInviteRow,
+  CompanyJoinRequestInput,
+  CompanyJoinRequestList,
+  CompanyJoinRequestRow,
+  CompanyMemberList,
+  CompanyMemberRow,
+  CompanyOrg,
+  CompanyRow,
+  CompanyTeamList,
+  CompanyTeamRow,
+  ContractCeoInput,
+  CreateCompanyDivisionInput,
+  CreateCompanyInviteInput,
+  CreateCompanyTeamInput,
+  DeleteCompanyDivisionInput,
+  DeleteCompanyTeamInput,
+  DivisionMembersInput,
+  MarkCompanyInviteSentInput,
+  ReadCompanyDivisionInput,
+  ReadCompanyTeamInput,
+  RevokeCompanyInviteInput,
+  SetCeoFirstDirectionInput,
+  SetCompanyGrantsInput,
+  TeamMembersInput,
+  UpdateCompanyDivisionInput,
+  UpdateCompanyInput,
+  UpdateCompanyMemberInput,
+  UpdateCompanyTeamInput,
+} from "./ipc-company";
 import type {
   CancelMessageLinkInput,
   ConversationFileSearchPage,
@@ -378,7 +427,6 @@ import type {
 } from "./ipc-external-links";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
 import type { GithubSkillSource } from "./ipc-github-skills";
-import type { ApplyHermesImportInput, HermesImportPreview } from "./ipc-hermes-import";
 import type { HiddenAgentsSnapshot, SetAgentHiddenInput } from "./ipc-hidden-agents";
 import type { HostAnalytics, HostAnalyticsInput } from "./ipc-host-analytics";
 import type { HostPersonality } from "./ipc-host-personality";
@@ -404,6 +452,7 @@ import type {
 } from "./ipc-instance-transfer";
 import type { LibraryFolderAction, LibraryFoldersSnapshot } from "./ipc-library-folders";
 import type { LinkAccountStatus } from "./ipc-link-account";
+import type { LocalToolInstallInput, LocalToolInstallResult } from "./ipc-local-tools";
 import type { MachineAlertSettings, MachineMetrics } from "./ipc-machine-resources";
 import type {
   AgentPublicationPreview,
@@ -482,6 +531,13 @@ import type {
   OnePasswordConnectorStatus,
   OnePasswordHostConnectInput,
 } from "./ipc-onepassword-connector";
+import type {
+  DecideOrgProposalInput,
+  OrgDirectionState,
+  OrgProposalRow,
+  ProposeNextOrgDirectionResult,
+  StartOrgDirectionInput,
+} from "./ipc-org-direction";
 import type { PasswordManagerConnectInput, PasswordManagerId, PasswordManagerStatus } from "./ipc-password-managers";
 import type { PromptCacheTtl, PromptCacheTtlSetting } from "./ipc-prompt-cache";
 import type {
@@ -847,7 +903,7 @@ export const IPC_ENDPOINTS = {
     // the check and its result.
     openUpdateSettings: event<undefined>()("app:open-update-settings"),
     openExternal: request<ExternalDestination, void>()("app:open-external"),
-    // Read only. The social toast asks for it to know how long and how much the user used OpenBot.
+    // Read only. The social toast asks for it to know how long and how much the user used BINDER.
     getSentMessageStats: request<undefined, SentMessageStats>()("app:get-sent-message-stats"),
     openUrl: request<string, void>()("app:open-url"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
@@ -887,7 +943,7 @@ export const IPC_ENDPOINTS = {
     /** Ends the sign-in that `connectProvider` started and that still waits for the browser. */
     cancelProviderSignIn: request<AgentProviderId, AgentStatus>()("app:cancel-provider-sign-in"),
     /**
-     * `automatic`: the app asks, not the user. A provider that OpenBot stopped starting after failed
+     * `automatic`: the app asks, not the user. A provider that BINDER stopped starting after failed
      * starts in a row then stays stopped; only a refresh the user asks for starts it again.
      */
     refreshAgentProviders: request<{ automatic: boolean } | undefined, AgentStatus>()("app:refresh-agent-providers"),
@@ -899,7 +955,7 @@ export const IPC_ENDPOINTS = {
     restartProvider: request<AgentProviderId, AgentStatus>()("app:restart-provider"),
     cancelProviderRestart: request<AgentProviderId, AgentStatus>()("app:cancel-provider-restart"),
     /**
-     * `installed`: runs the CLI the user installed, also when OpenBot's copy is newer; false runs the
+     * `installed`: runs the CLI the user installed, also when BINDER's copy is newer; false runs the
      * newer of the two. The provider restarts when its turns end. Only a provider of this computer.
      */
     chooseInstalledCli: request<{ provider: ManagedProviderId; installed: boolean }, AgentStatus>()(
@@ -908,7 +964,7 @@ export const IPC_ENDPOINTS = {
     /**
      * Runs the provider CLI's own updater, for a CLI the user installed themselves. It is their copy,
      * so the version they end on is whatever that updater fetches, which owes nothing to the version
-     * OpenBot pins for the runtime it manages.
+     * BINDER pins for the runtime it manages.
      */
     updateProviderCli: request<ManagedProviderId, AgentStatus>()("app:update-provider-cli"),
     /**
@@ -919,7 +975,7 @@ export const IPC_ENDPOINTS = {
      * puts it in every crash report, export and screenshot that follows.
      */
     setProviderApiKey: request<SetProviderApiKeyInput, AgentStatus>()("app:set-provider-api-key"),
-    clearProviderApiKey: request<AgentProviderId, AgentStatus>()("app:clear-provider-api-key"),
+    clearProviderApiKey: request<ClearProviderApiKeyInput, AgentStatus>()("app:clear-provider-api-key"),
     getProviderApiKeyState: request<AgentProviderId, ProviderApiKeyState>()("app:get-provider-api-key-state"),
     /**
      * Starts a sign-in the user finishes on another device, for a provider whose backend driver has
@@ -1071,7 +1127,7 @@ export const IPC_ENDPOINTS = {
     setInteractive: request<SetDynamicIslandInteractiveInput, void>()("dynamic-island:set-interactive"),
     /** X11: the parts of the island window that take the pointer and show, as for the agent dock. */
     setInputRegion: request<AgentDockInputRect[], void>()("dynamic-island:set-input-region"),
-    /** On Wayland, starts OpenBot again on XWayland at each start, so the island shows above other apps. */
+    /** On Wayland, starts BINDER again on XWayland at each start, so the island shows above other apps. */
     setXWayland: request<SetAgentDockXWaylandInput, void>()("dynamic-island:set-xwayland"),
   },
   /**
@@ -1127,7 +1183,7 @@ export const IPC_ENDPOINTS = {
     request: request<readonly MacAutomationTarget[], MacAutomationResult[]>()("mac-automation:request"),
   },
   // The programs that agents left running on the named server: this computer, or a joined server
-  // with `background-processes-v1`. `list` answers null where OpenBot cannot find them (Windows). `stop`
+  // with `background-processes-v1`. `list` answers null where BINDER cannot find them (Windows). `stop`
   // takes the id of one, and ends it with its children. The server is required, so Settings on this
   // computer does not follow the selected server.
   backgroundProcesses: {
@@ -1293,7 +1349,7 @@ export const IPC_ENDPOINTS = {
       "provider-admin:get-api-key-state",
     ),
     setApiKey: scopedRequest<SetProviderApiKeyInput, AgentStatus, "required">()("provider-admin:set-api-key"),
-    clearApiKey: scopedRequest<AgentProviderId, AgentStatus, "required">()("provider-admin:clear-api-key"),
+    clearApiKey: scopedRequest<ClearProviderApiKeyInput, AgentStatus, "required">()("provider-admin:clear-api-key"),
     getRuntimes: scopedQuery<ProviderRuntimeSnapshot, "required">()("provider-admin:get-runtimes"),
     downloadRuntime: scopedRequest<DownloadableProviderId, ProviderRuntimeSnapshot, "required">()(
       "provider-admin:download-runtime",
@@ -1321,7 +1377,7 @@ export const IPC_ENDPOINTS = {
   },
   // The Slack workspaces, Discord guilds and Telegram chats where this computer's agents answer. Only
   // the host's own desktop can use these: a connect opens a Slack, Discord or Telegram page in this
-  // computer's browser, and a Slack or Discord page returns to this computer's `openbot://` link. A
+  // computer's browser, and a Slack or Discord page returns to this computer's `binder://` link. A
   // token only travels towards the host; no result carries one.
   messaging: {
     getSlackOverview: request<undefined, SlackOverview>()("messaging:get-slack-overview"),
@@ -1340,12 +1396,12 @@ export const IPC_ENDPOINTS = {
     addDiscordOrchestrator: request<AddMessagingOrchestratorInput, AddMessagingOrchestratorResult>()(
       "messaging:add-discord-orchestrator",
     ),
-    // Who can use OpenBot in a Discord server: the members with one of the chosen roles. The roles to
+    // Who can use BINDER in a Discord server: the members with one of the chosen roles. The roles to
     // choose from come from Discord through Signal.
     getDiscordAccess: request<MessagingWorkspaceInput, DiscordAccess>()("messaging:get-discord-access"),
     listDiscordRoles: request<MessagingWorkspaceInput, DiscordRoleList>()("messaging:list-discord-roles"),
     setDiscordAccess: request<SetDiscordAccessInput, DiscordAccess>()("messaging:set-discord-access"),
-    // The Telegram chats that added the OpenBot bot. A connect opens a `t.me` link with a one-use code
+    // The Telegram chats that added the BINDER bot. A connect opens a `t.me` link with a one-use code
     // in this computer's browser; the chat links itself when the bot is added.
     getTelegramOverview: request<undefined, TelegramOverview>()("messaging:get-telegram-overview"),
     connectTelegramChat: request<ConnectTelegramChatInput, void>()("messaging:connect-telegram-chat"),
@@ -1381,7 +1437,7 @@ export const IPC_ENDPOINTS = {
     ),
     // The same for a joined server with `connectors-v1`, which an owner or admin manages from here.
     // The host opens no page: main opens it in this computer's browser. A Slack or Discord install
-    // returns to this computer's `openbot://` link, and main sends the sealed grant on to the host.
+    // returns to this computer's `binder://` link, and main sends the sealed grant on to the host.
     hostOverview: scopedRequest<HostMessagingPlatformInput, MessagingOverview, "required">()("messaging:host-overview"),
     hostConnect: scopedRequest<HostMessagingConnectInput, void, "required">()("messaging:host-connect"),
     hostDisconnect: scopedRequest<HostMessagingWorkspaceInput, void, "required">()("messaging:host-disconnect"),
@@ -1633,7 +1689,7 @@ export const IPC_ENDPOINTS = {
     status: request<undefined, OnePasswordConnectorStatus>()("onepassword-connector:status"),
     // Looks again for the CLI and the 1Password app's CLI integration, for a page that opens or regains focus.
     checkSetup: request<undefined, OnePasswordConnectorStatus>()("onepassword-connector:check-setup"),
-    // Downloads the CLI release that main pins, into a folder that OpenBot owns.
+    // Downloads the CLI release that main pins, into a folder that BINDER owns.
     installCli: request<undefined, OnePasswordConnectorStatus>()("onepassword-connector:install-cli"),
     // Opens the 1Password app, or its download page when it is not installed.
     openApp: request<undefined, void>()("onepassword-connector:open-app"),
@@ -1680,7 +1736,7 @@ export const IPC_ENDPOINTS = {
     changePlan: request<LicensePlanRequest, LicenseState>()("license:change-plan"),
     setRenewal: request<LicenseRenewalRequest, LicenseState>()("license:set-renewal"),
   },
-  // OpenBot servers that the account server runs for this account. `wake` also works for a server
+  // BINDER servers that the account server runs for this account. `wake` also works for a server
   // that the account is a member of; it answers 404 for a host that is not a hosted server.
   hostedServers: {
     list: request<undefined, HostedServerList>()("hosted-servers:list"),
@@ -1704,6 +1760,11 @@ export const IPC_ENDPOINTS = {
     restart: request<string, void>()("local-servers:restart"),
     delete: request<string, void>()("local-servers:delete"),
   },
+  // A local video tool (ffmpeg, Remotion) that BINDER installs on this computer. Local only: the
+  // tool runs on this computer, so a joined server never installs one and has no branch here.
+  localTools: {
+    install: request<LocalToolInstallInput, LocalToolInstallResult>()("local-tools:install"),
+  },
   marketplaceAgents: {
     list: request<MarketplaceAgentQuery | undefined, MarketplaceAgentPage>()("marketplace-agents:list"),
     get: request<string, MarketplaceAgentDetail>()("marketplace-agents:get"),
@@ -1716,7 +1777,7 @@ export const IPC_ENDPOINTS = {
     install: request<InstallMarketplaceAgentInput, InstallMarketplaceAgentResult>()("marketplace-agents:install"),
   },
   // Link-only agent templates. `takePendingLink` and `openLink` carry an id from an
-  // `openbot://agents/<id>` link; there is no endpoint that installs from a link without the dialog.
+  // `binder://agents/<id>` link; there is no endpoint that installs from a link without the dialog.
   agentTemplates: {
     preview: request<string, AgentTemplatePreview>()("agent-templates:preview"),
     publish: request<PublishAgentTemplateInput, AgentTemplatePublication>()("agent-templates:publish"),
@@ -1766,7 +1827,7 @@ export const IPC_ENDPOINTS = {
     getPreference: request<undefined, UpdatePreference>()("update:get-preference"),
     setPreference: request<UpdatePreferenceChange, UpdatePreference>()("update:set-preference"),
     cancelScheduledRestart: request<undefined, UpdateStatus>()("update:cancel-scheduled-restart"),
-    // The user of this computer restarts OpenBot, or installs the update, when no work runs.
+    // The user of this computer restarts BINDER, or installs the update, when no work runs.
     restartWhenIdle: request<IdleRestartTarget, UpdateStatus>()("update:restart-when-idle"),
     cancelIdleRestart: request<undefined, UpdateStatus>()("update:cancel-idle-restart"),
     event: event<UpdateStatus>()("update:event"),
@@ -1777,9 +1838,9 @@ export const IPC_ENDPOINTS = {
     getPreference: request<undefined, NotificationPreference>()("notifications:get-preference"),
     setPreference: request<NotificationPreference, NotificationPreference>()("notifications:set-preference"),
     // Shows one OS notification now, even when the window has focus, so the user can check that the
-    // operating system lets OpenBot show them.
+    // operating system lets BINDER show them.
     test: request<undefined, void>()("notifications:test"),
-    // Opens the operating system page where the user allows OpenBot notifications. It rejects on a
+    // Opens the operating system page where the user allows BINDER notifications. It rejects on a
     // system that has no such page.
     openSettings: request<undefined, void>()("notifications:open-settings"),
     opened: event<NotificationOpenedEvent>()("notifications:opened-event"),
@@ -1795,6 +1856,10 @@ export const IPC_ENDPOINTS = {
     getRuntimeSnapshot: scopedQuery<AgentRuntimeSnapshot | null>()("agent:get-runtime-snapshot"),
     getAnalytics: scopedRequest<AgentAnalyticsInput, AgentAnalytics | null, "required">()("agent:get-analytics"),
     getHostAnalytics: scopedRequest<HostAnalyticsInput, HostAnalytics | null, "required">()("host:get-analytics"),
+    listRuns: scopedRequest<AgentRunsInput, AgentRunsPage | null, "required">()("agent:list-runs"),
+    listCommentary: scopedRequest<AgentCommentaryInput, AgentCommentaryPage | null, "required">()(
+      "agent:list-commentary",
+    ),
     getUsage: scopedRequest<string | undefined, AccountUsage>()("agent:get-usage"),
     listModels: scopedQuery<ClientAgentModelOption[]>()("agent:list-models"),
     listAgents: scopedQuery<ClientAgentSummary[]>()("agent:list"),
@@ -1843,6 +1908,9 @@ export const IPC_ENDPOINTS = {
       "agent:save-skill-suggestion",
     ),
     createAgent: scopedRequest<CreateAgentInput, ClientAgentSummary>()("agent:create"),
+    // The CEO setup wizard creates the CEO profile without an initial message, so no chat turn
+    // starts. Only the computer that runs the agent answers: a joined server has no route for it.
+    createAgentProfile: scopedRequest<CreateAgentProfileInput, ClientAgentSummary>()("agent:create-profile"),
     duplicateAgent: scopedRequest<string, DuplicateAgentResult>()("agent:duplicate"),
     updateAgent: scopedRequest<UpdateAgentInput, ClientAgentSummary>()("agent:update"),
     setAvatar: scopedRequest<SetAgentAvatarInput, ClientAgentSummary>()("agent:set-avatar"),
@@ -2072,6 +2140,71 @@ export const IPC_ENDPOINTS = {
     /** The CRM switch of Server Settings > Experimental. The answer of `settings` comes before the CRM is on. */
     settings: scopedQuery<CrmSettings>()("crm:settings"),
     setSettings: scopedRequest<CrmSettings, CrmSettings>()("crm:set-settings"),
+  },
+  /**
+   * Company: the organisation of one server — its company row, org chart, members, divisions,
+   * teams, invites, join requests and permission grants. Every member reads it; only an owner or
+   * admin changes it, and only an owner deletes the company or edits grants (D18). The agent
+   * events `company-changed`, `division-changed` and `team-changed` say that it changed. A joined
+   * server answers through `company-v1`, `division-v1` and `team-v1` when it supports them.
+   * `acceptInvite` and `claimJoinRequest` have no Team API route in the frozen contracts, so they
+   * run only on the host that owns the database.
+   */
+  company: {
+    read: scopedQuery<CompanyRow>()("company:read"),
+    update: scopedRequest<UpdateCompanyInput, CompanyRow>()("company:update"),
+    archive: scopedQuery<CompanyRow>()("company:archive"),
+    unarchive: scopedQuery<CompanyRow>()("company:unarchive"),
+    delete: scopedRequest<{ mode: "archive" | "deep-clean" }, CompanyDeleteResult>()("company:delete"),
+    org: scopedQuery<CompanyOrg>()("company:org"),
+    members: scopedQuery<CompanyMemberList>()("company:members"),
+    memberUpdate: scopedRequest<UpdateCompanyMemberInput, CompanyMemberRow>()("company:member-update"),
+    memberArchive: scopedRequest<ArchiveCompanyMemberInput, CompanyMemberRow>()("company:member-archive"),
+    invites: scopedQuery<CompanyInviteList>()("company:invites"),
+    inviteCreate: scopedRequest<CreateCompanyInviteInput, CompanyInviteCreated>()("company:invite-create"),
+    inviteRevoke: scopedRequest<RevokeCompanyInviteInput, CompanyInviteRow>()("company:invite-revoke"),
+    inviteMarkSent: scopedRequest<MarkCompanyInviteSentInput, CompanyInviteRow>()("company:invite-mark-sent"),
+    joinRequests: scopedQuery<CompanyJoinRequestList>()("company:join-requests"),
+    joinRequestApprove: scopedRequest<CompanyJoinRequestInput, CompanyJoinRequestRow>()("company:join-request-approve"),
+    joinRequestReject: scopedRequest<CompanyJoinRequestInput, CompanyJoinRequestRow>()("company:join-request-reject"),
+    grants: scopedRequest<CompanyGrantsInput, CompanyGrantList>()("company:grants"),
+    grantSet: scopedRequest<SetCompanyGrantsInput, CompanyGrantList>()("company:grant-set"),
+    divisions: scopedQuery<CompanyDivisionList>()("company:divisions"),
+    divisionCreate: scopedRequest<CreateCompanyDivisionInput, CompanyDivisionRow>()("company:division-create"),
+    divisionRead: scopedRequest<ReadCompanyDivisionInput, CompanyDivisionRow>()("company:division-read"),
+    divisionUpdate: scopedRequest<UpdateCompanyDivisionInput, CompanyDivisionRow>()("company:division-update"),
+    divisionDelete: scopedRequest<DeleteCompanyDivisionInput, CompanyDivisionRow>()("company:division-delete"),
+    divisionMembers: scopedRequest<DivisionMembersInput, CompanyMemberList>()("company:division-members"),
+    divisionMemberAssign: scopedRequest<AssignDivisionMemberInput, CompanyMemberRow>()(
+      "company:division-member-assign",
+    ),
+    divisionMemberRemove: scopedRequest<AssignDivisionMemberInput, CompanyMemberRow>()(
+      "company:division-member-remove",
+    ),
+    teams: scopedQuery<CompanyTeamList>()("company:teams"),
+    teamCreate: scopedRequest<CreateCompanyTeamInput, CompanyTeamRow>()("company:team-create"),
+    teamRead: scopedRequest<ReadCompanyTeamInput, CompanyTeamRow>()("company:team-read"),
+    teamUpdate: scopedRequest<UpdateCompanyTeamInput, CompanyTeamRow>()("company:team-update"),
+    teamDelete: scopedRequest<DeleteCompanyTeamInput, CompanyTeamRow>()("company:team-delete"),
+    teamMembers: scopedRequest<TeamMembersInput, CompanyMemberList>()("company:team-members"),
+    teamMemberAssign: scopedRequest<AssignTeamMemberInput, CompanyMemberRow>()("company:team-member-assign"),
+    teamMemberRemove: scopedRequest<AssignTeamMemberInput, CompanyMemberRow>()("company:team-member-remove"),
+    acceptInvite: scopedRequest<AcceptCompanyInviteInput, CompanyInviteAccepted>()("company:accept-invite"),
+    claimJoinRequest: scopedRequest<ClaimCompanyJoinRequestInput, CompanyClaimResult>()("company:claim-join-request"),
+    contractCeo: scopedRequest<ContractCeoInput, CompanyRow>()("company:contract-ceo"),
+    setCeoFirstDirection: scopedRequest<SetCeoFirstDirectionInput, CompanyRow>()("company:set-ceo-first-direction"),
+    // O2/O3: the organisation direction (the CEO interview, the summary, the analysis and the
+    // proposals the user decides one by one). Reads are open to every server member; the host
+    // refuses each mutation the actor may not make, as for the contract above.
+    startOrgDirection: scopedRequest<StartOrgDirectionInput, OrgDirectionState>()("company:start-org-direction"),
+    readOrgDirection: scopedQuery<OrgDirectionState>()("company:read-org-direction"),
+    approveOrgDirection: scopedRequest<StartOrgDirectionInput, OrgDirectionState>()("company:approve-org-direction"),
+    decideOrgProposal: scopedRequest<DecideOrgProposalInput, OrgProposalRow>()("company:decide-org-proposal"),
+    proposeNextOrgDirection: scopedRequest<StartOrgDirectionInput, ProposeNextOrgDirectionResult>()(
+      "company:propose-next-org-direction",
+    ),
+    listBudgetPolicies: scopedQuery<BudgetPoliciesPage | null>()("company:list-budget-policies"),
+    saveBudgetPolicies: scopedRequest<SaveBudgetPoliciesInput, BudgetPoliciesPage>()("company:save-budget-policies"),
   },
   /**
    * Routine results: an agent routine's answer sent on to a messaging place. Only this computer's host
@@ -2390,18 +2523,10 @@ export const IPC_ENDPOINTS = {
     choose: scopedQuery<AgentImportPreview | null, "required">()("agent-import:choose"),
     apply: scopedRequest<ApplyAgentImportInput, AgentImportResult, "required">()("agent-import:apply"),
     discard: scopedRequest<string, void, "required">()("agent-import:discard"),
-    // The export skill of Grok Bot or Hermes Agent, for a user who adds it by hand. Main reads it
+    // The export skill of Grok Bot, for a user who adds it by hand. Main reads it
     // from the app's resources, and `saveSkill` asks where to write it.
     readSkill: request<AgentImportSkillSource, string>()("agent-import:read-skill"),
     saveSkill: request<AgentImportSkillSource, ExportResult>()("agent-import:save-skill"),
-    // Hermes Agent profiles in a folder of the server. `readHermes` reads the folder Hermes uses on the
-    // server: a joined server reads its own with `hermes-import-v1`. `chooseHermes` reads a folder that
-    // the user picks, so only on this computer: the folder dialog shows this computer's files, and the
-    // host cannot read them. Null means no profiles.
-    readHermes: scopedQuery<HermesImportPreview | null, "required">()("agent-import:read-hermes"),
-    chooseHermes: request<undefined, HermesImportPreview | null>()("agent-import:choose-hermes"),
-    applyHermes: scopedRequest<ApplyHermesImportInput, AgentImportResult, "required">()("agent-import:apply-hermes"),
-    discardHermes: scopedRequest<string, void, "required">()("agent-import:discard-hermes"),
   },
   // Bound against the instance transfer service: a server's agents and server settings in one file for
   // another server. A remote server is reached with `instance-transfer-v1`; main opens both file
@@ -2497,7 +2622,7 @@ export type IpcEndpoints = typeof IPC_ENDPOINTS;
  * Where each group sits on `window.openbot`. The empty path is the top level, and several groups can
  * share one path: the agent groups are spread into `agent`. Null keeps a group off the page; only the
  * preload calls it. A new group does not compile until it has a place here, so the author decides
- * what the page can call. `OpenBotDesktopApi`, the built-preload verifier and the test harness all
+ * what the page can call. `BINDERDesktopApi`, the built-preload verifier and the test harness all
  * read this table; the preload and the preview mock are checked against it through the type.
  */
 export const IPC_GROUP_PATHS = {
@@ -2531,11 +2656,13 @@ export const IPC_GROUP_PATHS = {
   routineFlows: "routineFlows",
   workflows: "workflows",
   crm: "crm",
+  company: "agent",
   routineResults: "routineResults",
   billing: "billing",
   license: "license",
   hostedServers: "hostedServers",
   localServers: "localServers",
+  localTools: "localTools",
   marketplaceAgents: "marketplaceAgents",
   agentTemplates: "agentTemplates",
   auth: "auth",
@@ -2587,7 +2714,7 @@ type ScopedArgs<Inner, Server> = [Inner] extends [null]
   : [...OptionalArgs<Inner>, ...ServerArgs<Server>];
 
 /**
- * The `OpenBotDesktopApi` signature of a typed request, so a method that passes its input straight
+ * The `BINDERDesktopApi` signature of a typed request, so a method that passes its input straight
  * through takes its types from the endpoint instead of repeating them. An untyped endpoint is `never`.
  */
 export type Invoke<Endpoint> =
@@ -2599,7 +2726,7 @@ export type Invoke<Endpoint> =
         : (...args: OptionalArgs<Payload>) => Promise<Result>
       : never;
 
-/** The `OpenBotDesktopApi` subscription to a typed event. It answers the unsubscribe call. */
+/** The `BINDERDesktopApi` subscription to a typed event. It answers the unsubscribe call. */
 export type Subscribe<Endpoint> =
   Endpoint extends EventEndpoint<string, infer Payload>
     ? (listener: [Payload] extends [undefined] ? () => void : (payload: Payload) => void) => () => void
@@ -2608,7 +2735,7 @@ export type Subscribe<Endpoint> =
 type MethodName<Key extends string, Endpoint> = Endpoint extends EventEndpoint ? `on${Capitalize<Key>}` : Key;
 
 /**
- * The `OpenBotDesktopApi` surface of a group whose methods pass straight through: a request keeps
+ * The `BINDERDesktopApi` surface of a group whose methods pass straight through: a request keeps
  * its key, and an event is `on` and the key. The preload builds it with `bridgeGroup`, so a new
  * endpoint in such a group needs no line in `ipc-desktop-apis.ts`.
  */
@@ -2638,7 +2765,7 @@ type NestedPath = Exclude<IpcGroupPaths[IpcGroupName], "" | null>;
 
 /**
  * `window.openbot` as `IPC_GROUP_PATHS` lays it out, with every method passed straight through.
- * `OpenBotDesktopApi` is this, except for the few members the preload writes by hand.
+ * `BINDERDesktopApi` is this, except for the few members the preload writes by hand.
  */
 export type BridgedDesktopApi = PathApi<""> & { [Path in NestedPath]: PathApi<Path> };
 

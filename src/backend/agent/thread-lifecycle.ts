@@ -125,7 +125,7 @@ const RUNTIME_RELOADED_ON_RESUME: ReadonlySet<AgentProvider> = new Set(["claude"
 /** Per server key, the `tools` table Codex saved for it: each tool's approval. */
 type CodexToolApprovals = Array<[string, DynamicRecord]>;
 /** The start of the title that `#nameSession` gives a session in the provider's own thread list. */
-const SESSION_NAME_PREFIX = "OpenBot · ";
+const SESSION_NAME_PREFIX = "BINDER · ";
 
 /** The instruction file that the developer instructions name, and its text when they carry it. */
 interface InstructionsFileInPrompt {
@@ -145,11 +145,11 @@ const CODEX_TOOLS_CONFIG = { update_plan: { enabled: true } } as const;
 /**
  * Codex declares `create_goal`, `get_goal` and `update_goal` in each request, about 3.5k characters.
  * A goal continues the turn by itself until the agent marks it done, and only the user can pause or
- * resume it. OpenBot has no control for a goal, so it turns the feature off.
+ * resume it. BINDER has no control for a goal, so it turns the feature off.
  *
  * `request_permissions` lets the model ask for more reach in a card with a reason that it writes. A
  * user's own Codex settings can turn it on. A Workspace only agent already has the network, and
- * OpenBot's tools run outside its sandbox, so it asked again and again before work that needed nothing
+ * BINDER's tools run outside its sandbox, so it asked again and again before work that needed nothing
  * (#10855). A step outside the workspace still asks as a command or file-change approval.
  */
 export const CODEX_FEATURES_CONFIG = { "features.goals": false, "features.request_permissions_tool": false } as const;
@@ -214,11 +214,11 @@ export interface ThreadLifecycleOptions {
   /** What the Vault holds, read at each start and resume of a session. */
   /** What the Vault holds for the agent with this id. */
   vaultItems?: (agentId: string) => VaultContents;
-  /** OpenBot runs on a server. The prompt then names the sign-in on the user's computer. */
+  /** BINDER runs on a server. The prompt then names the sign-in on the user's computer. */
   serverHost?: boolean;
   /** The plan storage in GB of a hosted server, read at each start and resume of a session. */
   hostedStorageGb?: () => number | null;
-  /** OpenBot draws the Computer Use agent cursor. False on a host whose agents have a display of their own. */
+  /** BINDER draws the Computer Use agent cursor. False on a host whose agents have a display of their own. */
   agentCursorDrawn?: boolean;
   /** The Computer Use driver drives a native Wayland desktop, where video can have no route. */
   computerUseOnWayland?: boolean;
@@ -824,7 +824,7 @@ export class ThreadLifecycle {
       runtimeWorkspaceRoots: workspaceWritableRoots(agent, this.#store.sharedRoot),
       approvalPolicy: "on-request",
       // A Codex `approvals_reviewer` in the user's config would send approvals to its own reviewer, which
-      // ignores OpenBot cards. A resumed thread keeps its last reviewer, so each request names the user.
+      // ignores BINDER cards. A resumed thread keeps its last reviewer, so each request names the user.
       approvalsReviewer: "user",
       sandbox: codexSandboxMode(agent),
       ...this.#workspaceOnlyParam(agent, client),
@@ -966,7 +966,7 @@ export class ThreadLifecycle {
 
   /**
    * Gives the session a title in the provider's own thread list, such as the Codex app. Without it
-   * the row shows the first turn's OpenBot context block. A resume gives the title again when the
+   * the row shows the first turn's BINDER context block. A resume gives the title again when the
    * agent's name changed, but keeps a title that the user wrote in the other app. A failure is
    * logged, and the session goes on with its old title.
    */
@@ -1030,7 +1030,7 @@ export class ThreadLifecycle {
    * `codexMcpServers`. Every other provider gets nothing here.
    *
    * The user's own `~/.codex/config.toml` entries are turned off in the same record, so the MCP
-   * panel is the only door to an agent's tools. OpenBot's entries are spread last: a name in both
+   * panel is the only door to an agent's tools. BINDER's entries are spread last: a name in both
    * places resolves to the one the panel shows.
    *
    * The agent environment goes in as one dotted key for each variable. Codex applies a dotted key
@@ -1145,7 +1145,7 @@ export class ThreadLifecycle {
    * secret values to a digest first, so the file this string is written to holds none of them.
    *
    * The names swept out of `~/.codex/config.toml` are folded in as well, and they are the reason
-   * this is not OpenBot's set alone: a user who edits that file changes what the agent is given
+   * this is not BINDER's set alone: a user who edits that file changes what the agent is given
    * while the stored set is untouched, and a loaded session would keep the old tools with the
    * panel saying otherwise.
    *
@@ -1369,7 +1369,7 @@ export class ThreadLifecycle {
    * resumed session (`hasCurrentToolsEffect`). A provider that keeps the MCP tools of a session's first
    * turn gives a server added later only as a note: an agent knew the Tavily tools of a resumed Kimi
    * session and could not call them (#8931). The refresh after an MCP change replaces the sessions,
-   * but it is lost when OpenBot restarts first. A session that this client holds got that refresh,
+   * but it is lost when BINDER restarts first. A session that this client holds got that refresh,
    * so only a resume reads the record. The other providers take the current servers on resume.
    */
   readonly #hasCurrentSessionTools = Effect.fn("ThreadLifecycle.hasCurrentSessionTools")(function* (
@@ -1396,7 +1396,7 @@ export class ThreadLifecycle {
    * The MCP set that a session of `mcpToolsFixedAtStart` was given: the user's servers, which of them
    * have a sign-in (a row then moves to the proxy), and the managed runtimes, without which an `npx`
    * server is left out. Not the proxy addresses, and not the built-in Computer Use and GitHub entries:
-   * these change at each start of OpenBot (a new port, a driver that is not ready yet), and a resume
+   * these change at each start of BINDER (a new port, a driver that is not ready yet), and a resume
    * gets the new values while the tools keep their names.
    */
   #mcpSetFingerprint(configs: readonly McpServerConfig[], toolRuntimes: McpToolRuntimes): string {
@@ -1525,7 +1525,7 @@ export class ThreadLifecycle {
           ? codexDeferredMcpServers(mcpServers).map((config) => config.name)
           : client.provider === "opencode"
             ? openCodeMcpServers(mcpServers).map((config) => config.name)
-            : // Antigravity 1.5 leaves the tools over its schema budget out (#7427). OpenBot runs the
+            : // Antigravity 1.5 leaves the tools over its schema budget out (#7427). BINDER runs the
               // tools of the saved rows through tool_call, so only the rows that it can run are listed.
               // The built-in servers are not saved rows.
               client.provider === "antigravity"
@@ -1578,7 +1578,7 @@ export class ThreadLifecycle {
 
   /**
    * The user's skills in a Codex agent's workspace, which Codex lists by short root names (#5810).
-   * The skills that OpenBot writes into each workspace are left out, so a new agent gets no new text.
+   * The skills that BINDER writes into each workspace are left out, so a new agent gets no new text.
    */
   readonly #workspaceSkills = Effect.fn("ThreadLifecycle.workspaceSkills")(function* (
     agent: AgentSummary,
@@ -1691,7 +1691,7 @@ export class ThreadLifecycle {
 
   /**
    * Closes one provider session that the provider refuses, and keeps the public thread. The next
-   * turn opens a new session, and `startProviderThread` gives it the OpenBot transcript.
+   * turn opens a new session, and `startProviderThread` gives it the BINDER transcript.
    */
   readonly dropRefusedProviderSession = Effect.fn("ThreadLifecycle.dropRefusedProviderSession")(function* (
     this: ThreadLifecycle,

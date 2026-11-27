@@ -3,7 +3,7 @@
 // the chat's subagent card shows:
 // - OpenCode: the client asks for child session updates; a child's steps, thinking, nested child,
 //   failure and a background child that ends after its turn.
-// - Kimi, Cline, Hermes: a subagent tool call gives a card with its task and its report or error.
+// - Kimi, Cline: a subagent tool call gives a card with its task and its report or error.
 //   Kimi's background call is not shown. A turn that the person stops stops its subagent.
 // `bun run test:acp-subagents`. Writes .openbot-build/acp-subagents-e2e/report.json.
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ConversationSubagent } from "@openbot/contracts/ipc";
 import { AcpAgentClient } from "../src/backend/acp-client";
-import { CLINE_ACP_FLAVOR, HERMES_ACP_FLAVOR, KIMI_ACP_FLAVOR } from "../src/backend/acp-flavor";
+import { CLINE_ACP_FLAVOR, KIMI_ACP_FLAVOR } from "../src/backend/acp-flavor";
 import { SUBAGENTS_UPDATED_METHOD, subagentsFromNotification } from "../src/backend/agent/subagent-updates";
 import type { AgentClient } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
@@ -108,8 +108,8 @@ async function fakeCli(name: string, style: string, log: string): Promise<AgentC
 }
 
 /** A client with an agent's flavor and no driver: the Cline driver fetches free models from the network. */
-async function flavoredClient(style: "kimi" | "cline" | "hermes"): Promise<AgentClient> {
-  const flavors = { kimi: KIMI_ACP_FLAVOR, cline: CLINE_ACP_FLAVOR, hermes: HERMES_ACP_FLAVOR };
+async function flavoredClient(style: "kimi" | "cline"): Promise<AgentClient> {
+  const flavors = { kimi: KIMI_ACP_FLAVOR, cline: CLINE_ACP_FLAVOR };
   const cli = await fakeCli(style, style, join(root, `${style}.jsonl`));
   const client = new AcpAgentClient(cli, 10_000, {
     provider: style,
@@ -139,7 +139,7 @@ try {
     assert.equal((await runTurn(client, thread, { text: "work" })).status, "completed");
     const entries = await readJsonl<{ event: string; childUpdates?: boolean }>(log);
     report.openCodeAskedForChildUpdates = entries.find((entry) => entry.event === "initialize")?.childUpdates ?? null;
-    assert.equal(report.openCodeAskedForChildUpdates, true, "OpenBot asks OpenCode for child session updates.");
+    assert.equal(report.openCodeAskedForChildUpdates, true, "BINDER asks OpenCode for child session updates.");
     const cards = save("opencode/work", work.lists);
     assert.deepEqual(cards, [
       {
@@ -246,25 +246,6 @@ try {
     assert.equal((await turn).status, "interrupted");
     const cards = save("cline/stopped", stopped.lists);
     assert.equal(cards[0]?.status, "stopped", "Stopping the turn stops its foreground subagent.");
-  }
-
-  // Hermes: the goal is in the title.
-  {
-    const client = await flavoredClient("hermes");
-    const thread = await startThread(client, { cwd: workspace, model: "fake/model" });
-    const work = watch(client, thread);
-    assert.equal((await runTurn(client, thread, { text: "work" })).status, "completed");
-    assert.deepEqual(save("hermes/work", work.lists), [
-      {
-        title: "Summarize the logs",
-        agentType: null,
-        prompt: null,
-        status: "completed",
-        error: null,
-        background: false,
-        steps: ["text: The logs show three restarts."],
-      },
-    ]);
   }
 
   report.passed = true;

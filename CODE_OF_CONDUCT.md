@@ -1,4 +1,8 @@
-# Contributor Covenant Code of Conduct
+# BINDER Code of Conduct
+
+This Code of Conduct is adapted from the Contributor Covenant, version 2.1. It governs
+participation in the BINDER community: this repository, its issues, discussions, and any space
+where the project is represented.
 
 ## Our Pledge
 
@@ -36,7 +40,10 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the project maintainer through [their GitHub profile](https://github.com/NorbertBodziony). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project
+maintainers through GitHub: open an issue in this repository or start a discussion, or contact the
+maintainer through [their GitHub profile](https://github.com/PatriaAWijaya). All complaints will be
+reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

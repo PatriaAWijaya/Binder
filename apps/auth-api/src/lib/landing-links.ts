@@ -34,10 +34,10 @@ export const OPENBOT_DOWNLOAD_PAGE_LINKS = {
 export const OPENBOT_LINKS = {
   /** The contact form page. */
   contact: "/contact",
-  x: "https://x.com/OpenBot_",
+  x: "https://x.com/BINDER_",
   threads: "https://www.threads.com/@openbot.run",
   linkedin: "https://www.linkedin.com/company/openbot-si/",
-  reddit: "https://www.reddit.com/r/OpenBot_/",
+  reddit: "https://www.reddit.com/r/BINDER_/",
   instagram: "https://www.instagram.com/openbot.run/",
   tiktok: "https://www.tiktok.com/@openbot.run",
   facebook: "https://www.facebook.com/profile.php?id=61595425259628",
@@ -48,19 +48,19 @@ export const OPENBOT_LINKS = {
   guides: "/guides",
   marketplace: "/marketplace",
   changelog: "/changelog",
-  releases: "https://github.com/nightly-labs/openbot/releases",
-  repository: "https://github.com/nightly-labs/openbot",
-  license: "https://github.com/nightly-labs/openbot/blob/main/LICENSE",
-  privacy: "https://github.com/nightly-labs/openbot/blob/main/PRIVACY.md",
-  documentation: "https://github.com/nightly-labs/openbot#readme",
-  troubleshooting: "https://github.com/nightly-labs/openbot/blob/main/docs/TROUBLESHOOTING.md",
+  releases: "https://github.com/PatriaAWijaya/Binder/releases",
+  repository: "https://github.com/PatriaAWijaya/Binder",
+  license: "https://github.com/PatriaAWijaya/Binder/blob/main/LICENSE",
+  privacy: "https://github.com/PatriaAWijaya/Binder/blob/main/PRIVACY.md",
+  documentation: "https://github.com/PatriaAWijaya/Binder#readme",
+  troubleshooting: "https://github.com/PatriaAWijaya/Binder/blob/main/docs/TROUBLESHOOTING.md",
   /** GitHub Pages hosts the status page, so it stays up when Cloudflare does not. */
   status: "https://status.openbot.run",
-  selfHostedServer: "https://github.com/nightly-labs/openbot/blob/main/docs/self-hosted-server.md",
-  dockerDocumentation: "https://github.com/nightly-labs/openbot/blob/main/docs/docker.md",
+  selfHostedServer: "https://github.com/PatriaAWijaya/Binder/blob/main/docs/self-hosted-server.md",
+  dockerDocumentation: "https://github.com/PatriaAWijaya/Binder/blob/main/docs/docker.md",
   dockerInstallUbuntu: "https://docs.docker.com/engine/install/ubuntu/",
-  architecture: "https://github.com/nightly-labs/openbot#architecture",
-  contributing: "https://github.com/nightly-labs/openbot/blob/main/CONTRIBUTING.md",
+  architecture: "https://github.com/PatriaAWijaya/Binder#architecture",
+  contributing: "https://github.com/PatriaAWijaya/Binder/blob/main/CONTRIBUTING.md",
   codex: "https://learn.chatgpt.com/docs/app-server",
   claude: "https://code.claude.com/docs/en/overview",
   anthropicAgents: "https://www.anthropic.com/engineering/building-effective-agents",
@@ -99,8 +99,7 @@ export type FooterLink =
         | "/privacy-policy"
         | "/terms"
         | "/commercial-license"
-        | "/dpa"
-        | "/cla";
+        | "/dpa";
       readonly hash?: string;
     }
   | {
@@ -135,7 +134,6 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: { text: "terms" }, external: false, to: "/terms" },
       { label: { text: "commercialLicense" }, external: false, to: "/commercial-license" },
       { label: "DPA", external: false, to: "/dpa" },
-      { label: "CLA", external: false, to: "/cla" },
     ],
   },
   {
@@ -169,17 +167,17 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     id: "compare",
     links: [
-      { label: "OpenBot vs Grok Bot", external: false, to: "/compare/$slug", slug: "grok-bot" },
-      { label: "OpenBot vs Hermes Agent", external: false, to: "/compare/$slug", slug: "hermes-agent" },
-      { label: "OpenBot vs Muse", external: false, to: "/compare/$slug", slug: "muse" },
-      { label: "OpenBot vs OpenClaw", external: false, to: "/compare/$slug", slug: "openclaw" },
-      { label: "OpenBot vs Claude Cowork", external: false, to: "/compare/$slug", slug: "claude-cowork" },
-      { label: "OpenBot vs ChatGPT dots", external: false, to: "/compare/$slug", slug: "chatgpt-dots" },
-      { label: "OpenBot vs Manus", external: false, to: "/compare/$slug", slug: "manus" },
-      { label: "OpenBot vs Devin", external: false, to: "/compare/$slug", slug: "devin" },
-      { label: "OpenBot vs Paperclip", external: false, to: "/compare/$slug", slug: "paperclip" },
-      { label: "OpenBot vs Viktor", external: false, to: "/compare/$slug", slug: "viktor" },
-      { label: "OpenBot vs Instinct", external: false, to: "/compare/$slug", slug: "instinct" },
+      { label: "BINDER vs Grok Bot", external: false, to: "/compare/$slug", slug: "grok-bot" },
+      { label: "BINDER vs Hermes Agent", external: false, to: "/compare/$slug", slug: "hermes-agent" },
+      { label: "BINDER vs Muse", external: false, to: "/compare/$slug", slug: "muse" },
+      { label: "BINDER vs OpenClaw", external: false, to: "/compare/$slug", slug: "openclaw" },
+      { label: "BINDER vs Claude Cowork", external: false, to: "/compare/$slug", slug: "claude-cowork" },
+      { label: "BINDER vs ChatGPT dots", external: false, to: "/compare/$slug", slug: "chatgpt-dots" },
+      { label: "BINDER vs Manus", external: false, to: "/compare/$slug", slug: "manus" },
+      { label: "BINDER vs Devin", external: false, to: "/compare/$slug", slug: "devin" },
+      { label: "BINDER vs Paperclip", external: false, to: "/compare/$slug", slug: "paperclip" },
+      { label: "BINDER vs Viktor", external: false, to: "/compare/$slug", slug: "viktor" },
+      { label: "BINDER vs Instinct", external: false, to: "/compare/$slug", slug: "instinct" },
       { label: { text: "bestApps" }, external: false, to: "/compare/$slug", slug: "best-ai-agent-apps" },
       { label: { text: "allComparisons" }, external: false, to: "/compare" },
     ],

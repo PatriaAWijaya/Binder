@@ -13,12 +13,11 @@ import { useText } from "@/shared/lib/text";
 /** Product names, the same in each language. */
 export const IMPORT_SOURCE_NAMES = {
   "grok-bot": "Grok Bot",
-  "hermes-agent": "Hermes Agent",
 } as const satisfies Record<AgentImportSkillSource, string>;
 
 /**
- * Server settings › Import agents (`agent-import-v1`): where the agents are now. Grok Bot and Hermes
- * each make an export file; another OpenBot server uses Transfer, for an owner or admin.
+ * Server settings › Import agents (`agent-import-v1`): where the agents are now. Grok Bot makes an
+ * export file; another BINDER server uses Transfer, for an owner or admin.
  */
 export function ServerImportScreen() {
   const { t } = useText();
@@ -35,9 +34,6 @@ export function ServerImportScreen() {
   return (
     <SettingsContent>
       <SettingsSection title={t("mobile.server.import.sourceTitle")} footer={t("mobile.server.import.sourceLede")}>
-        <SettingsRow supportingText={t("mobile.server.import.hermesNote")} onPress={() => open("hermes-agent")}>
-          <Typography.Paragraph>{IMPORT_SOURCE_NAMES["hermes-agent"]}</Typography.Paragraph>
-        </SettingsRow>
         <SettingsRow supportingText={t("mobile.server.import.grokNote")} onPress={() => open("grok-bot")}>
           <Typography.Paragraph>{IMPORT_SOURCE_NAMES["grok-bot"]}</Typography.Paragraph>
         </SettingsRow>

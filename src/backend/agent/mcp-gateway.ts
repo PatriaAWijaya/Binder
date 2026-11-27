@@ -64,7 +64,7 @@ export interface TestMcpServerOptions {
   signInPlace?: McpSignInPlace;
   /** Where an interactive sign-in shows its page, when not in this computer's own browser. */
   open?: McpSignInOpener;
-  /** The link that the computer of `open` returns to OpenBot on. See `McpOAuth.signIn`. */
+  /** The link that the computer of `open` returns to BINDER on. See `McpOAuth.signIn`. */
   deepLinkRedirectUrl?: string;
 }
 
@@ -109,7 +109,7 @@ export class McpGateway {
   readonly #computerUseMcpServer: () => McpServerConfig | null;
   readonly #githubConnector: GitHubConnectorSource | null;
   /**
-   * What OpenBot downloaded for the MCP servers, read at each use. It travels with the credentials
+   * What BINDER downloaded for the MCP servers, read at each use. It travels with the credentials
    * because both are the main process's knowledge of this machine, and because the clients already
    * take that object; this field is only for the two readers that are not a client: the Test button
    * and the Codex thread configuration.
@@ -288,7 +288,7 @@ export class McpGateway {
   /**
    * The MCP servers this machine holds.
    *
-   * Configurations only: OpenBot holds no connection of its own to report. A connection is made
+   * Configurations only: BINDER holds no connection of its own to report. A connection is made
    * when the user asks for a test, and when an agent starts - and the second is the provider's own.
    */
   list(): McpServerConfig[] {
@@ -565,7 +565,7 @@ export class McpGateway {
     return this.signInApp(input);
   }, Effect.uninterruptible);
 
-  /** Drops the sign-in app and the tokens it earned. The next sign-in registers OpenBot again. */
+  /** Drops the sign-in app and the tokens it earned. The next sign-in registers BINDER again. */
   readonly removeSignInApp = Effect.fn("McpGateway.removeSignInApp")(function* (
     this: McpGateway,
     input: McpSignInAppInput,
@@ -609,7 +609,7 @@ export class McpGateway {
 
   /**
    * The sign-in of the first enabled row on `host` that goes through the OAuth proxy, for a feature
-   * of OpenBot itself that calls that server, such as the Sunra models of the canvas. The token stays
+   * of BINDER itself that calls that server, such as the Sunra models of the canvas. The token stays
    * in this process and is read at each use. Null when no such row is signed in.
    */
   serviceSignIn(host: string): {

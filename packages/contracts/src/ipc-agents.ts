@@ -67,10 +67,10 @@ export type AgentDefaults = Record<AgentDefaultKey, boolean> & {
 };
 
 /**
- * The trailer that names OpenBot as a co-author of a commit. The address is the GitHub noreply address
- * of the `openbotgit[bot]` account (user id 335604065), so GitHub links the co-author to the OpenBot app.
+ * The trailer that names BINDER as a co-author of a commit. The address is the GitHub noreply address
+ * of the `openbotgit[bot]` account (user id 335604065), so GitHub links the co-author to the BINDER app.
  */
-export const OPENBOT_COMMIT_TRAILER = "Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>";
+export const OPENBOT_COMMIT_TRAILER = "Co-authored-by: BINDER <335604065+openbotgit[bot]@users.noreply.github.com>";
 
 /** The plan card start time that every agent had before the setting existed. */
 export const DEFAULT_PLAN_START_AFTER_MS = 10_000;
@@ -324,17 +324,17 @@ export interface AgentSummary {
   /**
    * The named browser profile that the tabs of the agent use. Local-only, like `access`. It comes
    * before `ownBrowserSession`; see `agentBrowserProfile`. The agent store also sets
-   * `ownBrowserSession` with it, so an older OpenBot opens the agent's own session, never the shared one.
+   * `ownBrowserSession` with it, so an older BINDER opens the agent's own session, never the shared one.
    */
   browserProfileId?: string;
   /**
    * Whether the agent asks its provider (Codex or Claude) for the fast service tier of its model. Local-only, like `access`.
-   * Absent means that OpenBot leaves the tier to the provider. A provider change turns it off.
+   * Absent means that BINDER leaves the tier to the provider. A provider change turns it off.
    */
   fastMode?: boolean;
   /**
    * With `fastMode`, the agent asks for the Ultrafast tier in place of Fast. Local-only, like `access`.
-   * A model without the tier runs at the standard tier. An older OpenBot ignores it and runs Fast.
+   * A model without the tier runs at the standard tier. An older BINDER ignores it and runs Fast.
    */
   ultrafast?: boolean;
   /**
@@ -393,6 +393,30 @@ export interface AgentSummary {
    * avatar colour. Absent means no chat colour. A remote client reads it through `chat-colors-v1`.
    */
   chatColor?: AvatarColor;
+  /**
+   * The company the agent belongs to. Local-only, like `access`: a remote client reads the
+   * placement through `company-v1`, not through the agent projection. Absent means the agent is
+   * not placed in a company yet.
+   */
+  companyId?: string;
+  /**
+   * The division the agent belongs to. Local-only, like `access`: a remote client reads the
+   * placement through `division-v1`, not through the agent projection. Absent means the agent is
+   * not placed in a division yet.
+   */
+  divisionId?: string;
+  /**
+   * The team the agent belongs to. Local-only, like `access`: a remote client reads the
+   * placement through `team-v1`, not through the agent projection. Absent means the agent is
+   * not placed in a team yet.
+   */
+  teamId?: string;
+  /**
+   * The agent this agent reports to in the agent org chart. Local-only, like `access`: a remote
+   * client reads the hierarchy through `company-v1`, not through the agent projection. Absent
+   * means the agent has no direct superior.
+   */
+  reportsToAgentId?: string;
   avatarUrl: string | null;
   marketplaceSource?: {
     listingId: string;
@@ -408,7 +432,7 @@ export function isAgentSummary(value: unknown): value is AgentSummary {
 }
 
 /**
- * An agent that a client reads from a host. A newer host can run it on a provider that this OpenBot
+ * An agent that a client reads from a host. A newer host can run it on a provider that this BINDER
  * does not know; the agent stays listed, and its chat works because the host runs it.
  */
 export type ClientAgentSummary = Omit<AgentSummary, "provider"> & { provider: AgentProviderRef };
@@ -455,6 +479,10 @@ function hasAgentSummaryFields(value: DynamicRecord): boolean {
     (value.avatarHue === null || isAvatarHue(value.avatarHue)) &&
     (value.avatarColor === undefined || value.avatarColor === null || isAvatarColor(value.avatarColor)) &&
     (value.chatColor === undefined || isAvatarColor(value.chatColor)) &&
+    (value.companyId === undefined || isIdentifier(value.companyId)) &&
+    (value.divisionId === undefined || isIdentifier(value.divisionId)) &&
+    (value.teamId === undefined || isIdentifier(value.teamId)) &&
+    (value.reportsToAgentId === undefined || isIdentifier(value.reportsToAgentId)) &&
     (value.avatarUrl === null || isBoundedString(value.avatarUrl, INPUT_LIMITS.avatarUrl)) &&
     (value.marketplaceSource === undefined || isAgentMarketplaceSource(value.marketplaceSource))
   );
@@ -484,6 +512,14 @@ export interface CreateAgentInput {
   providerAccountId?: string;
 }
 
+/**
+ * The creation of an agent profile without an initial message: the CEO setup wizard creates the
+ * CEO this way, so no chat turn starts. The title is the role line the agent list shows.
+ */
+export interface CreateAgentProfileInput extends Omit<CreateAgentInput, "initialMessage"> {
+  title?: string;
+}
+
 export interface UpdateAgentInput {
   agentId: string;
   name?: string;
@@ -508,6 +544,14 @@ export interface UpdateAgentInput {
   taskLimit?: number | null;
   /** `null` returns the agent to the provider's own sign-in. */
   providerAccountId?: string | null;
+  /** `null` removes the agent from its company. */
+  companyId?: string | null;
+  /** `null` removes the agent from its division. */
+  divisionId?: string | null;
+  /** `null` removes the agent from its team. */
+  teamId?: string | null;
+  /** `null` removes the agent's direct superior. */
+  reportsToAgentId?: string | null;
   /** `null` returns the agent to the default: ask, with no saved order. */
   backupModels?: AgentBackupModels | null;
   /**

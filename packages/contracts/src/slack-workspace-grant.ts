@@ -1,8 +1,8 @@
-// The hand-off of the OpenBot Slack app's bot token from the account Worker to one desktop host.
+// The hand-off of the BINDER Slack app's bot token from the account Worker to one desktop host.
 //
-// The OpenBot Slack app's client secret lives only on the Worker (`apps/auth-api`), so the Worker
+// The BINDER Slack app's client secret lives only on the Worker (`apps/auth-api`), so the Worker
 // exchanges the OAuth code. It must not keep the token, and the browser that carries the
-// result back to `openbot://` must not be able to read it, so the Worker seals it to the host
+// result back to `binder://` must not be able to read it, so the Worker seals it to the host
 // (`./host-grant.ts`).
 
 import { createHostGrantKeyPair, type HostGrantKind, openHostGrant, sealHostGrant } from "./host-grant";
@@ -14,7 +14,7 @@ export const SLACK_WORKSPACE_GRANT_VERSION = 2;
 
 const KIND: HostGrantKind = { version: SLACK_WORKSPACE_GRANT_VERSION, info: "openbot-slack-workspace-grant-v2" };
 
-/** What the OpenBot app's OAuth install gives the host: the bot token for one workspace. */
+/** What the BINDER app's OAuth install gives the host: the bot token for one workspace. */
 export interface SlackWorkspaceGrant {
   botToken: string;
   botUserId: string;

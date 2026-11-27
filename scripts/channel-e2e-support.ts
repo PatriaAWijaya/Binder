@@ -8,13 +8,13 @@ import { resolve } from "node:path";
 import { isAgentProvider } from "@openbot/contracts/agent-providers";
 import type {
   AgentSummary,
+  BINDERDesktopApi,
   Channel,
   ChannelCommand,
   ChannelDraft,
   ChannelPage,
   ChannelSummary,
   ClientAgentSummary,
-  OpenBotDesktopApi,
   QueueSnapshot,
   UpdateAgentInput,
 } from "@openbot/contracts/ipc";
@@ -27,7 +27,7 @@ import { type DevInstanceRecord, readDevInstanceRecords } from "./dev-automation
 
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 
@@ -97,7 +97,7 @@ export class ChannelClient {
   readonly chatted = new Set<string>();
   constructor(readonly page: Page) {}
 
-  /** The visible agents on a provider that this OpenBot knows. */
+  /** The visible agents on a provider that this BINDER knows. */
   async agents(): Promise<AgentSummary[]> {
     const agents = await this.page.evaluate(() => window.openbot.agent.listAgents());
     return agents.filter((agent): agent is AgentSummary => isAgentProvider(agent.provider));

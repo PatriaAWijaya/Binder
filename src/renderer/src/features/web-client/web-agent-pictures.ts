@@ -12,7 +12,7 @@
 const PICTURE_CACHE = "openbot-agent-pictures-v1";
 const PICTURE_PATH = "/openbot-agent-pictures/";
 /** The host's URL of the saved picture. A different URL is a different picture. */
-const SOURCE_HEADER = "X-OpenBot-Picture-Source";
+const SOURCE_HEADER = "X-BINDER-Picture-Source";
 
 // A delete changes the mark of each server that loses its pictures, so a picture that was read from
 // the host before the delete is not saved after it. A server that keeps its pictures keeps its

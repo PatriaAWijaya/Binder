@@ -131,7 +131,7 @@ const MAX_INVENTORY_ITEMS = 32;
 const ANALYTICS_SCHEMA_VERSION = ANALYTICS_GENERATIONS.desktop_host;
 const CURATED_AGENT_PREFIX = "openbot-curated-agent-";
 const LISTING_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/u;
-/** An OpenBot version, such as `0.52.1` or `0.53.0-beta.2`. */
+/** A BINDER version, such as `0.52.1` or `0.53.0-beta.2`. */
 const APP_VERSION_PATTERN = /^\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[0-9A-Za-z.]{1,24})?$/u;
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/u;
 const TOOL_KINDS = [
@@ -149,7 +149,7 @@ const TOOL_KINDS = [
   "subagent",
   "other",
 ] as const;
-// OpenBot's own tool servers. Every other server name is the user's, so only these and catalog
+// BINDER's own tool servers. Every other server name is the user's, so only these and catalog
 // plugins keep their tool names.
 const BUILTIN_TOOL_SERVERS = new Map<string, (typeof TOOL_KINDS)[number]>([
   ["openbot", "openbot"],
@@ -1621,7 +1621,7 @@ function isRoutineRunFinished(status: RoutineRunConversationEventStatus): boolea
  * That costs the model breakdown for OpenCode, which is the cheaper of the two mistakes.
  */
 function reportedModel(value: string): string {
-  // Hermes names a model of the user's own endpoint `custom:<endpoint name>:<model>`.
+  // A model of the user's own endpoint is named `custom:<endpoint name>:<model>`.
   if (value.startsWith("custom:")) return "custom";
   const separator = value.indexOf("/");
   if (separator < 0) return value;

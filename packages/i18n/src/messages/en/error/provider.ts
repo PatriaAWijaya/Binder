@@ -3,25 +3,25 @@ import { defineMessages } from "../../../message";
 export const messages = defineMessages("error.provider", {
   // Provider, provider runtime and custom endpoint errors.
   "error.provider.mcpConfig":
-    "OpenBot could not register MCP servers in the Codex configuration. Check that your Codex config.toml is valid and writable, then restart OpenBot.",
+    "BINDER could not register MCP servers in the Codex configuration. Check that your Codex config.toml is valid and writable, then restart BINDER.",
   "error.provider.computerUseConfig":
-    "OpenBot could not register Computer Use in the Codex configuration. Check that your Codex config.toml is valid and writable, then restart OpenBot. You can turn off Computer Use in the teammate settings to continue without it.",
-  "error.provider.codexUnresponsive": "Codex stopped answering, so OpenBot ended its process.",
-  "error.provider.acpUnresponsive": "{provider} did not answer in time, so OpenBot ended its process.",
-  "error.provider.acpSignInLost": "{provider} lost its sign-in, so OpenBot ended its process. Send your message again.",
+    "BINDER could not register Computer Use in the Codex configuration. Check that your Codex config.toml is valid and writable, then restart BINDER. You can turn off Computer Use in the teammate settings to continue without it.",
+  "error.provider.codexUnresponsive": "Codex stopped answering, so BINDER ended its process.",
+  "error.provider.acpUnresponsive": "{provider} did not answer in time, so BINDER ended its process.",
+  "error.provider.acpSignInLost": "{provider} lost its sign-in, so BINDER ended its process. Send your message again.",
   "error.provider.acpRefusedUntilRestart":
-    "{provider} refused a message, so OpenBot ended its process. Send your message again.",
+    "{provider} refused a message, so BINDER ended its process. Send your message again.",
   "error.provider.acpServerLost": "{provider} lost its connection. Send your message again.",
-  "error.provider.acpServerLostEnded": "{provider} lost its connection, so OpenBot ended its process.",
+  "error.provider.acpServerLostEnded": "{provider} lost its connection, so BINDER ended its process.",
   "error.provider.acpSettingsTimedOut": "{provider} did not answer in time. Try again in a moment.",
   "error.provider.acpPlanUsedUp":
     "{provider} says that your plan is used up. Choose another model, or upgrade your {provider} plan.",
   "error.provider.acpMcpNotLoaded":
-    "{provider} did not load OpenBot's tools, so this agent cannot use them or reach its teammates. A {provider} team policy can block local MCP servers. Ask your team admin to allow them, then try again.",
+    "{provider} did not load BINDER's tools, so this agent cannot use them or reach its teammates. A {provider} team policy can block local MCP servers. Ask your team admin to allow them, then try again.",
   "error.provider.acpOwnMcpServerFailed":
-    "{provider} could not start the MCP server {name}, so the reply stopped. This server is in your own {provider} settings, not in OpenBot. Remove the server there or repair it, then start a new chat.",
+    "{provider} could not start the MCP server {name}, so the reply stopped. This server is in your own {provider} settings, not in BINDER. Remove the server there or repair it, then start a new chat.",
   "error.provider.endpointsReadOnly":
-    "The saved endpoints were written by a newer version of OpenBot, or the file cannot be read. Update OpenBot to change them.",
+    "The saved endpoints were written by a newer version of BINDER, or the file cannot be read. Update BINDER to change them.",
   "error.provider.endpointNoSecureStorage":
     "This computer has no secure storage, so an API key or a header cannot be saved. Remove them, or use an endpoint that needs no credentials.",
   "error.provider.endpointDuplicate":
@@ -32,14 +32,14 @@ export const messages = defineMessages("error.provider", {
   "error.provider.endpointSecretUnreadable":
     "This computer cannot read the saved API key and headers. Enter the API key and the headers again, so that none of them is lost.",
   "error.provider.discoveryTimeout": "{host} did not answer in time.",
-  "error.provider.discoveryUnreachable": "OpenBot could not connect to {host}.",
+  "error.provider.discoveryUnreachable": "BINDER could not connect to {host}.",
   "error.provider.discoveryRedirect": "{host} sent a redirect. Enter the final address of the server.",
   "error.provider.discoveryRefused": "{host} refused the request. Check the API key and the headers.",
   "error.provider.discoveryHttp": "{host} answered with HTTP {status}.",
   "error.provider.discoveryTooLarge": "The model list from {host} is too large.",
   "error.provider.discoveryInvalid": "{host} did not send an OpenAI-compatible model list.",
   "error.provider.detectionSettingsReadOnly":
-    "The detection settings were written by a newer version of OpenBot, or the file cannot be read. Update OpenBot to change them.",
+    "The detection settings were written by a newer version of BINDER, or the file cannot be read. Update BINDER to change them.",
   "error.provider.detectionEntryInvalid":
     "An address must be an http:// or https:// URL with no password, and a folder must be an absolute path.",
   "error.provider.detectionEntriesTooMany": "There are too many addresses or folders.",
@@ -47,7 +47,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.credentialFileTooLarge": "The provider credential file is too large.",
   "error.provider.environmentNameInvalid":
     "{name} is not a valid variable name. Use letters, digits and _, and do not start with a digit.",
-  "error.provider.environmentNameReserved": "OpenBot sets {name} for this provider. Remove this variable.",
+  "error.provider.environmentNameReserved": "BINDER sets {name} for this provider. Remove this variable.",
   "error.provider.environmentNameDuplicate": "{name} is in the list more than one time.",
   "error.provider.environmentValueTooLong": "The value of {name} is too long.",
   "error.provider.environmentTooMany": "A provider can have at most {limit} variables.",
@@ -75,14 +75,14 @@ export const messages = defineMessages("error.provider", {
   "error.provider.bunLicenseChecksum": "Bun license checksum mismatch.",
   "error.provider.bunxDamaged": "The Bun package manager runner is missing or damaged.",
   "error.provider.releaseSourcesUnreachable":
-    "OpenBot could not reach the provider release sources. Check the connection and try again.",
+    "BINDER could not reach the provider release sources. Check the connection and try again.",
   "error.provider.runtimesUnsupported": "Provider runtimes are not available on this platform.",
-  "error.provider.closing": "OpenBot is closing.",
+  "error.provider.closing": "BINDER is closing.",
   "error.provider.removeWhileOn": "Turn the provider off before you remove its download.",
   "error.provider.removeWhileDownloading": "Wait for the download to end, then remove it.",
   "error.provider.removeIncomplete": "A program uses some files of this CLI. Close it, then try again.",
   "error.provider.removeDownloadsFailed": "Could not remove the CLI downloads of {providers}.",
-  "error.provider.cliOverride": "Remove the explicit CLI path override before updating in OpenBot.",
+  "error.provider.cliOverride": "Remove the explicit CLI path override before updating in BINDER.",
   "error.provider.runtimeUpdateIncomplete": "The runtime update did not complete.",
   "error.provider.downloadHttp": "Runtime download failed with HTTP {status}.",
   "error.provider.downloadNoData": "Runtime download returned no data.",
@@ -97,7 +97,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.unexpectedVersion": "Provider runtime returned an unexpected version.",
   "error.provider.metadataNoData": "Runtime metadata download returned no data.",
   "error.provider.metadataTooLarge": "Runtime metadata is too large.",
-  "error.provider.requestFailed": "OpenBot could not download {url}. {reason}",
+  "error.provider.requestFailed": "BINDER could not download {url}. {reason}",
   "error.provider.installRecordMismatch": "The runtime install record does not match.",
   "error.provider.runtimeChecksum": "Provider runtime checksum mismatch.",
   "error.provider.codexReleaseShape": "The Codex release has an unexpected shape.",
@@ -137,29 +137,29 @@ export const messages = defineMessages("error.provider", {
   "error.provider.keyInvalidCharacters": "The provider key contains a space or a character that a key cannot contain.",
   "error.provider.noModel": "The selected provider has no available model.",
   "error.provider.noModelNamed": "{provider} has no model available.",
-  "error.provider.acpNoModels": "ACP CLI did not advertise any ACP models. OpenBot will not guess a fallback model.",
+  "error.provider.acpNoModels": "ACP CLI did not advertise any ACP models. BINDER will not guess a fallback model.",
   "error.provider.endpointRemoveBusy": "Wait for the active turn and queue to finish before you remove this endpoint.",
-  "error.provider.codexOutdated": "Codex CLI {version} is too old. OpenBot requires 0.156.0 or newer.",
+  "error.provider.codexOutdated": "Codex CLI {version} is too old. BINDER requires 0.156.0 or newer.",
   "error.provider.codexNotStarted": "Codex CLI was found but could not be started.",
   "error.provider.codexNotStartedHint":
     "Codex CLI was found but could not be started. Run `codex --version` in a new terminal.",
   "error.provider.codexManagedNotStarted":
-    "ChatGPT was downloaded but could not be started. Download it again in OpenBot.",
-  "error.provider.codexMissing": "ChatGPT is not downloaded. Download it in OpenBot to continue.",
-  "error.provider.claudeOutdated": "Claude Code {version} is too old. OpenBot requires 2.1.232 or newer.",
+    "ChatGPT was downloaded but could not be started. Download it again in BINDER.",
+  "error.provider.codexMissing": "ChatGPT is not downloaded. Download it in BINDER to continue.",
+  "error.provider.claudeOutdated": "Claude Code {version} is too old. BINDER requires 2.1.232 or newer.",
   "error.provider.claudeNotStarted": "Claude CLI was found but could not be started.",
   "error.provider.claudeNotStartedHint":
     "Claude CLI was found but could not be started. Run `claude --version` in a new terminal.",
   "error.provider.claudeManagedNotStarted":
-    "Claude was downloaded but could not be started. Download it again in OpenBot.",
-  "error.provider.claudeMissing": "Claude is not downloaded. Download it in OpenBot to continue.",
-  "error.provider.grokOutdated": "Grok CLI {version} is too old. OpenBot requires 1.0.5 or newer.",
+    "Claude was downloaded but could not be started. Download it again in BINDER.",
+  "error.provider.claudeMissing": "Claude is not downloaded. Download it in BINDER to continue.",
+  "error.provider.grokOutdated": "Grok CLI {version} is too old. BINDER requires 1.0.5 or newer.",
   "error.provider.grokNotStarted": "Grok CLI was found but could not be started.",
   "error.provider.grokNotStartedHint":
     "Grok CLI was found but could not be started. Run `grok --version` in a new terminal.",
-  "error.provider.grokMissing": "Grok is not downloaded. Download it in OpenBot to continue.",
+  "error.provider.grokMissing": "Grok is not downloaded. Download it in BINDER to continue.",
   "error.provider.opencodeNotStarted": "OpenCode could not start. Run `opencode --version` in a terminal.",
-  "error.provider.opencodeMissing": "OpenCode is not downloaded. Download it in OpenBot to continue.",
+  "error.provider.opencodeMissing": "OpenCode is not downloaded. Download it in BINDER to continue.",
   "error.provider.codexVersionUnreadable": "Unable to read the Codex CLI version.",
   "error.provider.claudeVersionUnreadable": "Unable to read the Claude CLI version.",
   "error.provider.grokVersionUnreadable": "Unable to read the Grok CLI version.",
@@ -167,18 +167,18 @@ export const messages = defineMessages("error.provider", {
   "error.provider.bunVersionUnreadable": "Unable to read the Bun runtime version.",
   "error.provider.connectBeforeProfile": "Connect the selected provider before generating a profile.",
   "error.provider.cliNotReady": "{provider} CLI is not ready or signed in.",
-  "error.provider.cliTimedOut": "{provider} did not answer in time. The computer may be busy. OpenBot will try again.",
+  "error.provider.cliTimedOut": "{provider} did not answer in time. The computer may be busy. BINDER will try again.",
   "error.provider.cliTimedOutRefresh":
     "{provider} did not answer in time. The computer may be busy. Refresh the providers to try again.",
   "error.provider.serviceUnreachable":
-    "{provider} cannot connect to its service. Check your internet connection. OpenBot will try again.",
+    "{provider} cannot connect to its service. Check your internet connection. BINDER will try again.",
   "error.provider.serviceUnreachableRefresh":
     "{provider} cannot connect to its service. Check your internet connection, then refresh the providers.",
   "error.provider.acpStartTimedOut": "{provider} did not finish starting within {seconds} s. The computer may be busy.",
   "error.provider.acpModelsTimedOut":
     "{provider} did not list its models within {seconds} s. The computer may be busy.",
   "error.provider.startStopped":
-    "{provider} did not start several times in a row, so OpenBot stopped trying. Refresh the providers to try again.",
+    "{provider} did not start several times in a row, so BINDER stopped trying. Refresh the providers to try again.",
   "error.provider.tempDiskSpace":
     "{provider} needs at least 1 GB of free disk space to start. Free up space, then refresh the providers.",
   "error.provider.noCodeSignIn": "{provider} cannot be signed in with a code.",
@@ -190,16 +190,16 @@ export const messages = defineMessages("error.provider", {
   "error.provider.codeLoginUnsupported":
     "This server cannot sign in with a pasted code. Sign in on the server computer, in its browser.",
   "error.provider.claudeLoginNotSaved":
-    "Claude could not save its sign-in on the Mac. Restart the Mac that runs OpenBot, then connect Claude again.",
+    "Claude could not save its sign-in on the Mac. Restart the Mac that runs BINDER, then connect Claude again.",
   "error.provider.cliBusyRetry": "The {provider} CLI is working on a turn. Wait for it to finish, then try again.",
   "error.provider.cliSigningIn": "The {provider} CLI is signing in. Finish or cancel sign-in, then update.",
   "error.provider.cliBusyUpdate": "The {provider} CLI is working on a turn. Wait for it to finish, then update.",
-  "error.provider.cliSelectFailed": "OpenBot could not select the installed managed CLI.",
+  "error.provider.cliSelectFailed": "BINDER could not select the installed managed CLI.",
   "error.provider.noAuthenticatedAccount": "{provider} did not return an authenticated account.",
   "error.provider.codexModelProvider":
     "Codex on this computer uses a different model provider, and that provider does not use a ChatGPT sign-in or an OpenAI API key. ChatGPT agents can use that provider now. To use your ChatGPT account, set the Codex model provider back to OpenAI.",
   "error.provider.signInExpired": "Your {provider} sign-in expired. Sign in again to continue.",
-  "error.provider.cliActivateFailed": "OpenBot could not activate the managed CLI.",
+  "error.provider.cliActivateFailed": "BINDER could not activate the managed CLI.",
   "error.provider.noMainlandChinaSignIn": "{provider} has no sign-in for mainland China.",
   "error.provider.cliNewVersionNotStarted": "The new version did not start.",
   "error.provider.cliBusyReconnect": "The {provider} CLI is working on a turn. Wait for it to finish, then reconnect.",
@@ -231,9 +231,9 @@ export const messages = defineMessages("error.provider", {
   "error.provider.opencodeInvalidUpload":
     "OpenCode's model provider reported an invalid upload request. Choose another model and continue. Check saved routines before you create them again.\n{detail}",
   "error.provider.opencodeUnreadableContent":
-    "This model cannot read a file or image in this chat. OpenBot started a new OpenCode session with the chat history. Send your message again without the file, or choose a model that can read files. If you added this model to a custom provider, clear Images at Accepts in its settings.",
+    "This model cannot read a file or image in this chat. BINDER started a new OpenCode session with the chat history. Send your message again without the file, or choose a model that can read files. If you added this model to a custom provider, clear Images at Accepts in its settings.",
   "error.provider.opencodeContextTooSmall":
-    "This chat does not fit in the model's context window. In Ollama or LM Studio, load the model with a larger context length, and enter the same window in its OpenBot provider settings. Or choose a larger model.",
+    "This chat does not fit in the model's context window. In Ollama or LM Studio, load the model with a larger context length, and enter the same window in its BINDER provider settings. Or choose a larger model.",
   "error.provider.opencodeFreeLimit":
     "The free OpenCode models reached their usage limit. All free models share this limit. To continue, paste an OpenCode Go key in the OpenCode settings, or choose a model from another provider.",
   "error.provider.opencodeProviderFailed":
@@ -245,13 +245,13 @@ export const messages = defineMessages("error.provider", {
   "error.provider.opencodeReasoningOverlap":
     "OpenCode could not read the reasoning of this model at this effort. Select a lower effort or another model, then send your message again.",
   "error.provider.opencodeNetwork":
-    "OpenCode could not connect to the model provider. Check the network connection of the computer that runs OpenBot, then try again.\n{detail}",
+    "OpenCode could not connect to the model provider. Check the network connection of the computer that runs BINDER, then try again.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT is still preparing its local history after an earlier start. Wait a few minutes, then try again.",
   "error.provider.codexThreadInUse":
     "Another Codex app has this chat open, such as the Codex desktop app, the Codex CLI or an IDE extension. Only one app at a time can write to a Codex chat. Close the chat in that app, then send your message again.",
   "error.provider.realtimeLimitZero":
-    "Linux stopped the provider because OpenBot has a real-time CPU limit of 0. The limit comes from your system. Install and start rtkit (`rtkit-daemon`), run `systemctl --user restart xdg-desktop-portal`, then restart OpenBot. Restarting xdg-desktop-portal alone does not help while rtkit is missing.",
+    "Linux stopped the provider because BINDER has a real-time CPU limit of 0. The limit comes from your system. Install and start rtkit (`rtkit-daemon`), run `systemctl --user restart xdg-desktop-portal`, then restart BINDER. Restarting xdg-desktop-portal alone does not help while rtkit is missing.",
   "error.provider.cpuUnsupported": "The processor of this computer cannot run this provider. Use a different provider.",
   "error.provider.opencodeDatabaseNewer":
     "OpenCode could not open its database because a newer OpenCode version changed it. Update OpenCode to version 2 or later, then try again.",
@@ -261,19 +261,19 @@ export const messages = defineMessages("error.provider", {
     "The OpenCode model ended the turn after its reasoning, with no answer. Try again, or choose another model.",
   "error.provider.acpNoAnswer":
     "{provider} ended the turn with no answer. Send the message again, or start a new chat.",
-  "error.provider.chatgptPageFailed": "OpenBot could not open the ChatGPT connection page.",
+  "error.provider.chatgptPageFailed": "BINDER could not open the ChatGPT connection page.",
   "error.provider.noneReady": "No agent provider is ready.",
   "error.provider.claudeTurnActive": "Wait for the active Claude turn before refreshing its context.",
   "error.provider.codexLoginRequired": "Codex requires a ChatGPT subscription login. Run `codex login`.",
-  "error.provider.cliUpdateFailed": "OpenBot could not update the {provider} CLI. {reason}",
+  "error.provider.cliUpdateFailed": "BINDER could not update the {provider} CLI. {reason}",
   "error.provider.tryAgain": "Try again.",
   "error.provider.noAgentProcess": "{provider} has no process running for this agent.",
   "error.provider.stoppedBeforeAgentProcess": "{provider} stopped before the agent's process started.",
   "error.provider.archiveUnreadable": "The runtime archive cannot be read or uses an unsupported format.",
-  "error.provider.antigravityMissing": "Gemini is not downloaded. Download it in OpenBot to continue.",
+  "error.provider.antigravityMissing": "Gemini is not downloaded. Download it in BINDER to continue.",
   "error.provider.antigravityNotStarted": "The Gemini server was found, but its version cannot be read.",
   "error.provider.antigravityOverrideInvalid":
-    "The Gemini server in OPENBOT_ANTIGRAVITY_PATH is missing or is not executable. Correct the path or remove the variable, then restart OpenBot.",
+    "The Gemini server in OPENBOT_ANTIGRAVITY_PATH is missing or is not executable. Correct the path or remove the variable, then restart BINDER.",
   "error.provider.antigravityVersionUnreadable": "Unable to read the Gemini server version.",
   "error.provider.antigravitySignIn": "Sign in with Google to use Gemini.",
   "error.provider.antigravityModelAtCapacity":
@@ -291,9 +291,9 @@ export const messages = defineMessages("error.provider", {
   "error.provider.antigravityRequestRejected":
     "Gemini refused this request. Choose another model, then send your message again. If it fails again, start a new chat.\n{detail}",
   "error.provider.antigravitySessionRejected":
-    "Gemini refused this request and did not give the cause. An item in the chat history can cause this, such as an image that the agent opened. OpenBot started a new Gemini session with the chat history. Try again. If the error continues, choose another model.",
+    "Gemini refused this request and did not give the cause. An item in the chat history can cause this, such as an image that the agent opened. BINDER started a new Gemini session with the chat history. Try again. If the error continues, choose another model.",
   "error.provider.antigravityHistoryUnreadable":
-    "Gemini could not read the saved history of this chat. OpenBot started a new Gemini session with the chat history. Send your message again.",
+    "Gemini could not read the saved history of this chat. BINDER started a new Gemini session with the chat history. Send your message again.",
   "error.provider.antigravityLocationUnsupported":
     "Google does not let Gemini work from the network location of the computer that runs this agent. Use Gemini on another computer, or choose another provider for this agent.\n{detail}",
   "error.provider.antigravityConnectionLost":
@@ -307,7 +307,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.cursorArchivePath": "The Cursor archive has an unexpected file.",
   "error.provider.cursorChecksum": "Cursor runtime checksum mismatch.",
   "error.provider.cursorReleaseShape": "The Cursor release has an unexpected shape.",
-  "error.provider.cursorMissing": "Cursor is not downloaded. Download it in OpenBot to continue.",
+  "error.provider.cursorMissing": "Cursor is not downloaded. Download it in BINDER to continue.",
   "error.provider.cursorNotStarted": "The Cursor agent was found, but its version cannot be read.",
   "error.provider.cursorVersionUnreadable": "Unable to read the Cursor agent version.",
   "error.provider.cursorSignIn": "Sign in with Cursor or set CURSOR_API_KEY to use Cursor.",
@@ -315,67 +315,59 @@ export const messages = defineMessages("error.provider", {
   "error.provider.clinePackageMismatch": "The Cline package does not match the runtime catalog.",
   "error.provider.clineChecksum": "Cline runtime checksum mismatch.",
   "error.provider.clineLicenseChecksum": "Cline license checksum mismatch.",
-  "error.provider.clineMissing": "Cline is not downloaded. Download it in OpenBot to continue.",
-  "error.provider.clineOutdated": "Cline CLI {version} is too old. OpenBot requires 3.0.68 or newer.",
+  "error.provider.clineMissing": "Cline is not downloaded. Download it in BINDER to continue.",
+  "error.provider.clineOutdated": "Cline CLI {version} is too old. BINDER requires 3.0.68 or newer.",
   "error.provider.clineNotStarted": "Cline could not start. Run `cline --version` in a terminal.",
   "error.provider.clineVersionUnreadable": "Unable to read the Cline CLI version.",
   "error.provider.clineSignIn": "Sign in with Cline or set CLINE_API_KEY to use Cline.",
+  "error.provider.kimiApiKeyConfigWrite": "Could not save the Kimi key to Kimi's settings file.",
   "error.provider.kimiArchivePath": "The Kimi archive has an unexpected path.",
+  "error.provider.kimiPackageMismatch": "The Kimi package does not match the runtime catalog.",
   "error.provider.kimiChecksum": "Kimi runtime checksum mismatch.",
   "error.provider.kimiLicenseChecksum": "Kimi license checksum mismatch.",
-  "error.provider.kimiMissing": "Kimi is not downloaded. Download it in OpenBot to continue.",
-  "error.provider.kimiOutdated": "Kimi CLI {version} is too old. OpenBot requires 1.52.0 or newer.",
+  "error.provider.kimiMissing": "Kimi is not downloaded. Download it in BINDER to continue.",
+  "error.provider.kimiOutdated": "Kimi CLI {version} is too old. BINDER requires 2.7.2 or newer.",
   "error.provider.kimiNotStarted": "Kimi could not start. Run `kimi --version` in a terminal.",
   "error.provider.kimiVersionUnreadable": "Unable to read the Kimi CLI version.",
   "error.provider.kimiSignIn": "Sign in with Kimi Code to use Kimi.",
   "error.provider.devinSignIn": "Sign in with Devin to use Devin.",
   "error.provider.copilotSignIn": "Sign in with GitHub or set COPILOT_GITHUB_TOKEN to use GitHub Copilot.",
   "error.provider.mistralSignIn": "Sign in with Mistral or set MISTRAL_API_KEY to use Mistral.",
-  "error.provider.hermesMissing": "Hermes Agent is not installed. Install it, then try again.",
-  "error.provider.hermesNotStarted": "Hermes Agent could not start. Run `hermes --version` in a terminal.",
-  "error.provider.hermesVersionUnreadable": "Unable to read the Hermes Agent version.",
-  "error.provider.hermesSignIn": "Sign in with Nous Portal, or run `hermes setup` in a terminal, to use Hermes.",
-  "error.provider.hermesTurnFailed":
-    "Hermes could not finish this turn. If its reply gives a reason, do what it says. If not, an MCP server of this agent can be unavailable: check it in Marketplace, Apps, then send your message again.",
-  "error.provider.hermesRefused":
-    "Hermes refused this message before it started. Send it again. If Hermes refuses each message, restart OpenBot on the computer that runs this agent.",
-  "error.provider.hermesConnectionLost":
-    "Hermes lost its connection during this message, so it does not know if the work finished. Check what the agent did before you send the message again.",
   "error.provider.copilotThinkingRejected":
     "GitHub Copilot could not use this model: the model did not accept its thinking setting. Select a different model for this agent, then send your message again.",
   "error.provider.usageLimitReached": "The account reached its usage limit.",
   "error.provider.claudeContextFull":
-    "This chat became too long for Claude. OpenBot started a new Claude Code session with the chat history. Try again.",
+    "This chat became too long for Claude. BINDER started a new Claude Code session with the chat history. Try again.",
   "error.provider.claudeApiKeyNoCredit":
     "The credit balance of the Anthropic API key is too low. A Claude plan does not pay for requests with an API key. Add credit in the Anthropic Console, or sign in to Claude in Settings and select the Claude account in the agent's model menu.",
   "error.provider.claudeServiceBlocked":
     "Claude's service blocked this request. This is usually a short problem on Claude's side, not a problem with your account. Send the message again in a few minutes.",
   "error.provider.foreignReasoning":
-    "{provider} did not accept the earlier reasoning in this chat, because a different account or API key received it. OpenBot started a new {provider} session with the chat history. Try again.",
+    "{provider} did not accept the earlier reasoning in this chat, because a different account or API key received it. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.codexHistoryItemMissing":
-    "Codex could not continue this chat, because an item in its saved history is missing. OpenBot started a new Codex session with the chat history. Try again.",
+    "Codex could not continue this chat, because an item in its saved history is missing. BINDER started a new Codex session with the chat history. Try again.",
   "error.provider.codexRequestRefused":
-    "{provider} refused the request for this chat and did not give the cause. This can occur in a long chat with many images. OpenBot started a new {provider} session with the chat history. Try again.",
+    "{provider} refused the request for this chat and did not give the cause. This can occur in a long chat with many images. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.codexAudioRefused":
-    "The model did not accept audio in this chat. OpenBot started a new Codex session with the chat history. Try again.",
+    "The model did not accept audio in this chat. BINDER started a new Codex session with the chat history. Try again.",
   "error.provider.imageTooSmall":
-    "The model did not accept an image in this chat because the image is too small. OpenBot started a new {provider} session with the chat history. Try again.",
+    "The model did not accept an image in this chat because the image is too small. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.imageTooLarge":
-    "The model did not accept an image in this chat because the image is too large. OpenBot started a new {provider} session with the chat history. Try again.",
+    "The model did not accept an image in this chat because the image is too large. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.imageCountLimit":
-    "The model did not accept this chat because the chat has too many images. OpenBot started a new {provider} session with the chat history. Try again.",
+    "The model did not accept this chat because the chat has too many images. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.imageUnreadable":
-    "The model could not read an image in this chat. OpenBot started a new {provider} session with the chat history. Try again. If you sent an image, send a different one.",
+    "The model could not read an image in this chat. BINDER started a new {provider} session with the chat history. Try again. If you sent an image, send a different one.",
   "error.provider.requestTooLarge":
-    "This chat became too large to send to the model. Images in the chat often cause this. OpenBot started a new {provider} session with the chat history. Try again.",
+    "This chat became too large to send to the model. Images in the chat often cause this. BINDER started a new {provider} session with the chat history. Try again.",
   "error.provider.opencodeSessionRejected":
-    "OpenCode refused the request and did not give the cause. This can occur in a long chat or after a model change. OpenBot started a new OpenCode session with the chat history. Try again. If the error continues, select a different model or a lower effort.",
+    "OpenCode refused the request and did not give the cause. This can occur in a long chat or after a model change. BINDER started a new OpenCode session with the chat history. Try again. If the error continues, select a different model or a lower effort.",
   "error.provider.opencodeCompactionFailed":
-    "The model could not summarize this long chat to make room in its context window. OpenBot started a new OpenCode session with the chat history. Try again. If the error continues, select a stronger model.",
+    "The model could not summarize this long chat to make room in its context window. BINDER started a new OpenCode session with the chat history. Try again. If the error continues, select a stronger model.",
   "error.provider.museMcpStartupFault":
-    "Muse could not start an MCP server and blocked MCP in this session. OpenBot started a new Muse session with the chat history. Try again. If the error continues, turn off Computer Use or the failed MCP server for this agent.",
+    "Muse could not start an MCP server and blocked MCP in this session. BINDER started a new Muse session with the chat history. Try again. If the error continues, turn off Computer Use or the failed MCP server for this agent.",
   "error.provider.claudeSessionMissing":
-    "Claude Code could not find the saved session of this chat. OpenBot started a new Claude Code session with the chat history. Try again.",
+    "Claude Code could not find the saved session of this chat. BINDER started a new Claude Code session with the chat history. Try again.",
   "error.provider.grokSignIn": "Run `grok login` or set XAI_API_KEY to use Grok.",
   "error.provider.acpSignInTimedOut": "The sign-in timed out.",
   "error.provider.acpSignInStopped": "The sign-in stopped before it was complete.",
@@ -386,7 +378,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.acpSignInFailed": "The sign-in did not complete.",
   "error.provider.acpSignInFailedReason": "The sign-in did not complete: {reason}",
   "error.provider.acpSignInNetwork":
-    "The sign-in could not reach the provider's server. Check the network connection and the DNS settings of the computer that runs OpenBot, then try again.",
+    "The sign-in could not reach the provider's server. Check the network connection and the DNS settings of the computer that runs BINDER, then try again.",
   "error.provider.acpSignOutFailed": "The sign-out did not complete.",
   "error.provider.acpSignOutFailedReason": "The sign-out did not complete: {reason}",
   "error.provider.acpSignInMethodMissing":
@@ -401,7 +393,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.geminiAccountSettingsUnreadable":
     "Gemini cannot open the settings file of this account, so it cannot sign in. Remove this account and add it again.",
   "error.provider.geminiSettingsUnreadable":
-    "Gemini cannot open its settings file on this computer, so it cannot sign in. Quit the other apps that use Gemini, then quit and open OpenBot again.",
+    "Gemini cannot open its settings file on this computer, so it cannot sign in. Quit the other apps that use Gemini, then quit and open BINDER again.",
   "error.provider.geminiVerificationRequired":
     "Google must verify your account before Gemini can answer. Verify your Google account in a browser, then send your message again.",
   "error.provider.keyProviderRefused":
@@ -414,7 +406,7 @@ export const messages = defineMessages("error.provider", {
     "The model service refused the request. Select a different model, or check your access to this model at the service.",
   "error.provider.modelServiceRefusedReason":
     "The model service refused the request: {reason}. Select a different model, or check your access to this model at the service.",
-  "error.provider.messageTooLarge": "OpenBot stopped {provider} because it sent a message larger than {limit} MB.",
+  "error.provider.messageTooLarge": "BINDER stopped {provider} because it sent a message larger than {limit} MB.",
   "error.provider.customAgentIdInvalid":
     "An agent ID must be lowercase letters, digits or `-`, and cannot be the ID of a built-in provider.",
   "error.provider.customAgentEnvInvalid":
@@ -425,35 +417,35 @@ export const messages = defineMessages("error.provider", {
   "error.provider.customAgentArgsInvalid": "An argument cannot contain a line break. Use at most 32 arguments.",
   "error.provider.customAgentWindowsScript":
     "A .cmd or .bat command can take only letters, numbers and - _ . , : = @ + / \\ in its arguments.",
-  "error.provider.customAgentNotFound": "OpenBot cannot find {command}. Enter the full path of the command.",
+  "error.provider.customAgentNotFound": "BINDER cannot find {command}. Enter the full path of the command.",
   "error.provider.customAgentCheckTimedOut": "The agent did not answer in 20 seconds.",
   "error.provider.customAgentCheckStopped": "The agent stopped before it answered.",
-  "error.provider.customAgentProtocolVersion": "The agent uses ACP version {version}. OpenBot uses version 1.",
+  "error.provider.customAgentProtocolVersion": "The agent uses ACP version {version}. BINDER uses version 1.",
   "error.provider.customAgentCheckFailed": "The agent did not answer as an ACP agent.",
   "error.provider.customAgentRemoveBusy":
     "Wait for the active turn and queue to finish before you remove this custom agent.",
   "error.provider.customAgentNone": "No custom agent is saved.",
-  "error.provider.customAgentsUnavailable": "This server cannot change its custom agents. Update OpenBot on it.",
+  "error.provider.customAgentsUnavailable": "This server cannot change its custom agents. Update BINDER on it.",
   "error.provider.customAgentMissing": "This custom agent is not saved now. Choose another model.",
   "error.provider.customAgentSignIn": "Sign in with the agent's own command, then try again.",
   "error.provider.customAgentsReadOnly":
-    "The saved custom agents were written by a newer version of OpenBot, or the file cannot be read. Update OpenBot to change them.",
+    "The saved custom agents were written by a newer version of BINDER, or the file cannot be read. Update BINDER to change them.",
   "error.provider.customAgentNoSecureStorage":
     "This computer has no secure storage, so environment values cannot be saved. Remove them and try again.",
   "error.provider.customAgentNotSaved": "This custom agent is not saved. Refresh the list and try again.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. Workspace only blocks this. Try Full access.",
   "error.provider.customAgentTooMany": "You can save at most {count} custom agents.",
   "error.provider.customAgentEnvValueMissing": "Enter a value for {name}.",
-  "error.provider.off": "{provider} is off in OpenBot. Turn it on in provider settings first.",
+  "error.provider.off": "{provider} is off in BINDER. Turn it on in provider settings first.",
   "error.provider.inUse": "An agent uses {provider}. Change its model before you turn this provider off.",
   "error.provider.useBusy": "Wait for the provider check or sign-in to finish, then try again.",
   "error.provider.useSettingsReadOnly":
-    "The saved provider settings cannot be read. Update OpenBot before you change them.",
-  "error.provider.useChangeFailed": "OpenBot could not change the provider setting.",
+    "The saved provider settings cannot be read. Update BINDER before you change them.",
+  "error.provider.useChangeFailed": "BINDER could not change the provider setting.",
   "error.provider.accountsUnsupported": "{provider} can hold one account only.",
   "error.provider.accountNeedsConnection": "Connect {provider} before you add another account.",
   "error.provider.usageResetUnsupported": "{provider} cannot reset usage limits.",
-  "error.provider.signOutUnsupported": "OpenBot cannot disconnect the {provider} sign-in.",
+  "error.provider.signOutUnsupported": "BINDER cannot disconnect the {provider} sign-in.",
   "error.provider.usageResetNotConnected": "Sign in to this {provider} account again before you reset its usage.",
   "error.provider.accountLimit": "{provider} can hold at most {limit} accounts.",
   "error.provider.accountNotFound": "This {provider} account is not on this computer. Refresh and try again.",
@@ -462,20 +454,24 @@ export const messages = defineMessages("error.provider", {
   "error.provider.accountUsesKey":
     "This {provider} account uses the saved API key and has no sign-in. Change the key in Server settings → Providers.",
   "error.provider.accountNeedsKey":
-    "A {provider} account after the first uses an API key. Update OpenBot on this device, then try again.",
+    "A {provider} account after the first uses an API key. Update BINDER on this device, then try again.",
   "error.provider.accountKeyRefused": "{provider} did not accept this API key. Check the key, then try again.",
   "error.provider.accountKeyUnreachable":
-    "OpenBot could not reach {provider} to check the API key. Check the internet connection, then try again.",
+    "BINDER could not reach {provider} to check the API key. Check the internet connection, then try again.",
   "error.provider.accountKeySignedOut":
     "{provider} no longer accepts the API key of this account. Give the account a new key.",
   "error.provider.accountInUse": "An agent on this account is working. Try again when the agent stops.",
   "error.provider.accountsReadOnly":
-    "The saved provider accounts cannot be read. Update OpenBot before you change them.",
+    "The saved provider accounts cannot be read. Update BINDER before you change them.",
   "error.provider.accountSignedOut": "This {provider} account is signed out. Sign in again.",
   "error.provider.sessionSettingUnavailable": "This setting is not available in the current provider session.",
   "error.provider.sessionSettingInvalid": "This value is not available for the setting.",
   "error.provider.sessionSettingsBusy": "Wait for the current turn to finish before changing a session setting.",
   "error.provider.piOutdated": "Pi {version} is too old. Install Pi 1.1.0 or later for native RPC and MCP support.",
+  "error.provider.piAuthKeyConfigWrite": "BINDER could not write the Pi key. Pi's auth.json was left unchanged.",
+  "error.provider.piVendorRequired": "Pick a Pi vendor for this key.",
+  "error.provider.piVendorInvalid": "This is not a Pi API key vendor.",
+  "error.provider.piVendorEnvRequired": "This Pi vendor needs {vars} besides the key.",
   "error.provider.nativeMissing": "The {provider} CLI is not installed. Download it in Settings.",
   "error.provider.nativeNotStarted": "The {provider} CLI could not start.",
   "error.provider.nativeVersionUnreadable": "The {provider} CLI version could not be read.",
@@ -506,7 +502,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.museConnectionFailed":
     "Muse connection failed. Resume the conversation to recover its saved history.",
   "error.provider.museUnknownSession": "Unknown Muse session.",
-  "error.provider.museInvalidToolResult": "Invalid OpenBot tool result.",
+  "error.provider.museInvalidToolResult": "Invalid BINDER tool result.",
   "error.provider.museMcpRequired": "Muse must support session MCP servers.",
   "error.provider.museSessionMismatch": "Muse returned a different session.",
   "error.provider.museCompactRejected": "Muse did not accept compaction.",
@@ -542,8 +538,6 @@ export const messages = defineMessages("error.provider", {
   "error.provider.registryPrerequisite": "Install {tool} on the host before you install this agent.",
   "error.provider.registryBindingChanged": "The custom agent changed during installation. Try again.",
   "error.provider.registryInstallFailed": "The agent installation failed. The previous installation is unchanged.",
-  "error.provider.hermesInstallFailed": "Hermes Agent did not install. Try again, or use the install guide.",
-  "error.provider.hermesNeedsGitCurl": "Hermes Agent needs git and curl. Install them, then try again.",
   "error.provider.registryRemoveBusy":
     "Wait for the agent installation and active ACP work to finish before you remove it.",
 });

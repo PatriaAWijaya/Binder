@@ -39,6 +39,16 @@ export type ServerAuditChange =
       agent: ServerAuditName;
       from: AgentAccessLevel;
       to: AgentAccessLevel;
+    }
+  /** The CEO contract (B3): the agent contracted as CEO, with the model and provider applied. */
+  | { kind: "ceo-contracted"; agent: ServerAuditName; provider: string; model: string }
+  /** The user approved the CEO summary of the direction interview (O2). */
+  | { kind: "org-direction-approved"; direction: ServerAuditName }
+  /** The user decided on one organisation proposal (O2, D21). */
+  | {
+      kind: "org-proposal-decided";
+      proposal: ServerAuditName;
+      decision: "approved" | "changes_requested" | "rejected";
     };
 
 export type ServerAuditChangeKind = ServerAuditChange["kind"];
@@ -131,6 +141,17 @@ function decodeChange(value: unknown): ServerAuditChange | null {
           from: value.from,
           to: value.to,
         };
+      break;
+    case "ceo-contracted":
+      if (isName(value.agent) && isBoundedString(value.provider, 64) && isBoundedString(value.model, 128))
+        return { kind: value.kind, agent: copyName(value.agent), provider: value.provider, model: value.model };
+      break;
+    case "org-direction-approved":
+      if (isName(value.direction)) return { kind: value.kind, direction: copyName(value.direction) };
+      break;
+    case "org-proposal-decided":
+      if (isName(value.proposal) && isOneOf(["approved", "changes_requested", "rejected"] as const, value.decision))
+        return { kind: value.kind, proposal: copyName(value.proposal), decision: value.decision };
       break;
     default:
       if (typeof value.kind === "string") return null;

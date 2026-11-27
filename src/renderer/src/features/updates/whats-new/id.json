@@ -1,0 +1,41 @@
+[
+  {
+    "date": "2026-11-16",
+    "groups": [
+      {
+        "items": [
+          "Putar latar animasi di belakang seluruh jendela. Pilih adegan, seperti Kolam koi atau Kunang-kunang, di Pengaturan > Latar belakang, atau minta agen membuatkannya untuk Anda.",
+          "Simpan prospek, pelanggan, dan pembayaran di halaman CRM baru. Fitur ini masih eksperimental: pemilik atau admin mengaktifkannya di Pengaturan server > Eksperimental. Fitur ini dapat mengimpor dari Stripe, dan agen mengusulkan perubahan yang disetujui pemilik atau admin.",
+          "Jawab agen di chat dok agen. Izinkan atau tolak perintah, jawab pertanyaan, atau selesaikan langkah browser tanpa jendela utama.",
+          "Atur Pustaka dengan ubin folder, Favorit, Terbaru, dan Urungkan. Seret berkas ke Folder baru untuk membuat folder, atau minta agen mengatur folder-foldernya.",
+          "Tambahkan akun ChatGPT (Codex), Grok, atau Claude dengan kode. Buka menu di samping Tambah akun lalu pilih Tambah akun dengan kode.",
+          "Pesan yang Anda kirim saat agen Devin atau OpenCode bekerja akan masuk ke giliran yang sedang berjalan. Fitur ini membutuhkan Devin CLI 3000.12.57 atau OpenCode 2.3.0, atau yang lebih baru."
+        ],
+        "type": "added"
+      },
+      {
+        "items": [
+          "Pengaturan tampil dengan tata letak baru. Bagian-bagian dikelompokkan dengan label, dan Pengaturan server memiliki bagian baru Memori dan Default agen. Di macOS, BINDER memakai font sistem.",
+          "Tambah dan ubah server MCP kustom di Marketplace > Aplikasi. Pengaturan server tidak lagi memiliki bagian MCP.",
+          "Dalam chat dengan agen, gelembung Anda kini memakai warna avatar agen. Ubah di Pengaturan > Tampilan > Gelembung Anda.",
+          "Percakapan suara tidak lagi membuka panel samping. Bilah kecil di atas chat menampilkan kontrol suara."
+        ],
+        "type": "changed"
+      },
+      {
+        "items": [
+          "Chat yang kehilangan sesi tersimpannya, atau menjadi terlalu besar, tidak lagi rusak. Agen memulai sesi baru dengan riwayat chat dan menjawab pesan Anda.",
+          "Lebih banyak agen beralih ke model cadangan saat batas pemakaian atau galat penyedia menghentikan giliran, termasuk agen Grok, Hermes, dan Claude.",
+          "Agen dapat memakai login tersimpan di lebih banyak tempat, seperti formulir masuk di dalam frame.",
+          "Rutinitas tetap aktif sesudah satu proses gagal, dan proses yang jatuh tempo saat penyedia tidak dapat memulai akan berjalan belakangan.",
+          "BINDER memakai CPU dan baterai lebih sedikit: video di chat dan di tab browser tersembunyi dijeda saat Anda tidak melihatnya."
+        ],
+        "type": "fixed"
+      }
+    ],
+    "notices": [
+      "Perbarui juga setiap server yang Anda ikuti ke versi ini. Di server, CRM, Tambah akun dengan kode, latar yang dipasang agen, folder Pustaka yang diatur agen, dan pesan ke giliran Devin yang sedang berjalan hanya berfungsi bila server sudah memakai versi ini."
+    ],
+    "version": "0.72.0"
+  }
+]

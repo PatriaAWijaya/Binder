@@ -2,7 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/conversation";
 
 export const messages = {
-  "conversation.globalSearch.title": "OpenBot'ta ara",
+  "conversation.globalSearch.title": "BINDER'ta ara",
   "conversation.globalSearch.filter": "Sonuçları filtrele",
   "conversation.globalSearch.tab.all": "Tümü",
   "conversation.globalSearch.tab.messages": "Mesajlar",
@@ -97,7 +97,7 @@ export const messages = {
   "conversation.threads.error.branch": "Sohbet dallandırılamadı.",
   "conversation.threads.error.send": "Mesaj, mesaj dizisine gönderilemedi.",
   "conversation.threads.error.files":
-    "Bu sunucu mesaj dizilerinde dosya kabul etmiyor. Sunucudaki OpenBot'u güncelleyin.",
+    "Bu sunucu mesaj dizilerinde dosya kabul etmiyor. Sunucudaki BINDER'u güncelleyin.",
   "conversation.threads.error.stop": "Mesaj dizisi durdurulamadı.",
   "conversation.threads.error.archive": "Mesaj dizisi arşivlenemedi.",
   "conversation.threads.error.restore": "Mesaj dizisi geri yüklenemedi.",
@@ -168,10 +168,7 @@ export const messages = {
   "conversation.tasks.empty.together": "Ajanların görevler üzerinde yan yana çalışır.",
   "conversation.tasks.empty.waits": "Her yanıt seni burada bekler.",
   "conversation.tasks.error.load": "Bu ajanın görevleri yüklenemedi.",
-  "conversation.tasks.error.read": "Bu görevin mesajları yüklenemedi.",
-  "conversation.tasks.error.send": "Mesaj göreve gönderilemedi.",
   "conversation.tasks.error.start": "Görev başlatılamadı.",
-  "conversation.tasks.error.stop": "Görev durdurulamadı.",
   "conversation.tasks.page.agent": "Görevi {name} adlı ajana ver",
   "conversation.tasks.page.agents": "Ajanlar",
   "conversation.tasks.page.ask": "Ne yapılsın?",
@@ -185,10 +182,6 @@ export const messages = {
   "conversation.tasks.page.undo": "Geri al",
   "conversation.tasks.panel.answerInChat": "Sohbette yanıtla",
   "conversation.tasks.panel.answerTitle": "{name} sohbette yanıtınızı bekliyor",
-  "conversation.tasks.panel.closePanel": "Paneli kapat",
-  "conversation.tasks.panel.label": "Görev {title}",
-  "conversation.tasks.panel.openInChat": "Sohbette aç",
-  "conversation.tasks.panel.resize": "Görev panelini yeniden boyutlandır",
   "conversation.tasks.section.needsYou": "Seni bekliyor",
   "conversation.tasks.section.waiting": "Bekliyor",
   "conversation.tasks.section.unread": "Okunmamış",

@@ -1,4 +1,4 @@
-import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi } from "@openbot/contracts/ipc";
 
 /**
  * What the sidebar reaches in main: the saved sidebar layout and its changes, the pins that the host
@@ -7,11 +7,11 @@ import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
  */
 export interface SidebarPort {
   agent: Pick<
-    OpenBotDesktopApi["agent"],
+    BINDERDesktopApi["agent"],
     "getSidebarLayout" | "mutateSidebarLayout" | "getSidebarPins" | "setSidebarPins" | "seedSidebarPins"
   >;
-  storage: Pick<OpenBotDesktopApi["storage"], "getDisk" | "getMachineMetrics">;
-  hostAdmin: Pick<OpenBotDesktopApi["hostAdmin"], "getMachineAlerts">;
+  storage: Pick<BINDERDesktopApi["storage"], "getDisk" | "getMachineMetrics">;
+  hostAdmin: Pick<BINDERDesktopApi["hostAdmin"], "getMachineAlerts">;
 }
 
 /** The calls of the sidebar storage and machine cards. The web client sends them to its connected host. */

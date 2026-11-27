@@ -16,9 +16,9 @@ import {
 } from "./server-setup-port";
 
 const APP_URL = "https://openbot.run/app";
-const PRODUCT_NAME = "OpenBot";
+const PRODUCT_NAME = "BINDER";
 /** The name of a server before its first publish, as in `ServerMode`. */
-const DEFAULT_SERVER_NAME = "OpenBot";
+const DEFAULT_SERVER_NAME = "BINDER";
 /** How often the page asks again while the account loads or the server starts. */
 const STATUS_POLL_MS = 2_000;
 /** How often the page asks again after an error. The server retries the account service by itself. */
@@ -207,7 +207,10 @@ export function ServerSetupScreen() {
           <div class="account-login-shell">
             <header class="account-login-brand-lockup">
               <AppLogo variant={variant} animation="blink" interactive class="account-login-logo" />
-              <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+              <span class="account-login-wordmark-column">
+                <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+                <span class="account-login-edition">{t("app.edition.community")}</span>
+              </span>
             </header>
             <section class="account-login" aria-labelledby="server-setup-title" aria-live="polite">
               <h1 id="server-setup-title" class="account-login-title">

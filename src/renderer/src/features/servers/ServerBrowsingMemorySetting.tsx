@@ -1,10 +1,10 @@
-import type { HostBrowsingMemory, OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, HostBrowsingMemory } from "@openbot/contracts/ipc";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle, Switch } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 
 /** The browsing memory calls of one server's host. The desktop reaches them through main. */
-export type HostBrowsingMemoryCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getBrowsingMemory" | "setBrowsingMemory">;
+export type HostBrowsingMemoryCalls = Pick<BINDERDesktopApi["hostAdmin"], "getBrowsingMemory" | "setBrowsingMemory">;
 
 export interface ServerBrowsingMemoryOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

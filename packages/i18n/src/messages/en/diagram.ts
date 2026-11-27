@@ -126,8 +126,8 @@ export const messages = defineMessages("diagram", {
   "diagram.routine.runLabel": "{status}, {time}",
   "diagram.routine.manual": "By hand",
   "diagram.flows.unsupported":
-    "This server does not support routine flows. Update OpenBot on the computer that runs it.",
-  "diagram.flows.webhookAdminOnly": "Only an owner or admin of this server can change or run a webhook routine.",
+    "This company does not support routine flows. Update BINDER on the computer that runs it.",
+  "diagram.flows.webhookAdminOnly": "Only an owner or admin of this company can change or run a webhook routine.",
   "diagram.flows.loadFailed": "Could not load the routines of this agent.",
   "diagram.flows.saveFailed": "Could not save this change to the routines.",
   "diagram.flows.runFailed": "Could not start this routine.",

@@ -15,6 +15,8 @@ import {
   type BrowseAgentFoldersInput,
   type ChatColors,
   type ClaudeCompactWindowSetting,
+  DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  DEFAULT_CUSTOM_PROVIDER_FORMAT,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   type DiscordAccess,
   type DiscordRoleList,
@@ -86,6 +88,7 @@ import {
 } from "@openbot/contracts/team-protocol/claude-compact-window-v1";
 import { CUSTOM_AGENTS_ROUTES } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import { CUSTOM_PROVIDER_EDIT_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
+import { CUSTOM_PROVIDER_EDIT_V2_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-choice-v1";
 import type { CUSTOM_PROVIDER_HARNESS_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
 import { DISCORD_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/discord-access-v1";
@@ -113,7 +116,7 @@ import { WHATSAPP_CONNECTOR_ROUTES } from "@openbot/contracts/team-protocol/what
 import { WHATSAPP_STATUS_REACTIONS_ROUTES } from "@openbot/contracts/team-protocol/whatsapp-status-reactions-v1";
 import { WHATSAPP_WORKING_MESSAGE_ROUTES } from "@openbot/contracts/team-protocol/whatsapp-working-message-v1";
 // Admin requests to one host: agent settings and skills, shared tables, agent share links, the server name and logo,
-// the server timezone, the browser profiles, the server key, the agent memory limit, the memory review, the prompt cache time, the default provider, the Discord roles that can use OpenBot, the app update, MCP servers, storage, hosted sites and providers.
+// the server timezone, the browser profiles, the server key, the agent memory limit, the memory review, the prompt cache time, the default provider, the Discord roles that can use BINDER, the app update, MCP servers, storage, hosted sites and providers.
 //
 // The desktop sends the same routes from the main process. The web client and the mobile app send
 // them through their own transport, so the path, body and decoding of each request are here once.
@@ -145,6 +148,7 @@ import {
   type BrowserProxySummary,
   type CancelMcpSignInInput,
   type ClearBrowserDataInput,
+  type ClearProviderApiKeyInput,
   type ClearStorageInput,
   type ConnectProviderAccountInput,
   type ConnectProviderAccountKeyInput,
@@ -1686,15 +1690,23 @@ export function setProviderApiKey(
   input: SetProviderApiKeyInput,
   routes: ProviderKeyRoutes = PROVIDERS_ADMIN_ROUTES,
 ): Effect.Effect<AgentStatus, TeamAdminRequestError> {
-  return providerChange(request, routes.apiKeySet, { provider: input.provider, key: input.key });
+  return providerChange(request, routes.apiKeySet, {
+    provider: input.provider,
+    key: input.key,
+    ...(input.vendor === undefined ? {} : { vendor: input.vendor }),
+    ...(input.vendorEnv === undefined ? {} : { vendorEnv: input.vendorEnv }),
+  });
 }
 
 export function clearProviderApiKey(
   request: TeamApiRequest,
-  provider: AgentProviderId,
+  input: ClearProviderApiKeyInput,
   routes: ProviderKeyRoutes = PROVIDERS_ADMIN_ROUTES,
 ): Effect.Effect<AgentStatus, TeamAdminRequestError> {
-  return providerChange(request, routes.apiKeyClear, { provider });
+  return providerChange(request, routes.apiKeyClear, {
+    provider: input.provider,
+    ...(input.vendor === undefined ? {} : { vendor: input.vendor }),
+  });
 }
 
 /**
@@ -1745,12 +1757,14 @@ export function checkProviderRuntimeUpdates(
 }
 
 /**
- * The custom endpoint routes of a host: `custom-provider-harness-choice-v1` also lets a save or an
+ * The custom endpoint routes of a host: `custom-provider-edit-v2` also carries the format, the
+ * auth mode and the settings of each model; `custom-provider-harness-choice-v1` also lets a save or an
  * edit name the harness, `custom-provider-edit-v1` also names the header names of each endpoint and
  * can edit one, `custom-provider-harness-v1` names the harness of each endpoint, and `providers-v1`
  * does neither. The caller picks by the host's capabilities.
  */
 export type CustomProviderRoutes =
+  | typeof CUSTOM_PROVIDER_EDIT_V2_ROUTES
   | typeof CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
   | typeof CUSTOM_PROVIDER_EDIT_ROUTES
   | typeof CUSTOM_PROVIDER_HARNESS_ROUTES
@@ -1771,11 +1785,25 @@ export function saveCustomProvider(
   return adminCall(() =>
     request("POST", routes.customSave, decodeCustomProviderResult, {
       ...input,
-      models: input.models.map(({ id, name }) => ({ id, name })),
+      // The v2 route carries the models whole, with their settings; the older routes name each
+      // model by id and name only, and the host keeps the settings it has.
+      models:
+        routes === CUSTOM_PROVIDER_EDIT_V2_ROUTES
+          ? input.models.map((model) => ({ ...model }))
+          : input.models.map(({ id, name }) => ({ id, name })),
       headers: input.headers.map(({ name, value }) => ({ name, value })),
       // The harness choice route needs a harness; with none, the endpoint runs on the default one.
       ...(routes === CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
         ? { harness: input.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS }
+        : {}),
+      // The v2 route needs a harness, a format and an auth mode; with none, the endpoint runs on
+      // the defaults, as the older routes do.
+      ...(routes === CUSTOM_PROVIDER_EDIT_V2_ROUTES
+        ? {
+            harness: input.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS,
+            format: input.format ?? DEFAULT_CUSTOM_PROVIDER_FORMAT,
+            authMode: input.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+          }
         : {}),
     }),
   );
@@ -1785,13 +1813,33 @@ export function saveCustomProvider(
  * `custom-provider-edit-v1`: changes a saved endpoint in place. An absent key or header list keeps the
  * saved one, and a header with a `null` value keeps its saved value. The host keeps the model
  * settings, so they do not go on the wire. With `custom-provider-harness-choice-v1`, an edit that
- * names a harness moves the endpoint to it; otherwise the endpoint keeps its harness.
+ * names a harness moves the endpoint to it; otherwise the endpoint keeps its harness. With
+ * `custom-provider-edit-v2`, the edit goes whole: the models with their settings, and the harness,
+ * the format and the auth mode when the edit names them; a model that names no settings loses the
+ * settings it had.
  */
 export function updateCustomProvider(
   request: TeamApiRequest,
   input: UpdateCustomProviderInput,
-  routes: typeof CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES | typeof CUSTOM_PROVIDER_EDIT_ROUTES,
+  routes:
+    | typeof CUSTOM_PROVIDER_EDIT_V2_ROUTES
+    | typeof CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
+    | typeof CUSTOM_PROVIDER_EDIT_ROUTES,
 ): Effect.Effect<CustomProviderResult, TeamAdminRequestError> {
+  if (routes === CUSTOM_PROVIDER_EDIT_V2_ROUTES) {
+    const body = {
+      id: input.id,
+      name: input.name,
+      baseUrl: input.baseUrl,
+      models: input.models.map((model) => ({ ...model })),
+      ...(input.apiKey !== undefined ? { apiKey: input.apiKey } : {}),
+      ...(input.headers !== undefined ? { headers: input.headers.map(({ name, value }) => ({ name, value })) } : {}),
+      ...(input.harness !== undefined ? { harness: input.harness } : {}),
+      ...(input.format !== undefined ? { format: input.format } : {}),
+      ...(input.authMode !== undefined ? { authMode: input.authMode } : {}),
+    };
+    return adminCall(() => request("POST", routes.customUpdate, decodeCustomProviderResult, body));
+  }
   const body = {
     id: input.id,
     name: input.name,
@@ -2377,7 +2425,7 @@ function decodeDiscordAccess(value: unknown): DiscordAccess {
   return value;
 }
 
-/** Which roles can use OpenBot in one Discord server of the host (`discord-access-v1`). */
+/** Which roles can use BINDER in one Discord server of the host (`discord-access-v1`). */
 export function discordAccess(
   request: TeamApiRequest,
   input: HostDiscordAccessInput,

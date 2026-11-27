@@ -19,7 +19,7 @@ import {
 
 export interface MarketplaceModalProps extends MarketplaceControllerProps {
   /**
-   * The listing an `openbot://plugins/<slug>` link or a chat suggestion asked for. It opens the app
+   * The listing an `binder://plugins/<slug>` link or a chat suggestion asked for. It opens the app
    * page; a link never connects, so what a link can do is show a user a listing they then decide
    * about.
    */
@@ -227,6 +227,19 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
             title={t("marketplace.app.replace.title", { server: replace.server })}
             description={t("marketplace.app.replace.description", { server: replace.server, name: replace.app })}
             confirmLabel={t("marketplace.app.replace.action")}
+            initialFocus="cancel"
+          />
+        )}
+      </Show>
+      <Show when={controller.licenseConfirm()} keyed>
+        {(confirm) => (
+          <ConfirmDialog
+            open={true}
+            onCancel={() => confirm.settle(false)}
+            onConfirm={() => confirm.settle(true)}
+            title={t("marketplace.app.remotionLicense.title", { name: confirm.name })}
+            description={t("marketplace.app.remotionLicense.description")}
+            confirmLabel={t("marketplace.app.remotionLicense.action")}
             initialFocus="cancel"
           />
         )}

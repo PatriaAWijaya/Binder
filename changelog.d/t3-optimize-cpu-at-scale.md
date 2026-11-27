@@ -1,6 +1,6 @@
 ### Fixed
 
-- OpenBot uses much less CPU while many agents work at the same time. Before, with many agents, the
+- BINDER uses much less CPU while many agents work at the same time. Before, with many agents, the
   app could use a full processor core and the window could stop responding. Streamed replies, channel
   messages, the agent list, the sidebar and the Computer Use rim now do less work for each change.
 - Channel transcripts update at most four times a second while agents write in them, and the unread

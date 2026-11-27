@@ -149,7 +149,7 @@ try {
   );
   steps.push({ step: "skipped row keeps its name", detail: "name taken" });
 
-  // A header key longer than the read guard allows - what a Hermes import could hand over.
+  // A header key longer than the read guard allows - what an import could hand over.
   const longKey = "k".repeat(300);
   assert.throws(
     () =>

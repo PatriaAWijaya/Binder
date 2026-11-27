@@ -1,4 +1,4 @@
-// GitHub events of the OpenBot GitHub App. GitHub sends every event of every installation to one
+// GitHub events of the BINDER GitHub App. GitHub sends every event of every installation to one
 // Signal URL; Signal checks the App's signature and passes the event to each `ingress` socket whose
 // GitHub route ticket names the repository. The account service checks, with the host's GitHub
 // sign-in, that the user can see each repository before it signs the ticket, and stores nothing:
@@ -39,7 +39,7 @@ export const GITHUB_SIGNATURE_PATTERN = /^sha256=[A-Fa-f0-9]{64}$/u;
 /** `owner/name`: up to 39 characters of owner and 100 of name, in the characters that GitHub allows. */
 export const GITHUB_REPOSITORY_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/u;
 
-/** A repository as GitHub numbers it, with the installation of the OpenBot App that holds it. */
+/** A repository as GitHub numbers it, with the installation of the BINDER App that holds it. */
 export interface GitHubRouteRepository {
   id: number;
   installationId: number;

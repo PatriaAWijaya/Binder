@@ -1,7 +1,7 @@
 // End-to-end check of `openbot-instance backup`, `verify`, `restore` and `backups`
 // (docs/docker.md#backups). It runs the real script as root in a privileged Docker-in-Docker
 // container, with a loop-mounted ext4 data disk, as on a host of `docker/instances`. The instance is
-// a small stand-in container with the release label of an OpenBot image, not the OpenBot image: the
+// a small stand-in container with the release label of a BINDER image, not the BINDER image: the
 // check is of the script, its archive and its failure paths. The data has an `openbot.db` of the
 // latest schema and a shared tables database, which the verification opens with sqlite3.
 //
@@ -71,7 +71,7 @@ function summary(result: Run): string {
 
 /** The data of one instance: the database, shared tables, keyring, a workspace and an attachment. */
 async function writeFixture(root: string): Promise<void> {
-  const config = join(root, ".config/OpenBot");
+  const config = join(root, ".config/BINDER");
   const shared = join(root, "OpenBot/Shared/Data");
   await mkdir(config, { recursive: true });
   await mkdir(shared, { recursive: true });
@@ -122,8 +122,8 @@ async function writeFixture(root: string): Promise<void> {
   await writeFile(join(root, "OpenBot/Agents/E2E/attachment.bin"), randomBytes(256 * 1024));
 }
 
-// The stand-in for the OpenBot image: it has the release label, runs as UID 1000, and writes a file
-// when it gets the stop signal, as OpenBot closes its database.
+// The stand-in for the BINDER image: it has the release label, runs as UID 1000, and writes a file
+// when it gets the stop signal, as BINDER closes its database.
 const standIn = `FROM alpine:3.22
 LABEL org.opencontainers.image.version=0.40.0
 RUN printf '#!/bin/sh\\ntrap "date > /data/.e2e-clean-stop; exit 0" TERM\\ndate >> /data/.e2e-starts\\nwhile true; do sleep 1 & wait $!; done\\n' >/app && chmod 0755 /app
@@ -170,7 +170,7 @@ async function main(): Promise<void> {
     const fixtureCopied = run("docker", ["cp", `${fixture}/.`, `${dind}:/fixture`]);
     if (fixtureCopied.status !== 0) throw new Error(`The instance fixture did not copy: ${fixtureCopied.stderr}`);
     must(`mkdir -p /stand-in && cat >/stand-in/Dockerfile <<'EOF'\n${standIn}EOF`);
-    must("docker build --quiet --tag ghcr.io/nightly-labs/openbot:latest /stand-in >/dev/null");
+    must("docker build --quiet --tag ghcr.io/PatriaAWijaya/Binder:latest /stand-in >/dev/null");
 
     // The layout of `openbot-instance create`, without systemd: an ext4 image mounted as /data.
     must(`mkdir -p /srv/openbot/main/data /backups
@@ -179,8 +179,8 @@ async function main(): Promise<void> {
       mount -o loop /srv/openbot/main/data.img ${data}
       cp -a /fixture/. ${data}/ && chown -R 1000:1000 ${data} && chmod 0700 ${data}
       printf 'OPENBOT_NAME=main\\nOPENBOT_CPUS=1\\nOPENBOT_MEM=1g\\nOPENBOT_DISK=256M\\nOPENBOT_BACKUP_DIR=/backups\\nOPENBOT_BACKUP_KEEP=2\\nOPENBOT_BACKUP_MAX_AGE=24\\n' >/opt/openbot-docker/instances/main.env
-      docker run --detach --name openbot-main --stop-timeout 20 -v ${data}:/data ghcr.io/nightly-labs/openbot:latest >/dev/null`);
-    const dataHash = must(`sha256sum ${data}/.config/OpenBot/openbot.db | cut -d ' ' -f 1`);
+      docker run --detach --name openbot-main --stop-timeout 20 -v ${data}:/data ghcr.io/PatriaAWijaya/Binder:latest >/dev/null`);
+    const dataHash = must(`sha256sum ${data}/.config/BINDER/openbot.db | cut -d ' ' -f 1`);
 
     let result = instance("backups", "main");
     check(
@@ -243,8 +243,8 @@ async function main(): Promise<void> {
     const invalidSources = [
       {
         name: "main database",
-        path: ".config/OpenBot/openbot.db",
-        error: /OpenBot cannot open openbot\.db|openbot\.db is damaged/,
+        path: ".config/BINDER/openbot.db",
+        error: /BINDER cannot open openbot\.db|openbot\.db is damaged/,
       },
       {
         name: "shared database",
@@ -272,7 +272,7 @@ async function main(): Promise<void> {
         summary(invalidResult),
       );
       const targetHashes = must(
-        `cd ${data} && sha256sum .config/OpenBot/openbot.db OpenBot/Shared/Data/agent-data.db OpenBot/Agents/E2E/notes.md OpenBot/Agents/E2E/attachment.bin .local/share/keyrings/login.keyring .config/openbot-container/keyring-password .e2e-starts .e2e-clean-stop`,
+        `cd ${data} && sha256sum .config/BINDER/openbot.db OpenBot/Shared/Data/agent-data.db OpenBot/Agents/E2E/notes.md OpenBot/Agents/E2E/attachment.bin .local/share/keyrings/login.keyring .config/openbot-container/keyring-password .e2e-starts .e2e-clean-stop`,
       );
       const targetRunningBefore = running();
       const refused = instance("restore", "main", invalidBackup, "--replace");
@@ -283,7 +283,7 @@ async function main(): Promise<void> {
       );
       const targetRunningAfter = running();
       const afterHashes = must(
-        `cd ${data} && sha256sum .config/OpenBot/openbot.db OpenBot/Shared/Data/agent-data.db OpenBot/Agents/E2E/notes.md OpenBot/Agents/E2E/attachment.bin .local/share/keyrings/login.keyring .config/openbot-container/keyring-password .e2e-starts .e2e-clean-stop`,
+        `cd ${data} && sha256sum .config/BINDER/openbot.db OpenBot/Shared/Data/agent-data.db OpenBot/Agents/E2E/notes.md OpenBot/Agents/E2E/attachment.bin .local/share/keyrings/login.keyring .config/openbot-container/keyring-password .e2e-starts .e2e-clean-stop`,
       );
       check(
         `a refused ${source.name} restore keeps target bytes and running state`,
@@ -439,7 +439,7 @@ async function main(): Promise<void> {
       `sed -n 's/^  "openbotVersion": "\\(.*\\)",$/\\1/p' /backups/main/${removedBackup}/manifest.json`,
     );
     must(
-      `docker run --detach --name openbot-main --stop-timeout 20 -v ${data}:/data ghcr.io/nightly-labs/openbot:latest >/dev/null`,
+      `docker run --detach --name openbot-main --stop-timeout 20 -v ${data}:/data ghcr.io/PatriaAWijaya/Binder:latest >/dev/null`,
     );
     check(
       "a backup without a container has the version of the image",
@@ -474,7 +474,7 @@ async function main(): Promise<void> {
     result = instance("restore", "main", "newer", "--replace");
     must("rm -rf /backups/main/newer");
     check(
-      "restore refuses a backup from a newer OpenBot",
+      "restore refuses a backup from a newer BINDER",
       result.status !== 0 && /99\.0\.0/.test(result.stderr) && running(),
       summary(result),
     );
@@ -490,7 +490,7 @@ async function main(): Promise<void> {
     check("restore with --replace", result.status === 0, summary(result));
     check("instance stays stopped after a restore", !running(), `running=${running()}`);
     const restored = must(
-      `cd ${data} && test -f OpenBot/Agents/E2E/notes.md && test ! -e OpenBot/Agents/E2E/after-backup.md && test -z "$(find . -maxdepth 1 -name '.openbot-*')" && sha256sum .config/OpenBot/openbot.db | cut -d ' ' -f 1`,
+      `cd ${data} && test -f OpenBot/Agents/E2E/notes.md && test ! -e OpenBot/Agents/E2E/after-backup.md && test -z "$(find . -maxdepth 1 -name '.openbot-*')" && sha256sum .config/BINDER/openbot.db | cut -d ' ' -f 1`,
     );
     check("restored data is the backup", restored === dataHash, `openbot.db ${restored.slice(0, 12)}`);
     check(

@@ -1,4 +1,4 @@
-// Runs one real Codex turn with the OpenBot thread settings and asks for one image. It checks that
+// Runs one real Codex turn with the BINDER thread settings and asks for one image. It checks that
 // `codex app-server` sends an `imageGeneration` item that the backend can store: a file in
 // `saved_path`, or the image data in `result` (`image-generation.ts`). Runs the real
 // `codex app-server` with a copy of the user's Codex login (see `codex-agent-harness.ts`).

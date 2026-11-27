@@ -23,7 +23,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe("OpenBot database build paths", () => {
+describe("BINDER database build paths", () => {
   it("gives a new install the schema that the recorded history of every migration makes", async () => {
     const fresh = await newInstallDatabase();
     const recorded = new Map<string, string>();
@@ -49,7 +49,7 @@ describe("OpenBot database build paths", () => {
 // version added, changed or dropped, as normalized DDL, with `null` for a dropped declaration. The
 // entries only grow. A change to a recorded entry is allowed only for a version that has not shipped.
 // Data-only statements, such as an UPDATE, leave no trace in the schema, so review still covers them.
-describe("OpenBot database migration history", () => {
+describe("BINDER database migration history", () => {
   it("keeps the schema change of every recorded migration", async () => {
     const actual = await schemaChangesByVersion();
 
@@ -77,7 +77,7 @@ const MEASURED_LARGE_TABLE_CHANGES: Record<string, readonly string[]> = {
   "43": ["index orchestration_events_thread_type"],
 };
 
-describe("OpenBot database migrations of large tables", () => {
+describe("BINDER database migrations of large tables", () => {
   it("lists each migration that changes a large table that exists, so that its cost is measured", () => {
     const history: Record<string, SchemaChanges> = recordedSchemaHistory;
     const existing = new Set<string>();

@@ -90,7 +90,7 @@ export interface AcpFlavor {
   /**
    * The message of a failed turn, from the redacted failure text. `redact` masks more text, `log`
    * writes a diagnostic that it redacts first, and `model` is the session's model. `endpoint` is the
-   * custom endpoint that serves that model, or null. `savedKey` tells whether OpenBot sent a saved
+   * custom endpoint that serves that model, or null. `savedKey` tells whether BINDER sent a saved
    * API key for the provider of that model. `providerKeyStored` reads, at each call, whether the
    * agent's own store has a key for a provider.
    */
@@ -143,19 +143,19 @@ export interface AcpFlavor {
    * A turn that the agent lost, after which it refuses each request of the session until the turn is
    * discarded. `refusal` matches the text of that refusal, and `unsent` the refusal of a prompt that
    * the agent did not take. `discard` gives the arguments of the agent's command that discards the
-   * lost turns of a session. OpenBot never sends a prompt again that the agent took.
+   * lost turns of a session. BINDER never sends a prompt again that the agent took.
    */
   lostTurns?: { refusal: RegExp; unsent: RegExp; discard(sessionId: string): readonly string[] };
   /**
    * Whether a failed prompt is a refusal after which the agent's process can refuse each prompt
-   * until it ends. OpenBot then ends a process that answered a prompt before, when no other turn
+   * until it ends. BINDER then ends a process that answered a prompt before, when no other turn
    * runs on it, so the next message starts a new process. A process that refuses from its first
    * prompt is not ended again.
    */
   refusesUntilRestart?(error: unknown): boolean;
   /**
    * Whether a failed request says that the agent lost the connection to its own server, after which
-   * its process can fail each request until it ends. OpenBot then ends the process as for
+   * its process can fail each request until it ends. BINDER then ends the process as for
    * `refusesUntilRestart`, also when the session open or a settings change of a turn fails.
    */
   lostServerUntilRestart?(error: unknown): boolean;
@@ -272,7 +272,7 @@ export interface AcpFlavor {
   thoughtsInsideAnswer?: true;
   /**
    * `session/prompt` stays open with no update while background tasks run, so a silent turn is not
-   * stalled and OpenBot does not end it (`ACP_TURN_STALL_MS`). A prompt that gets no update at all
+   * stalled and BINDER does not end it (`ACP_TURN_STALL_MS`). A prompt that gets no update at all
    * is sent again once, and then fails (`ACP_FIRST_UPDATE_MS`).
    */
   promptOpenForBackgroundTasks?: true;
@@ -286,7 +286,7 @@ export interface AcpFlavor {
   /**
    * The agent can end a prompt with `end_turn` while a command (`execute` tool call) that it moved to
    * the background still runs, and then wakes its model by itself when the command ends. With no
-   * prompt open, it sends no update and no permission request for that work. OpenBot keeps the turn
+   * prompt open, it sends no update and no permission request for that work. BINDER keeps the turn
    * open, and when `session/list` shows that the session changed, a second prompt connects the work
    * again. A command with `rawInput.IsDaemon` runs on by intent and does not keep the turn open.
    */
@@ -294,7 +294,7 @@ export interface AcpFlavor {
   /**
    * The tool calls after which the agent wakes its model by itself, such as subagents that run in the
    * background and timers, as a pattern of the call's name. The agent reports no end of that work.
-   * With `wakesAfterPromptEnds`, it wakes with no prompt open, so OpenBot starts a turn with a wake
+   * With `wakesAfterPromptEnds`, it wakes with no prompt open, so BINDER starts a turn with a wake
    * prompt when `session/list` shows that the session changed after the turn.
    */
   selfWakeTools?: RegExp;
@@ -325,9 +325,9 @@ export interface AcpFlavor {
   retryUpdate?: (update: SessionUpdate) => AcpRetryUpdate | null;
   /**
    * Whether a session update reports a retry of a model request that timed out: a retry that the agent
-   * schedules, or the end of a retried attempt. The agent waits for a model as long as OpenBot's stall
-   * limit, then retries, so OpenBot waited exactly as long and ended each such turn as the retry started (#9941).
-   * For such an agent OpenBot waits `ACP_MODEL_RETRY_GRACE` times the limit, and only the first retry
+   * schedules, or the end of a retried attempt. The agent waits for a model as long as BINDER's stall
+   * limit, then retries, so BINDER waited exactly as long and ended each such turn as the retry started (#9941).
+   * For such an agent BINDER waits `ACP_MODEL_RETRY_GRACE` times the limit, and only the first retry
    * notice after the last output counts as activity: one retry gets the whole limit, not all of them.
    */
   modelRetryUpdate?: (update: SessionUpdate) => boolean;
@@ -338,30 +338,30 @@ export interface AcpFlavor {
   subagentTools?: readonly string[];
   /**
    * The agent keeps one MCP server of each name for a directory, and a session that opens there
-   * replaces the server that the others in it use. Their OpenBot servers then share one token.
+   * replaces the server that the others in it use. Their BINDER servers then share one token.
    */
   mcpServersPerDirectory?: true;
   /**
    * The agent connects to each MCP server of a session before it answers `session/new` or
-   * `session/load`, and leaves out a server that did not load with no error. A session that OpenBot's
-   * servers did not reach then fails, as the agent cannot use OpenBot's tools.
+   * `session/load`, and leaves out a server that did not load with no error. A session that BINDER's
+   * servers did not reach then fails, as the agent cannot use BINDER's tools.
    */
   mcpServersLoadWithSession?: true;
   /**
    * How long the agent waits for an MCP server of a session to connect. Then it continues without the
    * server and does not connect again while the server's settings stay the same. A session that
-   * OpenBot's servers did not reach in time is restored once with new tokens.
+   * BINDER's servers did not reach in time is restored once with new tokens.
    */
   mcpConnectLimitMs?: number;
   /**
    * The agent drops a stdio MCP server of `session/new` and `session/load` with no error, although
-   * ACP requires stdio, or keeps it running after the session closes. OpenBot starts each one itself
+   * ACP requires stdio, or keeps it running after the session closes. BINDER starts each one itself
    * (`startStdioMcpRelay`), sends it as http, and stops it when the session closes.
    */
   relayStdioMcpServers?: true;
   /**
    * The MCP server that an extension notification reports as not started, or `null`. The agent
-   * leaves the server out of the session with no error, so OpenBot reports it as a dropped server.
+   * leaves the server out of the session with no error, so BINDER reports it as a dropped server.
    */
   mcpServerFailure?(method: string, params: DynamicRecord): AcpMcpServerFailure | null;
   /**
@@ -376,14 +376,14 @@ export interface AcpFlavor {
    */
   ownMcpServerNames?(cwd: string, argv: readonly string[]): readonly string[];
   /**
-   * The most MCP servers that the agent takes in one session, OpenBot's own servers included. The
-   * agent refuses a session with more, so OpenBot gives it the first of the user's servers that fit.
+   * The most MCP servers that the agent takes in one session, BINDER's own servers included. The
+   * agent refuses a session with more, so BINDER gives it the first of the user's servers that fit.
    */
   mcpServerLimit?: number;
-  /** Turns OpenBot's servers back on where the agent's own settings for `cwd` turned them off. */
+  /** Turns BINDER's servers back on where the agent's own settings for `cwd` turned them off. */
   enableMcpServers?(cwd: string, names: readonly string[]): void;
   /**
-   * The agent stops each MCP tool call after this time, also when OpenBot sends progress, and a
+   * The agent stops each MCP tool call after this time, also when BINDER sends progress, and a
    * session server cannot change it. A call that waits for the user answers before then (#9689).
    */
   mcpToolCallLimitMs?: number;
@@ -394,15 +394,15 @@ export interface AcpFlavor {
    */
   mcpToolsFixedAtStart?: true;
   /**
-   * The agent hides all MCP tools behind its own tool search, so each OpenBot catalog tool is also an
-   * MCP tool of its own (`withCatalogTools`). Behind OpenBot's own search, the model must find OpenBot's
+   * The agent hides all MCP tools behind its own tool search, so each BINDER catalog tool is also an
+   * MCP tool of its own (`withCatalogTools`). Behind BINDER's own search, the model must find BINDER's
    * tool_call with the agent's search, and the agent's tool_call refused `openbot.channel_result` (#9312).
    */
   catalogAsMcpTools?: true;
-  /** OpenBot compacts by replacing the session, for an agent that reports `usage_update` and has no compact request. */
+  /** BINDER compacts by replacing the session, for an agent that reports `usage_update` and has no compact request. */
   contextCompaction?: "handoff";
   /**
-   * The agent compacts its own context, and OpenBot cannot ask it to. The context meter then says that
+   * The agent compacts its own context, and BINDER cannot ask it to. The context meter then says that
    * the provider manages compaction. The ACP client sees each compaction when the context shrinks.
    */
   compactsItself?: true;
@@ -411,21 +411,21 @@ export interface AcpFlavor {
    * closed keeps the instructions that it got, so its next prompt does not send them again.
    */
   reopenKeepsPrompts?: true;
-  /** A whole answer chunk that is the agent's own transport error, not answer text. OpenBot drops it. */
+  /** A whole answer chunk that is the agent's own transport error, not answer text. BINDER drops it. */
   noiseChunk?: RegExp;
   /**
-   * A whole answer chunk that tells that the agent's process lost its sign-in. OpenBot fails the
+   * A whole answer chunk that tells that the agent's process lost its sign-in. BINDER fails the
    * turn and ends the process, so the next turn starts a process that reads the sign-in again.
    */
   signInLostChunk?: RegExp;
   /**
    * A whole answer chunk that tells that the plan is used up, sent as answer text in a turn that
-   * then ends as a success. OpenBot fails the turn as a usage limit, so a backup model can take it.
+   * then ends as a success. BINDER fails the turn as a usage limit, so a backup model can take it.
    */
   planUsedUpChunk?: RegExp;
   /**
    * The agent runs an approved edit under a second tool call id. At the end of the turn it reports
-   * the approved id as failed with this text, although the edit ran. OpenBot shows the approved call
+   * the approved id as failed with this text, although the edit ran. BINDER shows the approved call
    * as completed when an edit of the same file, or the only approved edit, completed under another
    * id in the turn. Without such an edit, the failure stays.
    */
@@ -434,13 +434,13 @@ export interface AcpFlavor {
   sessionMeta?: NewSessionRequest["_meta"];
   /**
    * The agent reads the project files (instructions, skills, hooks) only of a folder that the user
-   * trusted or that the session adds. OpenBot puts the workspace first in `additionalDirectories` of
+   * trusted or that the session adds. BINDER puts the workspace first in `additionalDirectories` of
    * each `session/new`, `session/load` and `session/resume`, and sends them although the agent does
    * not advertise them.
    */
   workspaceAsAdditionalDirectory?: true;
   /**
-   * OpenBot opens a saved session with `session/load`, also when the agent advertises
+   * BINDER opens a saved session with `session/load`, also when the agent advertises
    * `session/resume`, and this tells from a successful load reply that the session is missing.
    */
   loadInsteadOfResume?: { missing(response: LoadSessionResponse): boolean };
@@ -480,7 +480,7 @@ const PAYMENT_METHOD_WALL_TEXT = /\bAdd a payment method to continue\b/u;
 export const CLINE_ACP_FLAVOR: AcpFlavor = {
   subagentTools: ["spawn_agent"],
   // Cline CLI 3.0.74 throws its `SessionNotFoundError` when its hub no longer has the session, and the
-  // ACP SDK sends it as "Internal error" with `data.details` "session not found: <id>". OpenBot kept
+  // ACP SDK sends it as "Internal error" with `data.details` "session not found: <id>". BINDER kept
   // the session, so each message failed, also after a restart (#11096). Only this session counts.
   sessionNotFound: (error, sessionId) =>
     error.code === -32603 ? isRecord(error.data) && error.data.details === `session not found: ${sessionId}` : null,
@@ -505,7 +505,7 @@ export const COPILOT_ACP_FLAVOR: AcpFlavor = {
 /**
  * GitHub Copilot CLI 1.0.105 writes the model request. For some models it sends
  * `thinking.type.enabled`, which GitHub's service refuses with a 400, and each turn on that model
- * fails. The chat showed "Execution failed: CAPIError: 400 ..." (#8222). OpenBot sends only the model
+ * fails. The chat showed "Execution failed: CAPIError: 400 ..." (#8222). BINDER sends only the model
  * and the effort, so the user's action is another model.
  */
 function copilotTurnFailure(_error: unknown, detail: string): string {
@@ -623,7 +623,7 @@ const GROK_RETRY_TYPES: ReadonlyMap<string, boolean> = new Map([
 /**
  * Grok CLI 1.0.77 sends a model request that fails with a 5xx status again 14 times in about five
  * minutes, then starts again, and sends no session update meanwhile. It tells of each attempt only in
- * an `x.ai/session_notification` with a `retry_state` update. Without it, OpenBot ended the turn as
+ * an `x.ai/session_notification` with a `retry_state` update. Without it, BINDER ended the turn as
  * stalled before Grok gave its error, so a backup model did not start (#6883).
  */
 function grokRetryNotice(method: string, params: DynamicRecord): AcpRetryNotice | null {
@@ -636,161 +636,6 @@ function grokRetryNotice(method: string, params: DynamicRecord): AcpRetryNotice 
   if (typeof attempt !== "number" || typeof maxAttempts !== "number") return null;
   return { sessionId, attempt, maxAttempts, unreachable };
 }
-
-/**
- * Hermes Agent 0.22 marks a turn as lost when its gateway restarts during the turn. It then refuses
- * each prompt, model change and MCP server change of that session with `unknown_execution` until the
- * turn is discarded. An open of the session with new MCP tokens changes its MCP servers, so the open
- * failed too, and the agent stopped answering (#6026). `sessions discard` is the Hermes command for
- * scripts. The prompt that the gateway lost fails with the same code, and says that Hermes keeps it.
- */
-const HERMES_LOST_TURNS: NonNullable<AcpFlavor["lostTurns"]> = {
-  refusal: /\bunknown_execution\b/u,
-  unsent: /\(nothing was submitted\)/u,
-  discard: (sessionId) => ["sessions", "discard", sessionId, "--yes"],
-};
-
-/**
- * Hermes Agent 0.23.1 fails a turn whose MCP server did not connect, or whose provider kept failing,
- * with only `admitted_turn_failed` in the error. The reason is in its log, or in the answer text
- * before the error. The chat showed "Internal error: admitted_turn_failed" (#6395).
- */
-function hermesTurnFailure(error: unknown, detail: string): string {
-  if (isRecord(error) && isRecord(error.data) && error.data.details === "admitted_turn_failed")
-    return sourceText("error.provider.hermesTurnFailed");
-  if (hermesGatewayLost(error)) return sourceText("error.provider.hermesConnectionLost");
-  return hermesRefusal(error) ? sourceText("error.provider.hermesRefused") : detail;
-}
-
-/**
- * Hermes Agent fails a request with an internal error and "Gateway disconnected…" in `data.details`
- * when its gateway restarts. Hermes Agent 0.22.0 and before keep the closed connection, so each later
- * request of that process failed the same way, also after the gateway started again, until OpenBot
- * started again (#10624).
- */
-function hermesGatewayLost(error: unknown): boolean {
-  return (
-    error instanceof RequestError &&
-    error.code === -32603 &&
-    isRecord(error.data) &&
-    typeof error.data.details === "string" &&
-    /^Gateway disconnected\b/u.test(error.data.details)
-  );
-}
-
-/**
- * Hermes Agent 0.23.1 fails a prompt that its gateway refuses with an internal error and only
- * `invalid_params` in `data.details`. It keeps the refused field in its own `gateway.log`. The
- * chat showed "Internal error: invalid_params" on each message to each agent for a day, until
- * OpenBot started again (#9718).
- */
-function hermesRefusal(error: unknown): boolean {
-  return (
-    error instanceof RequestError &&
-    error.code === -32603 &&
-    isRecord(error.data) &&
-    error.data.details === "invalid_params"
-  );
-}
-
-/**
- * Hermes Agent changes the MCP servers or the folder of a session only while no turn runs in it. An
- * open of a session with new MCP tokens, after a stop whose command still ran, then failed with an
- * internal error and only `session_busy` in `data.details`, and each message to that agent failed
- * (#9938). Hermes ends that turn by itself, so the open works again later.
- */
-function hermesSessionBusy(error: unknown): boolean {
-  return (
-    error instanceof RequestError &&
-    error.code === -32603 &&
-    isRecord(error.data) &&
-    error.data.details === "session_busy"
-  );
-}
-
-/** The cause codes of Hermes Agent (`FailoverReason`) that have an OpenBot cause. */
-const HERMES_FAILURE_REASONS: Readonly<Partial<Record<string, CauseCode>>> = {
-  auth: "authentication",
-  auth_permanent: "authentication",
-  billing: "billing",
-  rate_limit: "rate_limit",
-  upstream_rate_limit: "rate_limit",
-  overloaded: "provider_unavailable",
-  server_error: "provider_unavailable",
-  timeout: "timeout",
-};
-
-/**
- * The failure summary of Hermes Agent: one paragraph of Hermes, then the provider's own error. Text
- * of the model before it does not match, so a turn that started to answer keeps its cause.
- */
-const HERMES_FAILURE_SUMMARY = /^\s*[^\n]+\n\nProvider said: ([^\n]+)/u;
-
-/**
- * The cause of a Hermes turn that failed with only `admitted_turn_failed`: a backup model did not
- * take a turn that a usage limit failed (#8293). A newer Hermes names the cause in
- * `data.failure_reason`, with its summary in `data.message`. Hermes Agent 0.23.1 sends the summary
- * only as the answer text, which then counted as an answer, so the turn did not run again
- * (`AcpFlavor.failureReport`). The "Provider said:" line of the summary decides. A failure with no
- * summary, such as an MCP server that did not connect, keeps its cause.
- */
-function hermesFailureCause(error: unknown, answer: string): CauseCode | null {
-  if (!isRecord(error) || !isRecord(error.data) || error.data.details !== "admitted_turn_failed") return null;
-  const { failure_reason: reason, message } = error.data;
-  const named = typeof reason === "string" ? HERMES_FAILURE_REASONS[reason] : undefined;
-  if (named) return named;
-  const said = HERMES_FAILURE_SUMMARY.exec(typeof message === "string" && message ? message : answer)?.[1];
-  const cause = said ? classifyFailure(said) : "unknown";
-  return cause === "unknown" ? null : cause;
-}
-
-/**
- * Hermes Agent 0.23 runs ACP through its gateway. A prompt, load or resume of a session that the
- * process does not hold fails with an internal error and only `not_found` in `data.details`, not with
- * ACP's `-32002`, so each message to that agent failed (#8078). A refused prompt only makes the next
- * message load the session again, and a session that the gateway still stores keeps its history.
- * Only a refused load replaces the session. Other codes and details keep it.
- */
-function hermesSessionNotFound(error: RequestError): boolean | null {
-  return error.code === -32603 && isRecord(error.data) && error.data.details === "not_found" ? true : null;
-}
-
-/**
- * Hermes Agent 0.23.1 refuses a session with more than 16 MCP servers with an internal error
- * and only `invalid_params` in `data.details`, so each message to the agent failed (#10023).
- */
-const HERMES_MCP_SERVER_LIMIT = 16;
-
-/**
- * Hermes Agent 0.21.5 answers a `session/resume` of a missing session with a new session, and the
- * reply does not give its id: each later prompt to the saved id then ends as "refusal". Its
- * `session/load` of a missing session answers null, which the SDK gives as an empty reply. A load of
- * a session that exists always gives its `modes`.
- */
-export const HERMES_ACP_FLAVOR: AcpFlavor = {
-  loadInsteadOfResume: { missing: (response) => response.modes == null },
-  sessionNotFound: hermesSessionNotFound,
-  lostTurns: HERMES_LOST_TURNS,
-  refusesUntilRestart: hermesRefusal,
-  lostServerUntilRestart: hermesGatewayLost,
-  sessionBusy: hermesSessionBusy,
-  mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
-  // Hermes Agent sends each set to its gateway, which reads the full session for it. A set before
-  // each turn failed every turn when the gateway was slow (#9738).
-  setsConfigOnlyOnChange: true,
-  // Hermes Agent 0.23.0 streams the answer, and then sends all of it again when a plugin rewrote it
-  // (`transform_llm_output`). The rewrite has the streamed message's ID, so the answer showed two
-  // times in one message (#6433).
-  resendsAnswer: true,
-  // Its `delegate_task` call is titled `delegate_task: <goal>`, and its subagents send no events.
-  subagentTools: ["delegate_task"],
-  turnFailure: hermesTurnFailure,
-  failureCause: hermesFailureCause,
-  failureReport: HERMES_FAILURE_SUMMARY,
-  // Hermes Agent 0.23.1 defers all MCP tools behind its own tool_search, also with the default
-  // `tools.tool_search.enabled: auto`, and a session cannot turn it off.
-  catalogAsMcpTools: true,
-};
 
 /**
  * Cursor puts the missing session in `data.message` and reports only "Invalid params" in `message`.
@@ -816,7 +661,7 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
   // failed request as "Invalid model value" (#3800). One set per change, not one per turn.
   processWideModel: true,
   // Cursor 2026.10.22-27dcf5f leaves out a disabled or blocked server, and the agent turn then
-  // finds no OpenBot tools (#3058).
+  // finds no BINDER tools (#3058).
   mcpServersLoadWithSession: true,
   enableMcpServers: enableCursorMcpServers,
 };
@@ -927,26 +772,6 @@ const CUSTOM_ACP_FLAVOR: AcpFlavor = {
 
 const CUSTOM_AGENT_FLAVORS: Readonly<Partial<Record<string, AcpFlavor>>> = {
   omp: OMP_ACP_FLAVOR,
-  // Hermes Agent added as a custom agent (`hermes acp`) keeps the custom rules. Its missing session
-  // is found, its lost turns are discarded, its answer sent again replaces the streamed one, its
-  // failed turn is explained, a process that starts to refuse each prompt or lost its gateway ends, an
-  // unchanged model or effort is not sent again, it gets the catalog as MCP tools, and it gets no more
-  // MCP servers than it takes, as for the Hermes provider (#9718, #9738, #9312, #10023, #10624).
-  hermes: {
-    ...CUSTOM_ACP_FLAVOR,
-    sessionNotFound: (error, sessionId) => hermesSessionNotFound(error) ?? ompSessionNotFound(error, sessionId),
-    lostTurns: HERMES_LOST_TURNS,
-    refusesUntilRestart: hermesRefusal,
-    lostServerUntilRestart: hermesGatewayLost,
-    sessionBusy: hermesSessionBusy,
-    mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
-    setsConfigOnlyOnChange: true,
-    resendsAnswer: true,
-    turnFailure: hermesTurnFailure,
-    failureCause: hermesFailureCause,
-    failureReport: HERMES_FAILURE_SUMMARY,
-    catalogAsMcpTools: true,
-  },
   // Kimi Code added as a custom agent (`kimi acp`) keeps the custom rules and the tools of its first
   // turn, as for the Kimi provider (#8931).
   kimi: { ...CUSTOM_ACP_FLAVOR, mcpToolsFixedAtStart: true },

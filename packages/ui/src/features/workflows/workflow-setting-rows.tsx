@@ -295,16 +295,16 @@ const PLATFORM_MARKS: Record<MessagingPlatform, (props: { class?: string }) => J
   whatsapp: WhatsAppMark,
 };
 
-/** The key of an OpenBot channel in the channel list. A place key has two parts, so the two never match. */
+/** The key of a BINDER channel in the channel list. A place key has two parts, so the two never match. */
 const channelKey = (channelId: string) => JSON.stringify([channelId]);
 
 /**
- * The channel of an output: the OpenBot channels first, then the places of each messaging connection under
- * its name. An OpenBot channel stores the `chat-channel` target, a place the `channel` target.
+ * The channel of an output: the BINDER channels first, then the places of each messaging connection under
+ * its name. A BINDER channel stores the `chat-channel` target, a place the `channel` target.
  */
 export function OutputChannelRow(props: {
   id: string;
-  /** The output posts into an OpenBot channel. */
+  /** The output posts into a BINDER channel. */
   openbot: boolean;
   connectionId?: string | undefined;
   placeId?: string | undefined;

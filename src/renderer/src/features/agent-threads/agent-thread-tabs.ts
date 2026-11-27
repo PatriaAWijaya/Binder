@@ -48,6 +48,8 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
   const [drafts, setDrafts] = createSignal<ReadonlySet<string>>(new Set());
   /** Threads that wait for the end of their Undo time before the delete. */
   const [hidden, setHidden] = createSignal<ReadonlySet<string>>(new Set());
+  /** Archived threads whose tab stays open, so the tab shows the Restore button (V4c). */
+  const [archivedOpen, setArchivedOpen] = createSignal<ReadonlySet<string>>(new Set());
   /** Agent-started threads that already had their tab added, so a closed tab stays closed. */
   const seen = new Set<string>();
   /** The message that a side thread scrolls to when it shows, after a click on "Branched from". */
@@ -59,7 +61,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     tasks.snapshot(agentId)?.tasks.find((entry) => entry.id === id);
   const shown = (agentId: string, id: string): boolean => {
     const entry = task(agentId, id);
-    return entry !== undefined && entry.state !== "closed" && !hidden().has(id);
+    return entry !== undefined && (entry.state !== "closed" || archivedOpen().has(id)) && !hidden().has(id);
   };
   /** The side threads with a tab that shows. */
   const openIds = (agentId: string): string[] => storedTabs(agentId).open.filter((id) => shown(agentId, id));
@@ -93,6 +95,18 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     const stored = readThreadTabs();
     const agents = { ...stored[server] };
     const side = tabs?.side ?? keptSideIds(agentId).filter((id) => !tabs?.open.includes(id));
+    // An archived thread keeps its tab only while the tab stays open: a write that drops the tab
+    // drops the keep, so a closed tab stays closed.
+    const before = storedTabs(agentId);
+    const kept = tabs ? new Set([...tabs.open, ...side]) : new Set<string>();
+    const dropped = [...before.open, ...before.side].filter((id) => !kept.has(id));
+    if (dropped.length > 0)
+      setArchivedOpen((current) => {
+        if (dropped.every((id) => !current.has(id))) return current;
+        const next = new Set(current);
+        for (const id of dropped) next.delete(id);
+        return next;
+      });
     if (tabs && (tabs.open.length > 0 || side.length > 0 || tabs.active !== null))
       agents[agentId] = { open: tabs.open, active: tabs.active, side };
     else delete agents[agentId];
@@ -224,16 +238,18 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     writeTabs(agentId, { open: keptIds(agentId), active: active === MAIN_THREAD_ID ? null : active, side });
   }
 
-  /** Archives a thread. Its tab closes when the host archived it; the thread then shows in the archived list. */
+  /** Archives a thread. Its tab stays open, so the tab shows the Restore button (V4c); the thread
+   * also shows in the archived list. A thread with no tab gets none. */
   async function archive(agentId: string, id: string): Promise<void> {
     if (!(await tasks.closeTask(agentId, id)) || !scopeIsCurrent()) return;
-    if (storedTabs(agentId).side.includes(id)) closeSide(agentId, id);
-    else close(agentId, id);
+    const stored = storedTabs(agentId);
+    if (stored.open.includes(id) || stored.side.includes(id)) setArchivedOpenThread(id, true);
   }
 
   /** Restores an archived thread and opens it. */
   async function restore(agentId: string, id: string): Promise<void> {
     if (task(agentId, id)?.state === "closed" && !(await tasks.reopenTask(agentId, id))) return;
+    setArchivedOpenThread(id, false);
     if (scopeIsCurrent()) open(agentId, id);
   }
 
@@ -258,6 +274,16 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
       if (current.has(id) === hide) return current;
       const next = new Set(current);
       if (hide) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function setArchivedOpenThread(id: string, open: boolean): void {
+    setArchivedOpen((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
       else next.delete(id);
       return next;
     });

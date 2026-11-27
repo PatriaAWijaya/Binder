@@ -136,22 +136,38 @@ const clineArtifactSchema = z.object({
 });
 
 /**
- * Kimi ships a PyInstaller folder for each target: the launcher, which holds the Kimi code, and the
- * Python runtime and libraries in `_internal`. `files` hashes the launcher, the Python library and
- * the standard library, by their paths in that folder. The archive hash covers the other files at
- * download only, as the Cursor lock does.
+ * One package of Kimi Code's runtime dependency closure: the exact version npm
+ * resolved for kimi-code 2.7.2, and the SHA-256 of its tarball on the registry
+ * the lock names. The stage installs every entry into the staged
+ * `node_modules`, because the kimi-code tarball carries none of them and
+ * `dist/main.mjs` statically imports `chokidar`, `qrcode` and `ws`. The list is
+ * the whole required closure (direct and transitive), re-resolved from the
+ * registry when the kimi version changes; the optional
+ * `@mariozechner/clipboard` is not in it, because `dist/main.mjs` only reaches
+ * it inside try/catch and falls back to OSC 52 when it is absent.
  */
+const kimiDependencySchema = z.object({
+  name: z.string().regex(/^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u),
+  version: z.string().regex(/^\d+\.\d+\.\d+$/u),
+  asset: z.string().regex(/^[a-z0-9][a-z0-9._-]*-\d+\.\d+\.\d+\.tgz$/u),
+  tarballSha256: sha256Schema,
+});
+
+/**
+ * Kimi Code ships one npm package for every target: the Node.js script `dist/main.mjs` and the
+ * files it loads beside it (`dist-web`, `native`). `binarySha256` hashes that script, as the
+ * Cline lock hashes its binary. The archive hash covers the other files at download only, as the
+ * Cursor lock does. The tarball carries the MIT `LICENSE`, so no tag is needed to fetch it.
+ */
+
 const kimiArtifactSchema = z.object({
-  asset: z
-    .string()
-    .regex(
-      /^kimi-\d+\.\d+\.\d+-(?:aarch64-apple-darwin|x86_64-apple-darwin|x86_64-unknown-linux-gnu|aarch64-unknown-linux-gnu|x86_64-pc-windows-msvc)-onedir\.(?:tar\.gz|zip)$/u,
-    ),
+  package: z.literal("@moonshot-ai/kimi-code"),
+  asset: z.string().regex(/^kimi-code-\d+\.\d+\.\d+\.tgz$/u),
   assetSha256: sha256Schema,
+  binarySha256: sha256Schema,
   downloadBytes: z.number().int().positive(),
   installedBytes: z.number().int().positive(),
-  executable: z.enum(["kimi", "kimi.exe"]),
-  files: z.record(z.string().regex(/^(?:[A-Za-z0-9_][A-Za-z0-9._-]*\/)*[A-Za-z0-9_][A-Za-z0-9._-]*$/u), sha256Schema),
+  executable: z.enum(["kimi", "kimi.cmd"]),
 });
 
 const agentRuntimeLockSchema = z.object({
@@ -210,7 +226,7 @@ const agentRuntimeLockSchema = z.object({
     }),
   }),
   /**
-   * The JavaScript runtime OpenBot downloads for the MCP servers, not for a provider CLI.
+   * The JavaScript runtime BINDER downloads for the MCP servers, not for a provider CLI.
    *
    * `tag` is the source tag the licence is read from; `version` is what `bun --version` prints and
    * what the npm packages carry. Bun states both as the same number, and the schema keeps them
@@ -249,13 +265,13 @@ const agentRuntimeLockSchema = z.object({
   }),
   /**
    * The Antigravity CLI, whose `acp` command is the server that signs in with a Google AI Pro or
-   * Ultra plan. It is proprietary, so OpenBot downloads it on the user's computer and does not ship it
+   * Ultra plan. It is proprietary, so BINDER downloads it on the user's computer and does not ship it
    * in a release. Each archive holds only the program, `antigravity` or `antigravity.exe`, and no
    * licence file: the terms are at `licenseUrl`.
    */
   antigravity: nativeProviderLockSchema,
   /**
-   * The Cursor CLI, which signs in with a Cursor plan. It is proprietary, so OpenBot downloads it on
+   * The Cursor CLI, which signs in with a Cursor plan. It is proprietary, so BINDER downloads it on
    * the user's computer and does not ship it in a release. The terms are at `licenseUrl`. A version is
    * a date and a commit, which is also the folder of the download.
    */
@@ -280,13 +296,13 @@ const agentRuntimeLockSchema = z.object({
   pi: nativeProviderLockSchema,
   muse: nativeProviderLockSchema,
   /**
-   * Cognition's Devin CLI, from its own download site. The licence is proprietary, so OpenBot
+   * Cognition's Devin CLI, from its own download site. The licence is proprietary, so BINDER
    * downloads the CLI on the user's computer and does not ship it in a release.
    */
   devin: nativeProviderLockSchema,
   /**
    * GitHub's Copilot CLI, from the GitHub releases of `github/copilot-cli`. Its licence lets an app
-   * include it only unchanged, so OpenBot downloads the CLI on the user's computer and does not ship
+   * include it only unchanged, so BINDER downloads the CLI on the user's computer and does not ship
    * it in a release.
    */
   copilot: nativeProviderLockSchema,
@@ -310,13 +326,14 @@ const agentRuntimeLockSchema = z.object({
       "win32-x64": clineArtifactSchema,
     }),
   }),
-  /** The Kimi Code CLI. Its release tag is the bare version, and the licence is read from that tag. */
+  /** The Kimi Code CLI, from npm. Its version is the npm version, and the tarball carries the licence. `dependencies` is the pinned runtime dependency closure of that version: re-resolve it whenever the version changes. */
   kimi: z.object({
-    repository: z.literal("https://github.com/MoonshotAI/kimi-cli"),
+    registry: z.literal("https://registry.npmjs.org"),
+    repository: z.literal("https://github.com/MoonshotAI/kimi-code"),
     version: z.string().regex(/^\d+\.\d+\.\d+$/u),
-    tag: z.string().regex(/^\d+\.\d+\.\d+$/u),
-    license: z.literal("Apache-2.0"),
+    license: z.literal("MIT"),
     licenseSha256: sha256Schema,
+    dependencies: z.array(kimiDependencySchema),
     artifacts: z.object({
       "darwin-arm64": kimiArtifactSchema,
       "darwin-x64": kimiArtifactSchema,

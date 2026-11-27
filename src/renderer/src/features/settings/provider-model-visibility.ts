@@ -1,13 +1,10 @@
-import type { AgentModelId, AgentProviderId, OpenBotDesktopApi, ProviderModelVisibility } from "@openbot/contracts/ipc";
+import type { AgentModelId, AgentProviderId, BINDERDesktopApi, ProviderModelVisibility } from "@openbot/contracts/ipc";
 import type { ProviderModelVisibilityControl } from "@openbot/ui/features/settings/ProviderSettingsPage";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createStore, untrack } from "solid-js";
 
 /** The model list calls of one server's host. The desktop reaches them through main. */
-export type HostModelVisibilityCalls = Pick<
-  OpenBotDesktopApi["hostAdmin"],
-  "getModelVisibility" | "setModelVisibility"
->;
+export type HostModelVisibilityCalls = Pick<BINDERDesktopApi["hostAdmin"], "getModelVisibility" | "setModelVisibility">;
 
 export interface HostModelVisibilityOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

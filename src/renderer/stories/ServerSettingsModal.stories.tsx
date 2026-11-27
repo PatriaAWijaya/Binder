@@ -101,9 +101,13 @@ export const FirstSetupInvalidNameSmallViewport: Story = {
   },
 };
 
-/** Members of a server with no name yet: publishing generates one, so the switch is ready. */
+/**
+ * A server with no name yet. The Members section (and its publish switch) moved to the
+ * Company Settings page (Q16, Tahap 2, Perintah 9), so this story opens at Providers, the
+ * modal's first section.
+ */
 export const LocalFirstPublication: Story = {
-  args: { ...LocalFirstSetup.args, initialSection: "members" },
+  args: { ...LocalFirstSetup.args, initialSection: "providers" },
 };
 
 export const RemoteDesktopAfterPublication: Story = {
@@ -116,7 +120,9 @@ function PublicationSetupStory(props: { settings: ServerSettingsModalProps }) {
     <ServerSettingsStory
       settings={{
         ...props.settings,
-        initialSection: "members",
+        // The Members section moved to the Company Settings page (Q16, Tahap 2, Perintah 9);
+        // this story shows the Desktop section that follows publication.
+        initialSection: "desktop",
         get hostStatus(): HostStatus {
           return { ...STORY_HOST_STATUS, configured: true, phase: published() ? "online" : "idle" };
         },

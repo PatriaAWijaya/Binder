@@ -549,6 +549,30 @@ const PLUGIN_TEXT = {
       "prompt-dataset": "marketplace.plugin.huggingface.prompt.dataset",
     },
   },
+  ffmpeg: {
+    tagline: "marketplace.plugin.ffmpeg.tagline",
+    description: "marketplace.plugin.ffmpeg.description",
+    apps: {
+      "app-ffmpeg-mcp": "marketplace.plugin.ffmpeg.app",
+    },
+    prompts: {
+      "prompt-convert-video": "marketplace.plugin.ffmpeg.prompt.convertVideo",
+      "prompt-trim-video": "marketplace.plugin.ffmpeg.prompt.trimVideo",
+      "prompt-video-info": "marketplace.plugin.ffmpeg.prompt.videoInfo",
+    },
+  },
+  remotion: {
+    tagline: "marketplace.plugin.remotion.tagline",
+    description: "marketplace.plugin.remotion.description",
+    apps: {
+      "app-remotion-mcp": "marketplace.plugin.remotion.app",
+    },
+    prompts: {
+      "prompt-render-video": "marketplace.plugin.remotion.prompt.renderVideo",
+      "prompt-render-social": "marketplace.plugin.remotion.prompt.renderSocial",
+      "prompt-render-draft": "marketplace.plugin.remotion.prompt.renderDraft",
+    },
+  },
 } as const satisfies Record<string, PluginTextKeys>;
 
 /**

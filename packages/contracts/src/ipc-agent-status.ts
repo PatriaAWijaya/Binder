@@ -48,7 +48,7 @@ export interface AgentProviderStatus {
   email?: string | null;
   connectionState?: "connecting";
   /**
-   * Sent with `connectionState`: true while a sign-in waits for the user, false while OpenBot checks
+   * Sent with `connectionState`: true while a sign-in waits for the user, false while BINDER checks
    * the provider again after a key change, a restart or an update, when no browser page opens. A
    * status without it, such as a joined server's, does not say.
    */
@@ -56,19 +56,19 @@ export interface AgentProviderStatus {
   checkError?: string | null;
   /**
    * Who owns the CLI binary in use. `system` is an install the user made and can update themselves,
-   * with the CLI's own updater; `managed` is the pinned copy OpenBot downloaded, which only an
-   * OpenBot release moves. The two have different update stories, so the picker has to tell them
+   * with the CLI's own updater; `managed` is the pinned copy BINDER downloaded, which only an
+   * BINDER release moves. The two have different update stories, so the picker has to tell them
    * apart, and only the provider that resolved a CLI reports one at all.
    */
   cliSource?: "system" | "managed";
   /**
    * With `cliSource: "system"`: the user's CLI runs, but a part that some models need is missing,
-   * such as the code-mode host of a bare `codex` (#9139). OpenBot's copy, when downloaded, runs instead.
+   * such as the code-mode host of a bare `codex` (#9139). BINDER's copy, when downloaded, runs instead.
    */
   cliIncomplete?: boolean;
   /**
    * The version of the other CLI the user can run instead (`chooseInstalledCli`): the one they
-   * installed while OpenBot's copy runs, or OpenBot's newer copy while theirs runs by their choice.
+   * installed while BINDER's copy runs, or BINDER's newer copy while theirs runs by their choice.
    */
   otherCliVersion?: string;
   /** A restart the user asked for waits for the provider's turns to end. New turns wait for it. */
@@ -83,7 +83,7 @@ export interface AgentProviderStatus {
   /**
    * A saved API key serves the provider's turns in place of the plan sign-in, so the plan's usage
    * does not apply. Gemini: its saved key comes before the Google account. Codex: its own login is
-   * an OpenAI API key. Muse: OpenBot's saved key. Local only: released Team API adapters omit it.
+   * an OpenAI API key. Muse: BINDER's saved key. Local only: released Team API adapters omit it.
    */
   apiKeyInUse?: boolean;
   /**
@@ -290,7 +290,6 @@ export type AgentAuthState =
   | { kind: "inception"; email: string | null }
   | { kind: "deepseek"; email: string | null }
   | { kind: "openrouter"; email: string | null }
-  | { kind: "hermes"; email: string | null }
   | { kind: "acp"; email: string | null };
 
 export interface AccountUsageWindow {
@@ -487,6 +486,22 @@ export function isAgentStatus(value: unknown): value is AgentStatus {
 export interface SetProviderApiKeyInput {
   provider: AgentProviderId;
   key: string;
+  /**
+   * The Pi vendor the key is for. Required for Pi, refused for any other provider. The key is
+   * stored per vendor, so one Pi vendor's key never replaces another's.
+   */
+  vendor?: string;
+  /**
+   * The extra values the Pi vendor needs besides the key, such as a base URL, carried in the
+   * auth.json entry's `env`. Only for Pi.
+   */
+  vendorEnv?: Record<string, string>;
+}
+
+/** Removes a provider key. Pi names the vendor to remove; any other provider has one key. */
+export interface ClearProviderApiKeyInput {
+  provider: AgentProviderId;
+  vendor?: string;
 }
 
 /** Signs a provider account in: a new one when `accountId` is null, or one that is signed out. */
@@ -585,7 +600,7 @@ export interface SubmitProviderAccountCodeLoginInput extends SubmitProviderCodeL
 }
 
 /**
- * Whether a key is stored. `unreadable` is a key file OpenBot could not decrypt or parse: the
+ * Whether a key is stored. `unreadable` is a key file BINDER could not decrypt or parse: the
  * provider then runs with no key, and the file stays on disk until the user replaces or removes it.
  */
 export type ProviderApiKeyStatus = "missing" | "saved" | "unreadable";
@@ -594,6 +609,11 @@ export type ProviderApiKeyStatus = "missing" | "saved" | "unreadable";
 export interface ProviderApiKeyState {
   provider: AgentProviderId;
   status: ProviderApiKeyStatus;
+  /**
+   * The Pi vendors with a key stored, in the order the store names them. Only the local state
+   * carries it; a joined host answers with the status alone.
+   */
+  vendors?: string[];
 }
 
 /**
@@ -613,12 +633,12 @@ export type ProviderCodeLoginStart =
       verificationUrl: string;
       /** The same page with the code filled in, when the provider gives one. The dialog's QR code opens it. */
       verificationUrlComplete?: string;
-      /** Epoch milliseconds. When OpenBot gives up on this code, which is what the dialog counts down to. */
+      /** Epoch milliseconds. When BINDER gives up on this code, which is what the dialog counts down to. */
       expiresAt: number;
     }
   | {
       /**
-       * The user signs in on the page, which then shows a code for them to copy back. OpenBot types
+       * The user signs in on the page, which then shows a code for them to copy back. BINDER types
        * it into the provider's CLI with `submitProviderCodeLogin`.
        */
       kind: "paste";

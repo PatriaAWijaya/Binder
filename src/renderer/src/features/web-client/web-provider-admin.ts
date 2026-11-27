@@ -19,6 +19,10 @@ import {
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
 import {
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
+import {
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-harness-choice-v1";
@@ -142,13 +146,13 @@ const CODE_LOGIN_POLL_MS = 3000;
  */
 const WEB_EXTERNAL_DESTINATIONS: Partial<Record<ExternalDestination, string>> = {
   "opencode-auth": "https://opencode.ai/auth",
-  feedback: "https://x.com/intent/post?text=Feedback%20for%20OpenBot%20%40norbertbodziony%3A%20",
+  feedback: "https://x.com/intent/post?text=Feedback%20for%20BINDER%20%40norbertbodziony%3A%20",
   "report-problem": bugReportFormUrl({ platform: "Web client" }),
   message: "https://x.com/norbertbodziony",
   changelog: "https://openbot.run/changelog",
   guides: "https://openbot.run/guides",
   discord: "https://discord.openbot.run",
-  x: "https://x.com/OpenBot_",
+  x: "https://x.com/BINDER_",
 };
 
 export function openWebDestination(destination: ExternalDestination): Promise<void> {
@@ -222,9 +226,9 @@ function webProviderAdmin(
       runTeamEffect(
         setProviderApiKey(request(serverId), input, keyRoutes()).pipe(Effect.mapError((error) => error.cause)),
       ),
-    clearApiKey: async (provider, serverId) =>
+    clearApiKey: async (input, serverId) =>
       runTeamEffect(
-        clearProviderApiKey(request(serverId), provider, keyRoutes()).pipe(Effect.mapError((error) => error.cause)),
+        clearProviderApiKey(request(serverId), input, keyRoutes()).pipe(Effect.mapError((error) => error.cause)),
       ),
     getRuntimes: async (serverId) =>
       runTeamEffect(
@@ -420,13 +424,15 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
           ? PROVIDERS_V5_ROUTES
           : PROVIDERS_ADMIN_ROUTES,
     () =>
-      serverSupportsCapability(options.server(), CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY)
-        ? CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
-        : serverSupportsCapability(options.server(), CUSTOM_PROVIDER_EDIT_CAPABILITY)
-          ? CUSTOM_PROVIDER_EDIT_ROUTES
-          : serverSupportsCapability(options.server(), CUSTOM_PROVIDER_HARNESS_CAPABILITY)
-            ? CUSTOM_PROVIDER_HARNESS_ROUTES
-            : PROVIDERS_ADMIN_ROUTES,
+      serverSupportsCapability(options.server(), CUSTOM_PROVIDER_EDIT_V2_CAPABILITY)
+        ? CUSTOM_PROVIDER_EDIT_V2_ROUTES
+        : serverSupportsCapability(options.server(), CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY)
+          ? CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
+          : serverSupportsCapability(options.server(), CUSTOM_PROVIDER_EDIT_CAPABILITY)
+            ? CUSTOM_PROVIDER_EDIT_ROUTES
+            : serverSupportsCapability(options.server(), CUSTOM_PROVIDER_HARNESS_CAPABILITY)
+              ? CUSTOM_PROVIDER_HARNESS_ROUTES
+              : PROVIDERS_ADMIN_ROUTES,
     accountRelayOfServer,
     () => serverSupportsCapability(options.server(), PROVIDER_ACCOUNT_MODELS_CAPABILITY),
     () => serverSupportsCapability(options.server(), PROVIDER_ACCOUNT_POOL_CAPABILITY),
@@ -474,7 +480,12 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
       ...api,
       readsClaudeKey: readsClaudeKey(),
       readsCodexKey: readsCodexKey(),
-      setProviderApiKey: async (input: { provider: AgentProviderId; key: string }) => {
+      setProviderApiKey: async (input: {
+        provider: AgentProviderId;
+        key: string;
+        vendor?: string;
+        vendorEnv?: Record<string, string>;
+      }) => {
         const result = await api.setProviderApiKey(input);
         // The host downloads Pi for the key when it has none, and sends no event for it.
         if (isKeyOnlyProvider(input.provider)) runtimes.refreshProviderRuntimes();

@@ -1,4 +1,4 @@
-// Status webhooks for the tools of the OpenBot team. The public way to follow the page is the feed.
+// Status webhooks for the tools of the BINDER team. The public way to follow the page is the feed.
 // The `notify` job of the `status-page` workflow runs it after each run that publishes the page:
 //   bun apps/status/scripts/notify.ts --status <status.json> --state <notify.json> [--bootstrap] [--test]
 // It compares `status.json` with `notify.json` (kept on the `status-notify` branch), queues one
@@ -398,7 +398,7 @@ function message(event: WebhookEvent): { headline: string; lines: string[]; link
       link: SITE_URL,
     };
   }
-  return { headline: "Test event from the OpenBot status page", lines: ["The webhook works."], link: SITE_URL };
+  return { headline: "Test event from the BINDER status page", lines: ["The webhook works."], link: SITE_URL };
 }
 
 const slackText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

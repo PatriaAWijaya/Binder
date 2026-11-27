@@ -15,7 +15,7 @@
 // A new Chromium major version tries the GPU again, because it can fix the driver problem. An Electron
 // patch release keeps the Chromium major version, so it does not make a failing computer stop again.
 // `OPENBOT_DISABLE_GPU=1` always uses software rendering. `OPENBOT_DISABLE_GPU=0` always uses the GPU.
-// On a Wayland session, software rendering starts OpenBot again on XWayland (`linux-wayland-output.ts`).
+// On a Wayland session, software rendering starts BINDER again on XWayland (`linux-wayland-output.ts`).
 // A server (`OPENBOT_SERVER=1` or a hosted server) runs under a virtual display with no GPU, so it
 // always composites on the CPU. It keeps hardware acceleration for WebGL on SwiftShader (#6404): the
 // browser of its agents opens sites such as the Figma editor, which stop without WebGL. A server

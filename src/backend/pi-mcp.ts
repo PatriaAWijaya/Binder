@@ -23,15 +23,15 @@ import { providerCall } from "./provider-client-effects";
 // other text, from another extension, stays. A system update that only changes `docs` goes too.
 //
 // Pi loads a folder's `.agents/skills` only after a project trust decision, and RPC mode has no
-// trust prompt, so Pi skipped the skills that OpenBot installs in the agent's workspace (#6315).
+// trust prompt, so Pi skipped the skills that BINDER installs in the agent's workspace (#6315).
 // Pi starts in that workspace, so the extension trusts the folder of the first decision of the
 // process. Pi gives that folder as its real path. A later decision, for a session in another
 // folder, stays Pi's. The decision is not saved in Pi's `trust.json`.
 //
 // Pi's own `tool_search` tells the model to use it for all MCP tools, but it loads only the tools of
-// the deferred servers, never OpenBot's. A model that searched there for history_search found only
-// computer use tools and said that the OpenBot tools were missing (#10799). Each of its results now
-// names OpenBot's search, as OpenBot's results name Pi's (`DEFERRED_MCP_NOTE`). `details` stays, so
+// the deferred servers, never BINDER's. A model that searched there for history_search found only
+// computer use tools and said that the BINDER tools were missing (#10799). Each of its results now
+// names BINDER's search, as BINDER's results name Pi's (`DEFERRED_MCP_NOTE`). `details` stays, so
 // Pi still records the loaded tools for resume.
 const EXTENSION = String.raw`export default function (pi) {
   pi.on("tool_result", (event) => {
@@ -63,17 +63,17 @@ const EXTENSION = String.raw`export default function (pi) {
 `;
 
 /**
- * OpenBot tools that Pi does not declare. Their definitions are about 3,500 characters, about 850 tokens
- * of each request, and an agent seldom needs them. The agent finds them with OpenBot's `tool_search` and
- * runs them with `tool_call`, as every other tool of OpenBot's catalog. The developer instructions tell
+ * BINDER tools that Pi does not declare. Their definitions are about 3,500 characters, about 850 tokens
+ * of each request, and an agent seldom needs them. The agent finds them with BINDER's `tool_search` and
+ * runs them with `tool_call`, as every other tool of BINDER's catalog. The developer instructions tell
  * a Pi agent how to find `suggest_marketplace_app`, whose list of services it does not see. `ask_ui`
  * stays declared: the instructions use its confirm card before the agent sends a message in the user's
  * name.
  */
 const PI_SEARCH_ONLY_OPENBOT_TOOLS = ["request_api_key", "suggest_marketplace_app", "show_setting"] as const;
 
-// Pi keeps the tool names in the session that OpenBot resumes, so a name must not change when
-// OpenBot restarts: the model calls the old names, and Pi does not find them (#3343). The name
+// Pi keeps the tool names in the session that BINDER resumes, so a name must not change when
+// BINDER restarts: the model calls the old names, and Pi does not find them (#3343). The name
 // comes from the server's own name, not its position, which changes when a server is added or
 // removed. Pi replaces a tool name longer than 64 characters with a hash, and the model then cannot
 // find tools such as tool_search by name. Eight hex characters keep the names short.
@@ -84,7 +84,7 @@ function serverName(kind: "external" | "local", name: string): string {
 /** Added to each result of Pi's own `tool_search`. Pi names a tool `mcp__<server>__<tool>`. */
 function piToolSearchNote(): string {
   const openbot = `mcp__${serverName("local", OPENBOT_DYNAMIC_TOOLS.name)}`;
-  return `This search loads only the tools of the servers in <mcp_servers>. It never finds OpenBot or browser tools: find them with ${openbot}__tool_search, and run them with ${openbot}__tool_call.`;
+  return `This search loads only the tools of the servers in <mcp_servers>. It never finds BINDER or browser tools: find them with ${openbot}__tool_search, and run them with ${openbot}__tool_call.`;
 }
 
 export interface PiMcpExtension {
@@ -95,7 +95,7 @@ export interface PiMcpExtension {
 }
 
 /**
- * How a Pi that runs in the Workspace only sandbox gets its stdio servers: OpenBot starts them outside
+ * How a Pi that runs in the Workspace only sandbox gets its stdio servers: BINDER starts them outside
  * the sandbox (`startStdioMcpRelay`), with the environment and folder that Pi would give them.
  */
 export interface PiStdioRelayOptions {
@@ -134,7 +134,7 @@ export const createPiMcpExtension = Effect.fn("PiMcp.createExtension")(function*
   const closeRelays = Effect.suspend(() => Effect.forEach(relays, (started) => started.close(), { discard: true }));
   // Pi declares a direct tool in each request. Computer use alone has 56 tools, about 24k tokens, so
   // the user's servers wait for Pi's `tool_search`, which records each loaded tool in the session for
-  // resume. The OpenBot bridge stays direct: its tool search is the way to every other tool.
+  // resume. The BINDER bridge stays direct: its tool search is the way to every other tool.
   // The system prompt lists each deferred server by its hashed name and its `description`, so the model
   // knows what to search for. Without one, Pi shows the server's instructions after it connects, and
   // the prompt changes between requests. A relayed stdio server keeps its name, so a resumed session

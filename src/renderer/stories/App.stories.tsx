@@ -1,11 +1,10 @@
 import type { AgentEvent } from "@openbot/contracts/ipc";
-import type { ServerView } from "@openbot/ui/features/servers/ServerMenu";
 import { onCleanup } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { App } from "../src/App";
-import { LEFT_PANEL_COLLAPSED_STORAGE_KEY, SERVER_VIEW_STORAGE_KEY } from "../src/layout-constants";
+import { LEFT_PANEL_COLLAPSED_STORAGE_KEY } from "../src/layout-constants";
+import { BINDERPlayground } from "../src/preview/BINDERPlayground";
 import { createMockOpenBot, type MockOpenBotOptions } from "../src/preview/mock-openbot";
-import { OpenBotPlayground } from "../src/preview/OpenBotPlayground";
 import { STORY_AGENT_STATUS, STORY_AGENT_SUMMARIES, STORY_APP_INFO, STORY_SERVERS } from "./fixtures";
 
 const [storyLocalServer, storyRemoteServer] = STORY_SERVERS;
@@ -32,23 +31,17 @@ function useStoredLayoutValue(key: string, value: string): void {
   });
 }
 
-function SidebarStatePlayground(props: { compact: boolean; serverView?: ServerView; options?: MockOpenBotOptions }) {
+function SidebarStatePlayground(props: { compact: boolean; options?: MockOpenBotOptions }) {
   useStoredLayoutValue(LEFT_PANEL_COLLAPSED_STORAGE_KEY, props.compact ? "true" : "false");
-  if (props.serverView) useStoredLayoutValue(SERVER_VIEW_STORAGE_KEY, props.serverView);
-  return <OpenBotPlayground options={props.options} />;
+  return <BINDERPlayground options={props.options} />;
 }
 
 export const Playground: Story = {
-  render: () => <OpenBotPlayground />,
+  render: () => <BINDERPlayground />,
 };
 
 export const ExpandedSidebar: Story = {
   render: () => <SidebarStatePlayground compact={false} />,
-};
-
-/** The servers in a rail at the left of the sidebar, instead of the server menu. */
-export const ServerRailView: Story = {
-  render: () => <SidebarStatePlayground compact={false} serverView="rail" />,
 };
 
 const SLOW_REMOTE_LOAD_MS = 15_000;
@@ -56,9 +49,8 @@ const SLOW_REMOTE_LOAD_MS = 15_000;
 /** The agents of the remote server arrive late: its first load stays on screen past the 10 s toast. */
 function SlowRemotePlayground() {
   useStoredLayoutValue(LEFT_PANEL_COLLAPSED_STORAGE_KEY, "false");
-  useStoredLayoutValue(SERVER_VIEW_STORAGE_KEY, "rail");
   return (
-    <OpenBotPlayground
+    <BINDERPlayground
       dependencies={{
         createMock: (options) => {
           const mock = createMockOpenBot(options);
@@ -93,7 +85,7 @@ export const LinuxWindow: Story = {
 
 export const EmptyWorkspace: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         agents: [],
         servers: STORY_SERVERS.filter((server) => server.kind === "local"),
@@ -109,7 +101,7 @@ export const EmptyWorkspace: Story = {
 
 export const IncompatibleRemoteHost: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         servers: [
           { ...storyLocalServer, active: false },
@@ -127,7 +119,7 @@ export const IncompatibleRemoteHost: Story = {
             },
             issue: {
               code: "host_update_required",
-              message: "Update OpenBot on the host.",
+              message: "Update BINDER on the host.",
               retryable: true,
             },
           },
@@ -139,7 +131,7 @@ export const IncompatibleRemoteHost: Story = {
 
 export const DifferentRemoteVersions: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         servers: [
           { ...storyLocalServer, active: false },
@@ -169,10 +161,10 @@ export const DifferentRemoteVersions: Story = {
   ),
 };
 
-/** A joined server has a new OpenBot version. Entering it opens the update dialog each time. */
+/** A joined server has a new BINDER version. Entering it opens the update dialog each time. */
 export const RemoteHostUpdate: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         servers: [
           storyLocalServer,
@@ -197,17 +189,17 @@ export const RemoteHostUpdate: Story = {
 
 export const Onboarding: Story = {
   render: () => (
-    <OpenBotPlayground options={{ setupState: { completed: false, preferredProvider: null, preferredModel: null } }} />
+    <BINDERPlayground options={{ setupState: { completed: false, preferredProvider: null, preferredModel: null } }} />
   ),
 };
 
 export const SignedOut: Story = {
-  render: () => <OpenBotPlayground options={{ authState: { status: "signed_out" } }} />,
+  render: () => <BINDERPlayground options={{ authState: { status: "signed_out" } }} />,
 };
 
 export const AgentStarting: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         agentStatus: {
           ...STORY_AGENT_STATUS,
@@ -226,7 +218,7 @@ export const AgentStarting: Story = {
  */
 export const ProviderSignInRequired: Story = {
   render: () => (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={{
         agentStatus: {
           ...STORY_AGENT_STATUS,
@@ -303,7 +295,7 @@ const STORY_WAITING_EVENTS: AgentEvent[] = [
 function WaitingForInputPlayground(props: { compact: boolean }) {
   useStoredLayoutValue(LEFT_PANEL_COLLAPSED_STORAGE_KEY, props.compact ? "true" : "false");
   return (
-    <OpenBotPlayground
+    <BINDERPlayground
       dependencies={{
         createMock: (options) => {
           const mock = createMockOpenBot(options);

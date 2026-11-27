@@ -817,7 +817,7 @@ export class RoutineStore {
   }
 
   /**
-   * A one-time routine that came due while OpenBot was closed. A run that a crash left behind
+   * A one-time routine that came due while BINDER was closed. A run that a crash left behind
    * finishes it. Otherwise `run-once` keeps it due, so the scheduler runs it now, and `skip`
    * records the missed time and finishes it.
    */
@@ -979,7 +979,7 @@ export class RoutineStore {
    * Records the skipped occurrences on one cancelled run and moves the trigger in one transaction, so
    * a crash cannot record them twice. The run is never queued: it only fills the history. A null
    * `nextRunAt` is a one-time trigger, which keeps its time and pauses the routine instead. `reason`
-   * is why the scheduler skipped them; null means that OpenBot was closed.
+   * is why the scheduler skipped them; null means that BINDER was closed.
    */
   #recordMissed(
     routine: OwnedRoutine,
@@ -1493,7 +1493,7 @@ function limitPolicyFor(schedule: RoutineSchedule, requested: RoutineLimitPolicy
   return schedule.kind === "once" ? "wait" : (requested ?? "wait");
 }
 
-/** A one-time routine that came due while OpenBot was closed runs late by default; it has no next run. */
+/** A one-time routine that came due while BINDER was closed runs late by default; it has no next run. */
 function defaultMissedPolicy(schedule: RoutineSchedule): RoutineMissedPolicy {
   return schedule.kind === "once" ? "run-once" : "skip";
 }

@@ -10,7 +10,7 @@
 // event socket about a change. With routine results, the host advertises `workflows-chats-v1` to a
 // protocol 9 peer, and only an owner or admin adds a Telegram trigger or a Slack output. The host
 // advertises `workflows-channels-v1` to a protocol 9 peer, and only an owner or admin adds an output
-// into an OpenBot channel. The codec carries kinds and statuses that this app does not know, and
+// into a BINDER channel. The codec carries kinds and statuses that this app does not know, and
 // the client shows a workflow with such a node read-only; a member reads the graph of an old version.
 // The host advertises `workflows-media-v1` to a protocol 9 peer, and a member keeps an uploaded PNG
 // as a picture of the host; a GIF, a used draft and a client without the capability are refused.

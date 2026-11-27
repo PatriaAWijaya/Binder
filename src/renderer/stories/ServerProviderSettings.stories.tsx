@@ -7,7 +7,6 @@ import {
   isManagedRuntimeProvider,
   type ProviderAccountPool,
   type ProviderRuntimeSnapshot,
-  type ProviderRuntimeStatus,
   type ServerSummary,
   type UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
@@ -274,11 +273,6 @@ function ServerProvidersStory(props: {
   accountPool?: boolean;
   /** A Linux host: an account after the first of ChatGPT, Grok and Claude can sign in with a code. */
   accountCode?: boolean;
-  /**
-   * The Hermes row: `null` is a host that sends no installer status, so the row opens the install
-   * guide. A status is the Download, its progress, or an installed Hermes that offers Connect.
-   */
-  hermes?: ProviderRuntimeStatus | null;
   /** A joined server whose host logs Codex in with an OpenAI key: before the key, or with it. */
   hostCodexKey?: "missing" | "saved";
   /**
@@ -289,22 +283,6 @@ function ServerProvidersStory(props: {
 }) {
   const usageResetAccounts = props.usageReset ? createUsageResetAccounts() : undefined;
   const poolAccounts = props.accountPool ? createPoolAccounts() : undefined;
-  const hermes = props.hermes;
-  const hermesAgentStatus: AgentStatus | undefined =
-    hermes === undefined
-      ? undefined
-      : {
-          ...providerAgentStatus,
-          providers: [
-            ...(providerAgentStatus.providers ?? []),
-            {
-              id: "hermes",
-              state: hermes?.phase === "ready" ? "sign-in-required" : "not-installed",
-              version: hermes?.phase === "ready" ? hermes.version : null,
-              message: null,
-            },
-          ],
-        };
   const previousApi = window.openbot;
   const mock = createMockOpenBot({
     ...(props.providerUpdate
@@ -419,7 +397,6 @@ function ServerProvidersStory(props: {
         };
       },
       get agentStatus() {
-        if (hermesAgentStatus) return hermesAgentStatus;
         if (poolAccounts) return poolAccounts.agentStatus();
         if (props.accountCode) return accountCodeAgentStatus;
         if (props.hostCodexKey) return props.hostCodexKey === "saved" ? hostCodexKeyAgentStatus : codeSignInAgentStatus;
@@ -436,13 +413,12 @@ function ServerProvidersStory(props: {
                   : providerAgentStatus;
       },
       connection:
-        props.codeSignIn || props.accountCode || hermes !== undefined
+        props.codeSignIn || props.accountCode
           ? codeConnection
           : props.providerDownloads || props.providerUpdate
             ? browserConnection
             : undefined,
       get providerRuntimeStatuses() {
-        if (hermes !== undefined) return hermes ? { ...providerRuntimeStatuses, hermes } : providerRuntimeStatuses;
         return props.providerUpdate
           ? runtimes.providerRuntimeStatuses()
           : props.providerDownloads
@@ -455,12 +431,12 @@ function ServerProvidersStory(props: {
       onUpdateProvider: props.providerUpdate ? runtimes.downloadProviderRuntime : undefined,
       onDownloadProvider: props.providerUpdate
         ? runtimes.downloadProviderRuntime
-        : props.providerDownloads || hermes !== undefined
+        : props.providerDownloads
           ? fn()
           : undefined,
       onCancelProviderDownload: props.providerUpdate
         ? runtimes.cancelProviderRuntimeDownload
-        : props.providerDownloads || hermes !== undefined
+        : props.providerDownloads
           ? fn()
           : undefined,
       accountActions: props.accountCode
@@ -740,28 +716,6 @@ export const AccountPool: Story = {
  */
 export const AccountCodeSignIn: Story = {
   render: () => <ServerProvidersStory accountCode />,
-};
-
-/** A host that sends no Hermes installer status, such as a Windows host: the row opens the install guide. */
-export const HermesInstallGuide: Story = {
-  render: () => <ServerProvidersStory hermes={null} />,
-};
-
-/** The host can run the Hermes installer: the row offers Download. */
-export const HermesDownload: Story = {
-  render: () => (
-    <ServerProvidersStory hermes={{ phase: "not-downloaded", progress: null, message: null, version: null }} />
-  ),
-};
-
-/** The installer runs one stage at a time, and each stage moves the bar. Cancel stops it. */
-export const HermesInstalling: Story = {
-  render: () => <ServerProvidersStory hermes={{ phase: "downloading", progress: 25, message: null, version: null }} />,
-};
-
-/** Hermes is installed: the row offers Connect, which signs in with the Nous Portal code. */
-export const HermesConnect: Story = {
-  render: () => <ServerProvidersStory hermes={{ phase: "ready", progress: 100, message: null, version: "0.22.7" }} />,
 };
 
 /** A server that the window has not selected. Its providers are managed after a switch to it. */

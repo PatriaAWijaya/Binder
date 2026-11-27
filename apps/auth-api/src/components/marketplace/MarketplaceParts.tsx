@@ -61,7 +61,7 @@ export function SkillIcon(props: { skill: Pick<MarketplaceSkillSummary, "iconUrl
   );
 }
 
-/** The shield after a verified name, as in the app. A screen reader reads ", verified by OpenBot" after the name. */
+/** The shield after a verified name, as in the app. A screen reader reads ", verified by BINDER" after the name. */
 export function VerifiedMark(props: { verified: boolean }) {
   const { t } = useText();
   return (

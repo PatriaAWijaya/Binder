@@ -78,6 +78,7 @@ import {
   TEAM_WEBRTC_CLIENT_PROTOCOL,
   teamWebRtcClientProtocol,
 } from "@openbot/contracts/team-protocol/current";
+import { CUSTOM_PROVIDER_EDIT_V2_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
 import {
   TEAM_REASONING_EFFORTS,
   TEAM_REASONING_EFFORTS_CAPABILITY,
@@ -694,6 +695,14 @@ try {
     const bootstrap = new Set<string>(TEAM_BOOTSTRAP_CAPABILITIES);
     assert.ok(bootstrap.has(TEAM_PI_MUSE_CAPABILITY), "The bootstrap list lost the protocol 7 marker.");
     assert.ok(bootstrap.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY), "The bootstrap list lost the protocol 9 marker.");
+    // `custom-provider-edit-v2` rides on protocol 9, and `remote-desktop-setup` left the sent
+    // list so protocol 9 still fits its 256: the host advertises it from its own platform.
+    const sentP9 = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9);
+    assert.ok(
+      sentP9.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+      "The protocol 9 list has no custom-provider-edit-v2.",
+    );
+    assert.ok(!sentP9.includes("remote-desktop-setup"), "The protocol 9 list still sends remote-desktop-setup.");
     return sizes;
   });
 

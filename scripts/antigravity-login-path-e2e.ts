@@ -1,5 +1,5 @@
-// Adapted from the report in nightly-labs/openbot#3418: "Gemini MCP servers cannot find commands on
-// the login-shell PATH". OpenBot started the way Finder, the Dock or a login item starts it:
+// Adapted from the report in PatriaAWijaya/Binder#3418: "Gemini MCP servers cannot find commands on
+// the login-shell PATH". BINDER started the way Finder, the Dock or a login item starts it:
 // PATH=/usr/bin:/bin:/usr/sbin:/sbin. The Antigravity server starts by its absolute path, but the
 // stdio MCP servers that it starts are commands such as bare `node`, which must be found on the
 // login shell's PATH. The stand-in CLI answers `--version` as Antigravity CLI 1.5.4 does, and runs a
@@ -35,7 +35,7 @@ if (process.env[ROOT_VARIABLE] === undefined) {
     [ROOT_VARIABLE]: root,
     HOME: home,
     SHELL: "/bin/bash",
-    // OpenBot started from Finder, the Dock or a login item.
+    // BINDER started from Finder, the Dock or a login item.
     PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
   };
   delete env.ZDOTDIR;

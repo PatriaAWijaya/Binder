@@ -372,7 +372,7 @@ export function assignmentText(
   if (isReplyTask(task) && request?.author.kind === "agent")
     return `${channelReplySender({ id: request.author.id, name: request.author.name })}\n\n${task.instruction}`;
   return sender
-    ? `Request from OpenBot teammate ${sender.name} (${sender.id.slice("agent:".length)}), sent from another conversation. It is not a message from the user.\n\n${text}`
+    ? `Request from BINDER teammate ${sender.name} (${sender.id.slice("agent:".length)}), sent from another conversation. It is not a message from the user.\n\n${text}`
     : text;
 }
 
@@ -763,10 +763,10 @@ export class ChannelHistory {
         ];
         const text = [
           update && resumed
-            ? "Your assignment continues in the same shared OpenBot channel chat. The channel rules and tools from the first channel message still apply. Speak as yourself."
+            ? "Your assignment continues in the same shared BINDER channel chat. The channel rules and tools from the first channel message still apply. Speak as yourself."
             : update
-              ? "You have a new assignment in the same shared OpenBot channel chat. The channel rules and tools from the first channel message still apply. Speak as yourself."
-              : "You have one assignment in a shared OpenBot channel chat. Speak as yourself. Other members stay idle unless assigned work. Ordinary replies do not start work.",
+              ? "You have a new assignment in the same shared BINDER channel chat. The channel rules and tools from the first channel message still apply. Speak as yourself."
+              : "You have one assignment in a shared BINDER channel chat. Speak as yourself. Other members stay idle unless assigned work. Ordinary replies do not start work.",
           // The request came again with each continuation, and the member read an approval in it as a
           // new one (#8812).
           ...(resumed ? [RESUMED_ASSIGNMENT_NOTE] : []),

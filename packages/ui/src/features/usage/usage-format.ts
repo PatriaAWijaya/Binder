@@ -45,10 +45,10 @@ export function usageCompact(value: number | null, text: UsageText = currentText
 }
 export function usageCost(value: number | null, text: UsageText = currentText()): string {
   if (value !== null && value > 0 && value < 1e-12)
-    return `<${text.format.currencyUsd(1e-12, { minimumFractionDigits: 2, maximumFractionDigits: 12 })}`;
+    return `<${text.format.currency(1e-12, { minimumFractionDigits: 2, maximumFractionDigits: 12 })}`;
   return value === null
     ? text.t("usage.unavailable")
-    : text.format.currencyUsd(value, {
+    : text.format.currency(value, {
         minimumFractionDigits: 2,
         maximumFractionDigits: value > 0 && value < 0.01 ? Math.min(12, -Math.floor(Math.log10(value)) + 1) : 2,
       });

@@ -137,7 +137,7 @@ export interface MessagingServiceOptions {
   /** A private folder for files that arrive, until the mailbox has copied them. */
   downloadsRoot: string;
   /**
-   * The Signal relay of the OpenBot Slack and Discord apps. Without it and `slackApp` or
+   * The Signal relay of the BINDER Slack and Discord apps. Without it and `slackApp` or
    * `discordApp`, no workspace of that platform can connect.
    */
   ingress?: MessagingIngress;
@@ -145,7 +145,7 @@ export interface MessagingServiceOptions {
   discordApp?: DiscordAppPort;
   /** Only tests change this. */
   slackOrigin?: string;
-  /** The account service half of the OpenBot Telegram bot. Without it and `ingress`, no chat can connect. */
+  /** The account service half of the BINDER Telegram bot. Without it and `ingress`, no chat can connect. */
   telegramApp?: TelegramAppPort;
   /** The linked WhatsApp numbers of this computer. Without it, no number can link. */
   whatsapp?: WhatsAppRuntime;
@@ -201,7 +201,7 @@ const TELEGRAM_READY_TIMEOUT_MS = 15_000;
 const IDENTIFY_RETRY_MS = 30_000;
 /** How long a conversation waits before it sends a last post again that the platform did not take. */
 const SETTLE_RETRY_MS = 60_000;
-/** How many times the last post of a request is sent before OpenBot gives up on it. */
+/** How many times the last post of a request is sent before BINDER gives up on it. */
 const FINAL_POST_ATTEMPTS = 5;
 /** How long a new message waits for the name of its author and its place. */
 const RECEIVE_NAME_DEADLINE_MS = 5_000;
@@ -213,7 +213,7 @@ const MENTION_MARKERS = /[\uE000-\uE001]/g;
 /**
  * Owns the live connections to chat platform workspaces: it starts and stops each one's transport,
  * picks the agent of each new conversation with the router agent, turns inbound messages into agent
- * work through `MessagingThreads`, posts status and answers back as OpenBot, and relays approvals
+ * work through `MessagingThreads`, posts status and answers back as BINDER, and relays approvals
  * and stop requests. It never stores a token: `MessagingCredentials` does. It is platform-agnostic;
  * everything a platform does goes through its `MessagingDriver`.
  */
@@ -587,7 +587,7 @@ export class MessagingService {
   /**
    * True for a chat where a post shows as the owner's own message: another person's chat on the
    * owner's personal WhatsApp number. A request that fails or stops there leaves only its reaction
-   * (none with status reactions off), and the owner sees the failure in OpenBot. The owner did not write a notice to that person.
+   * (none with status reactions off), and the owner sees the failure in BINDER. The owner did not write a notice to that person.
    */
   #quietEnd(connectionId: string, target: MessageTarget): boolean {
     return this.#whatsapp?.postsAsOwner(connectionId, target.platformChannelId) === true;
@@ -753,7 +753,7 @@ export class MessagingService {
   });
 
   /**
-   * Opens the OpenBot Slack app's install in the browser, or only returns it when `opensPage` is false.
+   * Opens the BINDER Slack app's install in the browser, or only returns it when `opensPage` is false.
    * A deep link to `completeSlackWorkspace` ends it.
    */
   readonly connectSlackWorkspace = Effect.fn("MessagingService.connectSlackWorkspace")(function* (
@@ -821,7 +821,7 @@ export class MessagingService {
     if (orphan) yield* this.#deleteOrchestrator(orphan);
   }, Effect.uninterruptible).bind(this);
 
-  /** The roles whose members can use OpenBot in a Discord server. Empty lets everyone. */
+  /** The roles whose members can use BINDER in a Discord server. Empty lets everyone. */
   readonly discordAccess = Effect.fn("MessagingService.discordAccess")(function* (
     this: MessagingService,
     guildId: string,
@@ -861,7 +861,7 @@ export class MessagingService {
     };
   }).bind(this);
 
-  /** Replaces the roles whose members can use OpenBot in a Discord server. Disconnect keeps them. */
+  /** Replaces the roles whose members can use BINDER in a Discord server. Disconnect keeps them. */
   readonly setDiscordAccess = Effect.fn("MessagingService.setDiscordAccess")(function* (
     this: MessagingService,
     input: SetDiscordAccessInput,
@@ -872,7 +872,7 @@ export class MessagingService {
   }).bind(this);
 
   /**
-   * Opens the OpenBot Discord app's install in the browser, or only returns it when `opensPage` is
+   * Opens the BINDER Discord app's install in the browser, or only returns it when `opensPage` is
    * false. A deep link to `completeDiscordGuild` ends it.
    */
   readonly connectDiscordGuild = Effect.fn("MessagingService.connectDiscordGuild")(function* (
@@ -918,7 +918,7 @@ export class MessagingService {
   }, Effect.uninterruptible).bind(this);
 
   /**
-   * Unlinks the guild, then stops its connection and forgets it. OpenBot stays in the guild until a
+   * Unlinks the guild, then stops its connection and forgets it. BINDER stays in the guild until a
    * guild admin removes it. When the unlink fails, nothing changes, so the user can try again: the
    * guild stays linked to this host until the account service unlinks it.
    */
@@ -1218,7 +1218,7 @@ export class MessagingService {
       yield* live.adapter
         .post(
           { platformChannelId: chatId, replyThreadId: null },
-          { text: sourceText("status.messaging.telegramLinked", { bot: botUsername ? `@${botUsername}` : "OpenBot" }) },
+          { text: sourceText("status.messaging.telegramLinked", { bot: botUsername ? `@${botUsername}` : "BINDER" }) },
         )
         .pipe(Effect.catch((failure) => Effect.sync(() => this.#warn(failure.cause))));
   }, Effect.uninterruptible);
@@ -1330,7 +1330,7 @@ export class MessagingService {
     // After `start`: a transport takes deliveries only once it has its sink.
     this.#transportDeadlines.delete(record.connectionId);
     for (const ready of [...(this.#transportWaiters.get(record.connectionId) ?? [])]) ready();
-    // So people can mention OpenBot in any public channel without inviting it first. Channels made
+    // So people can mention BINDER in any public channel without inviting it first. Channels made
     // while the host was off are joined here too.
     const join = live.adapter.joinPublicPlaces?.();
     if (join)
@@ -1385,7 +1385,7 @@ export class MessagingService {
     if (FATAL_STATES.has(state)) {
       this.#threads.store.updateConnection(live.record.connectionId, { lastErrorCode: state });
       logger.warn("A messaging connection stopped.", { platform: live.record.platform, state });
-      // The workspace uninstalled OpenBot or revoked its token, or the bot left the Telegram chat:
+      // The workspace uninstalled BINDER or revoked its token, or the bot left the Telegram chat:
       // Signal stops routing it here.
       // A WhatsApp number has no route: only this computer knows it.
       const unlink:
@@ -1510,7 +1510,7 @@ export class MessagingService {
     );
     const named = withMentionNames(message.text, mentioned);
     const quote = message.replyTo;
-    // The context does not have OpenBot's own posts, so the post that the person answers comes as the quote.
+    // The context does not have BINDER's own posts, so the post that the person answers comes as the quote.
     const replyTo = quote
       ? { authorName: quote.authorName, text: withMentionNames(quote.text, mentioned), sentAt: quote.sentAt }
       : ping && !existing
@@ -1604,7 +1604,7 @@ export class MessagingService {
         Effect.gen({ self: this }, function* () {
           // The message's own files first, then those of the message it replies to, then the newest
           // earlier ones, within the attachment limits. An earlier message of this conversation that
-          // reached OpenBot gave its files with itself.
+          // reached BINDER gave its files with itself.
           const gave = (messageId: string) =>
             Boolean(existing) &&
             this.#threads.received(`messaging:${live.record.connectionId}:${message.platformChannelId}:${messageId}`);
@@ -1707,9 +1707,9 @@ export class MessagingService {
 
   /** Who the orchestrator reads as the author of a post that pinged a person: the agent that posted it. */
   #pingAuthor(record: MessagingConnectionRecord, agentId: string): string {
-    if (agentId === this.#orchestrator(record)) return "OpenBot, a post of yours";
+    if (agentId === this.#orchestrator(record)) return "BINDER, a post of yours";
     const name = this.#agents.listAgents().find((agent) => agent.id === agentId)?.name;
-    return name ? `OpenBot, a post by your teammate ${name}` : "OpenBot";
+    return name ? `BINDER, a post by your teammate ${name}` : "BINDER";
   }
 
   #orchestrator(record: MessagingConnectionRecord): string | null {
@@ -2056,7 +2056,7 @@ export class MessagingService {
     }
     if (activity.type === "started") {
       if (!live) return;
-      // The owner turned the post off for this WhatsApp number: the reaction shows that OpenBot read
+      // The owner turned the post off for this WhatsApp number: the reaction shows that BINDER read
       // the message, the answer is the only post, and a reply of "stop" still stops the request.
       if (!post?.messageId && this.#withoutStatusPost(live.record.connectionId)) {
         // The request is recorded without a post, so a request that a restart ends still gets its end.
@@ -2166,7 +2166,7 @@ export class MessagingService {
       if (final.answer)
         yield* adapter.postAnswer(post.target, final.text, placeholder).pipe(toMessagingOperationFailed);
       else if (final.text) yield* this.#say(adapter, post.target, placeholder, final.text);
-      // A quiet answer: the status post goes, and the reaction shows that OpenBot read the message.
+      // A quiet answer: the status post goes, and the reaction shows that BINDER read the message.
       else if (placeholder && adapter.remove)
         yield* adapter.remove(post.target, placeholder).pipe(toMessagingOperationFailed);
       else if (placeholder)
@@ -2608,18 +2608,18 @@ const WHATSAPP_ALLOWED_PLACES =
 const WHATSAPP_NOT_CONNECTED =
   "WhatsApp is not connected on this number now. Tell the user to open Marketplace, then Apps, then WhatsApp, and to use Reconnect or Link again for this number.";
 
-/** What the user does when OpenBot itself stops a WhatsApp post, by the code of the WhatsApp adapter. */
+/** What the user does when BINDER itself stops a WhatsApp post, by the code of the WhatsApp adapter. */
 const WHATSAPP_LOCAL_REFUSALS = new Map([
   [
     "place_not_allowed",
-    "OpenBot sent nothing: the user did not allow this WhatsApp chat. Tell the user to open Marketplace, then Apps, then WhatsApp, and to use Add contact or Add group for this chat. Then the post can go to it.",
+    "BINDER sent nothing: the user did not allow this WhatsApp chat. Tell the user to open Marketplace, then Apps, then WhatsApp, and to use Add contact or Add group for this chat. Then the post can go to it.",
   ],
   ["not_connected", WHATSAPP_NOT_CONNECTED],
   ["not_linked", WHATSAPP_NOT_CONNECTED],
 ]);
 
 const DISCORD_NOT_LINKED =
-  "This Discord server is not linked to this OpenBot server now. Another OpenBot server of the user may answer there. Tell the user to open Marketplace, then Apps, then Discord, and to select Reconnect for this Discord server if this server must answer there.";
+  "This Discord server is not linked to this BINDER server now. Another BINDER server of the user may answer there. Tell the user to open Marketplace, then Apps, then Discord, and to select Reconnect for this Discord server if this server must answer there.";
 
 /** The platform's error code, such as Slack's `not_in_channel`, and never its text or a token. */
 function refusal(failure: MessagingAdapterError): string {

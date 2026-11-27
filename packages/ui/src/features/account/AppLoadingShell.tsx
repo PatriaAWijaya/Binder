@@ -1,8 +1,7 @@
 import { useText } from "../../text";
 
 /**
- * The background of the app loading screen, without the crew. The server sends it: the Bloub library
- * that draws the crew runs only in the browser, so the Worker must never import `AppLoadingScreen`.
+ * The background of the app loading screen. The server sends it while the web client's code loads.
  */
 export function AppLoadingShell() {
   const { t } = useText();

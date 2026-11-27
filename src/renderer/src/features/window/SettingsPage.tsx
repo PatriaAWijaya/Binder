@@ -285,12 +285,18 @@ export function SettingsPage(props: { kind: SettingsKind }) {
         nav = mounts?.nav;
         windowPage.setSettingsMounts(mounts);
       }}
-      // Escape clears the search, or else closes the page.
+      // Escape clears the search, or else closes the page. A server settings page closes back to
+      // the page below it, such as Companies when a rename opened it; the user settings page
+      // closes back to the agents workspace.
       onEscape={() => {
         if (query()) setQuery("");
+        else if (props.kind === "server") windowPage.closeServerSettings();
         else windowPage.showAgents();
       }}
-      onClose={windowPage.showAgents}
+      onClose={() => {
+        if (props.kind === "server") windowPage.closeServerSettings();
+        else windowPage.showAgents();
+      }}
     >
       <SettingsSearchField
         value={query()}

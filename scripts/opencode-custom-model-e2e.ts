@@ -88,7 +88,7 @@ interface Report {
   passed: boolean;
   openCodeVersion?: string;
   models?: string[];
-  /** The efforts that OpenBot listed for each model. */
+  /** The efforts that BINDER listed for each model. */
   efforts?: Record<string, string[]>;
   requests: Request[];
   turns: { reply: string; error: string | null; status: string | null }[];
@@ -206,7 +206,7 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   });
 });
 
-/** A free TCP port for OpenCode's managed service, so the test does not meet a running OpenBot's. */
+/** A free TCP port for OpenCode's managed service, so the test does not meet a running BINDER's. */
 async function freePort(): Promise<number> {
   const probe = createTcpServer();
   await new Promise<void>((listening) => probe.listen(0, "127.0.0.1", listening));
@@ -236,7 +236,7 @@ try {
     await mkdir(join(root, folder), { recursive: true });
   }
   // The user's own OpenCode config names a default and a small model of the same server, as a
-  // llama-swap user's can. OpenCode asks the small model for a title unless OpenBot turns titles off.
+  // llama-swap user's can. OpenCode asks the small model for a title unless BINDER turns titles off.
   await mkdir(join(root, "config", "opencode"), { recursive: true });
   await writeFile(
     join(root, "config", "opencode", "opencode.json"),
@@ -394,7 +394,7 @@ try {
   const others = report.requests.filter(
     (request) => request.auth === undefined && request.model !== null && !known.has(request.model),
   );
-  assert.deepEqual(others, [], "Each request must name a model OpenBot configured.");
+  assert.deepEqual(others, [], "Each request must name a model BINDER configured.");
   for (const [model, budget] of budgets) {
     const seen = report.requests.filter((request) => request.model === model);
     assert.ok(seen.length > 0, `The endpoint got no request for ${model}.`);
@@ -402,7 +402,7 @@ try {
       assert.equal(
         request.maxCompletionTokens,
         budget,
-        `${model} must ask for the ${budget}-token budget OpenBot wrote, not ${request.maxCompletionTokens}.`,
+        `${model} must ask for the ${budget}-token budget BINDER wrote, not ${request.maxCompletionTokens}.`,
       );
     }
   }

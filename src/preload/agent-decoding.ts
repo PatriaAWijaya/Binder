@@ -8,12 +8,14 @@ import {
   isSidebarPinsSnapshot,
   type SidebarPinsSnapshot,
 } from "@openbot/contracts/ipc";
+
 // What main answers for agents: provider status, models, the agents themselves, memories, routines,
 // shared tables and the sidebar layout.
 //
 // Each decoder checks every field the contract type requires and keeps each optional field it
 // carries, so a value the renderer reads always has the shape its type says.
 
+import { isPiApiKeyVendor } from "@openbot/contracts/agent-providers";
 import {
   type AccountUsage,
   type AgentMemory,
@@ -25,6 +27,8 @@ import {
   type ClientAgentSummary,
   type DuplicateAgentResult,
   decodeOptionalAgentAnalytics,
+  decodeOptionalAgentCommentary,
+  decodeOptionalAgentRuns,
   decodeOptionalHostAnalytics,
   decodeProviderUsageResetOutcome,
   decodeProviderUsageResets,
@@ -70,16 +74,21 @@ export const decodeSideQuestionAnswer = guardedDecoder(isString, "side question 
 export const decodeRoutineCalendar = guardedDecoder(isRoutineCalendar, "routine calendar response");
 export const decodeRoutineFeed = guardedDecoder(isRoutineFeed, "routine feed response");
 
-/** A reply carrying nothing but the provider and a status, so an unexpected field cannot slip in. */
+/** A reply carrying nothing but the provider and a status, so an unexpected field cannot slip in. Pi also names the vendors with a key. */
 export function decodeProviderApiKeyState(value: unknown): ProviderApiKeyState {
   if (
     !isDynamicRecord(value) ||
     !isAgentProvider(value.provider) ||
-    !isOneOf(["missing", "saved", "unreadable"] as const, value.status)
+    !isOneOf(["missing", "saved", "unreadable"] as const, value.status) ||
+    (value.vendors !== undefined && (!Array.isArray(value.vendors) || !value.vendors.every(isPiApiKeyVendor)))
   ) {
     throw new Error("Invalid provider key state response.");
   }
-  return { provider: value.provider, status: value.status };
+  return {
+    provider: value.provider,
+    status: value.status,
+    ...(value.vendors === undefined ? {} : { vendors: value.vendors.filter(isPiApiKeyVendor) }),
+  };
 }
 
 /**
@@ -243,6 +252,14 @@ export function decodeAgentAnalyticsFromMain(value: unknown) {
 
 export function decodeHostAnalyticsFromMain(value: unknown) {
   return decodeOptionalHostAnalytics(value);
+}
+
+export function decodeAgentRunsFromMain(value: unknown) {
+  return decodeOptionalAgentRuns(value);
+}
+
+export function decodeAgentCommentaryFromMain(value: unknown) {
+  return decodeOptionalAgentCommentary(value);
 }
 
 export function decodeMemorySelection(value: unknown): AgentMemorySelectionState {

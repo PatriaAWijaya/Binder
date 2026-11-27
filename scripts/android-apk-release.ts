@@ -8,7 +8,7 @@
 // universal APK that Google Play makes from the store bundle `--version-code`. The command reads the
 // package, the version and the build number in the file, and the certificate that signed it. It
 // stops when the file is not that build of the app or when its signature is not valid. Then it puts
-// the file on the draft GitHub release `android-v<version>` as `OpenBot-<version>.apk`. A draft is
+// the file on the draft GitHub release `android-v<version>` as `BINDER-<version>.apk`. A draft is
 // not public: only people who can write to the repository see it. A second build of a version
 // replaces the file of the first. A release that is public already stays as it is, unless
 // `--replace` is given.
@@ -211,7 +211,7 @@ async function commandStage(args: readonly string[]) {
   const commit = (await storeBuildCommit(version, versionCode)) ?? process.env.GITHUB_SHA;
   if (!commit) throw new UsageError("Set GITHUB_SHA: the store build has no tag yet.");
   const notes = [
-    `OpenBot for Android ${version} (build ${versionCode}) as an APK, for a phone with no Google Play. It is the universal APK that Google Play makes from the store bundle, so it has the signature of the app on Google Play. Install steps: ${INSTALL_PAGE}`,
+    `BINDER for Android ${version} (build ${versionCode}) as an APK, for a phone with no Google Play. It is the universal APK that Google Play makes from the store bundle, so it has the signature of the app on Google Play. Install steps: ${INSTALL_PAGE}`,
     "This release is not an update of the desktop app. It is a GitHub prerelease only so that it never becomes the latest release: the build is the one on Google Play.",
     `- Commit: ${commit}\n- SHA-256 of the file: \`${sha256}\`\n- SHA-256 of the signing certificate: \`${certificate}\``,
   ].join("\n\n");
@@ -228,7 +228,7 @@ async function commandStage(args: readonly string[]) {
       const target = state.draft ? ["--target", commit] : [];
       await gh("release", "edit", release.tag, "--notes", notes, "--prerelease", "--latest=false", ...target);
     } else {
-      const title = `OpenBot for Android ${version}`;
+      const title = `BINDER for Android ${version}`;
       await gh(
         "release",
         "create",

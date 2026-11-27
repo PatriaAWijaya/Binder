@@ -1,11 +1,11 @@
 #!/bin/bash
-# Hardens a Leaseweb VPS that runs OpenBot as a server for a customer. Run it once as root, after
+# Hardens a Leaseweb VPS that runs BINDER as a server for a customer. Run it once as root, after
 # install-server.sh:
 #
 #   ssh root@<address> 'bash -s' <scripts/hosting/leaseweb-bootstrap.sh
 #
 # A release also has it, in /opt/OpenBot/app/resources/hosting. Run it again to apply a newer
-# version: it does not restart OpenBot, and a second run gives the same state.
+# version: it does not restart BINDER, and a second run gives the same state.
 #
 # 1. SSH accepts keys only. Leaseweb installs no key on a VPS. Give the public keys of the operators,
 #    one for each person, as one base64 argument:
@@ -19,10 +19,10 @@
 #    The password still works on the console of the Leaseweb API, which is the way back in.
 # 2. Egress rules. The CloudStack router (the DHCP server) gives the metadata of the VPS and, after
 #    a password reset, its root password to each process that asks. The service user, which runs
-#    OpenBot and its agents, cannot connect to the router or to private, link-local and multicast
+#    BINDER and its agents, cannot connect to the router or to private, link-local and multicast
 #    addresses. No user can connect to TCP port 25, so the server cannot send mail directly. The
-#    ports 465 and 587 stay open. OpenBot does not start without the rules.
-# 3. Security updates install each day. They restart neither the server nor OpenBot: a restart stops
+#    ports 465 and 587 stay open. BINDER does not start without the rules.
+# 3. Security updates install each day. They restart neither the server nor BINDER: a restart stops
 #    agent turns, so the operator plans it. Ubuntu restarts each other service that uses an updated
 #    library (needrestart).
 # 4. A new kernel gets a boot entry. The Ubuntu 26.04 image of Leaseweb starts with GRUB but has no
@@ -50,7 +50,7 @@ fail() {
 [ "$(id -u)" -eq 0 ] || fail "Run this as root."
 [ "$#" -le 1 ] || fail "usage: $0 [<operator keys in base64>]"
 [ -d /run/systemd/system ] || fail "This computer has no systemd."
-[ -r "$INSTALL/hosted/service-user" ] || fail "OpenBot is not installed. Run install-server.sh first."
+[ -r "$INSTALL/hosted/service-user" ] || fail "BINDER is not installed. Run install-server.sh first."
 command -v nft >/dev/null || fail "This computer has no nft command."
 
 # Writes standard input to a file, and sets "changed" when the content is new. Not
@@ -106,11 +106,11 @@ sshd -t
 systemctl try-reload-or-restart ssh.service
 
 # 2. The helper loads the rules. It runs before the network starts, with the router of the last run,
-# and again before each start of OpenBot, when the DHCP lease can name another router.
+# and again before each start of BINDER, when the DHCP lease can name another router.
 install -d -m 0755 /etc/openbot
 write_file 0755 "$HELPER" <<'EOF'
 #!/bin/bash
-# Loads the egress rules of an OpenBot server on a Leaseweb VPS. leaseweb-bootstrap.sh installs
+# Loads the egress rules of a BINDER server on a Leaseweb VPS. leaseweb-bootstrap.sh installs
 # this file and explains the rules.
 set -euo pipefail
 export LC_ALL=C
@@ -163,7 +163,7 @@ EOF
 changed=0
 write_file 0644 "$UNIT_DIRECTORY/openbot-egress-firewall.service" <<EOF
 [Unit]
-Description=OpenBot egress rules
+Description=BINDER egress rules
 DefaultDependencies=no
 Wants=network-pre.target
 Before=network-pre.target shutdown.target openbot.service
@@ -190,7 +190,7 @@ ExecStartPre=+$HELPER
 EOF
 if [ "$changed" -eq 1 ]; then systemctl daemon-reload; fi
 systemctl enable --quiet openbot-egress-firewall.service
-# Not a restart of the unit: that stops OpenBot, which requires it.
+# Not a restart of the unit: that stops BINDER, which requires it.
 "$HELPER"
 systemctl start openbot-egress-firewall.service
 
@@ -214,7 +214,7 @@ Unattended-Upgrade::Allowed-Origins {
 Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
 EOF
-# After an update, needrestart restarts the services that use an old library. Not OpenBot.
+# After an update, needrestart restarts the services that use an old library. Not BINDER.
 install -d -m 0755 /etc/needrestart/conf.d
 write_file 0644 /etc/needrestart/conf.d/50-openbot.conf <<'EOF'
 $nrconf{override_rc}{qr(^openbot\.service$)} = 0;

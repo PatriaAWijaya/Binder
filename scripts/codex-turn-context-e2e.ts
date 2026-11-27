@@ -266,7 +266,7 @@ class Session {
     await runCauseEffect(
       this.client.request(
         "initialize",
-        { clientInfo: { name: "openbot_e2e", title: "OpenBot E2E", version: "0.0.0" }, capabilities: {} },
+        { clientInfo: { name: "openbot_e2e", title: "BINDER E2E", version: "0.0.0" }, capabilities: {} },
         decodeRecordResponse,
       ),
     );
@@ -279,7 +279,7 @@ class Session {
     await this.open();
   }
 
-  /** A new client, as after an OpenBot restart. */
+  /** A new client, as after a BINDER restart. */
   async restartClient(): Promise<void> {
     await runCauseEffect(this.client.stop());
     this.client = this.#newClient();
@@ -367,7 +367,7 @@ class Session {
     return result;
   }
 
-  /** The user message texts of the thread, as the OpenBot history import reads them. */
+  /** The user message texts of the thread, as the BINDER history import reads them. */
   async historyUserTexts(): Promise<string[]> {
     const texts: string[] = [];
     await runCauseEffect(
@@ -445,7 +445,7 @@ try {
     report.historyUserTexts = await session.historyUserTexts();
     await session.restartClient();
     await session.resume(instructionParams(CHANGED_MEMORIES, true, true));
-    await session.turn("turn 5, after an OpenBot restart", "One more thing.");
+    await session.turn("turn 5, after a BINDER restart", "One more thing.");
     report.after = session.steps;
   }
 
@@ -481,9 +481,9 @@ try {
     "The app-server restart lost the prefix.",
   );
   // A new client has no record of what the thread holds: one full block, the same as Claude.
-  assert.equal(a5.fullMemoryBlocks, 2, "An OpenBot restart sent no full memory block, or more than one.");
-  assert.equal(a5.teammateBlocks, 2, "An OpenBot restart sent no section-mates block, or more than one.");
-  assert.equal(a5.savedLoginBlocks, 2, "An OpenBot restart sent no saved-logins block, or more than one.");
+  assert.equal(a5.fullMemoryBlocks, 2, "A BINDER restart sent no full memory block, or more than one.");
+  assert.equal(a5.teammateBlocks, 2, "A BINDER restart sent no section-mates block, or more than one.");
+  assert.equal(a5.savedLoginBlocks, 2, "A BINDER restart sent no saved-logins block, or more than one.");
   assert.equal(a5.newSession, false);
   const history = report.historyUserTexts ?? [];
   assert.ok(history.length >= 4, "The history import read no user messages.");

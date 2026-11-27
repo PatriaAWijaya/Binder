@@ -15,6 +15,7 @@ import {
   Smartphone,
   UserRound,
 } from "@openbot/ui";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 
 export type SettingsTab =
   | "general"
@@ -29,6 +30,7 @@ export type SettingsTab =
   | "billing"
   | "mobile-connect"
   | "updates"
+  | "servers"
   | "hosted-servers";
 
 /**
@@ -252,6 +254,25 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     ],
   },
   {
+    value: "servers",
+    titleKey: "settings.tab.servers.title",
+    descriptionKey: "settings.tab.servers.description",
+    icon: Server,
+    group: "settings.sections.group.thisComputer",
+    rows: [
+      { titleKey: "company.rail.add", descriptionKey: "settings.servers.add.description" },
+      { titleKey: "server.local.createTitle", descriptionKey: "settings.servers.createLocal.description" },
+      { titleKey: "server.install.title", descriptionKey: "settings.servers.install.description" },
+      { titleKey: "company.rail.showLocalComputer", descriptionKey: "settings.servers.showLocal.description" },
+      { titleKey: "company.rail.settings" },
+      { titleKey: "company.rail.hide" },
+      { titleKey: "company.rail.restart" },
+      { titleKey: "company.rail.leave" },
+      { titleKey: "company.rail.remove" },
+      { titleKey: "company.rail.delete" },
+    ],
+  },
+  {
     value: "hosted-servers",
     titleKey: "settings.tab.hostedServers.title",
     descriptionKey: "settings.tab.hostedServers.description",
@@ -268,13 +289,15 @@ export function navItem(tab: SettingsTab): SettingsNavItem {
 
 /**
  * Whether the settings panel and its search show the tab. Hosted servers opens from its own entry, not
- * from this panel. The Dynamic Island and the agent dock are macOS, Windows and Linux features of the main window.
+ * from this panel. Billing stays hidden while the commercial menus stay hidden. The Dynamic Island and
+ * the agent dock are macOS, Windows and Linux features of the main window.
  */
 export function settingsTabShown(
   tab: SettingsTab,
   window: { platform: AppInfo["platform"] | undefined; chatWindow: boolean },
 ): boolean {
   if (tab === "hosted-servers") return false;
+  if (HIDE_COMMERCIAL_AND_LEGACY_MENUS && tab === "billing") return false;
   if (tab === "dynamic-island") return dynamicIslandSettingsShown(window.platform, window.chatWindow);
   if (tab === "agent-dock") return window.platform !== undefined && !window.chatWindow;
   return true;

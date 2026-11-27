@@ -16,6 +16,8 @@ import type {
   AgentAccessLevel,
   AgentAnalyticsInput,
   AgentApproval,
+  AgentCommentaryInput,
+  AgentCommentaryType,
   AgentEvent,
   AgentMemory,
   AgentMemorySelectionState,
@@ -23,6 +25,7 @@ import type {
   AgentModelOption,
   AgentPendingRuntime,
   AgentReasoningEffort,
+  AgentRunsInput,
   AgentRuntimeSnapshot,
   AgentSessionSettings,
   AgentStatus,
@@ -66,6 +69,7 @@ import type {
   DeleteConversationMessageInput,
   DeleteRoutineInput,
   DeleteSharedTableInput,
+  DirectionQaRow,
   DraftAttachment,
   DuplicateAgentResult,
   GenerateAgentProfileInput,
@@ -81,6 +85,12 @@ import type {
   McpSignInState,
   McpTestResult,
   MessagePinner,
+  OrgAnalysisRow,
+  OrgDirectionQuestionKey,
+  OrgDirectionRow,
+  OrgDirectionState,
+  OrgProposalKind,
+  OrgProposalRow,
   PinnedMessagesSnapshot,
   ProviderAccountCodeLoginStart,
   ProviderAccountCodeLoginStatus,
@@ -152,6 +162,7 @@ import {
   isReservedMcpServerName,
   MODEL_SWITCH_ITEM_TYPES,
   type ModelSwitchReason,
+  ORG_DIRECTION_QUESTIONS,
   type QueueSteerFallback,
   type ResponseStyle,
   type SkillLearningMode,
@@ -192,6 +203,7 @@ import { backgroundModel, withBackgroundEffort } from "./agent/background-model"
 import { BootRecovery } from "./agent/boot-recovery";
 import type { AgentBrowserProfiles } from "./agent/browser-profile-tool";
 import { BrowserUploads } from "./agent/browser-uploads";
+import { BudgetGate } from "./agent/budget-gate";
 import type { ChatVisualPreviewHost } from "./agent/chat-visual-preview";
 import { CodexIdleSessions } from "./agent/codex-idle-sessions";
 import type { SetCommitCoAuthor } from "./agent/commit-co-author-tool";
@@ -243,8 +255,13 @@ import {
   type AgentFeedback,
   type AgentMessageSteer,
   type AgentServerClaims,
-  OpenBotToolRouter,
+  BINDERToolRouter,
 } from "./agent/openbot-tool-router";
+import {
+  ORG_DIRECTION_ROUTINE_ID,
+  orgDirectionIdempotencyKey,
+  orgDirectionRequestText,
+} from "./agent/org-direction-routine";
 import { PlanContinuation } from "./agent/plan-continuation";
 import { ProfileClients } from "./agent/profile-clients";
 import {
@@ -259,7 +276,7 @@ import type { ProviderAccountStore } from "./agent/provider-account-store";
 import { isBalanceDiagnostic, isPlanLimitDiagnostic, providerResetDelayMs } from "./agent/provider-diagnostics";
 import { type AgentClientFactory, ProviderRuntime, toProviderOperationFailed } from "./agent/provider-runtime";
 import { QueueControls } from "./agent/queue-controls";
-import { quietRoutineRun } from "./agent/routine-quiet-runs";
+import { COMMENTARY_ROUTINE_ID, quietRoutineRun } from "./agent/routine-quiet-runs";
 import { type RoutineMutationOptions, RoutineScheduler, toRoutineOperationFailed } from "./agent/routine-scheduler";
 import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
@@ -310,6 +327,7 @@ import { ChannelService } from "./channel-service";
 import type { BundledProviderExecutables } from "./cli";
 import type { ConversationMarkerExclusions } from "./conversation-read-store";
 import type { CrmHandle } from "./crm/crm";
+import type { OrgNextTarget } from "./database/org-direction";
 import type { ProviderSession } from "./database/provider-sessions";
 import { reportOriginalFailure } from "./effect-boundary";
 import { encodedModelId } from "./encoded-model-id";
@@ -396,7 +414,7 @@ export interface AgentServiceOptions {
   browser: AgentBrowserHost;
   requestTimeoutMs?: number;
   /**
-   * How long a provider takes to start a context compaction before OpenBot stops it. A started
+   * How long a provider takes to start a context compaction before BINDER stops it. A started
    * compaction runs ten times as long. Tests make it short.
    */
   contextCompactionTimeoutMs?: number;
@@ -462,7 +480,7 @@ export interface AgentServiceOptions {
   /** The provider accounts after the first. Omitted, each provider holds its own sign-in only. */
   providerAccounts?: ProviderAccountStore;
   saveProviderUse?: (provider: AgentProvider, on: boolean) => Effect.Effect<void, AgentLifecycleFailed>;
-  /** The managed CLIs that run in the user's own install also when OpenBot's copy is newer. */
+  /** The managed CLIs that run in the user's own install also when BINDER's copy is newer. */
   installedCliProviders?: readonly AgentProvider[];
   saveInstalledCliChoice?: (provider: AgentProvider, installed: boolean) => Effect.Effect<void, AgentLifecycleFailed>;
   localSkillTools?: (() => LocalSkillTools) | undefined;
@@ -555,10 +573,10 @@ export interface AgentServiceOptions {
   computerUseMcpServer?: () => McpServerConfig | null;
   /**
    * The built-in GitHub connection of this computer, or `null`. Read at each spawn and each hand-off,
-   * for the same reason as `computerUseMcpServer`: the user connects and disconnects while OpenBot runs.
+   * for the same reason as `computerUseMcpServer`: the user connects and disconnects while BINDER runs.
    */
   githubConnector?: GitHubConnectorSource | null;
-  /** The 1Password vault the user shared with OpenBot, or `null`. The browser fills logins from it. */
+  /** The 1Password vault the user shared with BINDER, or `null`. The browser fills logins from it. */
   passwordVault?: PasswordVault | null;
   /** The cards and contact info of the Vault, or `null`. The browser fills cards from it. */
   vaultItems?: VaultItems | null;
@@ -582,7 +600,7 @@ export interface AgentServiceOptions {
    * The agent instructions name the limit.
    */
   hostedStorageGb?: () => number | null;
-  /** OpenBot draws the Computer Use agent cursor, because the agents share the display of its windows. */
+  /** BINDER draws the Computer Use agent cursor, because the agents share the display of its windows. */
   agentCursorDrawn?: boolean;
   /** The Computer Use driver drives a native Wayland desktop, where video can have no route (#9127). */
   computerUseOnWayland?: boolean;
@@ -679,6 +697,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #codexIdleSessions: CodexIdleSessions;
   readonly #memoryHold: MemoryHold;
   readonly #usageLimits: UsageLimitGate;
+  readonly #budgets: BudgetGate;
   readonly #drain: DrainScheduler;
   readonly #sessionSettings: SessionSettings;
   readonly #liveVoice: LiveVoice;
@@ -692,7 +711,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #compaction: ContextCompaction;
   readonly #duplication: DuplicationGate;
   readonly #removal: AgentRemoval;
-  readonly #tools: OpenBotToolRouter;
+  readonly #tools: BINDERToolRouter;
   readonly #sidebarLayout: AgentSidebar | null;
   readonly #libraryFolders: AgentLibraryFolders | null;
   readonly #localSkillTools: (() => LocalSkillTools) | undefined;
@@ -707,6 +726,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** The agents that asked for a new chat with `start_new_chat`. A restart forgets the request. */
   readonly #requestedNewChats = new Set<string>();
+  /**
+   * The turns that already sent commentary through the tool. The turn lifecycle reads it when a
+   * run ends, so one run gets at most one automatic comment. Bounded like the quiet turns: the
+   * oldest entry goes when the set is full, and a restart forgets it — the database check
+   * (`hasCommentaryForRun`) is the durable guard.
+   */
+  readonly #commentaryTurns = new Set<string>();
+  /**
+   * The organisation-direction deliveries this process enqueued, by delivery id: the company and
+   * the target each one carries. The turn lifecycle reads it when such a turn ends, so the queue
+   * moves on. Bounded like the commentary turns: the oldest entry goes when the map is full, and
+   * a restart forgets it — the org page can start the queue again.
+   */
+  readonly #orgDirectionDeliveries = new Map<string, { companyId: string; target: OrgNextTarget }>();
   /** A turn that ends with open plan steps runs again, at most 3 times for one request. */
   readonly #planContinuation = new PlanContinuation({ limit: 8 });
   /** When the service last asked for each pool's usage, in epoch milliseconds, and the pools whose read runs. */
@@ -1852,6 +1885,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
       },
     });
+    // The budget hard stop (Q11-(c)): its own gate, beside the provider usage-limit gate. The
+    // drain scheduler holds a spent agent's queues, and a finished turn checks the budget.
+    this.#budgets = new BudgetGate({
+      database: this.#store.database,
+      listAgents: () => this.listAgents(),
+      hooks: {
+        emit: (event) => this.#emit(event),
+      },
+    });
     this.#drain = new DrainScheduler({
       channels: this.channels,
       messaging: this.messaging,
@@ -1867,6 +1909,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       threads: this.#threads,
       memory: this.#memoryHold,
       usageLimits: this.#usageLimits,
+      budgets: this.#budgets,
       planContinuation: this.#planContinuation,
       tasks: this.#tasks,
       hooks: {
@@ -1992,6 +2035,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       images: this.#images,
       deltas: this.#deltas,
       usageLimits: this.#usageLimits,
+      budgets: this.#budgets,
       planContinuation: this.#planContinuation,
       hooks: {
         emitFailure: (failure) => this.emit("failure", failure),
@@ -2011,7 +2055,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         poolHasOtherAccount: (agentId) => this.#poolHasOtherAccount(agentId),
         mayContinueOnBackup: (agentId) => this.#mayContinueStoppedWork(agentId),
         requeueChannelDelivery: (deliveryId, continueWork) => this.#requeueChannelDelivery(deliveryId, continueWork),
-        quietRoutineDelivery: (deliveryId) => this.#routines.quietRunForDelivery(deliveryId),
+        quietRoutineDelivery: (deliveryId) => {
+          // A commentary turn has no RoutineRun record, so it counts as quiet the way a deleted
+          // routine's delivery does: nothing from it shows in the chat.
+          const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+          if (delivery?.sender.kind === "routine" && delivery.sender.routineId === COMMENTARY_ROUTINE_ID) return true;
+          return this.#routines.quietRunForDelivery(deliveryId);
+        },
+        commentaryCalledInTurn: (turnId) => this.#commentaryTurns.has(turnId),
+        hasCommentaryForRun: (runId) => {
+          try {
+            return this.#store.database.commentary.hasForRun(runId);
+          } catch {
+            return false;
+          }
+        },
+        submitCommentary: (input) => {
+          try {
+            return this.submitCommentary(input);
+          } catch {
+            return null;
+          }
+        },
+        orgDirectionTurnEnded: (agentId, deliveryId, terminal) =>
+          this.#continueOrgDirection(agentId, deliveryId, terminal),
         closeRoutineSession: (externalThreadId, archive) => this.#threads.closeRoutineThread(externalThreadId, archive),
         conversationTurnEnded: (agentId, sideThreadId, counts, memoryCommitted) =>
           this.#memoryReview.turnEnded(agentId, sideThreadId, counts, memoryCommitted),
@@ -2097,7 +2164,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
       },
     });
-    this.#tools = new OpenBotToolRouter({
+    this.#tools = new BINDERToolRouter({
       capturedSteps: (session) => this.#threads.capturedWorkSteps(session).pipe(toToolOperationFailed),
       store,
       mailbox,
@@ -2128,7 +2195,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ...(options.screenCapture === undefined ? {} : { screenCapture: options.screenCapture }),
       ...(options.videoReader === undefined ? {} : { videoReader: options.videoReader }),
       ...(options.fitImage === undefined ? {} : { fitImage: options.fitImage }),
-      // The saved rows that the agent gets. The built-in servers are left out: OpenBot gives their
+      // The saved rows that the agent gets. The built-in servers are left out: BINDER gives their
       // tools another way, and their bearer is the main process's. `mcpFallbackRunsServer` leaves out a
       // stdio server of a Workspace only agent.
       mcpServers: mcpServersFromGateway(
@@ -2233,6 +2300,57 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#turn.requestNoUpdate(agentId, threadId, turnId, channelRun),
         reportRoutineFailure: (agentId, turnId, reason, channelRun) =>
           this.#turn.reportRoutineFailure(agentId, turnId, reason, channelRun),
+        submitCommentary: (agentId, type, message, runId, turnId) => {
+          try {
+            this.submitCommentary({ agentId, type, message, runId });
+            this.#noteCommentaryTurn(turnId);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        directionStart: (agentId, companyId) => {
+          try {
+            return this.#orgDirectionStart(agentId, companyId);
+          } catch {
+            return null;
+          }
+        },
+        directionStatus: (agentId, companyId) => {
+          try {
+            return this.#orgDirectionStatus(agentId, companyId);
+          } catch {
+            return null;
+          }
+        },
+        directionAnswer: (agentId, companyId, questionKey, answer) => {
+          try {
+            return this.#orgDirectionAnswer(agentId, companyId, questionKey, answer);
+          } catch {
+            return null;
+          }
+        },
+        directionSummary: (agentId, companyId, sections, summaryBody) => {
+          try {
+            return this.#orgDirectionSummary(agentId, companyId, sections, summaryBody);
+          } catch {
+            return null;
+          }
+        },
+        orgAnalysis: (agentId, companyId, input) => {
+          try {
+            return this.#orgDirectionAnalysis(agentId, companyId, input);
+          } catch {
+            return null;
+          }
+        },
+        orgPropose: (agentId, companyId, input) => {
+          try {
+            return this.#orgDirectionPropose(agentId, companyId, input);
+          } catch {
+            return null;
+          }
+        },
         requestNewChat: (agentId) => {
           this.#requestedNewChats.add(agentId);
         },
@@ -2266,6 +2384,353 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     )
       throw new Error(sourceText("error.team.agentNotFound"));
     return this.#store.database.usage.readHost(input);
+  }
+
+  /** The recorded agent runs, newest first. An unknown agent filter reads as missing, as analytics does. */
+  listRuns(input: AgentRunsInput) {
+    if (input.agentId && !this.listAgents().some((agent) => agent.id === input.agentId))
+      throw new Error(sourceText("error.team.agentNotFound"));
+    return this.#store.database.runs.list(input);
+  }
+
+  /**
+   * Records one suggestion or complaint from an agent. The write never fails the turn that sent
+   * it: the tool router catches, so a redacted write that throws only loses the message.
+   */
+  submitCommentary(input: { agentId: string; type: AgentCommentaryType; message: string; runId?: string | null }) {
+    if (!this.listAgents().some((agent) => agent.id === input.agentId))
+      throw new Error(sourceText("error.team.agentNotFound"));
+    return this.#store.database.commentary.submit(input);
+  }
+
+  /**
+   * Starts one organisation-direction turn for the contracted CEO: the interview that asks the
+   * direction questions, the analysis of a sent direction, or one proposal from the queue. The
+   * turn is a visible routine delivery in the CEO chat (like the welcome turn): the model writes
+   * a short message about what it did, and the user decides the proposals one by one. The
+   * delivery is deduped by its idempotency key, so starting the same target twice only
+   * re-delivers the first one.
+   */
+  readonly enqueueOrgDirectionDelivery = Effect.fn("AgentService.enqueueOrgDirectionDelivery")(function* (
+    this: AgentService,
+    companyId: string,
+    target: OrgNextTarget,
+  ): Effect.fn.Return<void, AgentLifecycleFailed> {
+    const orgDirection = this.#store.database.orgDirection;
+    const ceo = orgDirection.ceoContract(companyId);
+    if (!ceo)
+      return yield* new AgentLifecycleFailed({
+        operation: "enqueue organisation direction",
+        cause: new Error(sourceText("error.team.companyNoCeo")),
+      });
+    const state = orgDirection.state(companyId);
+    const agents = this.listAgents();
+    const agentModels = [...new Set(agents.map((agent) => `${agent.provider}:${agent.model}`))];
+    const headAgentName =
+      target.type === "task"
+        ? (() => {
+            const head = state.proposals.find(
+              (row) =>
+                row.kind === "head" && row.analysisDivisionId === target.division.id && row.status === "approved",
+            );
+            const headId = head?.targetId ?? null;
+            return headId !== null ? (agents.find((agent) => agent.id === headId)?.name ?? null) : null;
+          })()
+        : null;
+    const text = orgDirectionRequestText({
+      companyId,
+      target,
+      state,
+      ceoModel: ceo.provider !== null && ceo.model !== null ? `${ceo.provider}:${ceo.model}` : null,
+      agentModels,
+      headAgentName,
+    });
+    const receipt = yield* this.#mailbox
+      .enqueue({
+        sender: {
+          kind: "routine",
+          routineId: ORG_DIRECTION_ROUTINE_ID,
+          runId: randomUUID(),
+          routineName: "Organisation direction",
+          scheduledFor: new Date().toISOString(),
+        },
+        recipientAgentIds: [ceo.agentId],
+        text,
+        draftIds: [],
+        replyToMessageId: null,
+        idempotencyKey: orgDirectionIdempotencyKey(companyId, target),
+      })
+      .pipe(
+        Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "enqueue organisation direction", cause })),
+      );
+    const deliveryId = receipt.deliveries[0]?.id;
+    if (deliveryId !== undefined) this.#noteOrgDirectionDelivery(deliveryId, { companyId, target });
+    yield* Effect.sync(() => {
+      try {
+        this.#mailboxSync.emitQueue(ceo.agentId);
+      } catch (caught) {
+        logger.warn("Could not announce the queued organisation direction turn.", {
+          agentId: ceo.agentId,
+          error: caught,
+        });
+      }
+      this.#drain.scheduleDrain(ceo.agentId);
+    });
+  }).bind(this);
+
+  /**
+   * The contracted CEO of one company, or null when the caller is not it. Every
+   * organisation-direction tool answers only to the CEO; any other agent gets a tool failure.
+   */
+  #orgDirectionCeo(
+    companyId: string,
+    agentId: string,
+  ): { agentId: string; provider: string | null; model: string | null } | null {
+    const ceo = this.#store.database.orgDirection.ceoContract(companyId);
+    return ceo !== null && ceo.agentId === agentId ? ceo : null;
+  }
+
+  #orgDirectionStart(agentId: string, companyId: string): OrgDirectionState | null {
+    if (!this.#orgDirectionCeo(companyId, agentId)) return null;
+    return this.#store.database.orgDirection.startDirection(
+      companyId,
+      agentId,
+      new Map(Object.entries(ORG_DIRECTION_QUESTIONS)),
+    );
+  }
+
+  #orgDirectionStatus(agentId: string, companyId: string): OrgDirectionState | null {
+    if (!this.#orgDirectionCeo(companyId, agentId)) return null;
+    return this.#store.database.orgDirection.state(companyId);
+  }
+
+  #orgDirectionAnswer(
+    agentId: string,
+    companyId: string,
+    questionKey: OrgDirectionQuestionKey,
+    answer: string,
+  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null } | null {
+    if (!this.#orgDirectionCeo(companyId, agentId)) return null;
+    return this.#store.database.orgDirection.recordAnswer(companyId, agentId, questionKey, answer);
+  }
+
+  #orgDirectionSummary(
+    agentId: string,
+    companyId: string,
+    sections: Readonly<Partial<Record<OrgDirectionQuestionKey, string>>>,
+    summaryBody: string,
+  ): OrgDirectionRow | null {
+    if (!this.#orgDirectionCeo(companyId, agentId)) return null;
+    return this.#store.database.orgDirection.submitSummary(companyId, agentId, sections, summaryBody);
+  }
+
+  #orgDirectionAnalysis(
+    agentId: string,
+    companyId: string,
+    input: {
+      directionVersion: number;
+      totalActivities: number;
+      divisions: readonly {
+        divisionName: string;
+        description: string | null;
+        activities: readonly string[];
+        headJobdesk: string | null;
+      }[];
+    },
+  ): OrgAnalysisRow | null {
+    if (!this.#orgDirectionCeo(companyId, agentId)) return null;
+    return this.#store.database.orgDirection.recordAnalysis(companyId, agentId, input);
+  }
+
+  /**
+   * Records one proposal from the CEO. The guards keep the queue honest: a head proposal whose
+   * model is the CEO model is refused (D29, at proposal time); one target waits for a decision
+   * at a time, so a second proposal for the same target is refused while the first is pending
+   * or already approved; a revision names a proposal that asked for changes and has no newer
+   * version, and keeps its kind and target. A division proposal also links its analysis
+   * division, so the diagram can show it while it waits.
+   */
+  #orgDirectionPropose(
+    agentId: string,
+    companyId: string,
+    input: {
+      kind: OrgProposalKind;
+      title: string;
+      body: string;
+      analysisDivisionId?: string | null;
+      targetProvider?: string | null;
+      targetModel?: string | null;
+      jobdesk?: string | null;
+      previousProposalId?: string | null;
+    },
+  ): OrgProposalRow | null {
+    const orgDirection = this.#store.database.orgDirection;
+    const ceo = this.#orgDirectionCeo(companyId, agentId);
+    if (!ceo) return null;
+    if (
+      input.kind === "head" &&
+      input.targetProvider !== undefined &&
+      input.targetProvider !== null &&
+      input.targetModel !== undefined &&
+      input.targetModel !== null &&
+      ceo.provider === input.targetProvider &&
+      ceo.model === input.targetModel
+    )
+      return null;
+    if (input.previousProposalId !== undefined && input.previousProposalId !== null) {
+      const previous = orgDirection.proposal(input.previousProposalId);
+      if (previous?.status !== "changes_requested") return null;
+      if (
+        previous.kind !== input.kind ||
+        previous.analysisDivisionId !== (input.analysisDivisionId ?? null) ||
+        (input.kind === "task" && previous.title !== input.title)
+      )
+        return null;
+      const superseded = orgDirection.state(companyId).proposals.some((row) => row.previousProposalId === previous.id);
+      if (superseded) return null;
+    } else {
+      const existing = this.#orgDirectionExistingProposal(
+        companyId,
+        input.kind,
+        input.analysisDivisionId ?? null,
+        input.kind === "task" ? input.title : null,
+      );
+      if (existing && (existing.status === "pending" || existing.status === "approved")) return null;
+    }
+    const created = orgDirection.createProposal(companyId, agentId, input);
+    if (input.kind === "division" && input.analysisDivisionId !== undefined && input.analysisDivisionId !== null)
+      orgDirection.setAnalysisDivisionProposal(input.analysisDivisionId, created.id);
+    return created;
+  }
+
+  /** The newest version of a proposal for one target, or null when there is none. */
+  #orgDirectionExistingProposal(
+    companyId: string,
+    kind: OrgProposalKind,
+    analysisDivisionId: string | null,
+    title: string | null,
+  ): OrgProposalRow | null {
+    const state = this.#store.database.orgDirection.state(companyId);
+    const superseded = new Set(
+      state.proposals.filter((row) => row.previousProposalId !== null).map((row) => row.previousProposalId),
+    );
+    return (
+      state.proposals.find(
+        (row) =>
+          row.kind === kind &&
+          row.analysisDivisionId === analysisDivisionId &&
+          (title === null || row.title === title) &&
+          !superseded.has(row.id),
+      ) ?? null
+    );
+  }
+
+  /** Remembers one enqueued organisation-direction delivery, so its turn end can move the queue. */
+  #noteOrgDirectionDelivery(deliveryId: string, entry: { companyId: string; target: OrgNextTarget }) {
+    if (this.#orgDirectionDeliveries.size >= 128) {
+      const oldest = this.#orgDirectionDeliveries.keys().next();
+      if (!oldest.done) this.#orgDirectionDeliveries.delete(oldest.value);
+    }
+    this.#orgDirectionDeliveries.set(deliveryId, entry);
+  }
+
+  /** Did a direction turn record the effect it was started for? */
+  #orgDirectionTargetEffected(companyId: string, target: OrgNextTarget): boolean {
+    const state = this.#store.database.orgDirection.state(companyId);
+    switch (target.type) {
+      case "analyse": {
+        const analysis = state.analysis;
+        return (
+          analysis !== null &&
+          analysis.status === "proposing" &&
+          state.direction !== null &&
+          analysis.directionVersion === state.direction.version
+        );
+      }
+      case "revise": {
+        const revision = state.proposals.find((row) => row.previousProposalId === target.proposal.id);
+        return revision !== undefined && revision.status === "pending";
+      }
+      case "document":
+        return this.#orgDirectionExistingProposal(companyId, target.kind, null, null)?.status === "pending";
+      case "division":
+      case "head":
+        return (
+          this.#orgDirectionExistingProposal(companyId, target.type, target.division.id, null)?.status === "pending"
+        );
+      case "task":
+        return (
+          this.#orgDirectionExistingProposal(companyId, "task", target.division.id, target.activity)?.status ===
+          "pending"
+        );
+      case "interview":
+      case "none":
+        return false;
+    }
+  }
+
+  /**
+   * Moves the organisation-direction queue on when one of its turns ends. An interview turn
+   * waits for the user's answers in the chat, so nothing follows it. A turn that recorded
+   * nothing leaves its idempotency key forgotten, so the org page can start the same target
+   * again — recovery is conversational or via the org page, not a timer. A turn that did
+   * record its effect starts the next target, which for an analysis turn is the first
+   * proposal of the queue. The effect never fails the turn lifecycle.
+   */
+  readonly #continueOrgDirection = Effect.fn("AgentService.continueOrgDirection")(function* (
+    this: AgentService,
+    agentId: string,
+    deliveryId: string,
+    terminal: "completed" | "failed" | "interrupted",
+  ): Effect.fn.Return<void, never> {
+    const entry = this.#orgDirectionDeliveries.get(deliveryId);
+    this.#orgDirectionDeliveries.delete(deliveryId);
+    if (!entry) return;
+    const { companyId, target } = entry;
+    const orgDirection = this.#store.database.orgDirection;
+    if (target.type === "interview") return;
+    const key = orgDirectionIdempotencyKey(companyId, target);
+    if (!this.#orgDirectionTargetEffected(companyId, target)) {
+      this.#mailbox.forgetIdempotencyKey(key);
+      if (terminal !== "completed")
+        logger.warn("An organisation direction turn ended without recording its effect.", {
+          agentId,
+          companyId,
+          target: target.type,
+          terminal,
+        });
+      return;
+    }
+    if (terminal !== "completed") return;
+    const next = orgDirection.nextAction(companyId);
+    if (next.type === "none") return;
+    yield* this.enqueueOrgDirectionDelivery(companyId, next).pipe(
+      Effect.catchCause((cause) =>
+        Effect.sync(() =>
+          logger.warn("Could not start the next organisation direction turn.", {
+            agentId,
+            companyId,
+            error: Cause.pretty(cause),
+          }),
+        ),
+      ),
+    );
+  }).bind(this);
+
+  /** Notes that a turn sent commentary, so its run starts no commentary turn when it ends. */
+  #noteCommentaryTurn(turnId: string): void {
+    this.#commentaryTurns.add(turnId);
+    if (this.#commentaryTurns.size > 128) {
+      const [oldest] = this.#commentaryTurns;
+      if (oldest !== undefined) this.#commentaryTurns.delete(oldest);
+    }
+  }
+
+  /** The recorded agent commentary, newest first. An unknown agent filter reads as missing. */
+  listCommentary(input: AgentCommentaryInput) {
+    if (input.agentId && !this.listAgents().some((agent) => agent.id === input.agentId))
+      throw new Error(sourceText("error.team.agentNotFound"));
+    return this.#store.database.commentary.list(input);
   }
 
   /** The provider-reported token counts of one turn by provider and model, for host analytics. */
@@ -2743,7 +3208,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /**
    * The MCP servers this machine holds.
    *
-   * Configurations only: OpenBot holds no connection of its own to report. A connection is made
+   * Configurations only: BINDER holds no connection of its own to report. A connection is made
    * when the user asks for a test, and when an agent starts - and the second is the provider's own.
    */
   listMcpServers(): McpServerConfig[] {
@@ -2854,7 +3319,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /**
-   * Only a saved row has an access entry. A server that OpenBot adds itself, such as Computer Use, goes
+   * Only a saved row has an access entry. A server that BINDER adds itself, such as Computer Use, goes
    * to each agent: nothing in Settings can open it again if an entry closed it.
    */
   #mcpServersFor(configs: readonly McpServerConfig[], agentId: string | null | undefined): McpServerConfig[] {
@@ -2942,6 +3407,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** The CRM changed, so each open CRM page reads it again. */
   notifyCrmChanged(): void {
     this.#emit({ type: "crm-changed" });
+  }
+
+  /** The company changed, so each open company page reads it again. */
+  notifyCompanyChanged(): void {
+    this.#emit({ type: "company-changed" });
+  }
+
+  /** A division changed, so each open company page reads it again. */
+  notifyDivisionChanged(): void {
+    this.#emit({ type: "division-changed" });
+  }
+
+  /** A team changed, so each open company page reads it again. */
+  notifyTeamChanged(): void {
+    this.#emit({ type: "team-changed" });
+  }
+
+  /** The budget policies changed, so each open Budgets tab reads them again. */
+  notifyBudgetPoliciesChanged(): void {
+    this.#emit({ type: "budget-policies-changed" });
+    // The gate reloads its paused set, and every agent's drain is scheduled again: a resumed
+    // agent runs, a still-paused one stays held by its `mayDrain` clause.
+    this.#budgets.reload();
+    for (const agent of this.#store.list()) this.#drain.scheduleDrain(agent.id);
   }
 
   /**
@@ -3465,7 +3954,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Claude and the app-server providers report each compaction. A `handoff` provider is compacted by
-   * OpenBot, which gives the new session the complete prompt, and the ACP client reports a compaction
+   * BINDER, which gives the new session the complete prompt, and the ACP client reports a compaction
    * that the agent does by itself. Another ACP agent or Pi can compact with no signal, so a prompt
    * that names earlier context instead of repeating it could lose what the summary dropped.
    */
@@ -4313,7 +4802,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         move: "return",
       };
     const limited = !this.#usageLimits.mayDrain(agentId);
-    // A message from the user tries the held model first: the limit can have ended outside OpenBot.
+    // A message from the user tries the held model first: the limit can have ended outside BINDER.
     // A refused try holds the agent again, and the drain after it moves (#7068).
     if (limited && this.#usageLimits.mayTry(agentId) && this.#modelChoiceReady(agentModelChoice(agent))) return null;
     const failed = !limited && this.#usageLimits.isFailed(usageLimitOf(agentModelChoice(agent)));
@@ -4908,7 +5397,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Compacts the context of the agent's own chat now, below the automatic threshold too. Only for a
-   * provider that OpenBot can ask to compact, and only when no turn or queued message needs the session.
+   * provider that BINDER can ask to compact, and only when no turn or queued message needs the session.
    */
   readonly compactAgentContext = Effect.fn("AgentService.compactAgentContext")(function* (
     this: AgentService,
@@ -5038,7 +5527,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Compacts the channel session of each member now, as `compactAgentContext` does for an agent's
-   * own chat. A member with no session, or with a provider that OpenBot cannot ask to compact, is
+   * own chat. A member with no session, or with a provider that BINDER cannot ask to compact, is
    * skipped; when no member can compact, the request fails.
    */
   readonly compactChannelContext = Effect.fn("AgentService.compactChannelContext")(function* (
@@ -6762,7 +7251,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Deletes one shown message from the agent's own chat or, with `taskId`, from a side thread. The
-   * delete removes the message, its mailbox copy and its files from OpenBot, and no restart or sync
+   * delete removes the message, its mailbox copy and its files from BINDER, and no restart or sync
    * brings it back. The provider session can still hold the message.
    */
   deleteConversationMessage(
@@ -7353,7 +7842,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       );
     // No provider runs a turn whose end failed part way or whose provider exited, so it has nothing to
-    // stop. The Stop then settles what OpenBot still holds for the turn, and the queue frees (#2214).
+    // stop. The Stop then settles what BINDER still holds for the turn, and the queue frees (#2214).
     // A turn that the drain started can wait for its `turn/started` with a snapshot already on it:
     // that turn is live, and only the provider can stop it. A turn whose normal end runs settles itself.
     if (!mayStop && this.#turn.turnStartedAt(turnId) === null && !this.#turn.isCompleting(turnId)) {

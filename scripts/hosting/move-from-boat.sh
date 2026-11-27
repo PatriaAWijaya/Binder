@@ -6,17 +6,17 @@
 #   move-from-boat.sh prepare <hostname> <uid> <gid> <appimage-url> <appimage-sha256> <auth-api-url>
 #       On the VPS, from a copy of scripts/hosting, while the customer still uses the sandbox. Makes
 #       the service user with the IDs that it has in the sandbox (`id user` there), and installs
-#       OpenBot with provision.sh. OpenBot stays disabled, so a restart of the VPS does not start it.
+#       BINDER with provision.sh. BINDER stays disabled, so a restart of the VPS does not start it.
 #
 #   move-from-boat.sh upgrade <appimage-url> <appimage-sha256> <auth-api-url>
-#       On a prepared VPS that has no data of a server. A disabled OpenBot does not update, so this
-#       installs a newer release with provision.sh, and OpenBot stays disabled.
+#       On a prepared VPS that has no data of a server. A disabled BINDER does not update, so this
+#       installs a newer release with provision.sh, and BINDER stays disabled.
 #
 #   move-from-boat.sh offer <machine ID>
 #       On a prepared VPS that has no data of a server, after the account service has the hash of the
 #       token. Reads the token of the machine from standard input, and installs and starts
 #       openbot-pool-wait.service: the machine then asks the account service for the server of a new
-#       customer, and starts OpenBot for it (docs/hosted-servers.md#a-new-server-on-a-pool-machine).
+#       customer, and starts BINDER for it (docs/hosted-servers.md#a-new-server-on-a-pool-machine).
 #
 #   move-from-boat.sh withdraw
 #       On the VPS. Stops openbot-pool-wait.service and removes the token, so that the machine takes
@@ -25,14 +25,14 @@
 #   move-from-boat.sh packages
 #       On the sandbox, while the customer still uses it. Prints the apt packages that the customer
 #       installed, for `install-packages`, and the systemd units and the folders with files of the
-#       customer that the move does not copy. It does not stop OpenBot.
+#       customer that the move does not copy. It does not stop BINDER.
 #
 #   move-from-boat.sh install-packages
 #       On the prepared VPS, before the export. Installs the apt packages that `packages` printed, from
 #       standard input, so that the import does not install them during the downtime.
 #
 #   move-from-boat.sh export <archive | -> [<folder>...]
-#       On the sandbox. Stops OpenBot and keeps it stopped, then archives the home of the service user,
+#       On the sandbox. Stops BINDER and keeps it stopped, then archives the home of the service user,
 #       the server keyring, and what the customer installed outside the home: directories in /opt and
 #       /usr/local, npm packages for all users, programs in /usr/local/bin, the crontab, and the names
 #       of the apt packages. It also archives each agent CLI of the image that the customer signed in
@@ -48,11 +48,11 @@
 #       the moved commands in ~/.local/bin, installs the crontab and the apt packages, and names each
 #       command that cannot start here and each item that the move did not copy. It also restores each
 #       <folder> that the operator gave to the export, as a new folder of the service user. It does not
-#       start OpenBot.
+#       start BINDER.
 #
 #   move-from-boat.sh start
 #       On the VPS, after a complete import, when the row of the server names this machine and the
-#       sandbox is stopped. Enables and starts OpenBot.
+#       sandbox is stopped. Enables and starts BINDER.
 #
 #   move-from-boat.sh discard <hostname>
 #       On the VPS, for an import that failed or that must not start. Removes the restored data, the
@@ -70,12 +70,12 @@ USER_HOME=/home/$SERVICE_USER
 KEYRING_HOME=/srv/openbot-hosted
 MANIFEST=$KEYRING_HOME/move-manifest
 # On the VPS, from the start of an import until `start`: `importing`, or `imported` and the checksum
-# of the restored database. While it is there, OpenBot did not run on the restored data.
+# of the restored database. While it is there, BINDER did not run on the restored data.
 IMPORT_STATE=/var/lib/openbot-move-import
 # The machine ID and the token of openbot-pool-wait, of root.
 OFFER=/etc/openbot-pool
 OFFER_INSTALL=/usr/local/lib/openbot-pool
-DATABASE=$USER_HOME/.config/OpenBot/openbot.db
+DATABASE=$USER_HOME/.config/BINDER/openbot.db
 # The files that must be the same on the two machines. The agent database is there only after an
 # agent made a table.
 CHECKED=(
@@ -128,7 +128,7 @@ BASE_IMAGES=" c4ed68db-513f-4b6d-a61a-64b99b0c2a2c 5f37c910-7706-423d-b524-5c66b
 # cursor-agent and hermes-agent are agent CLIs of newer images: IMAGE_CLIS adds them when the customer
 # signed in.
 BASE_OPT=" actions-runner ascii ascii-agent ascii-baremetal-setup cmake-3.31.3-linux-x86_64 containerd cursor-agent
-  google gradle-8.12 kimi-code kotlinc moonlight-web OpenBot prime-agent sbt scala3 scala3-3.3.8
+  google gradle-8.12 kimi-code kotlinc moonlight-web BINDER prime-agent sbt scala3 scala3-3.3.8
   scrcpy-linux-x86_64-v3.1 "
 BASE_LOCAL=" bin cargo etc games go include lib lib64 libexec man rustup sbin share src "
 BASE_LIB=" ascii ascii-harnesses hermes-agent node_modules pkgconfig python3.12 R ruby "
@@ -148,8 +148,8 @@ BASE_APT=" gir1.2-javascriptcoregtk-4.1 gir1.2-webkit2-4.1 libatk1.0-dev libbz2-
   libsqlite3-dev libssl-dev libusb-1.0-0 libwebkit2gtk-4.1-0 libxml2-dev libyaml-dev openjdk-11-jdk
   pkg-config tk-dev zlib1g-dev "
 # The agent CLIs of the image, each with the files in the home that its sign-in makes. The move copies
-# such a CLI when the customer signed in to it: a VPS has no agent CLI, and OpenBot would ask the
-# customer to download it again. Without a sign-in, the move does not copy it, and OpenBot offers the
+# such a CLI when the customer signed in to it: a VPS has no agent CLI, and BINDER would ask the
+# customer to download it again. Without a sign-in, the move does not copy it, and BINDER offers the
 # download on the VPS. Hermes keeps an API key in `.env`.
 IMAGE_CLIS=(
   "/usr/local/lib/node_modules/@anthropic-ai/claude-code .claude/.credentials.json"
@@ -319,7 +319,7 @@ home_exclusions() {
   for name in $HERMES_IMAGE_HOME; do
     echo "--exclude=./${USER_HOME#/}/.hermes/$name"
   done
-  # The image puts commands in ~/.local/bin that start the Hermes of the image. Without it, OpenBot
+  # The image puts commands in ~/.local/bin that start the Hermes of the image. Without it, BINDER
   # would find a Hermes that cannot start.
   for name in hermes hermes-acp hermes-agent; do
     path=$USER_HOME/.local/bin/$name
@@ -409,7 +409,7 @@ added_packages() {
 }
 
 # The systemd units that the customer added: a unit file in /etc/systemd/system of no package and not of
-# boat or OpenBot, and an enabled instance of a template, such as `wg-quick@wg0`. The move does not copy
+# boat or BINDER, and an enabled instance of a template, such as `wg-quick@wg0`. The move does not copy
 # units or their files in /etc, and such a unit can write to the home during the export.
 # Seen on 2026-11-12: a Beeper service, Syncthing and WireGuard.
 customer_units() {
@@ -493,7 +493,7 @@ import_state() {
   sed -n '1p' "$IMPORT_STATE" 2>/dev/null || true
 }
 
-# True when OpenBot is neither enabled nor running, which is the state after `prepare`.
+# True when BINDER is neither enabled nor running, which is the state after `prepare`.
 openbot_is_off() {
   ! systemctl is-enabled --quiet openbot.service 2>/dev/null && ! openbot_runs
 }
@@ -531,8 +531,8 @@ offer() {
   [[ $token =~ ^[A-Za-z0-9_-]{32,128}$ ]] || fail "Standard input has no token."
   stop_offer
   is_hosted_install || fail "This machine is not prepared. Run \"$0 prepare\" first."
-  openbot_is_off || fail "OpenBot is enabled or runs on this machine. It is not a prepared pool server."
-  [ ! -e "$USER_HOME/.config/OpenBot" ] && [ ! -e "$USER_HOME/.config/openbot-hosted" ] &&
+  openbot_is_off || fail "BINDER is enabled or runs on this machine. It is not a prepared pool server."
+  [ ! -e "$USER_HOME/.config/BINDER" ] && [ ! -e "$USER_HOME/.config/openbot-hosted" ] &&
     [ ! -e "$KEYRING_HOME/keyrings" ] && [ ! -e "$IMPORT_STATE" ] ||
     fail "This machine has the data of a server. It cannot take a new one."
   grep -q '^OPENBOT_AUTH_API_URL=https://' /opt/OpenBot/hosted/openbot.env ||
@@ -559,7 +559,7 @@ prepare() {
     fail "The user and group IDs must be numbers above 0."
   source=$(cd "$(dirname "$0")" && pwd)
   [ -f "$source/provision.sh" ] || fail "Run this file from a copy of scripts/hosting."
-  [ ! -e /opt/OpenBot ] || fail "OpenBot is installed on this machine. Use a free pool server."
+  [ ! -e /opt/OpenBot ] || fail "BINDER is installed on this machine. Use a free pool server."
   [ ! -e "$USER_HOME" ] && [ ! -e "$KEYRING_HOME" ] ||
     fail "This machine has data in $USER_HOME or $KEYRING_HOME."
   ! id "$SERVICE_USER" >/dev/null 2>&1 || fail "This machine has a user $SERVICE_USER."
@@ -569,7 +569,7 @@ prepare() {
   owner=$(getent group "$gid" | cut -d: -f1 || true)
   [ -z "$owner" ] || fail "The group $owner has the ID $gid on this machine. Remove that group, then run this again."
 
-  # Before OpenBot starts: the X authorization of its displays has the hostname in it.
+  # Before BINDER starts: the X authorization of its displays has the hostname in it.
   hostnamectl set-hostname "$hostname"
   groupadd --gid "$gid" "$SERVICE_USER"
   # Agents run shell commands as this user, so it gets a login shell, and no password.
@@ -581,13 +581,13 @@ prepare() {
   trap "rm -rf '$copy'" EXIT
   cp -R "$source/." "$copy/"
   chmod -R u=rwX,go=rX "$copy"
-  # Installs and enables OpenBot, and does not start it.
+  # Installs and enables BINDER, and does not start it.
   bash "$copy/provision.sh" "$SERVICE_USER" "$appimage_url" "$appimage_sha256" "$auth_api_url"
   is_hosted_install || fail "The install is not a hosted server of the user $SERVICE_USER."
-  # The row of the server does not name this machine yet, so no restart must start OpenBot.
+  # The row of the server does not name this machine yet, so no restart must start BINDER.
   systemctl disable --quiet openbot.service
-  if openbot_runs; then fail "OpenBot runs. Stop it."; fi
-  echo "Installed OpenBot $(installed_version) on $hostname for the user $SERVICE_USER ($uid:$gid). It is disabled."
+  if openbot_runs; then fail "BINDER runs. Stop it."; fi
+  echo "Installed BINDER $(installed_version) on $hostname for the user $SERVICE_USER ($uid:$gid). It is disabled."
   echo "Next: run leaseweb-bootstrap.sh, restart this machine one time, and then export the sandbox."
 }
 
@@ -598,9 +598,9 @@ upgrade() {
   [ -f "$source/provision.sh" ] || fail "Run this file from a copy of scripts/hosting."
   stop_offer
   is_hosted_install || fail "This machine is not prepared. Run \"$0 prepare\" first."
-  [ ! -e "$USER_HOME/.config/OpenBot" ] && [ ! -e "$KEYRING_HOME/keyrings" ] && [ ! -e "$IMPORT_STATE" ] ||
+  [ ! -e "$USER_HOME/.config/BINDER" ] && [ ! -e "$KEYRING_HOME/keyrings" ] && [ ! -e "$IMPORT_STATE" ] ||
     fail "This machine has the data of a server. Do not upgrade it here."
-  if openbot_runs; then fail "OpenBot runs. Stop it."; fi
+  if openbot_runs; then fail "BINDER runs. Stop it."; fi
   copy=$(mktemp -d /run/openbot-move.XXXXXX)
   # shellcheck disable=SC2064 # The path is known now.
   trap "rm -rf '$copy'" EXIT
@@ -608,8 +608,8 @@ upgrade() {
   chmod -R u=rwX,go=rX "$copy"
   bash "$copy/provision.sh" "$SERVICE_USER" "$1" "$2" "$3"
   systemctl disable --quiet openbot.service
-  if openbot_runs; then fail "OpenBot runs. Stop it."; fi
-  echo "Installed OpenBot $(installed_version). It is disabled."
+  if openbot_runs; then fail "BINDER runs. Stop it."; fi
+  echo "Installed BINDER $(installed_version). It is disabled."
 }
 
 # Prints the apt packages of the customer, as `install-packages` and the manifest read them.
@@ -646,11 +646,11 @@ export_data() {
   fi
   id "$SERVICE_USER" >/dev/null 2>&1 || fail "This machine has no user $SERVICE_USER. It is not a boat sandbox."
   is_hosted_install || fail "This machine is not a hosted server of the user $SERVICE_USER."
-  [ -s "$USER_HOME/.config/OpenBot/openbot.db" ] || fail "The home of $SERVICE_USER has no OpenBot database."
+  [ -s "$USER_HOME/.config/BINDER/openbot.db" ] || fail "The home of $SERVICE_USER has no BINDER database."
   [ -s "$USER_HOME/.config/openbot-hosted/keyring-password" ] && [ -s "$KEYRING_HOME/keyrings/login.keyring" ] ||
     fail "The server keyring or its password file is missing. The server could not sign in after the move."
   # While boat restores the disk, a directory can show no files. boat can start the restore some seconds
-  # after a resume (seen on 2026-11-12), so wait here: OpenBot still runs, and the customer sees no downtime.
+  # after a resume (seen on 2026-11-12), so wait here: BINDER still runs, and the customer sees no downtime.
   local waited=0
   while [ -e /var/lib/ascii-lazy/active ] && [ ! -e /var/lib/ascii-lazy/hydration-done ]; do
     [ "$waited" -lt 1800 ] || fail "boat still restores the disk of this sandbox after 30 minutes. Try again later."
@@ -661,15 +661,15 @@ export_data() {
   # boat makes some entries local only when they are read, and tar fails on a directory that changes so.
   [ "$waited" -eq 0 ] || find "$USER_HOME" -xdev -printf '' 2>/dev/null || true
   version=$(installed_version)
-  [ -n "$version" ] || fail "The version of the installed OpenBot is not known."
+  [ -n "$version" ] || fail "The version of the installed BINDER is not known."
 
-  # The same order as openbot-boat-pre-stop: the marker first, so that nothing starts OpenBot again.
+  # The same order as openbot-boat-pre-stop: the marker first, so that nothing starts BINDER again.
   touch /run/openbot-pre-stop
-  # A timer of an earlier stop try of boat starts OpenBot when the marker is 5 minutes old. An export of
-  # many GB takes longer (seen on 2026-11-12: OpenBot started after 7 minutes, and tar failed).
+  # A timer of an earlier stop try of boat starts BINDER when the marker is 5 minutes old. An export of
+  # many GB takes longer (seen on 2026-11-12: BINDER started after 7 minutes, and tar failed).
   systemctl stop openbot-pre-stop-restart.timer 2>/dev/null || true
   systemctl stop openbot.service
-  if openbot_runs; then fail "OpenBot still runs. Nothing was archived."; fi
+  if openbot_runs; then fail "BINDER still runs. Nothing was archived."; fi
 
   local tree trees="" members=() commands name notes
   while read -r tree; do
@@ -727,12 +727,12 @@ export_data() {
       "${excluded[@]}" "./${MANIFEST#/}" "./${USER_HOME#/}" "./${KEYRING_HOME#/}" "${members[@]}" || created=$?
   fi
   [ "$created" -eq 0 ] ||
-    fail "The archive is not complete. OpenBot stays stopped. Delete $copy and run the export again."
-  if openbot_runs; then fail "OpenBot started during the archive. Delete $copy and run the export again."; fi
+    fail "The archive is not complete. BINDER stays stopped. Delete $copy and run the export again."
+  if openbot_runs; then fail "BINDER started during the archive. Delete $copy and run the export again."; fi
   if [ "$archive" = - ]; then
-    echo "Archived OpenBot $version to standard output."
+    echo "Archived BINDER $version to standard output."
   else
-    echo "Archived OpenBot $version to $archive ($(du -h "$archive" | cut -f1))."
+    echo "Archived BINDER $version to $archive ($(du -h "$archive" | cut -f1))."
   fi
   if [ -n "$trees" ]; then
     echo "The archive has these directories that the customer added outside the home:"
@@ -742,7 +742,7 @@ export_data() {
   if ! listed "$(cat "$USER_HOME/.base-image-version" 2>/dev/null)" "$BASE_IMAGES"; then
     echo "This sandbox has a boat image that the lists of this script do not know. Make sure that the directories above are not from the image."
   fi
-  echo "OpenBot stays stopped until this sandbox stops. Do not start it here after the VPS runs."
+  echo "BINDER stays stopped until this sandbox stops. Do not start it here after the VPS runs."
 }
 
 # Puts the moved commands in ~/.local/bin and installs the moved crontab, as the service user. A
@@ -777,7 +777,7 @@ restore_commands() {
 
 # Removes what the boat agent server wrote to the home: its tokens (~/.ascii and the blocks of
 # ~/.bashrc), its `boat` and `box` commands, its `boat` skill, and its `computer` MCP server. That
-# server starts files of the image, and Pi waits for it until OpenBot stops the start of Pi. A part
+# server starts files of the image, and Pi waits for it until BINDER stops the start of Pi. A part
 # that the customer changed stays when the move cannot know it is from boat.
 remove_boat_config() {
   # shellcheck disable=SC2016 # The service user's shell expands these.
@@ -862,8 +862,8 @@ EOF'
 }
 
 # An npm package starts with `#!/usr/bin/env node`. The image of a sandbox has Node, and a VPS has
-# none. OpenBot downloads Bun to the home, and Bun runs a Node script when it starts with the name
-# `node`. So ~/.local/bin/node starts the Bun of OpenBot, which can change version after the move.
+# none. BINDER downloads Bun to the home, and Bun runs a Node script when it starts with the name
+# `node`. So ~/.local/bin/node starts the Bun of BINDER, which can change version after the move.
 # The login shell of an agent has ~/.local/bin in its PATH.
 add_node_command() {
   local node=$USER_HOME/.local/bin/node
@@ -871,16 +871,16 @@ add_node_command() {
   # shellcheck disable=SC2016 # The command expands these when it runs.
   runuser -u "$SERVICE_USER" -- bash -c 'umask 022 && cat >"$1" && chmod 0755 "$1"' _ "$node" <<'EOF'
 #!/bin/bash
-# The move from boat added this command. It starts the Bun of OpenBot as Node.
-bun=$(printf '%s\n' "$HOME"/.config/OpenBot/provider-runtimes/bun/*/*/bin/bun | sort -V | tail -n 1)
+# The move from boat added this command. It starts the Bun of BINDER as Node.
+bun=$(printf '%s\n' "$HOME"/.config/BINDER/provider-runtimes/bun/*/*/bin/bun | sort -V | tail -n 1)
 if [ ! -x "$bun" ]; then
-  echo "node: OpenBot has not downloaded Bun. OpenBot downloads it when an MCP server is on." >&2
+  echo "node: BINDER has not downloaded Bun. BINDER downloads it when an MCP server is on." >&2
   exit 127
 fi
 exec -a node "$bun" "$@"
 EOF
-  if ! compgen -G "$USER_HOME/.config/OpenBot/provider-runtimes/bun/*/*/bin/bun" >/dev/null; then
-    echo "The moved npm commands need Bun, and OpenBot did not download Bun in the sandbox. OpenBot downloads it when an MCP server is on."
+  if ! compgen -G "$USER_HOME/.config/BINDER/provider-runtimes/bun/*/*/bin/bun" >/dev/null; then
+    echo "The moved npm commands need Bun, and BINDER did not download Bun in the sandbox. BINDER downloads it when an MCP server is on."
   fi
 }
 
@@ -973,10 +973,10 @@ import_data() {
   # First: a machine that gets the data of a moved server must not also take a new one.
   stop_offer
   is_hosted_install || fail "This machine is not prepared. Run \"$0 prepare\" first."
-  openbot_is_off || fail "OpenBot is enabled or runs on this machine. It is not a prepared pool server."
+  openbot_is_off || fail "BINDER is enabled or runs on this machine. It is not a prepared pool server."
   [ ! -e "$IMPORT_STATE" ] ||
     fail "An import did not get to its start on this machine. Run \"$0 discard $(hostname)\", then run the import again."
-  [ ! -e "$USER_HOME/.config/OpenBot" ] && [ ! -e "$KEYRING_HOME/keyrings" ] ||
+  [ ! -e "$USER_HOME/.config/BINDER" ] && [ ! -e "$KEYRING_HOME/keyrings" ] ||
     fail "This machine has the data of a server."
   shift
   for folder in "$@"; do
@@ -991,11 +991,11 @@ import_data() {
   [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ -n "$sums" ] || fail "The manifest has no version or no checksum."
   [ "$(sed -n 's/^uid=//p' <<<"$manifest"):$(sed -n 's/^gid=//p' <<<"$manifest")" = "$(id -u "$SERVICE_USER"):$(id -g "$SERVICE_USER")" ] ||
     fail "The user $SERVICE_USER has other IDs here than in the sandbox."
-  # An older OpenBot cannot open a database that a newer one migrated.
+  # An older BINDER cannot open a database that a newer one migrated.
   installed=$(installed_version)
   if [ "$installed" != "$version" ] &&
     [ "$(printf '%s\n%s\n' "$installed" "$version" | sort -V | tail -n 1)" = "$version" ]; then
-    fail "This machine has OpenBot ${installed:-of no known version}, and the sandbox had $version. Install $version or newer."
+    fail "This machine has BINDER ${installed:-of no known version}, and the sandbox had $version. Install $version or newer."
   fi
 
   # The directories that the customer added outside the home. A directory that this machine has
@@ -1038,21 +1038,21 @@ import_data() {
     fail "The archive was not restored. Run \"$0 discard $(hostname)\", then run the import again."
   rm -f "$MANIFEST"
   sha256sum --check --quiet <<<"$sums" ||
-    fail "A restored file is not the file of the sandbox. Do not start OpenBot. Run \"$0 discard $(hostname)\"."
-  if openbot_runs; then fail "OpenBot runs, and the import is not complete. Stop it."; fi
+    fail "A restored file is not the file of the sandbox. Do not start BINDER. Run \"$0 discard $(hostname)\"."
+  if openbot_runs; then fail "BINDER runs, and the import is not complete. Stop it."; fi
   restore_commands "$manifest"
   remove_boat_config || echo "The boat configuration was not removed from the home."
   # An apt package can install Node, so the Bun command is added only after the packages.
   install_packages_of "$manifest"
   if grep -q '^/usr/local/lib/node_modules/' <<<"$trees" && ! command -v node >/dev/null; then add_node_command; fi
-  if openbot_runs; then fail "OpenBot runs, and the import is not complete. Stop it."; fi
+  if openbot_runs; then fail "BINDER runs, and the import is not complete. Stop it."; fi
   {
     echo imported
     printf 'database=%s\n' "$(sha256sum "$DATABASE" | cut -d' ' -f1)"
     printf '%s' "$trees" | sed 's/^/tree=/'
     for folder in "$@"; do echo "folder=$folder"; done
   } >"$IMPORT_STATE"
-  echo "Restored the server of OpenBot $version. This machine has OpenBot $installed, and it does not run."
+  echo "Restored the server of BINDER $version. This machine has BINDER $installed, and it does not run."
   echo "Next: when the row of the server names this machine and the sandbox is stopped, run: $0 start"
   echo "Delete $archive on each machine that has a copy."
   if [ -n "$present" ]; then
@@ -1078,7 +1078,7 @@ import_data() {
   done <<<"$clis"
   if [ -n "$missing" ]; then
     printf 'The sandbox had these commands from npm, and this machine does not have them:\n%s' "$missing"
-    echo "The customer did not sign in to these CLIs in the sandbox. OpenBot asks the customer to download a provider CLI before its first use."
+    echo "The customer did not sign in to these CLIs in the sandbox. BINDER asks the customer to download a provider CLI before its first use."
   fi
   groups=$(sed -n 's/^group=//p' <<<"$manifest" | grep -E '^[a-z_][a-z0-9_-]*$' || true)
   missing=""
@@ -1096,12 +1096,12 @@ start() {
   is_hosted_install || fail "This machine is not prepared. Run \"$0 prepare\" first."
   [ "$(import_state)" = imported ] ||
     fail "This machine has no complete import that waits for its start."
-  openbot_is_off || fail "OpenBot is enabled or runs on this machine."
-  database_is_unchanged || fail "The database is not the file that the import checked. Do not start OpenBot."
-  # First: from here OpenBot can change the data, so `discard` must refuse.
+  openbot_is_off || fail "BINDER is enabled or runs on this machine."
+  database_is_unchanged || fail "The database is not the file that the import checked. Do not start BINDER."
+  # First: from here BINDER can change the data, so `discard` must refuse.
   rm -f "$IMPORT_STATE"
   systemctl enable --now openbot.service
-  echo "OpenBot $(installed_version) is enabled and started. The host is online when its first sign-in ends."
+  echo "BINDER $(installed_version) is enabled and started. The host is online when its first sign-in ends."
 }
 
 discard() {
@@ -1112,7 +1112,7 @@ discard() {
   state=$(import_state)
   [ "$state" = importing ] || [ "$state" = imported ] ||
     fail "This machine has no import that waits for its start. To erase a server that ran here, reinstall the machine."
-  openbot_is_off || fail "OpenBot is enabled or runs on this machine. Nothing was removed."
+  openbot_is_off || fail "BINDER is enabled or runs on this machine. Nothing was removed."
   if [ "$state" = imported ] && ! database_is_unchanged; then
     fail "The database changed after the import. Nothing was removed. To erase this server, reinstall the machine."
   fi

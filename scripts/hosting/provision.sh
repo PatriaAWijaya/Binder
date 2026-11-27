@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs OpenBot in a boat builder sandbox, so the sandbox can be saved as the hosted server
+# Installs BINDER in a boat builder sandbox, so the sandbox can be saved as the hosted server
 # template. `build-boat-template.ts` uploads this directory to the builder and runs:
 #
 #   sudo bash provision.sh <service-user> <appimage-url> <appimage-sha256> <auth-api-url>
@@ -46,14 +46,14 @@ install -d -m 0755 "$INSTALL" "$INSTALL/hosted"
 recover
 work=$(mktemp -d "$SCRATCH/openbot-update.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-fetch --output "$work/OpenBot.AppImage" "$APPIMAGE_URL"
-echo "$APPIMAGE_SHA256  $work/OpenBot.AppImage" | sha256sum --check --quiet
-unpack "$work/OpenBot.AppImage"
+fetch --output "$work/BINDER.AppImage" "$APPIMAGE_URL"
+echo "$APPIMAGE_SHA256  $work/BINDER.AppImage" | sha256sum --check --quiet
+unpack "$work/BINDER.AppImage"
 prepare_release "$work/squashfs-root"
-# An older OpenBot cannot open a database that a newer one migrated.
+# An older BINDER cannot open a database that a newer one migrated.
 installed=$(version_of "$INSTALL/app")
 if [ -n "$installed" ] && newer "$installed" "$(version_of "$work/squashfs-root")"; then
-  fail "OpenBot $installed is installed, and this AppImage has an older version."
+  fail "BINDER $installed is installed, and this AppImage has an older version."
 fi
 stage_release "$work/squashfs-root"
 swap_in

@@ -18,11 +18,13 @@ const execFileAsync = promisify(execFile);
 const MINIMUM_CODEX_VERSION = [0, 156, 0] as const;
 const MINIMUM_CLAUDE_VERSION = [2, 1, 232] as const;
 const MINIMUM_GROK_VERSION = [1, 0, 5] as const;
-// The first Cline CLI that OpenBot was checked with: its sessions run in-process and it answers a lost
+// The first Cline CLI that BINDER was checked with: its sessions run in-process and it answers a lost
 // session with the ACP resource-not-found error.
 const MINIMUM_CLINE_VERSION = [3, 0, 68] as const;
-// The first checked Python Kimi CLI. Login capabilities are probed before code sign-in.
-const MINIMUM_KIMI_VERSION = [1, 52, 0] as const;
+// The first checked Kimi Code 2.x. A Python Kimi CLI 1.x is refused as outdated: its ACP gate
+// never lets a session exist on a key alone (lab A7), so the key-only sign-in only works on 2.x.
+// Login capabilities are probed before code sign-in.
+const MINIMUM_KIMI_VERSION = [2, 7, 2] as const;
 
 /** What every resolved provider CLI carries. */
 interface ResolvedCli {
@@ -35,7 +37,7 @@ interface ResolvedCli {
   launchPath?: string;
   /**
    * The user's CLI starts, but a part that some models need is missing, such as the code-mode host of
-   * a bare `codex` program (#9139). OpenBot's own copy wins over it.
+   * a bare `codex` program (#9139). BINDER's own copy wins over it.
    */
   incomplete?: true;
 }
@@ -72,16 +74,6 @@ export interface KimiCliInfo extends ResolvedCli {
   source?: "system" | "managed";
 }
 
-/**
- * The user's own `hermes` runs, with the user's own `~/.hermes`, and `resolveHermesCli` gives only
- * `system`. The Download of `HermesInstaller` runs the official installer, which puts Hermes where a
- * terminal install does, so OpenBot finds it as the user's CLI. The type keeps `managed`, as each
- * other CLI does, so a `managed` test value does not narrow `AgentCliInfo`.
- */
-export interface HermesCliInfo extends ResolvedCli {
-  source?: "system" | "managed";
-}
-
 export type AgentCliInfo =
   | CodexCliInfo
   | ClaudeCliInfo
@@ -90,8 +82,7 @@ export type AgentCliInfo =
   | AntigravityCliInfo
   | CursorCliInfo
   | ClineCliInfo
-  | KimiCliInfo
-  | HermesCliInfo;
+  | KimiCliInfo;
 
 export class CodexCliError extends Error {
   constructor(
@@ -104,7 +95,7 @@ export class CodexCliError extends Error {
 }
 
 /**
- * The managed CLI OpenBot downloaded for each provider, keyed by provider id. `null` means OpenBot
+ * The managed CLI BINDER downloaded for each provider, keyed by provider id. `null` means BINDER
  * has no managed copy and only the user's own installation is used. A missing key means the same as
  * an unset option: the resolver looks for the copy shipped inside the application itself.
  */
@@ -121,7 +112,7 @@ export const resolveCodexCli: (input?: {
       input.bundledExecutable === undefined ? bundledCodexExecutable() : input.bundledExecutable;
     const candidates = yield* cliCandidates("codex", input.systemCandidates, bundledExecutable);
     const failures: CodexCliError[] = [];
-    // The copy that OpenBot tried first. The message for it tells the user which copy to repair.
+    // The copy that BINDER tried first. The message for it tells the user which copy to repair.
     let firstFailedSource: "system" | "managed" | undefined;
     // A Codex of the user's without its code-mode host runs only when no complete one starts. A path
     // that the user set stays under their control.
@@ -240,7 +231,7 @@ export const resolveClaudeCli: (input?: {
       input.bundledExecutable === undefined ? bundledClaudeExecutable() : input.bundledExecutable;
     const candidates = yield* cliCandidates("claude", input.systemCandidates, bundledExecutable);
     const failures: CodexCliError[] = [];
-    // The copy that OpenBot tried first. The message for it tells the user which copy to repair.
+    // The copy that BINDER tried first. The message for it tells the user which copy to repair.
     let firstFailedSource: "system" | "managed" | undefined;
 
     for (const candidate of candidates) {
@@ -341,7 +332,7 @@ export const resolveGrokCli: (input?: {
 );
 
 /**
- * There is deliberately no minimum version here. OpenBot downloads and pins OpenCode now, but a
+ * There is deliberately no minimum version here. BINDER downloads and pins OpenCode now, but a
  * user who already has the CLI keeps it, and a floor would newly lock out an install that works.
  */
 export const resolveOpencodeCli: (input?: {
@@ -384,7 +375,7 @@ export const resolveOpencodeCli: (input?: {
 
 /**
  * The Antigravity CLI is never looked for on `PATH`: the Antigravity IDE installs an `antigravity`
- * command that is an editor, not this CLI. Only the copy OpenBot downloaded, or the path in
+ * command that is an editor, not this CLI. Only the copy BINDER downloaded, or the path in
  * `OPENBOT_ANTIGRAVITY_PATH`, is used. The CLI prints its version, such as `1.5.4`, with
  * `--version`. It still gets `cliLaunchPath`: the MCP servers that it starts are commands such as
  * bare `node` (#3418).
@@ -486,64 +477,6 @@ export const resolveCursorCli: (input?: {
 );
 
 /**
- * Finds the user's own Hermes Agent. OpenBot has no copy of its own: a newer Hermes moves the
- * user's `~/.hermes` database and settings forward, and the user's older Hermes then cannot read them.
- */
-export const resolveHermesCli: (input?: {
-  systemCandidates?: string[];
-}) => Effect.Effect<HermesCliInfo, ProviderClientOperationError> = Effect.fn("Cli.resolveHermesCli")(
-  function* (
-    input: { systemCandidates?: string[] } = {},
-  ): Effect.fn.Return<HermesCliInfo, ProviderClientOperationError> {
-    const candidates = yield* cliCandidates("hermes", input.systemCandidates, null);
-    let found = false;
-    for (const candidate of candidates) {
-      if (!(yield* isExecutable(candidate.executable))) continue;
-      found = true;
-      const read = (args: readonly string[]) =>
-        Effect.gen(function* () {
-          const { stdout, launch } = yield* readCliVersion(candidate, "hermes", args);
-          return {
-            executable: candidate.executable,
-            version: parseHermesVersion(stdout),
-            source: "system" as const,
-            ...launch,
-          };
-        }).pipe(Effect.catchDefect((cause) => Effect.fail(providerFailure(cause))));
-      // `hermes --version` waits for a network update check, which can take more than the limit and
-      // then never saves its result, so every check timed out (#7989). `hermes acp --version` prints
-      // only the version. A Hermes before 0.14 refuses that flag at once and gets `--version`.
-      const quick = yield* Effect.result(read(["acp", "--version"]));
-      const attempt =
-        Result.isSuccess(quick) || isCliTimeout(quick.failure.cause)
-          ? quick
-          : yield* Effect.result(read(["--version"]));
-      if (Result.isSuccess(attempt)) return attempt.success;
-      const error = attempt.failure.cause;
-
-      if (isCliTimeout(error)) throw error;
-      /* Try the remaining installed candidates. */
-    }
-    throw new CodexCliError(
-      found ? sourceText("error.provider.hermesNotStarted") : sourceText("error.provider.hermesMissing"),
-      found ? "invalid" : "missing",
-    );
-  },
-  Effect.catchDefect((cause) => Effect.fail(providerFailure(cause))),
-);
-
-/**
- * `hermes acp --version` prints only the version, such as `0.21.5+5805.g54bc5e5`. `hermes --version`
- * prints its release and its build on the first line, such as
- * `Hermes Agent v0.21.5+5805.g54bc5e5 (2026.9.24) · upstream 54bc5e50`. A line about an update can follow.
- */
-function parseHermesVersion(output: string): string {
-  const version = output.match(/^(?:Hermes Agent v)?(\d+\.\d+\.\d+)\b/mu)?.[1];
-  if (!version) throw new CodexCliError(sourceText("error.provider.hermesVersionUnreadable"), "invalid");
-  return version;
-}
-
-/**
  * Cursor prints its build as a date and a commit, such as `2026.09.28-64d2043`. The newer form that
  * its launcher accepts adds the time: `2026.09.28-10-15-00-64d2043`.
  */
@@ -616,9 +549,10 @@ export const resolveClineCli: (input?: {
 );
 
 /**
- * The Kimi Code CLI is `kimi` on `PATH`, which `uv tool install kimi-cli` and Kimi's install script
- * install. A CLI older than `MINIMUM_KIMI_VERSION` is skipped, so a managed one after it is still
- * used. With no newer CLI, the outdated one is the error the user sees.
+ * The Kimi Code CLI is `kimi` on `PATH`, which `npm install -g @moonshot-ai/kimi-code` installs.
+ * BINDER's managed copy is Kimi Code 2.7.2 from npm. A CLI older than `MINIMUM_KIMI_VERSION` is
+ * skipped, so a managed one after it is still used. With no newer CLI, the outdated one is the
+ * error the user sees.
  */
 export const resolveKimiCli: (input?: {
   systemCandidates?: string[];
@@ -779,7 +713,7 @@ export function parseClineVersion(output: string): string {
   return `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}`;
 }
 
-/** Kimi prints `kimi, version 1.52.0`. */
+/** Kimi Code 2.x prints a bare `2.7.2`; the Python CLI printed `kimi, version 1.52.0`. */
 export function parseKimiVersion(output: string): string {
   const match = output.trim().match(/^(?:kimi,?\s+version\s+)?v?(\d+)\.(\d+)\.(\d+)(?:[-+.][\w.-]+)?$/i);
   if (!match) throw new CodexCliError(sourceText("error.provider.kimiVersionUnreadable"), "invalid");
@@ -926,13 +860,13 @@ function parseMistralVersion(output: string): string {
 
 /**
  * GitHub Copilot CLI 1.0.105 updates itself unless told not to, and without this variable it also runs
- * the newest package in its cache, so `--version` names that package (#9888). OpenBot owns the
+ * the newest package in its cache, so `--version` names that package (#9888). BINDER owns the
  * version, so every process gets the variable, the version check too: `copilot login` rejects the
  * `--no-auto-update` flag.
  */
 export const COPILOT_ENV: Readonly<Record<string, string>> = { COPILOT_AUTO_UPDATE: "false" };
 
-/** The providers whose CLI is one native program that OpenBot can download. */
+/** The providers whose CLI is one native program that BINDER can download. */
 type NativeCliProvider = "pi" | "muse" | "devin" | "copilot" | "mistral" | "antigravity";
 
 /** The version parser of each native provider CLI. */
@@ -963,7 +897,7 @@ export function compareReleases(a: string, b: string): number {
 }
 
 /**
- * Resolve a provider's CLI with OpenBot's copy as `bundledExecutable`. The CLI the user installed
+ * Resolve a provider's CLI with BINDER's copy as `bundledExecutable`. The CLI the user installed
  * wins over the copy when it is as new: the copy then runs nothing, and the Storage page can remove
  * it. A version that cannot be compared keeps the copy, as before. An update passes
  * `preferInstalled: false`, because it must start the copy it just downloaded.
@@ -980,7 +914,7 @@ export function resolveInstalledFirst<Cli extends AgentCliInfo, E>(
 }
 
 /**
- * The CLI that runs, and the one the user can switch to: the CLI the user installed while OpenBot's
+ * The CLI that runs, and the one the user can switch to: the CLI the user installed while BINDER's
  * copy runs, or the newer copy while the user's CLI runs because they chose it.
  */
 export interface InstalledFirstChoice<Cli> {
@@ -1195,7 +1129,7 @@ const LOGIN_SHELL_MAX_OUTPUT_BYTES = 64 * 1024;
  *
  * The shell starts in a session of its own, with no controlling terminal. An interactive bash that
  * finds the terminal held by another process group sends SIGTTIN to its own group, and without a
- * session of its own that group is OpenBot's. An OpenBot started from a terminal then stopped as soon
+ * session of its own that group is BINDER's. A BINDER started from a terminal then stopped as soon
  * as two lookups overlapped, and only SIGKILL could end it (#766). With no terminal, the shell turns
  * job control off instead. `execFile` cannot do this: it does not pass `detached` on to `spawn`.
  *
@@ -1388,7 +1322,7 @@ function batchArgument(argument: string): string {
  * processor runs, so it is called through `cmd.exe` with the same verbatim quoting as
  * `readCliVersion`. Every other executable starts with no shell. That keeps a path that holds a
  * space runnable: a managed CLI lives under `userData`, which holds a space for a user such as
- * `C:\Users\Jane Doe` and for the `OpenBot Dev` profile, and `cmd.exe` would split it there.
+ * `C:\Users\Jane Doe` and for the `BINDER Dev` profile, and `cmd.exe` would split it there.
  */
 export function cliSpawnTarget(
   executable: string,

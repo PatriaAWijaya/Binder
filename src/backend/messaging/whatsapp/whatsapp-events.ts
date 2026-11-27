@@ -60,7 +60,7 @@ export type WhatsAppEvent =
   | { type: "action"; action: InboundAction }
   /** An unknown person wrote to a dedicated number. */
   | { type: "pairing"; chatJid: string; senderId: string; name: string }
-  /** Another OpenBot linked to the same number posted in the owner's own chat. Nothing answers it. */
+  /** Another BINDER linked to the same number posted in the owner's own chat. Nothing answers it. */
   | { type: "otherOpenBot"; chatJid: string };
 
 /** The socket facts that tell a held message from history. */
@@ -347,7 +347,7 @@ function extension(mimeType: string | null | undefined, fallback: string): strin
 
 /**
  * The replied-to message, with its files apart from the reply's own. A file comes from the stored
- * message when OpenBot saw it arrive, or else from the copy that the reply carries, which is then
+ * message when BINDER saw it arrive, or else from the copy that the reply carries, which is then
  * stored for the download.
  */
 function quoteOf(
@@ -388,7 +388,7 @@ function quoteOf(
   };
 }
 
-/** The text with each mention as `@<id>`, and OpenBot's own mention taken out. */
+/** The text with each mention as `@<id>`, and BINDER's own mention taken out. */
 function withMentions(text: string, mentioned: string[], me: WhatsAppIdentity): string {
   let result = text;
   for (const jid of mentioned) {

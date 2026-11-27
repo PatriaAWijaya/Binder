@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
 import { EventEmitter } from "node:events";
-import type { AgentEvent, TeamRealtimeEvent } from "@openbot/contracts/ipc";
+import { type AgentEvent, isAgentEvent, isTeamRealtimeEvent, type TeamRealtimeEvent } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { teamCapabilitiesForProtocol } from "@openbot/contracts/team-protocol/current";
 import { optionalTeamEvent, optionalTeamEventToCurrent } from "@openbot/contracts/team-protocol/optional-events";
@@ -544,6 +544,8 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
                       channelIsolation: true,
                       channelPicture: true,
                       channelBrowser: true,
+                      providerApiKeyVendor: true,
+                      providerApiKeyClearVendor: true,
                     })
                   : encodeTeamProtocolV8WebRtcHttpRequest(method, path, init.body, {
                       ...(init.preserveSemanticTags === undefined
@@ -1525,7 +1527,10 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       if (decoded.status === "known") {
         // The frozen event codec leaves the skill name of a skill question out; the wire frame has it.
         if (this.#sendsSkillSuggestionNames(hostId)) addSkillSuggestionNames(decoded.event, frame.payload);
-        this.emit("event", hostId, decoded.event);
+        // Organisation events are neither agent events nor realtime events: no listener on this
+        // channel reads them yet, so they stop here instead of reaching the agent event listeners.
+        if (isAgentEvent(decoded.event) || isTeamRealtimeEvent(decoded.event))
+          this.emit("event", hostId, decoded.event);
       }
       this.#lastEventSequence.set(hostId, frame.sequence);
       this.#sendRecoverable(

@@ -1,5 +1,5 @@
-// OpenBot's Signal repository for Baileys: pairwise sessions, sender keys and LID mapping, stored in
-// the Baileys key store. Session and sender key records use OpenBot's own binary format under the key
+// BINDER's Signal repository for Baileys: pairwise sessions, sender keys and LID mapping, stored in
+// the Baileys key store. Session and sender key records use BINDER's own binary format under the key
 // types `session` and `sender-key`; remote identity keys (33 bytes) go under `identity-key`.
 
 import {

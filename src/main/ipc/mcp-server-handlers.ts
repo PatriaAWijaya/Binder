@@ -126,7 +126,7 @@ interface McpServerIpcDependencies {
   /**
    * Fetches the tool runtimes an MCP server is started with, if this machine does not hold them
    * yet. Onboarding asks for them first; this covers the user who was already past onboarding when
-   * OpenBot learned to download one. It answers at once and reports nothing, so a slow or failed
+   * BINDER learned to download one. It answers at once and reports nothing, so a slow or failed
    * download cannot turn saving a row into an error.
    */
   startToolRuntimes: () => void;
@@ -201,7 +201,7 @@ export function mcpServerIpcHandlers({
 
   /**
    * The `sign-in-relay-v1` routes of one MCP sign-in on a joined server. When this computer opens
-   * `openbot://mcp-auth`, the host can return there after both loopback names failed: TradingView's
+   * `binder://mcp-auth`, the host can return there after both loopback names failed: TradingView's
    * firewall blocks a sign-in page that returns to a loopback name (#9209).
    */
   function relayRemote(serverId: string, input: TestMcpServerInput): SignInRelayRemote<RemoteWorkflowError> {
@@ -349,7 +349,7 @@ export function mcpServerIpcHandlers({
           );
         },
       }),
-      // A sign-in opens the browser of the computer that runs OpenBot. On a joined server that is the
+      // A sign-in opens the browser of the computer that runs BINDER. On a joined server that is the
       // host's browser, which the panel shows through the live view of the tab `mcpSignInPage` names.
       signInMcpServer: scopedHandler(parseTestMcpServer, {
         local: (parsed) => runCauseEffect(service.signInMcpServer(parsed)),

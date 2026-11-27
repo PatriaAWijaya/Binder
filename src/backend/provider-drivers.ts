@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { type ClientSideConnection, type InitializeResponse, RequestError } from "@agentclientprotocol/sdk";
+import type { ClientSideConnection, InitializeResponse } from "@agentclientprotocol/sdk";
 import {
   type AgentAuthState,
   type AgentModelOption,
@@ -22,7 +22,6 @@ import {
   CURSOR_ACP_FLAVOR,
   customAgentFlavor,
   DEVIN_ACP_FLAVOR,
-  HERMES_ACP_FLAVOR,
   KIMI_ACP_FLAVOR,
   MISTRAL_ACP_FLAVOR,
 } from "./acp-flavor";
@@ -58,7 +57,6 @@ import {
   resolveCursorCli,
   resolveDevinCli,
   resolveGrokCli,
-  resolveHermesCli,
   resolveKimiCli,
   resolveMistralCli,
   resolveMuseCli,
@@ -70,7 +68,6 @@ import { checkCursorApiKey, readCursorUsage } from "./cursor-usage";
 import { CustomAcpAgentsClient, type CustomAgentConfig, type CustomAgentSource } from "./custom-acp-agents-client";
 import { isMissingFileError } from "./file-errors";
 import { GrokAgentClient } from "./grok-client";
-import { hermesSettingsEnvironment } from "./hermes-settings";
 import { isPythonKimiCli, kimiPythonLoginEnv, kimiPythonSavedRegionEnv, type SignInRegion } from "./kimi-region";
 import { kimiSavedSignInCheck, kimiSavedSignInVersion } from "./kimi-sign-in-check";
 import { readKimiUsage } from "./kimi-usage";
@@ -103,8 +100,7 @@ import {
   customAgentStatePaths,
   devinDataDirectory,
   devinStatePaths,
-  hermesHome,
-  hermesStatePaths,
+  kimiCodeStatePaths,
   kimiStatePaths,
   mistralHomeDirectory,
   mistralStatePaths,
@@ -120,7 +116,7 @@ import {
 import { type AccountReadResult, isCodexLoginType, type ModelListResponse } from "./protocol";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
 
-/** One command OpenBot runs against a provider's own CLI, waiting for the process to exit. */
+/** One command BINDER runs against a provider's own CLI, waiting for the process to exit. */
 interface ProviderCliCommand {
   readonly argv: readonly string[];
   readonly env: (cli: AgentCliInfo) => Record<string, string>;
@@ -137,7 +133,7 @@ interface ProviderCliCommand {
    */
   readonly acpLogout?: true | AcpExtensionMethod;
   /**
-   * On Windows, a sign-in at this computer also gives its page to OpenBot (`signInPageByOpenBot`).
+   * On Windows, a sign-in at this computer also gives its page to BINDER (`signInPageByOpenBot`).
    * Only for a sign-in, and for a CLI that runs `BROWSER` with the page and then waits without a word
    * when its own browser launch opens nothing.
    */
@@ -203,7 +199,7 @@ export interface ProviderHomeAccountSupport {
 
 /**
  * For a CLI that keeps one sign-in for each computer user, with no folder variable: each account
- * after the first is one API key of the provider, which OpenBot stores (`ProviderAccountKeys`). No
+ * after the first is one API key of the provider, which BINDER stores (`ProviderAccountKeys`). No
  * browser sign-in and no CLI sign-out apply to it, and it reports no usage.
  */
 export interface ProviderKeyAccountSupport {
@@ -275,7 +271,7 @@ const CLAUDE_SIGN_IN: ProviderCliCommand = {
  * `OPENCODE_API_KEY` for its free tier too, and a key there replaced the free tier's own key: a
  * refused key then failed each free model with "provider authentication required" (#7550).
  * `OPENCODE_DISABLE_AUTOUPDATE` is not optional on a managed install -- a CLI that updates itself
- * past the pin fails the exact-version compare in `verifyInstalledRuntime`, and OpenBot would then
+ * past the pin fails the exact-version compare in `verifyInstalledRuntime`, and BINDER would then
  * keep re-downloading a runtime it already has.
  */
 function opencodeEnv(cli: AgentCliInfo): Record<string, string> {
@@ -289,23 +285,23 @@ function opencodeEnv(cli: AgentCliInfo): Record<string, string> {
  * answer say what it is, and a new arm is a compile error at both sites rather than a wrong login.
  */
 type ProviderSignIn =
-  /** The provider's own protocol hands back a URL for OpenBot to open. */
+  /** The provider's own protocol hands back a URL for BINDER to open. */
   | { kind: "browser" }
-  /** OpenBot spawns the provider's CLI and waits for the process to exit. */
+  /** BINDER spawns the provider's CLI and waits for the process to exit. */
   | { kind: "cli-command"; command: ProviderSignInCommand }
-  /** The user signs in with the CLI themselves; OpenBot only re-probes the provider afterwards. */
+  /** The user signs in with the CLI themselves; BINDER only re-probes the provider afterwards. */
   | { kind: "external" }
   /** The host opens an interactive terminal and refreshes the account when it closes. */
   | { kind: "terminal"; timeoutMs: number }
   /**
-   * OpenBot starts the `muse serve` device sign-in and opens its page, which holds the code.
+   * BINDER starts the `muse serve` device sign-in and opens its page, which holds the code.
    * `muse login` with no terminal only prints that page and never opens it.
    */
   | { kind: "muse-device"; timeoutMs: number }
   | AcpAuthenticateSignIn;
 
 /**
- * OpenBot starts the ACP server and calls `authenticate` with this method, which opens a browser
+ * BINDER starts the ACP server and calls `authenticate` with this method, which opens a browser
  * from the server. Only the sign-in process calls it: in a status probe it would open a browser.
  */
 interface AcpAuthenticateSignIn {
@@ -322,7 +318,7 @@ interface AcpAuthenticateSignIn {
  * host asks Meta for. `cli` spawns the provider's CLI and reads its link: `device` prints a code the
  * user confirms, `paste` waits for the code the provider's page shows, which the user copies back,
  * and `link` is a page that signs the CLI in by itself. `acp-delegated` is an ACP sign-in whose server
- * gives its page to OpenBot instead of a browser, as a `link`.
+ * gives its page to BINDER instead of a browser, as a `link`.
  */
 type ProviderCodeSignIn =
   | { kind: "codex-device" }
@@ -401,7 +397,7 @@ function antigravitySettingsUnreadable(appDataDir: string): boolean {
  * of its own on every platform. Antigravity 1.5 has no other switch for it. Tools that the agent runs
  * see the variable too.
  */
-const ANTIGRAVITY_ENV = { WSL_DISTRO_NAME: "OpenBot" };
+const ANTIGRAVITY_ENV = { WSL_DISTRO_NAME: "BINDER" };
 
 /** The CLI's app data folder, which holds the sign-in and the sessions. 1.4 kept them there too. */
 const ANTIGRAVITY_APP_DATA = "antigravity-acp";
@@ -413,7 +409,7 @@ function antigravityAppDataDir(env: Readonly<Record<string, string | undefined>>
 /**
  * The CLI ignores `GEMINI_HOME` and takes its folders as flags: the Gemini home as an absolute path,
  * and the app data folder relative to the Gemini home. A relative Gemini home logs "must be an
- * absolute path", and on Windows no relative path reaches another drive. OpenBot keeps each
+ * absolute path", and on Windows no relative path reaches another drive. BINDER keeps each
  * account's folder in `GEMINI_HOME` for itself and passes it here.
  */
 const antigravityArgv = (env: Readonly<Record<string, string | undefined>>): readonly string[] => [
@@ -424,7 +420,7 @@ const antigravityArgv = (env: Readonly<Record<string, string | undefined>>): rea
 
 /**
  * The sandbox paths of a Gemini process: in the account's `GEMINI_HOME` when it has one. The
- * sandbox cannot create the folders in a new account's home, so OpenBot makes them.
+ * sandbox cannot create the folders in a new account's home, so BINDER makes them.
  */
 function antigravityAccountStatePaths(context: ProviderClientContext) {
   const state = antigravityStatePaths({ ...process.env, ...context.accountEnvironment });
@@ -438,7 +434,7 @@ const GEMINI_API_KEY_METHOD = "gemini-api-key";
 /**
  * The Windows Antigravity server unpacks about 310 MB into the temporary folder at each start, and a
  * process that is stopped or times out leaves that copy behind. Each process gets a folder that
- * OpenBot removes (`provider-temp.ts`).
+ * BINDER removes (`provider-temp.ts`).
  */
 export function antigravityTemp(context: Pick<ProviderClientContext, "providerTempDirectory" | "availableDiskBytes">) {
   return context.providerTempDirectory
@@ -462,7 +458,7 @@ const CLINE_ARGV: readonly string[] = ["--acp"];
 
 /**
  * By default, the Cline CLI runs its sessions in a hub process that it detaches and that other Cline
- * processes share. That process would outlive OpenBot and would escape a Workspace only sandbox, so
+ * processes share. That process would outlive BINDER and would escape a Workspace only sandbox, so
  * every Cline process runs its sessions in itself. The managed CLI must not replace itself.
  */
 const CLINE_ENV: Readonly<Record<string, string>> = {
@@ -472,42 +468,12 @@ const CLINE_ENV: Readonly<Record<string, string>> = {
 
 /**
  * The sandbox lets a Cline process write in its data folder, not create `~/.cline` itself. A CLI
- * that only `CLINE_API_KEY` signs in has not made that folder yet, so OpenBot makes it.
+ * that only `CLINE_API_KEY` signs in has not made that folder yet, so BINDER makes it.
  */
 function confineClineTarget(target: SpawnTarget, confinement: ProcessConfinement): SpawnTarget {
   const state = clineStatePaths();
   for (const folder of state.writable) mkdirSync(folder, { recursive: true, mode: 0o700 });
   return confineSpawnTarget(target, confinement, state);
-}
-
-/** `hermes acp` serves the Agent Client Protocol on stdio. */
-const HERMES_ARGV: readonly string[] = ["acp"];
-
-/** The Nous Portal sign-in, which `hermes auth add` keeps beside the user's other Hermes sign-ins. */
-const HERMES_NOUS_SIGN_IN: readonly string[] = ["auth", "add", "nous", "--type", "oauth"];
-
-/**
- * Hermes Agent 0.21.5 lists its provider as an auth method only when the provider's credential
- * resolves: a keyless local endpoint gets a placeholder key, so it counts. Without one, it lists only
- * its terminal setup, and each new session fails with "Internal error". The real cause is only in
- * its stderr, so the sign-in state comes from this list.
- */
-const HERMES_SETUP_METHOD = "hermes-setup";
-function requireHermesProvider(_connection: ClientSideConnection, initialization: InitializeResponse) {
-  const methods = initialization.authMethods ?? [];
-  return methods.length > 0 && methods.every((method) => method.id === HERMES_SETUP_METHOD)
-    ? Effect.fail(providerFailure(RequestError.authRequired()))
-    : Effect.void;
-}
-
-/** The sandbox lets a Hermes process write in its folder, not create it, so OpenBot makes it. */
-function confineHermesTarget(
-  target: SpawnTarget,
-  confinement: ProcessConfinement,
-  env: NodeJS.ProcessEnv,
-): SpawnTarget {
-  mkdirSync(hermesHome(env), { recursive: true, mode: 0o700 });
-  return confineSpawnTarget(target, confinement, hermesStatePaths(env));
 }
 
 /** The managed Kimi CLI must not replace itself. */
@@ -547,7 +513,7 @@ function kimiProcessEnv(
 }
 
 /**
- * The sandbox lets a process write in its state folders, not create them, so OpenBot makes them.
+ * The sandbox lets a process write in its state folders, not create them, so BINDER makes them.
  * The agent's own environment can move them: `KIMI_SHARE_DIR` for Kimi, the XDG variables for Devin.
  */
 function confineWithState(
@@ -612,7 +578,7 @@ export interface ProviderClientContext {
    */
   readonly reportMcpDrops?: McpDropReporter;
   /**
-   * What OpenBot downloaded for the MCP servers, read at spawn like everything else here. Optional
+   * What BINDER downloaded for the MCP servers, read at spawn like everything else here. Optional
    * for the same reason as `reportMcpDrops`: a driver without one sees the machine as it is.
    */
   readonly mcpToolRuntimes?: McpToolRuntimeSource;
@@ -634,7 +600,7 @@ export interface ProviderClientContext {
    */
   readonly mcpOAuthProxySettings?: McpOAuthProxySettingsStore;
   /**
-   * The OpenBot version that the OAuth proxy names to a server it signed in to. Optional: without it
+   * The BINDER version that the OAuth proxy names to a server it signed in to. Optional: without it
    * the proxy passes on the provider's own `clientInfo`.
    */
   readonly appVersion?: string;
@@ -645,12 +611,12 @@ export interface ProviderClientContext {
    */
   servesModel?(modelId: string): boolean;
   /**
-   * A folder OpenBot owns for files it gives a provider process, outside every root an agent can
+   * A folder BINDER owns for files it gives a provider process, outside every root an agent can
    * write. Optional for the same reason as `reportMcpDrops`.
    */
   readonly providerStateDirectory?: string;
   /**
-   * A folder OpenBot owns for the temporary files of provider processes, emptied at each launch.
+   * A folder BINDER owns for the temporary files of provider processes, emptied at each launch.
    * Optional for the same reason as `reportMcpDrops`: without it a process uses the system folder.
    * The app gives it on Windows only.
    */
@@ -708,12 +674,12 @@ export interface ProviderClientContext {
   readonly codexTurnContext?: TurnContext;
   /**
    * The environment variables of a provider on this server, read at each spawn. Each process of the
-   * provider gets them after OpenBot's own values, except the names that the host refuses
+   * provider gets them after BINDER's own values, except the names that the host refuses
    * (`PROVIDER_ENVIRONMENT_RESERVED_NAMES`). Optional for the same reason as `reportMcpDrops`.
    */
   readonly providerEnvironment?: (provider: ProviderEnvironmentProvider) => Readonly<Record<string, string>>;
   /**
-   * The HTTP requests that OpenBot itself sends to a provider's service, such as the Gemini quota
+   * The HTTP requests that BINDER itself sends to a provider's service, such as the Gemini quota
    * read. The app gives Chromium's network stack, which uses the computer's proxy settings; Node
    * `fetch` ignores them (#11278). Optional: without it the read uses Node `fetch`.
    */
@@ -734,7 +700,7 @@ function codexVariableOverrides(variables: Readonly<Record<string, string>>): st
   if (!baseUrl || !/^https?:\/\/[^/\s]+/.test(baseUrl) || /\s/.test(baseUrl)) return [];
   return [
     `model_provider=${CODEX_VARIABLE_PROVIDER}`,
-    `model_providers.${CODEX_VARIABLE_PROVIDER}.name=OpenBot`,
+    `model_providers.${CODEX_VARIABLE_PROVIDER}.name=BINDER`,
     `model_providers.${CODEX_VARIABLE_PROVIDER}.base_url=${baseUrl}`,
     `model_providers.${CODEX_VARIABLE_PROVIDER}.wire_api=responses`,
     ...("OPENAI_API_KEY" in variables ? [`model_providers.${CODEX_VARIABLE_PROVIDER}.env_key=OPENAI_API_KEY`] : []),
@@ -795,6 +761,143 @@ function claudeFallbackApiKey(context: ProviderClientContext): (() => string | n
     const variables = context.providerEnvironment?.("claude") ?? {};
     return "ANTHROPIC_API_KEY" in variables || "ANTHROPIC_AUTH_TOKEN" in variables ? null : context.apiKey("claude");
   };
+}
+
+/**
+ * The saved xAI API key, for the provider's own sign-in when it has no grok account. An account
+ * after the first has its own `GROK_HOME`; the account of the key carries the key in its
+ * environment, and no other account gets it. Grok has no provider variables editor, so the key in
+ * the user's environment is the agent environment or the process environment.
+ */
+function grokFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    // A key in the user's environment takes the place of the saved key. The CLI would send both,
+    // and the saved key would go to the account that the environment key names.
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.XAI_API_KEY?.trim() ? null : context.apiKey("grok");
+  };
+}
+
+/**
+ * The saved Cline API key, for the CLI's own sign-in when it has no Cline account. Cline has no
+ * accounts in BINDER and no provider variables editor, so the key in the user's environment is
+ * the agent environment or the process environment.
+ */
+function clineFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    // A key in the user's environment takes the place of the saved key. The CLI would send both,
+    // and the saved key would go to the account that the environment key names.
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.CLINE_API_KEY?.trim() ? null : context.apiKey("cline");
+  };
+}
+
+/**
+ * The saved GitHub token, for the CLI's own sign-in when it has no GitHub account. The CLI
+ * prefers `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`, in that order, to the keychain
+ * sign-in, so one of them in BINDER's environment selects the account. A token in the user's
+ * environment therefore takes the place of the saved token: the saved token is injected as
+ * `COPILOT_GITHUB_TOKEN`, which the CLI would prefer over a `GH_TOKEN` or `GITHUB_TOKEN` of the
+ * user. Copilot has no accounts in BINDER and no provider variables editor, so the token in the
+ * user's environment is the agent environment or the process environment.
+ */
+function copilotFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.COPILOT_GITHUB_TOKEN?.trim() || environment.GH_TOKEN?.trim() || environment.GITHUB_TOKEN?.trim()
+      ? null
+      : context.apiKey("copilot");
+  };
+}
+
+/**
+ * The saved Cursor API key, for the CLI's own sign-in when it has no Cursor account. The CLI
+ * signs in on `CURSOR_API_KEY` without `cursor_login`, and the key accounts already run on this
+ * same environment, so the own sign-in runs on it too. An inherited `CURSOR_AUTH_TOKEN` would win
+ * over the key, so a token or a key in the user's environment takes the place of the saved key,
+ * as with Copilot. The memory store keeps the process from the computer user's sign-in, and the
+ * empty auth token keeps an inherited one from winning over the key.
+ */
+function cursorFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.CURSOR_API_KEY?.trim() || environment.CURSOR_AUTH_TOKEN?.trim()
+      ? null
+      : context.apiKey("cursor");
+  };
+}
+
+/**
+ * The saved Kimi API key, for the CLI's own sign-in when it has no Kimi account. The key is
+ * injected as `KIMI_API_KEY` at spawn, as for the other providers, AND written as the inline
+ * `apiKey` of `[providers."managed:kimi-code"]` in `~/.kimi-code/config.toml` when it is saved
+ * (`src/backend/kimi-api-key-config.ts`): the managed Kimi Code 2.7.2 gate only lets a session
+ * exist on a key in that file (probe C of lab A7), while the environment alone (probes C2/C3)
+ * does not pass it. The injection stays as a layer for a user-installed CLI, but a saved key
+ * now takes precedence over `KIMI_API_KEY` in the environment for 2.x: the CLI reads a config
+ * `apiKey` and ignores the environment, which only counts when the config declares `apiKeyEnv`.
+ * A key in the user's environment still takes the place of the saved key for the injection
+ * itself (the fallback returns null then), so a user who never saves a key in BINDER keeps
+ * using their environment key. Kimi has no accounts in BINDER and no provider variables editor,
+ * so the key in the user's environment is the agent environment or the process environment.
+ */
+function kimiFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.KIMI_API_KEY?.trim() ? null : context.apiKey("kimi");
+  };
+}
+
+/**
+ * The saved Devin API key, for the CLI's own sign-in when it has no Devin account. The Devin
+ * SDK runs the CLI as a subprocess with the API key as its authentication, and never falls back
+ * to the credential store of `devin auth login` (A5 vendor research, docs.devin.ai) — so the key
+ * is injected at spawn. The injected name is `WINDSURF_API_KEY`, not `DEVIN_API_KEY`: the
+ * Devin CLI 3000.14.30821 binary contains `WINDSURF_API_KEY` 4 times and `DEVIN_API_KEY` 0
+ * times (verified with `strings` on the managed binary, lab A7), and a manual three-variant
+ * ACP probe proved `DEVIN_API_KEY` behaves exactly like no key while `WINDSURF_API_KEY` makes
+ * the CLI run its key check. `devin auth login --api-key` does not exist on this CLI either
+ * (`--help` lists only `--force-manual-token-flow` and `--process-model`), so no
+ * `devin auth login --api-key` step runs when the key is saved. The current key kind is the v3
+ * service-user key (`cog_…`); legacy v1/v2 keys (`apk_user_…`, `apk_…`) are deprecated for new
+ * work, and whether the CLI still accepts them is an open lab question. A key of either name
+ * in the user's environment takes the place of the saved key. Devin has no accounts in BINDER
+ * and no provider variables editor, so the key in the user's environment is the agent
+ * environment or the process environment.
+ */
+function devinFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.DEVIN_API_KEY?.trim() || environment.WINDSURF_API_KEY?.trim() ? null : context.apiKey("devin");
+  };
+}
+
+/**
+ * The saved Mistral API key, for the CLI's own sign-in when it has no Mistral account. Vibe
+ * reads `MISTRAL_API_KEY` from its environment first, ahead of `~/.vibe/.env` (A5 vendor
+ * research, PyPI mistral-vibe), so the key is injected at spawn and no file is written. The
+ * key is a first-class authentication path, not only a by-product of the browser sign-in: the
+ * sign-in makes a key and saves it, but a pasted key signs in on its own. Mistral has no
+ * accounts in BINDER and no provider variables editor, so the key in the user's environment is
+ * the agent environment or the process environment.
+ */
+function mistralFallbackApiKey(context: ProviderClientContext): (() => string | null) | undefined {
+  if (context.accountEnvironment) return undefined;
+  return () => {
+    const environment = { ...process.env, ...context.agentEnvironment?.() };
+    return environment.MISTRAL_API_KEY?.trim() ? null : context.apiKey("mistral");
+  };
+}
+
+/** The environment of a process that runs on a saved Cursor API key, as the key accounts do. */
+function cursorKeyEnvironment(key: string): Readonly<Record<string, string>> {
+  return { CURSOR_API_KEY: key, CURSOR_AUTH_TOKEN: "", AGENT_CLI_CREDENTIAL_STORE: "memory" };
 }
 
 /** Nothing stored and no endpoint, for tests and for call sites that predate the credential store. */
@@ -873,8 +976,8 @@ export interface BuiltInProviderDriver {
   signIn: ProviderSignIn;
   /**
    * The files that give the provider's CLI its sign-in or its keys. The host checks the account
-   * again when one of them changes, so a sign-in done outside OpenBot, such as over SSH, needs no
-   * restart. Absent for a provider that OpenBot always signs in itself.
+   * again when one of them changes, so a sign-in done outside BINDER, such as over SSH, needs no
+   * restart. Absent for a provider that BINDER always signs in itself.
    */
   signInFiles?(): readonly string[];
   /** Absent for a provider that has no sign-in on another device. */
@@ -992,7 +1095,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
   },
   {
     id: "inception",
-    // The key is pasted into OpenBot. Pi's own sign-in stays on the Pi row.
+    // The key is pasted into BINDER. Pi's own sign-in stays on the Pi row.
     signIn: { kind: "external" },
     cliProvider: "pi",
     resolveCli: resolvePiCli,
@@ -1003,7 +1106,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
   },
   {
     id: "deepseek",
-    // The key is pasted into OpenBot. Pi's own sign-in stays on the Pi row.
+    // The key is pasted into BINDER. Pi's own sign-in stays on the Pi row.
     signIn: { kind: "external" },
     cliProvider: "pi",
     resolveCli: resolvePiCli,
@@ -1014,7 +1117,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
   },
   {
     id: "openrouter",
-    // The key is pasted into OpenBot. Pi's own sign-in stays on the Pi row.
+    // The key is pasted into BINDER. Pi's own sign-in stays on the Pi row.
     signIn: { kind: "external" },
     cliProvider: "pi",
     resolveCli: resolvePiCli,
@@ -1028,7 +1131,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     signIn: { kind: "muse-device", timeoutMs: CLI_LOGIN_TIMEOUT_MS },
     // On this computer only: no Team API protocol carries a Muse code sign-in.
     codeSignIn: { kind: "muse-device", timeoutMs: CLI_LOGIN_TIMEOUT_MS },
-    // Removes the saved Meta account or key. OpenBot's own key is in `META_API_KEY`, which stays.
+    // Removes the saved Meta account or key. BINDER's own key is in `META_API_KEY`, which stays.
     signOut: { argv: ["logout"], env: () => ({ MUSE_NO_AUTO_UPDATE: "1" }), timeoutMs: 30_000 },
     resolveCli: resolveMuseCli,
     createClient: (cli, timeout, context, confinement) =>
@@ -1088,7 +1191,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       // Codex reads the system roots itself and skips a root that it cannot parse. With
       // `SSL_CERT_FILE` it reads only that file and stops at start on one such root, such as a GOST
       // root on Windows, with "workspace routing discovery failed" (#8112). So Codex does not get
-      // OpenBot's file. A file that the user set is not in `serverEnvironment` and still applies.
+      // BINDER's file. A file that the user set is not in `serverEnvironment` and still applies.
       const { SSL_CERT_FILE: _openBotRoots, ...serverEnvironment } = context.serverEnvironment ?? {};
       // The variables go in the spawn environment: the app-server is one process for every agent.
       // Codex leaves a name with KEY, SECRET or TOKEN out of the shells that its agents run.
@@ -1120,11 +1223,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
   {
     id: "claude",
     // On Windows the CLI opens its page with `rundll32`. When that opens nothing, it waits for the
-    // whole timeout, and its link goes to an output that OpenBot does not read (#8454).
+    // whole timeout, and its link goes to an output that BINDER does not read (#8454).
     signIn: { kind: "cli-command", command: CLAUDE_SIGN_IN },
     codeSignIn: { kind: "cli", flow: "paste", command: CLAUDE_CODE_SIGN_IN },
     // On macOS the CLI keeps the credential in a keychain item named after the folder, so the
-    // sign-out removes that item before OpenBot removes the folder.
+    // sign-out removes that item before BINDER removes the folder.
     accounts: {
       homeVariable: "CLAUDE_CONFIG_DIR",
       signIn: CLAUDE_SIGN_IN,
@@ -1189,9 +1292,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         confinement,
         withAccountEnvironment(context),
         context.history?.("grok"),
+        grokFallbackApiKey(context),
       ),
-    createProfileClient: (cli, requestTimeoutMs, { accountEnvironment }) =>
-      new GrokAgentClient(
+    createProfileClient: (cli, requestTimeoutMs, context) => {
+      const { accountEnvironment } = context;
+      return new GrokAgentClient(
         cli,
         requestTimeoutMs,
         true,
@@ -1201,9 +1306,13 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         undefined,
         undefined,
         accountEnvironment && (() => accountEnvironment),
-      ),
-    createMediaClient: (cli, requestTimeoutMs, { accountEnvironment }) =>
-      new GrokAgentClient(
+        undefined,
+        grokFallbackApiKey(context),
+      );
+    },
+    createMediaClient: (cli, requestTimeoutMs, context) => {
+      const { accountEnvironment } = context;
+      return new GrokAgentClient(
         cli,
         requestTimeoutMs,
         "media",
@@ -1213,7 +1322,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         undefined,
         undefined,
         accountEnvironment && (() => accountEnvironment),
-      ),
+        undefined,
+        grokFallbackApiKey(context),
+      );
+    },
     authState: (account) => ({ kind: "grok", email: account?.email ?? null }),
     validateAccount: () => undefined,
     // Grok 1.0.70 starts on its two built-in models when its sign-in has expired, renews the sign-in,
@@ -1224,7 +1336,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
   {
     id: "opencode",
     // `opencode auth login` is an interactive terminal UI and cannot be spawned headless, so the
-    // optional OpenCode Go key is pasted into OpenBot instead. Nothing is required to sign in:
+    // optional OpenCode Go key is pasted into BINDER instead. Nothing is required to sign in:
     // with no credential at all the CLI still lists the free models and answers a turn.
     signIn: { kind: "external" },
     // The free tier stays in the picker when discovery fails or answers empty. OpenCode 2.2.5 and
@@ -1414,25 +1526,36 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     // does not read that sign-in, and does not replace it with the tokens it gets for the key. An
     // inherited `CURSOR_AUTH_TOKEN` would win over the key.
     accounts: {
-      keyEnvironment: (key) => ({ CURSOR_API_KEY: key, CURSOR_AUTH_TOKEN: "", AGENT_CLI_CREDENTIAL_STORE: "memory" }),
+      keyEnvironment: cursorKeyEnvironment,
       checkKey: checkCursorApiKey,
       // The memory store is checked from 2026.10.01. An older CLI can save the tokens of the key as
       // the sign-in of the computer user. A version starts with its date, so the text compares.
       supports: (cli) => cli.version >= CURSOR_KEY_ACCOUNTS_MIN_VERSION,
     },
     resolveCli: resolveCursorCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = cursorFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "cursor",
         flavor: CURSOR_ACP_FLAVOR,
         argv: ["acp"],
         env: {},
         ...(confinement ? { confine: (target) => confineSpawnTarget(target, confinement, cursorStatePaths()) } : {}),
-        extraEnv: () => ({
-          ...context.agentEnvironment?.(),
-          ...(confinement ? cursorConfinedEnv() : {}),
-          ...context.accountEnvironment,
-        }),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          return {
+            ...agentEnvironment,
+            ...(confinement ? cursorConfinedEnv() : {}),
+            ...context.accountEnvironment,
+            ...(saved ? cursorKeyEnvironment(saved) : {}),
+          };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.cursorSignIn"),
         ...(context.accountEnvironment
           ? { savedKeyRefusedMessage: () => sourceText("error.provider.accountKeyRefused", { provider: "Cursor" }) }
@@ -1447,18 +1570,30 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("cursor"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      // A profile-generation client gets the key but not the agent environment, as Cline does. An
+      // account after the first keeps its own environment, as before.
+      const key = cursorFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "cursor",
         flavor: CURSOR_ACP_FLAVOR,
         argv: ["acp"],
         profileGeneration: true,
         env: {},
-        ...(context.accountEnvironment ? { extraEnv: () => ({ ...context.accountEnvironment }) } : {}),
+        extraEnv: (): Record<string, string> => {
+          const saved = key?.();
+          return { ...context.accountEnvironment, ...(saved ? cursorKeyEnvironment(saved) : {}) };
+        },
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.cursorSignIn"),
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "cursor", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },
@@ -1480,14 +1615,24 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       command: { argv: ["auth", "-p", "cline"], env: () => ({ ...CLINE_ENV }), timeoutMs: CLI_LOGIN_TIMEOUT_MS },
     },
     resolveCli: resolveClineCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = clineFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "cline",
         flavor: CLINE_ACP_FLAVOR,
         argv: CLINE_ARGV,
         env: { ...CLINE_ENV },
         ...(confinement ? { confine: (target) => confineClineTarget(target, confinement) } : {}),
-        extraEnv: () => ({ ...context.agentEnvironment?.() }),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          return { ...agentEnvironment, ...(saved ? { CLINE_API_KEY: saved } : {}) };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         additionalModels: clineFreeModels(),
         signInMessage: sourceText("error.provider.clineSignIn"),
         servesModel: context.servesModel,
@@ -1496,18 +1641,30 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("cline"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      // A profile-generation client gets the key but not the agent environment, as Antigravity does.
+      const key = clineFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "cline",
         flavor: CLINE_ACP_FLAVOR,
         argv: CLINE_ARGV,
         profileGeneration: true,
         env: { ...CLINE_ENV },
+        extraEnv: (): Record<string, string> => {
+          const saved = key?.();
+          return saved ? { CLINE_API_KEY: saved } : {};
+        },
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         additionalModels: clineFreeModels(),
         signInMessage: sourceText("error.provider.clineSignIn"),
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "cline", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },
@@ -1515,9 +1672,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     id: "kimi",
     // Kimi's ACP `login` method only checks the sign-in that `kimi login` stored: the user signs in
     // with the CLI. `login` prints a device code and its page, opens the page, and waits until the
-    // user confirms the code. A sign-in also writes the account's models into `~/.kimi/config.toml`.
-    // Probe the chosen CLI: Python emits JSON; Kimi Code 2.x emits text. Each takes the region in
-    // its own way (`kimiLoginArgs`).
+    // user confirms the code. A sign-in also writes the account's models into the CLI's
+    // `config.toml`: `~/.kimi/config.toml` for the Python CLI, `~/.kimi-code/config.toml` for
+    // Kimi Code 2.x. Probe the chosen CLI: Python emits JSON; Kimi Code 2.x emits text. Each
+    // takes the region in its own way (`kimiLoginArgs`).
     signIn: {
       kind: "cli-command",
       command: {
@@ -1540,16 +1698,34 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     },
     signOut: { argv: ["logout"], env: () => ({ ...KIMI_ENV }), timeoutMs: 30_000 },
     resolveCli: resolveKimiCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = kimiFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "kimi",
         flavor: KIMI_ACP_FLAVOR,
         argv: ["acp"],
         env: { ...KIMI_ENV },
         ...(confinement
-          ? { confine: (target) => confineWithState(target, confinement, kimiStatePaths, context.agentEnvironment?.()) }
+          ? {
+              confine: (target) =>
+                confineWithState(
+                  target,
+                  confinement,
+                  isPythonKimiCli(cli) ? kimiStatePaths : kimiCodeStatePaths,
+                  context.agentEnvironment?.(),
+                ),
+            }
           : {}),
-        extraEnv: () => kimiProcessEnv(cli, context.agentEnvironment?.()),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          return { ...kimiProcessEnv(cli, agentEnvironment), ...(saved ? { KIMI_API_KEY: saved } : {}) };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.kimiSignIn"),
         servesModel: context.servesModel,
         mcpServers: context.mcpServers,
@@ -1566,18 +1742,30 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         ...(isPythonKimiCli(cli)
           ? { savedSignInCheck: kimiSavedSignInCheck(() => ({ ...process.env, ...context.agentEnvironment?.() })) }
           : {}),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      // A profile-generation client gets the key but not the agent environment, as Cline does.
+      const key = kimiFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "kimi",
         flavor: KIMI_ACP_FLAVOR,
         argv: ["acp"],
         profileGeneration: true,
         env: { ...KIMI_ENV },
-        extraEnv: () => kimiProcessEnv(cli, undefined),
+        extraEnv: () => {
+          const saved = key?.();
+          return { ...kimiProcessEnv(cli, undefined), ...(saved ? { KIMI_API_KEY: saved } : {}) };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.kimiSignIn"),
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "kimi", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },
@@ -1590,8 +1778,9 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     signInFiles: () => [join(devinDataDirectory(), "credentials.toml")],
     signOut: { argv: ["auth", "logout"], env: () => ({}), timeoutMs: 30_000 },
     resolveCli: resolveDevinCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = devinFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "devin",
         flavor: DEVIN_ACP_FLAVOR,
         argv: DEVIN_ARGV,
@@ -1601,7 +1790,18 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
               confine: (target) => confineWithState(target, confinement, devinStatePaths, context.agentEnvironment?.()),
             }
           : {}),
-        extraEnv: () => ({ ...context.agentEnvironment?.() }),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          // `WINDSURF_API_KEY` is the name the Devin CLI 3000.14.30821 reads; `DEVIN_API_KEY`
+          // does not occur in its binary (lab A7), so injecting the latter is ignored.
+          return { ...agentEnvironment, ...(saved ? { WINDSURF_API_KEY: saved } : {}) };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.devinSignIn"),
         noModelsWhenSignedOut: true,
         servesModel: context.servesModel,
@@ -1610,18 +1810,33 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("devin"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      // A profile-generation client gets the key but not the agent environment, as Cline does.
+      const key = devinFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "devin",
         flavor: DEVIN_ACP_FLAVOR,
         argv: DEVIN_ARGV,
         profileGeneration: true,
         env: {},
+        extraEnv: (): Record<string, string> => {
+          const saved = key?.();
+          // `WINDSURF_API_KEY` is the name the Devin CLI 3000.14.30821 reads; `DEVIN_API_KEY`
+          // does not occur in its binary (lab A7), so injecting the latter is ignored.
+          return saved ? { WINDSURF_API_KEY: saved } : {};
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.devinSignIn"),
         noModelsWhenSignedOut: true,
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "devin", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },
@@ -1652,8 +1867,9 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     // A model with the user's own key is added in Copilot's settings while the CLI runs.
     catalog: { relistWhileRunning: true },
     resolveCli: resolveCopilotCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = copilotFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "copilot",
         flavor: COPILOT_ACP_FLAVOR,
         argv: COPILOT_ARGV,
@@ -1665,7 +1881,20 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             }
           : {}),
         // A confined process cannot write the CLI's shared package cache, so it unpacks its own.
-        extraEnv: () => ({ ...context.agentEnvironment?.(), ...(confinement ? COPILOT_CONFINED_ENV : {}) }),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          return {
+            ...agentEnvironment,
+            ...(confinement ? COPILOT_CONFINED_ENV : {}),
+            ...(saved ? { COPILOT_GITHUB_TOKEN: saved } : {}),
+          };
+        },
+        // The saved token must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.copilotSignIn"),
         // GitHub Copilot CLI 1.0.106 opens a session without an account, and lists no models then.
         noModelsWhenSignedOut: true,
@@ -1675,18 +1904,29 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("copilot"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      const key = copilotFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "copilot",
         flavor: COPILOT_ACP_FLAVOR,
         argv: COPILOT_ARGV,
         profileGeneration: true,
         env: { ...COPILOT_ENV },
+        extraEnv: (): Record<string, string> => {
+          const saved = key?.();
+          return saved ? { COPILOT_GITHUB_TOKEN: saved } : {};
+        },
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.copilotSignIn"),
         noModelsWhenSignedOut: true,
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "copilot", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },
@@ -1703,7 +1943,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       timeoutMs: CLI_LOGIN_TIMEOUT_MS,
     },
     // A joined server has no browser that the user sees. Vibe 3.1.0's `browser-auth-delegated` gives
-    // the Mistral page to OpenBot, and asks Mistral until the user finishes there, on any device.
+    // the Mistral page to BINDER, and asks Mistral until the user finishes there, on any device.
     codeSignIn: {
       kind: "acp-delegated",
       methodId: "browser-auth-delegated",
@@ -1718,8 +1958,9 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     // console page in `config.toml` when they change. A key in the keychain changes no file.
     signInFiles: () => [join(mistralHomeDirectory(), ".env"), join(mistralHomeDirectory(), "config.toml")],
     resolveCli: resolveMistralCli,
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const key = mistralFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "mistral",
         flavor: MISTRAL_ACP_FLAVOR,
         argv: MISTRAL_ARGV,
@@ -1730,7 +1971,16 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
                 confineWithState(target, confinement, mistralStatePaths, context.agentEnvironment?.()),
             }
           : {}),
-        extraEnv: () => ({ ...context.agentEnvironment?.() }),
+        extraEnv: () => {
+          const agentEnvironment = context.agentEnvironment?.();
+          const saved = key?.();
+          return { ...agentEnvironment, ...(saved ? { MISTRAL_API_KEY: saved } : {}) };
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.mistralSignIn"),
         servesModel: context.servesModel,
         mcpServers: context.mcpServers,
@@ -1738,17 +1988,30 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("mistral"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      // A profile-generation client gets the key but not the agent environment, as Cline does.
+      const key = mistralFallbackApiKey(context);
+      return new AcpAgentClient(cli, timeout, {
         provider: "mistral",
         flavor: MISTRAL_ACP_FLAVOR,
         argv: MISTRAL_ARGV,
         profileGeneration: true,
         env: { ...MISTRAL_ENV },
+        extraEnv: (): Record<string, string> => {
+          const saved = key?.();
+          return saved ? { MISTRAL_API_KEY: saved } : {};
+        },
+        // The saved key must never reach a diagnostic or an error in clear text.
+        redactValues: () => {
+          const saved = key?.();
+          return saved ? [saved] : [];
+        },
         signInMessage: sourceText("error.provider.mistralSignIn"),
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "mistral", email: account?.email ?? null }),
     validateAccount: () => undefined,
     // Vibe 3.1.0 adds the catalogue's models to a session only after it opens. A probe session that
@@ -1756,77 +2019,8 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     catalog: { partialListAtStart: true, relistAfterStart: true },
   },
   {
-    id: "hermes",
-    // `auth add nous --type oauth` signs in with a Nous Portal subscription: it opens the Nous Portal
-    // device page, and waits until the user approves it. Without a terminal, the CLI takes the
-    // Nous sign-in that another Hermes profile saved before it asks for a new one.
-    signIn: {
-      kind: "cli-command",
-      command: { argv: HERMES_NOUS_SIGN_IN, env: () => ({}), timeoutMs: CLI_LOGIN_TIMEOUT_MS },
-    },
-    // With `--no-browser`, the CLI prints the page and the code, and waits until the user approves it.
-    codeSignIn: {
-      kind: "cli",
-      flow: "device",
-      command: {
-        argv: [...HERMES_NOUS_SIGN_IN, "--no-browser"],
-        env: () => ({}),
-        timeoutMs: CLI_LOGIN_TIMEOUT_MS,
-        closeInput: true,
-      },
-    },
-    // `hermes auth` and an OAuth provider of `hermes setup` or `hermes model` write `auth.json`. An
-    // API key goes in `.env`, and the provider choice in `config.yaml`.
-    signInFiles: () => ["auth.json", ".env", "config.yaml"].map((name) => join(hermesHome(), name)),
-    resolveCli: () => resolveHermesCli(),
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
-        provider: "hermes",
-        flavor: HERMES_ACP_FLAVOR,
-        argv: HERMES_ARGV,
-        env: {},
-        // The agent environment can name another `HERMES_HOME`, and the process gets it.
-        ...(confinement
-          ? {
-              confine: (target) =>
-                confineHermesTarget(target, confinement, { ...process.env, ...context.agentEnvironment?.() }),
-            }
-          : {}),
-        // The OpenBot settings (`hermes-settings.ts`) for the Hermes folder that the process uses.
-        extraEnv: () => {
-          const agentEnvironment = context.agentEnvironment?.() ?? {};
-          return {
-            ...hermesSettingsEnvironment({ ...process.env, ...agentEnvironment }, context.providerStateDirectory),
-            ...agentEnvironment,
-          };
-        },
-        signInMessage: sourceText("error.provider.hermesSignIn"),
-        authenticate: requireHermesProvider,
-        servesModel: context.servesModel,
-        mcpServers: context.mcpServers,
-        reportMcpDrops: context.reportMcpDrops,
-        mcpToolRuntimes: context.mcpToolRuntimes,
-        mcpEndpoint: context.mcpEndpoint,
-        history: context.history?.("hermes"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
-        provider: "hermes",
-        flavor: HERMES_ACP_FLAVOR,
-        argv: HERMES_ARGV,
-        profileGeneration: true,
-        env: {},
-        extraEnv: () => hermesSettingsEnvironment(process.env, context.providerStateDirectory),
-        signInMessage: sourceText("error.provider.hermesSignIn"),
-        authenticate: requireHermesProvider,
-        servesModel: context.servesModel,
-      }),
-    authState: (account) => ({ kind: "hermes", email: account?.email ?? null }),
-    validateAccount: () => undefined,
-  },
-  {
     id: "acp",
-    // Each custom agent signs in its own way, in its own CLI. OpenBot only checks it again.
+    // Each custom agent signs in its own way, in its own CLI. BINDER only checks it again.
     signIn: { kind: "external" },
     // A custom agent can need more than 5 s to start and open a probe session in `initialize` and
     // again in `model/list`: Claude Agent ACP with a few plugins and MCP servers does.
@@ -1913,7 +2107,7 @@ function customAgentChild(
       : {
           // A variable the user saved on this agent wins over the GitHub connection's. The
           // `GIT_CONFIG_*` entries count on from the user's own, so they always apply. A certificate
-          // folder saved here also keeps out OpenBot's `SSL_CERT_FILE`: `httpx` reads the file first.
+          // folder saved here also keeps out BINDER's `SSL_CERT_FILE`: `httpx` reads the file first.
           extraEnv: () =>
             Object.fromEntries(
               Object.entries(context.agentEnvironment?.({ ...process.env, ...env }) ?? {}).filter(

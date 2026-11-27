@@ -7,9 +7,9 @@
 //
 // First, bash runs the real `check` of scripts/hosting/openbot-hosted-update with a stub `systemctl`
 // and `stage`: `openbot-update.timer` runs it each hour, it starts a stopped start loop again at each
-// run, and it stages only about each 6 hours while OpenBot runs.
+// run, and it stages only about each 6 hours while BINDER runs.
 //
-// Then the app. The runs use their own dev profile (`OpenBot Dev wt-<hash of "server-start-loop-e2e"
+// Then the app. The runs use their own dev profile (`BINDER Dev wt-<hash of "server-start-loop-e2e"
 // and this path>`), so the worktree's normal dev data does not change. A "migration" run removes the
 // marker of the latest migration and adds a trigger that refuses it again: the real migration runs,
 // fails and rolls back. The test then puts the marker back.
@@ -57,7 +57,7 @@ const OUT = join(ROOT, ".openbot-build", NAME);
 const POLL_MS = 250;
 // The first start of a stack can build the main bundle and seed the new profile.
 const RUN_TIMEOUT_MS = 5 * 60_000;
-// Far above each migration version that OpenBot can have.
+// Far above each migration version that BINDER can have.
 const NEWER_DATABASE_VERSION = 999_999;
 const MIGRATION_TRIGGER = "server_start_loop_e2e_refuse_marker";
 const HOSTING = join(ROOT, "scripts", "hosting");
@@ -372,7 +372,7 @@ function checkTimerUnits(): { timer: string; service: string } {
   const service = readFileSync(join(HOSTING, "openbot-update.service"), "utf8");
   const interval = timer.match(/^OnUnitActiveSec=(.+)$/mu)?.[1];
   assert.equal(interval, "1h", "openbot-update.timer runs each hour");
-  assert.match(service, /^ExecStart=\/opt\/OpenBot\/hosted\/openbot-hosted-update check$/mu);
+  assert.match(service, /^ExecStart=\/opt\/BINDER\/hosted\/openbot-hosted-update check$/mu);
   return { timer: interval, service: "check" };
 }
 

@@ -56,7 +56,7 @@ const outsideName = `e2e-channel-outside-${id}.md`;
 const outsideText = `Outside spec ${id}`;
 const outsideFile = join(OUT, `outside-${id}`, outsideName);
 // The dev profile uses the real ~/OpenBot folder, so the script removes only the files it wrote.
-const sharedFile = join(homedir(), "OpenBot", "Shared", sharedName);
+const sharedFile = join(homedir(), "BINDER", "Shared", sharedName);
 let workspaceFile: string | null = null;
 mkdirSync(OUT, { recursive: true });
 
@@ -83,7 +83,7 @@ async function shot(label: string): Promise<void> {
 try {
   const [agent] = await client.agents();
   assert.ok(agent, "This check needs one visible agent.");
-  mkdirSync(join(homedir(), "OpenBot", "Shared"), { recursive: true });
+  mkdirSync(join(homedir(), "BINDER", "Shared"), { recursive: true });
   writeFileSync(sharedFile, `# ${sharedText}\n\n[inner spec](${workspaceName})\n`);
   workspaceFile = join(agent.workspacePath, workspaceName);
   writeFileSync(workspaceFile, `# ${workspaceText}\n`);

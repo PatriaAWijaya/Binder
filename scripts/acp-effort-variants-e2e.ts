@@ -5,7 +5,7 @@
 // goes back to the exact model it opened on, that a selected family and effort reach the session, and
 // that an agent whose option lists the same models keeps today's catalog, also with a provider option,
 // and is asked for each model's efforts only when its opening model has no effort option (#10976).
-// Like the Antigravity CLI 1.5.4, the fake offers its Claude and GPT models to every client, so OpenBot
+// Like the Antigravity CLI 1.5.4, the fake offers its Claude and GPT models to every client, so BINDER
 // sends its own name (`openbot`), not `zed` as it did for Antigravity 1.4.
 // `bun scripts/acp-effort-variants-e2e.ts`. Writes .openbot-build/acp-effort-variants-e2e/report.json.
 import assert from "node:assert/strict";
@@ -267,7 +267,7 @@ try {
   assert.ok(clientNames.length > 0, "The discovery process is initialized.");
   assert.ok(
     clientNames.every((name) => name === "openbot"),
-    "OpenBot names itself openbot to the Antigravity CLI 1.5, which offers Claude and GPT models to every client.",
+    "BINDER names itself openbot to the Antigravity CLI 1.5, which offers Claude and GPT models to every client.",
   );
   const discoveryEndsOn: Record<string, string | null> = {};
   for (const entry of discovery) if (entry.event === "set") discoveryEndsOn[entry.sessionId] = entry.model;

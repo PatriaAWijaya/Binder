@@ -13,6 +13,7 @@ import { VAULT_CAPABILITY } from "@openbot/contracts/team-protocol/vault-v1";
 import { VAULT_V2_CAPABILITY } from "@openbot/contracts/team-protocol/vault-v2";
 import { VAULT_V3_CAPABILITY } from "@openbot/contracts/team-protocol/vault-v3";
 import { classifyFailure } from "@openbot/telemetry";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { isAgentAccount } from "@openbot/ui/components/provider-accounts";
 import type { AcpRegistrySettingsApi } from "@openbot/ui/features/custom-providers/AcpRegistrySettings";
 import type { CustomAgentSettingsApi } from "@openbot/ui/features/custom-providers/CustomAgentSettings";
@@ -21,7 +22,7 @@ import { LeaveServerDialog } from "@openbot/ui/features/servers/LeaveServerDialo
 import { RestartServerDialog } from "@openbot/ui/features/servers/RestartServerDialog";
 import type { HostedSiteDeleteResult } from "@openbot/ui/features/settings/stores/hosted-sites-store";
 import { sidebarAgentOrder } from "@openbot/ui/features/sidebar/sidebar-agent-order";
-import { currentText } from "@openbot/ui/text";
+import { currentText, useText } from "@openbot/ui/text";
 import { createEffect, createMemo, Loading, Show, untrack } from "solid-js";
 import { actionToast } from "./action-toast";
 import { desktopAnalytics } from "./analytics";
@@ -30,6 +31,8 @@ import { useAuth } from "./features/account/account-context";
 import { useAgents } from "./features/agents/agents-context";
 import { desktopBrowserProfileCalls } from "./features/browser/browser-profiles-port";
 import { createBrowserProfilesStore } from "./features/browser/stores/browser-profiles-store";
+import { CompanySetupWizard } from "./features/company/CompanySetupWizard";
+import { useCompany } from "./features/company/company-context";
 import { useConnectors } from "./features/connectors/connectors-context";
 import { appendDraftText, EMPTY_DRAFT } from "./features/conversation/composer-draft";
 import { useConversationController } from "./features/conversation/conversation-controller-context";
@@ -45,6 +48,7 @@ import { useSetup } from "./features/onboarding/onboarding-context";
 import { useRemoteDesktop } from "./features/remote-desktop/remote-desktop-context";
 import { desktopScheduleSource } from "./features/schedule/schedule-port";
 import { AddServerOverlay } from "./features/servers/AddServerOverlay";
+import { desktopCompanyOrgPort } from "./features/servers/company-org-port";
 import {
   createdRoutines,
   HostedServerUpsell,
@@ -126,6 +130,7 @@ export function WorkspaceOverlays(props: AccountProps) {
       <JoinServer account={props.account} />
       <AddServer />
       <CreateLocalServer />
+      <CompanySetup />
       <InstallServer />
       <HostedUpsell account={props.account} />
       <LeaveServer />
@@ -219,7 +224,7 @@ export function SkillsMarketplace() {
 }
 
 /**
- * A shared agent from an `openbot://agents/<id>` link. It is added where a marketplace agent is: on
+ * A shared agent from an `binder://agents/<id>` link. It is added where a marketplace agent is: on
  * the selected joined server when this account administers it, otherwise on this computer.
  */
 function SharedAgentInstall() {
@@ -262,18 +267,91 @@ function JoinServer(props: AccountProps) {
 /** A new server on this computer, with its own agents, chats and files. */
 function CreateLocalServer() {
   const { servers, createLocalServerOpen, setCreateLocalServerOpen } = useServers();
-  const { createLocalServer } = useServerSelection();
+  const { createLocalServer, selectServer } = useServerSelection();
+  const { refreshCompanyStatuses } = useCompany();
+  const windowPage = useWindowPage();
+  const text = useText();
   // Main refuses one more server too. This only tells the user before they type a name.
   const limitReached = () => servers().filter((server) => server.thisComputer).length >= LOCAL_SERVER_LIMIT;
+  /**
+   * Reads the new company until it loads, or gives up after ten seconds. The first read of a
+   * fresh child may race its startup seed (F5), so the read runs again once a second. Returns
+   * the last failure's message, or null when the company loads.
+   */
+  async function readFailureMessage(serverId: string): Promise<string | null> {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        await desktopCompanyOrgPort(serverId).read();
+        return null;
+      } catch (caught) {
+        if (attempt === 9) return text.errorMessage(caught, text.t("company.page.readFailed"));
+      }
+      if (attempt < 9) await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return null;
+  }
+  /**
+   * A new server has no CEO contract, so its setup is never complete: creating it opens the setup
+   * wizard for it, but only after the company has read. The create does not make the new server
+   * active, so a company that cannot load never becomes the current one: the wizard stays
+   * closed, the card shows the failure, and the user can retry it from there. A failed create
+   * shows its error in the dialog and opens nothing.
+   */
+  async function createAndSetup(name: string): Promise<void> {
+    const server = await createLocalServer(name);
+    const failureMessage = await readFailureMessage(server.id);
+    refreshCompanyStatuses();
+    if (failureMessage !== null) {
+      actionToast.error(text.t("company.page.createNotReadable"), { description: failureMessage });
+      return;
+    }
+    await selectServer(server.id, false);
+    refreshCompanyStatuses();
+    windowPage.openCompanySetup(server.id, server.name ?? "");
+  }
   return (
     <Show when={createLocalServerOpen()}>
       <Loading>
         <CreateLocalServerDialog
           limitReached={limitReached()}
           onClose={() => setCreateLocalServerOpen(false)}
-          onCreate={createLocalServer}
+          onCreate={createAndSetup}
         />
       </Loading>
+    </Show>
+  );
+}
+
+/**
+ * The company setup wizard, over the Companies page or the dashboard. Closing it returns to the
+ * page that opened it. After a contract records (B3, D11), the wizard closes and the dashboard
+ * of that company opens (B7fix, D18, section 15.4.5): the Contract path sets no pending agent
+ * selection, so the scope effect that would open the CEO chat never runs here. The CEO stays the
+ * default chat through the fallback in `selectFallbackAgent` (B3, D11), so one click back to the
+ * workspace opens the CEO chat, where the first-direction card waits.
+ */
+function CompanySetup() {
+  const windowPage = useWindowPage();
+  const { selectCompany } = useCompany();
+  return (
+    <Show when={windowPage.companySetup()} keyed>
+      {(setup) => (
+        <CompanySetupWizard
+          serverId={setup.serverId}
+          serverName={setup.serverName}
+          mode={setup.mode}
+          onClose={() => {
+            windowPage.closeCompanySetup();
+            if (setup.returnTo === "dashboard") windowPage.openDashboard();
+            else windowPage.openCompanies();
+          }}
+          onContracted={() => {
+            windowPage.closeCompanySetup();
+            void selectCompany(setup.serverId);
+            windowPage.openDashboard();
+          }}
+        />
+      )}
     </Show>
   );
 }
@@ -404,6 +482,7 @@ function HostedUpsell(props: AccountProps) {
   // where the memo of a conditional prop halts the renderer.
   function canOfferHostedServer(): boolean {
     return (
+      !HIDE_COMMERCIAL_AND_LEGACY_MENUS &&
       !platform.landingPreview &&
       hostedServersAvailable() &&
       hostedServersLoaded() &&
@@ -678,7 +757,7 @@ function ServerSettings() {
     setServerSettingsOpen(false);
     if (server.active) return open();
     void selectServer(server.id).then((selected) => {
-      if (selected) setPendingAgentSelection(agentId);
+      if (selected) setPendingAgentSelection({ agentId, serverId: server.id, markSession: true });
     });
   };
 
@@ -866,9 +945,9 @@ function ServerSettings() {
       },
       (error: unknown) => {
         const text = currentText();
-        actionToast.error(text.t("server.select.failedTitle"), {
+        actionToast.error(text.t("company.select.failedTitle"), {
           ...{
-            description: text.errorMessage(error, text.t("server.select.failedDescription")),
+            description: text.errorMessage(error, text.t("company.select.failedDescription")),
           },
           report: { operation: "other", source: "action", cause_code: classifyFailure(error) },
         });
@@ -880,6 +959,7 @@ function ServerSettings() {
   /** A server at its site limit offers the server plans, which have more sites, to its owner. */
   function canOfferServerPlans(server: ServerSummary): boolean {
     return (
+      !HIDE_COMMERCIAL_AND_LEGACY_MENUS &&
       !platform.landingPreview &&
       hostedServersAvailable() &&
       hostedServersLoaded() &&

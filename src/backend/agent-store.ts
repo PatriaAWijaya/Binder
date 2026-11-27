@@ -103,11 +103,11 @@ type PersistedStoredAgent = Omit<StoredAgent, "avatarUrl" | "provider" | "access
   // Absent on every agent stored before the setting existed, which keeps its tabs in the shared browser session.
   ownBrowserSession?: boolean;
   // Absent on every agent stored before named browser profiles existed. Stored with
-  // `ownBrowserSession: true`, so an older OpenBot opens the agent's own session instead.
+  // `ownBrowserSession: true`, so an older BINDER opens the agent's own session instead.
   browserProfileId?: string;
   // Absent on every agent stored before the setting existed, which leaves the service tier to Codex.
   fastMode?: boolean;
-  // Only with `fastMode: true`. An older OpenBot drops it and runs the Fast tier.
+  // Only with `fastMode: true`. An older BINDER drops it and runs the Fast tier.
   ultrafast?: boolean;
   // Absent means the app default, as for every agent stored before the setting existed.
   busyMessageMode?: BusyMessageMode;
@@ -218,7 +218,7 @@ export class AgentStore {
     database: OpenBotDatabase,
     agentDefaults: () => AgentDefaults = () => DEFAULT_AGENT_DEFAULTS,
     /** The folder of the agents, shared files and downloads. A local server has its own. */
-    openbotRoot = join(homePath, "OpenBot"),
+    openbotRoot = join(homePath, "BINDER"),
   ) {
     this.#statePath = join(userDataPath, LEGACY_AGENTS_STATE_FILE);
     this.#agentsRoot = join(openbotRoot, "Agents");
@@ -460,6 +460,10 @@ export class AgentStore {
       record.avatarHue = source.avatarHue;
       if (source.avatarColor) record.avatarColor = source.avatarColor;
       if (source.chatColor) record.chatColor = source.chatColor;
+      if (source.companyId !== undefined) record.companyId = source.companyId;
+      if (source.divisionId !== undefined) record.divisionId = source.divisionId;
+      if (source.teamId !== undefined) record.teamId = source.teamId;
+      if (source.reportsToAgentId !== undefined) record.reportsToAgentId = source.reportsToAgentId;
 
       const stagedWorkspace = `${record.workspacePath}.openbot-stage`;
       const avatarDirectory = join(this.#avatarsRoot, record.id);
@@ -869,6 +873,26 @@ export class AgentStore {
         if (!isAvatarColor(input.chatColor)) throw new Error("Invalid chat color.");
         next.chatColor = input.chatColor;
       }
+      if (input.companyId === null) delete next.companyId;
+      else if (input.companyId !== undefined) {
+        if (!isPlacementId(input.companyId)) throw new Error("Invalid company id.");
+        next.companyId = input.companyId;
+      }
+      if (input.divisionId === null) delete next.divisionId;
+      else if (input.divisionId !== undefined) {
+        if (!isPlacementId(input.divisionId)) throw new Error("Invalid division id.");
+        next.divisionId = input.divisionId;
+      }
+      if (input.teamId === null) delete next.teamId;
+      else if (input.teamId !== undefined) {
+        if (!isPlacementId(input.teamId)) throw new Error("Invalid team id.");
+        next.teamId = input.teamId;
+      }
+      if (input.reportsToAgentId === null) delete next.reportsToAgentId;
+      else if (input.reportsToAgentId !== undefined) {
+        if (!isPlacementId(input.reportsToAgentId)) throw new Error("Invalid superior agent id.");
+        next.reportsToAgentId = input.reportsToAgentId;
+      }
       // A model the user picks ends the way back from a usage limit.
       if (
         input.usageLimitReturn === null ||
@@ -936,6 +960,10 @@ export class AgentStore {
       if (next.ultrafast === undefined) delete agent.ultrafast;
       if (next.avatarColor === undefined) delete agent.avatarColor;
       if (next.chatColor === undefined) delete agent.chatColor;
+      if (next.companyId === undefined) delete agent.companyId;
+      if (next.divisionId === undefined) delete agent.divisionId;
+      if (next.teamId === undefined) delete agent.teamId;
+      if (next.reportsToAgentId === undefined) delete agent.reportsToAgentId;
       try {
         this.#persist(modelChange ? "agent.model-changed" : "agent.updated", modelChange);
       } catch (error) {
@@ -956,6 +984,10 @@ export class AgentStore {
         if (previous.ultrafast === undefined) delete agent.ultrafast;
         if (previous.avatarColor === undefined) delete agent.avatarColor;
         if (previous.chatColor === undefined) delete agent.chatColor;
+        if (previous.companyId === undefined) delete agent.companyId;
+        if (previous.divisionId === undefined) delete agent.divisionId;
+        if (previous.teamId === undefined) delete agent.teamId;
+        if (previous.reportsToAgentId === undefined) delete agent.reportsToAgentId;
         throw error;
       }
       return { ...agent };
@@ -1287,7 +1319,7 @@ export class AgentStore {
    * computer, or restored for another user, keeps the full workspace path of that home, and the folder
    * cannot be made here: Windows refuses `mkdir` under another user's folder with `EPERM`, so the agent has
    * no workspace and no screen can change it. Only an application-made path is changed -- `Agents/<id>` or
-   * `Bots/<id>` outside this computer's OpenBot root -- and only when nothing is there, so a path the
+   * `Bots/<id>` outside this computer's BINDER root -- and only when nothing is there, so a path the
    * user can still reach keeps its files. No file is moved or deleted.
    */
   #rebaseForeignWorkspaceEffect = Effect.fn("AgentStore.rebaseForeignWorkspace")(function* (
@@ -1639,7 +1671,7 @@ export class AgentStore {
 
   bindProviderSession(id: string, provider: AgentProviderId, externalSessionId: string): ProviderSession {
     const agent = this.#requireAgent(id);
-    if (!agent.threadId) throw new Error(`Agent ${id} does not have an OpenBot thread.`);
+    if (!agent.threadId) throw new Error(`Agent ${id} does not have a BINDER thread.`);
     return this.#database.bindProviderSession({
       threadId: agent.threadId,
       provider,
@@ -2068,6 +2100,15 @@ function isStoredAgentBase(value: unknown): value is StoredAgentBase {
   );
 }
 
+/**
+ * A company, division, team or superior agent id: the same shape as `isIdentifier` in
+ * `packages/contracts/src/ipc-bounded-values`, which this file cannot import because the contracts
+ * package does not export that subpath.
+ */
+function isPlacementId(value: unknown): value is string {
+  return isString(value) && value.length > 0 && value.length <= INPUT_LIMITS.identifier;
+}
+
 function isStoredAgent(value: unknown): value is PersistedStoredAgent {
   if (!isRecord(value) || !isStoredAgentBase(value)) return false;
   const record = value;
@@ -2098,6 +2139,10 @@ function isStoredAgent(value: unknown): value is PersistedStoredAgent {
     (record.avatarHue === null || isAvatarHue(record.avatarHue)) &&
     (record.avatarColor === undefined || isAvatarColor(record.avatarColor)) &&
     (record.chatColor === undefined || isAvatarColor(record.chatColor)) &&
+    (record.companyId === undefined || isPlacementId(record.companyId)) &&
+    (record.divisionId === undefined || isPlacementId(record.divisionId)) &&
+    (record.teamId === undefined || isPlacementId(record.teamId)) &&
+    (record.reportsToAgentId === undefined || isPlacementId(record.reportsToAgentId)) &&
     isMarketplaceSource(record.marketplaceSource)
   );
 }
@@ -2228,6 +2273,17 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
       : reset("avatarColor", undefined);
   const chatColor =
     value.chatColor === undefined || isAvatarColor(value.chatColor) ? value.chatColor : reset("chatColor", undefined);
+  const companyId =
+    value.companyId === undefined || isPlacementId(value.companyId) ? value.companyId : reset("companyId", undefined);
+  const divisionId =
+    value.divisionId === undefined || isPlacementId(value.divisionId)
+      ? value.divisionId
+      : reset("divisionId", undefined);
+  const teamId = value.teamId === undefined || isPlacementId(value.teamId) ? value.teamId : reset("teamId", undefined);
+  const reportsToAgentId =
+    value.reportsToAgentId === undefined || isPlacementId(value.reportsToAgentId)
+      ? value.reportsToAgentId
+      : reset("reportsToAgentId", undefined);
   let marketplaceSource: StoredAgent["marketplaceSource"];
   if (value.marketplaceSource !== undefined) {
     if (isMarketplaceSource(value.marketplaceSource)) {
@@ -2268,6 +2324,12 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
     ...(avatarColor === undefined ? {} : { avatarColor }),
     // Only a build with chat colours keeps it. It is separate from the avatar colour.
     ...(chatColor === undefined ? {} : { chatColor }),
+    // Placement is a label, like the chat colour: a value this build cannot read is dropped, and
+    // the agent stays unplaced instead of unreadable.
+    ...(companyId === undefined ? {} : { companyId }),
+    ...(divisionId === undefined ? {} : { divisionId }),
+    ...(teamId === undefined ? {} : { teamId }),
+    ...(reportsToAgentId === undefined ? {} : { reportsToAgentId }),
     avatarUrl: isString(value.avatarUrl) ? value.avatarUrl : null,
     ...(provider === undefined ? {} : { provider }),
     ...(access === undefined ? {} : { access }),

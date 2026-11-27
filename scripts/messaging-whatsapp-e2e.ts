@@ -1,7 +1,7 @@
 // Checks the WhatsApp connector end to end against a fake WhatsApp: the link by QR code and by pairing
 // code, the encrypted store and its lock, the sender rules (the owner's own chat, personal chats left
 // alone, pairing codes on a dedicated number, the group mention gate, LID authors), the echo guard, the
-// guard against another OpenBot on the same number and against a loop in the owner's own chat,
+// guard against another BINDER on the same number and against a loop in the owner's own chat,
 // numbered approval answers, the saved history and its search, held messages after a wake, the
 // journal replay after a restart, each close code, the send queue while the socket is down, and the
 // disconnect. Runs the real agent service, messaging service, WhatsApp driver, runtime, session and
@@ -128,7 +128,7 @@ interface Sent {
   quotedId: string | null;
 }
 
-/** One Baileys socket as OpenBot sees it. The phone drives it from the steps. */
+/** One Baileys socket as BINDER sees it. The phone drives it from the steps. */
 class FakeSocket implements WhatsAppSocket {
   readonly #events = new EventEmitter();
   readonly #frames = new Set<() => void>();
@@ -294,7 +294,7 @@ class FakePhone {
     );
   }
 
-  /** True once OpenBot reacted to the message: 👀 when it took it, 💔 when the queue was full. */
+  /** True once BINDER reacted to the message: 👀 when it took it, 💔 when the queue was full. */
   reactedTo(messageId: string | null | undefined): boolean {
     return this.sent.some((sent) => "react" in sent.content && sent.content.react.key?.id === messageId);
   }
@@ -598,7 +598,7 @@ try {
       assert.equal(started.status, "waiting");
       const waiting = await linkState(messaging, (state) => state.qr !== null, "a QR code");
       assert.match(waiting.qr ?? "", /^2@fake-qr-/u);
-      assert.equal(phone.current().config.browser?.[1], "OpenBot", "A QR link does not show as OpenBot.");
+      assert.equal(phone.current().config.browser?.[1], "BINDER", "A QR link does not show as BINDER.");
       // The phone's first message comes the moment the device opens, before the transport listens.
       const early = message({ chat: OWNER_JID, fromMe: true, text: "first message after the link" });
       phone.onOpen = early;
@@ -647,7 +647,7 @@ try {
         () => phone.textsTo(OWNER_JID).filter((text) => text.includes("No agent can answer")).length > ownBefore,
         "the notice in the owner's own chat",
       );
-      assert.equal(phone.textsTo(friendJid).length, 0, "OpenBot wrote setup text to an allowed contact.");
+      assert.equal(phone.textsTo(friendJid).length, 0, "BINDER wrote setup text to an allowed contact.");
       await runCauseEffect(messaging.removeWhatsAppSender(OWNER, input.sender.id));
       return { contactPosts: 0 };
     });
@@ -670,13 +670,13 @@ try {
       return { linkId: link.linkId };
     });
 
-    await step("echo guard: OpenBot's own post in the owner's chat is not a new request", async () => {
+    await step("echo guard: BINDER's own post in the owner's chat is not a new request", async () => {
       const own = phone.sent.at(-1);
       assert.ok(own);
       phone.current().receive([message({ chat: OWNER_JID, fromMe: true, text: "👀", id: own.id })]);
       phone.current().receive([message({ chat: OWNER_JID, fromMe: true, text: "echo", id: own.id })], "append");
-      // Another OpenBot linked to the same number posts with ids that this one does not know: its status
-      // post, and an answer of OpenBot 0.70 or older, which ends with a line of blank braille characters.
+      // Another BINDER linked to the same number posts with ids that this one does not know: its status
+      // post, and an answer of BINDER 0.70 or older, which ends with a line of blank braille characters.
       const otherStatus = message({ chat: OWNER_JID, fromMe: true, text: "Working on it…\n\nReply stop to stop." });
       const otherAnswer = message({ chat: OWNER_JID, fromMe: true, text: `Here you go.\n${"\u2800".repeat(36)}` });
       phone.current().receive([otherStatus, otherAnswer]);
@@ -686,9 +686,9 @@ try {
       await until(() => received(agents, OWNER_JID, later.key.id ?? ""), "the later message");
       assert.equal(received(agents, OWNER_JID, own.id), false, "An own post was read as a request.");
       for (const other of [otherStatus, otherAnswer])
-        assert.equal(received(agents, OWNER_JID, other.key.id ?? ""), false, "Another OpenBot's post was a request.");
-      const told = () => phone.textsTo(OWNER_JID).filter((text) => text.startsWith("Another OpenBot is linked")).length;
-      await until(() => told() === 1, "one notice about the other OpenBot");
+        assert.equal(received(agents, OWNER_JID, other.key.id ?? ""), false, "Another BINDER's post was a request.");
+      const told = () => phone.textsTo(OWNER_JID).filter((text) => text.startsWith("Another BINDER is linked")).length;
+      await until(() => told() === 1, "one notice about the other BINDER");
       return { echoId: own.id, otherOpenBotNotices: told() };
     });
 
@@ -804,16 +804,16 @@ try {
       await failTurn("turn-provider-text", "Claude Code failed: /home/ana/.claude/settings.json is not valid.");
       await until(() => generalPosts() > before, "the general text");
       assert.ok(!texts().some((text) => text.includes("/home/ana")), "The provider's own text reached WhatsApp.");
-      // Another OpenBot on the same number posts such a reason with ids that this one does not know.
+      // Another BINDER on the same number posts such a reason with ids that this one does not know.
       const otherReason = message({ chat: OWNER_JID, fromMe: true, text: signIn });
       phone.current().receive([otherReason]);
-      const later = message({ chat: OWNER_JID, fromMe: true, text: "after the other OpenBot's reason" });
+      const later = message({ chat: OWNER_JID, fromMe: true, text: "after the other BINDER's reason" });
       phone.current().receive([later]);
       await until(() => received(agents, OWNER_JID, later.key.id ?? ""), "the message after the other reason");
       assert.equal(
         received(agents, OWNER_JID, otherReason.key.id ?? ""),
         false,
-        "Another OpenBot's reason was a request.",
+        "Another BINDER's reason was a request.",
       );
       // The steps below expect the owner to have as many waiting requests as the limit permits.
       for (let index = 1; mailbox.unresolvedMessagingDeliveries(link.linkId).length < 2; index += 1) {
@@ -843,9 +843,9 @@ try {
         await until(() => phone.reactedTo(marker.key.id), "the marker");
         assert.equal(received(agents, `${STRANGER}@s.whatsapp.net`, personal.key.id ?? ""), false);
         assert.equal(received(agents, GROUP, groupChat.key.id ?? ""), false);
-        assert.equal(phone.textsTo(`${STRANGER}@s.whatsapp.net`).length, 0, "OpenBot wrote to a personal contact.");
+        assert.equal(phone.textsTo(`${STRANGER}@s.whatsapp.net`).length, 0, "BINDER wrote to a personal contact.");
         assert.equal(messaging.whatsappOverview().accounts[0]?.pendingRequests.length, 0);
-        assert.equal(elsewhere(), before, "OpenBot posted outside the owner's own chat.");
+        assert.equal(elsewhere(), before, "BINDER posted outside the owner's own chat.");
         return { ignored: 3 };
       },
     );
@@ -895,23 +895,23 @@ try {
             ?.text ?? "";
         const dedicated = await prompt();
         assert.ok(dedicated.includes("Place: a direct message to you."), "A dedicated number lost its own framing.");
-        assert.ok(!dedicated.includes("message from the OpenBot user"), "A dedicated number answers as the owner.");
+        assert.ok(!dedicated.includes("message from the BINDER user"), "A dedicated number answers as the owner.");
         await runCauseEffect(messaging.setWhatsAppOwnNumber(OWNER, true));
         try {
           const personal = await prompt();
           assert.ok(
-            personal.includes("The person writes to the OpenBot user, not to you."),
+            personal.includes("The person writes to the BINDER user, not to you."),
             "The agent reads a message to the owner as a message to itself.",
           );
           assert.ok(
-            personal.includes("WhatsApp shows your answer as a message from the OpenBot user."),
+            personal.includes("WhatsApp shows your answer as a message from the BINDER user."),
             "The agent does not know that its answer shows as the owner.",
           );
           assert.ok(!personal.includes("Place: a direct message to you."), "The personal number kept the bot framing.");
         } finally {
           await runCauseEffect(messaging.setWhatsAppOwnNumber(OWNER, false));
         }
-        return { dedicated: "direct message to you", personal: "writes to the OpenBot user" };
+        return { dedicated: "direct message to you", personal: "writes to the BINDER user" };
       },
     );
 
@@ -1484,7 +1484,7 @@ try {
       "loop guard: a loop in the owner's own chat pauses it, a burst does not, and stop goes through",
       async () => {
         const paused = () =>
-          phone.textsTo(OWNER_JID).filter((text) => text.startsWith("OpenBot stopped answering here")).length;
+          phone.textsTo(OWNER_JID).filter((text) => text.startsWith("BINDER stopped answering here")).length;
         const handle = runtime.get(credentials.get(connectionId(agents))?.storeId ?? "");
         assert.ok(handle, "No open store.");
         const journaled = (chat: string, id: string | null | undefined) =>
@@ -1507,7 +1507,7 @@ try {
         await until(() => phone.reactedTo(afterBurst.key.id), "a group mention after the burst");
         assert.equal(paused(), 0, "A burst of messages paused the owner's own chat.");
         assert.equal(journaled(OWNER_JID, burst[0]?.key.id), true, "The burst did not go on as one request.");
-        // Two OpenBots that answer each other's posts send a request every few seconds, without end.
+        // Two BINDERs that answer each other's posts send a request every few seconds, without end.
         const start = Date.now() - 31 * 12_000;
         const loop = Array.from({ length: 31 }, (_, index) => {
           const sent = message({ chat: OWNER_JID, fromMe: true, text: `loop ${index}` });
@@ -1621,7 +1621,7 @@ try {
         await until(() => connection(messaging)?.state === "connected", "connected after the second link");
         await until(
           () => phone.textsTo(OWNER_JID).some((text) => text.includes("can now write to this number")),
-          "the welcome message of a number only for OpenBot",
+          "the welcome message of a number only for BINDER",
         );
         const account = messaging.whatsappOverview().accounts[0];
         assert.ok(

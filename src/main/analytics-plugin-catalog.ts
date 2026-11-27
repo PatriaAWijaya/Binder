@@ -72,7 +72,7 @@ function localSetupSteps(flow: unknown): string[] {
 /**
  * Whether a provider can report the server named `configured` as `reported`. Claude changes each
  * character outside `[A-Za-z0-9_-]` to `_`, so this compares that form too, without case. Codex
- * reports that form with `openbot_` in front (`codexMcpServerKey`); OpenBot's own browser server
+ * reports that form with `openbot_` in front (`codexMcpServerKey`); BINDER's own browser server
  * keeps its built-in name.
  */
 export function isReportedMcpServerName(configured: string, reported: string): boolean {

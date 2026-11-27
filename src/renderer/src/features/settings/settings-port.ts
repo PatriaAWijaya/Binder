@@ -1,4 +1,4 @@
-import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi } from "@openbot/contracts/ipc";
 
 /**
  * What the settings context reaches in main: the app-wide preferences, the switches for updates,
@@ -7,38 +7,38 @@ import type { OpenBotDesktopApi } from "@openbot/contracts/ipc";
  * Notifications tab.
  */
 export interface SettingsPort {
-  getAgentDefaults: OpenBotDesktopApi["getAgentDefaults"];
-  getAgentMemoryLimitPreference: OpenBotDesktopApi["getAgentMemoryLimitPreference"];
-  getAnalyticsPreference: OpenBotDesktopApi["getAnalyticsPreference"];
-  getAppBehaviorPreference: OpenBotDesktopApi["getAppBehaviorPreference"];
-  getApprovalAutomation: OpenBotDesktopApi["getApprovalAutomation"];
-  getBusyMessageModePreference: OpenBotDesktopApi["getBusyMessageModePreference"];
-  getExternalLinkPreference: OpenBotDesktopApi["getExternalLinkPreference"];
-  listExternalLinkBrowsers: OpenBotDesktopApi["listExternalLinkBrowsers"];
-  chooseExternalLinkApp: OpenBotDesktopApi["chooseExternalLinkApp"];
-  onExternalLinkFallback: OpenBotDesktopApi["onExternalLinkFallback"];
-  getRemoteNetworkRoute: OpenBotDesktopApi["getRemoteNetworkRoute"];
-  getRemoteSessionReusePreference: OpenBotDesktopApi["getRemoteSessionReusePreference"];
-  onAgentMemoryLimitPreference: OpenBotDesktopApi["onAgentMemoryLimitPreference"];
-  onAnalyticsPreference: OpenBotDesktopApi["onAnalyticsPreference"];
-  onApprovalAutomation: OpenBotDesktopApi["onApprovalAutomation"];
-  onOpenSettings: OpenBotDesktopApi["onOpenSettings"];
-  onOpenUpdateSettings: OpenBotDesktopApi["onOpenUpdateSettings"];
-  setAnalyticsPreference: OpenBotDesktopApi["setAnalyticsPreference"];
-  setAppBehaviorPreference: OpenBotDesktopApi["setAppBehaviorPreference"];
-  setExternalLinkPreference: OpenBotDesktopApi["setExternalLinkPreference"];
-  setRemoteNetworkRoute: OpenBotDesktopApi["setRemoteNetworkRoute"];
-  setRemoteSessionReusePreference: OpenBotDesktopApi["setRemoteSessionReusePreference"];
+  getAgentDefaults: BINDERDesktopApi["getAgentDefaults"];
+  getAgentMemoryLimitPreference: BINDERDesktopApi["getAgentMemoryLimitPreference"];
+  getAnalyticsPreference: BINDERDesktopApi["getAnalyticsPreference"];
+  getAppBehaviorPreference: BINDERDesktopApi["getAppBehaviorPreference"];
+  getApprovalAutomation: BINDERDesktopApi["getApprovalAutomation"];
+  getBusyMessageModePreference: BINDERDesktopApi["getBusyMessageModePreference"];
+  getExternalLinkPreference: BINDERDesktopApi["getExternalLinkPreference"];
+  listExternalLinkBrowsers: BINDERDesktopApi["listExternalLinkBrowsers"];
+  chooseExternalLinkApp: BINDERDesktopApi["chooseExternalLinkApp"];
+  onExternalLinkFallback: BINDERDesktopApi["onExternalLinkFallback"];
+  getRemoteNetworkRoute: BINDERDesktopApi["getRemoteNetworkRoute"];
+  getRemoteSessionReusePreference: BINDERDesktopApi["getRemoteSessionReusePreference"];
+  onAgentMemoryLimitPreference: BINDERDesktopApi["onAgentMemoryLimitPreference"];
+  onAnalyticsPreference: BINDERDesktopApi["onAnalyticsPreference"];
+  onApprovalAutomation: BINDERDesktopApi["onApprovalAutomation"];
+  onOpenSettings: BINDERDesktopApi["onOpenSettings"];
+  onOpenUpdateSettings: BINDERDesktopApi["onOpenUpdateSettings"];
+  setAnalyticsPreference: BINDERDesktopApi["setAnalyticsPreference"];
+  setAppBehaviorPreference: BINDERDesktopApi["setAppBehaviorPreference"];
+  setExternalLinkPreference: BINDERDesktopApi["setExternalLinkPreference"];
+  setRemoteNetworkRoute: BINDERDesktopApi["setRemoteNetworkRoute"];
+  setRemoteSessionReusePreference: BINDERDesktopApi["setRemoteSessionReusePreference"];
   agent: Pick<
-    OpenBotDesktopApi["agent"],
+    BINDERDesktopApi["agent"],
     "listAgents" | "updateAgent" | "listAgentNotificationLevels" | "setAgentNotificationLevel" | "onScopedEvent"
   >;
   dynamicIsland: Pick<
-    OpenBotDesktopApi["dynamicIsland"],
+    BINDERDesktopApi["dynamicIsland"],
     "getBuiltInDisplayGeometry" | "getPreference" | "onPreference" | "setPreference" | "setXWayland"
   >;
-  notifications: Pick<OpenBotDesktopApi["notifications"], "getPreference" | "openSettings" | "setPreference" | "test">;
-  update: Pick<OpenBotDesktopApi["update"], "getPreference" | "onPreference" | "setPreference">;
+  notifications: Pick<BINDERDesktopApi["notifications"], "getPreference" | "openSettings" | "setPreference" | "test">;
+  update: Pick<BINDERDesktopApi["update"], "getPreference" | "onPreference" | "setPreference">;
 }
 
 /** Read on each call: tests and stories replace `window.openbot` per case. */

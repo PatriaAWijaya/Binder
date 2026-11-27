@@ -41,12 +41,24 @@
   height: 80px;
 }
 
+.account-login-wordmark-column {
+  display: flex;
+  flex-direction: column;
+}
+
 .account-login-wordmark {
   color: var(--openbot-text-primary);
   font-size: var(--openbot-text-display);
   font-weight: 620;
   letter-spacing: -0.015em;
   line-height: var(--openbot-leading-display);
+}
+
+.account-login-edition {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  font-weight: 500;
+  line-height: var(--openbot-leading-sm);
 }
 
 .account-login {

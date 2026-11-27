@@ -11,9 +11,9 @@ editor. The host must be online to receive requests.
 3. Optional: enter an event type. With no event type, all event types start the routine.
 4. Optional: add filters.
 5. Save the routine. The host makes the URL and the signing secret.
-6. Copy the secret into the secret store of the sending service. OpenBot shows it one time only.
+6. Copy the secret into the secret store of the sending service. BINDER shows it one time only.
 7. Copy the URL. The URL is empty until the account service registers the route. The host must be
-   signed in to its OpenBot account.
+   signed in to its BINDER account.
 
 Each webhook routine has its own URL and secret. A host can have at most 64 webhook routines.
 
@@ -35,7 +35,7 @@ stops working immediately. A secret has the format `whsec_<44 base64 characters>
 When you change the routine to **Schedule**, or delete the routine, its URL stops working. If you
 change it back to **Webhook**, the routine gets a new URL and a new secret.
 
-The URL also changes when you sign in to a different OpenBot account on the host. The secret stays
+The URL also changes when you sign in to a different BINDER account on the host. The secret stays
 the same. Copy the new URL into the sending service.
 
 ### Send a test event
@@ -62,7 +62,7 @@ shape:
 | Field | Rule |
 | --- | --- |
 | `type` | Required. A string of 1 to 256 characters. |
-| `occurredAt` | Optional. A date string. If you do not send it, OpenBot uses the receipt time. |
+| `occurredAt` | Optional. A date string. If you do not send it, BINDER uses the receipt time. |
 | `data` | Optional. Any JSON value. If you do not send it, the value is `null`. |
 
 The body must be UTF-8 and at most 64 KiB.
@@ -82,9 +82,9 @@ pointer selects all of `data`. A routine can have at most 128 filters.
 
 | Header | Value |
 | --- | --- |
-| `X-OpenBot-Timestamp` | The current Unix time in seconds |
-| `X-OpenBot-Delivery-Id` | A unique ID for this event. Use 1 to 256 ASCII letters, digits, `.`, `_`, `:`, or `-`. The first character is a letter or a digit. |
-| `X-OpenBot-Signature` | `sha256=` and the lowercase hexadecimal HMAC-SHA256 |
+| `X-BINDER-Timestamp` | The current Unix time in seconds |
+| `X-BINDER-Delivery-Id` | A unique ID for this event. Use 1 to 256 ASCII letters, digits, `.`, `_`, `:`, or `-`. The first character is a letter or a digit. |
+| `X-BINDER-Signature` | `sha256=` and the lowercase hexadecimal HMAC-SHA256 |
 
 The HMAC key is the routine secret. The signed bytes are `<timestamp>.<deliveryId>.<body>`. Use the
 exact body bytes that you send. Do not parse and serialize the body again after you sign it. The
@@ -105,14 +105,14 @@ const response = await fetch(process.env.OPENBOT_WEBHOOK_URL, {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-OpenBot-Timestamp": timestamp,
-    "X-OpenBot-Delivery-Id": deliveryId,
-    "X-OpenBot-Signature": `sha256=${signature}`,
+    "X-BINDER-Timestamp": timestamp,
+    "X-BINDER-Delivery-Id": deliveryId,
+    "X-BINDER-Signature": `sha256=${signature}`,
   },
   body,
 });
 if (response.status !== 200 && response.status !== 202) {
-  throw new Error(`OpenBot did not accept the event: ${response.status}`);
+  throw new Error(`BINDER did not accept the event: ${response.status}`);
 }
 ```
 
@@ -153,7 +153,7 @@ like all routine input. The data cannot give tools to the agent or skip approval
 
 The URL also accepts requests in the [Standard Webhooks](https://www.standardwebhooks.com/) format.
 Composio, Svix, Clerk, and Resend send this format. These senders make their own signing secret, so
-you cannot give them the OpenBot secret:
+you cannot give them the BINDER secret:
 
 1. Copy the URL of the routine into the sender.
 2. Copy the signing secret that the sender shows.
@@ -163,17 +163,17 @@ you cannot give them the OpenBot secret:
 
 | Header | Value |
 | --- | --- |
-| `webhook-id` | A unique ID for this event, with the same rules as `X-OpenBot-Delivery-Id`. |
+| `webhook-id` | A unique ID for this event, with the same rules as `X-BINDER-Delivery-Id`. |
 | `webhook-timestamp` | The current Unix time in seconds. It must be within 5 minutes of the host clock. |
 | `webhook-signature` | One to eight space-separated `v1,<base64 HMAC-SHA256>` values. One value must match. |
 
-Svix also sends these headers with the `svix-` prefix. OpenBot accepts both names. The signed bytes
+Svix also sends these headers with the `svix-` prefix. BINDER accepts both names. The signed bytes
 are `<webhook-id>.<webhook-timestamp>.<body>`. The HMAC key is the base64 data after `whsec_` in the
 secret, as the specification says, or the complete secret as UTF-8 text, as Composio uses it.
-A secret that an older OpenBot version made is base64url (`-` and `_`, no `=`). Standard Webhooks
+A secret that an older BINDER version made is base64url (`-` and `_`, no `=`). Standard Webhooks
 senders need base64, so make a new secret in the routine editor and copy it into the sender.
 
-The body must be a JSON object with a `type` string. OpenBot reads the request as follows:
+The body must be a JSON object with a `type` string. BINDER reads the request as follows:
 
 | Event field | Value |
 | --- | --- |
@@ -181,8 +181,8 @@ The body must be a JSON object with a `type` string. OpenBot reads the request a
 | `occurredAt` | The `timestamp` field of the body when it is a date string, otherwise the receipt time. |
 | `data` | The complete body. A filter reads it from the root, for example `/metadata/trigger_slug` for a Composio trigger. |
 
-The responses and the retry rules are the same as for the OpenBot format. A host that has an older
-OpenBot version cannot check this format, and the relay answers `401`.
+The responses and the retry rules are the same as for the BINDER format. A host that has an older
+BINDER version cannot check this format, and the relay answers `401`.
 
 ## History
 

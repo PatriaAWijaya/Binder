@@ -1,11 +1,11 @@
 import AppIntents
 import Foundation
 
-#if canImport(OpenBotShortcuts)
-  internal import OpenBotShortcuts
+#if canImport(BINDERShortcuts)
+  internal import BINDERShortcuts
 #endif
 
-// The shortcuts of OpenBot: List Agents and Send Message.
+// The shortcuts of BINDER: List Agents and Send Message.
 //
 // They run without the JavaScript of the app. iOS runs a shortcut in the background, also when the
 // app is not in memory, and there the app has no window and React Native does not run. List Agents
@@ -36,7 +36,7 @@ enum ShortcutNotice: String {
 @available(iOS 26.0, *)
 struct ListAgentsIntent: AppIntent {
   static let title: LocalizedStringResource = "List Agents"
-  static let description = IntentDescription("Shows your OpenBot agents. A tap on an agent opens its chat.")
+  static let description = IntentDescription("Shows your BINDER agents. A tap on an agent opens its chat.")
   static let supportedModes: IntentModes = .background
   static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -55,7 +55,7 @@ struct ListAgentsIntent: AppIntent {
 struct SendMessageIntent: AppIntent {
   static let title: LocalizedStringResource = "Send Message"
   static let description = IntentDescription(
-    "Sends a message to the agent that you chose in OpenBot Settings > Shortcuts. The app does not open."
+    "Sends a message to the agent that you chose in BINDER Settings > Shortcuts. The app does not open."
   )
   static let supportedModes: IntentModes = .background
   static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
@@ -95,7 +95,7 @@ struct SendMessageIntent: AppIntent {
 /// its screens show, so it also waits for an app that starts now.
 @available(iOS 26.0, *)
 struct OpenOpenBotIntent: AppIntent {
-  static let title: LocalizedStringResource = "Open OpenBot"
+  static let title: LocalizedStringResource = "Open BINDER"
   static let isDiscoverable = false
   static let supportedModes: IntentModes = .foreground(.immediate)
 
@@ -141,7 +141,7 @@ struct OpenOpenBotIntent: AppIntent {
 }
 
 @available(iOS 26.0, *)
-struct OpenBotAppShortcuts: AppShortcutsProvider {
+struct BINDERAppShortcuts: AppShortcutsProvider {
   static let shortcutTileColor: ShortcutTileColor = .grape
 
   static var appShortcuts: [AppShortcut] {

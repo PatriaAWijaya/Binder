@@ -70,6 +70,53 @@ export interface ServerActionCallbacks {
   canHide?: ((serverId: string) => boolean) | undefined;
 }
 
+/** The owner cannot leave. The local server is this computer, so it has neither action. */
+export function serverCanLeave(server: ServerSummary, callbacks: Pick<ServerActionCallbacks, "onLeave">): boolean {
+  return Boolean(callbacks.onLeave) && server.kind === "remote" && server.role !== "owner";
+}
+
+export function serverCanDelete(
+  server: ServerSummary,
+  callbacks: Pick<ServerActionCallbacks, "onDelete" | "canDelete">,
+): boolean {
+  return Boolean(callbacks.onDelete) && server.kind === "remote" && Boolean(callbacks.canDelete?.(server.id));
+}
+
+export function serverCanRemove(
+  server: ServerSummary,
+  callbacks: Pick<ServerActionCallbacks, "onRemove" | "canRemove">,
+): boolean {
+  return (
+    Boolean(callbacks.onRemove) &&
+    server.kind === "remote" &&
+    server.role === "owner" &&
+    Boolean(callbacks.canRemove?.(server.id))
+  );
+}
+
+/** A restart while the machine starts would stop it and begin the start again. A running machine whose
+ * BINDER does not answer can restart. The account service refuses the restart of some hosted servers. */
+export function serverCanRestart(
+  server: ServerSummary,
+  callbacks: Pick<ServerActionCallbacks, "onRestart" | "canRestart">,
+): boolean {
+  return (
+    Boolean(callbacks.onRestart) &&
+    server.kind === "remote" &&
+    canAdministerServer(server.role) &&
+    server.restartAvailable !== false &&
+    !(server.hostedSleep === "waking" && server.hostedStart?.step !== "openbot") &&
+    (server.hosted === true || Boolean(callbacks.canRestart?.(server.id)))
+  );
+}
+
+export function serverCanHide(
+  server: ServerSummary,
+  callbacks: Pick<ServerActionCallbacks, "onHide" | "canHide">,
+): boolean {
+  return Boolean(callbacks.onHide) && server.kind === "local" && Boolean(callbacks.canHide?.(server.id));
+}
+
 /** Mute, notification settings, server settings, restart, leave or delete, and hide for one server. */
 export function ServerActionItems(
   props: ServerActionCallbacks & {
@@ -81,26 +128,11 @@ export function ServerActionItems(
 ) {
   const { t, format } = useText();
   const muteDescription = () => serverMuteDescription(props.server, t, format);
-  // The owner cannot leave. The local server is this computer, so it has neither action.
-  const canLeave = () => Boolean(props.onLeave) && props.server.kind === "remote" && props.server.role !== "owner";
-  const canDelete = () =>
-    Boolean(props.onDelete) && props.server.kind === "remote" && Boolean(props.canDelete?.(props.server.id));
-  const canRemove = () =>
-    Boolean(props.onRemove) &&
-    props.server.kind === "remote" &&
-    props.server.role === "owner" &&
-    Boolean(props.canRemove?.(props.server.id));
-  // A restart while the machine starts would stop it and begin the start again. A running machine whose
-  // OpenBot does not answer can restart. The account service refuses the restart of some hosted servers.
-  const canRestart = () =>
-    Boolean(props.onRestart) &&
-    props.server.kind === "remote" &&
-    canAdministerServer(props.server.role) &&
-    props.server.restartAvailable !== false &&
-    !(props.server.hostedSleep === "waking" && props.server.hostedStart?.step !== "openbot") &&
-    (props.server.hosted === true || Boolean(props.canRestart?.(props.server.id)));
-  const canHide = () =>
-    Boolean(props.onHide) && props.server.kind === "local" && Boolean(props.canHide?.(props.server.id));
+  const canLeave = () => serverCanLeave(props.server, props);
+  const canDelete = () => serverCanDelete(props.server, props);
+  const canRemove = () => serverCanRemove(props.server, props);
+  const canRestart = () => serverCanRestart(props.server, props);
+  const canHide = () => serverCanHide(props.server, props);
   // A component, so the JSX below can use it as a tag. The menu does not change after render.
   const Menu = props.menu;
   return (
@@ -112,7 +144,7 @@ export function ServerActionItems(
             <Menu.Item class="server-rail-menu-detail-item" onSelect={() => props.onSetMuted?.(props.server.id, false)}>
               <Bell class="agent-context-icon size-4" aria-hidden="true" />
               <span class="server-rail-menu-label">
-                <span>{t("server.rail.unmute")}</span>
+                <span>{t("company.rail.unmute")}</span>
                 <span class="server-rail-menu-detail">{muteDescription()}</span>
               </span>
             </Menu.Item>
@@ -121,7 +153,7 @@ export function ServerActionItems(
           <Menu.Sub>
             <Menu.SubTrigger>
               <BellOff class="agent-context-icon size-4" aria-hidden="true" />
-              <span>{t("server.rail.mute")}</span>
+              <span>{t("company.rail.mute")}</span>
               <ChevronRight class="agent-context-submenu-chevron size-4" aria-hidden="true" />
             </Menu.SubTrigger>
             <Menu.Portal>
@@ -145,7 +177,7 @@ export function ServerActionItems(
         >
           <Bell class="agent-context-icon size-4" aria-hidden="true" />
           <span class="server-rail-menu-label">
-            <span>{t("server.rail.notificationSettings")}</span>
+            <span>{t("company.rail.notificationSettings")}</span>
             <span class="server-rail-menu-detail">
               {t(SERVER_NOTIFICATION_LEVEL_LABELS[props.server.notificationLevel])}
             </span>
@@ -158,7 +190,7 @@ export function ServerActionItems(
       <Show when={props.onOpenSettings}>
         <Menu.Item onSelect={() => props.onOpenSettings?.(props.server.id, props.trigger())}>
           <ServerSettingsGlyph />
-          <span>{t("server.rail.settings")}</span>
+          <span>{t("company.rail.settings")}</span>
         </Menu.Item>
       </Show>
       <Show when={canRestart() || canLeave() || canDelete() || canRemove() || canHide()}>
@@ -166,13 +198,13 @@ export function ServerActionItems(
         <Show when={canHide()}>
           <Menu.Item onSelect={() => props.onHide?.(props.server.id)}>
             <EyeOff class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("server.rail.hide")}</span>
+            <span>{t("company.rail.hide")}</span>
           </Menu.Item>
         </Show>
         <Show when={canRestart()}>
           <Menu.Item onSelect={() => props.onRestart?.(props.server.id, props.trigger())}>
             <RotateCcw class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("server.rail.restart")}</span>
+            <span>{t("company.rail.restart")}</span>
           </Menu.Item>
         </Show>
         <Show when={canLeave()}>
@@ -181,7 +213,7 @@ export function ServerActionItems(
             onSelect={() => props.onLeave?.(props.server.id, props.trigger())}
           >
             <LogOut class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("server.rail.leave")}</span>
+            <span>{t("company.rail.leave")}</span>
           </Menu.Item>
         </Show>
         <Show when={canRemove()}>
@@ -190,7 +222,7 @@ export function ServerActionItems(
             onSelect={() => props.onRemove?.(props.server.id, props.trigger())}
           >
             <Trash2 class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("server.rail.remove")}</span>
+            <span>{t("company.rail.remove")}</span>
           </Menu.Item>
         </Show>
         <Show when={canDelete()}>
@@ -199,7 +231,7 @@ export function ServerActionItems(
             onSelect={() => props.onDelete?.(props.server.id, props.trigger())}
           >
             <Trash2 class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("server.rail.delete")}</span>
+            <span>{t("company.rail.delete")}</span>
           </Menu.Item>
         </Show>
       </Show>

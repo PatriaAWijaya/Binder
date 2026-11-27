@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import {
   access,
   chmod,
@@ -12,7 +13,8 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
 import type { ManagedRuntimeId } from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -113,7 +115,7 @@ export interface ProviderRuntimeDescriptor {
   readonly versionEnvironment?: Readonly<Record<string, string>>;
   /**
    * The program names of older installs whose CLI had another name. Such an install cannot run, but
-   * its version tells the update after an app upgrade that OpenBot installed this provider.
+   * its version tells the update after an app upgrade that BINDER installed this provider.
    */
   readonly legacyExecutableNames?: readonly string[];
   parseVersion(output: string): string;
@@ -138,21 +140,20 @@ function clineTag(version: string): string {
   return `cli-v${version}`;
 }
 
-/** The one folder of a Kimi archive, which the install renames to `bin`. */
-const KIMI_ARCHIVE_ROOT = "kimi";
-
-/** The Rust-style target name in each Kimi asset. */
-const KIMI_TARGETS: Record<RuntimeTarget, string> = {
-  "darwin-arm64": "aarch64-apple-darwin",
-  "darwin-x64": "x86_64-apple-darwin",
-  "linux-x64": "x86_64-unknown-linux-gnu",
-  "linux-arm64": "aarch64-unknown-linux-gnu",
-  "win32-x64": "x86_64-pc-windows-msvc",
-};
-
-/** The PyInstaller folder build of one Kimi release for one target. The single-file build is slower to start. */
-export function kimiAssetName(version: string, target: RuntimeTarget): string {
-  return `kimi-${version}-${KIMI_TARGETS[target]}-onedir.${target === "win32-x64" ? "zip" : "tar.gz"}`;
+/**
+ * The launcher BINDER writes beside a staged Kimi Code package. The package's own program is the
+ * Node.js script `dist/main.mjs`, which cannot start itself on Windows and must run from its own
+ * folder to find its files, so `bin/` holds only this launcher. It starts the script with the
+ * Node.js on the CLI's launch PATH; a computer without Node.js cannot start the managed Kimi CLI.
+ * The text is exact: `verify` compares the staged launcher byte for byte with it.
+ */
+function kimiLauncher(target: RuntimeTarget): string {
+  // The text is data, not a type-level literal: the stage writes it and `verify` compares it.
+  const text: string =
+    target === "win32-x64"
+      ? '@echo off\r\nnode "%~dp0..\\dist\\main.mjs" %*\r\n'
+      : '#!/bin/sh\n# BINDER managed Kimi Code: start the staged script with the Node.js on PATH.\nexec node "$(dirname "$0")/../dist/main.mjs" "$@"\n';
+  return text;
 }
 
 /** The lock's hash for a file of a pinned version; an upstream release's file has none to compare. */
@@ -230,10 +231,62 @@ const withNpmPackage = Effect.fn("ProviderRuntime.withNpmPackage")(function* (
   );
 });
 
+const execFileAsync = promisify(execFile);
+
 /** The `<runtime>-package.json` text that each install writes beside its files. */
 function layoutManifest(fields: Record<string, string>): string {
   return `${JSON.stringify({ layoutVersion: 1, ...fields })}\n`;
 }
+
+/**
+ * The npm packages of Kimi Code's runtime dependency closure, installed into
+ * `staging/node_modules` beside the staged program. The tarball carries no
+ * `node_modules` of its own, so without them `dist/main.mjs` cannot start: its
+ * static imports of `chokidar`, `qrcode` and `ws` fail before any key is used.
+ * Each tarball comes from the registry the lock names, pinned to the exact
+ * version and tarball hash in `lock.kimi.dependencies`, and `withNpmPackage`
+ * checks its name and version as it does the program's own tarball. The
+ * tarballs live in a directory beside the staging one, so the sweep of
+ * abandoned staging removes it after a crash, as the OpenCode umbrella does.
+ */
+const stageKimiDependencies = Effect.fn("ProviderRuntime.kimi.stageDependencies")(function* (
+  staging: string,
+  lock: AgentRuntimeLock,
+  downloadSmallFile: ProviderStageContext["downloadSmallFile"],
+): Effect.fn.Return<void, ProviderRuntimeFailure> {
+  const dependenciesRoot = `${staging}.deps`;
+  yield* Effect.acquireUseRelease(
+    runtimeIO(() => mkdir(dependenciesRoot, { recursive: true })),
+    () =>
+      Effect.gen(function* () {
+        for (const dependency of lock.kimi.dependencies) {
+          const tarball = yield* downloadSmallFile(
+            `${lock.kimi.registry}/${dependency.name}/-/${dependency.asset}`,
+            dependency.tarballSha256,
+          );
+          const tarballPath = join(dependenciesRoot, dependency.asset);
+          yield* runtimeIO(() => writeFile(tarballPath, tarball, { mode: 0o600 }));
+          yield* withNpmPackage(
+            tarballPath,
+            staging,
+            {
+              name: dependency.name,
+              version: dependency.version,
+              archivePathError: sourceText("error.provider.kimiArchivePath"),
+              mismatchError: sourceText("error.provider.kimiPackageMismatch"),
+            },
+            (packageRoot: string) =>
+              Effect.gen(function* () {
+                const target = join(staging, "node_modules", ...dependency.name.split("/"));
+                yield* runtimeIO(() => mkdir(dirname(target), { recursive: true }));
+                yield* runtimeIO(() => cp(packageRoot, target, { recursive: true }));
+              }),
+          );
+        }
+      }),
+    () => runtimeIO(() => rm(dependenciesRoot, { recursive: true, force: true })).pipe(Effect.orDie),
+  );
+});
 
 const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDescriptor> = {
   pi: nativeProviderRuntime("pi"),
@@ -607,7 +660,7 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
     },
     // The launcher starts the Node.js runtime and the script beside it, so the whole folder goes to
     // `bin/`. The archive has no licence file; the manifest names the terms Cursor publishes instead.
-    // GNU tar on Linux reads no zip, so the Windows zip is read by OpenBot.
+    // GNU tar on Linux reads no zip, so the Windows zip is read by BINDER.
     stage: Effect.fn("ProviderRuntime.cursor.stage")(function* ({
       spec,
       downloadedPath,
@@ -650,7 +703,7 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
       }
     }),
     // The Windows launcher is a `.cmd` file, which `execFile` cannot start, so the version comes from
-    // the manifest that OpenBot wrote, as for Antigravity.
+    // the manifest that BINDER wrote, as for Antigravity.
     versionFile: CURSOR_MANIFEST,
     parseVersion: parseCursorManifestVersion,
   },
@@ -765,17 +818,21 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
         version: lock.kimi.version,
         packageVersion: lock.kimi.version,
         source: "lock",
-        url: `${lock.kimi.repository}/releases/download/${encodeURIComponent(lock.kimi.tag)}/${artifact.asset}`,
+        url: `${lock.kimi.registry}/${artifact.package}/-/${artifact.asset}`,
         archiveDigest: { algorithm: "sha256", hex: artifact.assetSha256 },
         downloadBytes: artifact.downloadBytes,
         installedBytes: artifact.installedBytes,
         executableName: artifact.executable,
       };
     },
-    // The launcher loads Python from `_internal` beside it, so the whole folder goes to `bin/`. The
-    // macOS Python framework keeps its links: copies of the files would break its code signature.
-    // GNU tar on Linux reads no zip, so the Windows zip is read by OpenBot. The licence comes from
-    // the tagged source, as Cline's does.
+    // The npm package is one JavaScript program for every target: `dist/main.mjs` with the files it
+    // loads beside it. The whole package keeps its layout, as Cline's does, except `scripts/`: the
+    // scripts in there must never run in a managed install. `bin/` holds only the launcher that
+    // starts the script with Node.js, and the tarball carries the licence. `package.json` stays,
+    // because the program reads its own version and host root from it: without it `kimi
+    // --version` throws "Could not locate package.json". The tarball carries no `node_modules`,
+    // so the pinned dependency closure from the lock is installed beside the program, or its
+    // static imports fail before any key is used.
     stage: Effect.fn("ProviderRuntime.kimi.stage")(function* ({
       spec,
       downloadedPath,
@@ -783,26 +840,45 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
       lock,
       downloadSmallFile,
     }: ProviderStageContext): Effect.fn.Return<void, ProviderRuntimeFailure> {
-      const message = sourceText("error.provider.kimiArchivePath");
-      if (spec.target === "win32-x64") {
-        yield* extractZipTree(downloadedPath, staging, KIMI_ARCHIVE_ROOT, message);
-      } else {
-        yield* assertSafeArchive(downloadedPath, [KIMI_ARCHIVE_ROOT], message, { links: true });
-        yield* extractArchive(downloadedPath, staging);
-      }
-      yield* rejectNonRegularFiles(staging, { links: true });
-      yield* runtimeIO(() => rename(join(staging, KIMI_ARCHIVE_ROOT), join(staging, "bin")));
-      yield* runtimeIO(() => access(join(staging, "bin", spec.executableName)));
-      const license = yield* downloadSmallFile(
-        `${lock.kimi.repository}/raw/${encodeURIComponent(spec.version)}/LICENSE`,
-        pinnedHash(spec, lock.kimi.licenseSha256),
-      );
-      yield* runtimeIO(() => writeFile(join(staging, "LICENSE"), license));
-      yield* runtimeIO(() =>
-        writeFile(
-          join(staging, "kimi-package.json"),
-          layoutManifest({ version: spec.version, target: spec.target, executable: `bin/${spec.executableName}` }),
-        ),
+      const artifact = lock.kimi.artifacts[spec.target];
+      yield* withNpmPackage(
+        downloadedPath,
+        staging,
+        {
+          name: artifact.package,
+          version: spec.packageVersion,
+          archivePathError: sourceText("error.provider.kimiArchivePath"),
+          mismatchError: sourceText("error.provider.kimiPackageMismatch"),
+        },
+        (packageRoot) =>
+          Effect.gen(function* () {
+            const entries = (yield* runtimeIO(() => readdir(packageRoot))).filter((entry) => entry !== "scripts");
+            yield* Effect.forEach(
+              entries,
+              (entry) =>
+                runtimeIO(() => cp(join(packageRoot, entry), join(staging, entry), { recursive: true })).pipe(
+                  Effect.uninterruptible,
+                ),
+              { concurrency: "unbounded", discard: true },
+            );
+            yield* runtimeIO(() => mkdir(join(staging, "bin"), { recursive: true }));
+            yield* runtimeIO(() =>
+              writeFile(join(staging, "bin", spec.executableName), kimiLauncher(spec.target)),
+            ).pipe(Effect.uninterruptible);
+            yield* runtimeIO(() =>
+              writeFile(
+                join(staging, "kimi-package.json"),
+                layoutManifest({
+                  version: spec.version,
+                  target: spec.target,
+                  executable: `bin/${spec.executableName}`,
+                }),
+              ),
+            ).pipe(Effect.uninterruptible);
+            yield* stageKimiDependencies(staging, lock, downloadSmallFile);
+            if (spec.target !== "win32-x64")
+              yield* runtimeIO(() => chmod(join(staging, "bin", spec.executableName), 0o755));
+          }),
       );
     }),
     verify: Effect.fn("ProviderRuntime.kimi.verify")(function* (
@@ -810,20 +886,45 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
       spec: RuntimeSpec,
       lock: AgentRuntimeLock,
     ): Effect.fn.Return<void, ProviderRuntimeFailure> {
-      const files = Object.entries(lock.kimi.artifacts[spec.target].files);
-      const paths = [...files.map(([name]) => join(root, "bin", ...name.split("/"))), join(root, "LICENSE")];
-      const hashes = yield* Effect.forEach(paths, (path) => sha256File(path), { concurrency: "unbounded" }).pipe(
-        Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
+      const artifact = lock.kimi.artifacts[spec.target];
+      const [script, license] = yield* Effect.all(
+        [
+          sha256File(join(root, "dist", "main.mjs")).pipe(
+            Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
+          ),
+          sha256File(join(root, "LICENSE")).pipe(Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause }))),
+        ],
+        { concurrency: "unbounded" },
       );
-      if (files.some(([, sha256], index) => hashes[index] !== sha256)) {
+      if (script !== artifact.binarySha256) {
         return yield* new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.kimiChecksum")) });
       }
-      if (hashes[files.length] !== lock.kimi.licenseSha256)
+      if (license !== lock.kimi.licenseSha256)
         return yield* new ProviderRuntimeFailure({
           cause: new Error(sourceText("error.provider.kimiLicenseChecksum")),
         });
-      // A link added or changed after the install must still point inside its folder.
-      yield* rejectNonRegularFiles(join(root, "bin"), { links: true });
+      // The launcher is BINDER's own text, so its exact bytes are the check.
+      const launcher = yield* runtimeIO(() => readFile(join(root, "bin", spec.executableName), "utf8")).pipe(
+        Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
+      );
+      if (launcher !== kimiLauncher(spec.target)) {
+        return yield* new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.kimiChecksum")) });
+      }
+      // The stage assembles the program from the tarball and its separately installed dependencies,
+      // so the hash checks above cannot prove it starts: a missing dependency fails only when Node
+      // loads the script. Run it, as the manager does after `verify`, so a stage that cannot start
+      // fails here even when the provider is off and the manager skips its own `--version` run. A
+      // start failure keeps the original error, as the manager's own version check does.
+      const { stdout } = yield* runtimeIO((signal) =>
+        execFileAsync(join(root, "bin", spec.executableName), ["--version"], {
+          encoding: "utf8",
+          signal,
+          windowsHide: true,
+        }),
+      ).pipe(Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })));
+      if ((yield* runtimeSync(() => parseKimiVersion(stdout))) !== spec.version) {
+        return yield* new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.unexpectedVersion")) });
+      }
     }),
     parseVersion: parseKimiVersion,
   },

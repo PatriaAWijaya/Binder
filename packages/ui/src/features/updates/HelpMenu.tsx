@@ -1,4 +1,5 @@
 import { BookOpen, Bug, CircleQuestionMark, DropdownMenu, Gift, Megaphone, MotionTooltip } from "@openbot/ui";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { createSignal, For, Show } from "solid-js";
 import { useText } from "../../text";
 import { DiscordMark } from "../settings/brand-marks";
@@ -68,19 +69,23 @@ export function HelpMenu(props: HelpMenuProps) {
               )}
             </For>
           </Show>
-          <DropdownMenu.Item onSelect={() => props.onOpenChangelog()}>
-            <Gift class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("app.help.changelog")}</span>
-          </DropdownMenu.Item>
-          <DropdownMenu.Separator />
-          <DropdownMenu.Item onSelect={() => props.onOpenGuides()}>
-            <BookOpen class="agent-context-icon size-4" aria-hidden="true" />
-            <span>{t("app.help.guides")}</span>
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={() => props.onOpenDiscord()}>
-            <DiscordMark class="agent-context-icon size-4" />
-            <span>{t("app.help.discord")}</span>
-          </DropdownMenu.Item>
+          {/* The changelog, the guides and the Discord community point at the original vendor site
+              and community, so they hide while the legacy menus stay hidden. */}
+          <Show when={!HIDE_COMMERCIAL_AND_LEGACY_MENUS}>
+            <DropdownMenu.Item onSelect={() => props.onOpenChangelog()}>
+              <Gift class="agent-context-icon size-4" aria-hidden="true" />
+              <span>{t("app.help.changelog")}</span>
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item onSelect={() => props.onOpenGuides()}>
+              <BookOpen class="agent-context-icon size-4" aria-hidden="true" />
+              <span>{t("app.help.guides")}</span>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item onSelect={() => props.onOpenDiscord()}>
+              <DiscordMark class="agent-context-icon size-4" />
+              <span>{t("app.help.discord")}</span>
+            </DropdownMenu.Item>
+          </Show>
           <DropdownMenu.Item onSelect={() => props.onReportProblem()}>
             <Bug class="agent-context-icon size-4" aria-hidden="true" />
             <span>{t("app.help.reportProblem")}</span>

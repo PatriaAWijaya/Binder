@@ -88,7 +88,7 @@ export interface WorkerBindings {
   /** Signs Slack route tickets. Its public key must also be in `REMOTE_TICKET_PUBLIC_JWKS`. */
   SLACK_ROUTE_PRIVATE_JWK?: string;
   SLACK_ROUTE_KEY_ID?: string;
-  /** The OpenBot Slack app, which every workspace installs. */
+  /** The BINDER Slack app, which every workspace installs. */
   SLACK_CLIENT_ID?: string;
   SLACK_CLIENT_SECRET?: string;
   /** Signs the OAuth `state` of the Slack install. At least 32 bytes. */
@@ -98,7 +98,7 @@ export interface WorkerBindings {
   /** Signs Discord route tickets. Its public key must also be in `REMOTE_TICKET_PUBLIC_JWKS`. */
   DISCORD_ROUTE_PRIVATE_JWK?: string;
   DISCORD_ROUTE_KEY_ID?: string;
-  /** The OpenBot Discord app, which every Discord server adds. Its bot token is only in Signal. */
+  /** The BINDER Discord app, which every Discord server adds. Its bot token is only in Signal. */
   DISCORD_CLIENT_ID?: string;
   DISCORD_CLIENT_SECRET?: string;
   /** Signs the OAuth `state` of the Discord install. At least 32 bytes. */
@@ -106,7 +106,7 @@ export interface WorkerBindings {
   /** Development only: the public origin of a local API, which Discord can send the browser back to. */
   DISCORD_DEV_PUBLIC_ORIGIN?: string;
   /**
-   * The OpenBot Telegram bot, which every chat adds: its ID (the part of the token before the colon)
+   * The BINDER Telegram bot, which every chat adds: its ID (the part of the token before the colon)
    * and its username. Not secret. Without them, the Telegram routes answer 503. The Telegram route
    * ticket uses the Slack route key.
    */
@@ -135,7 +135,7 @@ export interface WorkerBindings {
   HOSTED_SERVERS_ENABLED?: string;
   /** Comma-separated account IDs or emails that can create hosted servers. `*` allows each account. */
   HOSTED_SERVERS_ALLOWED_USER_IDS?: string;
-  /** A request with this key in `OpenBot-Hosting-Developer-Key` can create hosted servers. Test Worker only. */
+  /** A request with this key in `BINDER-Hosting-Developer-Key` can create hosted servers. Test Worker only. */
   HOSTED_SERVERS_DEVELOPER_KEY?: string;
   /** The boat named snapshot that new hosted servers start from. */
   HOSTED_SERVER_TEMPLATE?: string;
@@ -146,12 +146,12 @@ export interface WorkerBindings {
   /** An OpenPanel server client and its write-only secret, for account events. Set only in production. */
   OPENPANEL_CLIENT_ID?: string;
   OPENPANEL_CLIENT_SECRET?: string;
-  /** The public Client ID of the OpenBot GitHub App. */
+  /** The public Client ID of the BINDER GitHub App. */
   GITHUB_APP_CLIENT_ID?: string;
-  /** The private key of the OpenBot GitHub App as a PKCS #8 PEM. Without it, no installation token is issued. */
+  /** The private key of the BINDER GitHub App as a PKCS #8 PEM. Without it, no installation token is issued. */
   GITHUB_APP_PRIVATE_KEY?: string;
   /**
-   * The private repository, as `owner/name`, where a withdrawn feedback issue moves. The OpenBot
+   * The private repository, as `owner/name`, where a withdrawn feedback issue moves. The BINDER
    * GitHub App needs issue write access to it. Empty, an issue cannot be withdrawn; a comment can.
    */
   FEEDBACK_WITHDRAWN_REPOSITORY?: string;

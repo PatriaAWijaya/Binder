@@ -8,7 +8,6 @@ import {
   taskTone,
 } from "@openbot/team-client/agent-tasks";
 import { ArrowUp, Button, LoaderCircle, Mic, X } from "@openbot/ui";
-import { PanelResizer } from "@openbot/ui/components/PanelResizer";
 import type { AgentProfile } from "@openbot/ui/data";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { AgentSearchSelect, agentOf } from "@openbot/ui/features/agents/AgentSearchSelect";
@@ -32,9 +31,7 @@ import {
 } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { PageHeader, type PageHeaderFrame } from "@openbot/ui/features/window/PageHeader";
 import { useText } from "@openbot/ui/text";
-import { prefersReducedMotion } from "@openbot/ui/utils";
-import type { JSX } from "@solidjs/web";
-import { createEffect, createStore, createUniqueId, For, onCleanup, onSettled, Show, untrack } from "solid-js";
+import { createStore, createUniqueId, For, Show } from "solid-js";
 import { createComposerRowsResize } from "../conversation/createComposerRowsResize";
 import { TasksEmptyBoard, TasksEmptyPitch } from "./TasksEmpty";
 
@@ -99,17 +96,8 @@ interface TasksPageProps {
   onUndo: () => void;
   onOpenTook: () => void;
   onDismissTook: () => void;
-  /** The task in the side panel. */
-  selectedId: string | null;
-  onSelect: (taskId: string | null) => void;
-  /** The conversation of one task, for the side panel. */
-  panel: (taskId: string) => JSX.Element;
-  /** The width of the side panel that the user chose, in pixels. A narrow page shows it narrower. */
-  sideWidth: number;
-  /** Each move of the side panel edge. */
-  onSideResize: (width: number) => void;
-  /** The width at the end of a move, to keep for the next visit. */
-  onSideResizeEnd: (width: number) => void;
+  /** Opens the task as a thread tab in its agent's chat, and leaves the page. */
+  onSelect: (taskId: string) => void;
   /** What the task's running turn waits for from the person: an approval, or an answer in the chat. */
   waitOf?: ((task: AgentTask) => AgentTaskWait) | undefined;
   /** The user's send shortcut for the composer. */
@@ -295,13 +283,7 @@ function TaskTookLine(props: TasksPageProps & { took: TasksTook }) {
 }
 
 /** One task in the list: its mark, title and state, and the face of its agent at the end. */
-function TaskRow(props: {
-  task: AgentTask;
-  agent: AgentProfile | undefined;
-  selected: boolean;
-  wait: AgentTaskWait;
-  onOpen: () => void;
-}) {
+function TaskRow(props: { task: AgentTask; agent: AgentProfile | undefined; wait: AgentTaskWait; onOpen: () => void }) {
   const { t } = useText();
   const status = () => agentTaskStatus(props.task, t, props.wait);
   return (
@@ -309,13 +291,11 @@ function TaskRow(props: {
       type="button"
       variant="ghost"
       class="tasks-page-row"
-      data-selected={props.selected ? "" : undefined}
       aria-label={t("conversation.tasks.page.row", {
         title: props.task.title,
         agent: props.agent?.name ?? props.task.agentId,
         status: status(),
       })}
-      aria-pressed={props.selected ? "true" : "false"}
       onClick={() => props.onOpen()}
     >
       <AgentTaskMark task={props.task} decorative />
@@ -366,9 +346,8 @@ function TasksList(props: TasksPageProps) {
                     <TaskRow
                       task={task()}
                       agent={agentOf(props.agents, task().agentId)}
-                      selected={props.selectedId === task().id}
                       wait={waitOf(task())}
-                      onOpen={() => props.onSelect(props.selectedId === task().id ? null : task().id)}
+                      onOpen={() => props.onSelect(task().id)}
                     />
                   </li>
                 )}
@@ -399,155 +378,10 @@ function TasksList(props: TasksPageProps) {
   );
 }
 
-/** The close transition is 200ms; this ends a close whose `transitionend` does not come. */
-const SIDE_CLOSE_FALLBACK_MS = 300;
-
-export const TASKS_SIDE_DEFAULT = 420;
-export const TASKS_SIDE_MIN = 320;
-/** What the list keeps for itself, however far the side panel is dragged. */
-const TASKS_LIST_MIN = 320;
-
-/**
- * The task panel at the right of the page. It makes the list narrower; it does not cover it. The
- * panel slides in from the right and out again, so it stays shown until its close ends.
- */
-function TasksSidePanel(props: {
-  tasks: readonly AgentTask[];
-  taskId: string | null;
-  panel: (taskId: string) => JSX.Element;
-  onClose: () => void;
-  width: number;
-  onResize: (width: number) => void;
-  onResizeEnd: (width: number) => void;
-}) {
-  const { t } = useText();
-  const sideId = createUniqueId();
-  const [view, setView] = createStore<{
-    shownId: string | null;
-    closing: boolean;
-    /** The width of the page, once measured. A narrow page makes the panel narrower, not the saved width. */
-    pageWidth: number | null;
-  }>({ shownId: untrack(() => props.taskId), closing: false, pageWidth: null });
-  let side: HTMLDivElement | undefined;
-  /** The list keeps its minimum; a page too narrow for both keeps the panel minimum. */
-  const maxFor = (page: number | null | undefined) =>
-    page == null ? Number.POSITIVE_INFINITY : Math.max(TASKS_SIDE_MIN, page - TASKS_LIST_MIN);
-  const width = () => Math.round(Math.min(maxFor(view.pageWidth), Math.max(TASKS_SIDE_MIN, props.width)));
-  let closeTimer: ReturnType<typeof setTimeout> | undefined;
-  const finishClose = () => {
-    clearTimeout(closeTimer);
-    setView((draft) => {
-      draft.shownId = null;
-      draft.closing = false;
-    });
-  };
-  createEffect(
-    () => props.taskId,
-    (taskId) => {
-      clearTimeout(closeTimer);
-      if (taskId) {
-        setView((draft) => {
-          draft.shownId = taskId;
-          draft.closing = false;
-        });
-        return;
-      }
-      if (!untrack(() => view.shownId)) return;
-      if (prefersReducedMotion()) return finishClose();
-      setView((draft) => {
-        draft.closing = true;
-      });
-      closeTimer = setTimeout(finishClose, SIDE_CLOSE_FALLBACK_MS);
-    },
-  );
-  onCleanup(() => clearTimeout(closeTimer));
-  const shown = () => {
-    const id = view.shownId;
-    return id && props.tasks.some((task) => task.id === id) ? id : null;
-  };
-  /* The first task of an open slides in with the panel; only a change to a different task fades in. */
-  let contentId: string | null = null;
-  return (
-    <Show when={shown()}>
-      {(taskId) => {
-        onCleanup(() => {
-          contentId = null;
-        });
-        // Escape closes the panel, as on the settings page: on the document and after the delegated
-        // handlers, so a control that handles Escape keeps it. An open popup or another text field also keeps it.
-        onSettled(() => {
-          const closeOnEscape = (event: KeyboardEvent) => {
-            if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
-            const target = event.target instanceof Element ? event.target : null;
-            if (target?.closest("[role=dialog], [role=alertdialog], [role=menu], [role=listbox]")) return;
-            if (
-              target &&
-              !target.closest(".tasks-page") &&
-              target.closest("input, textarea, select, [contenteditable]")
-            )
-              return;
-            event.preventDefault();
-            props.onClose();
-          };
-          document.addEventListener("keydown", closeOnEscape);
-          return () => document.removeEventListener("keydown", closeOnEscape);
-        });
-        return (
-          <div
-            ref={(element) => (side = element)}
-            id={sideId}
-            class="tasks-page-side"
-            style={{ "--tasks-page-side-width": `${width()}px` }}
-            data-closing={view.closing ? "" : undefined}
-            onTransitionEnd={(event) => {
-              if (event.target === event.currentTarget && event.propertyName === "flex-basis" && view.closing) {
-                finishClose();
-              }
-            }}
-          >
-            <PanelResizer
-              class="right-panel-resizer"
-              label={t("conversation.tasks.panel.resize")}
-              controls={sideId}
-              direction="right"
-              value={width()}
-              defaultValue={TASKS_SIDE_DEFAULT}
-              min={TASKS_SIDE_MIN}
-              max={() => maxFor(side?.parentElement?.clientWidth)}
-              onResize={props.onResize}
-              onResizeEnd={props.onResizeEnd}
-              onParentResize={() =>
-                setView((draft) => {
-                  draft.pageWidth = side?.parentElement?.clientWidth ?? null;
-                })
-              }
-            />
-            {/* The panel clips its content while it opens and closes; the edge handle stays outside the clip. */}
-            <div class="tasks-page-side-clip">
-              <For each={[taskId()]} keyed={(id) => id}>
-                {(id) => {
-                  const current = untrack(id);
-                  const entering = contentId !== null && contentId !== current;
-                  contentId = current;
-                  return (
-                    <div class="tasks-page-side-content" data-entering={entering ? "" : undefined}>
-                      {props.panel(current)}
-                    </div>
-                  );
-                }}
-              </For>
-            </div>
-          </div>
-        );
-      }}
-    </Show>
-  );
-}
-
 /**
  * The Tasks page of a server, on desktop and on the web: one calm column for the tasks of all agents.
  * The composer is at the top, with the agent selector. Below it, the tasks by what they need. A start
- * can be undone for a few seconds. A task opens in the panel beside the list.
+ * can be undone for a few seconds. A task opens as a thread tab in its agent's chat.
  */
 export function TasksPage(props: TasksPageProps) {
   const { t } = useText();
@@ -579,15 +413,6 @@ export function TasksPage(props: TasksPageProps) {
           </Show>
         </div>
       </div>
-      <TasksSidePanel
-        tasks={props.tasks}
-        taskId={props.selectedId}
-        panel={props.panel}
-        onClose={() => props.onSelect(null)}
-        width={props.sideWidth}
-        onResize={props.onSideResize}
-        onResizeEnd={props.onSideResizeEnd}
-      />
     </section>
   );
 }

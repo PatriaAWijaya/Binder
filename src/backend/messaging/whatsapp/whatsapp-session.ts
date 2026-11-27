@@ -25,7 +25,7 @@ import type { WhatsAppUpsertWindow } from "./whatsapp-events";
 
 const logger = createOpenBotLogger("whatsapp");
 
-/** The calls OpenBot makes on a Baileys socket. The real socket has this shape; a test passes a fake. */
+/** The calls BINDER makes on a Baileys socket. The real socket has this shape; a test passes a fake. */
 export interface WhatsAppSocket {
   ev: { on<T extends keyof BaileysEventMap>(event: T, listener: (arg: BaileysEventMap[T]) => void): void };
   ws: {
@@ -95,12 +95,12 @@ const WATCHDOG_INTERVAL_MS = 15_000;
 const SEND_DEADLINE_MS = 5 * 60_000;
 /**
  * How long a post waits for the server's ack, which comes in well under a second. Without an ack in
- * this time the post counts as sent, as it did before OpenBot read acks.
+ * this time the post counts as sent, as it did before BINDER read acks.
  */
 const ACK_WAIT_MS = 10_000;
 /** Posts to one chat keep at least this much time between them, plus up to half of it at random. */
 const CHAT_PACING_MS = 1_000;
-/** How long OpenBot remembers the ids of its own posts, so their echoes are not read as messages. */
+/** How long BINDER remembers the ids of its own posts, so their echoes are not read as messages. */
 const ECHO_TTL_MS = 20 * 60_000;
 const ECHO_LIMIT = 5_000;
 const GROUP_CACHE_MS = 5 * 60_000;
@@ -191,7 +191,7 @@ export class WhatsAppSession {
   #state: WhatsAppSessionState = "stopped";
   #started = false;
   /** The browser name that this device shows as. A link by pairing code needs a known browser. */
-  #browserName = "OpenBot";
+  #browserName = "BINDER";
   #attempt = 0;
   #restartedOnce = false;
   /** A QR code was shown in this session, so a 408 means that the codes ran out. */
@@ -267,14 +267,14 @@ export class WhatsAppSession {
 
   /**
    * Opens the socket. A link by pairing code shows as Chrome: WhatsApp answered `bad-request` to the code
-   * request with the browser name OpenBot (November 2026), and the phone showed "Couldn't link device".
-   * A QR link keeps the name OpenBot, which WhatsApp accepts there.
+   * request with the browser name BINDER (November 2026), and the phone showed "Couldn't link device".
+   * A QR link keeps the name BINDER, which WhatsApp accepts there.
    */
   start(options: { codeLink?: boolean } = {}): void {
     if (this.#started) return;
     this.#started = true;
     this.#historySent = this.#store.linked;
-    this.#browserName = options.codeLink ? "Chrome" : "OpenBot";
+    this.#browserName = options.codeLink ? "Chrome" : "BINDER";
     this.#attempt = 0;
     this.#setState("connecting");
     void this.#connect();
@@ -325,7 +325,7 @@ export class WhatsAppSession {
   });
 
   /**
-   * True when the message id is one of OpenBot's own posts. The store keeps them for a day, so after a
+   * True when the message id is one of BINDER's own posts. The store keeps them for a day, so after a
    * restart an echo of a post in the owner's own chat is still not read as a new request.
    */
   isOwnPost(messageId: string): boolean {
@@ -521,7 +521,7 @@ export class WhatsAppSession {
     const socket = this.#socket;
     this.#socket = null;
     if (!socket) return;
-    // No ack comes on a closed socket: its posts count as sent, as they did before OpenBot read acks.
+    // No ack comes on a closed socket: its posts count as sent, as they did before BINDER read acks.
     for (const finish of this.#acks.values()) finish(undefined);
     try {
       socket.end(undefined);

@@ -2,12 +2,12 @@
 // Storage section and the Library. Desktop sends the same routes through preload and main.
 
 import {
+  type BINDERDesktopApi,
   decodeLibraryFoldersSnapshot,
   decodeMachineAlertSettings,
   decodeMachineMetrics,
   decodeStorageDisk,
   type MachineAlertSettings,
-  type OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
 import {
   LIBRARY_FOLDERS_CAPABILITY,
@@ -37,7 +37,7 @@ export function webMachineCalls(
   request: (serverId: string) => TeamApiRequest,
   hasCapability: (capability: string) => boolean,
 ): SidebarCardsPort & {
-  storage: Pick<OpenBotDesktopApi["storage"], "getLibraryFolders" | "changeLibraryFolders">;
+  storage: Pick<BINDERDesktopApi["storage"], "getLibraryFolders" | "changeLibraryFolders">;
   hostAdmin: NonNullable<FilesPort["hostAdmin"]>;
 } {
   async function alerts(serverId: string, settings?: MachineAlertSettings) {

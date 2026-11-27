@@ -28,25 +28,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A new crew falls into a pile while the app loads, then hops out of the screen. */
+/** The loading screen shows while the app loads, then it ends. */
 export const Sequence: Story = {};
 
-/** The app is ready at once, so the screen only fades. */
+/** The app is ready at once, so the screen ends at once. */
 export const FastLoad: Story = { args: { readyAfterMs: 300 } };
 
-/** The screen never finishes, so the loop and every status line can be inspected. */
+/** The screen never finishes, so the status line can be inspected. */
 export const Loading: Story = {
   render: () => <AppLoadingScreen />,
 };
 
-/** One crew. The same seed always makes the same pile. */
-export const Seeded: StoryObj<{ seed: number }> = {
-  args: { seed: 7 },
-  argTypes: { seed: { control: { type: "number", min: 0, step: 1 } } },
-  render: (args) => <AppLoadingScreen seed={args.seed} />,
-};
-
-/** The history of an agent loads: the lilac plush watches its balls. */
+/** The history of an agent loads: the loading screen covers the chat. */
 export const HistoryLoading: Story = {
   render: () => <ConversationLoadNotice name="Research agent" loading error={null} onRetry={() => {}} />,
 };
@@ -54,7 +47,7 @@ export const HistoryLoading: Story = {
 export const StartingServer: Story = {
   render: () => <ServerConnectionNotice name="My server" phase="waking" initial onRetry={() => {}} />,
 };
-/** The machine runs and OpenBot on it starts. The time counts from the wake. */
+/** The machine runs and BINDER on it starts. The time counts from the wake. */
 export const StartingOpenBot: Story = {
   render: () => (
     <ServerConnectionNotice

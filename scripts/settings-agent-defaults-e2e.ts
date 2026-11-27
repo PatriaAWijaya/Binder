@@ -1,7 +1,7 @@
 // Changes each default in Server Settings › Agents of this computer in a running dev app, as a person
 // does, and checks that the window stays responsive (#5708). For each setting page it turns the
 // Default switch off and on, and waits until main saved each value. On Local scripts it chooses another "Requests an hour"; on
-// Quick acknowledgement it chooses another "Start the work". On the list it turns "Credit OpenBot in
+// Quick acknowledgement it chooses another "Start the work". On the list it turns "Credit BINDER in
 // commits" off and on. A Select reports its value again when
 // its options change. When the page saved that value as a new settings object, the settings and the
 // Select updated each other with no end, and the window froze in a release build. The dev build
@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AgentDefaults, OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { AgentDefaults, BINDERDesktopApi } from "@openbot/contracts/ipc";
 import { type AppTextKey, resolveLocale, translateFor } from "@openbot/i18n";
 import { createOpenBotLogger } from "@openbot/logging";
 import type { Page } from "playwright-core";
@@ -24,7 +24,7 @@ import { readDevInstanceRecords } from "./dev-automation/instance-registry";
 // The page functions below run in the app window, where the preload bridge sets this.
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 

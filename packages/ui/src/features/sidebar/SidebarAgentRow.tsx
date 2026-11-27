@@ -39,6 +39,8 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
   } = useSidebarScope();
   const { t, format } = useText();
   const title = () => rowProps.agent.title.trim();
+  /** Whether this agent is the contracted CEO of the active server (B3, D8). */
+  const isCeo = () => props.ceoAgentId === rowProps.agent.id;
   const lockLabel = () => agentAccessLockLabel(rowProps.agent, t);
   const accessLabel = () => (lockLabel() ? `. ${lockLabel()}` : "");
   const inWindow = () => props.windowAgentIds?.has(rowProps.agent.id) ?? false;
@@ -94,7 +96,7 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
             "sidebar-agent-row-dragging": draggedChatId() === rowProps.agent.id,
           },
         ]}
-        aria-label={`${rowProps.agent.name}${title() ? `, ${title()}` : ""}${accessLabel()}${windowLabel()}${labelDetail()}${stateLabel() ? `. ${stateLabel()}` : ""}`}
+        aria-label={`${rowProps.agent.name}${isCeo() ? `, ${t("sidebar.agent.ceo")}` : ""}${title() ? `, ${title()}` : ""}${accessLabel()}${windowLabel()}${labelDetail()}${stateLabel() ? `. ${stateLabel()}` : ""}`}
         title={props.compact ? undefined : routineLabel() || undefined}
         aria-pressed={props.activeAgentId === rowProps.agent.id ? "true" : "false"}
         data-cuelume-navigate=""
@@ -122,6 +124,9 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
                   </span>
                 </Show>
               </span>
+              <Show when={isCeo()}>
+                <Badge class="agent-role-badge">{t("sidebar.agent.ceo")}</Badge>
+              </Show>
               <Show when={title()}>
                 {(label) => (
                   <Badge class="agent-role-badge" title={label()}>

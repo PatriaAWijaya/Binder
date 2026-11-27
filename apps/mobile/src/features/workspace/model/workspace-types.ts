@@ -230,7 +230,7 @@ type MessageDeleteTarget =
   | { kind: "agent"; agentId: string; taskId?: string; messageId: string }
   | { kind: "channel"; channelId: string; messageId: string };
 
-/** The route set that reaches a host's OpenBot update: the admin set or the member set. */
+/** The route set that reaches a host's BINDER update: the admin set or the member set. */
 export type ServerUpdateAccess = "admin" | "member";
 
 export type MobileServerState = "unknown" | "connecting" | "online" | "offline" | "error";
@@ -518,7 +518,7 @@ export interface MobileWorkspaceContextValue {
    */
   createLocalServer: (serverId: string, name: string) => Promise<HostLocalServer>;
   /**
-   * `computer`: the own server of an OpenBot desktop app, which the account cannot remove. `onComputer`:
+   * `computer`: the own server of a BINDER desktop app, which the account cannot remove. `onComputer`:
    * a server that such an app runs beside its own server, which only that app deletes. Known after the
    * computer server was online in this session.
    */
@@ -601,10 +601,10 @@ export interface MobileWorkspaceContextValue {
   canManageVault: (serverId: string) => boolean;
   /** The same for a CSV import from this phone (`vault-import-v1`). */
   canImportVault: (serverId: string) => boolean;
-  /** True on an online host that takes a Grok Bot or Hermes export from any member (`agent-import-v1`). */
+  /** True on an online host that takes a Grok Bot export from any member (`agent-import-v1`). */
   canImportAgents: (serverId: string) => boolean;
   /**
-   * True for an owner or admin of an online host that moves its agents to or from an OpenBot
+   * True for an owner or admin of an online host that moves its agents to or from a BINDER
    * transfer file (`instance-transfer-v1`).
    */
   canTransferServer: (serverId: string) => boolean;
@@ -658,10 +658,10 @@ export interface MobileWorkspaceContextValue {
   deleteVaultItem: (id: string, serverId: string) => Promise<VaultState>;
   /** The text of a CSV password export. The host adds its logins and answers only the counts. */
   importVaultCsv: (csv: string, serverId: string) => Promise<VaultHostImportResult>;
-  /** Throws when the host takes an export of this size only with a newer OpenBot. Nothing goes to the host. */
+  /** Throws when the host takes an export of this size only with a newer BINDER. Nothing goes to the host. */
   checkAgentExport: (size: number, serverId: string) => void;
   /**
-   * Sends a Grok Bot or Hermes export to the host, which keeps it under the preview's token. A host
+   * Sends a Grok Bot export to the host, which keeps it under the preview's token. A host
    * with `agent-import-v2` gets it in parts; an older host takes up to 100 MB.
    */
   stageAgentImport: (
@@ -745,7 +745,7 @@ export interface MobileWorkspaceContextValue {
   /** Needs `whatsapp-status-reactions-v1`. A number carries `statusReactions` only on such a host. */
   setWhatsAppStatusReactions: (input: SetWhatsAppStatusReactionsInput, serverId: string) => Promise<void>;
   /**
-   * How this user reaches the OpenBot update of an online host: an owner or admin through
+   * How this user reaches the BINDER update of an online host: an owner or admin through
    * `host-update-v1`, any member through `host-member-update-v1`. Null when neither applies.
    */
   serverUpdateAccess: (serverId: string) => ServerUpdateAccess | null;

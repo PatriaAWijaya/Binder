@@ -646,6 +646,14 @@ export class RemoteEventStream {
               this.#onMachineAlert(serverId, event);
             } else if (event.type === "live-voice") {
               this.#onLiveVoice(serverId, event);
+            } else if (
+              event.type === "company-changed" ||
+              event.type === "division-changed" ||
+              event.type === "team-changed"
+            ) {
+              // Organisation events carry no agent state, so this stream does not forward them
+              // to the agent layer. No consumer reads them here yet; a later change wires one,
+              // and until then the client reads the company again through the company routes.
             } else {
               if (!agentEventsReady) {
                 if (bufferedAgentEvents.length >= REMOTE_EVENT_INITIAL_BUFFER_LIMIT) {

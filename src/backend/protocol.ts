@@ -72,18 +72,18 @@ export interface AppServerRequest {
   signal?: AbortSignal;
   /**
    * In process only, never on the wire. The provider stops waiting for the answer after a fixed time
-   * that OpenBot cannot extend, such as an MCP client that asked for no progress notifications. A
+   * that BINDER cannot extend, such as an MCP client that asked for no progress notifications. A
    * question that waits longer than this answers the call first and stays open (#6230).
    */
   detachAfterMs?: number;
   /**
-   * In process only, never on the wire. A Codex subagent sent it, and OpenBot runs it in the chat and
+   * In process only, never on the wire. A Codex subagent sent it, and BINDER runs it in the chat and
    * turn of the parent agent. Its call still waits in the subagent's own turn (#9727).
    */
   subagent?: true;
   /**
    * In process only, never on the wire. The provider stops the call after a fixed time, also when
-   * OpenBot sends progress, so OpenBot must answer before this time: Antigravity 1.5.9 stops each MCP
+   * BINDER sends progress, so BINDER must answer before this time: Antigravity 1.5.9 stops each MCP
    * tool call after 180 s. A call of the running turn also gets `detachAfterMs` here when it is smaller
    * (#10577). A question detaches as with `detachAfterMs`. A browser takeover answers
    * that the user has not finished, keeps its card, and the next call for the same tab waits on it
@@ -96,7 +96,7 @@ export interface AppServerRequest {
 export const CLAUDE_API_KEY_ACCOUNT_TYPE = "claude-api-key";
 
 /**
- * The account type of a Claude sign-in when the CLI uses an Anthropic API key that OpenBot did not give
+ * The account type of a Claude sign-in when the CLI uses an Anthropic API key that BINDER did not give
  * it: an `apiKeyHelper`, or a key in the user's environment or Claude settings. Anthropic bills the key,
  * not the Claude plan, so the account row says so (#10192).
  */
@@ -365,7 +365,7 @@ export function decodeAccountLoginStartResult(value: unknown): AccountLoginStart
 export function decodeAccountDeviceCodeLoginStartResult(value: unknown): AccountDeviceCodeLoginStartResult {
   const record = decodeRecord(value, "account device login response");
   if (requiredString(record, "type") !== "chatgptDeviceCode") throw new Error("Unexpected Codex login type.");
-  // Held to the same rule as the browser login's URL: this is the address OpenBot shows the user
+  // Held to the same rule as the browser login's URL: this is the address BINDER shows the user
   // and offers to open, so a downgrade to plain HTTP is refused before it reaches the screen.
   const url = new URL(requiredString(record, "verificationUrl"));
   if (url.protocol !== "https:") throw new Error("Codex returned an unsafe login URL.");
@@ -520,7 +520,7 @@ function decodeRateLimit(value: unknown): AccountRateLimitResult | null | undefi
 }
 
 /**
- * Codex's `{ hasCredits, unlimited, balance }`. Only whether credits remain: OpenBot does not show the
+ * Codex's `{ hasCredits, unlimited, balance }`. Only whether credits remain: BINDER does not show the
  * balance. A state it cannot read is unknown, so the usage reading that carries it still decodes.
  */
 function decodeRateLimitCredits(value: unknown): AccountRateLimitResult["credits"] {
@@ -561,7 +561,7 @@ function decodeRateLimitWindow(value: unknown): AccountRateLimitWindowResult | n
 }
 
 /**
- * Only the count: the credit rows are display text that OpenBot does not show. A count it cannot
+ * Only the count: the credit rows are display text that BINDER does not show. A count it cannot
  * read is unknown, so the usage reading that carries it still decodes.
  */
 function decodeRateLimitResetCredits(value: unknown): AccountRateLimitsReadResult["rateLimitResetCredits"] {

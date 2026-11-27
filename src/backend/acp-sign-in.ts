@@ -57,9 +57,9 @@ function acpArgv(argv: AcpArgv, env: Readonly<Record<string, string | undefined>
 }
 
 /**
- * Whether OpenBot, not the Gemini server, opens the Google sign-in page (`openGoogleSignIn`).
+ * Whether BINDER, not the Gemini server, opens the Google sign-in page (`openGoogleSignIn`).
  *
- * The server opens the page with the `open` or `xdg-open` command that it finds on `PATH`, and OpenBot
+ * The server opens the page with the `open` or `xdg-open` command that it finds on `PATH`, and BINDER
  * puts its own command first. On Windows, the server starts `rundll32` with the page as an argument,
  * by its absolute path, so a sign-in at this computer lets the server open the page itself.
  * `onHost`: the user is at another device, and the page must not open here. On Windows that
@@ -105,10 +105,10 @@ export const startAcpAuthentication = Effect.fnUntraced(function* (options: {
    */
   signOutMethod?: AcpExtensionMethod | undefined;
   /**
-   * Gemini gives its Google page to OpenBot's `open` command instead of a browser, and OpenBot opens
+   * Gemini gives its Google page to BINDER's `open` command instead of a browser, and BINDER opens
    * it, so a launch that fails shows an error. When the server opened it itself, a failure showed
    * nothing (#3520). Without it, the server opens the page itself (`googleSignInByOpenBot`). On
-   * Windows the call fails at once: the server opens the page here, and OpenBot cannot catch it.
+   * Windows the call fails at once: the server opens the page here, and BINDER cannot catch it.
    */
   openGoogleSignIn?: (url: string) => Promise<void>;
   /** A temporary folder of its own for the process (`provider-temp.ts`). */
@@ -312,7 +312,7 @@ export const startAcpAuthentication = Effect.fnUntraced(function* (options: {
             // The server offers its delegated sign-in only to a client that says it shows the page.
             ...(options.onSignInUrl ? { _meta: { [options.methodId]: true } } : {}),
           },
-          clientInfo: { name: "openbot", title: "OpenBot", version: "0.1.0" },
+          clientInfo: { name: "openbot", title: "BINDER", version: "0.1.0" },
         },
       });
       return Effect.sync(() => {
@@ -338,7 +338,7 @@ function delegatedResult(result: unknown, methodId: string): DynamicRecord | und
 /** How often the page file is read while the server has not opened its page. */
 const OPENER_POLL_MS = 250;
 
-/** The file that OpenBot's `open` command writes the page to. */
+/** The file that BINDER's `open` command writes the page to. */
 const OPENER_PAGE = "page";
 
 /** The Google sign-in pages that Antigravity opens: 1.5 uses the first, 1.4 the second. */

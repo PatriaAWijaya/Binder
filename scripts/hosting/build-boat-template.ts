@@ -2,12 +2,12 @@
  * Builds the boat named snapshot that hosted servers are created from:
  *
  *   BOAT_TEMPLATE_API_KEY=... bun scripts/hosting/build-boat-template.ts --version=0.9.0 \
- *     --appimage-url=https://.../OpenBot-0.9.0-x86_64.AppImage --appimage-sha256=<hex> \
+ *     --appimage-url=https://.../BINDER-0.9.0-x86_64.AppImage --appimage-sha256=<hex> \
  *     --auth-api-url=https://<test worker origin>
  *
  * It creates a builder sandbox with no account env, runs provision.sh there, checks the install,
  * saves the builder as `openbot-server-<version>`, and deletes the builder. The builder never starts
- * OpenBot, so the template holds no host identity and no session. The key needs sandbox, files,
+ * BINDER, so the template holds no host identity and no session. The key needs sandbox, files,
  * commands, and named snapshot access; the Worker's key must not have that access.
  *
  * The release job adds `--keep-releases=<n> --in-use=<names>`: before the build, it removes the
@@ -128,7 +128,7 @@ async function main(): Promise<void> {
         "systemctl is-enabled --quiet openbot-update-apply.service",
         "systemctl is-enabled --quiet openbot-update-request.path",
         "! systemctl is-active --quiet openbot-update.timer",
-        'test ! -e "$HOME/.config/OpenBot"',
+        'test ! -e "$HOME/.config/BINDER"',
         'test ! -e "$HOME/.config/openbot-hosted"',
         'test -z "$(ls -A /srv/openbot-hosted)"',
         `rm -rf ${REMOTE_DIRECTORY}`,

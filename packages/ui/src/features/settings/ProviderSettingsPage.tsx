@@ -188,7 +188,7 @@ export interface ProviderSettingsPageProps extends ProviderRowHost {
   disabled?: boolean | undefined;
   onCancelProviderRestart?: ((provider: AgentProviderId) => void | Promise<void>) | undefined;
   /**
-   * Runs the CLI the user installed (`installed`), also when OpenBot's copy is newer, or the newer copy
+   * Runs the CLI the user installed (`installed`), also when BINDER's copy is newer, or the newer copy
    * again. The provider restarts when its turns end. This computer only.
    */
   onChooseInstalledCli?: ((provider: ManagedProviderId, installed: boolean) => void | Promise<void>) | undefined;
@@ -598,8 +598,10 @@ function ProviderPage(props: PageProps) {
   // Each status makes a new option, so the section keeps its list until the provider or the source changes.
   const provider = createMemo(() => props.option.id);
   /**
-   * The host has no CLI for this provider: OpenBot did not download one, and the user installed
-   * none. The page then shows only the download, because nothing else can have an effect.
+   * The host has no CLI for this provider: BINDER did not download one, and the user installed
+   * none. The page then shows only the download, because nothing else can have an effect — except
+   * the key dialog for Claude, Codex, Gemini, Muse, Grok and Cline, which saves the key and downloads the CLI
+   * itself (ensureKeyProviderCli), so the sign-in card offers the key button there too.
    */
   const runtimeMissing = () => {
     const runtime = props.option.runtimeStatus;
@@ -732,7 +734,7 @@ const SIGN_OUT_PROVIDERS: ReadonlySet<AgentProviderId> = new Set([
 ]);
 
 /**
- * OpenBot keeps the Gemini sign-in in a token file of its own (`ANTIGRAVITY_ENV`), not in the macOS
+ * BINDER keeps the Gemini sign-in in a token file of its own (`ANTIGRAVITY_ENV`), not in the macOS
  * keychain item of a terminal CLI, so a Disconnect does not sign that CLI out.
  */
 const SIGN_OUT_KEEPS_TERMINAL: ReadonlySet<AgentProviderId> = new Set(["antigravity"]);
@@ -1070,7 +1072,7 @@ const ACCOUNT_STATE_TEXT = {
   error: "provider.account.failed",
 } as const satisfies Record<ProviderAccountState, AppTextKey>;
 
-/** The Version line names the CLI that runs: the one the user installed, or OpenBot's download. */
+/** The Version line names the CLI that runs: the one the user installed, or BINDER's download. */
 const VERSION_SOURCE = {
   system: "provider.settings.versionInstalledByUser",
   managed: "provider.settings.versionDownloaded",
@@ -1390,7 +1392,7 @@ function SignInSection(props: SectionProps & { keyShown: boolean; runtimeMissing
   const { t, format, sourceText, errorMessage } = useText();
   const row = () => props.row;
   /**
-   * A saved OpenBot key keeps the provider connected; the key dialog removes it. Muse offers
+   * A saved BINDER key keeps the provider connected; the key dialog removes it. Muse offers
    * Disconnect only where its key status is known, on this computer.
    */
   const disconnectOffered = () =>
@@ -1429,6 +1431,31 @@ function SignInSection(props: SectionProps & { keyShown: boolean; runtimeMissing
   const browserAction = () => providerAction(row().state(), row().connecting());
   /** The key providers open the key dialog from their API key card. */
   const signInButton = () => row().signInOffered() && !props.keyShown && !props.runtimeMissing;
+  /**
+   * The key is the way in for Claude, Codex, Gemini, Muse, Grok, Cline, GitHub Copilot, Cursor,
+   * Kimi, Devin, Mistral and Pi
+   * (23 Nov 2026, Patria's acceptance
+   * rule: an API key alone must connect the model). When no CLI is downloaded yet the page shows
+   * only Download, so the key dialog is unreachable there — but saving a key downloads the CLI
+   * itself (ensureKeyProviderCli), so the key button belongs next to Download. Key-only providers
+   * need none of this: their Connect already opens the key dialog. OpenCode needs none either:
+   * its free models run without a key.
+   */
+  const keyPrimaryOffered = () =>
+    Boolean(props.onSignInProvider) &&
+    props.runtimeMissing &&
+    (props.option.id === "claude" ||
+      props.option.id === "codex" ||
+      props.option.id === "antigravity" ||
+      props.option.id === "muse" ||
+      props.option.id === "grok" ||
+      props.option.id === "cline" ||
+      props.option.id === "copilot" ||
+      props.option.id === "cursor" ||
+      props.option.id === "kimi" ||
+      props.option.id === "devin" ||
+      props.option.id === "mistral" ||
+      props.option.id === "pi");
   const title = () => {
     const percent = progress();
     if (percent !== null) return t("provider.picker.downloading", { percent: format.percent(percent / 100) });
@@ -1497,7 +1524,7 @@ function SignInSection(props: SectionProps & { keyShown: boolean; runtimeMissing
               {(action) => (
                 <Button
                   type="button"
-                  variant={action() === "download" ? "default" : "outline"}
+                  variant={action() === "download" && !keyPrimaryOffered() ? "default" : "outline"}
                   size="sm"
                   aria-label={t(PROVIDER_ACTION_LABEL[action()], { name: props.option.name })}
                   disabled={props.disabled}
@@ -1506,6 +1533,18 @@ function SignInSection(props: SectionProps & { keyShown: boolean; runtimeMissing
                   {t(PROVIDER_ACTION_TEXT[action()])}
                 </Button>
               )}
+            </Show>
+            <Show when={keyPrimaryOffered()}>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                aria-label={t("provider.aria.apiKey", { name: props.option.name })}
+                disabled={props.disabled}
+                onClick={() => void props.onSignInProvider?.(props.option.id)}
+              >
+                {t("provider.action.apiKey")}
+              </Button>
             </Show>
             <Show when={row().codeFallbackOffered()}>
               <Button
@@ -1703,13 +1742,13 @@ function RuntimeSection(props: SectionProps) {
     if (row().updatable() && installed) {
       return t("provider.settings.versionAvailable", { installed, available: props.option.availableVersion ?? "" });
     }
-    // Names the CLI that runs, so a failure of the user's own install does not read as OpenBot's (#4375).
+    // Names the CLI that runs, so a failure of the user's own install does not read as BINDER's (#4375).
     const source = props.option.cliSource;
     return installed && source ? t(VERSION_SOURCE[source], { version: installed }) : installed;
   };
   /**
    * The CLI the provider can run instead, while nothing downloads or restarts: the user's own after an
-   * update started OpenBot's copy, so that a launcher of theirs runs again (#6327), or the copy back.
+   * update started BINDER's copy, so that a launcher of theirs runs again (#6327), or the copy back.
    */
   const otherCli = () => {
     const source = props.option.cliSource;
@@ -2534,7 +2573,7 @@ function UseSection(props: SectionProps) {
 }
 
 /**
- * The last section: turns the provider off and deletes the CLI that OpenBot downloaded for it.
+ * The last section: turns the provider off and deletes the CLI that BINDER downloaded for it.
  * Accounts, sign-ins and agents stay, and turning the provider on downloads the CLI again. A provider
  * that an agent uses stays, and the button names the agents. This computer only.
  */
@@ -2545,7 +2584,7 @@ function DeleteSection(props: SectionProps) {
   const offered = () =>
     Boolean(props.onSetProviderOn && props.onRemoveProviderDownload) && isManagedRuntimeProvider(props.option.id);
   /**
-   * A provider that is on runs a CLI. Only one that OpenBot downloaded has a download to delete. Pi
+   * A provider that is on runs a CLI. Only one that BINDER downloaded has a download to delete. Pi
    * also runs the key-only providers, so the host can keep its CLI after Pi turns off; Pi offers
    * Delete only when it is off and the host measured a download.
    */

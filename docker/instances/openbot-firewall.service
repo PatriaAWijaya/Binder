@@ -1,7 +1,7 @@
-# Applies the firewall of the OpenBot instances before Docker starts their containers.
+# Applies the firewall of the BINDER instances before Docker starts their containers.
 # `openbot-instance setup` installs it. See docs/docker.md#several-instances-on-one-host.
 [Unit]
-Description=Firewall of the OpenBot Docker instances
+Description=Firewall of the BINDER Docker instances
 After=ufw.service
 Before=docker.service
 

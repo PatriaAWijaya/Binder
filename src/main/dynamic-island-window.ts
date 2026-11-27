@@ -69,7 +69,7 @@ export interface DynamicIslandWindowControllerOptions {
   getDisplays: () => Display[];
   getPrimaryDisplay: () => Display;
   getMainWindow: () => BrowserWindow | null;
-  /** The OpenBot window that has the keyboard, if one has it. */
+  /** The BINDER window that has the keyboard, if one has it. */
   getFocusedWindow: () => BrowserWindow | null;
   ensureMainWindow?: () => Promise<BrowserWindow>;
   presentMainWindow: (window: BrowserWindow) => void;
@@ -98,7 +98,7 @@ export class DynamicIslandWindowController {
   readonly #inputRegions = new Map<number, AgentDockInputRect[]>();
   /** X11: the shape that each window has now. Chromium applies it again after a move or a resize. */
   readonly #appliedShapes = new WeakMap<BrowserWindow, string>();
-  /** macOS: for each display whose panel has the keyboard, the OpenBot window that had it before. */
+  /** macOS: for each display whose panel has the keyboard, the BINDER window that had it before. */
   readonly #keyboardReturn = new Map<number, BrowserWindow | null>();
   readonly #preferenceMutation = Semaphore.makeUnsafe(1);
   readonly #windowReconciliation = Semaphore.makeUnsafe(1);
@@ -221,9 +221,9 @@ export class DynamicIslandWindowController {
     if (wantsKeyboard && !window.isFocused()) window.focus();
     if (!interactive && bounds) this.#scheduleCollapse(displayId, window);
     // On macOS, a panel that is no longer focusable keeps the keyboard, so typing went nowhere (#9450).
-    // When the island closes, the OpenBot window that had the keyboard gets it back. Not before: the
+    // When the island closes, the BINDER window that had the keyboard gets it back. Not before: the
     // island renderer ends its interaction when its window loses focus, and the pointer can still be on
-    // it. When another app had the keyboard, the panel keeps it: hiding the panel can bring an OpenBot
+    // it. When another app had the keyboard, the panel keeps it: hiding the panel can bring a BINDER
     // window to the front (electron/electron#35483, #3497).
     if (
       keyboardReturn &&

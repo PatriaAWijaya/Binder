@@ -18,14 +18,17 @@ import {
 import { checkServerUpdate, offerServerUpdate, type ServerUpdateTarget } from "./server-update-flow";
 import { serversPort } from "./servers-port";
 
-/** "true" while the user hides the server on this computer from the server list. */
+/**
+ * "true" while the user hides the server on this computer from the server list. The host hides
+ * by default (D30): a missing key hides it, and only an explicit "false" shows it again.
+ */
 const LOCAL_SERVER_HIDDEN_STORAGE_KEY = "openbot:local-server-hidden";
 
 function readLocalServerHidden(): boolean {
   try {
-    return window.localStorage.getItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY) === "true";
+    return window.localStorage.getItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY) !== "false";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -89,8 +92,10 @@ const Servers = createSimpleContext({
       connectionSequence?: number;
     } | null>(null);
     /**
-     * The user's choice to hide the server on this computer. The server menus show the server again
-     * while it is open or while no other server exists; `localServerHidden` keeps only the choice.
+     * Whether the server on this computer hides from the server list. The host hides by default
+     * (D30); `localServerHidden` keeps only the choice, and the lists read it through
+     * `orderedServers()`. The "show again" menu item still needs the server to be closed and
+     * another server to exist; that is `hiddenLocalServer()`, not this flag.
      */
     const [localServerHidden, setLocalServerHiddenSignal] = createSignal(readLocalServerHidden());
     let loadRequestNonce = 0;
@@ -241,9 +246,8 @@ const Servers = createSimpleContext({
         }
       }
       setServers(value);
-      // Without another server, the server on this computer is the only one. A server that the user
-      // joins later must not hide it.
-      if (!value.some((server) => server.kind === "remote") && untrack(localServerHidden)) setLocalServerHidden(false);
+      // The list may be empty now (D32): a hidden host stays hidden even while it is the only
+      // server, and the empty-list fallbacks handle that state.
       const retryTarget = value.find(
         (server) => server.id === pendingCompatibilityRetryServerId && server.active && server.state === "online",
       );
@@ -283,8 +287,9 @@ const Servers = createSimpleContext({
     function setLocalServerHidden(hidden: boolean): void {
       setLocalServerHiddenSignal(hidden);
       try {
-        if (hidden) window.localStorage.setItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY, "true");
-        else window.localStorage.removeItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY);
+        // The choice is stored explicitly both ways: a missing key hides (D30), so showing must
+        // write "false" instead of removing the key.
+        window.localStorage.setItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY, hidden ? "true" : "false");
       } catch {
         // Blocked storage keeps the choice until the app restarts.
       }

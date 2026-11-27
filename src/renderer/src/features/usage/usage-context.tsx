@@ -10,7 +10,7 @@ import { useServers } from "../servers/servers-context";
  * The host pane over the middle of the workspace: the usage report, the routine schedule, the
  * tasks, the workflows, the Library or the CRM. One state holds them, so each path that uncovers the conversation closes any of them.
  */
-type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm";
+type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm" | "org-structure";
 
 const context = createSimpleContext({
   name: "UsageProvider",
@@ -28,6 +28,12 @@ const context = createSimpleContext({
      * notification. The page takes it once, so a later mount opens its first workflow again.
      */
     const [workflowRequest, setWorkflowRequest] = createSignal<{ serverId: string; workflowId: string }>();
+    /**
+     * The task the Tasks page opens in its side panel (Tahap 1, Perintah 2): a tap on the last
+     * task of an agent card asks for this task. The page takes it once, so a later visit
+     * opens with no task selected. The request waits until the task list loads.
+     */
+    const [taskSelectRequest, setTaskSelectRequest] = createSignal<{ serverId: string; taskId: string } | undefined>();
     /** The server whose CRM page opens its connectors. The page takes it once. */
     const [crmConnectorsRequest, setCrmConnectorsRequest] = createSignal<string>();
     const { activeServer, activeServerId } = useServers();
@@ -63,13 +69,19 @@ const context = createSimpleContext({
       open("schedule", serverId, source);
     }
 
-    function openTasks(serverId: string, source: HTMLElement | null) {
+    function openTasks(serverId: string, source: HTMLElement | null, taskId?: string) {
+      if (taskId !== undefined) setTaskSelectRequest({ serverId, taskId });
       open("tasks", serverId, source);
     }
 
     function openWorkflows(serverId: string, source: HTMLElement | null, workflowId?: string) {
       setWorkflowRequest(workflowId === undefined ? undefined : { serverId, workflowId });
       open("workflows", serverId, source);
+    }
+
+    /** Opens the organisation structure of one company (O1): the same host pane as workflows. */
+    function openOrgStructure(serverId: string, source: HTMLElement | null) {
+      open("org-structure", serverId, source);
     }
 
     function openLibrary(serverId: string, source: HTMLElement | null) {
@@ -107,6 +119,7 @@ const context = createSimpleContext({
 
     function clear() {
       setWorkflowRequest(undefined);
+      setTaskSelectRequest(undefined);
       setCrmConnectorsRequest(undefined);
       setState((draft) => {
         draft.serverId = null;
@@ -120,8 +133,11 @@ const context = createSimpleContext({
       openSchedule,
       openTasks,
       openWorkflows,
+      openOrgStructure,
       workflowRequest,
       takeWorkflowRequest: () => setWorkflowRequest(undefined),
+      taskSelectRequest,
+      takeTaskSelectRequest: () => setTaskSelectRequest(undefined),
       openLibrary,
       openCrm,
       /** True when the active server shows its CRM, false when not, and undefined while it is not known. */

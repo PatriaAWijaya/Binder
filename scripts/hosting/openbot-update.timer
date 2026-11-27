@@ -2,7 +2,7 @@
 # delay counts from the start of the timer: boat resumes a server on a machine that booted before.
 # `check` runs each hour: a stopped start loop tries again each hour, and `stage` runs about each 6 hours.
 [Unit]
-Description=Check for an OpenBot update
+Description=Check for a BINDER update
 
 [Timer]
 OnActiveSec=5min

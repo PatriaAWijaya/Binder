@@ -21,7 +21,7 @@ interface WheelEntry {
   option: AppLanguageOption;
 }
 
-const PRODUCT_NAME = "OpenBot";
+const PRODUCT_NAME = "BINDER";
 const TITLE_ID = "language-wheel-title";
 
 /** The catalog languages in selector order. "System default" is not a row: the wheel opens on it. */
@@ -38,6 +38,7 @@ const FLAG_REGION: Record<TranslatedLocale, string> = {
   es: "ES",
   fr: "FR",
   he: "IL",
+  id: "ID",
   it: "IT",
   ja: "JP",
   ko: "KR",
@@ -283,7 +284,7 @@ function LanguageWheelPicker(props: {
 }
 
 /**
- * The first screen OpenBot shows, before sign-in, with the same brand lockup as the sign-in screen
+ * The first screen BINDER shows, before sign-in, with the same brand lockup as the sign-in screen
  * after it. The screen text follows the language in the centre, so a reader sees each choice at once.
  */
 export function LanguageWheel(props: LanguageWheelProps) {
@@ -293,7 +294,10 @@ export function LanguageWheel(props: LanguageWheelProps) {
       <div class="language-wheel-shell">
         <header class="account-login-brand-lockup">
           <AppLogo variant={props.variant} animation="blink" interactive class="account-login-logo" />
-          <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+          <span class="account-login-wordmark-column">
+            <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+            <span class="account-login-edition">{t("app.edition.community")}</span>
+          </span>
         </header>
         <h1 id={TITLE_ID} class="language-wheel-title">
           {t("account.language.title")}

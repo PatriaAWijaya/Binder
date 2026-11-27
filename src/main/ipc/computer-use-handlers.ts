@@ -1,5 +1,6 @@
 // The Computer Use driver's readiness, and the macOS permission panes it may need.
 
+import type { MacPermissionId } from "@openbot/contracts/ipc";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { ComputerUsePermissionHelpWindowController } from "../computer-use-permission-help-window";
@@ -19,6 +20,8 @@ export interface ComputerUseIpcDependencies {
     ComputerUsePermissionHelpWindowController,
     "show" | "close" | "permissionApp" | "startDrag" | "reveal"
   >;
+  /** Asks macOS for the permission from this process, before System Settings opens. */
+  promptPermission: (permission: MacPermissionId) => Promise<void>;
 }
 
 /**
@@ -32,6 +35,9 @@ export interface ComputerUseIpcDependencies {
  * leaves the panel that asked for the grant behind it. The steps have to stay where the user is
  * working, which at that moment is System Settings.
  *
+ * Before the pane opens, the prompt is asked from this process, because System Settings alone
+ * never prompts and BINDER would never appear in its list.
+ *
  * Only macOS has a pane to open. On Windows and Linux the state reports no permissions, so the
  * panel draws no row that could call any of this.
  */
@@ -39,12 +45,17 @@ export function computerUseIpcHandlers({
   cuaDriver,
   openExternal,
   permissionHelp,
+  promptPermission,
 }: ComputerUseIpcDependencies): Pick<IpcGroupHandlers, "computerUse"> {
   const state = () => runCauseEffect(cuaDriver.state());
   return {
     computerUse: {
       getState: handler(state),
       openPermissionPane: payloadHandler(parseMacPermission, async (permission) => {
+        // A prompt that fails must not stop the pane: System Settings stays as the way back.
+        await promptPermission(permission).catch((cause) => {
+          logger.warn("The Computer Use permission prompt could not be shown.", { cause: toLogValue(cause) });
+        });
         await openExternal(MAC_PERMISSION_URLS[permission]);
         // Reported and then left: the pane is open either way. The reason is logged, because a
         // window that never came up leaves the user with a pane and no steps and no other sign.

@@ -1,10 +1,10 @@
 Pod::Spec.new do |s|
-  s.name           = 'OpenBotComposerPaste'
+  s.name           = 'BINDERComposerPaste'
   s.version        = '1.0.0'
-  s.summary        = 'File paste for the OpenBot chat composer'
+  s.summary        = 'File paste for the BINDER chat composer'
   s.description    = 'Gives photos, videos and other files pasted in the chat composer to JavaScript as files.'
   s.license        = 'PolyForm-Noncommercial-1.0.0'
-  s.author         = 'OpenBot'
+  s.author         = 'BINDER'
   s.homepage       = 'https://openbot.run'
   s.platforms      = { :ios => '16.4' }
   s.swift_version  = '5.9'

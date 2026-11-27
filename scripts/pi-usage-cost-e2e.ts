@@ -1,5 +1,5 @@
 // Runs the real `pi` provider driver and the real Pi binary against a fake OpenAI-compatible server,
-// and books each turn's usage in a real OpenBot database, to check that a Pi turn gets the cost that
+// and books each turn's usage in a real BINDER database, to check that a Pi turn gets the cost that
 // Pi reports. Pi's `get_session_stats` sends the session's tokens and its cost at the rates of Pi's
 // model list; both are session totals, so each turn books the difference from the last one. The
 // agent directory has a `models.json` with a priced model and a model with no rates. Cases: a first
@@ -168,7 +168,7 @@ try {
     let params = notification.params;
     if (notification.method === "openbot/usage") {
       report.usageNotices.push(params);
-      // A version of OpenBot from before this change booked Pi's tokens without the cost.
+      // A version of BINDER from before this change booked Pi's tokens without the cost.
       if (session.dropCost && isRecord(params)) {
         const { cost: _cost, ...rest } = params;
         params = rest;

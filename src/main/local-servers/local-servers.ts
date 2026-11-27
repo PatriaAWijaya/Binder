@@ -1,4 +1,4 @@
-// The servers on this computer: each one is OpenBot itself, started as a child process with its own
+// The servers on this computer: each one is BINDER itself, started as a child process with its own
 // user data directory and agent root (`local-server-child.ts`). The desktop app reaches each one
 // over the loopback Team API, as it reaches a joined server, and logs in as its owner at each start.
 //
@@ -446,8 +446,10 @@ export class LocalServers {
   });
 
   /**
-   * The desktop app's create opens the new server. A create from another device leaves the app as it is,
-   * and answers after the registration, so the device finds the server in the account's list.
+   * A create registers the new server but does not make it active: the desktop app only opens a
+   * company after it has read it (see `createAndSetup`), so a company that cannot load never
+   * becomes the current one. A create from another device leaves the app as it is, and answers
+   * after the registration, so the device finds the server in the account's list.
    */
   readonly create = Effect.fn("LocalServers.create")(function* (
     this: LocalServers,
@@ -471,7 +473,7 @@ export class LocalServers {
       publicKey: null,
     };
     yield* this.#registry.add(entry, LOCAL_SERVER_LIMIT).pipe(toLocalServerFailure);
-    return yield* this.#start(entry, from === "desktop", from === "device").pipe(
+    return yield* this.#start(entry, false, from === "device").pipe(
       Effect.tapError(() =>
         // A server that never started holds nothing of the user's yet.
         this.#forget(entry).pipe(
@@ -764,7 +766,7 @@ export class LocalServers {
         [...this.#options.command.args, `--user-data-dir=${paths.userData}`],
         {
           env: childEnvironment(entry, paths.agentRoot, this.#options.runtimeRoot, secret),
-          // The control pipe carries only the account commands, and it closes when OpenBot ends. On
+          // The control pipe carries only the account commands, and it closes when BINDER ends. On
           // Windows it is fd 3: Electron gives the child a `process.stdin` that only ends (#4868).
           stdio: this.#options.platform === "win32" ? ["ignore", "pipe", "pipe", "pipe"] : ["pipe", "pipe", "pipe"],
           windowsHide: true,

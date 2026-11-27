@@ -400,15 +400,6 @@ label.agent-import-row:has(input:disabled) {
   transform: scaleX(-1);
 }
 
-/* The Hermes app icon: a light tile on a dark theme and a dark one on a light theme, as Hermes ships both. */
-.hermes-logo-tile {
-  fill: var(--openbot-text-primary);
-}
-
-.hermes-logo-mark {
-  fill: var(--openbot-bg-canvas);
-}
-
 .agent-import-source-label {
   display: flex;
   align-items: center;
@@ -421,7 +412,7 @@ label.agent-import-row:has(input:disabled) {
   flex: 0 0 auto;
 }
 
-/* A Hermes profile: its head row, then every item it holds. */
+/* An imported profile: its head row, then every item it holds. */
 .agent-import-profile {
   gap: var(--openbot-space-2);
 }

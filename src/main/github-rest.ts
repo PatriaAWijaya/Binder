@@ -1,4 +1,4 @@
-// The GitHub REST calls of workflows: the changes of GitHub outputs, made as the OpenBot GitHub App's
+// The GitHub REST calls of workflows: the changes of GitHub outputs, made as the BINDER GitHub App's
 // bot, the labels and people that an output can choose, and the newest events of a repository for
 // "Run with last event". The backend keeps the rules; this adapter keeps the tokens and the HTTP.
 
@@ -61,7 +61,7 @@ const FILES_SECTION_LIMIT = GITHUB_BODY_LIMIT / 2;
 /** The longest file name in the branch. */
 const FILE_NAME_LIMIT = 100;
 /** `[skip ci]` stops other CI services too. */
-const FILES_COMMIT_MESSAGE = "Add files for an OpenBot workflow output [skip ci]";
+const FILES_COMMIT_MESSAGE = "Add files for a BINDER workflow output [skip ci]";
 
 /** One linked file: on the branch, or at its own address when it could not be copied. */
 interface FileLink {
@@ -198,7 +198,7 @@ export function createGitHubRest(options: GitHubRestOptions): WorkflowGitHubApi 
         headers: {
           Accept: "application/vnd.github+json",
           Authorization: `Bearer ${token}`,
-          "User-Agent": "OpenBot",
+          "User-Agent": "BINDER",
           "X-GitHub-Api-Version": "2022-11-28",
           ...(body ? { "Content-Type": "application/json" } : {}),
         },

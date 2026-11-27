@@ -20,6 +20,10 @@ export const messages = defineMessages("agent", {
   "agent.setup.creating": "Creating agent…",
   "agent.setup.create": "Create agent",
   "agent.setup.suggestions": "Suggestions",
+  // The neutral empty state when the agent list opens with no agent selected (Q8).
+  "agent.noSelection.title": "No agent selected",
+  "agent.noSelection.description": "Choose an agent from the list on the left to open its chat.",
+  "agent.noSelection.create": "Create an agent",
   // Suggested agents. Selecting one copies its name and purpose into the new agent.
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "Inbox Helper",
@@ -81,7 +85,7 @@ export const messages = defineMessages("agent", {
   "agent.error.hiddenFailed": "The change was not saved. Try again.",
   "agent.error.muteFailed": "Could not change notifications",
   "agent.error.settingsFailed": "Could not save agent settings",
-  "agent.error.adminOnly": "Agent settings can only be changed by a server administrator.",
+  "agent.error.adminOnly": "Agent settings can only be changed by a company administrator.",
   "agent.error.continueFailed": "The agent could not continue. Try again.",
   "agent.error.copyDetails": "Copy details",
   "agent.error.mcpNotStarted": "MCP server not started",

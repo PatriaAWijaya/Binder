@@ -7,18 +7,16 @@
 import { type JSX, Portal } from "@solidjs/web";
 import { createStore, onSettled, Show, untrack } from "solid-js";
 import { App } from "../src/App";
-import { skipStartupSplash } from "../src/AppView";
+import { BINDERPlayground } from "../src/preview/BINDERPlayground";
 import { createMockOpenBot, type MockOpenBotControls, type MockOpenBotOptions } from "../src/preview/mock-openbot";
-import { OpenBotPlayground } from "../src/preview/OpenBotPlayground";
 
 /**
  * The real app on the preview mock. `setup` adds data to the mock before the app reads it. The
- * startup splash fades as soon as the app is ready, so each page load does not play it through.
+ * startup screen ends as soon as the app is ready.
  */
 export function PrototypeApp(props: { options?: MockOpenBotOptions; setup?: (mock: MockOpenBotControls) => void }) {
-  skipStartupSplash();
   return (
-    <OpenBotPlayground
+    <BINDERPlayground
       options={props.options}
       dependencies={{
         createMock: (options) => {

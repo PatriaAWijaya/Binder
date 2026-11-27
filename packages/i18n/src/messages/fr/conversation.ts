@@ -2,7 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/conversation";
 
 export const messages = {
-  "conversation.globalSearch.title": "Rechercher dans OpenBot",
+  "conversation.globalSearch.title": "Rechercher dans BINDER",
   "conversation.globalSearch.filter": "Filtrer les résultats",
   "conversation.globalSearch.tab.all": "Tout",
   "conversation.globalSearch.tab.messages": "Messages",
@@ -97,7 +97,7 @@ export const messages = {
   "conversation.threads.error.branch": "Impossible de dériver le chat.",
   "conversation.threads.error.send": "Impossible d’envoyer le message au fil.",
   "conversation.threads.error.files":
-    "Ce serveur n’accepte pas de fichiers dans les fils. Mettez OpenBot à jour dessus.",
+    "Ce serveur n’accepte pas de fichiers dans les fils. Mettez BINDER à jour dessus.",
   "conversation.threads.error.stop": "Impossible d’arrêter le fil.",
   "conversation.threads.error.archive": "Impossible d’archiver le fil.",
   "conversation.threads.error.restore": "Impossible de restaurer le fil.",
@@ -169,10 +169,7 @@ export const messages = {
   "conversation.tasks.empty.together": "Vos agents travaillent sur des tâches en parallèle.",
   "conversation.tasks.empty.waits": "Chaque réponse vous attend ici.",
   "conversation.tasks.error.load": "Impossible de charger les tâches de cet agent.",
-  "conversation.tasks.error.read": "Impossible de charger les messages de cette tâche.",
-  "conversation.tasks.error.send": "Impossible d’envoyer le message à la tâche.",
   "conversation.tasks.error.start": "Impossible de démarrer la tâche.",
-  "conversation.tasks.error.stop": "Impossible d’arrêter la tâche.",
   "conversation.tasks.page.agent": "Confier la tâche à {name}",
   "conversation.tasks.page.agents": "Agents",
   "conversation.tasks.page.ask": "Que faut-il faire ?",
@@ -186,10 +183,6 @@ export const messages = {
   "conversation.tasks.page.undo": "Annuler",
   "conversation.tasks.panel.answerInChat": "Répondre dans le chat",
   "conversation.tasks.panel.answerTitle": "{name} attend votre réponse dans le chat",
-  "conversation.tasks.panel.closePanel": "Fermer le panneau",
-  "conversation.tasks.panel.label": "Tâche {title}",
-  "conversation.tasks.panel.openInChat": "Ouvrir dans le chat",
-  "conversation.tasks.panel.resize": "Redimensionner le panneau de la tâche",
   "conversation.tasks.section.needsYou": "À traiter",
   "conversation.tasks.section.waiting": "En attente",
   "conversation.tasks.section.unread": "Non lus",

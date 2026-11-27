@@ -2,8 +2,8 @@
 // with the prompt settings of `src/backend/pi-mcp.ts`. It uses a temporary git workspace and an
 // isolated Pi agent folder (`PI_CODING_AGENT_DIR`), so the user's `~/.pi/agent` is not read or changed.
 // The session must use Pi's core tools (read, write, edit, bash), make a commit, and reach a tool that
-// Pi does not declare (`suggest_marketplace_app`) through OpenBot's `tool_search` and `tool_call`.
-// The script answers the OpenBot tool calls as the host does: `tool_search` with the real catalog,
+// Pi does not declare (`suggest_marketplace_app`) through BINDER's `tool_search` and `tool_call`.
+// The script answers the BINDER tool calls as the host does: `tool_search` with the real catalog,
 // `tool_call` with the real resolver, and a fixed result for the resolved tool.
 // A measuring extension checks each request: no Pi `<docs>` section, an `<mcp_servers>` section that
 // names the user's MCP server (a stdio server that never answers, so its tools stay deferred), `ask_ui`
@@ -47,7 +47,7 @@ interface Turn {
   prompt: string;
   /** Pi tools that must complete in this turn. */
   tools: string[];
-  /** OpenBot tools that the host must answer in this turn; `tool_call` is named by its resolved tool. */
+  /** BINDER tools that the host must answer in this turn; `tool_call` is named by its resolved tool. */
   hostTools: string[];
 }
 
@@ -64,8 +64,8 @@ const TURNS: Turn[] = [
   {
     step: "search-only-tool",
     prompt:
-      "Use your OpenBot tool_search tool to find the OpenBot tool that suggests a marketplace app. Then run that " +
-      "tool through the OpenBot tool_call tool, for the app `github`, with a short reason. Reply with one line: done.",
+      "Use your BINDER tool_search tool to find the BINDER tool that suggests a marketplace app. Then run that " +
+      "tool through the BINDER tool_call tool, for the app `github`, with a short reason. Reply with one line: done.",
     tools: [],
     hostTools: ["tool_search", "suggest_marketplace_app"],
   },
@@ -93,7 +93,7 @@ export default function (pi) {
 
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-c", "user.name=OpenBot", "-c", "user.email=e2e@openbot.invalid", ...args], {
+  execFileSync("git", ["-c", "user.name=BINDER", "-c", "user.email=e2e@openbot.invalid", ...args], {
     cwd,
     encoding: "utf8",
   });

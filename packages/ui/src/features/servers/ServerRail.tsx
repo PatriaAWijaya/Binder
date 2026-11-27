@@ -2,15 +2,18 @@ import type { HostedServerSleep, ServerConnectionState, ServerSummary } from "@o
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import {
   BellOff,
+  Building2,
   buttonVariants,
   ContextMenu,
   DropdownMenu,
   Eye,
+  Link2,
   Plus,
   Server,
   ServerPlushLogo,
   Tooltip,
 } from "@openbot/ui";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { createEffect, createSignal, createStore, For, onCleanup, Show } from "solid-js";
 import { createScrollFades } from "../../components/createScrollFades";
 import { createVerticalDragPreview } from "../../components/createVerticalDragPreview";
@@ -58,7 +61,7 @@ export function addServerLabel(props: {
   addCreatesServer?: boolean | undefined;
   onCreateLocal?: (() => void) | undefined;
 }): AppTextKey {
-  return props.addCreatesServer && !props.onCreateLocal ? "server.rail.add" : "server.rail.addRemote";
+  return props.addCreatesServer && !props.onCreateLocal ? "company.rail.add" : "company.rail.addRemote";
 }
 
 /** A small dot on a server's logo while its hosted server sleeps or wakes. */
@@ -90,6 +93,10 @@ interface ServerRailProps extends ServerActionCallbacks {
   onInstallServer?: (() => void) | undefined;
   /** The server on this computer while the user hides it. With it, the plus button opens a menu. */
   hiddenLocal?: HiddenLocalServer | undefined;
+  /** Opens the Companies page. With it, the plus button opens a menu. */
+  onOpenCompanies?: (() => void) | undefined;
+  /** Opens the dialog that joins a server with an invite. With it, the plus button opens a menu. */
+  onJoin?: (() => void) | undefined;
 }
 
 interface DragSlot {
@@ -238,7 +245,7 @@ export function ServerRail(props: ServerRailProps) {
     ids[index] = displaced;
     ids[targetIndex] = moved;
     props.onReorder(ids);
-    setAnnouncement(t("server.rail.moved", { position: targetIndex + 1, total: ids.length }));
+    setAnnouncement(t("company.rail.moved", { position: targetIndex + 1, total: ids.length }));
   }
 
   function dropServer(targetId: string): void {
@@ -251,7 +258,7 @@ export function ServerRail(props: ServerRailProps) {
     ids.splice(sourceIndex, 1);
     ids.splice(targetIndex, 0, sourceId);
     props.onReorder(ids);
-    setAnnouncement(t("server.rail.moved", { position: targetIndex + 1, total: ids.length }));
+    setAnnouncement(t("company.rail.moved", { position: targetIndex + 1, total: ids.length }));
   }
 
   function stopDragging(): void {
@@ -264,7 +271,7 @@ export function ServerRail(props: ServerRailProps) {
   return (
     <aside
       class="server-rail"
-      aria-label={t("server.rail.label")}
+      aria-label={t("company.rail.label")}
       onDragOver={(event) => {
         if (!draggedId()) return;
         event.preventDefault();
@@ -368,7 +375,9 @@ export function ServerRail(props: ServerRailProps) {
         </Show>
         <Show when={props.onAdd}>
           <Show
-            when={props.onCreateLocal || props.onInstallServer || props.hiddenLocal}
+            when={
+              props.onCreateLocal || props.onInstallServer || props.hiddenLocal || props.onOpenCompanies || props.onJoin
+            }
             fallback={
               <Tooltip.Root
                 placement="right"
@@ -399,6 +408,8 @@ export function ServerRail(props: ServerRailProps) {
               onCreateLocal={props.onCreateLocal}
               onInstallServer={props.onInstallServer}
               hiddenLocal={props.hiddenLocal}
+              onOpenCompanies={props.onOpenCompanies}
+              onJoin={props.onJoin}
             />
           </Show>
         </Show>
@@ -411,8 +422,10 @@ export function ServerRail(props: ServerRailProps) {
 }
 
 /**
- * The plus button when a server can also run on this computer, or when the user hides the server on this
- * computer: a menu with the ways to add a server, and the item that shows the hidden server again.
+ * The plus button when a server can also run on this computer, when the user hides the server on this
+ * computer, or when the Companies page is offered: a menu with the ways to add a server, the
+ * Companies page, the item that joins a server with an invite, and the item that shows the hidden
+ * server again.
  */
 function ServerRailAddMenu(props: {
   addLabel: AppTextKey;
@@ -420,10 +433,20 @@ function ServerRailAddMenu(props: {
   onCreateLocal?: (() => void) | undefined;
   onInstallServer?: (() => void) | undefined;
   hiddenLocal?: HiddenLocalServer | undefined;
+  onOpenCompanies?: (() => void) | undefined;
+  onJoin?: (() => void) | undefined;
 }) {
   const { t } = useText();
   const [tooltipOpen, setTooltipOpen] = createSignal(false);
   const [menuOpen, setMenuOpen] = createSignal(false);
+  /**
+   * The hosted plans are the add item, so they hide while the commercial menus stay hidden and the
+   * menu offers a free way to add a server. Without a free way, the item stays: the menu must not
+   * lose its only way to add a server.
+   */
+  const showAddItem = () =>
+    !HIDE_COMMERCIAL_AND_LEGACY_MENUS ||
+    (props.onCreateLocal === undefined && props.onInstallServer === undefined && props.onJoin === undefined);
   return (
     <Tooltip.Root
       open={tooltipOpen() && !menuOpen()}
@@ -438,20 +461,32 @@ function ServerRailAddMenu(props: {
         <DropdownMenu.Root placement="right-start" gutter={10} onOpenChange={setMenuOpen}>
           <DropdownMenu.Trigger
             class={`${buttonVariants({ variant: "outline", size: "sm" })} server-rail-button server-rail-action`}
-            aria-label={t("server.rail.add")}
+            aria-label={t("company.rail.add")}
             data-cuelume-open=""
             data-cuelume-emphasis="subtle"
           >
             <span class="server-rail-monogram">+</span>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
-            <DropdownMenu.Content aria-label={t("server.rail.add")}>
-              <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={props.onAdd}>
-                <span class="server-menu-add-circle" aria-hidden="true">
-                  <Plus />
-                </span>
-                <span>{t(props.addLabel)}</span>
-              </DropdownMenu.Item>
+            <DropdownMenu.Content aria-label={t("company.rail.add")}>
+              <Show when={showAddItem()}>
+                <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={props.onAdd}>
+                  <span class="server-menu-add-circle" aria-hidden="true">
+                    <Plus />
+                  </span>
+                  <span>{t(props.addLabel)}</span>
+                </DropdownMenu.Item>
+              </Show>
+              <Show when={props.onOpenCompanies}>
+                {(onOpenCompanies) => (
+                  <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={onOpenCompanies()}>
+                    <span class="server-menu-add-circle" aria-hidden="true">
+                      <Building2 />
+                    </span>
+                    <span>{t("company.page.title")}</span>
+                  </DropdownMenu.Item>
+                )}
+              </Show>
               <Show when={props.onCreateLocal}>
                 {(onCreateLocal) => (
                   <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={onCreateLocal()}>
@@ -472,13 +507,23 @@ function ServerRailAddMenu(props: {
                   </DropdownMenu.Item>
                 )}
               </Show>
+              <Show when={HIDE_COMMERCIAL_AND_LEGACY_MENUS ? props.onJoin : undefined}>
+                {(onJoin) => (
+                  <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={onJoin()}>
+                    <span class="server-menu-add-circle" aria-hidden="true">
+                      <Link2 />
+                    </span>
+                    <span>{t("server.add.join.action")}</span>
+                  </DropdownMenu.Item>
+                )}
+              </Show>
               <Show when={props.hiddenLocal}>
                 {(hiddenLocal) => (
                   <DropdownMenu.Item class="server-menu-add" onSelectAfterClose={hiddenLocal().show}>
                     <span class="server-menu-add-circle" aria-hidden="true">
                       <Eye />
                     </span>
-                    <span>{t("server.rail.showLocal", { name: hiddenLocal().name })}</span>
+                    <span>{t("company.rail.showLocalComputer")}</span>
                   </DropdownMenu.Item>
                 )}
               </Show>
@@ -487,7 +532,7 @@ function ServerRailAddMenu(props: {
         </DropdownMenu.Root>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content class="server-rail-tooltip">{t("server.rail.add")}</Tooltip.Content>
+        <Tooltip.Content class="server-rail-tooltip">{t("company.rail.add")}</Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );
@@ -504,7 +549,7 @@ function ServerRailButton(
   const [overlay, setOverlay] = createStore({ tooltipOpen: false, menuOpen: false });
   let trigger: HTMLElement | null = null;
   const buttonLabel = () =>
-    [t("server.rail.buttonLabel", { name: props.server.name }), ...serverStatusLabels(props.server, t)].join(", ");
+    [t("company.rail.buttonLabel", { name: props.server.name }), ...serverStatusLabels(props.server, t)].join(", ");
   const muteDescription = () => serverMuteDescription(props.server, t, format);
   const sleepLabel = () => {
     const sleep = serverHostedSleep(props.server);
@@ -582,7 +627,7 @@ function ServerRailButton(
             </Show>
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
-            <ContextMenu.Content class="agent-context-menu" aria-label={t("server.rail.actions")}>
+            <ContextMenu.Content class="agent-context-menu" aria-label={t("company.rail.actions")}>
               <ServerActionItems
                 menu={ContextMenu}
                 server={props.server}
@@ -607,7 +652,7 @@ function ServerRailButton(
       <Tooltip.Portal>
         <Tooltip.Content class="server-rail-tooltip">
           {props.server.name}
-          {props.server.thisComputer ? ` · ${t("server.rail.thisComputer")}` : ""}
+          {props.server.thisComputer ? ` · ${t("company.rail.thisComputer")}` : ""}
           {sleepLabel() ? ` · ${sleepLabel()}` : ""}
           {props.server.notificationsMuted ? ` · ${muteDescription()}` : ""}
         </Tooltip.Content>

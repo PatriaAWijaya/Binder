@@ -1,9 +1,4 @@
-import type {
-  AgentAccessChange,
-  AgentAccessRole,
-  AgentAccessSnapshot,
-  OpenBotDesktopApi,
-} from "@openbot/contracts/ipc";
+import type { AgentAccessChange, AgentAccessRole, AgentAccessSnapshot, BINDERDesktopApi } from "@openbot/contracts/ipc";
 import { AGENT_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-access-v1";
 import { Alert, AlertContent, AlertDescription } from "@openbot/ui";
 import { type RoleAgent, type ServerRolePage, ServerRolesPanel } from "@openbot/ui/features/servers/ServerRoles";
@@ -14,7 +9,7 @@ import { serverCanAdminister } from "./server-capabilities";
 import type { ServerSettingsSectionHost } from "./server-settings-section";
 
 /** The role calls of one server's host. The desktop reaches them through main. */
-export type HostAgentAccessCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getAgentAccess" | "setAgentAccess">;
+export type HostAgentAccessCalls = Pick<BINDERDesktopApi["hostAdmin"], "getAgentAccess" | "setAgentAccess">;
 
 export interface ServerAgentAccessOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

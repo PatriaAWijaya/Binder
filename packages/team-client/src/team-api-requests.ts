@@ -22,6 +22,7 @@ import {
   type ApplyAgentImportInput,
   type ApplyInstanceTransferInput,
   type AttachmentSummary,
+  type BINDERDesktopApi,
   BROWSER_SECRET_RESPONSE_PATH,
   type BranchAgentTaskInput,
   type CancelQueuedMessageInput,
@@ -63,7 +64,6 @@ import {
   isRoutineRun,
   type LocalBrowserSecretResponse,
   type MarkAgentTaskReadInput,
-  type OpenBotDesktopApi,
   type PinnedMessagesSnapshot,
   type QueuedMessageReceipt,
   type ReadAgentTaskAroundInput,
@@ -769,7 +769,7 @@ export const stageInstanceTransferInParts = Effect.fn("TeamClient.stageInstanceT
   );
 });
 
-/** Sends an OpenBot transfer file to the host. Send it only to a host that serves `instance-transfer-v1`. */
+/** Sends a BINDER transfer file to the host. Send it only to a host that serves `instance-transfer-v1`. */
 export const stageInstanceTransfer = Effect.fn("TeamClient.stageInstanceTransfer")(function* (
   request: TeamApiRequest,
   upload: RemoteFileUpload,
@@ -898,7 +898,7 @@ export const respondToBrowserSecret = Effect.fn("TeamClient.respondToBrowserSecr
 
 /** The channel calls of the desktop IPC surface, which a remote desktop sends to the host the same way. */
 export type TeamChannelsApi = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   | "listChannels"
   | "readChannel"
   | "channelCommand"
@@ -982,7 +982,7 @@ const decodeRoutineRuns = guardedListDecoder(isRoutineRun, "routine run list");
 
 /** The agent routine calls of the desktop IPC surface, which a remote desktop sends to the host the same way. */
 export type TeamAgentRoutinesApi = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   "listRoutines" | "createRoutine" | "updateRoutine" | "deleteRoutine" | "testRoutine" | "listRoutineRuns"
 >;
 
@@ -1105,7 +1105,7 @@ export function teamAgentRoutinesApi(
  * The routine canvas calls of the desktop IPC surface. Send them only to a host that serves
  * `routine-flows-v1`, and `stopRun` only to one that also serves `routine-flow-stop-v1`.
  */
-export type TeamRoutineFlowsApi = OpenBotDesktopApi["routineFlows"];
+export type TeamRoutineFlowsApi = BINDERDesktopApi["routineFlows"];
 
 const decodeRoutineFlowCanvas = guardedDecoder(isRoutineFlowCanvas, "routine flow canvas");
 const decodeRoutineFlowLink = guardedDecoder(isRoutineFlowLink, "routine flow link");

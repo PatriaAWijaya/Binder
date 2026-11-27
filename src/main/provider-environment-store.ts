@@ -13,9 +13,9 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect, Schema, Semaphore } from "effect";
 import { PreferenceStore } from "./preference-file";
 import {
+  type BINDERSecretName,
   CredentialFileTooLarge,
   type CredentialStoreFailure,
-  type OpenBotSecretName,
   type ProviderCredentialStore,
 } from "./provider-credential-store";
 
@@ -31,7 +31,7 @@ interface StoredEnvironment {
 }
 
 /** The name of a sensitive value in the encrypted provider key file. */
-export function providerEnvironmentSecret(provider: ProviderEnvironmentProvider, name: string): OpenBotSecretName {
+export function providerEnvironmentSecret(provider: ProviderEnvironmentProvider, name: string): BINDERSecretName {
   return `openbot:provider-env:${provider}:${name}`;
 }
 

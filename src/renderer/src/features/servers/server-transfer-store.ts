@@ -1,8 +1,8 @@
 import type {
+  BINDERDesktopApi,
   InstanceTransferPreview,
   InstanceTransferResult,
   InstanceTransferSummary,
-  OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
 import { toast } from "@openbot/ui";
 import type {
@@ -21,10 +21,10 @@ import { desktopAnalytics } from "../../analytics";
  * host. In the browser client they go to the connected host, and a download has no folder to show.
  */
 export type ServerTransferCalls = Omit<
-  OpenBotDesktopApi["instanceTransfer"],
+  BINDERDesktopApi["instanceTransfer"],
   "showExport" | "copy" | "onUploadProgress"
 > &
-  Partial<Pick<OpenBotDesktopApi["instanceTransfer"], "showExport" | "onUploadProgress">>;
+  Partial<Pick<BINDERDesktopApi["instanceTransfer"], "showExport" | "onUploadProgress">>;
 
 interface ServerTransferState {
   screen: InstanceTransferScreen;

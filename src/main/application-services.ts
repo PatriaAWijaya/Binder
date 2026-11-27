@@ -11,6 +11,7 @@ import { AgentApiKeys } from "../backend/agent-api-keys";
 import { AgentDatabaseSupervisor } from "../backend/agent-data/agent-database-supervisor";
 import { AgentTables } from "../backend/agent-data/agent-tables";
 import { AgentRoutineStore } from "../backend/agent-routine-store";
+import { type CompanyServiceHandle, createCompanyService } from "../backend/company/company-service";
 import { type CrmHandle, createCrm } from "../backend/crm/crm";
 import { CrmError } from "../backend/crm/crm-handle";
 import { stripeSource } from "../backend/crm/crm-stripe";
@@ -120,7 +121,6 @@ import type {
 import {
   agentBrowserProfile,
   type ChannelCommand,
-  DEFAULT_APP_LANGUAGE,
   DEFAULT_DYNAMIC_ISLAND_PREFERENCE,
   decodeChannel,
   defaultVoiceSettings,
@@ -285,9 +285,6 @@ import { GitHubConnectorStore } from "./github-connector-store";
 import { GitHubRelay, receiveGitHubDelivery } from "./github-relay";
 import { createGitHubRest, type WorkflowGitHubDirectory, workflowGitHubDirectory } from "./github-rest";
 import { githubSkillSource } from "./github-skill-source";
-import { hermesRoot } from "./hermes-import-reader";
-import { HermesImportService } from "./hermes-import-service";
-import { HermesInstaller } from "./hermes-installer";
 import { HostEventsRuntime } from "./host-events-runtime";
 import { agentWebhookRoutineWriter, HostEventsService, type WebhookDeliveryReport } from "./host-events-service";
 import { HostService } from "./host-service";
@@ -557,8 +554,6 @@ const BITWARDEN_CONNECTOR_FILE = "openbot-bitwarden-connector-v1.json";
 const PROTONPASS_CONNECTOR_FILE = "openbot-protonpass-connector-v1.json";
 /** The logins, payment cards and contact info of the Vault in Server settings, with the same cipher. */
 const VAULT_FILE = "openbot-vault-v1.json";
-/** Which agent each imported Hermes profile made, so a second import updates that agent. */
-const HERMES_IMPORT_LINKS_FILE = "openbot-hermes-imports-v1.json";
 
 /**
  * Where each service stops, as a position in the shutdown sequence rather than a position in the
@@ -572,7 +567,7 @@ const HERMES_IMPORT_LINKS_FILE = "openbot-hermes-imports-v1.json";
  * the Electron binary - which is also the name macOS shows in the Privacy & Security panes, and the
  * reason a dev grant does not carry over to a packaged build.
  */
-const PACKAGED_BUNDLE_IDENTIFIER = "app.openbot.desktop";
+const PACKAGED_BUNDLE_IDENTIFIER = "app.binder.desktop";
 const DEVELOPMENT_BUNDLE_IDENTIFIER = "com.github.Electron";
 
 const TEARDOWN_ORDER = {
@@ -717,6 +712,8 @@ export interface ApplicationServices {
   workflowGitHub: WorkflowGitHubDirectory;
   /** The leads, customers, plans and payments of this server; see `crm.ts`. */
   crm: CrmHandle;
+  /** The company, divisions, teams, members, invites, join requests and grants of this server. */
+  company: CompanyServiceHandle;
   routineResults: RoutineResultsHandle;
   providerRuntimes: ProviderRuntimeManager;
   providerCredentials: ProviderCredentialStore;
@@ -831,7 +828,6 @@ export interface ApplicationServices {
   marketplaceAgents: AgentMarketplaceService;
   agentTemplates: AgentTemplateService;
   agentImport: AgentImportService;
-  hermesImport: HermesImportService;
   instanceTransfer: InstanceTransferService;
   voice: VoiceTranscriptionService;
   speech: VoiceSpeechService;
@@ -953,7 +949,7 @@ async function createMessagingServices({
   const messagingCredentialLoadError = await Effect.runPromise(messagingCredentials.load());
   if (messagingCredentialLoadError)
     logger.warn(
-      `OpenBot could not read the messaging token file (${messagingCredentialLoadError.name}). It was left unchanged.`,
+      `BINDER could not read the messaging token file (${messagingCredentialLoadError.name}). It was left unchanged.`,
     );
   // The Signal socket that brings the events of the Slack workspaces, Discord guilds and Telegram chats
   // linked to this host, and makes its Discord and Telegram calls.
@@ -983,7 +979,7 @@ async function createMessagingServices({
     Effect.runPromise(signalIngress.dispose()),
   );
   // Development only: `bun run dev:slack` names this loopback port, so a Slack install returns to this
-  // dev app and not to an installed OpenBot that owns `openbot://`.
+  // dev app and not to an installed BINDER that owns `binder://`.
   const developmentSlackCallbackPort = app.isPackaged ? 0 : Number(process.env.OPENBOT_DEV_SLACK_CALLBACK_PORT ?? 0);
   // The WhatsApp numbers linked as devices of this computer. Their keys stay in `<userData>/whatsapp`.
   const whatsapp = new WhatsAppRuntime({
@@ -1121,7 +1117,7 @@ async function createMessagingServices({
   );
   teardown.push(TEARDOWN_ORDER.messaging, "the messaging connections", () => Effect.runPromise(messaging.stop()));
   if (developmentSlackCallbackPort > 0) {
-    // As `openbot://` does for a packaged build, a finished install brings OpenBot to the front.
+    // As `binder://` does for a packaged build, a finished install brings BINDER to the front.
     const callback = await startSlackDevCallbackServer(developmentSlackCallbackPort, async (nonce, grant) => {
       const received = await runCauseEffect(messaging.completeSlackWorkspace(nonce, grant));
       if (received) app.focus({ steal: true });
@@ -1471,7 +1467,7 @@ export async function createApplicationServices({
   // The computers of members that share their connection with this server, for computer proxies.
   const browserEgress = new BrowserEgressHost(teamWebRtcBridge);
   teardown.push(TEARDOWN_ORDER.browserEgress, "the computer proxies of members", () => browserEgress.dispose());
-  // Only a hosted, self-hosted or container server: one unit or container holds OpenBot and every
+  // Only a hosted, self-hosted or container server: one unit or container holds BINDER and every
   // agent process. The desktop app does not hold turns for memory.
   const hostMemory =
     hostedServer || serverModeEnvironment
@@ -1489,7 +1485,7 @@ export async function createApplicationServices({
     ? join(process.resourcesPath, "agent-runtime", "cpu-limit.cjs")
     : resolve(__dirname, "../../resources/agent-runtime/cpu-limit.cjs");
   // Every provider process also gets the system roots that this process trusts, so a Python agent CLI
-  // reaches an MCP server behind a TLS-inspecting network as OpenBot's test does (#6616). Codex reads
+  // reaches an MCP server behind a TLS-inspecting network as BINDER's test does (#6616). Codex reads
   // the system roots itself, so its driver leaves the file out (#8112).
   const certificateEnvironment = await Effect.runPromise(
     agentCertificateEnvironment(join(app.getPath("userData"), AGENT_CERTIFICATES_FILE)).pipe(
@@ -1758,9 +1754,9 @@ export async function createApplicationServices({
    * The installed CLIs are the computer's, the partial downloads are this profile's.
    *
    * Development gives every renderer port and every `--isolated` worktree a `userData` of its own,
-   * so a store kept there started empty each time: OpenBot fell back to the user's own CLI, offered
+   * so a store kept there started empty each time: BINDER fell back to the user's own CLI, offered
    * the pinned version against it, and downloaded 144 MB again for a profile that would be replaced
-   * by the next port. The packaged app's `userData` is `appData/OpenBot` already, so the shared
+   * by the next port. The packaged app's `userData` is `appData/BINDER` already, so the shared
    * store is the path it always used. The switch is read here rather than imported from the entry
    * point, which this file may not reach into; both readers read the same immutable value.
    */
@@ -1785,16 +1781,10 @@ export async function createApplicationServices({
       userDataOverride: app.commandLine.getSwitchValue("user-data-dir"),
     });
   const providerDownloads = join(app.getPath("userData"), "provider-runtimes", ".downloads");
-  const hermesInstaller = new HermesInstaller({
-    downloadRoot: providerDownloads,
-    // `service` exists before the first install can end: the row offers Download from its status.
-    refreshProvider: () => service.refreshProvider("hermes"),
-  });
   const providerRuntimes = new ProviderRuntimeManager({
     isProviderOn: (provider) => !providerUse.off().includes(provider),
     root: providerRuntimesRoot,
     downloadRoot: providerDownloads,
-    hermesInstaller,
     updateRuntime: (runtime, install, signal, onWait) => {
       if (isManagedToolRuntime(runtime)) return install().pipe(Effect.asVoid);
       return service
@@ -1873,7 +1863,7 @@ export async function createApplicationServices({
   performance.mark("openbot:services.provider-detection");
   const credentialLoadError = await Effect.runPromise(providerCredentials.load());
   if (credentialLoadError) {
-    logger.warn(`OpenBot could not read the provider key file (${credentialLoadError.name}). It was left unchanged.`);
+    logger.warn(`BINDER could not read the provider key file (${credentialLoadError.name}). It was left unchanged.`);
   }
   // The sensitive values are in the provider key file. A change restarts the provider when its turns
   // end; the service exists by the time a change can come.
@@ -1890,7 +1880,7 @@ export async function createApplicationServices({
   );
   /*
    * The MCP sign-ins, in their own file with the same cipher. `mcp-remote` used to keep these where
-   * OpenBot could not redact them; here they are covered by the same rule as every other secret.
+   * BINDER could not redact them; here they are covered by the same rule as every other secret.
    *
    * Unreadable is not fatal, for the same reason as the keys above: every signed-in server asks for
    * a sign-in again, and nothing else on this machine stops working.
@@ -1898,7 +1888,7 @@ export async function createApplicationServices({
   const mcpOAuthStore = new McpOAuthStore(join(app.getPath("userData"), MCP_OAUTH_FILE), secretCipher);
   const mcpOAuthLoadError = await Effect.runPromise(mcpOAuthStore.load());
   if (mcpOAuthLoadError) {
-    logger.warn(`OpenBot could not read the MCP sign-in file (${mcpOAuthLoadError.name}). It was left unchanged.`);
+    logger.warn(`BINDER could not read the MCP sign-in file (${mcpOAuthLoadError.name}). It was left unchanged.`);
   }
   // The OAuth proxy port, so a Codex session resumed after a restart reaches the same address.
   const mcpOAuthProxySettings = new McpOAuthProxySettingsFile(
@@ -1908,13 +1898,13 @@ export async function createApplicationServices({
   const mcpOAuthProxyLoadError = await Effect.runPromise(mcpOAuthProxySettings.load());
   if (mcpOAuthProxyLoadError) {
     logger.warn(
-      `OpenBot could not read the MCP sign-in proxy file (${mcpOAuthProxyLoadError.name}). A new port is used.`,
+      `BINDER could not read the MCP sign-in proxy file (${mcpOAuthProxyLoadError.name}). A new port is used.`,
     );
   }
   /*
    * Where a returning grant lands. The loopback listener is the address RFC 8252 gives a native
-   * app and the only one some authorization servers accept - Canva refuses `openbot://mcp-auth`
-   * on its own authorization page, where OpenBot cannot see the failure or explain it.
+   * app and the only one some authorization servers accept - Canva refuses `binder://mcp-auth`
+   * on its own authorization page, where BINDER cannot see the failure or explain it.
    *
    * A port that cannot be bound is not fatal: the deep link is still registered with the
    * operating system, and the servers that accept it keep working. It is logged because it
@@ -1928,9 +1918,9 @@ export async function createApplicationServices({
   // A joined server's sign-in can send its callback to this same port: the host's own listener
   // uses the same port number. A `state` that no local sign-in started goes to the relay.
   // A development build on macOS or Windows, and a Linux desktop that refused the scheme, do not
-  // open `openbot://` in this app (`presentApplication`), so their sign-ins keep the loopback names.
+  // open `binder://` in this app (`presentApplication`), so their sign-ins keep the loopback names.
   const mcpOAuthDeepLink = () =>
-    (process.platform === "linux" || app.isPackaged) && app.isDefaultProtocolClient("openbot")
+    (process.platform === "linux" || app.isPackaged) && app.isDefaultProtocolClient("binder")
       ? MCP_OAUTH_REDIRECT_URL
       : undefined;
   const signInRelayClient = new SignInRelayClient({
@@ -1960,7 +1950,7 @@ export async function createApplicationServices({
     },
   }).catch((error: unknown) => {
     logger.warn(
-      "OpenBot could not listen for MCP sign-ins on this machine, so the openbot:// link is used instead. Servers that refuse it cannot be signed in to:",
+      "BINDER could not listen for MCP sign-ins on this machine, so the binder:// link is used instead. Servers that refuse it cannot be signed in to:",
       toLogValue(error),
     );
     return null;
@@ -2002,7 +1992,7 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.linkAccount, "the Link account", () => Effect.runPromise(linkAccount.dispose()));
   /*
    * The Bitwarden connection. A host connection's API key and master password are stored, so the
-   * host unlocks again after a restart; its CLI data and OpenBot's copy of `bw` stay outside every
+   * host unlocks again after a restart; its CLI data and BINDER's copy of `bw` stay outside every
    * root an agent can write.
    */
   const bitwardenCliTarget = runtimeTarget(process.platform, process.arch);
@@ -2057,7 +2047,7 @@ export async function createApplicationServices({
   );
   /*
    * The password-manager engine. 1Password and Bitwarden keep their own services, panels and
-   * teardown, and the browser reads their logins directly. The Proton Pass CLI data and OpenBot's
+   * teardown, and the browser reads their logins directly. The Proton Pass CLI data and BINDER's
    * copy of `pass-cli` stay outside every root an agent can write.
    */
   const protonPassCliTarget = runtimeTarget(process.platform, process.arch);
@@ -2099,7 +2089,7 @@ export async function createApplicationServices({
         ),
     }),
   });
-  // Looked up again on demand, because a user may install the driver while OpenBot runs, and the
+  // Looked up again on demand, because a user may install the driver while BINDER runs, and the
   // panel's "Check again" has to see it.
   const resolveCuaDriverExecutable = () => {
     const installDirectory = process.env.CUA_DRIVER_RS_INSTALL_DIR ?? process.env.CUA_DRIVER_BIN_DIR;
@@ -2140,6 +2130,21 @@ export async function createApplicationServices({
     supported: isSupportedCuaDriverTarget(process.platform, process.arch),
     hostBundleId: app.isPackaged ? PACKAGED_BUNDLE_IDENTIFIER : DEVELOPMENT_BUNDLE_IDENTIFIER,
     platform: process.platform,
+    // The grants this process itself holds, read with no prompt: the panel must show what
+    // macOS gave BINDER, not only what it gave the driver it spawns. `false` asks only,
+    // without prompting. Off macOS there is no host grant to read.
+    readHostPermissions: (platform) =>
+      Promise.resolve(
+        platform === "darwin"
+          ? [
+              {
+                id: "screen-recording",
+                granted: systemPreferences.getMediaAccessStatus("screen") === "granted",
+              },
+              { id: "accessibility", granted: systemPreferences.isTrustedAccessibilityClient(false) },
+            ]
+          : [],
+      ),
     onDiagnostic: (message) => {
       Effect.runFork(appendRemoteDiagnosticLog(join(app.getPath("userData"), "logs", "remote"), "cua-driver", message));
     },
@@ -2150,11 +2155,11 @@ export async function createApplicationServices({
   // Hermes turn that starts then fails as a whole.
   teardown.push(TEARDOWN_ORDER.cuaDriver, "the Computer Use driver", () => runCauseEffect(cuaDriver.stop()));
   /*
-   * The rim OpenBot draws over the window an agent works in.
+   * The rim BINDER draws over the window an agent works in.
    *
    * It asks the daemon two read-only questions over a connection of its own: whether any agent
    * holds a live session, and where every window is. Both answers come from the daemon's own view,
-   * which an MCP client of OpenBot's could not see: the tools report only the sessions of the lease
+   * which an MCP client of BINDER's could not see: the tools report only the sessions of the lease
    * that asks, and the agent's lease is its own.
    */
   const computerUseReads = new CuaDriverDaemonClient(() =>
@@ -2170,7 +2175,7 @@ export async function createApplicationServices({
     displays: computerUseDisplays,
     // `service` is built below; the controller starts only after it.
     idle: () => service.earliestRunningTurnStartedAt() === null,
-    // The driver's own cursor on one screen, OpenBot's inside this overlay on more than one. The
+    // The driver's own cursor on one screen, BINDER's inside this overlay on more than one. The
     // runtime answers `null` for the screen it draws itself, so only one cursor is ever drawn.
     readPointer: () => {
       const pointer = cuaDriver.lastPointer(COMPUTER_USE_CURSOR_MAX_AGE_MS);
@@ -2210,7 +2215,7 @@ export async function createApplicationServices({
     computerUseHighlight.destroy();
     await Effect.runPromise(computerUseReads.close());
   });
-  // The overlays are OpenBot windows, so they can mark only the display OpenBot is on. With an agent
+  // The overlays are BINDER windows, so they can mark only the display BINDER is on. With an agent
   // display of its own, the driver works where they cannot be drawn.
   const agentsShareDisplay = !hasSeparateAgentDisplay(process.platform);
   // Not on Wayland windows either, as the agent dock and the Dynamic Island: a Wayland client cannot
@@ -2306,7 +2311,7 @@ export async function createApplicationServices({
           )
         : null,
     // Only a hosted server counts its plan storage from the user's files. A computer or a server of
-    // the user shows its own disk, and a scan of its home folder would read files that are not OpenBot's.
+    // the user shows its own disk, and a scan of its home folder would read files that are not BINDER's.
     ...(hostedServer ? { userFiles: new UserFilesBytes(userData, homedir()) } : {}),
   };
   const storageUsage = new StorageUsageService(new StorageUsageScanner(storageSources), storageSources);
@@ -2381,8 +2386,8 @@ export async function createApplicationServices({
         ensureToolRuntimesReady: () => providerRuntimes.ensureToolRuntimesReady(),
         toolRuntimes: () => providerRuntimes.mcpToolRuntimes(),
       }),
-    // `desktopCapturer` captures the display OpenBot is on. With an agent display of its own, that
-    // is only the OpenBot window, so agents take their screenshots with the Computer Use driver.
+    // `desktopCapturer` captures the display BINDER is on. With an agent display of its own, that
+    // is only the BINDER window, so agents take their screenshots with the Computer Use driver.
     screenCapture: hasSeparateAgentDisplay(process.platform)
       ? null
       : new ScreenCapturer({
@@ -2497,7 +2502,7 @@ export async function createApplicationServices({
       { prefix: "", name: PASSWORD_MANAGER_BRANDS.onepassword, vault: onePasswordConnector },
       { prefix: "bitwarden:", name: PASSWORD_MANAGER_BRANDS.bitwarden, vault: bitwardenConnector },
       ...passwordManagers.routes(),
-      { prefix: "openbot:", name: "the OpenBot Vault", vault: vault.logins },
+      { prefix: "binder:", name: "the BINDER Vault", vault: vault.logins },
     ]),
     vaultItems: vault.items,
     linkWallet: linkAccount,
@@ -2907,7 +2912,7 @@ export async function createApplicationServices({
   cuaDriver.onStateChanged((state) => service.setComputerUseCapability(computerUseCapability(state)));
   // Only when a live session would hold the wrong tool set: this deactivates every agent's stored
   // provider session, so the driver stays quiet for a grant, for the warm-up below, and from the
-  // moment OpenBot quits, where the sessions are being left for the next run.
+  // moment BINDER quits, where the sessions are being left for the next run.
   cuaDriver.onMcpServerChanged(() => {
     void runCauseEffect(service.notifyComputerUseChanged()).catch((error) =>
       logger.warn("Provider tools did not refresh.", toLogValue(error)),
@@ -2950,7 +2955,7 @@ export async function createApplicationServices({
   });
   /*
    * Where the decision put the download: onboarding, which is the screen this start is about to
-   * show. A user who finished onboarding before OpenBot downloaded a runtime at all is asked for
+   * show. A user who finished onboarding before BINDER downloaded a runtime at all is asked for
    * one here too, but only when this machine already has an MCP server to start.
    *
    * Nothing waits for it and nothing reports it. MCP is optional, so a failed download must not
@@ -3000,8 +3005,6 @@ export async function createApplicationServices({
       }
     }
     if (copyInUse) Effect.runFork(providerRuntimes.providerUseChanged());
-    // Hermes has a Download only while the agent status finds no Hermes.
-    hermesInstaller.setProvider(status.providers?.find((provider) => provider.id === "hermes"));
   };
   trackSystemCliVersions(service.getStatus());
   service.on("event", (event) => {
@@ -3064,6 +3067,34 @@ export async function createApplicationServices({
   );
   await runCauseEffect(teamStore.initialize());
   performance.mark("openbot:services.team");
+  // The organisation of this server (company-v1): one company row seeded from the TeamStore
+  // identity, its divisions, teams, members, invites, join requests and grants. It does not run
+  // on a joined-server client: only the host that owns the database seeds it.
+  const company = createCompanyService({
+    database: store.database,
+    identity: () => {
+      const identity = teamStore.getIdentity();
+      return identity ? { serverId: identity.serverId, serverName: identity.serverName } : null;
+    },
+    listServerMembers: () => teamStore.listMembers(),
+    agents: service,
+    enqueueOrgDirectionTurn: (companyId, target) => service.enqueueOrgDirectionDelivery(companyId, target),
+    audit: serverAudit,
+    changed: (event) => {
+      if (event === "company-changed") service.notifyCompanyChanged();
+      else if (event === "division-changed") service.notifyDivisionChanged();
+      else if (event === "budget-policies-changed") service.notifyBudgetPoliciesChanged();
+      else service.notifyTeamChanged();
+    },
+    warn: (message) => logger.warn(message),
+  });
+  try {
+    await runCauseEffect(company.seedCompany());
+  } catch (error) {
+    // A company that cannot seed stays missing: the routes answer that the server has no company
+    // yet, and the rest of startup continues.
+    logger.warn("Company seed did not run.", toLogValue(error));
+  }
   const machineAlertStore = new MachineAlertPreferenceStore(
     join(app.getPath("userData"), MACHINE_ALERTS_PREFERENCE_FILE),
   );
@@ -3294,26 +3325,6 @@ export async function createApplicationServices({
     () => host.channelActor(),
     () => serverTimezone.effective(),
     join(app.getPath("userData"), "agent-import-uploads"),
-  );
-  // Hermes profiles become agents through the same services; MCP servers through the Marketplace.
-  const hermesImport = new HermesImportService(
-    {
-      listAgents: () => service.listAgents(),
-      createAgentProfile: (input) => service.createAgentProfile(input),
-      updateAgent: (input) => service.updateAgent(input),
-      deleteAgent: (agentId) => service.deleteAgent(agentId),
-      createRoutine: (input, options) => service.createRoutine(input, options),
-      listRoutines: (agentId) => service.listRoutines(agentId),
-      createMemory: (input) => service.createMemory(input),
-      listMemories: (agentId) => service.listMemories(agentId),
-      memoryLimit: () => service.memoryLimit(),
-      initializeMemorySelection: (agentId) => service.initializeMemorySelection(agentId),
-      listMcpServers: () => service.listMcpServers(),
-      saveMcpServer: (config) => service.saveMcpServer({ config }),
-    },
-    { library: () => skills.requireLocalLibrary(), installLocal: (input) => skills.installLocal(input) },
-    join(app.getPath("userData"), HERMES_IMPORT_LINKS_FILE),
-    () => serverTimezone.effective(),
   );
   // The same owners the Settings screens write through, so an import has their checks and restarts.
   const instanceTransfer = new InstanceTransferService({
@@ -3621,13 +3632,6 @@ export async function createApplicationServices({
     hostedSites,
     // Present, so the host advertises `agent-import-v1`. Any member can import.
     agentImport,
-    // Present, so the host advertises `hermes-import-v1`. Only owners and admins. The host reads its own
-    // Hermes folder: a joined client cannot name a folder.
-    hermesImport: {
-      read: () => hermesImport.stage(hermesRoot()),
-      apply: (input) => hermesImport.apply(input),
-      discard: (token) => hermesImport.discard(token),
-    },
     // Present, so the host advertises `instance-transfer-v1`. Only owners and admins.
     instanceTransfer,
     // Present, so the host advertises `routine-flows-v1`. Any member who can see the agents.
@@ -3663,6 +3667,7 @@ export async function createApplicationServices({
     // Each member present advertises its admin capability. Every admin route requires an owner or admin.
     admin: {
       agents: agentAdminSettings,
+      company,
       agentHost: agentHostSettings,
       agentDefaults: agentDefaultsSettings,
       folders: agentFolders,
@@ -3807,7 +3812,7 @@ export async function createApplicationServices({
     hostComputerInUse: (event) => {
       const window = windows.getMainWindow();
       if (!window || window.isDestroyed()) return false;
-      // Also a locked screen. In a Wayland session, `computerIdle` counts the input in OpenBot only.
+      // Also a locked screen. In a Wayland session, `computerIdle` counts the input in BINDER only.
       if (powerMonitor.getSystemIdleState(awayAfterMs / 1_000) !== "active") return false;
       if (computerIdle.seconds() * 1_000 >= awayAfterMs) return false;
       if (window.isFocused()) return true;
@@ -4192,7 +4197,7 @@ export async function createApplicationServices({
       : new LocalServers({
           registryPath: join(app.getPath("userData"), LOCAL_SERVERS_FILE),
           userDataRoot: join(app.getPath("userData"), "local-servers"),
-          agentRoot: join(homedir(), "OpenBot", "Servers"),
+          agentRoot: join(homedir(), "BINDER", "Servers"),
           runtimeRoot: providerRuntimesRoot,
           cipher: safeStorageCipher("error.app.macSecureStorageUnavailable"),
           remoteServers,
@@ -4321,6 +4326,15 @@ export async function createApplicationServices({
       subscribe: (listener) => service.on("event", listener),
       write: (line) => process.stdout.write(line),
     });
+    // A new child has no identity until `startLocalServerChild` configures it, after the
+    // startup seed already ran and missed, so the server has no company until a restart
+    // (F5). Seed again now that the identity exists; the seed is idempotent, so a child
+    // that already seeded keeps its one company row.
+    try {
+      await runCauseEffect(company.seedCompany());
+    } catch (error) {
+      logger.warn("Company seed did not run.", toLogValue(error));
+    }
   }
   configureAttachmentProtocol({ mailbox, agents: service, remoteServers });
   configureServerLogoProtocols({ teamStore, remoteServers });
@@ -4355,7 +4369,7 @@ export async function createApplicationServices({
   // still counts here.
   const voicePreferences = new VoicePreferenceStore(join(app.getPath("userData"), "voice-preference.json"), () => {
     const chosen = language.preference.language;
-    return defaultVoiceSettings(chosen === DEFAULT_APP_LANGUAGE ? app.getLocale() : chosen);
+    return defaultVoiceSettings(chosen === "system" ? app.getLocale() : chosen);
   });
   await runCauseEffect(voicePreferences.load());
   const voiceApiKeys = new VoiceApiKeyStore({
@@ -4465,7 +4479,7 @@ export async function createApplicationServices({
     (hostedInstaller || (supportsInstalledUpdates(process.platform) && updateMetadataAvailable)) &&
     isValidSemver(currentVersion);
   if (app.isPackaged && updateMetadataAvailable && !isValidSemver(currentVersion)) {
-    logger.warn(`OpenBot updates are disabled because the application version is not valid SemVer: ${currentVersion}`);
+    logger.warn(`BINDER updates are disabled because the application version is not valid SemVer: ${currentVersion}`);
   }
   let updateAdapter: UpdateAdapter = createDisabledUpdateAdapter();
   let updaterEnabled = updatesEnabled;
@@ -4493,7 +4507,7 @@ export async function createApplicationServices({
     autoDownload: updatePreference.autoDownload,
     beforeInstall: prepareForUpdateInstall,
     // Packaged runs share one application bundle across macOS users. Installing while another
-    // login session runs OpenBot from that bundle would replace it underneath that session, so
+    // login session runs BINDER from that bundle would replace it underneath that session, so
     // the service refuses the install until every sibling session stopped. Unpackaged runs never
     // enable updates, so there is nothing to guard there.
     ...(app.isPackaged
@@ -4510,7 +4524,7 @@ export async function createApplicationServices({
                   if (siblings.length === 0) return;
                   const list = siblings.map(({ pid, uid }) => `pid ${pid} (uid ${uid})`).join(", ");
                   logger.warn(
-                    `OpenBot update install refused: other OpenBot processes run from this application: ${list}`,
+                    `BINDER update install refused: other BINDER processes run from this application: ${list}`,
                   );
                 }),
               ),
@@ -4548,7 +4562,7 @@ export async function createApplicationServices({
       yield* routineFlowRuntime.sweep();
       // Ends the workflow steps a restart cut off, and moves the runs on.
       yield* workflowRuntime.sweep();
-      // Marks the posts a restart cut off, and sends the answers that ended while OpenBot was closed.
+      // Marks the posts a restart cut off, and sends the answers that ended while BINDER was closed.
       yield* routineResultRuntime.recover();
     }),
   );
@@ -4757,7 +4771,7 @@ export async function createApplicationServices({
     const setupPagePort = serverModeEnvironment?.setupPagePort ?? null;
     let setupPage: ServerSetupPage | null = null;
     if (setupPagePort !== null && installationMode !== "container") {
-      logger.warn("OPENBOT_SETUP_PAGE_PORT works only in the OpenBot container. The setup page did not start.");
+      logger.warn("OPENBOT_SETUP_PAGE_PORT works only in the BINDER container. The setup page did not start.");
     } else if (setupPagePort !== null) {
       const page = new ServerSetupPage({
         port: setupPagePort,
@@ -4793,6 +4807,7 @@ export async function createApplicationServices({
     workflows: workflowRuntime,
     workflowGitHub,
     crm,
+    company,
     routineResults: routineResultRuntime,
     providerRuntimes,
     providerCredentials,
@@ -4889,7 +4904,6 @@ export async function createApplicationServices({
     marketplaceAgents,
     agentTemplates,
     agentImport,
-    hermesImport,
     instanceTransfer,
     voice,
     speech,

@@ -60,12 +60,12 @@ export function isNonActionableCodexWarning(message: string): boolean {
     // "Provider error" toast (#6976). The text covers `marketplace `name`:` and `marketplaces:`.
     message.startsWith("Codex could not update marketplace") ||
     // Codex sends this on `thread/resume` when the last turn of the thread used another model
-    // (`codex-rs/core/src/session/mod.rs`). OpenBot changes the model on purpose: the user picked a
+    // (`codex-rs/core/src/session/mod.rs`). BINDER changes the model on purpose: the user picked a
     // new one, or a backup model ran. The turn continues, but the red banner looked like a failure and
     // told the user to switch back (#8135).
     message.startsWith("This session was recorded with model ") ||
     // Codex sends this on each session start when the user's own or a project's `config.toml` sets
-    // `features.multi_agent` (`codex-rs/config/src/loader/mod.rs`). A session setting from OpenBot
+    // `features.multi_agent` (`codex-rs/config/src/loader/mod.rs`). A session setting from BINDER
     // does not stop it, because Codex reads only those two layers. The chat works, but a red banner
     // asked the user to edit the Codex file (#8763).
     message.startsWith("`[features].multi_agent` is deprecated.")
@@ -140,7 +140,7 @@ export function isCodexThreadInUse(error: unknown): boolean {
  * The provider refused the session's own history. Grok keeps the `encrypted_content` of each
  * reasoning item in its session and sends it back on every request, and xAI accepts it only from
  * the caller it was issued to. After a sign-in to another account or a new API key, each turn of
- * that session fails the same way, so only a new session, given the OpenBot transcript, recovers.
+ * that session fails the same way, so only a new session, given the BINDER transcript, recovers.
  */
 function isForeignReasoningError(message: string): boolean {
   return /\bencrypted_content\b.*\bnot issued to this caller\b/i.test(message);
@@ -150,7 +150,7 @@ function isForeignReasoningError(message: string): boolean {
  * Codex sends the Responses API `store: false` and an item ID for each history item. When the
  * history refers to an item that OpenAI did not keep, OpenAI answers 404 "Item with id ... not found.
  * Items are not persisted when `store` is set to false". Codex sends that history again on each turn,
- * so each later turn failed the same way (#9809). Only a new session, given the OpenBot transcript,
+ * so each later turn failed the same way (#9809). Only a new session, given the BINDER transcript,
  * recovers. The text can come without the backticks.
  */
 function isCodexUnstoredItem(provider: AgentProvider, message: string): boolean {
@@ -162,7 +162,7 @@ function isCodexUnstoredItem(provider: AgentProvider, message: string): boolean 
  * `{"detail":"Bad Request"}`. Codex compresses the request with zstd, and the backend refuses some
  * compressed requests, often in a long chat with many images (openai/codex#60594). Codex sends the
  * same history on each turn, so each later turn failed the same way, in about 2 seconds, until a new
- * chat (#9915). A new session, given the OpenBot transcript, sends different bytes. Only the bare
+ * chat (#9915). A new session, given the BINDER transcript, sends different bytes. Only the bare
  * body matches: a `detail` that names a cause, such as "Instructions are not valid", does not.
  * Codex sends a 400 of a turn as the body only. Its other form is `unexpected status 400 Bad
  * Request: <body>, url: …`, with the cf-ray and request id after the url.
@@ -179,7 +179,7 @@ function isCodexBareBadRequest(provider: AgentProvider, message: string): boolea
  * GPT-6.2 Sol does not take it, and OpenAI answers 400 "Audio input is not available." or "Audio
  * input is not supported for this request." Codex keeps the item in the session and sends it on each
  * turn, so each later turn failed the same way, a text-only one too (#11728, openai/codex#62212). A
- * new session, given the OpenBot transcript, has no audio.
+ * new session, given the BINDER transcript, has no audio.
  */
 function isCodexRefusedAudio(provider: AgentProvider, message: string): boolean {
   return provider === "codex" && /\bAudio input is not (?:available|supported)\b/i.test(message);
@@ -191,7 +191,7 @@ function isCodexRefusedAudio(provider: AgentProvider, message: string): boolean 
  * another model on the same session, fails each turn this way, and OpenCode does not compact it
  * (#2351). Venice answers "Invalid request parameters", and OpenCode keeps only that text of its
  * reply, also when the session holds more images than Venice accepts (#6702). Only a new session,
- * given the OpenBot transcript, recovers.
+ * given the BINDER transcript, recovers.
  */
 function isRejectedOpenCodeRequest(provider: AgentProvider, message: string): boolean {
   return (
@@ -206,7 +206,7 @@ function isRejectedOpenCodeRequest(provider: AgentProvider, message: string): bo
  * 400 until a new chat (#9593). An image that the agent's own tool opened gives this text, not
  * "Unable to process input image". Gemini CLI's reports show the same text for other items in the
  * history: an SVG in tool output, and a tool answer that does not match its call. A new session,
- * given the OpenBot transcript, recovers. A cause outside the history, such as a tool schema, fails
+ * given the BINDER transcript, recovers. A cause outside the history, such as a tool schema, fails
  * the one retry too, and the text then tells the user to choose another model (#7116).
  */
 function isRejectedAntigravityRequest(provider: AgentProvider, message: string): boolean {
@@ -216,7 +216,7 @@ function isRejectedAntigravityRequest(provider: AgentProvider, message: string):
 /**
  * Antigravity summarizes a session's history before each prompt. When the saved history has no
  * steps that it can read, the summary fails, and so does each later prompt of that session, before
- * the model runs (#10237). A new session, given the OpenBot transcript, recovers.
+ * the model runs (#10237). A new session, given the BINDER transcript, recovers.
  */
 function isClearedAntigravityHistory(provider: AgentProvider, message: string): boolean {
   return (
@@ -228,7 +228,7 @@ function isClearedAntigravityHistory(provider: AgentProvider, message: string): 
  * OpenCode 2.2.5 to 2.3.0 compacts a chat near its model's window with a summary from the model. A
  * weak local model can answer with a tool call or with no summary headings, and OpenCode then fails
  * the turn. The session stays too long, so each later turn compacts and fails again (#6006). Only a
- * new session, given the OpenBot transcript, recovers.
+ * new session, given the BINDER transcript, recovers.
  */
 function isFailedOpenCodeCompaction(provider: AgentProvider, message: string): boolean {
   return (
@@ -243,7 +243,7 @@ function isFailedOpenCodeCompaction(provider: AgentProvider, message: string): b
  * OpenCode 2.2.5 to 2.3.0 can keep a media part of the chat as a local file or as text that is not
  * image data, and then refuses to build each later request of the session, its compaction too. Each
  * later turn failed in milliseconds, and a channel showed thousands of failures (#9994). Only a new
- * session, given the OpenBot transcript, recovers.
+ * session, given the BINDER transcript, recovers.
  */
 function isUnsendableOpenCodeMedia(provider: AgentProvider, message: string): boolean {
   return (
@@ -255,14 +255,14 @@ function isUnsendableOpenCodeMedia(provider: AgentProvider, message: string): bo
 /**
  * Muse stores a failed MCP startup audit in the session, and `session/resume` cannot clear it. Each
  * later turn of that session fails in milliseconds, even after the failed server is removed
- * (#2369). Only a new session, given the OpenBot transcript, recovers.
+ * (#2369). Only a new session, given the BINDER transcript, recovers.
  */
 function isMuseMcpStartupFault(provider: AgentProvider, message: string): boolean {
   return provider === "muse" && /\bMCP startup audit failed\b/i.test(message);
 }
 
 /**
- * OpenBot names a new Claude session before the CLI writes it, and a first turn that stops before
+ * BINDER names a new Claude session before the CLI writes it, and a first turn that stops before
  * that write, such as on a terms prompt, leaves a session that does not exist. The CLI then refuses
  * each resume of it, and so does a session file lost with a changed config folder (#5365).
  */
@@ -329,7 +329,6 @@ export function isMissingProviderSessionError(error: unknown, provider: AgentPro
       provider !== "devin" &&
       provider !== "copilot" &&
       provider !== "mistral" &&
-      provider !== "hermes" &&
       provider !== "acp") ||
     !(error instanceof Error)
   ) {
@@ -387,7 +386,7 @@ type ToolUsageKind =
 
 /**
  * One finished tool step. `server` and `tool` are the provider's raw names, not yet safe to send:
- * the main process keeps them only for OpenBot's own servers and catalog plugins.
+ * the main process keeps them only for BINDER's own servers and catalog plugins.
  */
 export interface ToolUsage {
   kind: ToolUsageKind;
@@ -490,9 +489,9 @@ function bridgedTool(item: ThreadItem) {
 const TOOL_RESULT_PROGRESS = sourceText("status.agent.toolResultReviewing");
 
 /**
- * The OpenBot tool that an item calls, or null for any other tool: a Codex, Pi or Muse item names
+ * The BINDER tool that an item calls, or null for any other tool: a Codex, Pi or Muse item names
  * it, a Claude item names it `mcp__openbot__<tool>`, and a `tool_call` bridge item names it in its
- * arguments. A tool of another MCP server with the same name is not OpenBot's.
+ * arguments. A tool of another MCP server with the same name is not BINDER's.
  */
 function openBotTool(item: ThreadItem): string | null {
   const bridged = bridgedToolName(item);
@@ -503,7 +502,7 @@ function openBotTool(item: ThreadItem): string | null {
 }
 
 /**
- * The OpenBot browser tool that an item calls, or null for any other tool: a `tool_call` bridge item
+ * The BINDER browser tool that an item calls, or null for any other tool: a `tool_call` bridge item
  * names it in its arguments, a Codex item names its namespace, and a Claude item names it
  * `mcp__openbot_browser__<tool>` (`claudeBridgedToolName`).
  */
@@ -559,7 +558,7 @@ function messageRecipients(item: ThreadItem): string[] {
     .slice(0, INPUT_LIMITS.messageRecipients);
 }
 
-/** What the trace keeps of a tool step: its shell command, and the agents that an OpenBot message went to. */
+/** What the trace keeps of a tool step: its shell command, and the agents that a BINDER message went to. */
 export function toolTraceDetail(item: ThreadItem): { command: string | null; recipientAgentIds: string[] | null } {
   const command = getString(item, "command");
   const recipients = openBotTool(item) === "send_message" ? messageRecipients(item) : [];
@@ -664,7 +663,7 @@ export function toolProgressText(item: ThreadItem, completed: boolean): string |
   if (getString(item, "server") === COMPUTER_USE_MCP_SERVER_NAME || descriptor.includes(COMPUTER_USE_MCP_SERVER_NAME)) {
     return sourceText(completed ? "status.computerUse.progressDeciding" : "status.computerUse.progressActing");
   }
-  // OpenBot's own memory and skill tools, before the generic words too. A memory search reports what
+  // BINDER's own memory and skill tools, before the generic words too. A memory search reports what
   // it found itself, while it runs, so its end adds no line.
   const openBot = openBotTool(item);
   if (openBot === "search_memories" || openBot === "list_memories") {
@@ -735,7 +734,7 @@ const TOOL_USAGE_ACTIVITIES: Readonly<Record<ToolUsageKind, AgentStepActivity>> 
   other: "working",
 };
 
-/** OpenBot tools that only read: memories, skills and chat history. */
+/** BINDER tools that only read: memories, skills and chat history. */
 const READING_OPENBOT_TOOLS = new Set([
   "search_memories",
   "list_memories",

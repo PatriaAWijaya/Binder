@@ -11,14 +11,18 @@ import {
   DropdownMenu,
   Ellipsis,
   GalleryVerticalEnd,
+  LayoutDashboard,
   ListChecks,
   MotionTooltip,
+  Network,
+  OctagonX,
   Pin,
   PinOff,
   Plug,
   Settings,
   Sparkles,
   Store,
+  TriangleAlert,
   Waypoints,
   Workflow,
 } from "@openbot/ui";
@@ -27,6 +31,7 @@ import { type AccountUsageProviderRow, accountUsageRowKey } from "@openbot/ui/fe
 import { useText } from "@openbot/ui/text";
 import { Dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import groupIcon from "../../assets/company/group.png";
 
 /** An item of the right-click menu of a rail button. */
 interface RailMenuItem {
@@ -191,6 +196,15 @@ function UsageRings(props: {
   const ringRow = () =>
     rows().reduce((lowest, row) => ((row.remainingPercent ?? 100) < (lowest.remainingPercent ?? 100) ? row : lowest));
   const windows = () => [...ringRow().ringWindows].reverse().slice(0, 2);
+  /** The worst tone of the drawn rings: the arc colour alone is colour only, so a warning or
+   * critical ring also gets a badge whose shape names the tone. A neutral ring gets none: the
+   * full arc and the hover card with the remaining percents already say it is fine. */
+  const worstTone = () =>
+    windows().some((window) => window.tone === "critical")
+      ? "critical"
+      : windows().some((window) => window.tone === "warning")
+        ? "warning"
+        : "neutral";
   const outerRadius = (RING.size - RING.stroke) / 2;
   return (
     <RailButton
@@ -227,6 +241,11 @@ function UsageRings(props: {
           )}
         </For>
       </svg>
+      <Show when={worstTone() !== "neutral"}>
+        <span class="window-rail-usage-tone" data-usage-tone={worstTone()} aria-hidden="true">
+          <Dynamic component={worstTone() === "critical" ? OctagonX : TriangleAlert} aria-hidden="true" />
+        </span>
+      </Show>
       <ProviderLogo provider={props.row.provider} class="window-rail-usage-logo" />
     </RailButton>
   );
@@ -282,7 +301,7 @@ const MAX_RING_PLACES = 5;
 /** The space in pixels that stays between the pages and the end of the rail. */
 const RAIL_MIN_FREE = 12;
 
-/** The answer of one custom agent to its usage prompt. OpenBot cannot read a percent from it. */
+/** The answer of one custom agent to its usage prompt. BINDER cannot read a percent from it. */
 export interface CustomAgentUsageRailRow {
   id: string;
   name: string;
@@ -425,6 +444,7 @@ function MediaCreditsButton(props: { row: MediaCreditsRailRow; onOpen: (button: 
 /** The rail pages. Agents and Routines show the same page with a different sidebar list. */
 export type PageRailPage =
   | "agents"
+  | "org-structure"
   | "routines"
   | "workflows"
   | "tasks"
@@ -440,6 +460,7 @@ export type PageRailPage =
 export const PAGE_RAIL_PINNABLE_PAGES = [
   "routines",
   "workflows",
+  "org-structure",
   "tasks",
   "schedule",
   "usage",
@@ -465,8 +486,32 @@ export interface PageRailProps {
   /** Opens the app page of a media service. */
   onMediaCredits?: ((provider: MediaCreditsRailRow["provider"]) => void) | undefined;
   onAgents: () => void;
+  /**
+   * Opens the company dashboard (Tahap 1, Q1-(a)). Without it, the rail shows no Dashboard
+   * item between Company and Agents. Company and Agents are fixed buttons of their own, so
+   * the Dashboard is one too: the pinnable `pages()` list cannot hold this order.
+   */
+  onDashboard?: (() => void) | undefined;
+  /** True while the dashboard shows, so the Dashboard item reads as the current page. */
+  dashboardActive?: boolean | undefined;
+  /**
+   * Opens the Companies page. Without it, the rail shows no Company item above Agents.
+   * When `companyMenu` is present it replaces this button: the Company icon opens the
+   * company switcher menu instead, and the button below only shows while the user made
+   * no company.
+   */
+  onCompanies?: (() => void) | undefined;
+  /** True while the Companies page shows, so the Company item reads as the current page. */
+  companiesActive?: boolean | undefined;
+  /**
+   * The company switcher menu on the Company icon (Q1, Q14-(a)): the Paperclip
+   * Organizations menu. When present it replaces the plain Company button above.
+   */
+  companyMenu?: JSX.Element | undefined;
   /** Absent when the server has no routines. */
   onRoutines?: (() => void) | undefined;
+  /** Opens the organisation structure of the active company. Absent on a surface without it. */
+  onOrgStructure?: (() => void) | undefined;
   /** Absent when the server has no workflows. */
   onWorkflows?: (() => void) | undefined;
   /** Starts to load the code of the Workflows page before a click opens it. */
@@ -494,8 +539,8 @@ export interface PageRailProps {
   /** The menu of the open server, below Settings. Absent where the window has one server and no menu. */
   server?: JSX.Element;
   /**
-   * The OpenBot logo in the top row, for a window that has no macOS window buttons there. With
-   * `href`, the logo is a link to the OpenBot site.
+   * The BINDER logo in the top row, for a window that has no macOS window buttons there. With
+   * `href`, the logo is a link to the BINDER site.
    */
   logo?: { variant: AppLogoVariant; href?: string | undefined } | undefined;
 }
@@ -697,6 +742,14 @@ export function PageRail(props: PageRailProps) {
         preload: props.onPreloadWorkflows,
       });
     }
+    if (props.onOrgStructure) {
+      list.push({
+        id: "org-structure",
+        label: t("app.rail.orgStructure"),
+        icon: Network,
+        open: () => props.onOrgStructure?.(),
+      });
+    }
     if (onTasks) {
       list.push({ id: "tasks", label: t("app.rail.tasks"), icon: ListChecks, open: onTasks });
     }
@@ -746,6 +799,37 @@ export function PageRail(props: PageRailProps) {
           pageGroup = element;
         }}
       >
+        {/* The Company item sits at the top of the rail, above Agents. It uses the group.png
+            asset supplied for BINDER, not a lucide-solid icon, because no Lucide icon matches
+            the supplied group mark. The glyph is black on a transparent background, so
+            page-rail.css inverts it in the dark theme. The glyph shape is unchanged. While
+            the user made a company, the icon carries the company switcher menu instead of
+            opening the Companies page (Q1, Q14-(a)). */}
+        <Show
+          when={props.companyMenu}
+          fallback={
+            <Show when={props.onCompanies !== undefined}>
+              <RailButton
+                label={t("company.settings.generalTitle")}
+                current={props.companiesActive === true}
+                onClick={() => props.onCompanies?.()}
+              >
+                <img src={groupIcon} class="window-rail-company-icon" alt="" aria-hidden="true" draggable={false} />
+              </RailButton>
+            </Show>
+          }
+        >
+          {(menu) => menu()}
+        </Show>
+        <Show when={props.onDashboard !== undefined}>
+          <RailButton
+            label={t("app.rail.dashboard")}
+            current={props.dashboardActive === true}
+            onClick={() => props.onDashboard?.()}
+          >
+            <LayoutDashboard aria-hidden="true" />
+          </RailButton>
+        </Show>
         <RailButton label={t("app.rail.agents")} current={props.current === "agents"} onClick={props.onAgents}>
           <Bot aria-hidden="true" />
         </RailButton>

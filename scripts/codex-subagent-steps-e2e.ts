@@ -299,7 +299,7 @@ try {
   report.consentCards = consentCards;
   report.declineNotices = declineNotices;
   const expectedConsents = { v1: "accept", v2: "accept", unknown: "decline", ended: "decline" };
-  // A running subagent's OpenBot tool call runs as the parent agent (#8657).
+  // A running subagent's BINDER tool call runs as the parent agent (#8657).
   const readersText = snapshot.messages.find((message) => message.text.startsWith("Readers: "))?.text ?? "";
   report.readers = readersText ? JSON.parse(readersText.slice("Readers: ".length)) : {};
   const expectedReaders = { v1: agent.id, v2: agent.id, unknown: "error", ended: "error" };

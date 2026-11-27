@@ -30,7 +30,7 @@ const NOT_COVERED = ["codex", "claude", "pi", "inception", "deepseek", "openrout
 interface DriverCase {
   provider: AgentProviderId;
   /** The form of the missing-session error that this provider's CLI gives. */
-  missing: "protocol" | "opencode" | "antigravity" | "cursor" | "cline" | "kimi" | "devin" | "hermes" | "mistral";
+  missing: "protocol" | "opencode" | "antigravity" | "cursor" | "cline" | "kimi" | "devin" | "mistral";
   /** The agent's own form of a model set, when it differs from the configuration option. */
   modelSet?: "kimi" | "mistral";
   /** Why the sign-in case does not apply, when it does not. */
@@ -50,7 +50,6 @@ const DRIVERS: readonly DriverCase[] = [
   // Mistral Vibe 3.1.0, from runs of `vibe-acp` with a fake key. Its missing session is confirmed.
   { provider: "mistral", missing: "mistral", modelSet: "mistral" },
   { provider: "grok", missing: "protocol" },
-  { provider: "hermes", missing: "hermes" },
   {
     provider: "acp",
     missing: "protocol",

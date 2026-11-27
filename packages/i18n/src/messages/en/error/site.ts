@@ -5,7 +5,7 @@ export const messages = defineMessages("error.site", {
   "error.site.absolutePath": "Choose an absolute site directory path.",
   "error.site.rootSymlink": "Symlinks are not allowed in hosted sites.",
   "error.site.notDirectory": "The site source must be a directory.",
-  "error.site.outsideWorkspace": "The site must be inside this agent's workspace or OpenBot Shared.",
+  "error.site.outsideWorkspace": "The site must be inside this agent's workspace or BINDER Shared.",
   "error.site.packageJsonInvalid": "The site package.json is invalid.",
   "error.site.astroServerOutput": "Astro must use static output.",
   "error.site.astroAdapter": "Astro server adapters and React integration are not allowed.",
@@ -35,7 +35,7 @@ export const messages = defineMessages("error.site", {
   "error.site.sharedLimit":
     "The servers of your account with no plan share their active sites, and all of them are in use. To publish a site here, delete a site on one of these servers, add users to your license, or use a cloud server with a plan that has more sites.",
   "error.site.accountLimit":
-    "Your account has the maximum number of active sites on all its servers: {count}. To publish another site, delete a site.",
+    "Your account has the maximum number of active sites on all its companies: {count}. To publish another site, delete a site.",
   "error.site.unlinkedLimit": {
     one: "This computer is not a server, and its account is at its limit of {count} active site. To publish another site, delete a site or use a cloud server with a plan that has more sites.",
     other:

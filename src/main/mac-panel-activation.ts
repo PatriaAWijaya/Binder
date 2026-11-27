@@ -39,7 +39,7 @@ function objcRuntime(): ObjcRuntime {
 }
 
 /**
- * Stops a macOS panel from making OpenBot the active application.
+ * Stops a macOS panel from making BINDER the active application.
  *
  * Electron's `type: "panel"` window reports the non-activating style only from its own `styleMask`
  * getter, so the window server never learns that the panel must not take activation. When the user
@@ -61,7 +61,7 @@ export function preventPanelActivation(window: BrowserWindow): void {
     }
     objc.sendBool(nsWindow, setPreventsActivation, true);
   } catch (error) {
-    logger.warn("Unable to stop the panel from activating OpenBot:", toLogValue(error));
+    logger.warn("Unable to stop the panel from activating BINDER:", toLogValue(error));
   }
 }
 
@@ -69,7 +69,7 @@ export function preventPanelActivation(window: BrowserWindow): void {
  * Tells window switchers, such as AltTab, that a macOS panel is not a window to switch to.
  *
  * An Electron panel reports the `AXStandardWindow` subrole, and a focused panel also reports itself as
- * the main window. A window switcher then lists it as a window of OpenBot. `AXFloatingWindow` is the
+ * the main window. A window switcher then lists it as a window of BINDER. `AXFloatingWindow` is the
  * subrole of a floating palette, which window switchers do not list.
  */
 export function hidePanelFromWindowSwitchers(window: BrowserWindow): void {
@@ -94,7 +94,7 @@ export function hidePanelFromWindowSwitchers(window: BrowserWindow): void {
 }
 
 /**
- * Keeps a macOS panel on screen when the user hides OpenBot (Hide OpenBot, ⌘H). AppKit hides every
+ * Keeps a macOS panel on screen when the user hides BINDER (Hide BINDER, ⌘H). AppKit hides every
  * window of a hidden application unless the window sets `canHide` to NO. Electron has no option for it.
  */
 export function keepPanelThroughAppHide(window: BrowserWindow): void {
@@ -109,6 +109,6 @@ export function keepPanelThroughAppHide(window: BrowserWindow): void {
     }
     objc.sendBool(nsWindow, setCanHide, false);
   } catch (error) {
-    logger.warn("Unable to keep the panel on screen when OpenBot hides:", toLogValue(error));
+    logger.warn("Unable to keep the panel on screen when BINDER hides:", toLogValue(error));
   }
 }

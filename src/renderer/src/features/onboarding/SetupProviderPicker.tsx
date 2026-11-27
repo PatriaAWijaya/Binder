@@ -114,7 +114,7 @@ export interface SetupProviderChoice {
 
 // The line that the plan providers share. It tells nothing about one row, so those rows show their
 // version there.
-const INCLUDED_DESCRIPTION = "Included with OpenBot";
+const INCLUDED_DESCRIPTION = "Included with BINDER";
 
 // A custom agent is not a first provider: it is added from the detected list or in Settings.
 const SETUP_PROVIDERS: Array<{ id: AgentProviderId; name: string; description: string | null }> =
@@ -140,7 +140,6 @@ const PROVIDER_DESCRIPTION_KEYS: Readonly<Record<string, AppTextKey>> = {
   "Mercury models with an Inception API key": "onboarding.provider.inceptionKey",
   "DeepSeek models with a DeepSeek API key": "onboarding.provider.deepseekKey",
   "Many models with an OpenRouter API key": "onboarding.provider.openrouterKey",
-  "Nous Portal plan or your Hermes setup": "onboarding.provider.hermesNous",
 };
 
 /**
@@ -513,7 +512,7 @@ export function createSetupProviders(
         focusRefreshTimer = setTimeout(synchronize, 250);
         return;
       }
-      // A refresh cancels a sign-in that OpenBot runs, such as Gemini's Google sign-in. The browser
+      // A refresh cancels a sign-in that BINDER runs, such as Gemini's Google sign-in. The browser
       // takes focus, so the user often comes back before the sign-in is complete. That sign-in
       // reports its own result.
       const signingIn = props.agentStatus.providers?.some(

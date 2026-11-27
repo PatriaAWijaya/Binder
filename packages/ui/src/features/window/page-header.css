@@ -32,8 +32,9 @@
   margin: 0;
   overflow: hidden;
   color: var(--openbot-text-primary);
-  font-size: var(--openbot-text-lg);
-  font-weight: var(--openbot-weight-semibold);
+  font-size: var(--openbot-text-display);
+  font-weight: var(--openbot-weight-bold);
+  line-height: var(--openbot-leading-display);
   text-overflow: ellipsis;
 }
 

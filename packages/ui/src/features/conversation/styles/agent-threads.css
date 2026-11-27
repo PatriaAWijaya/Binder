@@ -696,6 +696,36 @@
   line-height: var(--openbot-leading-sm);
 }
 
+/* The context of the task (Q9, Tahap 2): its state mark, title and short ref, and its Archive/Restore. */
+.agent-thread-context {
+  display: flex;
+  height: 39px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--openbot-border);
+  padding-inline: 11px 7px;
+}
+
+.agent-thread-context h2 {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-thread-context-ref {
+  flex: 0 0 auto;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  white-space: nowrap;
+}
+
 /* The line after the messages that a branch copied: "Branched from" and the source, between two rules. */
 .agent-thread-branch-divider {
   display: flex;

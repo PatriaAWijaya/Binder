@@ -408,7 +408,7 @@ try {
   );
 
   // 1b. With no provider, list_models names the saved endpoint, where the user changes it, and why it
-  // lists no model now. The agent no longer tells the user that OpenBot cannot use such an API (#6471).
+  // lists no model now. The agent no longer tells the user that BINDER cannot use such an API (#6471).
   const listedAll = await callTool("list all models", coordinator.id, "list_models");
   const endpointRow = listedAll.body?.customProviders?.endpoints[0];
   pass(

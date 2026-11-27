@@ -1,5 +1,6 @@
 import type { SentMessageStats } from "@openbot/contracts/ipc";
 import { dialogOpen, toast } from "@openbot/ui";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { type SocialFollowStep, SocialFollowToast } from "@openbot/ui/features/social-follow/SocialFollowToast";
 import type { SocialNetwork, SocialNetworkId } from "@openbot/ui/features/social-follow/social-networks";
 import { currentText } from "@openbot/ui/text";
@@ -132,6 +133,7 @@ export function noteSocialFollowMessageSent(): void {
  * over an open dialog.
  */
 export function noteSocialFollowReplyCompleted(): void {
+  if (HIDE_COMMERCIAL_AND_LEGACY_MENUS) return;
   if (!sentThisSession || checking || blocked()) return;
   let state: SocialFollowState;
   try {

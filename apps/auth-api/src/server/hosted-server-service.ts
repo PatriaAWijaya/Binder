@@ -102,7 +102,7 @@ export const POOL_SEEN_WITHIN_MS = 150_000;
 /** The time of the last ask is written at most this often, so most asks only read. */
 const POOL_SEEN_WRITE_AFTER_MS = 60_000;
 /**
- * OpenBot on a pool machine signs in less than a minute after the assignment. When it did not in this
+ * BINDER on a pool machine signs in less than a minute after the assignment. When it did not in this
  * time, the cron takes the server off the machine and makes a boat sandbox for it.
  */
 const POOL_START_LOST_AFTER_MS = 4 * 60_000;
@@ -111,7 +111,7 @@ const LOW_POOL_FREE = 1;
 /** A machine that another purchase took in the same moment is skipped. After this many, boat is used. */
 const POOL_CANDIDATES = 3;
 /**
- * A first start on a pool machine that waits for the sign-in of OpenBot. A server that an operator moved
+ * A first start on a pool machine that waits for the sign-in of BINDER. A server that an operator moved
  * from boat has a template and its old sandbox, so it never matches.
  */
 const POOL_FIRST_START_SQL = `(operator_host IS NOT NULL AND observed_state = 'starting' AND last_wake_reason = 'create'
@@ -134,7 +134,7 @@ const LEASE_EXTEND_BEFORE_MS = 60 * 60_000;
 /**
  * boat can keep a stopped machine in memory and continue it at a resume, with no boot. Then `/run` keeps
  * the flag of the pre-stop hook (`scripts/hosting/openbot-boat-pre-stop`), the condition of
- * `openbot.service` fails, and OpenBot does not start. This command removes the flag and starts OpenBot.
+ * `openbot.service` fails, and BINDER does not start. This command removes the flag and starts BINDER.
  * With no flag it does nothing, so it does not change a machine that boat started with a boot.
  */
 const HELD_RESUME_START_COMMAND =
@@ -142,8 +142,8 @@ const HELD_RESUME_START_COMMAND =
 const HELD_RESUME_START_TIMEOUT_SECONDS = 10;
 /**
  * boat can cancel a stop after the pre-stop hook, for example when it cannot pause a Docker container
- * that restarts. The machine then runs with the flag, and OpenBot stays stopped. This command starts
- * OpenBot only for a flag older than 5 minutes: boat runs the hook again before each new try of the stop,
+ * that restarts. The machine then runs with the flag, and BINDER stays stopped. This command starts
+ * BINDER only for a flag older than 5 minutes: boat runs the hook again before each new try of the stop,
  * so a newer flag can belong to a disk save that still runs. The hook also sets a timer that does the same.
  */
 const FAILED_STOP_START_COMMAND =
@@ -315,7 +315,7 @@ export interface CheckoutReturn {
   entryPoint?: HostedServerEntryPoint;
 }
 
-/** The answer to a free pool machine that asks for a server. The claim signs OpenBot on that machine in. */
+/** The answer to a free pool machine that asks for a server. The claim signs BINDER on that machine in. */
 export type HostedPoolAssignment = { state: "waiting" } | { state: "assigned"; serverId: string; claim: string };
 
 export interface HostedServerTickResult {
@@ -1187,7 +1187,7 @@ export class HostedServerService {
       const sessionId = crypto.randomUUID();
       const sessionToken = randomToken();
       const sessionTokenHash = yield* sha256(sessionToken).pipe(Effect.mapError(hostedFailure));
-      // Before the redeem changes the row: the sign-in of OpenBot is the end of a first start on a pool machine.
+      // Before the redeem changes the row: the sign-in of BINDER is the end of a first start on a pool machine.
       const poolStart = row.operator_host
         ? yield* hostedCall(() =>
             dependencies.database
@@ -2067,7 +2067,7 @@ export class HostedServerService {
 
   /**
    * Gives a new paid server a free prepared machine of the pool. The machine asks for its server
-   * (`poolAssignment`), starts OpenBot with the claim, and the sign-in of OpenBot sets the row to `running`
+   * (`poolAssignment`), starts BINDER with the claim, and the sign-in of BINDER sets the row to `running`
    * (`redeemClaim`). One statement takes the machine, so two purchases never get the same one. When the
    * pool has no such machine, returns the reason for the operator, or null for a server that stays on boat.
    * The caller then uses boat.
@@ -2179,7 +2179,7 @@ export class HostedServerService {
   });
 
   /**
-   * OpenBot on a pool machine did not sign in: the machine is off, or OpenBot did not start there. The
+   * BINDER on a pool machine did not sign in: the machine is off, or BINDER did not start there. The
    * server leaves the machine and starts in a boat sandbox. The machine can have the start of a server on
    * its disk, so it loses its token and gets no other server until the operator prepares it again.
    */
@@ -2702,7 +2702,7 @@ export class HostedServerService {
 
   /**
    * A client or a connector cannot reach a server that boat runs. A stop that boat cancelled after the
-   * pre-stop hook leaves OpenBot stopped there, so the Worker starts it (`FAILED_STOP_START_COMMAND`).
+   * pre-stop hook leaves BINDER stopped there, so the Worker starts it (`FAILED_STOP_START_COMMAND`).
    * The command runs after the reply, and on a server with no old flag it does nothing. A stop that boat
    * cannot finish (`stopFailing`) sets the row to `stopping`, but the machine runs, so the command runs too.
    */
@@ -2906,7 +2906,7 @@ export class HostedServerService {
     let observed = row.observed_state;
     let error = row.observed_error;
     // boat could not save the disk for a stop and tries again until the save works. The sandbox keeps a
-    // usable state, but the pre-stop hook stopped OpenBot, and each new try stops it again.
+    // usable state, but the pre-stop hook stopped BINDER, and each new try stops it again.
     const failingStop = stopFailing && isUsable(state);
     if (isUsable(state)) {
       observed = failingStop ? "stopping" : "running";
@@ -3286,8 +3286,8 @@ function rateLimitRetryAt(row: HostedServerRow): number {
 }
 
 /**
- * Runs a command that starts OpenBot when the pre-stop flag stopped it. A failure does not change the
- * wake. OpenBot then stays stopped until the next stop and resume, or until the timer of the hook.
+ * Runs a command that starts BINDER when the pre-stop flag stopped it. A failure does not change the
+ * wake. BINDER then stays stopped until the next stop and resume, or until the timer of the hook.
  */
 const startOpenBot = Effect.fn("HostedServerService.startOpenBot")(function* (
   boat: BoatClient,

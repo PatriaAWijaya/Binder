@@ -27,7 +27,7 @@ import { LifecycleGate } from "./lifecycle-gate";
 import { forwardDiagnosticLines, stopRemoteProcess } from "./remote-diagnostics";
 
 const SOCKET_FILE = "driver.sock";
-/** The address OpenBot listens on itself, between the agents' proxies and the daemon. */
+/** The address BINDER listens on itself, between the agents' proxies and the daemon. */
 const TAP_SOCKET_FILE = "tap.sock";
 /** Where the Windows pipe name is kept, below the profile directory. */
 const PIPE_NAME_FILE = ["cua-driver", "pipe-name"] as const;
@@ -57,11 +57,11 @@ const WAYLAND_INPUT_CHECK_TIMEOUT_MS = 4_000;
 const WAYLAND_BACKEND_CHECK = "wayland_backend";
 
 /**
- * Embedded mode, which is what makes the grant OpenBot's own.
+ * Embedded mode, which is what makes the grant BINDER's own.
  *
  * macOS attributes a permission to the responsible process, which it finds by walking up the
- * launch chain. Spawning the daemon directly from this process puts OpenBot at the top of that
- * chain, so the user grants Accessibility and Screen Recording to OpenBot rather than to a helper
+ * launch chain. Spawning the daemon directly from this process puts BINDER at the top of that
+ * chain, so the user grants Accessibility and Screen Recording to BINDER rather than to a helper
  * signed by somebody else. Launching it through `open(1)` or `NSWorkspace` would hand the chain to
  * `launchd` instead and break the attribution, so nothing here may do that.
  *
@@ -75,7 +75,7 @@ const EMBEDDED_ENV = "CUA_DRIVER_EMBEDDED";
  * Makes the daemon stop when its standard input closes.
  *
  * The kernel closes that pipe when this process ends for any reason, a crash or an out-of-memory
- * kill included, so the daemon cannot outlive OpenBot. Only the daemon gets it: the proxy reads its
+ * kill included, so the daemon cannot outlive BINDER. Only the daemon gets it: the proxy reads its
  * standard input as JSON-RPC. The driver reads it only together with `CUA_DRIVER_EMBEDDED`.
  */
 const PARENT_LIVENESS_ENV = "CUA_DRIVER_PARENT_LIVENESS_STDIN";
@@ -252,11 +252,11 @@ export interface CuaDriverRuntimeOptions {
   /** The resolved executable, or `null` when this computer has none. */
   executable: string | null;
   /**
-   * Looks for the executable again, for a computer that had none when OpenBot started.
+   * Looks for the executable again, for a computer that had none when BINDER started.
    *
    * The panel tells such a user to install the driver and then check again, and the check has to
    * read the filesystem rather than the answer from startup: otherwise the only way to finish the
-   * installation is to restart OpenBot.
+   * installation is to restart BINDER.
    */
   resolveExecutable?: () => Effect.Effect<string | null, CuaDriverFailure>;
   /**
@@ -280,15 +280,24 @@ export interface CuaDriverRuntimeOptions {
   onDiagnostic?: (message: string) => void;
   /** Injected by the test, which has no driver to ask. */
   readPermissions?: (config: McpServerConfig, platform: NodeJS.Platform) => Promise<readonly ComputerUsePermission[]>;
+  /**
+   * Reads the grants this process itself holds, on the host the driver runs on.
+   *
+   * The driver answers for itself, not for BINDER: macOS gives a grant to the process that
+   * asked, so a grant the user gave BINDER never shows in the driver answer. The published
+   * state is the union of the two, per permission. A check only, never a prompt.
+   * Injected by the test, which has no host grants to read.
+   */
+  readHostPermissions?: (platform: NodeJS.Platform) => Promise<readonly ComputerUsePermission[]>;
   waitForSocket?: (path: string) => Promise<void>;
   /** Injected by the test, which listens on no address of its own. */
   actionTap?: CuaDriverActionTap;
   /**
-   * True once OpenBot starts to quit. The providers are told nothing more from then on.
+   * True once BINDER starts to quit. The providers are told nothing more from then on.
    *
    * A signal to the process group, which a terminal, `systemd` and Docker send, reaches the daemon
    * too, and the daemon can stop before the teardown stops it. Its exit then looks like a death
-   * under OpenBot, and announcing it would deactivate every agent's stored session, which the next
+   * under BINDER, and announcing it would deactivate every agent's stored session, which the next
    * run would otherwise resume. A function rather than a method to call, so a quit during startup,
    * before anything holds this runtime, counts too.
    */
@@ -309,7 +318,7 @@ export class CuaDriverRuntime {
   #child: ChildProcess | null = null;
   readonly #lifecycle = new LifecycleGate<void, CuaDriverFailure>();
   #state: ComputerUseState;
-  /** Mutable, because a user may install the driver while OpenBot runs. */
+  /** Mutable, because a user may install the driver while BINDER runs. */
   #executable: string | null;
   readonly #tap: CuaDriverActionTap;
   /** What the last check read from the driver. See `waylandInputRefused`. */
@@ -348,7 +357,7 @@ export class CuaDriverRuntime {
   }
 
   /**
-   * The address the agents are handed: OpenBot's own while it listens, the daemon's own otherwise.
+   * The address the agents are handed: BINDER's own while it listens, the daemon's own otherwise.
    *
    * The tap forwards every request unchanged, so a tap that failed to listen costs the rim its
    * answer, never the agent a tool that works. What it does cost is the JSON copy the tap adds to
@@ -362,7 +371,7 @@ export class CuaDriverRuntime {
   /**
    * Where an agent last asked the daemon to act, as far as the window is concerned.
    *
-   * This is the only answer OpenBot has to "which window is the agent working in": it comes from
+   * This is the only answer BINDER has to "which window is the agent working in": it comes from
    * the request the agent's own proxy sent, not from which window happens to be in front.
    */
   lastAction(maxAgeMs: number): ObservedAction | null {
@@ -370,7 +379,7 @@ export class CuaDriverRuntime {
   }
 
   /**
-   * Where an agent last aimed the pointer, which is where OpenBot draws its own agent cursor.
+   * Where an agent last aimed the pointer, which is where BINDER draws its own agent cursor.
    */
   lastPointer(maxAgeMs: number): ObservedPointer | null {
     return this.#tap.lastPointer(maxAgeMs);
@@ -427,7 +436,7 @@ export class CuaDriverRuntime {
   }
 
   /**
-   * Told when the entry the providers are handed appears or the daemon dies under OpenBot, and at
+   * Told when the entry the providers are handed appears or the daemon dies under BINDER, and at
    * no other time.
    *
    * Separate from the state, because the two ask for different work. A state change updates the
@@ -439,7 +448,7 @@ export class CuaDriverRuntime {
    *
    * Three things it is quiet for. The warm-up at startup settles the entry the stored sessions were
    * already using. A stop this process asked for happens at teardown, where the sessions are being
-   * left for the next run. A daemon that dies once OpenBot quits dies with it: see the `quitting`
+   * left for the next run. A daemon that dies once BINDER quits dies with it: see the `quitting`
    * option. A state that moves below `ready` and back while the daemon keeps serving
    * is not quiet, because the entry goes with it.
    */
@@ -500,12 +509,24 @@ export class CuaDriverRuntime {
         message: sourceText("status.computerUse.driverStoppedBeforeAnswer"),
       });
     const injected = this.#options.readPermissions;
-    const result = yield* Effect.result(
-      injected
-        ? cuaIO(() => injected(config, this.#options.platform)).pipe(
-            Effect.map((permissions) => ({ permissions, waylandInputRefused: false })),
-          )
-        : readPermissionsOverMcpEffect(config, this.#options.platform),
+    const readHost = this.#options.readHostPermissions;
+    const noHostPermissions: readonly ComputerUsePermission[] = [];
+    const [result, hostPermissions] = yield* Effect.all(
+      [
+        Effect.result(
+          injected
+            ? cuaIO(() => injected(config, this.#options.platform)).pipe(
+                Effect.map((permissions) => ({ permissions, waylandInputRefused: false })),
+              )
+            : readPermissionsOverMcpEffect(config, this.#options.platform),
+        ),
+        // A host read that fails reports no host grant, never an error: the driver answer
+        // below still decides the state on its own.
+        readHost
+          ? cuaIO(() => readHost(this.#options.platform)).pipe(Effect.catch(() => Effect.succeed(noHostPermissions)))
+          : Effect.succeed(noHostPermissions),
+      ],
+      { concurrency: "unbounded" },
     );
     if (Result.isFailure(result))
       return this.#publish({
@@ -513,7 +534,10 @@ export class CuaDriverRuntime {
         permissions: ungranted(this.#options.platform),
         message: sourceText("status.computerUse.driverNoAnswer", { reason: describe(result.failure.cause) }),
       });
-    const { permissions, waylandInputRefused } = result.success;
+    const { permissions: daemonPermissions, waylandInputRefused } = result.success;
+    // A grant the user gave BINDER counts as much as one the user gave the driver: the
+    // published state is the union of the two, per permission.
+    const permissions = mergeHostPermissions(daemonPermissions, hostPermissions);
     this.#waylandInputRefused = waylandInputRefused;
     const granted = requiredPermissions(this.#options.platform).every((id) =>
       permissions.some((p) => p.id === id && p.granted),
@@ -586,7 +610,7 @@ export class CuaDriverRuntime {
     yield* this.#stopOrphanedDaemon(socketPath);
     yield* this.#removeSocket();
     this.#command = yield* this.#linkCommandAlias(executable);
-    // OpenBot owns the cursor on every display, including displays connected after startup.
+    // BINDER owns the cursor on every display, including displays connected after startup.
     const child = yield* cuaSync(() =>
       this.#spawn(executable, ["serve", "--socket", socketPath, "--no-overlay"], {
         cwd: dirname(executable),
@@ -599,7 +623,7 @@ export class CuaDriverRuntime {
           [HOST_BUNDLE_ID_ENV]: this.#options.hostBundleId,
           ...waylandEnvironment(this.#options.platform),
         },
-        // Nothing is written to standard input. It stays open only so that it closes when OpenBot ends.
+        // Nothing is written to standard input. It stays open only so that it closes when BINDER ends.
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
       }),
@@ -612,13 +636,13 @@ export class CuaDriverRuntime {
     const spawnFailure = Deferred.makeUnsafe<never, CuaDriverFailure>();
     child.once("error", (error: Error) => {
       if (this.#child === child) this.#child = null;
-      this.#options.onDiagnostic?.(`OpenBot: the Computer Use driver could not start. ${error.message}\n`);
+      this.#options.onDiagnostic?.(`BINDER: the Computer Use driver could not start. ${error.message}\n`);
       Deferred.doneUnsafe(spawnFailure, Exit.fail(new CuaDriverFailure({ cause: error })));
     });
     child.once("exit", (code) => {
       if (this.#child !== child) return;
       this.#child = null;
-      this.#options.onDiagnostic?.(`OpenBot: the Computer Use driver stopped with code ${code ?? "unknown"}.\n`);
+      this.#options.onDiagnostic?.(`BINDER: the Computer Use driver stopped with code ${code ?? "unknown"}.\n`);
       this.#announceMcpServer();
       this.#publish({
         status: "error",
@@ -653,13 +677,13 @@ export class CuaDriverRuntime {
       endpoint.kind === "windows-pipe" ? `${endpoint.name}-tap` : join(endpoint.directory, TAP_SOCKET_FILE);
     // A daemon that stops on its own leaves the tap listening, and `listen` returns at once while it
     // does. Without this, the restart would unlink the address below and then hand the providers a
-    // path nothing answers on, with no way back except restarting OpenBot.
+    // path nothing answers on, with no way back except restarting BINDER.
     yield* this.#tap.close();
     if (endpoint.kind === "unix-socket") yield* cuaIO(() => rm(address, { force: true }).catch(() => undefined));
     const listening = yield* Effect.result(this.#tap.listen({ upstream: socketPath, tap: address }));
     if (Result.isFailure(listening))
       this.#options.onDiagnostic?.(
-        `OpenBot: the Computer Use tap could not listen. ${describe(listening.failure.cause)}\n`,
+        `BINDER: the Computer Use tap could not listen. ${describe(listening.failure.cause)}\n`,
       );
   });
 
@@ -668,7 +692,7 @@ export class CuaDriverRuntime {
    *
    * Before the daemon watched its standard input, a run that crashed or was killed left it running.
    * Removing its socket file then hid it from every client while it kept its memory. The endpoint
-   * belongs to this profile, and the single-instance lock keeps a second OpenBot off the profile, so
+   * belongs to this profile, and the single-instance lock keeps a second BINDER off the profile, so
    * a daemon that answers here serves no other run.
    */
   #stopOrphanedDaemon = Effect.fn("CuaDriver.stopOrphanedDaemon")(function* (
@@ -676,13 +700,13 @@ export class CuaDriverRuntime {
     socketPath: string,
   ): Effect.fn.Return<void, CuaDriverFailure> {
     if (!(yield* acceptsEffect(socketPath, `${JSON.stringify({ method: "shutdown" })}\n`))) return;
-    this.#options.onDiagnostic?.("OpenBot: stopping a Computer Use driver that a previous run left running.\n");
+    this.#options.onDiagnostic?.("BINDER: stopping a Computer Use driver that a previous run left running.\n");
     const deadline = Date.now() + ORPHAN_STOP_TIMEOUT_MS;
     while (Date.now() < deadline) {
       yield* Effect.sleep(READY_POLL_MS / 4);
       if (!(yield* acceptsEffect(socketPath))) return;
     }
-    this.#options.onDiagnostic?.("OpenBot: the Computer Use driver left by a previous run did not stop.\n");
+    this.#options.onDiagnostic?.("BINDER: the Computer Use driver left by a previous run did not stop.\n");
   });
 
   #removeSocket = Effect.fn("CuaDriver.removeSocket")(function* (
@@ -721,7 +745,7 @@ export class CuaDriverRuntime {
     );
     if (Result.isFailure(linked)) {
       this.#options.onDiagnostic?.(
-        `OpenBot: the Computer Use driver link could not be written. ${describe(linked.failure.cause)}\n`,
+        `BINDER: the Computer Use driver link could not be written. ${describe(linked.failure.cause)}\n`,
       );
       return executable;
     }
@@ -799,6 +823,22 @@ function ungranted(platform: NodeJS.Platform): ComputerUsePermission[] {
   return requiredPermissions(platform).map((id) => ({ id, granted: false }));
 }
 
+/**
+ * The union of the driver grants and the host grants, per permission.
+ *
+ * Each list already holds one entry per required permission, so the driver list sets the
+ * shape and the host list only ever turns a `false` into a `true`.
+ */
+function mergeHostPermissions(
+  daemon: readonly ComputerUsePermission[],
+  host: readonly ComputerUsePermission[],
+): ComputerUsePermission[] {
+  return daemon.map((permission) => ({
+    id: permission.id,
+    granted: permission.granted || host.some((entry) => entry.id === permission.id && entry.granted),
+  }));
+}
+
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -808,8 +848,8 @@ function describe(error: unknown): string {
  *
  * The driver treats X11 as its supported Linux desktop and keeps the native Wayland backend behind
  * this variable. Without it a Wayland session falls back to XWayland, where the driver sees only the
- * XWayland clients and misses every native application on the screen. OpenBot starts the daemon, so
- * OpenBot is what has to say which desktop it woke up on.
+ * XWayland clients and misses every native application on the screen. BINDER starts the daemon, so
+ * BINDER is what has to say which desktop it woke up on.
  *
  * A value the user set already is left alone, so the fallback stays reachable when a compositor
  * handles the native backend badly.

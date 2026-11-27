@@ -1,4 +1,4 @@
-// Checks two Discord servers on one OpenBot server, the place list of a large Discord server, the role list of a Discord server, the
+// Checks two Discord servers on one BINDER server, the place list of a large Discord server, the role list of a Discord server, the
 // replied-to message as context, a forwarded message as context, embeds as context, and an earlier image posted without a mention as context. A Gateway event goes through Signal's normalizer
 // (`remote/api/src/discord-events.ts`), a JSON round trip and the host's decoder, into the real
 // Discord driver and messaging service on a temporary profile. Signal's API (`makeDiscordApi`) runs
@@ -208,7 +208,7 @@ const rest = {
           { id: GUILD_ONE, name: "@everyone", position: 0 },
           { id: MEMBERS, name: "Members", position: 1 },
           { id: MAINTAINERS, name: "Maintainers", position: 2 },
-          { id: "400000000000000009", name: "OpenBot", position: 3, managed: true },
+          { id: "400000000000000009", name: "BINDER", position: 3, managed: true },
           // 60 emoji: 60 characters for Discord, 120 UTF-16 units.
           { id: LONG_ROLE, name: "🦊".repeat(60), position: 0 },
         ]);
@@ -221,7 +221,7 @@ const signal = new DiscordState(APP);
 signal.handle(
   gateway("READY", {
     v: 10,
-    user: { id: APP, username: "OpenBot", bot: true },
+    user: { id: APP, username: "BINDER", bot: true },
     application: { id: APP, flags: 0 },
     guilds: [
       { id: GUILD_ONE, unavailable: true },
@@ -360,7 +360,7 @@ interface Mention {
   };
 }
 
-/** One MESSAGE_CREATE that mentions OpenBot, through Signal and the relay. Returns Signal's delivery. */
+/** One MESSAGE_CREATE that mentions BINDER, through Signal and the relay. Returns Signal's delivery. */
 async function mention(message: Mention) {
   const actions = signal.handle(
     gateway("MESSAGE_CREATE", {
@@ -422,7 +422,7 @@ const received = (messageId: string) =>
       call.method === "PUT" && call.route.includes(`/messages/${messageId}/reactions/${encodeURIComponent("👀")}/`),
   );
 
-/** Whether OpenBot reacted to the message, or posted a reply to it. */
+/** Whether BINDER reacted to the message, or posted a reply to it. */
 function touched(messageId: string): boolean {
   return calls.some(
     (call) => call.route.includes(`/messages/${messageId}`) || JSON.stringify(call.body ?? null).includes(messageId),
@@ -512,7 +512,7 @@ try {
     return { listed: listed.places.length, firstThread: threadIds[0], note: listed.note };
   });
 
-  await step("a mention of OpenBot's own role reaches OpenBot; a mention of another role does not", async () => {
+  await step("a mention of BINDER's own role reaches BINDER; a mention of another role does not", async () => {
     // Discord's autocomplete can choose the role that Discord made for the bot instead of the bot.
     const BOT_ROLE = "1300000000000000001";
     const OTHER_ROLE = "1300000000000000002";
@@ -520,7 +520,7 @@ try {
     state.handle(
       gateway("READY", {
         v: 10,
-        user: { id: APP, username: "OpenBot", bot: true },
+        user: { id: APP, username: "BINDER", bot: true },
         application: { id: APP, flags: 0 },
         guilds: [{ id: GUILD_ONE, unavailable: true }],
         session_id: "session",
@@ -535,7 +535,7 @@ try {
         channels: [{ id: CHANNEL_ONE, type: 0, name: "general" }],
         roles,
       });
-    const botRole = { id: BOT_ROLE, name: "OpenBot", managed: true, tags: { bot_id: APP } };
+    const botRole = { id: BOT_ROLE, name: "BINDER", managed: true, tags: { bot_id: APP } };
     const otherRole = { id: OTHER_ROLE, name: "Mods", managed: false };
     /** The text that Signal gives the host for a message that mentions only the role, or null. */
     const roleMention = (roleId: string): string | null => {
@@ -579,7 +579,7 @@ try {
     return { botRole: BOT_ROLE, otherRole: OTHER_ROLE };
   });
 
-  // Two Discord servers connect to one OpenBot server, as after two installs.
+  // Two Discord servers connect to one BINDER server, as after two installs.
   await boot(async ({ threads }) => {
     for (const [guildId, name] of [
       [GUILD_ONE, "Nightly"],
@@ -642,7 +642,7 @@ try {
         () => null,
         (error: unknown) => (error instanceof Error ? error.message : String(error)),
       );
-      assert.equal(failure, "OpenBot cannot list Discord roles yet. Try again later.");
+      assert.equal(failure, "BINDER cannot list Discord roles yet. Try again later.");
       return { failure };
     });
 
@@ -660,7 +660,7 @@ try {
       return { refused: true };
     });
 
-    await step("with a role list, only members with one of its roles reach OpenBot", async () => {
+    await step("with a role list, only members with one of its roles reach BINDER", async () => {
       const input = parseSetDiscordAccessInput({
         workspaceId: GUILD_ONE,
         allowedRoles: [{ id: MAINTAINERS, name: "Maintainers" }],
@@ -700,8 +700,8 @@ try {
       });
       await received(maintainer);
       // The role check runs before the first await, so the ignored mentions are decided by now.
-      assert.equal(touched(outsider), false, "OpenBot reacted or replied to a member without a listed role.");
-      assert.equal(touched(unknownRoles), false, "OpenBot reacted or replied to a mention without roles.");
+      assert.equal(touched(outsider), false, "BINDER reacted or replied to a member without a listed role.");
+      assert.equal(touched(unknownRoles), false, "BINDER reacted or replied to a mention without roles.");
       const record = services.threads.store.connectionForWorkspace("discord", GUILD_ONE);
       assert.ok(record);
       assert.equal(
@@ -743,14 +743,14 @@ try {
           id: replied,
           authorId: KAMIL,
           authorName: "Kamil",
-          content: `Feature idea: webhooks for OpenBot. <@${BOB}> agrees.`,
+          content: `Feature idea: webhooks for BINDER. <@${BOB}> agrees.`,
         },
       });
       await received(id);
       const prompt = await promptOf(services, GUILD_ONE, id, CHANNEL_ONE);
       assert.match(
         prompt,
-        /--- the message this one replies to \(context\) ---\n\[2026-10-19T11:40:00\.000Z\] Kamil: Feature idea: webhooks for OpenBot\. @Bob agrees\.\n--- message ---\nmake an issue for this/u,
+        /--- the message this one replies to \(context\) ---\n\[2026-10-19T11:40:00\.000Z\] Kamil: Feature idea: webhooks for BINDER\. @Bob agrees\.\n--- message ---\nmake an issue for this/u,
       );
       assert.doesNotMatch(prompt, /earlier messages/u);
 
@@ -843,7 +843,7 @@ try {
             : realFetch(input, init),
         realFetch,
       );
-      // tomek posts only an image and does not mention OpenBot, so Signal does not pass it on.
+      // tomek posts only an image and does not mention BINDER, so Signal does not pass it on.
       channelOne.push({
         id: posted,
         content: "",
@@ -1038,7 +1038,7 @@ try {
               {
                 fields: [
                   { name: "What do you need?", value: "```Bug```", inline: false },
-                  { name: "OpenBot version", value: "```0.59.0```", inline: false },
+                  { name: "BINDER version", value: "```0.59.0```", inline: false },
                   // A blank field, as bots use for spacing: it is left out.
                   { name: "\u200b", value: "\u200b" },
                 ],
@@ -1064,7 +1064,7 @@ try {
           embeds: [
             {
               title: "Login fails after the update",
-              url: "https://github.com/nightly-labs/openbot/issues/1",
+              url: "https://github.com/PatriaAWijaya/Binder/issues/1",
               description: "The app closes at start.",
             },
           ],
@@ -1145,5 +1145,5 @@ try {
   await rm(root, { recursive: true, force: true });
 }
 // The report names steps and ids only: no message text.
-assert.ok(!readFileSync(REPORT, "utf8").includes("webhooks for OpenBot"), "The report contains message text.");
+assert.ok(!readFileSync(REPORT, "utf8").includes("webhooks for BINDER"), "The report contains message text.");
 process.stdout.write(`Discord access check passed. Report: ${REPORT}\n`);

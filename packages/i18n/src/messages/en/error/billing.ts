@@ -1,14 +1,14 @@
 import { defineMessages } from "../../../message";
 
 export const messages = defineMessages("error.billing", {
-  "error.billing.lifecycleFailed": "The server plan could not be changed. Refresh Billing and try again.",
-  "error.billing.confirmMismatch": "Type the server name to delete it.",
-  "error.billing.restartBusy": "The server cannot restart now. Try again in a minute.",
-  "error.billing.restartUnavailable": "This server cannot restart from here. Contact support.",
-  "error.billing.planRequired": "The plan of this server ended. Renew it to start the server.",
+  "error.billing.lifecycleFailed": "The company plan could not be changed. Refresh Billing and try again.",
+  "error.billing.confirmMismatch": "Type the company name to delete it.",
+  "error.billing.restartBusy": "The company cannot restart now. Try again in a minute.",
+  "error.billing.restartUnavailable": "This company cannot restart from here. Contact support.",
+  "error.billing.planRequired": "The plan of this company ended. Renew it to start the company.",
   "error.billing.planSoldOut": "This plan is sold out. Choose another plan.",
   // Storage tier errors.
-  "error.billing.storageUnavailable": "This storage is not available for this server.",
+  "error.billing.storageUnavailable": "This storage is not available for this company.",
   "error.billing.storagePaymentFailed": "The payment for the storage failed. Update the payment method and try again.",
   // License errors.
   "error.billing.licenseExists": "This account already has a license. Change its users instead.",
@@ -23,7 +23,7 @@ export const messages = defineMessages("error.billing", {
   "error.billing.noLicense": "This account has no license.",
   // Billing details and VAT errors.
   "error.billing.countryRequired":
-    "Give your billing country before you pay. Update OpenBot to do this, then try again.",
+    "Give your billing country before you pay. Update BINDER to do this, then try again.",
   "error.billing.detailsInvalid": "Check the country and the VAT ID. The VAT ID must be one of the selected country.",
   "error.billing.vatIdInvalid":
     "The EU VAT system does not know this VAT ID. Check the number, or continue without a VAT ID.",

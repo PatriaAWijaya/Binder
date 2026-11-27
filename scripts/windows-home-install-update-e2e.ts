@@ -1,18 +1,18 @@
-// Drives the real Windows installers on a Windows computer that has no OpenBot, such as a CI
-// runner. It removes every OpenBot installation, %USERPROFILE%\OpenBot and the OpenBot registry
+// Drives the real Windows installers on a Windows computer that has no BINDER, such as a CI
+// runner. It removes every BINDER installation, %USERPROFILE%\BINDER and the BINDER registry
 // entries of this user, so do not run it on a computer that you use.
 //
-// An installation in %USERPROFILE%\OpenBot shares its folder with the agent workspaces. An update
+// An installation in %USERPROFILE%\BINDER shares its folder with the agent workspaces. An update
 // runs the earlier uninstaller, which moves each file of the folder to a temporary folder and
 // deletes it. The cases:
 //   1. A normal update from the default folder keeps working, and it does not touch the workspaces.
 //   2. The earlier uninstaller, run as an update runs it, stops with exit code 2 when a workspace
 //      file has a path that fits in the folder but not in the temporary folder.
 //   3. Without such a file, the same uninstaller deletes the workspaces.
-//   4. The new installer updates the installation in %USERPROFILE%\OpenBot: it installs in the
+//   4. The new installer updates the installation in %USERPROFILE%\BINDER: it installs in the
 //      default folder, keeps the workspaces, and removes only the earlier app.
 //   5. An installation in the default folder that lost its registry entry and was installed again
-//      in an OpenBot subfolder: the new installer removes the earlier, incomplete app from the
+//      in a BINDER subfolder: the new installer removes the earlier, incomplete app from the
 //      default folder, keeps the other files there, and points the login item at the new copy.
 //   6. A visible update, as the app starts it, shows only the progress page and closes by itself.
 //      It runs without --force-run, so that it does not start the app on the runner.
@@ -29,9 +29,9 @@ import { createOpenBotLogger } from "@openbot/logging";
 const logger = createOpenBotLogger("windows-home-install-update-e2e");
 
 if (process.platform !== "win32") throw new Error("This test drives the Windows installers and must run on Windows.");
-// It deletes %USERPROFILE%\OpenBot, so it runs only on a GitHub Actions runner.
+// It deletes %USERPROFILE%\BINDER, so it runs only on a GitHub Actions runner.
 if (process.env.GITHUB_ACTIONS !== "true") {
-  throw new Error("This test deletes %USERPROFILE%\\OpenBot and runs only on a GitHub Actions runner.");
+  throw new Error("This test deletes %USERPROFILE%\\BINDER and runs only on a GitHub Actions runner.");
 }
 
 const [earlierInstallerArgument, newInstallerArgument] = process.argv.slice(2);
@@ -43,13 +43,13 @@ const newInstaller = resolve(newInstallerArgument);
 const localAppData = process.env.LOCALAPPDATA;
 if (!localAppData) throw new Error("LOCALAPPDATA is not set.");
 
-const homeFolder = join(homedir(), "OpenBot");
-const defaultFolder = join(localAppData, "Programs", "OpenBot");
-const nestedFolder = join(defaultFolder, "OpenBot");
+const homeFolder = join(homedir(), "BINDER");
+const defaultFolder = join(localAppData, "Programs", "BINDER");
+const nestedFolder = join(defaultFolder, "BINDER");
 // Missing on a computer where no program was installed for this user.
 const uninstallKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
 const runKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const loginItemName = "app.openbot.desktop";
+const loginItemName = "app.binder.desktop";
 const reportPath = resolve(".openbot-build/windows-home-install-update-e2e.json");
 // An installer that waits for a dialog in a silent run does not exit. This limit makes that a failure.
 const installerLimitMs = 5 * 60_000;
@@ -63,7 +63,7 @@ const workspaceFiles = [
   join("Shared", "report.txt"),
   join("Downloads", "picture.txt"),
 ];
-const appFiles = ["OpenBot.exe", "Uninstall OpenBot.exe", "resources", "locales", "ffmpeg.dll", "resources.pak"];
+const appFiles = ["BINDER.exe", "Uninstall BINDER.exe", "resources", "locales", "ffmpeg.dll", "resources.pak"];
 
 interface Registration {
   displayName: string | null;
@@ -138,7 +138,7 @@ function registration(): Registration {
     $entry = $null
     if (Test-Path ${uninstallKey}) {
       $entry = Get-ChildItem ${uninstallKey} | Get-ItemProperty |
-        Where-Object { $_.DisplayName -like 'OpenBot*' } | Select-Object -First 1
+        Where-Object { $_.DisplayName -like 'BINDER*' } | Select-Object -First 1
     }
     $location = $null
     if ($entry) { $location = (Get-ItemProperty -LiteralPath "HKCU:\\Software\\$($entry.PSChildName)" -ErrorAction SilentlyContinue).InstallLocation }
@@ -178,7 +178,7 @@ function removeRegistration(): void {
   const keys = powershell(`
     if (Test-Path ${uninstallKey}) {
       Get-ChildItem ${uninstallKey} | Get-ItemProperty |
-        Where-Object { $_.DisplayName -like 'OpenBot*' } | ForEach-Object { $_.PSChildName }
+        Where-Object { $_.DisplayName -like 'BINDER*' } | ForEach-Object { $_.PSChildName }
     }`);
   // A key or value that is already gone still makes `$?` false, so each cleanup ends with exit 0.
   for (const key of keys.split(/\r?\n/u).filter(Boolean)) {
@@ -225,7 +225,7 @@ function presentAppFiles(folder: string): string[] {
 async function runEarlierUninstallerAsUpdate(): Promise<number> {
   const copyFolder = await mkdtemp(join(tmpdir(), "openbot-old-uninstaller-"));
   const copy = join(copyFolder, "old-uninstaller.exe");
-  await copyFile(join(homeFolder, "Uninstall OpenBot.exe"), copy);
+  await copyFile(join(homeFolder, "Uninstall BINDER.exe"), copy);
   try {
     return await runInstaller(copy, `/S /KEEP_APP_DATA /currentuser --updated _?=${homeFolder}`);
   } finally {
@@ -236,13 +236,13 @@ async function runEarlierUninstallerAsUpdate(): Promise<number> {
 async function installEarlierInHomeFolder(): Promise<void> {
   await removeEverything();
   check((await runInstaller(earlierInstaller, `/S /D=${homeFolder}`)) === 0, "The earlier installer failed.");
-  check(existsSync(join(homeFolder, "OpenBot.exe")), "The earlier installer did not install in the home folder.");
+  check(existsSync(join(homeFolder, "BINDER.exe")), "The earlier installer did not install in the home folder.");
 }
 
 async function normalUpdate(): Promise<void> {
   await removeEverything();
   check((await runInstaller(earlierInstaller, "/S")) === 0, "The earlier installer failed.");
-  check(existsSync(join(defaultFolder, "OpenBot.exe")), "The earlier installer did not use the default folder.");
+  check(existsSync(join(defaultFolder, "BINDER.exe")), "The earlier installer did not use the default folder.");
   await makeWorkspaces({ longPath: false });
   const exitCode = await runInstaller(newInstaller, "--updated /S");
   const result = {
@@ -254,7 +254,7 @@ async function normalUpdate(): Promise<void> {
   cases.normalUpdate = result;
   check(exitCode === 0, `The normal update exited with ${exitCode}.`);
   check(result.registration.installLocation === defaultFolder, "The normal update moved the installation.");
-  check(result.appFilesInDefaultFolder.includes("OpenBot.exe"), "The normal update did not install OpenBot.exe.");
+  check(result.appFilesInDefaultFolder.includes("BINDER.exe"), "The normal update did not install BINDER.exe.");
   check(result.missingWorkspaceFiles.length === 0, "The normal update changed the workspaces.");
 }
 
@@ -287,7 +287,7 @@ async function earlierUninstallerDeletesWorkspaces(): Promise<void> {
 async function newInstallerMovesTheInstallation(visible = false): Promise<void> {
   await installEarlierInHomeFolder();
   const longPathFile = await makeWorkspaces({ longPath: true });
-  setLoginItem(join(homeFolder, "OpenBot.exe"));
+  setLoginItem(join(homeFolder, "BINDER.exe"));
   const exitCode = await runInstaller(newInstaller, visible ? "--updated" : "--updated /S");
   const result = {
     exitCode,
@@ -300,14 +300,14 @@ async function newInstallerMovesTheInstallation(visible = false): Promise<void> 
   cases[visible ? "visibleUpdateMovesTheInstallation" : "newInstallerMovesTheInstallation"] = result;
   check(exitCode === 0, `The new installer exited with ${exitCode}.`);
   check(result.missingWorkspaceFiles.length === 0, `Workspace files are missing: ${result.missingWorkspaceFiles}`);
-  check(result.appFilesInDefaultFolder.includes("OpenBot.exe"), "The new installer did not use the default folder.");
+  check(result.appFilesInDefaultFolder.includes("BINDER.exe"), "The new installer did not use the default folder.");
   check(result.appFilesInHomeFolder.length === 0, `App files stay in the home folder: ${result.appFilesInHomeFolder}`);
   check(result.registration.installLocation === defaultFolder, "The registry does not name the default folder.");
   check(
     result.registration.uninstallString?.includes(defaultFolder) === true,
     "The uninstall entry does not name the default folder.",
   );
-  check(result.loginItem === `"${join(defaultFolder, "OpenBot.exe")}"`, "The login item does not name the new copy.");
+  check(result.loginItem === `"${join(defaultFolder, "BINDER.exe")}"`, "The login item does not name the new copy.");
 }
 
 async function newInstallerRemovesTheCopyAbove(): Promise<void> {
@@ -315,13 +315,13 @@ async function newInstallerRemovesTheCopyAbove(): Promise<void> {
   check((await runInstaller(earlierInstaller, "/S")) === 0, "The earlier installer failed.");
   removeRegistration();
   check((await runInstaller(earlierInstaller, `/S /D=${nestedFolder}`)) === 0, "The earlier installer failed again.");
-  check(existsSync(join(defaultFolder, "OpenBot.exe")), "The earlier copy is not in the folder above.");
-  check(existsSync(join(nestedFolder, "OpenBot.exe")), "The earlier installer did not use the subfolder.");
+  check(existsSync(join(defaultFolder, "BINDER.exe")), "The earlier copy is not in the folder above.");
+  check(existsSync(join(nestedFolder, "BINDER.exe")), "The earlier installer did not use the subfolder.");
   // The reported copy has files missing.
   await rm(join(defaultFolder, "ffmpeg.dll"));
   const otherFile = join(defaultFolder, "notes.txt");
   await writeFile(otherFile, "not an app file\n");
-  setLoginItem(join(defaultFolder, "OpenBot.exe"));
+  setLoginItem(join(defaultFolder, "BINDER.exe"));
   const exitCode = await runInstaller(newInstaller, "--updated /S");
   const result = {
     exitCode,
@@ -335,10 +335,10 @@ async function newInstallerRemovesTheCopyAbove(): Promise<void> {
   cases.newInstallerRemovesTheCopyAbove = result;
   check(exitCode === 0, `The new installer exited with ${exitCode}.`);
   check(result.registration.installLocation === nestedFolder, "The registry does not name the subfolder.");
-  check(result.appFilesInNestedFolder.includes("OpenBot.exe"), "The new installer did not update the subfolder.");
+  check(result.appFilesInNestedFolder.includes("BINDER.exe"), "The new installer did not update the subfolder.");
   check(result.appFilesInDefaultFolder.length === 0, `App files stay above: ${result.appFilesInDefaultFolder}`);
   check(result.otherFileKept, "The new installer deleted a file that is not an app file.");
-  check(result.loginItem === `"${join(nestedFolder, "OpenBot.exe")}"`, "The login item does not name the new copy.");
+  check(result.loginItem === `"${join(nestedFolder, "BINDER.exe")}"`, "The login item does not name the new copy.");
 }
 
 // A page that waits for a click keeps the installer open, and `runInstaller` reports it after its limit.
@@ -356,7 +356,7 @@ async function visibleUpdate(): Promise<void> {
   cases.visibleUpdate = result;
   check(exitCode === 0, `The visible update exited with ${exitCode}.`);
   check(result.registration.installLocation === defaultFolder, "The visible update moved the installation.");
-  check(result.appFilesInDefaultFolder.includes("OpenBot.exe"), "The visible update did not install OpenBot.exe.");
+  check(result.appFilesInDefaultFolder.includes("BINDER.exe"), "The visible update did not install BINDER.exe.");
   check(result.missingWorkspaceFiles.length === 0, "The visible update changed the workspaces.");
 }
 

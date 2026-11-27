@@ -1,5 +1,8 @@
 import { decodeAgentAnalytics } from "../ipc-agent-analytics";
+import { decodeAgentCommentaryPage } from "../ipc-agent-commentary";
+import { decodeAgentRuns } from "../ipc-agent-runs";
 import { BROWSER_SECRET_RESPONSE_PATH, parseBrowserSecretResponse } from "../ipc-browser-secret";
+import { decodeBudgetPolicies } from "../ipc-budget-policies";
 import { decodeHostAnalytics } from "../ipc-host-analytics";
 import { isBoolean, isDynamicRecord, isOneOf, isString } from "../runtime-values";
 import { isAgentListRoute, withAgentPendingRuntimes } from "./agent-pending-runtime-v1";
@@ -16,6 +19,8 @@ import {
   isBrowserViewSessionRoute,
   isBrowserViewSessionsRoute,
 } from "./browser-view-v1";
+import { decodeBudgetPoliciesV1Response, decodeBudgetPolicySaveV1Request } from "./budget-policies-v1";
+import { decodeAgentCommentaryV1Response } from "./commentary-v1";
 import { withExchangeExpectsReply } from "./conversation-exchange-v7";
 import { withConversationPlans } from "./conversation-plan-v4";
 import { withConversationSenders } from "./conversation-sender-v5";
@@ -24,6 +29,10 @@ import {
   isAgentCreateRoute,
   isAgentMessageRoute,
   isAgentProfileRoute,
+  isAgentRunsRoute,
+  isBudgetPoliciesRoute,
+  isBudgetPolicySaveRoute,
+  isCommentaryRoute,
   isConversationRoute,
   isConversationUnreadRoute,
   isHostAnalyticsRoute,
@@ -52,6 +61,7 @@ import {
   decodeRemoteDesktopSetupResponse,
   isRemoteDesktopSetupRoute,
 } from "./remote-desktop-setup-v1";
+import { decodeAgentRunsV1Response } from "./runs-v1";
 import { withConversationSubagents } from "./subagents-v1";
 import { withConversationUiBlocks } from "./ui-blocks-v1";
 import { isUsageRoute, withUsageTertiary } from "./usage-tertiary-v1";
@@ -146,8 +156,11 @@ export function encodeTeamProtocolV8CurrentHttpRequest(
   if (isBrowserLoadRoute(method, path)) return JSON.stringify(decodeBrowserLoadRequest(value));
   if (isBrowserViewSessionsRoute(method, path)) return JSON.stringify(decodeBrowserViewSessionRequest(value));
   if (isQueueEditRoute(method, path)) return JSON.stringify(decodeQueueEditRequest(value));
-  if (isAgentAnalyticsRoute(method, path) || isHostAnalyticsRoute(method, path))
+  if (isAgentAnalyticsRoute(method, path) || isHostAnalyticsRoute(method, path) || isAgentRunsRoute(method, path))
     return JSON.stringify(decodeScopedUsageRequest(value));
+  if (isCommentaryRoute(method, path) || isBudgetPoliciesRoute(method, path))
+    return JSON.stringify(decodeScopedUsageRequest(value));
+  if (isBudgetPolicySaveRoute(method, path)) return JSON.stringify(decodeBudgetPolicySaveV1Request(value));
   if (isAgentProfileRoute(method, path)) return JSON.stringify(profile.encodeRequest(path, value));
   if (isConversationUnreadRoute(method, path)) return JSON.stringify(decodeUnreadRequest(value));
   if (scopedUsageRoute(method, path)) {
@@ -182,7 +195,10 @@ export function decodeTeamProtocolV8CurrentHttpRequest(
   if (isBrowserLoadRoute(method, path)) return { ...decodeBrowserLoadRequest(value) };
   if (isBrowserViewSessionsRoute(method, path)) return { ...decodeBrowserViewSessionRequest(value) };
   if (isQueueEditRoute(method, path)) return { ...decodeQueueEditRequest(value) };
-  if (isAgentAnalyticsRoute(method, path) || isHostAnalyticsRoute(method, path)) return decodeScopedUsageRequest(value);
+  if (isAgentAnalyticsRoute(method, path) || isHostAnalyticsRoute(method, path) || isAgentRunsRoute(method, path))
+    return decodeScopedUsageRequest(value);
+  if (isCommentaryRoute(method, path) || isBudgetPoliciesRoute(method, path)) return decodeScopedUsageRequest(value);
+  if (isBudgetPolicySaveRoute(method, path)) return decodeBudgetPolicySaveV1Request(value);
   if (isAgentProfileRoute(method, path)) return profile.decodeRequest(path, value);
   if (isConversationUnreadRoute(method, path)) return decodeUnreadRequest(value);
   if (scopedUsageRoute(method, path)) {
@@ -299,6 +315,12 @@ function encodeFrozenResponse(
     return JSON.stringify(decodeHostAnalyticsV1Response(decodeHostAnalytics(value)));
   if (isAgentAnalyticsRoute(method, path) && status < 400)
     return JSON.stringify(decodeAnalyticsV1Response(decodeAgentAnalytics(value)));
+  if (isAgentRunsRoute(method, path) && status < 400)
+    return JSON.stringify(decodeAgentRunsV1Response(decodeAgentRuns(value)));
+  if (isCommentaryRoute(method, path) && status < 400)
+    return JSON.stringify(decodeAgentCommentaryV1Response(decodeAgentCommentaryPage(value)));
+  if ((isBudgetPoliciesRoute(method, path) || isBudgetPolicySaveRoute(method, path)) && status < 400)
+    return JSON.stringify(decodeBudgetPoliciesV1Response(decodeBudgetPolicies(value)));
   if (isAgentProfileRoute(method, path) && status < 400) return JSON.stringify(profile.encodeResponse(path, value));
   if (isBrowserLoadRoute(method, path) && status < 400) return "{}";
   if (path === BROWSER_SECRET_RESPONSE_PATH && status === 204) return "{}";
@@ -388,6 +410,12 @@ function decodeFrozenResponse(
     return JSON.parse(JSON.stringify(decodeHostAnalytics(decodeHostAnalyticsV1Response(value))));
   if (isAgentAnalyticsRoute(method, path) && status < 400)
     return JSON.parse(JSON.stringify(decodeAgentAnalytics(decodeAnalyticsV1Response(value))));
+  if (isAgentRunsRoute(method, path) && status < 400)
+    return JSON.parse(JSON.stringify(decodeAgentRuns(decodeAgentRunsV1Response(value))));
+  if (isCommentaryRoute(method, path) && status < 400)
+    return JSON.parse(JSON.stringify(decodeAgentCommentaryPage(decodeAgentCommentaryV1Response(value))));
+  if ((isBudgetPoliciesRoute(method, path) || isBudgetPolicySaveRoute(method, path)) && status < 400)
+    return JSON.parse(JSON.stringify(decodeBudgetPolicies(decodeBudgetPoliciesV1Response(value))));
   if (isAgentProfileRoute(method, path) && status < 400) return profile.decodeResponse(path, value);
   if (isBrowserLoadRoute(method, path) && status < 400) return {};
   if (path === BROWSER_SECRET_RESPONSE_PATH && status === 204) return {};

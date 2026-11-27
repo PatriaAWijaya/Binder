@@ -1,3 +1,5 @@
+@import "./fonts.css";
+
 :where(.ui-text, .ui-heading) {
   margin: 0;
   color: var(--openbot-text-primary);
@@ -769,6 +771,13 @@ html.ui-textarea-resizing {
   color: var(--openbot-text-primary);
   transform-origin: var(--kb-select-content-transform-origin);
   animation: ui-select-content-in var(--openbot-duration-dialog) var(--openbot-ease-out) both;
+}
+
+/* A select inside a confirm dialog: its list mounts on the body, above the dialog overlay.
+   The dialog overlay sits on `--openbot-layer-dialog-host` + 2, so the list takes + 3.
+   Kobalte's popper copies the content's z-index onto its positioner, so one rule lifts both. */
+.ui-select-content.ui-select-content--in-dialog {
+  z-index: calc(var(--openbot-layer-dialog-host) + 3);
 }
 
 .ui-select-listbox {

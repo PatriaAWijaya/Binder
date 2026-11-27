@@ -2,7 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/conversation";
 
 export const messages = {
-  "conversation.globalSearch.title": "OpenBot を検索",
+  "conversation.globalSearch.title": "BINDER を検索",
   "conversation.globalSearch.filter": "結果を絞り込む",
   "conversation.globalSearch.tab.all": "すべて",
   "conversation.globalSearch.tab.messages": "メッセージ",
@@ -94,7 +94,7 @@ export const messages = {
   "conversation.threads.error.branch": "チャットを分岐できませんでした。",
   "conversation.threads.error.send": "スレッドにメッセージを送信できませんでした。",
   "conversation.threads.error.files":
-    "このサーバーはスレッドでファイルを受け付けません。サーバーの OpenBot を更新してください。",
+    "このサーバーはスレッドでファイルを受け付けません。サーバーの BINDER を更新してください。",
   "conversation.threads.error.stop": "スレッドを停止できませんでした。",
   "conversation.threads.error.archive": "スレッドをアーカイブできませんでした。",
   "conversation.threads.error.restore": "スレッドを復元できませんでした。",
@@ -165,10 +165,7 @@ export const messages = {
   "conversation.tasks.empty.together": "エージェントたちが並行してタスクに取り組みます。",
   "conversation.tasks.empty.waits": "回答はすべてここで待っています。",
   "conversation.tasks.error.load": "このエージェントのタスクを読み込めませんでした。",
-  "conversation.tasks.error.read": "このタスクのメッセージを読み込めませんでした。",
-  "conversation.tasks.error.send": "タスクにメッセージを送信できませんでした。",
   "conversation.tasks.error.start": "タスクを開始できませんでした。",
-  "conversation.tasks.error.stop": "タスクを停止できませんでした。",
   "conversation.tasks.page.agent": "タスクを{name}に渡す",
   "conversation.tasks.page.agents": "エージェント",
   "conversation.tasks.page.ask": "何をしてほしいですか？",
@@ -182,10 +179,6 @@ export const messages = {
   "conversation.tasks.page.undo": "元に戻す",
   "conversation.tasks.panel.answerInChat": "チャットで回答",
   "conversation.tasks.panel.answerTitle": "{name} がチャットであなたの回答を待っています",
-  "conversation.tasks.panel.closePanel": "パネルを閉じる",
-  "conversation.tasks.panel.label": "タスク {title}",
-  "conversation.tasks.panel.openInChat": "チャットで開く",
-  "conversation.tasks.panel.resize": "タスクパネルのサイズを変更",
   "conversation.tasks.section.needsYou": "要対応",
   "conversation.tasks.section.waiting": "待機中",
   "conversation.tasks.section.unread": "未読",

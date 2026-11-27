@@ -37,6 +37,26 @@ const HUE_COLORS: Readonly<Record<AvatarHue, string>> = {
   320: colorHex("rose"),
 };
 
+/**
+ * The pastel body colours of the default agent avatars (Patria, 27 Nov 2026): squircle, flat,
+ * pastel for every user. Each keeps the hue of its saturated colour, with OKLCH lightness 0.80-0.88
+ * and soft chroma, so the dark Bloub face stays readable (10:1 or better against every pastel).
+ * The saturated `HUE_COLORS` stay the hue system's colours for browser profiles, channel pictures
+ * and text accents, which a pastel cannot carry.
+ */
+const PASTEL_HUE_COLORS: Readonly<Record<AvatarHue, string>> = {
+  0: "#fdb1a7",
+  30: "#fbc093",
+  55: "#f5ce86",
+  100: "#b9e092",
+  150: "#9de4bc",
+  185: "#8bd6c0",
+  215: "#abd1ff",
+  245: "#abb9fe",
+  280: "#c9bdfe",
+  320: "#fba4d8",
+};
+
 /** The eyes a person can pick, in the order Bloub lists them. */
 export const AVATAR_EXPRESSIONS: readonly ExpressionId[] = EXPRESSIONS.map((option) => option.id);
 
@@ -65,6 +85,17 @@ export const AVATAR_COLOR_PRESETS = {
   grey: "#a3a3a3",
 } as const satisfies Record<string, AvatarColor>;
 export type AvatarColorPresetId = keyof typeof AVATAR_COLOR_PRESETS;
+
+/** The pastel versions of the presets, for the agent avatar body. See `PASTEL_HUE_COLORS`. */
+const PASTEL_AVATAR_COLOR_PRESETS = {
+  pink: "#fec1d3",
+  sky: "#b1dff9",
+  navy: "#b6c3e9",
+  wine: "#f6a3ae",
+  brown: "#ddb99f",
+  sand: "#ecd4af",
+  grey: "#cecece",
+} as const satisfies Record<AvatarColorPresetId, AvatarColor>;
 
 /** One colour in an agent colour picker. It saves `hue` and `color` as `avatarHue` and `avatarColor`. */
 export type AvatarColorChoice =
@@ -101,6 +132,40 @@ export const AVATAR_COLOR_CHOICES: readonly AvatarColorChoice[] = [
   presetChoice("grey"),
 ];
 
+function pastelHueChoice(hue: AvatarHue): AvatarColorChoice {
+  return { kind: "hue", hue, color: null, swatch: PASTEL_HUE_COLORS[hue] };
+}
+
+function pastelPresetChoice(preset: AvatarColorPresetId): AvatarColorChoice {
+  const color = PASTEL_AVATAR_COLOR_PRESETS[preset];
+  return { kind: "preset", preset, hue: nearestAvatarHue(color), color, swatch: color };
+}
+
+/**
+ * The colours of the agent avatar pickers: the same hues and presets as `AVATAR_COLOR_CHOICES`,
+ * in pastel, so the swatch shows the body colour the avatar will draw. Server appearance and chat
+ * colours keep `AVATAR_COLOR_CHOICES`.
+ */
+export const PASTEL_AVATAR_COLOR_CHOICES: readonly AvatarColorChoice[] = [
+  pastelHueChoice(0),
+  pastelHueChoice(30),
+  pastelHueChoice(55),
+  pastelHueChoice(100),
+  pastelHueChoice(150),
+  pastelHueChoice(185),
+  pastelPresetChoice("sky"),
+  pastelHueChoice(215),
+  pastelPresetChoice("navy"),
+  pastelHueChoice(245),
+  pastelHueChoice(280),
+  pastelHueChoice(320),
+  pastelPresetChoice("pink"),
+  pastelPresetChoice("wine"),
+  pastelPresetChoice("brown"),
+  pastelPresetChoice("sand"),
+  pastelPresetChoice("grey"),
+];
+
 /** True when an agent with this hue and colour shows the choice as selected. */
 export function isAvatarColorChoice(
   choice: AvatarColorChoice,
@@ -112,7 +177,8 @@ export function isAvatarColorChoice(
 
 /**
  * The face and colour that an agent draws. `color` is the agent's `avatarColor`: it wins over `hue`.
- * Without both, the seed chooses the colour.
+ * Without both, the seed chooses the colour. The body colour is pastel (Patria, 27 Nov 2026); a
+ * colour the agent's owner chose stays exactly as chosen.
  */
 export function bloubAvatarProfile(
   seed: string,
@@ -132,7 +198,7 @@ export function bloubAvatarProfile(
   return {
     shape: silhouette,
     expression,
-    color: color ?? (hue === null ? colorHex(automaticColor(seed)) : HUE_COLORS[hue]),
+    color: color ?? (hue === null ? PASTEL_AUTOMATIC_COLORS[automaticColor(seed)] : PASTEL_HUE_COLORS[hue]),
   };
 }
 
@@ -140,8 +206,13 @@ export function avatarHueSwatch(hue: AvatarHue): string {
   return HUE_COLORS[hue];
 }
 
+/**
+ * The saturated identity colour of an agent: the colour its name and accents take, so text stays
+ * readable on light and dark canvases. The avatar body itself draws the pastel colour from
+ * `bloubAvatarProfile`. The two stay in the same hue family.
+ */
 export function avatarHeadColor(seed: string, hue: AvatarHue | null, color: AvatarColor | null = null): string {
-  return bloubAvatarProfile(seed, hue, color).color;
+  return color ?? (hue === null ? colorHex(automaticColor(seed)) : HUE_COLORS[hue]);
 }
 
 /**
@@ -151,6 +222,18 @@ export function avatarHeadColor(seed: string, hue: AvatarHue | null, color: Avat
  * `@norbert_bodziony/bloub/plush` in this colour and cropped to the fur.
  */
 export type ServerPlushColor = (typeof AUTOMATIC_COLORS)[number];
+
+/** The pastel body colour of each automatic colour: the same pastel as its hue. */
+const PASTEL_AUTOMATIC_COLORS: Readonly<Record<ServerPlushColor, string>> = {
+  rouge: "#fdb1a7",
+  orange: "#fbc093",
+  ambre: "#f5ce86",
+  vert: "#9de4bc",
+  turquoise: "#8bd6c0",
+  bleu: "#abd1ff",
+  violet: "#c9bdfe",
+  rose: "#fba4d8",
+};
 
 export function serverPlushColor(serverId: string): ServerPlushColor {
   return automaticColor(serverId);
@@ -250,6 +333,33 @@ export function avatarSeedForFace(
 /** The hue that draws an automatic colour, so the colour can stay when the seed changes. */
 export function avatarHueForColor(color: string): AvatarHue | null {
   return AVATAR_HUE_CHOICES.find((option) => HUE_COLORS[option.hue] === color)?.hue ?? null;
+}
+
+/**
+ * A seed that ends in a face a person picked: `:face:` or `:flat:` plus a number, or a picker
+ * candidate `:avatar:` plus batch and number. Such a seed is a choice, never a default.
+ */
+const PICKED_FACE_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
+
+/** The longest seed the wire accepts (`AVATAR_SEED_PATTERN` in `@openbot/contracts/ipc`). */
+const AVATAR_SEED_MAX_LENGTH = 128;
+
+/**
+ * The default face of a marketplace listing: a flat squircle in the listing's pastel colour,
+ * with the eyes the listing seed already has. A face a person picked stays unchanged, and a
+ * seed this cannot draw stays unchanged, so a listing read never fails on its avatar. The
+ * listing seed never changes on the server: this only changes the seed the desktop shows,
+ * installs and submits.
+ */
+export function defaultAvatarSeedForListing(seed: string): string {
+  if (PICKED_FACE_SEED_PATTERN.test(seed)) return seed;
+  const profile = bloubAvatarProfile(seed, null);
+  try {
+    const next = avatarSeedForFace(seed, { shape: "squircle", expression: profile.expression }, "flat");
+    return next.length <= AVATAR_SEED_MAX_LENGTH ? next : seed;
+  } catch {
+    return seed;
+  }
 }
 
 function stableIndex(value: string, length: number): number {

@@ -173,7 +173,7 @@ const COHERE_TRANSCRIBE_MODEL_FILES: readonly VoiceModelFile[] = [
   },
 ];
 
-/** A model that OpenBot downloads: a dictation model or the speech model. */
+/** A model that BINDER downloads: a dictation model or the speech model. */
 type DownloadedModelId = LocalVoiceModelId | LocalSpeechModelId;
 
 /** The directory name of Supertonic 3 in `<userData>/runtimes`. The phone uses the same name. */

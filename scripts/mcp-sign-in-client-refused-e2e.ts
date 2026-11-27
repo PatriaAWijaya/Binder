@@ -4,21 +4,21 @@
 // endpoint refuses every request that carries that secret. A public client (`none`) is accepted.
 // A server that lists `none` must get a public registration and a working sign-in. A server that
 // does not list it gets a secret client, and the refusal must say that the server did not accept
-// OpenBot, not the SDK's "Existing OAuth client information is required" text.
+// BINDER, not the SDK's "Existing OAuth client information is required" text.
 // Make lists only `client_secret_post` and refuses a registration that names no method it lists.
 // RevenueCat (#4884) registers only the clients it approved and answers every other registration
 // with 400 `invalid_client`: the refusal must say so, not quote "The client is not registered.".
-// Omnisend (#7722) registers only the app names it approved and answers OpenBot with 400
-// `invalid_client_metadata` "unknown application: OpenBot": the refusal must say so too. Tessie
+// Omnisend (#7722) registers only the app names it approved and answers BINDER with 400
+// `invalid_client_metadata` "unknown application: BINDER": the refusal must say so too. Tessie
 // (#9372) answers the same error in other words, and the refusal must say the same.
 // Microsoft 365 (#7812) has no protected-resource metadata and names no scope in its challenge, and
-// Microsoft refuses a sign-in page with no scope: OpenBot must ask for the scopes that its
+// Microsoft refuses a sign-in page with no scope: BINDER must ask for the scopes that its
 // authorization server lists. A resource with metadata keeps the scope it names, or none.
 // Dropbox (#8025) answers a registration with 403 `registration_not_supported` unless its loopback
 // path is one that it knows, such as `/callback`, and registers its loopback addresses with no port:
-// OpenBot must register the `/callback` form, send it, and use that registration again.
+// BINDER must register the `/callback` form, send it, and use that registration again.
 // TradingView (#9209) blocks a sign-in page that returns to `127.0.0.1` or `localhost`. A joined
-// server's relayed sign-in for a client that opens `openbot://mcp-auth` must register and send that
+// server's relayed sign-in for a client that opens `binder://mcp-auth` must register and send that
 // link after two pages got no grant back. A relay for a client without the link keeps the loopback names.
 // Enrich (#11426) issues a secret for a public registration and wants it at the token endpoint.
 // GitLab (#9372) answers 403 to the token of an account that may not use its MCP server, after the
@@ -104,7 +104,7 @@ const REGISTRATION_REFUSALS = {
     error: "invalid_client",
     error_description: "The client is not registered. Contact support if you need to register a new client.",
   },
-  omnisend: { error: "invalid_client_metadata", error_description: "unknown application: OpenBot" },
+  omnisend: { error: "invalid_client_metadata", error_description: "unknown application: BINDER" },
   tessie: {
     error: "invalid_client_metadata",
     error_description: "No dynamic client registration template matched this request.",
@@ -449,7 +449,7 @@ function check(entry: Case, condition: boolean, text: string): void {
 async function main(): Promise<void> {
   await mkdir(out, { recursive: true });
   try {
-    // Railway's metadata lists `none`: OpenBot registers a public client and the sign-in works.
+    // Railway's metadata lists `none`: BINDER registers a public client and the sign-in works.
     const listed = await runCase("public-client-when-listed", ["client_secret_basic", "client_secret_post", "none"], 1);
     const [first] = listed.attempts;
     check(listed, first?.error === null, `the sign-in failed: ${first?.error}`);
@@ -483,7 +483,7 @@ async function main(): Promise<void> {
     report.cases.push(unlisted);
 
     // Make lists only `client_secret_post`. A registration that names no method asks for
-    // `client_secret_basic`, and Make answers 400, so OpenBot must ask for `client_secret_post`.
+    // `client_secret_basic`, and Make answers 400, so BINDER must ask for `client_secret_post`.
     const make = await runCase("secret-post-only", ["client_secret_post"], 1, { secretAccepted: true });
     check(make, make.attempts[0]?.error === null, `the sign-in failed: ${make.attempts[0]?.error}`);
     check(make, make.attempts[0]?.toolCount === 1, "the tools were not listed after the sign-in");
@@ -512,7 +512,7 @@ async function main(): Promise<void> {
 
     // RevenueCat refuses the registration with 400 `invalid_client`. In each attempt, the SDK
     // registers once more after it drops the credentials, both times as a public client. Then the
-    // probe says that the server does not accept OpenBot.
+    // probe says that the server does not accept BINDER.
     const revenueCat = await runCase("registration-refused-invalid-client", ["client_secret_basic", "none"], 2, {
       registrationRefused: "revenueCat",
     });
@@ -530,7 +530,7 @@ async function main(): Promise<void> {
     report.cases.push(revenueCat);
 
     // Omnisend refuses the name with 400 `invalid_client_metadata`. The probe says that the server
-    // does not accept OpenBot, not "unknown application: OpenBot".
+    // does not accept BINDER, not "unknown application: BINDER".
     const omnisend = await runCase("registration-refused-unknown-application", ["none"], 2, {
       registrationRefused: "omnisend",
     });
@@ -541,7 +541,7 @@ async function main(): Promise<void> {
     check(omnisend, !omnisend.signedIn, "a token is stored after a refused registration");
     report.cases.push(omnisend);
 
-    // Tessie refuses with the same error in words that do not name OpenBot. The probe says the same,
+    // Tessie refuses with the same error in words that do not name BINDER. The probe says the same,
     // not "No dynamic client registration template matched this request.".
     const tessie = await runCase("registration-refused-no-template", ["none"], 1, { registrationRefused: "tessie" });
     const [tessieAttempt] = tessie.attempts;
@@ -607,7 +607,7 @@ async function main(): Promise<void> {
     check(tokenRefused, !tokenRefused.signedIn, "a token is stored after a refused grant");
     report.cases.push(tokenRefused);
 
-    // Dropbox refuses `/mcp-auth` with 403. OpenBot registers the `/callback` form once more and
+    // Dropbox refuses `/mcp-auth` with 403. BINDER registers the `/callback` form once more and
     // sends it on the page and in the token request, although the registration names no port.
     const callback = "http://127.0.0.1:28417/callback";
     const dropbox = await runCase("registration-forbidden-except-callback", ["none"], 1, {
@@ -648,7 +648,7 @@ async function main(): Promise<void> {
     check(dropboxStored, dropboxStored.signedIn, "no token is stored after the sign-in");
     report.cases.push(dropboxStored);
 
-    // A server that refuses every registration with 403 still gets the sentence that it does not accept OpenBot.
+    // A server that refuses every registration with 403 still gets the sentence that it does not accept BINDER.
     const forbidden = await runCase("registration-forbidden", ["none"], 1, { registrationForbidden: "forbidden" });
     check(
       forbidden,
@@ -677,10 +677,10 @@ async function main(): Promise<void> {
       { name: "no-scope-in-resource-metadata", scopes: { resource: [], server: entraScopes }, expected: null },
       { name: "no-scope-anywhere", scopes: { resource: null }, expected: null },
     ];
-    // A joined server's relay (#9209). The host's own system does not open `openbot://`.
+    // A joined server's relay (#9209). The host's own system does not open `binder://`.
     const loopback = "http://127.0.0.1:28417/mcp-auth";
     const localhost = "http://localhost:28417/mcp-auth";
-    const deepLink = "openbot://mcp-auth";
+    const deepLink = "binder://mcp-auth";
     const pages = (entry: Case) =>
       entry.redirects.filter((line) => line.startsWith("page ")).map((line) => line.slice("page ".length));
     const relayed = await runCase("relay-with-deep-link", ["none"], 3, { relayDeepLink: deepLink });

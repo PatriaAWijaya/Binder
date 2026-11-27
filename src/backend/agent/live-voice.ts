@@ -116,7 +116,7 @@ const relayVoiceRule = (name: string) =>
 const QUEUED_NOTICE =
   "Your request is in the queue. The agent is still working on an earlier request. " +
   "You hear the answer when the agent finishes.";
-/** What the voice says about a long answer when OpenBot cannot make a summary of it. */
+/** What the voice says about a long answer when BINDER cannot make a summary of it. */
 const LONG_ANSWER_FALLBACK = "The agent gave a long answer. It is in the chat.";
 /** The prompt that makes the summary of a long answer that the voice says without a request. */
 const summaryPrompt = (answer: string) =>
@@ -237,10 +237,10 @@ interface PendingAsk {
 /**
  * Live voice: OpenAI realtime voice through Codex, for an agent of any provider. The renderer sends a
  * WebRTC offer, and a separate Codex process connects it to OpenAI with the user's own Codex sign-in.
- * Audio goes between the renderer and OpenAI. OpenBot never reads the Codex credentials.
+ * Audio goes between the renderer and OpenAI. BINDER never reads the Codex credentials.
  *
  * The voice runs on a relay thread of that process, not on the agent's thread. When the voice model
- * hands a request off, the relay calls `ask_agent`, and OpenBot sends the request to the agent as the
+ * hands a request off, the relay calls `ask_agent`, and BINDER sends the request to the agent as the
  * user's message. The agent's answer goes back to the voice, which speaks it: a short answer as it
  * is, a long one as a summary. So the voice does not depend on the agent's provider or model, and a
  * model change does not end it. The chat shows each request and the full answer as usual.
@@ -322,7 +322,7 @@ export class LiveVoice {
               {
                 type: "namespace",
                 name: ASK_NAMESPACE,
-                description: "OpenBot, which runs the agent.",
+                description: "BINDER, which runs the agent.",
                 tools: [
                   {
                     type: "function",
@@ -547,7 +547,7 @@ export class LiveVoice {
 
   /**
    * Gives text to the voice to say. An answer waits for the answers that came before it. A notice
-   * (`ordered` false) does not wait for a summary that OpenBot still makes. The end of the session stops it.
+   * (`ordered` false) does not wait for a summary that BINDER still makes. The end of the session stops it.
    */
   #say(session: LiveSession, text: Effect.Effect<string>, ordered = true): void {
     const say = text.pipe(

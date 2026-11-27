@@ -21,6 +21,8 @@ export interface AppFormat {
   /** `value` is a ratio: 0.25 renders 25%. */
   percent: (value: number, options?: Intl.NumberFormatOptions) => string;
   currencyUsd: (value: number, options?: Intl.NumberFormatOptions) => string;
+  /** The currency of the interface language: rupiah for Indonesian, US dollars otherwise. */
+  currency: (value: number, options?: Intl.NumberFormatOptions) => string;
   date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string;
   /** The date locale writes a 12-hour clock with AM and PM: true for `en-US`, false for `fr` and `ja`. */
   readonly hour12: boolean;
@@ -120,6 +122,8 @@ export function createFormat(locale: TranslatedLocale, intlLocale: string | null
     percent: (value, options) => numberFormat(tag, { style: "percent", ...options }).format(value),
     currencyUsd: (value, options) =>
       numberFormat(tag, { style: "currency", currency: "USD", ...options }).format(value),
+    currency: (value, options) =>
+      numberFormat(tag, { style: "currency", currency: locale === "id" ? "IDR" : "USD", ...options }).format(value),
     date: (value, options) => dateFormat(tag, options).format(value),
     hour12: usesHour12(tag),
     list: (items) => {

@@ -212,7 +212,7 @@ export const messages = {
 
   "workflow.output.title": "Salida",
   "workflow.output.name": "salida",
-  "workflow.output.channel.openbot": "OpenBot",
+  "workflow.output.channel.openbot": "BINDER",
   "workflow.output.channel.search": "Buscar canales",
   "workflow.output.postsAs": "Publica como",
   "workflow.output.postsAsNote": "Una nota; no empieza ninguna tarea",
@@ -229,7 +229,7 @@ export const messages = {
   "workflow.discord.server": "Servidor",
   "workflow.discord.chooseServer": "Elegir servidor",
   "workflow.discord.event": "Evento",
-  "workflow.discord.event.mention": "Mención a OpenBot",
+  "workflow.discord.event.mention": "Mención a BINDER",
   "workflow.discord.anyChannel": "Cualquier canal",
   "workflow.discord.roles": "Tiene rol",
   "workflow.discord.anyRole": "Cualquier rol",
@@ -255,7 +255,7 @@ export const messages = {
   "workflow.telegram.anyChat": "Cualquier chat vinculado",
   "workflow.telegram.sameChat": "Igual que el disparador",
   "workflow.telegram.event": "Evento",
-  "workflow.telegram.event.mention": "Mención a OpenBot",
+  "workflow.telegram.event.mention": "Mención a BINDER",
   "workflow.telegram.text": "El texto contiene",
   "workflow.telegram.anyText": "Cualquier texto",
   "workflow.telegram.on": "En",
@@ -308,8 +308,8 @@ export const messages = {
   "workflow.github.filter.branch": "Rama base es",
   "workflow.github.filter.titleValue": "Título contiene «{text}»",
   "workflow.github.filter.branchValue": "Rama base es {branch}",
-  "workflow.github.alert.missing": "OpenBot no puede ver {repository} en GitHub.",
-  "workflow.github.alert.readOnly": "OpenBot no puede cambiar incidencias ni pull requests en {repository}.",
+  "workflow.github.alert.missing": "BINDER no puede ver {repository} en GitHub.",
+  "workflow.github.alert.readOnly": "BINDER no puede cambiar incidencias ni pull requests en {repository}.",
   "workflow.github.alert.eventsOff": "GitHub aún no envía eventos de {repository}.",
   "workflow.github.alert.noEvent":
     "El activador no es un evento de GitHub. Elige un repositorio y toma el número de la entrada.",
@@ -317,7 +317,7 @@ export const messages = {
     "{action} solo funciona en pull requests. El activador se inicia con incidencias.",
   "workflow.github.history.name": "Eventos",
   "workflow.github.history.none": "Ninguno",
-  "workflow.github.history.offline": "OpenBot estaba sin conexión",
+  "workflow.github.history.offline": "BINDER estaba sin conexión",
   "workflow.github.history.waitingGroup": "En espera",
   "workflow.github.history.startedGroup": "Ejecuciones iniciadas",
   "workflow.github.history.skippedGroup": "Omitidos",
@@ -527,9 +527,9 @@ export const messages = {
   "workflow.canvas.version.run": "Antes de ejecutar",
   "workflow.canvas.deleteUndo.title": "{name} eliminado",
   "workflow.canvas.deleteUndo.action": "Deshacer",
-  "workflow.page.failed": "OpenBot no pudo hacerlo. Inténtalo de nuevo.",
+  "workflow.page.failed": "BINDER no pudo hacerlo. Inténtalo de nuevo.",
   "workflow.page.needsNewerApp":
-    "Este flujo de trabajo tiene pasos de una versión más reciente de OpenBot. Actualiza OpenBot para cambiarlo.",
+    "Este flujo de trabajo tiene pasos de una versión más reciente de BINDER. Actualiza BINDER para cambiarlo.",
   "workflow.page.manageOnly":
     "Para cambiar este flujo de trabajo, necesitas acceso de gestión a cada uno de sus agentes.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1587,12 +1587,11 @@
   color: var(--openbot-text-muted);
 }
 
-/* The one handwritten word of the title. It writes itself once. The app has no hand font, so it
-   uses the system ones; their small x-height is brought up to the title's. */
+/* The one handwritten-style word of the title. It writes itself once. It uses the bundled Montserrat semibold; its x-height is brought up to the title's. */
 .diagram-empty-title .diagram-empty-hand {
   display: inline;
   color: var(--openbot-accent-text);
-  font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+  font-family: "Montserrat", var(--openbot-font-sans);
   font-size-adjust: 0.62;
   font-weight: var(--openbot-weight-semibold);
   line-height: 1;

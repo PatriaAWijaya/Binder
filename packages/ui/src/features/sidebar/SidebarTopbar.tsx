@@ -5,7 +5,7 @@
  * sidebar that has no room for them.
  */
 
-import { ArrowLeft, ArrowRight, Button, CircleFadingArrowUp, IconButton, Puzzle } from "@openbot/ui";
+import { ArrowLeft, ArrowRight, Button, CircleFadingArrowUp, IconButton, Puzzle, Settings } from "@openbot/ui";
 import { Show } from "solid-js";
 import { useText } from "../../text";
 import { ServerMenu } from "../servers/ServerMenu";
@@ -19,28 +19,47 @@ export function SidebarTopbar() {
   const toggleSidebar = () => (props.compact ? props.onExpand() : props.onCollapse?.());
   return (
     <div class="window-drag sidebar-topbar">
+      {/* With no visible company the name and its switcher hide (D33); only a gear stays, so the
+          host keeps one way into its settings. */}
       <Show
-        when={props.serverMenu}
+        when={!props.hideServerName}
         fallback={
-          <Button
+          <IconButton
             variant="ghost"
-            size="sm"
             type="button"
-            class="sidebar-server-name no-drag"
-            aria-label={t("sidebar.topbar.openSettings", { name: props.serverName })}
-            aria-hidden={props.compact ? "true" : undefined}
-            tabindex={props.compact ? -1 : 0}
+            class="sidebar-icon-button sidebar-settings-button no-drag"
+            label={t("company.rail.settings")}
+            tooltip={t("company.rail.settings")}
             disabled={!props.onOpenServerSettings}
-            title={props.serverName}
             onClick={(event) => props.onOpenServerSettings?.(event.currentTarget)}
           >
-            <span class="sidebar-server-name-label" dir="auto">
-              {props.serverName}
-            </span>
-          </Button>
+            <Settings aria-hidden="true" />
+          </IconButton>
         }
       >
-        {(serverMenu) => <ServerMenu {...serverMenu()} serverName={props.serverName} compact={props.compact} />}
+        <Show
+          when={props.serverMenu}
+          fallback={
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="sidebar-server-name no-drag"
+              aria-label={t("sidebar.topbar.openSettings", { name: props.serverName })}
+              aria-hidden={props.compact ? "true" : undefined}
+              tabindex={props.compact ? -1 : 0}
+              disabled={!props.onOpenServerSettings}
+              title={props.serverName}
+              onClick={(event) => props.onOpenServerSettings?.(event.currentTarget)}
+            >
+              <span class="sidebar-server-name-label" dir="auto">
+                {props.serverName}
+              </span>
+            </Button>
+          }
+        >
+          {(serverMenu) => <ServerMenu {...serverMenu()} serverName={props.serverName} compact={props.compact} />}
+        </Show>
       </Show>
       <div class="sidebar-topbar-actions">
         <Show when={props.chatHistory}>

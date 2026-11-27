@@ -8,10 +8,13 @@ import {
   type DownloadableProviderId,
   isDownloadableProvider,
   isManagedRuntimeProvider,
+  isPiApiKeyVendor,
   type ManagedProviderId,
+  piVendorExtraEnv,
 } from "@openbot/contracts/agent-providers";
 import {
   type AgentProviderId,
+  type ClearProviderApiKeyInput,
   type ConnectProviderAccountInput,
   type ConnectProviderAccountKeyInput,
   isProviderAccountId,
@@ -28,7 +31,9 @@ import { sourceText } from "@openbot/i18n/source";
 import { registerSecretValue } from "@openbot/logging";
 import { AgentLifecycleFailed, type AgentService } from "../../backend/agent-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
+import { removeKimiApiKeyConfig, writeKimiApiKeyConfig } from "../../backend/kimi-api-key-config";
 import type { SignInRegion } from "../../backend/kimi-region";
+import { removePiAuthKey, writePiAuthKey } from "../../backend/pi-auth-key-config";
 import type { ProviderCredentialStore } from "../provider-credential-store";
 import type { ProviderRuntimeManager } from "../provider-runtime-manager";
 import { parseProviderId } from "./app-inputs";
@@ -108,32 +113,22 @@ export function providerIpcHandlers({
       // The key and the process that uses it change as one step, because the catalog the CLI
       // advertises is decided at spawn time: the service writes the key only when it can restart
       // the provider on it, and reports success only once the new process is up.
-      setProviderApiKey: payloadHandler(parseProviderApiKeyInput, async ({ provider, key }) => {
-        if (provider === "codex") return signInCodexWithApiKey(service, key);
+      setProviderApiKey: payloadHandler(parseProviderApiKeyInput, async ({ provider, key, vendor, vendorEnv }) => {
+        // Codex keeps its key in its own login, so its CLI must exist before the sign-in can run it.
+        if (provider === "codex") {
+          await runCauseEffect(providerRuntimes.ensureKeyProviderCli(provider));
+          return signInCodexWithApiKey(service, key);
+        }
         await runCauseEffect(providerRuntimes.ensureKeyProviderCli(provider));
         return runCauseEffect(
           service.changeProviderCredential(provider, () =>
-            credentials
-              .set(provider, key)
-              .pipe(
-                Effect.mapError(
-                  (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-                ),
-              ),
+            storeProviderApiKey(credentials, provider, key, vendor, vendorEnv),
           ),
         );
       }),
-      clearProviderApiKey: payloadHandler(parseProviderId, (provider) =>
+      clearProviderApiKey: payloadHandler(parseClearProviderApiKeyInput, ({ provider, vendor }) =>
         runCauseEffect(
-          service.clearProviderCredential(provider, () =>
-            credentials
-              .clear(provider)
-              .pipe(
-                Effect.mapError(
-                  (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-                ),
-              ),
-          ),
+          service.clearProviderCredential(provider, () => removeProviderApiKey(credentials, provider, vendor)),
         ),
       ),
       // The account's sign-in opens the same way as `connectProvider`, with an https page only.
@@ -168,10 +163,12 @@ export function providerIpcHandlers({
       resetProviderUsage: payloadHandler(parseResetProviderUsageInput, ({ provider, accountId }) =>
         runCauseEffect(service.resetProviderUsage(provider, accountId)),
       ),
-      // A status, never the key: see `setProviderApiKey` in the desktop API contract.
+      // A status, never the key: see `setProviderApiKey` in the desktop API contract. Pi also
+      // names the vendors with a key, so the dialog can mark each one; any other provider has none.
       getProviderApiKeyState: payloadHandler(parseProviderId, async (provider) => ({
         provider,
         status: credentials.status(provider),
+        ...(provider === "pi" ? { vendors: credentials.accountIds("pi").filter(isPiApiKeyVendor) } : {}),
       })),
     },
     providerRuntimes: {
@@ -192,7 +189,7 @@ export function providerIpcHandlers({
 }
 
 /**
- * Codex keeps its key in its own login, not in OpenBot's store, so the store does not register it for
+ * Codex keeps its key in its own login, not in BINDER's store, so the store does not register it for
  * redaction. It is registered here, before Codex can echo it in a log line.
  */
 export function signInCodexWithApiKey(service: Pick<AgentService, "signInCodexWithApiKey">, key: string) {
@@ -201,29 +198,179 @@ export function signInCodexWithApiKey(service: Pick<AgentService, "signInCodexWi
 }
 
 /**
+ * Saves a provider key in the store and, for Kimi, writes it as the inline `apiKey` of Kimi
+ * Code's own settings file (`src/backend/kimi-api-key-config.ts`); for Pi, writes it as the API
+ * key entry of one vendor in Pi's auth.json (`src/backend/pi-auth-key-config.ts`). The store goes
+ * first, so the store is the source of truth the UI reads; a config write that fails fails the
+ * save, and a retry writes it. The same step runs on every computer that saves the key: the
+ * desktop handler, the admin handler, and the Team API route on a child server.
+ *
+ * Pi keeps one key per vendor (`setAccountKey`) and mirrors the last saved vendor's key in the
+ * plain slot (`set`), because `status()` only reads the plain slot.
+ */
+export function storeProviderApiKey(
+  credentials: Pick<ProviderCredentialStore, "set" | "setAccountKey" | "accountKey" | "accountIds" | "clear">,
+  provider: AgentProviderId,
+  key: string,
+  vendor?: string,
+  vendorEnv?: Readonly<Record<string, string>>,
+): Effect.Effect<void, AgentLifecycleFailed> {
+  return Effect.gen(function* () {
+    if (provider === "pi") {
+      if (!isPiApiKeyVendor(vendor)) {
+        return yield* Effect.fail(
+          new AgentLifecycleFailed({
+            operation: "changeProviderCredential",
+            cause: new Error("Pi needs a vendor."),
+          }),
+        );
+      }
+      yield* credentials.setAccountKey("pi", vendor, key);
+      yield* credentials.set("pi", key);
+      yield* writePiAuthKey(vendor, key, vendorEnv ?? {});
+      return;
+    }
+    yield* credentials.set(provider, key);
+    if (provider === "kimi") yield* writeKimiApiKeyConfig(key);
+  }).pipe(
+    Effect.mapError((error) =>
+      error instanceof AgentLifecycleFailed
+        ? error
+        : new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
+    ),
+  );
+}
+
+/**
+ * Removes a provider key from the store and, for Kimi, removes the inline `apiKey` from Kimi
+ * Code's settings file; for Pi, removes the API key entry of one vendor from Pi's auth.json and
+ * re-points the plain mirror at another vendor's key that is still stored, or clears it when no
+ * vendor is left. A Pi removal with no vendor removes every stored Pi vendor, which is what a
+ * client that cannot name one means by clearing Pi.
+ */
+export function removeProviderApiKey(
+  credentials: Pick<ProviderCredentialStore, "set" | "setAccountKey" | "accountKey" | "accountIds" | "clear">,
+  provider: AgentProviderId,
+  vendor?: string,
+): Effect.Effect<void, AgentLifecycleFailed> {
+  return Effect.gen(function* () {
+    if (provider === "pi") {
+      if (vendor !== undefined && !isPiApiKeyVendor(vendor)) {
+        return yield* Effect.fail(
+          new AgentLifecycleFailed({
+            operation: "changeProviderCredential",
+            cause: new Error("This is not a Pi API key vendor."),
+          }),
+        );
+      }
+      const stored = credentials.accountIds("pi").filter(isPiApiKeyVendor);
+      const targets = vendor === undefined ? stored : [vendor];
+      for (const target of targets) {
+        yield* credentials.setAccountKey("pi", target, null);
+        yield* removePiAuthKey(target);
+      }
+      const remaining = credentials.accountIds("pi").filter(isPiApiKeyVendor);
+      const first = remaining[0];
+      if (first === undefined) {
+        yield* credentials.clear("pi");
+      } else {
+        const mirror = credentials.accountKey("pi", first);
+        if (mirror === null) yield* credentials.clear("pi");
+        else yield* credentials.set("pi", mirror);
+      }
+      return;
+    }
+    yield* credentials.clear(provider);
+    if (provider === "kimi") yield* removeKimiApiKeyConfig();
+  }).pipe(
+    Effect.mapError((error) =>
+      error instanceof AgentLifecycleFailed
+        ? error
+        : new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
+    ),
+  );
+}
+
+/** The most extra values one Pi vendor takes, and the longest one value. */
+const MAX_PI_VENDOR_ENV_ENTRIES = 8;
+const MAX_PI_VENDOR_ENV_VALUE_LENGTH = 1024;
+const PI_VENDOR_ENV_KEY_PATTERN = /^[A-Z][A-Z0-9_]*$/u;
+
+/**
+ * The extra values of one Pi vendor: a record of env var names to values, at most eight, each
+ * name upper-case with underscores and each value 1 to 1024 characters. Absent when the caller
+ * sent none. A malformed shape is a malformed payload, so it stays English.
+ */
+function parsePiVendorEnv(value: unknown): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (!isDynamicRecord(value)) throw new Error("Invalid Pi vendor settings.");
+  const entries = Object.entries(value);
+  if (entries.length > MAX_PI_VENDOR_ENV_ENTRIES) throw new Error("Invalid Pi vendor settings.");
+  const env: Record<string, string> = {};
+  for (const [name, entry] of entries) {
+    if (!PI_VENDOR_ENV_KEY_PATTERN.test(name) || !isString(entry)) throw new Error("Invalid Pi vendor settings.");
+    const trimmed = entry.trim();
+    if (trimmed.length < 1 || trimmed.length > MAX_PI_VENDOR_ENV_VALUE_LENGTH) {
+      throw new Error("Invalid Pi vendor settings.");
+    }
+    env[name] = trimmed;
+  }
+  return env;
+}
+
+/**
  * The decoder every provider key passes through before it reaches the operating system's cipher.
  *
  * Exported for the test that holds it to its limits: this is the one place a renderer-supplied
  * secret enters the main process, and each rule here decides what `safeStorage` is asked to keep.
+ * Pi names the vendor the key is for, and the extra values the vendor needs besides the key;
+ * any other provider takes neither.
  */
 export function parseProviderApiKeyInput(value: unknown): SetProviderApiKeyInput {
   if (!isDynamicRecord(value)) throw new Error(sourceText("error.provider.keyRequired"));
   const provider = parseProviderId(value.provider);
   if (!isString(value.key) || !value.key.trim()) throw new Error(sourceText("error.provider.keyRequired"));
   if (value.key.length > MAX_API_KEY_LENGTH) throw new Error(sourceText("error.provider.keyTooLong"));
-  return { provider, key: value.key.trim() };
+  const key = value.key.trim();
+  if (provider === "pi") {
+    if (value.vendor === undefined) throw new Error(sourceText("error.provider.piVendorRequired"));
+    if (!isPiApiKeyVendor(value.vendor)) throw new Error(sourceText("error.provider.piVendorInvalid"));
+    const vendorEnv = parsePiVendorEnv(value.vendorEnv);
+    const extraEnv = piVendorExtraEnv(value.vendor);
+    const missing = extraEnv.filter((name) => vendorEnv?.[name] === undefined);
+    if (missing.length > 0) {
+      throw new Error(sourceText("error.provider.piVendorEnvRequired", { vars: missing.join(", ") }));
+    }
+    return { provider, key, vendor: value.vendor, ...(vendorEnv === undefined ? {} : { vendorEnv }) };
+  }
+  if (value.vendor !== undefined) throw new Error("A vendor is only for Pi.");
+  if (value.vendorEnv !== undefined) throw new Error("Vendor settings are only for Pi.");
+  return { provider, key };
+}
+
+/**
+ * The decoder a provider key removal passes through. Pi names the vendor to remove; any other
+ * provider removes its one key, so a vendor there is a malformed payload.
+ */
+export function parseClearProviderApiKeyInput(value: unknown): ClearProviderApiKeyInput {
+  if (!isDynamicRecord(value)) throw new Error("Invalid provider key.");
+  const provider = parseProviderId(value.provider);
+  if (value.vendor === undefined || value.vendor === null) return { provider };
+  if (provider !== "pi") throw new Error("A vendor is only for Pi.");
+  if (!isPiApiKeyVendor(value.vendor)) throw new Error(sourceText("error.provider.piVendorInvalid"));
+  return { provider, vendor: value.vendor };
 }
 
 function parseManagedProviderId(value: unknown): ManagedProviderId {
   const provider = parseProviderId(value);
-  if (!isManagedRuntimeProvider(provider)) throw new Error("OpenBot does not manage this provider's CLI.");
+  if (!isManagedRuntimeProvider(provider)) throw new Error("BINDER does not manage this provider's CLI.");
   return provider;
 }
 
-/** A managed runtime, or a provider that OpenBot installs with the provider's own installer. */
+/** A managed runtime, or a provider that BINDER installs with the provider's own installer. */
 export function parseDownloadableProviderId(value: unknown): DownloadableProviderId {
   const provider = parseProviderId(value);
-  if (!isDownloadableProvider(provider)) throw new Error("OpenBot does not manage this provider's CLI.");
+  if (!isDownloadableProvider(provider)) throw new Error("BINDER does not manage this provider's CLI.");
   return provider;
 }
 

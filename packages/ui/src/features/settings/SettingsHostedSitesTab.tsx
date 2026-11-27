@@ -12,6 +12,7 @@ import {
   Text,
   Trash2,
 } from "@openbot/ui";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { For, Show } from "solid-js";
 import { useText } from "../../text";
 import type { SettingsHostedSitesStore } from "./stores/hosted-sites-store";
@@ -31,6 +32,7 @@ export function SettingsHostedSitesTab(props: SettingsHostedSitesTabProps) {
   const formatDate = (value: string) => format.date(new Date(value), { dateStyle: "medium" });
   /** The plans offer shows only when the server has no free site slot. */
   function plansOffer() {
+    if (HIDE_COMMERCIAL_AND_LEGACY_MENUS) return undefined;
     const limit = props.store.state.limit;
     return limit !== null && props.store.state.used >= limit ? props.onSeePlans : undefined;
   }

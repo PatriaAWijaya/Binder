@@ -1,5 +1,5 @@
 // Checks the idle release of Codex sessions. One Codex app server holds every thread of its account,
-// with the MCP servers and terminals of each thread, until the whole process is idle. OpenBot now
+// with the MCP servers and terminals of each thread, until the whole process is idle. BINDER now
 // unsubscribes from each idle thread, so the app server unloads it, and resumes it at the next turn.
 // Runs the real agent service with a fake Codex app-server that forgets a thread at
 // `thread/unsubscribe`: a turn on it without `thread/resume` first fails.

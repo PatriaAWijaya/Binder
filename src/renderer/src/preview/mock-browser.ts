@@ -1,12 +1,12 @@
 import type {
   AgentEvent,
+  BINDERDesktopApi,
   BrowserControlState,
   BrowserLiveViewEvent,
   BrowserOpenInput,
   BrowserPictureInPictureEvent,
   BrowserPreview,
   BrowserTab,
-  OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
 import browserTakeoverPreviewUrl from "../../stories/assets/browser-takeover-preview.svg";
 import { STORY_BROWSER_CONTROL, STORY_BROWSER_TABS } from "./fixtures";
@@ -47,7 +47,7 @@ export function createMockBrowser(
     emitAgentEvent({ type: "browser-changed", tabs: browserTabs, activeTabId: activeBrowserTabId });
   };
 
-  const browser: OpenBotDesktopApi["browser"] = {
+  const browser: BINDERDesktopApi["browser"] = {
     open: async (input: BrowserOpenInput) => {
       const tab: BrowserTab = {
         id: `browser-tab-${browserTabs.length + 1}`,

@@ -77,8 +77,13 @@
     --top-row-history-width: 0px;
     --top-row-toggle-width: 0px;
     --top-row-update-width: 0px;
+    /* The width of the server menu or gear before Back, with the 3px gap after it. Zero unless a
+     * rule below finds one: titled pages have no toggle, and the toggle term there already stands
+     * for the server menu. */
+    --top-row-menu-width: 0px;
     --top-row-tabs-start: calc(
       var(--top-row-controls-start) +
+      var(--top-row-menu-width) +
       var(--top-row-history-width) +
       var(--top-row-toggle-width) +
       var(--top-row-update-width) +
@@ -108,6 +113,15 @@
     > .window-rail:not([hidden])
     ~ .app-frame-edge[data-window-page-kind="agents"]:has(> .sidebar .sidebar-toggle-button) {
     --top-row-toggle-width: calc(var(--openbot-control-sm) + 3px);
+  }
+
+  /* The gear that stays when no company shows (D33) stands before Back, so the tabs start after
+   * it too (T1): without this term the first tab covers the toggle while the sidebar is closed
+   * or compact. The server menu itself hides under the rail, so it adds nothing. */
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge[data-window-page-kind="agents"]:has(> .sidebar > .sidebar-topbar > .sidebar-settings-button) {
+    --top-row-menu-width: calc(var(--openbot-control-sm) + 3px);
   }
 
   .app-window
@@ -673,10 +687,12 @@
     padding-inline-start: calc(var(--openbot-space-2) + 1px);
   }
 
+  /* The page title stays 32 px bold here too (HIG P1-4): the top row is 38 px, the same as
+     the line, so the title fits with no room to spare. */
   .app-window > .app-frame-edge .page-header-title {
-    font-size: var(--openbot-text-md);
-    font-weight: var(--openbot-weight-medium);
-    line-height: var(--openbot-leading-md);
+    font-size: var(--openbot-text-display);
+    font-weight: var(--openbot-weight-bold);
+    line-height: var(--openbot-leading-display);
     white-space: nowrap;
   }
 
@@ -908,6 +924,9 @@
     :is(
       .page-header,
       .agent-usage-body,
+      .companies-page,
+      .company-dashboard,
+      .org-structure-page,
       .routine-planner-toolbar,
       .routine-planner-body,
       .routine-planner-empty,
@@ -931,6 +950,29 @@
     border-bottom: 0;
     -webkit-app-region: drag;
   }
+}
+
+/* A window page covers the sidebar, so the edition line of the sidebar footer hides with it. The
+ * frame carries the line below the page instead, so every window page shows it. The page shrinks
+ * by the height of the line, so the line never covers page content. */
+.app-frame-edge:not([data-window-page-kind="agents"]) > .window-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-frame-edge:not([data-window-page-kind="agents"]) > .window-page > :not(.window-page-edition),
+.app-frame-edge:not([data-window-page-kind="agents"]) > .window-page > .window-page-portal > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.window-page-edition {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: var(--openbot-space-2) var(--openbot-space-4);
+  border-top: 1px solid var(--openbot-border);
+  background: var(--openbot-bg-canvas);
 }
 
 /* The settings page: the nav at the width of the sidebar, and the path to an open detail page above the panel. */
@@ -1065,9 +1107,9 @@
   margin: 0 0 var(--openbot-space-3);
   padding: 0 var(--openbot-space-2);
   color: var(--openbot-text-primary);
-  font-size: var(--openbot-text-2xl);
-  font-weight: var(--openbot-weight-semibold);
-  line-height: var(--openbot-leading-2xl);
+  font-size: var(--openbot-text-display);
+  font-weight: var(--openbot-weight-bold);
+  line-height: var(--openbot-leading-display);
 }
 
 /* The heading takes the focus when the page opens, only so a screen reader reads it. */

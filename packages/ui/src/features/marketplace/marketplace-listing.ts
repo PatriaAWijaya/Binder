@@ -11,6 +11,7 @@ import { currentText } from "../../text";
 export const CATEGORY_LABELS = {
   coding: "marketplace.category.coding",
   design: "marketplace.category.design",
+  video: "marketplace.category.video",
   "data-analytics": "marketplace.category.dataAnalytics",
   documents: "marketplace.category.documents",
   productivity: "marketplace.category.productivity",

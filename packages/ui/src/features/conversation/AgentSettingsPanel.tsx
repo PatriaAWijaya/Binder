@@ -69,7 +69,6 @@ import {
 } from "@openbot/ui";
 import { normalizeAvatarFile } from "@openbot/ui/avatar-image";
 import {
-  AVATAR_COLOR_CHOICES,
   AVATAR_EXPRESSIONS,
   AVATAR_STYLES,
   type AvatarColorChoice,
@@ -80,6 +79,7 @@ import {
   avatarStyleForSeed,
   bloubAvatarProfile,
   isAvatarColorChoice,
+  PASTEL_AVATAR_COLOR_CHOICES,
   SUPPORTED_AVATAR_SILHOUETTES,
   type SupportedAvatarSilhouetteId,
 } from "@openbot/ui/bloub-avatar";
@@ -1309,7 +1309,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                           {t("agentSettings.avatar.autoInitial")}
                         </span>
                       </Button>
-                      <For each={AVATAR_COLOR_CHOICES}>
+                      <For each={PASTEL_AVATAR_COLOR_CHOICES}>
                         {(option) => (
                           <Button
                             variant="ghost"

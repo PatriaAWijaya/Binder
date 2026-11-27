@@ -13,8 +13,10 @@ import type {
   MessagePinner,
   SentMessageStats,
 } from "@openbot/contracts/ipc";
+import { AgentCommentaryStore } from "./database/agent-commentary";
 import { AgentHistoryQueries, type AgentHistorySelection } from "./database/agent-history-queries";
 import { type AgentModelChange, AgentRoster } from "./database/agent-roster";
+import { AgentRuns } from "./database/agent-runs";
 import { AgentUsage } from "./database/agent-usage";
 import { type ConversationMarkerExclusions, ConversationQueries } from "./database/conversation-queries";
 import { ConversationWriter } from "./database/conversation-writer";
@@ -30,6 +32,7 @@ import {
   type MailboxProjectionChanges,
   type MailboxProjectionState,
 } from "./database/mailbox-projection";
+import { OrgDirectionStore } from "./database/org-direction";
 import {
   type PinnedThreadMessage,
   pinnedThreadMessageCount,
@@ -91,7 +94,7 @@ export interface StreamingMessageWrite {
 export type StreamingMessageResult = { revision: number } | { error: unknown };
 
 /**
- * The local OpenBot event log and its read projections.
+ * The local BINDER event log and its read projections.
  *
  * A command appends events, changes projections, and stores its receipt in one
  * SQLite transaction. Providers never receive direct access to this database.
@@ -99,6 +102,9 @@ export type StreamingMessageResult = { revision: number } | { error: unknown };
 export class OpenBotDatabase {
   readonly #core: DatabaseCore;
   readonly usage: AgentUsage;
+  readonly runs: AgentRuns;
+  readonly commentary: AgentCommentaryStore;
+  readonly orgDirection: OrgDirectionStore;
   readonly #conversations: ConversationQueries;
   readonly #roster: AgentRoster;
   readonly #conversationWrites: ConversationWriter;
@@ -117,6 +123,9 @@ export class OpenBotDatabase {
   ) {
     this.#core = new DatabaseCore({ userDataPath, checkIntegrity });
     this.usage = new AgentUsage(this.#core);
+    this.runs = new AgentRuns(this.#core);
+    this.commentary = new AgentCommentaryStore(this.#core);
+    this.orgDirection = new OrgDirectionStore(this.#core);
     this.#conversations = new ConversationQueries({ core: this.#core });
     this.#roster = new AgentRoster({ core: this.#core });
     this.#conversationWrites = new ConversationWriter({ core: this.#core, roster: this.#roster });

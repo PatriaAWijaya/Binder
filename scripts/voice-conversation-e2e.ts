@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import type { OpenBotDesktopApi, StoredFileRow } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, StoredFileRow } from "@openbot/contracts/ipc";
 import { createOpenBotLogger } from "@openbot/logging";
 import { ANALYTICS_GENERATIONS } from "@openbot/telemetry";
 import type { Page } from "playwright-core";
@@ -31,7 +31,7 @@ import { type DevInstanceRecord, readDevInstanceRecords } from "./dev-automation
 
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
     voiceConversationE2E?: { arm: (streams?: number) => void; calls: () => number; liveTracks: () => number };
   }
 }

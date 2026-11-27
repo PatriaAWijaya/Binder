@@ -6,7 +6,6 @@ import type { AgentRuntimeLock } from "../../scripts/agent-runtime-lock";
 import {
   codexTag,
   cursorPackageUrl,
-  kimiAssetName,
   OPENCODE_CLI_PACKAGE,
   providerRuntimeDescriptor,
   type RuntimeSpec,
@@ -17,13 +16,13 @@ import { ProviderRuntimeFailure, runtimeIO, runtimeSync } from "./provider-runti
 /**
  * The latest release of each provider CLI, read from the source that publishes it.
  *
- * OpenBot used to install only the version `native-runtime.lock.json` pinned, so a new CLI reached
- * users with the next OpenBot release. Providers ship faster than that, so the update offer now
+ * BINDER used to install only the version `native-runtime.lock.json` pinned, so a new CLI reached
+ * users with the next BINDER release. Providers ship faster than that, so the update offer now
  * follows upstream. The lock still names the version a first install uses when no source answers.
  *
- * Every download keeps a hash from its source: GitHub's asset `digest` for Codex, Pi, Kimi, Copilot,
+ * Every download keeps a hash from its source: GitHub's asset `digest` for Codex, Pi, Copilot,
  * Mistral and Antigravity, the Meta and Cognition manifests for Muse and Devin, and npm's
- * `dist.integrity` for Claude, OpenCode and Cline. x.ai publishes no hash for Grok, so a Grok release
+ * `dist.integrity` for Claude, OpenCode, Cline and Kimi. x.ai publishes no hash for Grok, so a Grok release
  * is trusted on TLS alone, and so is Cursor from the ACP registry. Bun is a tool runtime rather than a provider, and
  * stays on the lock.
  */
@@ -37,14 +36,14 @@ export interface LatestReleaseContext {
 }
 
 /**
- * Versions the OpenBot repository asks every installation not to offer.
+ * Versions the BINDER repository asks every installation not to offer.
  *
- * This is the one way to stop a broken upstream release without shipping an OpenBot release. It is a
+ * This is the one way to stop a broken upstream release without shipping a BINDER release. It is a
  * block list, not an allow list: a new release is offered at once, and only a version named here is
  * held back. A list that cannot be read blocks nothing.
  */
 const BLOCKED_VERSIONS_URL =
-  "https://raw.githubusercontent.com/nightly-labs/openbot/main/provider-runtime-blocklist.json";
+  "https://raw.githubusercontent.com/PatriaAWijaya/Binder/main/provider-runtime-blocklist.json";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_METADATA_BYTES = 4 * 1024 * 1024;
@@ -55,7 +54,7 @@ const VERSION = /^\d+\.\d+\.\d+$/u;
  */
 const CURSOR_DATE = /^\d{4}\.\d{2}\.\d{2}$/u;
 const CURSOR_BUILD = /^\d{4}\.\d{2}\.\d{2}(?:-\d{2}-\d{2}-\d{2})?-[0-9a-f]{7,40}$/u;
-const HEADERS = { "User-Agent": "OpenBot-runtime-installer" };
+const HEADERS = { "User-Agent": "BINDER-runtime-installer" };
 
 export type BlockedVersions = ReadonlyMap<ManagedProviderId, ReadonlySet<string>>;
 
@@ -389,36 +388,11 @@ const LATEST_RELEASES: Record<
     );
     return { ...pinned, ...artifact, version: artifact.packageVersion, source: "latest" };
   }),
-  // Kimi tags a release with the bare version.
-  kimi: Effect.fn("ProviderRelease.kimi")(function* ({ target, lock, fetch }: LatestReleaseContext) {
+  // Kimi Code is one npm package for every target, as Cline is one per target.
+  kimi: Effect.fn("ProviderRuntime.kimi.latest")(function* ({ target, lock, fetch }: LatestReleaseContext) {
     const pinned = providerRuntimeDescriptor("kimi").spec(target, lock);
-    const release = yield* fetchJsonEffect(fetch, "https://api.github.com/repos/MoonshotAI/kimi-cli/releases/latest", {
-      Accept: "application/vnd.github+json",
-    });
-    const version = isString(release.tag_name) && VERSION.test(release.tag_name) ? release.tag_name : null;
-    const assetName = version ? kimiAssetName(version, target) : null;
-    const asset = Array.isArray(release.assets)
-      ? release.assets.find((entry: unknown) => isDynamicRecord(entry) && entry.name === assetName)
-      : null;
-    if (
-      !version ||
-      !assetName ||
-      !isDynamicRecord(asset) ||
-      !isString(asset.digest) ||
-      !/^sha256:[a-f0-9]{64}$/u.test(asset.digest) ||
-      !isNumber(asset.size) ||
-      asset.size <= 0
-    )
-      return yield* new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.nativeArchiveInvalid")) });
-    return {
-      ...pinned,
-      source: "latest" as const,
-      version,
-      packageVersion: version,
-      url: `${lock.kimi.repository}/releases/download/${encodeURIComponent(version)}/${assetName}`,
-      archiveDigest: { algorithm: "sha256" as const, hex: asset.digest.slice(7) },
-      downloadBytes: asset.size,
-    };
+    const artifact = yield* npmArtifactEffect(fetch, lock.kimi.registry, lock.kimi.artifacts[target].package, "latest");
+    return { ...pinned, ...artifact, version: artifact.packageVersion, source: "latest" };
   }),
 };
 

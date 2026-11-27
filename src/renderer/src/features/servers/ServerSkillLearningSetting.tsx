@@ -1,4 +1,4 @@
-import { type HostSkillLearning, isSkillLearningMode, type OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import { type BINDERDesktopApi, type HostSkillLearning, isSkillLearningMode } from "@openbot/contracts/ipc";
 import {
   Item,
   ItemActions,
@@ -15,7 +15,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 
 /** The skill learning calls of one server's host. The desktop reaches them through main. */
-export type HostSkillLearningCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getSkillLearning" | "setSkillLearning">;
+export type HostSkillLearningCalls = Pick<BINDERDesktopApi["hostAdmin"], "getSkillLearning" | "setSkillLearning">;
 
 export interface ServerSkillLearningOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

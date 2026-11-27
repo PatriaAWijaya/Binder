@@ -51,7 +51,7 @@ export class RemoteRuntimeStartError extends Error {
 
 const MOONLIGHT_STREAMER_SLOTS = 4;
 // First candidate for Sunshine's base port. Sunshine derives its whole port family from this one
-// `port` value, so every OpenBot instance must claim a disjoint family: two macOS users share one
+// `port` value, so every BINDER instance must claim a disjoint family: two macOS users share one
 // network namespace, and a second Sunshine bound to the same ports fails to start.
 const SUNSHINE_DEFAULT_BASE_PORT = 47_989;
 // Offsets Sunshine applies to the base port (GameStream HTTPS, HTTP, Web UI HTTPS, video, control,
@@ -368,7 +368,7 @@ export class SunshineMoonlightRuntime {
   readonly #pairingName = `openbot-remote-${randomBytes(16).toString("hex")}`;
   #state: SunshineMoonlightRuntimeState | null = null;
   #screenCaptureDenied = false;
-  readonly #moonlightHeader = `X-OpenBot-Remote-${randomBytes(32).toString("hex")}`;
+  readonly #moonlightHeader = `X-BINDER-Remote-${randomBytes(32).toString("hex")}`;
   #selectedDisplayId: string | null = null;
   readonly #lifecycle = new LifecycleGate<SunshineMoonlightRuntimeState, RemoteDesktopOperationError>();
   /** Set by a stop that arrives while a start runs. The start then opens nothing more and fails. */
@@ -596,7 +596,7 @@ export class SunshineMoonlightRuntime {
           },
           this.#moonlight,
         ).pipe(Effect.mapError(this.#failStart("moonlight")));
-        this.#options.onDiagnostic?.("moonlight", "OpenBot: Moonlight Web is ready.\n");
+        this.#options.onDiagnostic?.("moonlight", "BINDER: Moonlight Web is ready.\n");
         const paired = yield* this.#bootstrapMoonlightEffect(moonlightPort).pipe(
           Effect.mapError(this.#failStart("pairing")),
         );
@@ -652,10 +652,10 @@ export class SunshineMoonlightRuntime {
     const basePort = this.#sunshineBasePort;
     if (basePort === null) return yield* desktopFailure(new Error("Sunshine ports have not been allocated yet."));
     const values = [
-      "sunshine_name = OpenBot Remote Desktop",
+      "sunshine_name = BINDER Remote Desktop",
       // The base port: every other Sunshine port (GameStream HTTP/HTTPS, Web UI HTTPS, video,
       // audio, control, RTSP setup) is offset from this one, so a per-instance base keeps the
-      // whole family disjoint from other OpenBot instances on this machine.
+      // whole family disjoint from other BINDER instances on this machine.
       `port = ${basePort}`,
       "upnp = disabled",
       "stream_audio = disabled",
@@ -673,7 +673,7 @@ export class SunshineMoonlightRuntime {
       // probe the others.
       ...(this.#options.platform === "linux" ? ["capture = x11", "encoder = software"] : []),
       // The macOS tray changes its status item from the pairing and stream threads, and macOS 27 stops
-      // a process that changes AppKit off the main thread. OpenBot runs its own main loop and pairing
+      // a process that changes AppKit off the main thread. BINDER runs its own main loop and pairing
       // UI, so the tray has no use.
       ...(this.#options.platform === "darwin" ? ["system_tray = disabled"] : []),
     ];
@@ -878,7 +878,7 @@ export class SunshineMoonlightRuntime {
       )).hosts;
       this.#options.onDiagnostic?.(
         "moonlight",
-        `OpenBot: found ${hosts.length} local Moonlight hosts for streamer slot ${slot}.\n`,
+        `BINDER: found ${hosts.length} local Moonlight hosts for streamer slot ${slot}.\n`,
       );
       // Stored hosts keep their original port. Recreate the managed endpoint before pairing,
       // including when another user claimed this runtime's previous port after restart.
@@ -913,7 +913,7 @@ export class SunshineMoonlightRuntime {
       if (host.paired !== "Paired") {
         this.#options.onDiagnostic?.(
           "moonlight",
-          `OpenBot: pairing local host ${host.host_id} for streamer slot ${slot}.\n`,
+          `BINDER: pairing local host ${host.host_id} for streamer slot ${slot}.\n`,
         );
         yield* this.#pairMoonlightEffect(baseUrl, host.host_id, user);
       }
@@ -1044,16 +1044,16 @@ export class SunshineMoonlightRuntime {
                 Effect.mapError(desktopFailure),
               );
               if (typeof message === "object" && "Pin" in message) {
-                this.#options.onDiagnostic?.("moonlight", "OpenBot: received local pairing PIN.\n");
+                this.#options.onDiagnostic?.("moonlight", "BINDER: received local pairing PIN.\n");
                 const pairingId = yield* this.#waitForPairingRequestEffect();
                 yield* sunshineRequestEffect(
                   yield* desktopSync(() => this.#requireSunshineHttpsPort()),
                   "/api/pin",
                   this.#options.credentials,
                   join(this.#options.stateDirectory, "sunshine-cert.pem"),
-                  JSON.stringify({ pairing_id: pairingId, pin: message.Pin, name: "OpenBot Remote Desktop" }),
+                  JSON.stringify({ pairing_id: pairingId, pin: message.Pin, name: "BINDER Remote Desktop" }),
                 );
-                this.#options.onDiagnostic?.("moonlight", "OpenBot: submitted local pairing PIN.\n");
+                this.#options.onDiagnostic?.("moonlight", "BINDER: submitted local pairing PIN.\n");
                 pinSubmitted = true;
                 continue;
               }
@@ -1143,13 +1143,13 @@ export class SunshineMoonlightRuntime {
     // A file that is not there gives `error` and no `exit`. With no listener, Node throws it as an
     // uncaught exception. The child then counts as ended, so the readiness wait of the start fails.
     child.on("error", (error) => {
-      this.#options.onDiagnostic?.(source, `OpenBot: ${source} had a process error (${error.message}).\n`);
+      this.#options.onDiagnostic?.(source, `BINDER: ${source} had a process error (${error.message}).\n`);
     });
     child.once("exit", (code, signal) => {
       // A stop clears the field before it waits. A start in progress fails its own readiness wait.
       if ((source === "sunshine" ? this.#sunshine : this.#moonlight) !== child || !this.#state) return;
       this.#state = null;
-      this.#options.onDiagnostic?.(source, `OpenBot: ${source} exited unexpectedly (${signal ?? `code ${code}`}).\n`);
+      this.#options.onDiagnostic?.(source, `BINDER: ${source} exited unexpectedly (${signal ?? `code ${code}`}).\n`);
       this.#options.onExit?.(source);
     });
   }

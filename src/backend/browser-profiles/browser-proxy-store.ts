@@ -21,7 +21,7 @@ export interface BrowserProxyAddressRecord {
   hasPassword: boolean;
 }
 
-/** The computer of one member: the pages go out through the OpenBot desktop app of that member. */
+/** The computer of one member: the pages go out through the BINDER desktop app of that member. */
 export interface BrowserProxyComputerRecord {
   kind: "computer";
   id: string;

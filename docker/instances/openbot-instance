@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs several OpenBot containers on one host. Each instance has its own CPU, memory and disk limit,
+# Runs several BINDER containers on one host. Each instance has its own CPU, memory and disk limit,
 # its own data and its own account. See docs/docker.md#several-instances-on-one-host.
 #
 # An instance is the env file <name>.env next to this script and the folder /srv/openbot/<name>.
@@ -10,7 +10,7 @@
 # All instances use the Docker network `openbot`, on which they cannot reach each other.
 # openbot-firewall.service lets them reach only the internet. `setup` installs both once per host.
 #
-# The owner can update an instance from the app. OpenBot writes an empty request file to
+# The owner can update an instance from the app. BINDER writes an empty request file to
 # /srv/openbot/<name>/update-requests, which the container can write, and
 # openbot-instance-update@<name>.path runs `update-request <name>` as root. That pulls the image, and
 # for an install makes the container again. Root reports in /srv/openbot/<name>/update-status, which
@@ -38,7 +38,7 @@ LXCFS=/var/lib/lxcfs
 LXCFS_FILES=(proc/cpuinfo proc/stat proc/meminfo proc/swaps)
 LXCFS_DROP_IN=/etc/systemd/system/lxcfs.service.d/openbot.conf
 # The files without which a backup cannot open: the database and the keyring with its password.
-REQUIRED_FILES=(.config/OpenBot/openbot.db .local/share/keyrings/login.keyring .config/openbot-container/keyring-password)
+REQUIRED_FILES=(.config/BINDER/openbot.db .local/share/keyrings/login.keyring .config/openbot-container/keyring-password)
 SHARED_DATABASE=OpenBot/Shared/Data/agent-data.db
 
 fail() {
@@ -94,7 +94,7 @@ compose() {
   check_name "$name"
   [ -f "$(env_file "$name")" ] || fail "There is no instance $name."
   local files=(--file "$COMPOSE")
-  # Without LXCFS, an instance still starts, so an update from the app works. OpenBot then limits
+  # Without LXCFS, an instance still starts, so an update from the app works. BINDER then limits
   # only the Node programs of agents to the CPU limit (resources/agent-runtime/cpu-limit.cjs).
   if lxcfs_ready; then files+=(--file "$HERE/lxcfs.yaml"); fi
   docker compose --project-name "openbot-$name" "${files[@]}" --env-file "$(env_file "$name")" "$@"
@@ -235,7 +235,7 @@ update_folders() {
   fi
   mountpoint -q "$requests" || mount "$requests" || return
   systemctl enable --now --quiet "$UPDATE_UNIT@$1.path" || return
-  # OpenBot offers updates only when this file is there. An instance with a fixed OPENBOT_TAG keeps
+  # BINDER offers updates only when this file is there. An instance with a fixed OPENBOT_TAG keeps
   # the version that the administrator chose.
   if grep -q '^OPENBOT_TAG=' "$(env_file "$1")"; then
     rm -f "$folder/update-status/enabled"
@@ -257,7 +257,7 @@ release_version() {
 }
 
 # Pulls the image of instance $1. Writes its version to staged.ready only when it is newer than the
-# container: an older OpenBot cannot open a database that a newer one migrated.
+# container: an older BINDER cannot open a database that a newer one migrated.
 stage() {
   local name=$1 status=$DATA/$1/update-status running pulled image
   rm -f "$status/staged.ready"
@@ -280,10 +280,10 @@ update_request() {
   exec 9>"$LOCKS/$UPDATE_UNIT-$name.lock"
   flock 9
   if [ -e "$requests/update-install" ] || [ -L "$requests/update-install" ]; then install=1; fi
-  # OpenBot waits while the request is there, then reads the state. So the state comes first.
+  # BINDER waits while the request is there, then reads the state. So the state comes first.
   if [ "$install" -eq 1 ]; then set_state "$status/state" installing; else set_state "$status/state" waiting; fi
   rm -rf -- "$requests/update-stage" "$requests/update-install"
-  # OpenBot sees that the request runs while the time of the state changes. `set -e` does not apply
+  # BINDER sees that the request runs while the time of the state changes. `set -e` does not apply
   # in the subshells below, so each step checks its own result.
   # -c: a touch that runs during the end of the request does not make the state again.
   (while sleep 5; do touch -c "$status/state"; done) >/dev/null 2>&1 &
@@ -641,7 +641,7 @@ backup_steps() {
     ! container_running "$CONTAINER" || fail "$CONTAINER did not stop."
     exit_code=$(docker inspect --format '{{.State.ExitCode}}' "$CONTAINER")
     [ "$exit_code" = 0 ] ||
-      echo "OpenBot stopped with exit code $exit_code. SQLite keeps the last complete transaction." >&2
+      echo "BINDER stopped with exit code $exit_code. SQLite keeps the last complete transaction." >&2
   fi
 
   echo "Copying $data."
@@ -751,7 +751,7 @@ verify_steps() {
   as_owner sha256sum --check --quiet --strict - <"$backup/required.sha256" ||
     fail "The databases or keys in the archive do not match the files that were copied."
 
-  integrity=$(sqlite "${REQUIRED_FILES[0]}" "PRAGMA integrity_check;") || fail "OpenBot cannot open openbot.db."
+  integrity=$(sqlite "${REQUIRED_FILES[0]}" "PRAGMA integrity_check;") || fail "BINDER cannot open openbot.db."
   [ "$integrity" = ok ] || fail "openbot.db is damaged: $(head -n 1 <<<"$integrity")"
   [ -z "$(sqlite "${REQUIRED_FILES[0]}" "PRAGMA foreign_key_check;")" ] ||
     warnings+=("openbot.db has rows whose references are missing.")
@@ -810,16 +810,16 @@ restore() {
   backup=$(find_backup "$root" "$wanted")
   archive=$(backup_archive "$backup")
   (cd "$backup" && sha256sum --check --quiet --strict SHA256SUMS) || fail "The files of $backup do not match their checksums."
-  # An older OpenBot cannot open a database that a newer one migrated.
+  # An older BINDER cannot open a database that a newer one migrated.
   version=$(json_value "$backup/manifest.json" openbotVersion)
   target=$(release_version "$(compose "$name" config --images | head -n 1)")
   if [ -n "$version" ] && [ -n "$target" ] && [ "$version" != "$target" ] &&
     [ "$(printf '%s\n%s\n' "$version" "$target" | sort -V | tail -n 1)" = "$version" ]; then
-    fail "The backup is from OpenBot $version, and the image of $name is $target. Pull a newer image first."
+    fail "The backup is from BINDER $version, and the image of $name is $target. Pull a newer image first."
   fi
   [ -n "$target" ] || echo "The version of the image of $name is not known. Pull it with docker compose first." >&2
   [ -n "$version" ] ||
-    echo "The backup has no OpenBot version. Make sure that the image of $name is not older than the backup." >&2
+    echo "The backup has no BINDER version. Make sure that the image of $name is not older than the backup." >&2
   if [ -n "$(find "$data" -mindepth 1 -maxdepth 1 ! -name lost+found -print -quit)" ] && [ "$replace" -eq 0 ]; then
     fail "$data has data. Back it up, then add --replace to delete it and restore $backup."
   fi

@@ -64,7 +64,7 @@ export function createSidebarPreferences(options: { scope: () => string; sync?: 
     });
   }
 
-  /** Collapses one section of the active scope, such as the Integrations section OpenBot just made. */
+  /** Collapses one section of the active scope, such as the Integrations section BINDER just made. */
   function collapseSidebarSection(sectionId: string): void {
     if (collapsedSidebarSectionIds().includes(sectionId)) return;
     toggleSidebarSection(sectionId);

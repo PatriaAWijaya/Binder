@@ -35,7 +35,7 @@ class QuickActionsModule : Module() {
   @Volatile private var items: List<QuickActionItem> = emptyList()
 
   override fun definition() = ModuleDefinition {
-    Name("OpenBotQuickActions")
+    Name("BINDERQuickActions")
 
     Events(QUICK_ACTION_EVENT)
 

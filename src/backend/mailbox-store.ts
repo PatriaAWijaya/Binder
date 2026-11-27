@@ -33,10 +33,11 @@ import {
   isMessageReaction,
   QUEUE_STEER_FALLBACKS,
 } from "@openbot/contracts/ipc";
+import type { AgentRunResult } from "@openbot/contracts/ipc-agent-runs";
 import { type DynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { QueueEditRejectedError } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { redactText } from "@openbot/logging";
+import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { Effect, Result } from "effect";
 import {
   AttachmentFiles,
@@ -61,11 +62,12 @@ import { isRecord } from "./protocol";
 import { recordRestartActivity } from "./restart-activity";
 
 const MAX_ATTACHMENTS = INPUT_LIMITS.attachments;
+const logger = createOpenBotLogger("mailbox-store");
 /** How much of a delivery's error the note for a failed request quotes. */
 const FAILED_REQUEST_REASON_LIMIT = 2_000;
 /** The key of the note for a failed request (`answerFailedRequest`). Stored keys use it. */
 const FAILED_REQUEST_KEY_PREFIX = "failed-request:";
-/** The key of the result that OpenBot relays when a requested turn ends. Stored keys use it. */
+/** The key of the result that BINDER relays when a requested turn ends. Stored keys use it. */
 export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
 /** A welcome in these states is still to come, so the queue reports it (`QueueSnapshot.welcome`). */
 const WELCOME_PENDING_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["queued", "starting", "running"]);
@@ -151,7 +153,7 @@ export interface UsageLimitContinuation {
 }
 
 /**
- * The turns that OpenBot added to a delivery because its plan still had open steps. `queued` is set
+ * The turns that BINDER added to a delivery because its plan still had open steps. `queued` is set
  * from the end of one turn to the start of the next; the queue then shows the delivery as running.
  */
 interface PlanContinuationMarker {
@@ -176,7 +178,7 @@ interface StoredDelivery {
   steerFallback?: QueueSteerFallback;
   /** The interrupted turn whose work continues after a usage-limit switch. Kept out of queue snapshots. */
   resumeAfterUsageLimit?: UsageLimitContinuation;
-  /** OpenBot's automatic plan continuations of this delivery. Kept out of queue snapshots. */
+  /** BINDER's automatic plan continuations of this delivery. Kept out of queue snapshots. */
   planContinuation?: PlanContinuationMarker;
 }
 
@@ -2416,7 +2418,7 @@ export class MailboxStore {
 
   /**
    * Whether the recipient answered this teammate request with its own `send_message` reply in the turn
-   * that ran it (or an earlier turn of a run that resumed after a usage limit). The result that OpenBot
+   * that ran it (or an earlier turn of a run that resumed after a usage limit). The result that BINDER
    * relays when the turn ends and the note for a failed request do not count, and neither does a reply
    * from a later turn, so the turn completion and a later history import decide the same.
    */
@@ -2445,7 +2447,7 @@ export class MailboxStore {
   }
 
   /**
-   * Whether OpenBot sent the answer of the turn that ran this teammate request to the teammate, as its
+   * Whether BINDER sent the answer of the turn that ran this teammate request to the teammate, as its
    * result, when that turn ended. Its turn then ended quiet when it held only text (#8021), so a later
    * history import decides the same. The note for a failed request does not count.
    */
@@ -2506,10 +2508,10 @@ export class MailboxStore {
       text: [
         "Status: blocked",
         outcome === "failed"
-          ? `Result: OpenBot note, not written by this teammate: the request failed before the teammate answered. ${(delivery.error ?? "The provider gave no reason.").slice(0, FAILED_REQUEST_REASON_LIMIT)}`
+          ? `Result: BINDER note, not written by this teammate: the request failed before the teammate answered. ${(delivery.error ?? "The provider gave no reason.").slice(0, FAILED_REQUEST_REASON_LIMIT)}`
           : steered
-            ? "Result: OpenBot note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
-            : "Result: OpenBot note, not written by this teammate: the teammate's turn stopped when OpenBot or its provider restarted, before the teammate answered. Part of the work can be done.",
+            ? "Result: BINDER note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
+            : "Result: BINDER note, not written by this teammate: the teammate's turn stopped when BINDER or its provider restarted, before the teammate answered. Part of the work can be done.",
         "Evidence: none",
         outcome === "failed"
           ? "Unblock: The user must fix the cause, then ask for the request again."
@@ -2574,6 +2576,60 @@ export class MailboxStore {
     return delivery ? this.#context(delivery) : null;
   }
 
+  /**
+   * Opens the run of a delivery that starts executing (Q12-(a): one run is one execution of
+   * one agent for one user command). Recording is observation, not part of the mailbox write:
+   * it never fails the start.
+   */
+  #recordRunStart(delivery: StoredDelivery): void {
+    try {
+      this.#database.runs.startRun({
+        agentId: delivery.recipientAgentId,
+        taskId: this.#taskIdOf(delivery),
+        deliveryId: delivery.id,
+      });
+    } catch (error) {
+      logger.warn("Could not record the start of an agent run.", { deliveryId: delivery.id, error });
+    }
+  }
+
+  /**
+   * Closes the run of a delivery that reached a terminal status (Q12). The result follows
+   * whether the run executed at all: a delivery that failed before its turn started never
+   * executed, so it is `other` (a command that failed to execute, Q12-(c)); a delivery that
+   * failed after its turn started is `failed`. An interrupted delivery is `other`: something
+   * outside the run stopped it. A completed delivery with an error is `failed`: the agent
+   * reported its own failure while answering. `wasRunning` is the status before the terminal
+   * write; the caller reads it first, because the write mutates the delivery in place.
+   */
+  #recordRunEnd(
+    delivery: StoredDelivery,
+    status: Extract<QueueDeliveryStatus, "completed" | "failed" | "interrupted">,
+    wasRunning: boolean,
+    error: string | null,
+    summary?: string | null,
+  ): void {
+    try {
+      const result: AgentRunResult =
+        status === "completed"
+          ? error === null
+            ? "succeeded"
+            : "failed"
+          : status === "failed" && wasRunning
+            ? "failed"
+            : "other";
+      this.#database.runs.finishRun(delivery.id, {
+        agentId: delivery.recipientAgentId,
+        taskId: this.#taskIdOf(delivery),
+        status: result,
+        summary: summary ?? null,
+        error,
+      });
+    } catch (error) {
+      logger.warn("Could not record the end of an agent run.", { deliveryId: delivery.id, error });
+    }
+  }
+
   markStarting = Effect.fn("MailboxStore.markStarting")(function* (
     this: MailboxStore,
     deliveryId: string,
@@ -2586,6 +2642,7 @@ export class MailboxStore {
       this.#assertQueueNotEditing(deliveryId);
       this.#clearSteerFallback(deliveryId);
       yield* this.#updateDeliveryEffect(deliveryId, ["queued"], { status: "starting", error: null });
+      if (delivery) this.#recordRunStart(delivery);
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
@@ -2628,19 +2685,28 @@ export class MailboxStore {
     deliveryId: string,
     status: Extract<QueueDeliveryStatus, "completed" | "failed" | "interrupted">,
     error: string | null = null,
+    /** The run's summary: a short excerpt of the agent's final answer, already redacted by the caller. */
+    summary?: string | null,
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
       // A teammate that already sent its answer to this request did answer it, also when its turn
       // then failed or stopped. The request ends completed, so the agent that asked does not see it
       // as failed (#7259). The turn keeps its own failure.
       const answered = status !== "completed" && this.#answeredRequest(deliveryId);
+      const delivery = this.#state.deliveries.find((candidate) => candidate.id === deliveryId);
+      // Read before the write below: it mutates the delivery in place, and the run's result
+      // depends on whether a turn had started.
+      const wasRunning = delivery?.status === "running";
       // Redacted here, not at the call site: this text is written to the database and read back by
       // the renderer through the queue. A provider CLI quotes what it was given, so a failure against
       // a custom endpoint can carry that endpoint's API key or a header value.
+      const storedError = answered || error === null ? null : redactText(error);
+      const finalStatus = answered ? "completed" : status;
       yield* this.#updateDeliveryEffect(deliveryId, ["starting", "running"], {
-        status: answered ? "completed" : status,
-        error: answered || error === null ? null : redactText(error),
+        status: finalStatus,
+        error: storedError,
       });
+      if (delivery) this.#recordRunEnd(delivery, finalStatus, wasRunning, storedError, summary);
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
@@ -3217,6 +3283,10 @@ export class MailboxStore {
         });
         this.#changes.deliveryIds.add(delivery.id);
         settled.push(delivery.id);
+        // Their last turn completed, so their runs end succeeded. The delivery was queued, not
+        // running, when it settled here, so `wasRunning` is false — and a completed run is
+        // succeeded either way.
+        this.#recordRunEnd(delivery, "completed", false, null);
       }
       if (settled.length > 0) this.#persist("delivery.updated");
       return settled;

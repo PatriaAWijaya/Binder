@@ -60,9 +60,9 @@ function curlExample(url: string): string {
     `SIG=$(printf '%s.%s.%s' "$TS" "$ID" "$BODY" | openssl dgst -sha256 -hmac "$OPENBOT_WEBHOOK_SECRET" | sed 's/^.* //')`,
     `curl -X POST "${url}" \\`,
     `  -H "Content-Type: application/json" \\`,
-    `  -H "X-OpenBot-Timestamp: $TS" \\`,
-    `  -H "X-OpenBot-Delivery-Id: $ID" \\`,
-    `  -H "X-OpenBot-Signature: sha256=$SIG" \\`,
+    `  -H "X-BINDER-Timestamp: $TS" \\`,
+    `  -H "X-BINDER-Delivery-Id: $ID" \\`,
+    `  -H "X-BINDER-Signature: sha256=$SIG" \\`,
     `  --data "$BODY"`,
   ].join("\n");
 }

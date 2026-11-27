@@ -2,19 +2,20 @@
 
 ## Supported versions
 
-OpenBot ships a new release almost every day. Security fixes are made on `main` and included in the
-next release. No older release line is guaranteed to receive backports.
+BINDER is version 0.1.0, the Community edition, in active development on the `main` branch. No public
+release is published yet. Security fixes are made on `main` and included in the next release. No
+older release line is guaranteed to receive backports.
 
 | Version | Supported |
 | --- | --- |
-| `main` / latest release | Yes |
-| Older releases | No guaranteed backports |
+| `main` branch / latest development build | Yes |
+| Older releases | None published yet |
 
 ## Reporting a vulnerability
 
 Do not open a public issue. Use GitHub's **Security → Report a vulnerability** flow to submit a private
 security advisory. If private vulnerability reporting is unavailable, contact the maintainer through
-[their GitHub profile](https://github.com/NorbertBodziony) without publishing technical details.
+[their GitHub profile](https://github.com/PatriaAWijaya) without publishing technical details.
 
 Include:
 
@@ -30,7 +31,7 @@ public disclosure.
 
 ## Current security model
 
-OpenBot is local-first but not sandboxed from the host on behalf of the user. Agents currently run with
+BINDER is local-first but not sandboxed from the host on behalf of the user. Agents currently run with
 `danger-full-access` and `approvalPolicy: never`; they may access local files, execute commands, use
 the network, and control the embedded browser. This documented behavior alone is not a vulnerability.
 
@@ -39,7 +40,7 @@ Security boundaries that should hold include:
 - remote pages cannot access Node.js, the preload bridge, managed attachments, or privileged IPC;
 - IPC calls are accepted only from the trusted application renderer;
 - managed attachment IDs cannot escape their canonical storage roots;
-- Codex and Claude credentials remain owned by their CLIs and are not copied into OpenBot storage;
+- Codex and Claude credentials remain owned by their CLIs and are not copied into BINDER storage;
 - diagnostics do not expose tokens or raw sensitive stderr;
 - a browser tab is scoped to its owning agent/thread in the application UI.
 

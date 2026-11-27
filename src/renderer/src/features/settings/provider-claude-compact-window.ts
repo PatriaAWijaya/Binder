@@ -1,11 +1,11 @@
-import type { ClaudeCompactWindowSetting, OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, ClaudeCompactWindowSetting } from "@openbot/contracts/ipc";
 import type { ProviderClaudeCompactWindow } from "@openbot/ui/features/settings/ProviderSettingsPage";
 import { useText } from "@openbot/ui/text";
 import { createHostSetting } from "./host-setting-state";
 
 /** The Claude compaction size calls of one server's host. The desktop reaches them through main. */
 export type HostClaudeCompactWindowCalls = Pick<
-  OpenBotDesktopApi["hostAdmin"],
+  BINDERDesktopApi["hostAdmin"],
   "getClaudeCompactWindow" | "setClaudeCompactWindow"
 >;
 

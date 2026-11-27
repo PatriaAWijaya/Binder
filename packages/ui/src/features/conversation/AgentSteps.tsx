@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Badge } from "../../badge";
 import { Button } from "../../button";
-import { Brain, ChevronRight, Puzzle, Sparkles } from "../../icons";
+import { Brain, ChevronRight, Puzzle, Sparkles, TriangleAlert } from "../../icons";
 import { type TextValue, useText } from "../../text";
 import { prefersReducedMotion } from "../../utils";
 import { ActivityShine } from "./ActivityShine";
@@ -15,13 +15,16 @@ import { type TraceKeyboard, type TraceSpan, TraceWaterfallDialog } from "./Trac
  * One step of an agent's turn: a thought, a progress line of the host, or a memory change that the
  * turn committed. `memory-summary` is the count that a host without the changes sends instead.
  * The text of `progress` and `memory-summary` is the host's English source text. The `error` of a
- * `progress` step is the output of a failed tool step, which the line can open.
+ * `progress` step is the output of a failed tool step, which the line can open. A `notice` is the
+ * short line of a failed turn that produced no reply; its message is fixed, and only a short error
+ * code (when one exists) varies.
  */
 export type AgentStep =
   | { id: string; kind: "thinking"; text: string }
   | { id: string; kind: "progress"; text: string; error?: string | undefined }
   | { id: string; kind: "memory"; change: ConversationMemoryChange }
-  | { id: string; kind: "memory-summary"; text: string };
+  | { id: string; kind: "memory-summary"; text: string }
+  | { id: string; kind: "notice"; code?: string | undefined };
 
 /** How tall the list grows before it scrolls, and before a live list glides to its newest step. */
 const STEPS_MAX_HEIGHT = 220;
@@ -132,6 +135,16 @@ function stepBody(step: AgentStep, newest: boolean, text: TextValue): JSX.Elemen
       </span>
     );
   }
+  if (step.kind === "notice") {
+    // One short line in the error colour, with an error code beside it when one exists. No toggle,
+    // no raw dump: a failed turn is not a tool step, so there is nothing to open.
+    return (
+      <span class="agent-step-notice">
+        <span class="agent-step-notice-text">{text.t("chat.steps.notice.noReply")}</span>
+        <Show when={step.code}>{(code) => <span class="agent-step-notice-code">{code()}</span>}</Show>
+      </span>
+    );
+  }
   const label = text.sourceText(step.text);
   return (
     <span class={["agent-step-text", { "agent-activity-label": newest }]}>
@@ -184,6 +197,8 @@ function StepIcon(props: { kind: AgentStep["kind"] }) {
         <Sparkles class="agent-step-icon" aria-hidden="true" />
       ) : props.kind === "progress" ? (
         <Puzzle class="agent-step-icon" aria-hidden="true" />
+      ) : props.kind === "notice" ? (
+        <TriangleAlert class="agent-step-icon" aria-hidden="true" />
       ) : (
         <Brain class="agent-step-icon" aria-hidden="true" />
       )}
@@ -193,7 +208,9 @@ function StepIcon(props: { kind: AgentStep["kind"] }) {
 
 /** The one-line summary of a finished turn's steps: "9 steps · Memory: 2 saved and 1 forgotten". */
 function stepsSummary(steps: readonly AgentStep[], text: TextValue): string {
-  const work = steps.filter((step) => step.kind === "thinking" || step.kind === "progress").length;
+  const work = steps.filter(
+    (step) => step.kind === "thinking" || step.kind === "progress" || step.kind === "notice",
+  ).length;
   const changes = steps.flatMap((step) => (step.kind === "memory" ? [step.change] : []));
   const counts = countConversationMemoryChanges(changes);
   const memory = text.format.list(

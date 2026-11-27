@@ -5,7 +5,7 @@ import type { ExternalDestination } from "./ipc-app-auth";
 import { isOneOf, isString } from "./runtime-values";
 
 /**
- * The coding agents OpenBot can drive, and everything about one that is the same wherever it is
+ * The coding agents BINDER can drive, and everything about one that is the same wherever it is
  * named. A provider used to be written out by hand about twenty times - five copies of the same
  * literal chain, four renderer lists, a preload destructure that threw on an id it did not know,
  * an analytics regex - so adding one meant finding every copy, and missing one was silent.
@@ -33,7 +33,6 @@ export const AGENT_PROVIDERS = [
   "inception",
   "deepseek",
   "openrouter",
-  "hermes",
   "acp",
   "kimi",
   "devin",
@@ -51,7 +50,7 @@ export const PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/u;
 
 declare const FOREIGN_PROVIDER: unique symbol;
 /**
- * A provider that a newer host runs and this OpenBot does not know. Only client data holds one: the
+ * A provider that a newer host runs and this BINDER does not know. Only client data holds one: the
  * host's own agents, database and drivers use `AgentProviderId`.
  */
 export type ForeignProviderId = string & { readonly [FOREIGN_PROVIDER]: true };
@@ -66,7 +65,7 @@ export function isAgentProviderRef(value: unknown): value is AgentProviderRef {
   return isAgentProvider(value) || isForeignProviderId(value);
 }
 
-/** Whether this OpenBot can set up, sign in and pick models for the provider. */
+/** Whether this BINDER can set up, sign in and pick models for the provider. */
 export function isKnownAgentProvider(provider: AgentProviderRef): provider is AgentProviderId {
   return isAgentProvider(provider);
 }
@@ -95,7 +94,7 @@ export interface AgentProviderDescriptor {
   readonly onboardingDescription: string;
   /** What to tell a user whose provider needs a credential before it can answer. */
   readonly signInMessage: string;
-  /** Where "install it yourself" leads. `null` means OpenBot ships the CLI and there is nowhere to go. */
+  /** Where "install it yourself" leads. `null` means BINDER ships the CLI and there is nowhere to go. */
   readonly installGuideLink: ExternalDestination | null;
   /** The model a new agent starts on. A provider lists its own models, so this id can be missing. */
   readonly defaultModel: AgentModelId;
@@ -109,7 +108,7 @@ export interface AgentProviderDescriptor {
   /** Left-to-right order in the model picker and top-to-bottom in the onboarding list. */
   readonly pickerOrder: number;
   /**
-   * The sign-in that this computer's driver runs when the browser callback cannot reach OpenBot.
+   * The sign-in that this computer's driver runs when the browser callback cannot reach BINDER.
    * `device`: a device code or a link that the user finishes on any device. `paste`: a code that
    * the user pastes back, which only a computer where `pasteCodeSignInSupported` can run. `null`:
    * none. It mirrors the driver's `codeSignIn` in `src/backend/provider-drivers.ts`; keep the
@@ -148,7 +147,7 @@ export interface AgentProviderDescriptor {
    */
   readonly mainlandChinaSignInSite?: string;
   /**
-   * The workspace skill folders the CLI reads by itself, in its own order. OpenBot writes only
+   * The workspace skill folders the CLI reads by itself, in its own order. BINDER writes only
    * `.agents/skills` and `.claude/skills`, so each list names at least one of them.
    * Sources: the Codex "build skills" guide, the Claude Code skills guide, the opencode skills guide
    * and the skill paths in Google's Antigravity ACP server, in the Cursor CLI, in the Cline CLI, in
@@ -158,7 +157,7 @@ export interface AgentProviderDescriptor {
   readonly skillFolders: readonly [string, ...string[]];
   /**
    * How the CLI gets the user's skills in `~/.agents/skills`. `native`: the CLI reads that folder by
-   * itself. `plugin`: OpenBot gives the folder to Claude as a session plugin
+   * itself. `plugin`: BINDER gives the folder to Claude as a session plugin
    * (`claudeHomeSkillPlugin`). `instructions`: the CLI does not read it, so the developer instructions
    * name each skill and its `SKILL.md`. Sources: the strings and docs of the installed Codex, Grok,
    * OpenCode, Cursor, Cline, Kimi and Pi CLIs, the commands of Devin CLI 3000.11.234 and the `/skills`
@@ -169,7 +168,7 @@ export interface AgentProviderDescriptor {
   readonly homeSkills: "native" | "plugin" | "instructions";
   /**
    * The agent instruction files that the CLI reads by itself from its working directory, the agent's
-   * workspace. OpenBot adds the agent's file to the developer instructions only when its name is not
+   * workspace. BINDER adds the agent's file to the developer instructions only when its name is not
    * in this list, so that the CLI does not read it twice.
    */
   readonly workspaceInstructionFiles: readonly AgentInstructionFileName[];
@@ -193,11 +192,11 @@ export interface AgentProviderDescriptor {
   /**
    * Whether the CLI runs turns of two sessions of one agent at the same time. `false`: the agent runs
    * one turn at a time, so its tasks and its own chat wait for each other. A custom ACP agent is
-   * `false`, because OpenBot cannot know what the command does with a second prompt.
+   * `false`, because BINDER cannot know what the command does with a second prompt.
    */
   readonly concurrentTurns: boolean;
   /**
-   * Whether OpenBot can read the plan's remaining usage. `false`: the CLI exposes no usage reading,
+   * Whether BINDER can read the plan's remaining usage. `false`: the CLI exposes no usage reading,
    * so the dock says the provider does not report usage instead of waiting for a reading. Declared
    * here because the renderer cannot see the drivers; set it to `true` with a driver's usage read
    * (Codex and Claude read it themselves, Grok, OpenCode, Antigravity, Cursor and Kimi through
@@ -229,7 +228,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     id: "codex",
     displayName: "ChatGPT",
     cliName: "Codex CLI",
-    onboardingDescription: "Included with OpenBot",
+    onboardingDescription: "Included with BINDER",
     signInMessage: "Connect ChatGPT to continue.",
     installGuideLink: null,
     defaultModel: "gpt-6-luna",
@@ -253,7 +252,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     id: "claude",
     displayName: "Claude",
     cliName: "Claude Code",
-    onboardingDescription: "Included with OpenBot",
+    onboardingDescription: "Included with BINDER",
     signInMessage: "Connect Claude to continue.",
     installGuideLink: "claude-install",
     defaultModel: "claude-haiku-5-5",
@@ -277,7 +276,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     id: "grok",
     displayName: "Grok",
     cliName: "Grok CLI",
-    onboardingDescription: "Included with OpenBot",
+    onboardingDescription: "Included with BINDER",
     signInMessage: "Run `grok login` or set XAI_API_KEY to use Grok.",
     installGuideLink: null,
     defaultModel: "grok-4.7",
@@ -509,7 +508,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     id: "pi",
     displayName: "Pi",
     cliName: "Pi CLI",
-    onboardingDescription: "Included with OpenBot",
+    onboardingDescription: "Included with BINDER",
     signInMessage: "Use /login in Pi on the host computer. Close Pi when sign-in is complete.",
     installGuideLink: null,
     defaultModel: "",
@@ -532,7 +531,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     id: "muse",
     displayName: "Muse",
     cliName: "Muse CLI",
-    onboardingDescription: "Included with OpenBot",
+    onboardingDescription: "Included with BINDER",
     signInMessage: "Sign in to Muse on the host computer to continue.",
     installGuideLink: null,
     defaultModel: "",
@@ -551,7 +550,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     approvalsInFullAccess: true,
     foldersInFullAccess: false,
   },
-  // Inception's Mercury models run in the Pi CLI that OpenBot downloads for Pi, with a key the user
+  // Inception's Mercury models run in the Pi CLI that BINDER downloads for Pi, with a key the user
   // saves here. Pi's own sign-in and models stay on the Pi row.
   inception: {
     id: "inception",
@@ -576,7 +575,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     approvalsInFullAccess: true,
     foldersInFullAccess: false,
   },
-  // DeepSeek's models run in the Pi CLI that OpenBot downloads for Pi, which has a built-in DeepSeek
+  // DeepSeek's models run in the Pi CLI that BINDER downloads for Pi, which has a built-in DeepSeek
   // provider. The user saves the key here. Pi's own sign-in and models stay on the Pi row.
   deepseek: {
     id: "deepseek",
@@ -601,7 +600,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     approvalsInFullAccess: true,
     foldersInFullAccess: false,
   },
-  // OpenRouter's models run in the Pi CLI that OpenBot downloads for Pi, which has a built-in OpenRouter
+  // OpenRouter's models run in the Pi CLI that BINDER downloads for Pi, which has a built-in OpenRouter
   // provider. The user saves the key here. Pi's own sign-in and models stay on the Pi row.
   openrouter: {
     id: "openrouter",
@@ -621,34 +620,6 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     workspaceInstructionFiles: ["AGENTS.md", "CLAUDE.md"],
     workspaceEnforcement: "confined-process",
     steer: "native",
-    concurrentTurns: true,
-    reportsUsage: false,
-    approvalsInFullAccess: true,
-    foldersInFullAccess: false,
-  },
-  // Hermes Agent (`hermes acp`) from Nous Research, which the user installs. It keeps its memories,
-  // skills and sign-ins in `~/.hermes`, as the user's own Hermes does. A Nous Portal subscription
-  // signs it in (`hermes auth add nous`); the models of every provider Hermes is signed in to are listed.
-  // Hermes reads `.agents/skills` only in a git project that `skills.trusted_project_dirs` names, and
-  // it reads `AGENTS.md` only when the workspace has no `.hermes.md`.
-  hermes: {
-    id: "hermes",
-    displayName: "Hermes",
-    cliName: "Hermes Agent",
-    onboardingDescription: "Nous Portal plan or your Hermes setup",
-    signInMessage: "Sign in with Nous Portal or run `hermes setup` to use Hermes.",
-    installGuideLink: "hermes-install",
-    defaultModel: "",
-    legacyModelPrefix: null,
-    authKind: "hermes",
-    pickerOrder: 16,
-    localCodeSignIn: "device",
-    signInPageEnd: "page",
-    skillFolders: [".agents/skills"],
-    homeSkills: "instructions",
-    workspaceInstructionFiles: ["AGENTS.md"],
-    workspaceEnforcement: "confined-process",
-    steer: "deferred",
     concurrentTurns: true,
     reportsUsage: false,
     approvalsInFullAccess: true,
@@ -743,7 +714,7 @@ export const PICKER_PROVIDERS: readonly AgentProviderId[] = AGENT_PROVIDER_DESCR
   .map((descriptor) => descriptor.id);
 
 /**
- * The providers whose CLI OpenBot downloads and pins itself, as a literal tuple rather than a
+ * The providers whose CLI BINDER downloads and pins itself, as a literal tuple rather than a
  * filter over the descriptors: `ManagedProviderId` is what makes `ProviderRuntimeSnapshot.providers`
  * a total record, so every reader gets a status without a guard, and a managed provider that has no
  * runtime entry is a compile error instead of an empty download card.
@@ -772,7 +743,7 @@ export function isManagedRuntimeProvider(provider: AgentProviderId): provider is
 /**
  * The providers that only newer Team API protocols carry: Gemini and custom ACP agents from protocol
  * 5, Cursor and Cline from protocol 6, Pi and Muse from protocol 7, Inception, DeepSeek and OpenRouter
- * from protocol 8, and Kimi, Devin, GitHub Copilot, Mistral and Hermes, which no frozen protocol names.
+ * from protocol 8, and Kimi, Devin, GitHub Copilot and Mistral, which no frozen protocol names.
  * A joined server's settings list one only when the host's status names it.
  */
 export const LOCAL_ONLY_PROVIDERS = [
@@ -788,7 +759,6 @@ export const LOCAL_ONLY_PROVIDERS = [
   "inception",
   "deepseek",
   "openrouter",
-  "hermes",
   "acp",
 ] as const satisfies readonly AgentProviderId[];
 
@@ -797,7 +767,7 @@ export function isLocalOnlyProvider(provider: AgentProviderId): boolean {
 }
 
 /**
- * The providers that sign in only with an API key that the user saves in OpenBot. They run in the Pi
+ * The providers that sign in only with an API key that the user saves in BINDER. They run in the Pi
  * CLI, so their Connect and Reconnect open the key dialog.
  */
 export const KEY_ONLY_PROVIDERS = ["inception", "deepseek", "openrouter"] as const satisfies readonly AgentProviderId[];
@@ -805,6 +775,126 @@ export type KeyOnlyProviderId = (typeof KEY_ONLY_PROVIDERS)[number];
 
 export function isKeyOnlyProvider(provider: AgentProviderRef): provider is KeyOnlyProviderId {
   return isOneOf(KEY_ONLY_PROVIDERS, provider);
+}
+
+/**
+ * The Pi API key vendors: every provider Pi accepts an API key for, from the Pi docs
+ * (pi.ubitools.com/providers, updated 2026-11-14; re-verified 2026-11-23 against the live page
+ * and Pi 1.4.0) plus the 10 vendors Pi 1.4.0 added (verified 2026-11-24 against the official
+ * Pi docs pi.dev/docs/latest/providers, the Pi 1.4.0 changelog, and the PiG provider list):
+ * qwen-token-plan, qwen-token-plan-cn, qwen-token-plan-individual, google-vertex, typesafe,
+ * radius, moonshotai, moonshotai-cn, baseten, meta. Pi 1.4.0 also renamed the Azure id to
+ * `azure` (formerly `azure-openai-responses`); see `LEGACY_AZURE_VENDOR` in
+ * `src/backend/pi-auth-key-config.ts` for the migration of a stored key under the old id.
+ * `keyEnvVar` is the env var Pi reads for the vendor. `extraEnv` lists the env values the
+ * vendor needs besides the key, carried in the auth.json entry's `env` object. `keyInEnv`
+ * marks the vendors whose docs example also carries the key itself in `env`.
+ */
+export const PI_API_KEY_VENDORS = [
+  { id: "anthropic", name: "Anthropic", keyEnvVar: "ANTHROPIC_API_KEY" },
+  { id: "ant-ling", name: "Ant Ling", keyEnvVar: "ANT_LING_API_KEY" },
+  {
+    id: "azure",
+    name: "Azure OpenAI Responses",
+    keyEnvVar: "AZURE_OPENAI_API_KEY",
+    extraEnv: ["AZURE_OPENAI_BASE_URL"],
+  },
+  { id: "openai", name: "OpenAI", keyEnvVar: "OPENAI_API_KEY" },
+  { id: "deepseek", name: "DeepSeek", keyEnvVar: "DEEPSEEK_API_KEY" },
+  { id: "nvidia", name: "NVIDIA NIM", keyEnvVar: "NVIDIA_API_KEY" },
+  { id: "google", name: "Google Gemini", keyEnvVar: "GEMINI_API_KEY" },
+  { id: "mistral", name: "Mistral", keyEnvVar: "MISTRAL_API_KEY" },
+  { id: "groq", name: "Groq", keyEnvVar: "GROQ_API_KEY" },
+  { id: "cerebras", name: "Cerebras", keyEnvVar: "CEREBRAS_API_KEY" },
+  {
+    id: "cloudflare-ai-gateway",
+    name: "Cloudflare AI Gateway",
+    keyEnvVar: "CLOUDFLARE_API_KEY",
+    extraEnv: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID"],
+    keyInEnv: true,
+  },
+  {
+    id: "cloudflare-workers-ai",
+    name: "Cloudflare Workers AI",
+    keyEnvVar: "CLOUDFLARE_API_KEY",
+    extraEnv: ["CLOUDFLARE_ACCOUNT_ID"],
+    keyInEnv: true,
+  },
+  { id: "xai", name: "xAI", keyEnvVar: "XAI_API_KEY" },
+  { id: "openrouter", name: "OpenRouter", keyEnvVar: "OPENROUTER_API_KEY" },
+  { id: "vercel-ai-gateway", name: "Vercel AI Gateway", keyEnvVar: "AI_GATEWAY_API_KEY" },
+  { id: "zai", name: "ZAI", keyEnvVar: "ZAI_API_KEY" },
+  { id: "zai-coding-cn", name: "ZAI Coding Plan (China)", keyEnvVar: "ZAI_CODING_CN_API_KEY" },
+  { id: "opencode", name: "OpenCode Zen", keyEnvVar: "OPENCODE_API_KEY" },
+  { id: "opencode-go", name: "OpenCode Go", keyEnvVar: "OPENCODE_API_KEY" },
+  { id: "huggingface", name: "Hugging Face", keyEnvVar: "HF_TOKEN" },
+  { id: "fireworks", name: "Fireworks", keyEnvVar: "FIREWORKS_API_KEY" },
+  { id: "together", name: "Together AI", keyEnvVar: "TOGETHER_API_KEY" },
+  { id: "kimi-coding", name: "Kimi For Coding", keyEnvVar: "KIMI_API_KEY" },
+  { id: "minimax", name: "MiniMax", keyEnvVar: "MINIMAX_API_KEY" },
+  { id: "minimax-cn", name: "MiniMax (China)", keyEnvVar: "MINIMAX_CN_API_KEY" },
+  { id: "xiaomi", name: "Xiaomi MiMo", keyEnvVar: "XIAOMI_API_KEY" },
+  {
+    id: "xiaomi-token-plan-cn",
+    name: "Xiaomi MiMo Token Plan (China)",
+    keyEnvVar: "XIAOMI_TOKEN_PLAN_CN_API_KEY",
+  },
+  {
+    id: "xiaomi-token-plan-ams",
+    name: "Xiaomi MiMo Token Plan (Amsterdam)",
+    keyEnvVar: "XIAOMI_TOKEN_PLAN_AMS_API_KEY",
+  },
+  {
+    id: "xiaomi-token-plan-sgp",
+    name: "Xiaomi MiMo Token Plan (Singapore)",
+    keyEnvVar: "XIAOMI_TOKEN_PLAN_SGP_API_KEY",
+  },
+  { id: "qwen-token-plan", name: "Qwen Token Plan Team", keyEnvVar: "QWEN_TOKEN_PLAN_API_KEY" },
+  {
+    id: "qwen-token-plan-cn",
+    name: "Qwen Token Plan Team (China)",
+    keyEnvVar: "QWEN_TOKEN_PLAN_CN_API_KEY",
+  },
+  {
+    id: "qwen-token-plan-individual",
+    name: "Qwen Token Plan Individual",
+    keyEnvVar: "QWEN_TOKEN_PLAN_API_KEY",
+  },
+  {
+    id: "google-vertex",
+    name: "Google Vertex AI",
+    keyEnvVar: "GOOGLE_CLOUD_API_KEY",
+    extraEnv: ["GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION"],
+  },
+  { id: "typesafe", name: "TypeSafe (Classifiers)", keyEnvVar: "TYPESAFE_API_KEY" },
+  { id: "radius", name: "Radius", keyEnvVar: "RADIUS_API_KEY" },
+  { id: "moonshotai", name: "Moonshot AI", keyEnvVar: "MOONSHOT_API_KEY" },
+  { id: "moonshotai-cn", name: "Moonshot AI (China)", keyEnvVar: "MOONSHOT_API_KEY" },
+  { id: "baseten", name: "Baseten", keyEnvVar: "BASETEN_API_KEY" },
+  { id: "meta", name: "Meta", keyEnvVar: "META_API_KEY" },
+] as const;
+
+export type PiApiKeyVendorId = (typeof PI_API_KEY_VENDORS)[number]["id"];
+
+/** Whether `value` names a Pi API key vendor. */
+export function isPiApiKeyVendor(value: unknown): value is PiApiKeyVendorId {
+  return typeof value === "string" && PI_API_KEY_VENDORS.some((entry) => entry.id === value);
+}
+
+/**
+ * The extra env values a Pi vendor needs besides the key, or an empty list when the vendor
+ * needs none. Most rows carry no `extraEnv`, so the table's row type has no such property to
+ * read directly; this accessor is the one place that looks for it.
+ */
+export function piVendorExtraEnv(vendor: string): readonly string[] {
+  const entry = PI_API_KEY_VENDORS.find((item) => item.id === vendor);
+  return entry && "extraEnv" in entry ? entry.extraEnv : [];
+}
+
+/** Whether a Pi vendor's docs example also carries the key itself in its entry's `env`. */
+export function piVendorKeyInEnv(vendor: string): boolean {
+  const entry = PI_API_KEY_VENDORS.find((item) => item.id === vendor);
+  return entry ? "keyInEnv" in entry && entry.keyInEnv : false;
 }
 
 /**
@@ -852,13 +942,13 @@ export function customAgentIdOfModel(model: string): string | null {
 }
 
 /**
- * The providers that publish no release archive, so OpenBot installs each with the provider's own
+ * The providers that publish no release archive, so BINDER installs each with the provider's own
  * pinned installer. The runtime snapshot gives one a status where its CLI is found (`ready`) or
  * where this computer can run that installer, so a reader that finds no status shows the install
- * guide instead. Not in `MANAGED_RUNTIME_PROVIDERS`: OpenBot does not pin, verify, update or remove
+ * guide instead. Not in `MANAGED_RUNTIME_PROVIDERS`: BINDER does not pin, verify, update or remove
  * the installed files, and the user's own CLI is the one that runs.
  */
-export const INSTALLER_PROVIDERS = ["hermes"] as const satisfies readonly AgentProviderId[];
+export const INSTALLER_PROVIDERS = [] as const satisfies readonly AgentProviderId[];
 export type InstallerProviderId = (typeof INSTALLER_PROVIDERS)[number];
 
 /** A provider whose row can offer Download: a managed runtime, or a provider with its own installer. */
@@ -873,7 +963,7 @@ export function isDownloadableProvider(provider: AgentProviderId): provider is D
 }
 
 /**
- * The tools OpenBot downloads for the MCP servers rather than for an agent: a JavaScript runtime,
+ * The tools BINDER downloads for the MCP servers rather than for an agent: a JavaScript runtime,
  * so that `npx some-server` starts on a machine that has never had Node.
  *
  * A separate id space, not a fifth managed provider. `ManagedProviderId` is what makes
@@ -898,7 +988,7 @@ export function isManagedToolRuntime(id: string): id is ManagedToolRuntimeId {
  * neither OpenCode endpoint authenticates, so this trailing word is the only thing that
  * separates a model any user can run from one that bills. The picker labels a model with it and the
  * catalog order picks the default from it, and those two have to agree -- a "Free" badge on a model
- * OpenBot would never default to, or a default that quietly bills, is the same bug twice.
+ * BINDER would never default to, or a default that quietly bills, is the same bug twice.
  *
  * Only a trailing word counts. Anything looser would catch a model named for something else that
  * happens to contain "free".

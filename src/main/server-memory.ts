@@ -55,7 +55,7 @@ export interface StoppedAgentProcess {
 /**
  * The variables that each provider process on a server gets, and so every process an agent starts:
  * the marker of `AgentProcesses`, and `cpuLimitModule` (`resources/agent-runtime/cpu-limit.cjs`) in
- * NODE_OPTIONS after the options that OpenBot runs with. Node does not start when a `--require` file
+ * NODE_OPTIONS after the options that BINDER runs with. Node does not start when a `--require` file
  * is missing, so without the file NODE_OPTIONS stays as it is.
  */
 export function agentProcessEnvironment(
@@ -227,7 +227,7 @@ export class ServerMemory implements HostMemory {
 }
 
 /**
- * Below a ceiling of 2.5 GiB, 512 MiB is more than a fifth of the memory. OpenBot and two agents can
+ * Below a ceiling of 2.5 GiB, 512 MiB is more than a fifth of the memory. BINDER and two agents can
  * then leave less than 512 MiB plus `RECOVER_MARGIN_BYTES` free: a turn's own reservation makes the
  * level "low", and it never goes back to "ok", so no tab opens and no new turn starts (#10311). There
  * the low limit is a fifth of the ceiling, and the recover margin a tenth of it. A larger ceiling keeps

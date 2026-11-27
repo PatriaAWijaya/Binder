@@ -1,5 +1,5 @@
 #!/bin/bash
-# The entrypoint of the OpenBot Docker image (docker/Dockerfile). It runs OpenBot as a self-hosted
+# The entrypoint of the BINDER Docker image (docker/Dockerfile). It runs BINDER as a self-hosted
 # server, as openbot-hosted-server does on a computer with systemd: a D-Bus session with an unlocked
 # keyring, so that Electron `safeStorage` can keep the account session, two virtual displays, and
 # `OPENBOT_SERVER=1`. Its owner signs it in with `docker exec -it openbot openbot login`.
@@ -29,30 +29,30 @@ display_size() {
   echo 1280x800
 }
 
-[ "$(id -u)" -ne 0 ] || fail "Run the OpenBot image as its own user, not as root."
+[ "$(id -u)" -ne 0 ] || fail "Run the BINDER image as its own user, not as root."
 [ -w "$HOME" ] || fail "User $(id -u) cannot write to $HOME. Give the data volume to that user: chown -R $(id -u):$(id -g) <folder>"
 # The Electron sandbox stays on. It makes user namespaces, and the default seccomp profile of Docker
 # refuses them to a container. `--no-sandbox` is never the answer.
 unshare --user --map-root-user true 2>/dev/null ||
-  fail "OpenBot cannot make a user namespace for the Electron sandbox. Start the container with --security-opt seccomp=seccomp.json. See https://github.com/nightly-labs/openbot/blob/main/docs/docker.md"
+  fail "BINDER cannot make a user namespace for the Electron sandbox. Start the container with --security-opt seccomp=seccomp.json. See https://github.com/PatriaAWijaya/Binder/blob/main/docs/docker.md"
 # The control socket of `openbot`. Main refuses a directory that other users can enter. The socket of
 # the last run stays in the container, and `openbot` must not take it for the new one.
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 0700 "$XDG_RUNTIME_DIR"
 rm -f "$XDG_RUNTIME_DIR/control.sock"
 
-# D-Bus and the virtual display run in the background, and OpenBot replaces this script. tini then
-# gives the stop signal to OpenBot only and waits for it: OpenBot stops its agents and closes the
-# database. A wrapper such as xvfb-run would stop at once, and Docker would kill OpenBot with it.
+# D-Bus and the virtual display run in the background, and BINDER replaces this script. tini then
+# gives the stop signal to BINDER only and waits for it: BINDER stops its agents and closes the
+# database. A wrapper such as xvfb-run would stop at once, and Docker would kill BINDER with it.
 # An assignment first, so `set -e` stops the start when a daemon fails. `eval "$(…)"` ignores it.
 session=$(dbus-launch --sh-syntax)
 eval "$session"
-# OpenBot shows its windows on :0. The agents work on :1: main gives it to Computer Use, to remote
-# desktop and to the agent processes, so an agent's screenshot does not show the OpenBot window.
+# BINDER shows its windows on :0. The agents work on :1: main gives it to Computer Use, to remote
+# desktop and to the agent processes, so an agent's screenshot does not show the BINDER window.
 # The locks of the last run stay in the container too.
 rm -f /tmp/.X0-lock /tmp/.X11-unix/X0 /tmp/.X1-lock /tmp/.X11-unix/X1
-# The subshells exit at once, so tini adopts Xvfb. As a child of OpenBot, Xvfb would get the high OOM
-# value of the agent processes, and OpenBot stops when the kernel kills its display. :1 has a white
+# The subshells exit at once, so tini adopts Xvfb. As a child of BINDER, Xvfb would get the high OOM
+# value of the agent processes, and BINDER stops when the kernel kills its display. :1 has a white
 # root (`-wr`): remote desktop shows it, and the default black root looks like no video (#3554).
 # `-noreset` keeps the arrow pointer that is set below when its last client disconnects.
 (Xvfb :0 -screen 0 1280x800x24 -nolisten tcp >/dev/null 2>&1 &)

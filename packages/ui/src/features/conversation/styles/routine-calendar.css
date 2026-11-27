@@ -488,10 +488,10 @@
   }
 }
 
-/* Handwriting. The app has no hand font, so it uses the one of the system. */
+/* Handwriting-style word. It uses the bundled Montserrat semibold. */
 .routine-planner-hand {
   color: var(--openbot-accent-text);
-  font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+  font-family: "Montserrat", var(--openbot-font-sans);
   font-weight: var(--openbot-weight-semibold);
 }
 

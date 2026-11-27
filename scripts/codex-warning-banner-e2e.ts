@@ -156,7 +156,7 @@ const browser: AgentBrowserHost = {
   agentTab: () => null,
 };
 
-/** The `turn/start` requests that OpenBot sent on a thread. */
+/** The `turn/start` requests that BINDER sent on a thread. */
 function turnStarts(threadId: string): number {
   return readFileSync(logPath, "utf8")
     .split("\n")
@@ -247,7 +247,7 @@ try {
     };
     report.cases.push(result);
     assert.equal(result.finalStatus, "completed", `${entry.name}: ${result.finalError ?? result.finalStatus}`);
-    assert.equal(result.turnStarts, 1, `${entry.name}: OpenBot started the turn again`);
+    assert.equal(result.turnStarts, 1, `${entry.name}: BINDER started the turn again`);
     if (entry.banner) {
       assert.ok(
         result.errorEvents.some((event) => event.code === "agent_warning" && event.message === READABLE),

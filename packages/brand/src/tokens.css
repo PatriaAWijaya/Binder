@@ -144,7 +144,10 @@
   --openbot-onboarding-window: #f3f5f8;
   --openbot-text-secondary: #dcdcdc;
   --openbot-text-muted: #979797;
-  --openbot-text-dim: #6a6a6a;
+  /* Dim still reads as text, so it keeps 4.5:1 on the canvas (5.3:1), the surface (4.9:1)
+     and a raised surface (4.8:1). It takes the light theme's old value; the light theme takes
+     this one's. The step from muted stays: muted is 6.0:1 on the canvas, dim 5.3:1. */
+  --openbot-text-dim: #8e8e93;
   --openbot-text-readable: rgba(255, 255, 255, 0.52);
   --openbot-text-muted-on-light: rgba(20, 20, 20, 0.52);
   --openbot-text-dim-on-light: rgba(20, 20, 20, 0.36);
@@ -200,8 +203,8 @@
   --openbot-felt-amber-bottom: rgb(203 104 12);
   --openbot-felt-cream: #f6efe2;
   --openbot-felt-cream-stroke: #efe4d2;
-  --openbot-logo-production: #d6adf2;
-  --openbot-logo-eye: #040007;
+  --openbot-logo-production: #84adde;
+  --openbot-logo-eye: #84adde;
   /* The eyes of the release logo. The logo color setting changes it with `--openbot-logo-production`;
      a dev or preview logo keeps `--openbot-logo-eye`. */
   --openbot-logo-production-eye: var(--openbot-logo-eye);

@@ -1,14 +1,15 @@
 // Linux: a keyring that is locked at start, that is not running yet, or that keeps its items only in
-// memory gives `safeStorage` another key after a restart, or no key. Every secret that OpenBot
+// memory gives `safeStorage` another key after a restart, or no key. Every secret that BINDER
 // stored is then lost, the account session too, so the user must sign in after each restart.
-// After the first such failure on this computer, OpenBot encrypts its secrets with its own key in a
+// After the first such failure on this computer, BINDER encrypts its secrets with its own key in a
 // 0600 file in userData. That is file-permission protection, as on a self-hosted server. A keyring
 // that works keeps the secrets.
-// macOS: a Keychain that refuses OpenBot (a "Deny" at its prompt, or no usable login keychain) gives
-// `safeStorage` no key, so no secret could be saved (#10281). OpenBot then makes the same key file.
+// macOS: a Keychain that refuses BINDER (a "Deny" at its prompt, or no usable login keychain) gives
+// `safeStorage` no key, so no secret could be saved (#10281). BINDER then makes the same key file.
 // A Keychain that works keeps the new secrets, also after a refusal made the key file. A value that does not decrypt does not make the key file
 // on macOS: there, that is not a keyring that changed its key. Windows always uses `safeStorage`.
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   chmodSync,
   closeSync,
@@ -16,14 +17,18 @@ import {
   linkSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
+  readSync,
   rmSync,
+  writeFileSync,
   writeSync,
 } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
 import { app, safeStorage } from "electron";
 import { isMissingFileError } from "../backend/file-errors";
+import { SECRET_STORAGE_PROBE_FLAG } from "./secret-storage-probe";
 
 export const SECRET_STORAGE_KEY_FILE = "secret-storage.key";
 
@@ -35,6 +40,108 @@ const TAG_BYTES = 16;
 
 const logger = createOpenBotLogger("secret-storage");
 
+/** How long the keyring probe may run before the keyring counts as unavailable. */
+const KEYRING_PROBE_TIMEOUT_MS = 5_000;
+
+/** The marker file that remembers a probe that could not reach the keyring. */
+const SECRET_STORAGE_PROBE_MARKER_PREFIX = "secret-storage.probe-";
+
+/** The SHA-256 of a file, or null when it cannot be read. */
+export function hashExecutableFile(path: string): string | null {
+  try {
+    const hash = createHash("sha256");
+    const file = openSync(path, "r");
+    try {
+      const buffer = Buffer.alloc(64 * 1024);
+      let read = readSync(file, buffer, 0, buffer.length, null);
+      while (read > 0) {
+        hash.update(buffer.subarray(0, read));
+        read = readSync(file, buffer, 0, buffer.length, null);
+      }
+    } finally {
+      closeSync(file);
+    }
+    return hash.digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+function probeMarkerFile(dir: string, execHash: string): string {
+  return join(dir, `${SECRET_STORAGE_PROBE_MARKER_PREFIX}${execHash}.json`);
+}
+
+/** What a keyring probe marker file holds. */
+interface KeyringProbeMarker {
+  available?: boolean;
+}
+
+function isKeyringProbeMarker(value: unknown): value is KeyringProbeMarker {
+  return typeof value === "object" && value !== null && "available" in value;
+}
+
+/** True when a probe for this binary already found the keyring unreachable. */
+export function readKeyringUnavailableMarker(dir: string, execHash: string): boolean {
+  try {
+    const parsed = JSON.parse(readFileSync(probeMarkerFile(dir, execHash), "utf8"));
+    return isKeyringProbeMarker(parsed) && parsed.available === false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Remembers that a probe for this binary could not reach the keyring, so the
+ * next start skips the probe. Only the "unavailable" direction is cached: a
+ * keyring can lock after a probe, and a stale "available" would bring the
+ * hang back. Best effort; without a marker the probe simply runs again.
+ */
+export function writeKeyringUnavailableMarker(dir: string, execHash: string): void {
+  try {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(probeMarkerFile(dir, execHash), JSON.stringify({ available: false }), { mode: 0o600 });
+    // One marker per binary: drop the markers of older builds, best effort.
+    for (const name of readdirSync(dir)) {
+      if (
+        name.startsWith(SECRET_STORAGE_PROBE_MARKER_PREFIX) &&
+        name.endsWith(".json") &&
+        name !== `${SECRET_STORAGE_PROBE_MARKER_PREFIX}${execHash}.json`
+      ) {
+        try {
+          rmSync(join(dir, name), { force: true });
+        } catch {
+          // Best effort.
+        }
+      }
+    }
+  } catch {
+    // Best effort: without a marker the probe simply runs again.
+  }
+}
+
+/**
+ * Runs the keyring probe as a child process of the given binary and answers
+ * whether `safeStorage` could be reached. A probe that hangs (a Keychain
+ * prompt that cannot show) is killed at the timeout, so this never blocks
+ * forever. True only when the probe round-tripped and exited 0.
+ */
+export function runKeyringProbeViaSpawn(execPath: string, args: string[], timeoutMs: number): boolean {
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  try {
+    const result = spawnSync(execPath, args, {
+      timeout: timeoutMs,
+      killSignal: "SIGKILL",
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env,
+    });
+    return result.status === 0 && result.stdout.trim() === "PROBE_OK";
+  } catch {
+    return false;
+  }
+}
+
 export interface SecretStorageCipher {
   canPersist: () => boolean;
   encrypt: (value: string) => Buffer;
@@ -44,7 +151,7 @@ export interface SecretStorageCipher {
 export interface SecretStorage {
   /** A cipher that throws `unavailableMessage()` when nothing can encrypt. */
   cipher: (unavailableMessage: () => string) => SecretStorageCipher;
-  /** True when the keyring failed in this process and OpenBot made the key file for it. */
+  /** True when the keyring failed in this process and BINDER made the key file for it. */
   madeKeyFile: () => boolean;
 }
 
@@ -56,12 +163,62 @@ function isExistingFile(error: unknown): boolean {
  * One instance for each userData folder, so that every store sees the change to the key file at
  * the same time.
  */
-export function createSecretStorage(options: { keyPath: string; platform?: NodeJS.Platform }): SecretStorage {
+export function createSecretStorage(options: {
+  keyPath: string;
+  platform?: NodeJS.Platform;
+  /** Overrides the keyring probe (tests and lab). The default probes the real OS keyring. */
+  probeKeyring?: () => boolean;
+}): SecretStorage {
   const platform = options.platform ?? process.platform;
   const linux = platform === "linux";
   /** Where the key file can stand in for a keyring that cannot encrypt. */
   const keyFileFallback = linux || platform === "darwin";
   let madeKeyFile = false;
+  /** The keyring verdict, once probed. Null: not probed yet. */
+  let keyringAvailable: boolean | null = null;
+  /**
+   * True when the keyring verdict comes from the probe (a packaged macOS
+   * build, or an injected probe). Then a `safeStorage` call must never run
+   * without that verdict: on macOS it could show a Keychain prompt that
+   * never renders and block the caller forever.
+   */
+  const usesProbe = options.probeKeyring !== undefined || (app.isPackaged && process.platform === "darwin");
+
+  /**
+   * Whether `safeStorage` can be reached right now, without blocking forever.
+   * On a packaged macOS build the verdict comes from the probe: this same
+   * binary in a child process, killed at a timeout, with a per-binary marker
+   * that remembers an unreachable keyring. Everywhere else the direct check
+   * runs, as before: no Keychain prompt can hang there.
+   */
+  function probeKeyring(): boolean {
+    if (options.probeKeyring !== undefined) {
+      try {
+        return options.probeKeyring();
+      } catch {
+        return false;
+      }
+    }
+    if (!usesProbe) return safeStorage.isEncryptionAvailable();
+    const dir = dirname(options.keyPath);
+    const execHash = hashExecutableFile(process.execPath);
+    if (execHash && readKeyringUnavailableMarker(dir, execHash)) return false;
+    const available = runKeyringProbeViaSpawn(process.execPath, [SECRET_STORAGE_PROBE_FLAG], KEYRING_PROBE_TIMEOUT_MS);
+    if (!available && execHash) writeKeyringUnavailableMarker(dir, execHash);
+    return available;
+  }
+
+  function isKeyringAvailable(): boolean {
+    if (keyringAvailable !== null) return keyringAvailable;
+    let available: boolean;
+    try {
+      available = probeKeyring();
+    } catch {
+      available = false;
+    }
+    keyringAvailable = available;
+    return available;
+  }
 
   /**
    * The key file, or null when there is none and the keyring keeps the secrets. Not kept in memory:
@@ -115,7 +272,7 @@ export function createSecretStorage(options: { keyPath: string; platform?: NodeJ
     if (!created) throw new Error("The secret storage key file was not made.");
     madeKeyFile = true;
     // The backend name only: it tells a locked keyring from a missing one in a report.
-    logger.warn("The system keyring did not keep the secrets. OpenBot keeps new secrets in its own key file.", {
+    logger.warn("The system keyring did not keep the secrets. BINDER keeps new secrets in its own key file.", {
       reason,
       backend: safeStorage.getSelectedStorageBackend(),
     });
@@ -125,18 +282,27 @@ export function createSecretStorage(options: { keyPath: string; platform?: NodeJ
   /** The key file when the keyring cannot encrypt. Null when the keyring keeps the secrets. */
   function keyForWrite(): Buffer | null {
     if (!keyFileFallback) return null;
+    if (linux) {
+      const existing = readKey();
+      if (existing) return existing;
+      // Before `ready`, `safeStorage` has no key on Linux even when the keyring works.
+      if (!app.isReady() || safeStorage.isEncryptionAvailable()) return null;
+      return createKey("unavailable");
+    }
     // macOS: a Keychain that refused once (still locked, a prompt) keeps the secrets when it works again.
-    if (!linux && safeStorage.isEncryptionAvailable()) return null;
+    // The verdict comes from the probe, never from a direct `safeStorage` call here: that call could
+    // show a Keychain prompt that never renders and block startup forever.
+    if (isKeyringAvailable()) return null;
     const existing = readKey();
     if (existing) return existing;
-    // Before `ready`, `safeStorage` has no key on Linux even when the keyring works.
-    if (!app.isReady() || safeStorage.isEncryptionAvailable()) return null;
+    // Before `ready`, no key file is made, as on Linux.
+    if (!app.isReady()) return null;
     return createKey("unavailable");
   }
 
   const canPersist = () => {
     try {
-      return keyForWrite() !== null || safeStorage.isEncryptionAvailable();
+      return keyForWrite() !== null || isKeyringAvailable();
     } catch (error) {
       logger.warn("The secret storage key file could not be used.", {
         error: error instanceof Error ? error.name : typeof error,
@@ -156,7 +322,7 @@ export function createSecretStorage(options: { keyPath: string; platform?: NodeJ
       throw new Error(unavailableMessage());
     }
     if (!fileKey) {
-      if (!safeStorage.isEncryptionAvailable()) throw new Error(unavailableMessage());
+      if (!isKeyringAvailable()) throw new Error(unavailableMessage());
       return safeStorage.encryptString(value);
     }
     const iv = randomBytes(IV_BYTES);
@@ -174,6 +340,11 @@ export function createSecretStorage(options: { keyPath: string; platform?: NodeJ
       decipher.setAuthTag(body.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
       return Buffer.concat([decipher.update(body.subarray(IV_BYTES + TAG_BYTES)), decipher.final()]).toString("utf8");
     }
+    // A `safeStorage` value needs the keyring. When the probe could not reach it, fail fast instead of
+    // calling `safeStorage`: that call could show a Keychain prompt that never renders and block the
+    // caller forever. Only the probe path gates here; elsewhere the call below keeps its behavior
+    // (on Linux a failed read still makes the key file).
+    if (usesProbe && !isKeyringAvailable()) throw new Error("The system keyring is not available.");
     try {
       return safeStorage.decryptString(value);
     } catch (error) {

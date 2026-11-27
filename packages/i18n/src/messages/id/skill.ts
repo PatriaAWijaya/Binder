@@ -1,0 +1,81 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/skill";
+
+export const messages = {
+  "skill.title": "Skill",
+  "skill.close": "Tutup skill",
+  "skill.detailsDescription": "Detail {name}",
+  "skill.assignedDescription": "Skill yang ditetapkan untuk {name}",
+  "skill.addFromMarketplace": "Tambah dari Marketplace",
+  "skill.limitReached": "Agen ini sudah mencapai batas {limit} skill. Hapus satu skill sebelum menambah yang lain.",
+  "skill.managedOnHost": "Skill agen ini dikelola di host.",
+  "skill.loading": "Memuat skill…",
+  "skill.loadingDetails": "Memuat detail…",
+  "skill.emptyEnabled": "Agen ini tidak punya skill yang aktif.",
+  "skill.emptyAssigned": "Agen ini belum punya skill yang ditetapkan.",
+  "skill.folderSkill": "BINDER tidak memasang skill ini. Ubah atau hapus di {location}.",
+  "skill.moreFor": "Lainnya untuk {name}",
+  "skill.update": "Perbarui",
+  "skill.updateName": "Perbarui {name}",
+  "skill.enableName": "Aktifkan {name}",
+  "skill.repair": "Perbaiki",
+  "skill.uninstall": "Copot",
+  "skill.version": "v{version}",
+  "skill.versionUpdate": "v{installed} · v{available} tersedia",
+
+  "skill.loadFailed": "Skill tidak dapat dimuat.",
+  "skill.loadDetailsFailed": "Detail skill tidak dapat dimuat.",
+  "skill.enableFailed": "Skill tidak dapat diaktifkan.",
+  "skill.disableFailed": "Skill tidak dapat dinonaktifkan.",
+  "skill.removeFailed": "Skill tidak dapat dihapus.",
+  "skill.updateFailed": "Skill tidak dapat diperbarui.",
+
+  "skill.confirm.replaceTitle": "Ganti perubahan lokal?",
+  "skill.confirm.removeTitle": "Hapus skill ini?",
+  "skill.confirm.replaceBody":
+    "Memperbarui skill ini mengganti berkas lokal dengan paket skill terbaru. Perubahan Anda di folder skill ini akan hilang.",
+  "skill.confirm.removeModifiedBody":
+    "Skill ini punya perubahan lokal di ruang kerja agen. Hapus akan menghapus berkas itu. Pesan chat asli tetap ada.",
+  "skill.confirm.removeBody": "BINDER akan menghapus skill ini dari agen. Riwayat chat tetap ada.",
+  "skill.confirm.replace": "Ganti skill",
+  "skill.confirm.remove": "Hapus skill",
+
+  "skill.unavailable.readOnly": "Skill jarak jauh hanya bisa dibaca.",
+  "skill.unavailable.add": "Tambah skill ini untuk mencobanya.",
+  "skill.unavailable.repair": "Perbaiki skill ini untuk mencobanya.",
+  "skill.unavailable.updateVersion": "Perbarui skill ini untuk mencoba versi ini.",
+  "skill.unavailable.updateRevision": "Perbarui skill ini untuk mencoba revisi ini.",
+  "skill.unavailable.saving": "Tunggu skill ini selesai disimpan, lalu coba lagi.",
+  "skill.unavailable.composer": "Penyusun agen tidak tersedia.",
+
+  "skill.toolbar.source": "Sumber skill",
+  "skill.toolbar.all": "Semua",
+  "skill.toolbar.local": "Lokal",
+  "skill.toolbar.enabled": "Aktif",
+  "skill.toolbar.create": "Buat skill",
+
+  "skill.local.loadFailed": "Skill lokal tidak dapat dimuat.",
+  "skill.local.toggleFailed": "Status skill tidak dapat diubah.",
+  "skill.local.addFailed": "Skill lokal tidak dapat ditambahkan.",
+  "skill.local.back": "Kembali ke skill lokal",
+  "skill.local.added": "Ditambahkan",
+  "skill.local.add": "Tambah skill",
+  "skill.local.loading": "Memuat skill lokal…",
+  "skill.local.empty": "Belum ada skill lokal.",
+
+  "skill.preview.label": "Pratinjau {name}",
+  "skill.preview.creator": "Oleh {name}",
+  "skill.preview.examplePrompt": "Bantu saya memakai skill ini.",
+  "skill.preview.try": "Coba skill",
+  "skill.preview.linkFailed": "Tautan tidak dapat dibuka.",
+
+  "skill.marketplace.changed": { one: "{name} berubah pada {count} agen.", other: "{name} berubah pada {count} agen." },
+  "skill.marketplace.updated": {
+    one: "{name} diperbarui pada {count} agen.",
+    other: "{name} diperbarui pada {count} agen.",
+  },
+  "skill.marketplace.undone": "Perubahan pada {name} dibatalkan.",
+  "skill.marketplace.confirmAgents": "Agen: {agents}.",
+  "skill.marketplace.limitReason": "Satu agen bisa punya sampai {limit} skill.",
+  "skill.marketplace.cannotRemove": "BINDER tidak dapat menghapus skill bawaan atau skill yang tidak dipasangnya.",
+} as const satisfies PartialTranslation<typeof source>;

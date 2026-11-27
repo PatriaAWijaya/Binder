@@ -95,9 +95,9 @@ try {
   report.routinesBeforeSwitch = await visibleRoutines(page);
   assert.deepEqual(report.routinesBeforeSwitch, [`Routine@${from.id}`], "The first server's calendar is wrong.");
 
-  await page.getByRole("button", { name: t("server.menu.open", { name: from.name }), exact: true }).click();
+  await page.getByRole("button", { name: t("company.switcher.open", { name: from.name }), exact: true }).click();
   await page.getByRole("menuitem", { name: to.name, exact: true }).click();
-  await page.getByRole("button", { name: t("server.menu.open", { name: to.name }), exact: true }).waitFor();
+  await page.getByRole("button", { name: t("company.switcher.open", { name: to.name }), exact: true }).waitFor();
   // The server name changes before the open pane follows it, so wait for the request to the new server.
   await page.waitForFunction((serverId) => window.scheduleCalendarRequests?.includes(serverId), to.id);
   await calendarReady(page);

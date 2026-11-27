@@ -816,7 +816,7 @@ try {
       m.senderAgentId === to && !question(m) && m.text.replaceAll(run, "").includes("11");
     const questionsBefore = count(await bridge.main(from), question);
     const answersBefore = count(await bridge.main(from), answer);
-    // A's numbers reply to B's question, so OpenBot sends no automatic result: B must send the sum.
+    // A's numbers reply to B's question, so BINDER sends no automatic result: B must send the sum.
     const side = await bridge.startTask(
       from,
       [

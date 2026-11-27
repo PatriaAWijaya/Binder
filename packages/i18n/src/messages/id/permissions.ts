@@ -1,0 +1,36 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/permissions";
+
+export const messages = {
+  "permissions.org.title": "Izin",
+  "permissions.org.description":
+    "Izin rinci per anggota. Hanya pemilik yang bisa mengubahnya. Mengubah peran di dialog ubah anggota akan mengatur ulang izin ke preset peran itu.",
+  "permissions.org.member": "Anggota",
+  "permissions.org.selectMember": "Pilih anggota",
+  "permissions.org.noMember": "Pilih anggota untuk melihat izinnya.",
+  "permissions.org.preset": "Mulai dari peran",
+  "permissions.org.save": "Simpan izin",
+  "permissions.org.saved": "Izin disimpan.",
+  "permissions.org.saveFailed": "Izin tidak bisa disimpan.",
+  "permissions.org.loadFailed": "Izin tidak bisa dimuat.",
+  "permissions.org.ownerOnly": "Hanya pemilik yang bisa mengubah izin. Anda bisa melihatnya.",
+  "permissions.org.scopeNote": "Cakupan dipertahankan apa adanya dan tidak bisa diubah di sini.",
+  "permissions.org.groupCompany": "Company",
+  "permissions.org.groupDivision": "Divisi",
+  "permissions.org.groupTeam": "Tim",
+  "permissions.org.groupMembers": "Anggota",
+  "permissions.org.groupAgents": "Agen",
+  "permissions.org.groupTasks": "Tugas",
+  "permissions.org.keyCompanyView": "Melihat Company",
+  "permissions.org.keyCompanyManage": "Mengelola Company",
+  "permissions.org.keyCompanyInvite": "Mengundang orang dan agen",
+  "permissions.org.keyCompanyApproveJoins": "Menyetujui permintaan gabung",
+  "permissions.org.keyDivisionManage": "Mengelola divisi",
+  "permissions.org.keyTeamManage": "Mengelola tim",
+  "permissions.org.keyMembersView": "Melihat anggota",
+  "permissions.org.keyMembersManage": "Mengelola anggota",
+  "permissions.org.keyMembersEditRoles": "Mengubah peran dan izin anggota",
+  "permissions.org.keyAgentsCreate": "Membuat agen",
+  "permissions.org.keyAgentsManage": "Mengelola agen",
+  "permissions.org.keyTasksAssign": "Menugaskan tugas",
+} as const satisfies PartialTranslation<typeof source>;

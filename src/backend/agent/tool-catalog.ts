@@ -30,6 +30,13 @@ const DIRECT_NAMES = new Set([
   "search_memories",
   "routine_no_update",
   "routine_report_failure",
+  "submit_commentary",
+  "direction_start",
+  "direction_status",
+  "direction_answer",
+  "direction_summary",
+  "org_analysis",
+  "org_propose",
   "remember",
   "forget_memory",
   "react_to_user_message",
@@ -54,7 +61,7 @@ export const DIRECT_BROWSER_TOOL_DEFINITIONS = BROWSER_TOOL_DEFINITIONS.filter((
 
 const DIRECT_BROWSER_DYNAMIC_TOOLS = BROWSER_DYNAMIC_TOOLS.map((namespace) => ({
   ...namespace,
-  description: "OpenBot's private, persistent browser. Run the other openbot_browser tools with openbot.tool_call.",
+  description: "BINDER's private, persistent browser. Run the other openbot_browser tools with openbot.tool_call.",
   tools: namespace.tools.filter((tool) => DIRECT_BROWSER_NAMES.has(tool.name)),
 }));
 
@@ -62,9 +69,9 @@ const DIRECT_BROWSER_DYNAMIC_TOOLS = BROWSER_DYNAMIC_TOOLS.map((namespace) => ({
  * Providers whose CLI gives the model a web search tool of its own. Their agents keep it, and do not
  * get `openbot.web_search`: on Codex the side search costs about the same tokens and takes twice as
  * long as the inline search (`bun run bench:codex-web-search`). The Pi-based providers have no web search,
- * and a custom ACP agent can have none, so they get the tool. Some CLIs need a condition that the OpenBot
+ * and a custom ACP agent can have none, so they get the tool. Some CLIs need a condition that the BINDER
  * sign-in meets: an Anthropic or Grok account, `kimi login`, a Mistral key, the Cline account. OpenCode
- * searches without a key; OpenBot gives the consent that it asks for (`opencode-agent-defaults.ts`).
+ * searches without a key; BINDER gives the consent that it asks for (`opencode-agent-defaults.ts`).
  */
 const OWN_WEB_SEARCH_PROVIDERS: ReadonlySet<AgentProviderId> = new Set([
   "codex",
@@ -75,7 +82,6 @@ const OWN_WEB_SEARCH_PROVIDERS: ReadonlySet<AgentProviderId> = new Set([
   "cursor",
   "cline",
   "muse",
-  "hermes",
   "kimi",
   "devin",
   "copilot",
@@ -171,7 +177,7 @@ function dynamicTools(definitions: ReturnType<typeof toolDefinitions>) {
     {
       type: "namespace" as const,
       name: "openbot",
-      description: "OpenBot tools. Search, then call other built-in and browser tools.",
+      description: "BINDER tools. Search, then call other built-in and browser tools.",
       tools: definitions.map((definition) => ({
         type: "function" as const,
         name: definition.name,
@@ -193,12 +199,12 @@ const KIMI_DYNAMIC_TOOLS = dynamicTools(
   ),
 );
 
-/** The direct OpenBot tools of an agent on `provider`, as an MCP server declares them. */
+/** The direct BINDER tools of an agent on `provider`, as an MCP server declares them. */
 export function visibleToolDefinitions(provider: AgentProviderId) {
   return OWN_WEB_SEARCH_PROVIDERS.has(provider) ? OWN_WEB_SEARCH_TOOL_DEFINITIONS : ALL_TOOL_DEFINITIONS;
 }
 
-/** The direct OpenBot tools of an agent on `provider`, as the dynamic tools of a thread. */
+/** The direct BINDER tools of an agent on `provider`, as the dynamic tools of a thread. */
 export function visibleDynamicTools(provider: AgentProviderId) {
   if (provider === "kimi") return KIMI_DYNAMIC_TOOLS;
   return OWN_WEB_SEARCH_PROVIDERS.has(provider) ? OWN_WEB_SEARCH_DYNAMIC_TOOLS : ALL_DYNAMIC_TOOLS;
@@ -233,7 +239,7 @@ function mcpCatalogTools(catalog: typeof BUILTIN_TOOL_CATALOG): Map<string, Dyna
 const mcpCatalogs = new Map<typeof BUILTIN_TOOL_CATALOG, ReturnType<typeof mcpCatalogTools>>();
 
 /**
- * OpenBot's search and describe, which an agent with its own search does not get. Their catalog put
+ * BINDER's search and describe, which an agent with its own search does not get. Their catalog put
  * openbot.tool_search in most Hermes searches, and its result sends the model to openbot.tool_call.
  */
 const OWN_SEARCH_TOOLS: ReadonlySet<string> = new Set(["tool_search", "tool_describe"]);
@@ -241,8 +247,8 @@ const OWN_SEARCH_TOOLS: ReadonlySet<string> = new Set(["tool_search", "tool_desc
 /**
  * `namespaces` with each catalog tool of `provider` in its namespace, for an agent that hides MCP tools
  * behind its own search (`AcpFlavor` `catalogAsMcpTools`). Its search then finds each tool, and its
- * tool_call runs it. A listed tool gets its guidance too, because OpenBot's tool_describe is not listed.
- * OpenBot's tool_call stays, so `openbot.tool_call` in channel rules still works.
+ * tool_call runs it. A listed tool gets its guidance too, because BINDER's tool_describe is not listed.
+ * BINDER's tool_call stays, so `openbot.tool_call` in channel rules still works.
  */
 export function withCatalogTools(
   namespaces: readonly DynamicToolNamespace[],
@@ -497,7 +503,7 @@ function calledName(call: { name?: string | undefined; tool?: string | undefined
 }
 
 /**
- * True when a `tool_call` names OpenBot's discovery tool, such as `openbot.tool_describe`. Only a qualified
+ * True when a `tool_call` names BINDER's discovery tool, such as `openbot.tool_describe`. Only a qualified
  * name counts: a bare `tool_search` can mean the provider's own search for MCP tools.
  */
 function callsDiscoveryTool(envelope: unknown): boolean {
@@ -658,7 +664,7 @@ export function discoverTools(params: DynamicToolCallParams, provider: AgentProv
       tools,
       ...(guidance.length > 0 ? { guidance } : {}),
     };
-    // A workflow search asks for OpenBot's own workflows, not for a website.
+    // A workflow search asks for BINDER's own workflows, not for a website.
     return workflowSearch || found.some(({ entry }) => entry.namespace === OPENBOT_BROWSER_NAMESPACE)
       ? result
       : { ...result, note: BROWSER_SEARCH_NOTE };
@@ -683,7 +689,7 @@ export function discoverTools(params: DynamicToolCallParams, provider: AgentProv
   };
 }
 
-/** True for OpenBot's discovery tools. They are not catalog tools, so tool_describe does not describe them. */
+/** True for BINDER's discovery tools. They are not catalog tools, so tool_describe does not describe them. */
 function isDiscoveryTool(name: string): boolean {
   return /^openbot\.tool_(?:search|describe|call)$/.test(qualifiedToolName(name));
 }

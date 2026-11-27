@@ -6,7 +6,8 @@
 // `~/.kimi`; Kimi Code 2.x (MoonshotAI/kimi-code, `packages/oauth/src/managed-usage.ts`) in
 // `KIMI_CODE_HOME` or `~/.kimi-code`. Both write the API address and the token's key into
 // `[providers."managed:kimi-code"]` of `config.toml`, and the token into
-// `credentials/<key without "oauth/">.json`, which they replace in one rename.
+// `credentials/<key without "oauth/">.json`, which they replace in one rename. The Python CLI
+// writes the address as `base_url`; Kimi Code 2.x writes it as `baseUrl`.
 //
 // The answer has two shapes. The older one has the weekly quota in `usage` and the rolling windows
 // in `limits[]`, as `limit`, `used` or `remaining`, and `resetTime`. The newer one adds
@@ -14,10 +15,9 @@
 // each a `used_ratio` from 0 to 1 and a `reset_time` (`packages/oauth/src/managed-usage.ts`).
 
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { Effect, Option, Schema } from "effect";
-import { kimiHomeDirectory } from "./process-confinement";
+import { kimiCodeHomeDirectory, kimiHomeDirectory } from "./process-confinement";
 import {
   type AccountRateLimitsReadResult,
   type AccountRateLimitWindowResult,
@@ -43,15 +43,11 @@ class KimiUsageFailed extends Schema.TaggedError<KimiUsageFailed>()("KimiUsageFa
   cause: Schema.Defect(),
 }) {}
 
-/** The state folder of Kimi Code 2.x. The Python CLI uses `kimiHomeDirectory`. */
-function kimiCodeHomeDirectory(env: NodeJS.ProcessEnv, home = homedir()): string {
-  return env.KIMI_CODE_HOME?.trim() || join(home, ".kimi-code");
-}
-
 const MANAGED_PROVIDER_HEADER = /^\[\s*providers\.(?:"managed:kimi-code"|'managed:kimi-code')\s*\]\s*(?:#.*)?$/u;
 const MANAGED_OAUTH_HEADER = /^\[\s*providers\.(?:"managed:kimi-code"|'managed:kimi-code')\.oauth\s*\]\s*(?:#.*)?$/u;
 const quoted = (name: string) => new RegExp(`^${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "u");
 const BASE_URL_LINE = quoted("base_url");
+const BASE_URL_CAMEL_LINE = quoted("baseUrl");
 const KEY_LINE = quoted("key");
 const INLINE_OAUTH_KEY = /^oauth\s*=\s*\{.*\bkey\s*=\s*(?:"([^"]*)"|'([^']*)')/u;
 
@@ -68,7 +64,8 @@ function managedProvider(config: string): { baseUrl: string | null; key: string 
     }
     const value = (match: RegExpMatchArray | null) => (match ? (match[1] ?? match[2] ?? null) : null);
     if (section === "provider") {
-      baseUrl ??= value(line.match(BASE_URL_LINE));
+      // Kimi Code 2.x writes the address as `baseUrl`; the Python CLI wrote `base_url`.
+      baseUrl ??= value(line.match(BASE_URL_LINE)) ?? value(line.match(BASE_URL_CAMEL_LINE));
       key ??= value(line.match(INLINE_OAUTH_KEY));
     } else if (section === "oauth") {
       key ??= value(line.match(KEY_LINE));

@@ -4,6 +4,7 @@ import type {
   ClientAgentSummary,
   GithubSkillSource,
   InstalledSkill,
+  LocalToolId,
   MacAutomationResult,
   MacAutomationTarget,
   MarketplaceAgentDetail,
@@ -122,6 +123,8 @@ export interface MarketplaceControllerProps {
   pluginsBlocked?: MarketplaceAppsBlock | undefined;
   /** The joined server that keeps an app's credential. Absent when this computer keeps it. */
   pluginHostName?: string | undefined;
+  /** The joined server in `pluginHostName` runs on this computer (`thisComputer`): a local server. */
+  pluginHostThisComputer?: boolean | undefined;
   /** The joined server in `pluginServerId` relays its sign-ins to this computer (`sign-in-relay-v1`). */
   pluginSignInRelay?: boolean | undefined;
   /**
@@ -586,6 +589,55 @@ export function createMarketplaceController(
     });
   }
 
+  /** The plugins whose app is a tool that BINDER installs on this computer, by plugin slug. */
+  const LOCAL_TOOL_PLUGINS: Readonly<Record<string, LocalToolId>> = {
+    ffmpeg: "ffmpeg",
+    remotion: "remotion",
+  };
+
+  /** The local tool a plugin installs, or null when the plugin is not a local tool. */
+  function localToolOf(plugin: MarketplacePluginDetail): LocalToolId | null {
+    return LOCAL_TOOL_PLUGINS[plugin.slug] ?? null;
+  }
+
+  const [licenseConfirm, setLicenseConfirm] = createSignal<{
+    name: string;
+    settle: (confirmed: boolean) => void;
+  } | null>(null);
+  /** Asks whether the user's use qualifies for the Remotion Free License. False on cancel. */
+  function confirmRemotionLicense(name: string): Promise<boolean> {
+    untrack(licenseConfirm)?.settle(false);
+    return new Promise((resolve) => {
+      setLicenseConfirm({
+        name,
+        settle: (confirmed) => {
+          setLicenseConfirm(null);
+          resolve(confirmed);
+        },
+      });
+    });
+  }
+
+  /**
+   * Installs the local tool of `plugin` on this computer and answers with the MCP server that runs
+   * it. The catalog config is a placeholder: the installer names the real command and the real
+   * wrapper, and the rest of `base` (name, address, settings) stays. Null when the user cancels
+   * the license check, when the install fails, or when this client cannot install a tool.
+   */
+  async function connectLocalTool(
+    plugin: MarketplacePluginDetail,
+    base: McpServerConfig,
+    confirmLicense: boolean,
+  ): Promise<McpServerConfig | null> {
+    const tool = localToolOf(plugin);
+    const install = calls().localTools?.install;
+    if (!tool || !install) return null;
+    if (confirmLicense && tool === "remotion" && !(await confirmRemotionLicense(plugin.name))) return null;
+    const installed = await run(() => install({ tool }));
+    if (!installed) return null;
+    return { ...base, command: installed.command, args: installed.args };
+  }
+
   /** One sentence for the agents that did not change: the reason alone when only one agent was asked. */
   function skillFailure(name: string, failed: readonly string[], reasons: ReadonlySet<string>, asked: number) {
     const reason = [...reasons].join(" ");
@@ -613,7 +665,7 @@ export function createMarketplaceController(
    * window shows the skill as removed, and the host removes it when the toast closes, also after the
    * window closed. Undo takes back the waiting removes and removes what this change installed. An
    * agent that refuses is named in one partial error: at its skill limit, or with a skill that
-   * OpenBot cannot remove.
+   * BINDER cannot remove.
    */
   async function changeSkill(skill: MarketplaceSkillRef, change: MarketplaceSkillChange) {
     const key = `skill:${skill.id}`;
@@ -1512,6 +1564,12 @@ export function createMarketplaceController(
       setError(t("marketplace.app.blocked.mac", { name: plugin.name }));
       return false;
     }
+    // A local tool runs on this computer only: a joined server on another computer has no copy
+    // of it to run. A local server on this computer (`thisComputer`) runs here, so it does.
+    if (props.pluginHostName && !props.pluginHostThisComputer && localToolOf(plugin)) {
+      setError(t("marketplace.error.installLocalOnHost", { name: plugin.name }));
+      return false;
+    }
     const hostOnly = apps.find((app) => (app.server.auth ?? []).length > 0 && flowsHere(app).length === 0);
     if (!hostOnly) return true;
     const key =
@@ -1592,8 +1650,10 @@ export function createMarketplaceController(
           const invalid = Object.values(mcpConfigErrors(config))[0];
           if (invalid) throw new Error(t("marketplace.error.appInvalid", { name: app.name, reason: invalid }));
           /* What is saved is the configuration that connected, not the one the listing describes:
-             the credential the user typed, or the grant the sign-in returned, is part of it. */
-          const connected = await connectStep(app, config);
+             the credential the user typed, or the grant the sign-in returned, is part of it. A local
+             tool installs first, and the installer names the real command and wrapper. */
+          const local = localToolOf(plugin);
+          const connected = local ? await connectLocalTool(plugin, config, true) : await connectStep(app, config);
           if (!connected) {
             // Closing the connect dialog is a decision, not a failure: it stops without a sentence.
             await undoSkills(agentId, addedSkills);
@@ -1706,7 +1766,12 @@ export function createMarketplaceController(
     mark(key, true);
     const analytics = desktopAnalytics.scope();
     const saved = await run(async () => {
-      const connected = await connectStep(app, currentPluginAppConfig(row, app), row);
+      // A local tool installs again (it is already there, so the install is a no-op) and the
+      // installer names the real command and wrapper; the row keeps its name and address.
+      const local = localToolOf(plugin);
+      const connected = local
+        ? await connectLocalTool(plugin, currentPluginAppConfig(row, app), false)
+        : await connectStep(app, currentPluginAppConfig(row, app), row);
       if (!connected) return false;
       setServers(await calls().mcp.saveMcpServer({ config: connected }, serverId));
       return true;
@@ -1743,7 +1808,10 @@ export function createMarketplaceController(
     const base = createPluginAppConfig(app);
     const config = { ...base, name: newAccountName(app), url: mcpAccountUrl(base.url, crypto.randomUUID()) };
     const saved = await run(async () => {
-      const connected = await connectStep(app, config);
+      // A second account of a local tool installs the same tool again (a no-op when it is already
+      // there); the license was already checked at the first connect.
+      const local = localToolOf(plugin);
+      const connected = local ? await connectLocalTool(plugin, config, false) : await connectStep(app, config);
       if (!connected) return false;
       setServers(await calls().mcp.saveMcpServer({ config: connected }, serverId));
       return true;
@@ -2058,6 +2126,7 @@ export function createMarketplaceController(
     uninstalling,
     skillConfirm,
     serverReplace,
+    licenseConfirm,
     agentUpdate,
     uninstallPlan,
     uninstallPlugin,

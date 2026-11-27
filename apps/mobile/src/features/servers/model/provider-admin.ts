@@ -57,6 +57,10 @@ import {
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
 import {
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
+import {
   CUSTOM_PROVIDER_HARNESS_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
@@ -404,7 +408,8 @@ export function relayPage(
 
 /**
  * The Providers admin of one host (`providers-v1` to `providers-v5` and `providers-v8`,
- * `sign-in-relay-v1`, `provider-default-v1`, `custom-provider-harness-v1`, `custom-provider-edit-v1`, `provider-accounts-v1`,
+ * `sign-in-relay-v1`, `provider-default-v1`, `custom-provider-harness-v1`, `custom-provider-edit-v1`,
+ * `custom-provider-edit-v2`, `provider-accounts-v1`,
  * the account relays, `acp-registry-v1`, `custom-agents-v1`, `model-visibility-v1`,
  * `prompt-cache-ttl-v1`, `claude-compact-window-v1`, `provider-environment-v1`, `provider-sign-out-v1`, `provider-usage-reset-v1`,
  * `provider-account-pool-v1` and `provider-account-keys-v1`), with the newest
@@ -437,12 +442,16 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
       ? PROVIDERS_V5_ROUTES
       : PROVIDERS_ADMIN_ROUTES;
   // As on the web client: the edit routes also name the header names of each endpoint and can edit
-  // one, and the harness routes name the provider that runs each endpoint.
-  const customRoutes = has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
-    ? CUSTOM_PROVIDER_EDIT_ROUTES
-    : has(CUSTOM_PROVIDER_HARNESS_CAPABILITY)
-      ? CUSTOM_PROVIDER_HARNESS_ROUTES
-      : PROVIDERS_ADMIN_ROUTES;
+  // one, and the harness routes name the provider that runs each endpoint. The v2 routes also
+  // carry the format, the auth mode and the settings of each model: the first time this phone
+  // can send them, with the defaults filled in when the form names none.
+  const customRoutes = has(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY)
+    ? CUSTOM_PROVIDER_EDIT_V2_ROUTES
+    : has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
+      ? CUSTOM_PROVIDER_EDIT_ROUTES
+      : has(CUSTOM_PROVIDER_HARNESS_CAPABILITY)
+        ? CUSTOM_PROVIDER_HARNESS_ROUTES
+        : PROVIDERS_ADMIN_ROUTES;
   const accountRelay = providerAccountRelay(has);
   const ignore = () => undefined;
   return {
@@ -486,7 +495,7 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
     setKey: (provider: AgentProviderId, key: string): Promise<AgentStatus> =>
       runTeamRequest(setProviderApiKey(request, { provider, key }, keyRoutes)),
     clearKey: (provider: AgentProviderId): Promise<AgentStatus> =>
-      runTeamRequest(clearProviderApiKey(request, provider, keyRoutes)),
+      runTeamRequest(clearProviderApiKey(request, { provider }, keyRoutes)),
     /** The endpoints of the host. A list says only whether an endpoint has a key. */
     listCustom: (): Promise<CustomProviderSummary[]> => runTeamRequest(listCustomProviders(request, customRoutes)),
     /**
@@ -496,14 +505,16 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
     saveCustom: (input: SaveCustomProviderInput): Promise<CustomProviderResult> =>
       runTeamRequest(saveCustomProvider(request, input, customRoutes)),
     /**
-     * Changes a saved endpoint in place (`custom-provider-edit-v1`), or null when the host has no edit
-     * route. An absent key or a header with a `null` value keeps the saved secret. The host keeps the
-     * harness and the settings of each kept model, so agents on a kept model stay on it.
+     * Changes a saved endpoint in place (`custom-provider-edit-v1` or `custom-provider-edit-v2`),
+     * or null when the host has no edit route. An absent key or a header with a `null` value keeps
+     * the saved secret. On a v1 host the host keeps the harness and the settings of each kept
+     * model, so agents on a kept model stay on it; on a v2 host the edit goes whole, and a model
+     * that names no settings loses the settings it had.
      */
     updateCustom:
-      customRoutes === CUSTOM_PROVIDER_EDIT_ROUTES
+      customRoutes === CUSTOM_PROVIDER_EDIT_ROUTES || customRoutes === CUSTOM_PROVIDER_EDIT_V2_ROUTES
         ? (input: UpdateCustomProviderInput): Promise<CustomProviderResult> =>
-            runTeamRequest(updateCustomProvider(request, input, CUSTOM_PROVIDER_EDIT_ROUTES))
+            runTeamRequest(updateCustomProvider(request, input, customRoutes))
         : null,
     deleteCustom: (id: string): Promise<CustomProviderResult> =>
       runTeamRequest(deleteCustomProvider(request, { id }, customRoutes)),

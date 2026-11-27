@@ -509,13 +509,20 @@ const ServerScope = createSimpleContext({
     // "Select this agent once you are on its server" - written before the switch
     // by the marketplace and the Dynamic Island, consumed by whichever scope the
     // switch lands in. It is taken rather than read so a later mount cannot
-    // replay it.
+    // replay it. A CEO override passes `markSession: false`, so opening the CEO
+    // from the Companies page does not mark the user's session choice (B3, D11).
+    // The Contract sets no override (B7fix): after Contract the dashboard opens
+    // (D18, section 15.4.5), and the CEO chat opens from there. The selection
+    // names its server: a scope of another server leaves it alone, so the old
+    // scope never selects an agent of the server the switch is leaving, and the
+    // task list of that agent never toasts "Agent not found" for it.
     createEffect(
       () => pendingAgentSelection(),
-      (agentId) => {
-        if (!agentId) return;
+      (selection) => {
+        if (!selection) return;
+        if (selection.serverId !== untrack(activeServerId)) return;
         setPendingAgentSelection(null);
-        selectAgent(agentId);
+        selectAgent(selection.agentId, undefined, selection.markSession);
       },
     );
     createEffect(

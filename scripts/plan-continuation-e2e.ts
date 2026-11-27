@@ -3,7 +3,7 @@
 // request. A turn with no open step runs once more, at most 2 times, when its answer only asks whether
 // to continue or is short and ends on a next step that it did not do. Runs the real agent service on a temporary profile with a fake Codex app-server. The
 // current message names its turns in `<<PLAN[...]PLAN>>`: each element is one turn, with its plan
-// steps, its answer, its delay and its OpenBot tool calls. A continuation turn takes the next element
+// steps, its answer, its delay and its BINDER tool calls. A continuation turn takes the next element
 // of its thread.
 // Checks:
 //   1. A turn with open steps continues once, and the request completes when the plan is done.
@@ -48,7 +48,7 @@ const userData = join(root, "user-data");
 const home = join(root, "home");
 const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
-const NOTE_MARKER = "OpenBot note, not a message from the user";
+const NOTE_MARKER = "BINDER note, not a message from the user";
 
 // Before the service modules load: the Codex process and the stores read the home folder.
 process.env.HOME = home;
@@ -65,7 +65,7 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 type StepStatus = "pending" | "inProgress" | "completed";
 
 /**
- * One turn of the fake: its plan, its answer, its delay and its OpenBot tool calls. With `holdUntil`,
+ * One turn of the fake: its plan, its answer, its delay and its BINDER tool calls. With `holdUntil`,
  * the turn ends only after that file exists.
  */
 interface FakeTurn {

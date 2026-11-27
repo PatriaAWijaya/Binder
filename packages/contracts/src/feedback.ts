@@ -3,17 +3,17 @@ import type { ConversationMessage } from "./ipc-conversation-messages";
 import { isDynamicRecord, isOneOf, isString } from "./runtime-values";
 
 /**
- * Feedback from the app for the OpenBot repository: a bug report or a feature idea.
+ * Feedback from the app for the BINDER repository: a bug report or a feature idea.
  *
  * Each kind has an issue form in `.github/ISSUE_TEMPLATE`. GitHub fills a form field from a query
  * parameter with the field `id`, and a dropdown value must be one of its options, word for word. The
  * user reads a prefilled form and submits it in the browser. `parseFeedback` is the feedback that the
  * app sends, which the account Worker opens as an issue with the same sections.
  */
-const ISSUE_FORM = "https://github.com/nightly-labs/openbot/issues/new?template=";
+const ISSUE_FORM = "https://github.com/PatriaAWijaya/Binder/issues/new?template=";
 
 /** The repository that gets the feedback, as `owner/name`. */
-export const FEEDBACK_REPOSITORY = "nightly-labs/openbot";
+export const FEEDBACK_REPOSITORY = "PatriaAWijaya/Binder";
 
 /** A bug report (`bug_report.yml`) or a feature idea (`feature_request.yml`). */
 export const FEEDBACK_KINDS = ["bug", "idea"] as const;
@@ -167,13 +167,13 @@ export interface FeedbackPhone {
 
 export interface FeedbackFacts {
   readonly platform: BugReportPlatform;
-  /** The OpenBot version, when the caller knows it. */
+  /** The BINDER version, when the caller knows it. */
   readonly version?: string;
   /** The operating system version and the processor architecture, such as `macOS 26.1 (arm64)`. */
   readonly os?: string;
   /** True for a build from source: the form has an option for it. A release build leaves the field to the user. */
   readonly builtFromSource?: boolean;
-  /** Where this OpenBot runs, when the caller knows it. */
+  /** Where this BINDER runs, when the caller knows it. */
   readonly host?: FeedbackHost;
 }
 
@@ -320,7 +320,7 @@ export function withFeedbackPhone(feedback: BugReport, phone: FeedbackPhone): Bu
 export interface FeatureRequest extends SentFacts {
   readonly kind: "idea";
   readonly type: FeatureRequestType | null;
-  /** What the user wants OpenBot to do. */
+  /** What the user wants BINDER to do. */
   readonly proposal: string;
   /** The problem that it solves; empty when the agent does not know it. */
   readonly problem: string;
@@ -348,7 +348,7 @@ function factSections(feedback: Feedback): Section[] {
   return [
     ["Platform", feedback.platform, true],
     ["Installation source", feedback.installSource, true],
-    ["OpenBot version", feedback.version, true],
+    ["BINDER version", feedback.version, true],
     ["Operating system and hardware", feedback.os, true],
     ["Agent runs on", feedback.host, false],
     ["Seen in", feedback.surface, false],
@@ -408,8 +408,8 @@ function sectionsMarkdown(sections: readonly Section[], feedback: Feedback): str
 
 function feedbackFooter(feedback: Feedback) {
   return feedback.foundBy === "agent"
-    ? "Sent from the OpenBot app. The agent found this problem while it worked, and wrote this text. The user approved it before it was sent."
-    : "Sent from the OpenBot app. An agent wrote this text, and the user approved it before it was sent.";
+    ? "Sent from the BINDER app. The agent found this problem while it worked, and wrote this text. The user approved it before it was sent."
+    : "Sent from the BINDER app. An agent wrote this text, and the user approved it before it was sent.";
 }
 
 /**
@@ -436,7 +436,7 @@ export function feedbackIssue(feedback: Feedback): { title: string; body: string
 export function feedbackComment(feedback: Feedback): string {
   const sections = [["Title", feedback.title, true] as const, ...textSections(feedback), ...factSections(feedback)];
   return [
-    "Another report of this problem from the OpenBot app.",
+    "Another report of this problem from the BINDER app.",
     ...sectionsMarkdown(sections, feedback),
     "---",
     feedbackFooter(feedback),

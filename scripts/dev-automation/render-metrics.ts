@@ -139,7 +139,7 @@ export async function startRenderRecording(
   };
 }
 
-const READ_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("openbot:")).map((mark) => [mark.name, mark.startTime])`;
+const READ_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("binder:")).map((mark) => [mark.name, mark.startTime])`;
 
 function markValues(prefix: string, marks: unknown): MetricValues {
   const values: MetricValues = {};
@@ -148,7 +148,7 @@ function markValues(prefix: string, marks: unknown): MetricValues {
     if (!Array.isArray(mark)) continue;
     const [name, startTime]: unknown[] = mark;
     if (!isString(name) || !isNumber(startTime)) continue;
-    const key = `${prefix}.${name.slice("openbot:".length)}`;
+    const key = `${prefix}.${name.slice("binder:".length)}`;
     // A mark can repeat, such as when the splash shows again. The first one is the startup.
     values[key] ??= Math.round(startTime);
   }

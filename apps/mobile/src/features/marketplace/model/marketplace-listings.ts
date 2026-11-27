@@ -198,6 +198,7 @@ export const MARKETPLACE_CATEGORIES: readonly SkillCategory[] = SKILL_CATEGORIES
 export const CATEGORY_LABELS = {
   coding: "mobile.marketplace.category.coding",
   design: "mobile.marketplace.category.design",
+  video: "mobile.marketplace.category.video",
   "data-analytics": "mobile.marketplace.category.dataAnalytics",
   documents: "mobile.marketplace.category.documents",
   productivity: "mobile.marketplace.category.productivity",

@@ -75,7 +75,7 @@ export interface BitwardenHostOptions {
   store: BitwardenConnectorStore;
   /** The CLI data of the host connection, apart from the user's own `bw` configuration. */
   dataDirectory: string;
-  /** Installs OpenBot's copy of `bw` when none is on the PATH, or null when there is no build for this computer. */
+  /** Installs BINDER's copy of `bw` when none is on the PATH, or null when there is no build for this computer. */
   installCli: ((signal: AbortSignal) => Effect.Effect<string, PasswordVaultError>) | null;
 }
 
@@ -172,7 +172,7 @@ const WINDOWS_PATH_KEYS = [
 
 /**
  * The folders of the Windows `Path` as it is now, and the folders where winget links its tools.
- * OpenBot's own `PATH` is the one it got at start, so a CLI installed after that is not on it.
+ * BINDER's own `PATH` is the one it got at start, so a CLI installed after that is not on it.
  * A key that cannot be read adds no folders.
  */
 async function currentWindowsPathFolders(): Promise<string[]> {

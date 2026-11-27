@@ -21,7 +21,7 @@ const LEAVE_TEXT = {
   delete: {
     title: "server.local.deleteConfirmTitle",
     description: "server.local.deleteConfirmDescription",
-    confirm: "server.rail.delete",
+    confirm: "company.rail.delete",
     pending: "server.local.deleting",
     done: "server.local.deletedTitle",
   },

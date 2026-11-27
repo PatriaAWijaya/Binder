@@ -79,7 +79,7 @@ class SpeechModule : Module() {
   )
 
   override fun definition() = ModuleDefinition {
-    Name("OpenBotSpeech")
+    Name("BINDERSpeech")
 
     Events("onSpeechStart", "onSpeechDone", "onSpeechError", "onCaptureLevel", "onCaptureAudio", "onCaptureText", "onCaptureEnd")
 

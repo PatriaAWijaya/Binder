@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type CpuProfile, isProfileFrame, isProfileStack, summarizeCpuProfile } from "./main-loop-profile";
 
-const APP = "/Users/alice/Applications/OpenBot.app/Contents/Resources/app.asar";
+const APP = "/Users/alice/Applications/BINDER.app/Contents/Resources/app.asar";
 
 function profile(frames: { functionName: string; url: string; lineNumber?: number }[]): CpuProfile {
   // One chain: each frame calls the next one, and each has 10 ms of own time.
@@ -52,9 +52,9 @@ describe("summarizeCpuProfile", () => {
   it("matches a Windows application path with another drive letter case", () => {
     const summary = summarizeCpuProfile(
       profile([
-        { functionName: "kept", url: "file:///c:/Program%20Files/OpenBot/resources/app.asar/out/main/index.js" },
+        { functionName: "kept", url: "file:///c:/Program%20Files/BINDER/resources/app.asar/out/main/index.js" },
       ]),
-      "C:\\Program Files\\OpenBot\\resources\\app.asar",
+      "C:\\Program Files\\BINDER\\resources\\app.asar",
     );
     expect(summary.top.map((entry) => entry.frame)).toEqual(["kept app:index.js:1"]);
   });

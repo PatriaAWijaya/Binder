@@ -4,14 +4,14 @@
 // `turn/start` with `ActiveTurnNotSteerable { turn_kind: Compact }` while a compaction turn runs.
 // Four cases: a compaction that ends after a memory edit marked the session for reload (#5857), one
 // that runs past the start deadline and ends by itself (#3466), one that the run deadline stops, and
-// one that does not stop, so that OpenBot sends a turn that Codex refuses. A turn end that fails after
+// one that does not stop, so that BINDER sends a turn that Codex refuses. A turn end that fails after
 // it reserved a compaction does not hold the next message (#4960). Then a side thread: the runtime
 // snapshot carries its context, and `compactTaskContext` compacts its session and not the agent's own chat (#3503), and a side thread
 // deleted while it compacts does not hold the agent's own chat. Then a chat whose compactions fail
-// and whose turns grow it each time: OpenBot stops after 2 failures in a row and says so, and the
+// and whose turns grow it each time: BINDER stops after 2 failures in a row and says so, and the
 // messages still run. One such chat compacted every 19 seconds for 7 hours and used up the plan
 // limit. Then a chat that each compaction leaves full, while Codex reports a small estimate during each
-// compaction: OpenBot stops after 2 such compactions and says so (#6845). Last, a usage
+// compaction: BINDER stops after 2 such compactions and says so (#6845). Last, a usage
 // report that Codex sends while the stop ends it does not reach the closed database (#3808).
 // `bun scripts/codex-compaction-queue-e2e.ts`. Writes .openbot-build/codex-compaction-queue-e2e/report.json.
 import assert from "node:assert/strict";
@@ -78,7 +78,7 @@ process.stdout.on("error", (error) => {
   throw error;
 });
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-// Like a Codex in the middle of a turn, it can report usage while OpenBot stops it (#3808).
+// Like a Codex in the middle of a turn, it can report usage while BINDER stops it (#3808).
 process.on("SIGTERM", () => {
   if (!control().usageOnStop) process.exit(0);
   for (let thread = 1; thread <= threads; thread++) {
@@ -200,7 +200,7 @@ process.stdin.on("data", (chunk) => {
 });
 `;
 
-/** One line of the fake Codex log: a message that OpenBot sent, or a fact that the fake reports. */
+/** One line of the fake Codex log: a message that BINDER sent, or a fact that the fake reports. */
 interface ProtocolEntry {
   method: string | null;
   threadId: string | null;
@@ -541,7 +541,7 @@ try {
   assert.ok(sideThread.mainContextUnchanged, "side thread: the agent's own context changed");
 
   // A side thread deleted while Codex compacts its session. No turn of the deleted session ends the
-  // compaction for OpenBot, so its hold stayed, and the agent's own chat waited until a restart.
+  // compaction for BINDER, so its hold stayed, and the agent's own chat waited until a restart.
   await writeFile(controlPath, JSON.stringify({ compactionMs: 5_000, ignoreInterrupt: false }));
   const deleted = await runCauseEffect(agents.startTask({ agentId: owner.id, text: "Thread message." }));
   const deletedSession = await waitFor(
@@ -617,7 +617,7 @@ try {
   };
   Object.assign(report, { failedCompactions });
   assert.equal(failedCompactions.turns, 4, "failed compactions: not every message ran");
-  assert.equal(failedCompactions.compactStarts, 2, "failed compactions: OpenBot did not stop after 2 failures");
+  assert.equal(failedCompactions.compactStarts, 2, "failed compactions: BINDER did not stop after 2 failures");
   assert.equal(failedCompactions.failedEnds, 2, "failed compactions: the compactions did not fail");
   assert.equal(failedCompactions.stoppedNotices, 1, "failed compactions: one notice");
 
@@ -667,11 +667,11 @@ try {
   };
   Object.assign(report, { ineffectiveCompactions });
   assert.equal(ineffectiveCompactions.turns, 4, "ineffective compactions: not every message ran");
-  assert.equal(ineffectiveCompactions.compactStarts, 2, "ineffective compactions: OpenBot did not stop after 2");
+  assert.equal(ineffectiveCompactions.compactStarts, 2, "ineffective compactions: BINDER did not stop after 2");
   assert.equal(ineffectiveCompactions.notices, 1, "ineffective compactions: one notice");
 
   // Codex reports usage while the stop ends it. The quit closes the database next, and a late
-  // usage snapshot then failed with "OpenBot database is not initialized." (#3808).
+  // usage snapshot then failed with "BINDER database is not initialized." (#3808).
   await writeFile(controlPath, JSON.stringify({ compactionMs: 200, ignoreInterrupt: false, usageOnStop: true }));
   const lateErrors: string[] = [];
   const collect = (error: unknown) => lateErrors.push(error instanceof Error ? error.message : String(error));

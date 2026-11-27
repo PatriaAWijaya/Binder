@@ -2,13 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/webClient";
 
 export const messages = {
-  "webClient.loading": "Загрузка OpenBot…",
-  "webClient.loadingLine.wake": "Будим агентов…",
-  "webClient.loadingLine.coffee": "Наливаем агентам кофе…",
-  "webClient.loadingLine.tokens": "Считаем токены на пальцах…",
-  "webClient.loadingLine.prompts": "Распутываем промпты…",
-  "webClient.loadingLine.sleepy": "Вежливо просим самого сонного…",
-  "webClient.loadingLine.almost": "Почти готово. Наверное.",
+  "webClient.loading": "Загрузка BINDER…",
   "webClient.login.failed": "Не удалось войти.",
   "webClient.login.requestFailed": "Запрос к аккаунту не удался.",
   "webClient.login.sessionFailed": "Не удалось проверить эту сессию.",
@@ -19,8 +13,8 @@ export const messages = {
   "webClient.pane.chat": "Чат",
   "webClient.pane.routines": "Автозадачи",
   "webClient.pane.workspace": "Рабочее пространство",
-  "webClient.phoneApp.title": "Используйте приложение OpenBot",
-  "webClient.phoneApp.description": "На телефоне OpenBot лучше всего работает в приложении. Войдите с той же почтой.",
+  "webClient.phoneApp.title": "Используйте приложение BINDER",
+  "webClient.phoneApp.description": "На телефоне BINDER лучше всего работает в приложении. Войдите с той же почтой.",
   "webClient.phoneApp.ios": "Скачать для iPhone",
   "webClient.phoneApp.android": "Скачать для Android",
   "webClient.phoneApp.continue": "Продолжить в браузере",
@@ -29,18 +23,18 @@ export const messages = {
   "webClient.notice.hostsFailed": "Не удалось загрузить ваши серверы",
   "webClient.notice.connectComputer": "Подключите сервер",
   "webClient.connect.description":
-    "Запустите OpenBot на своём компьютере, чтобы общаться с агентами из этого браузера. Также можно присоединиться к серверу по приглашению.",
+    "Запустите BINDER на своём компьютере, чтобы общаться с агентами из этого браузера. Также можно присоединиться к серверу по приглашению.",
   "webClient.connect.descriptionHosted":
-    "Создайте размещённый сервер, чтобы общаться с агентами из этого браузера. Также можно запустить OpenBot на своём компьютере или присоединиться к серверу по приглашению.",
-  "webClient.connect.stepInstall": "Установите и откройте OpenBot на своём компьютере.",
+    "Создайте размещённый сервер, чтобы общаться с агентами из этого браузера. Также можно запустить BINDER на своём компьютере или присоединиться к серверу по приглашению.",
+  "webClient.connect.stepInstall": "Установите и откройте BINDER на своём компьютере.",
   "webClient.connect.stepSignIn": "Войдите с помощью адреса электронной почты.",
   "webClient.connect.stepRemote": "Включите удалённый доступ.",
-  "webClient.notice.download": "Скачать OpenBot",
+  "webClient.notice.download": "Скачать BINDER",
   "webClient.notice.createServer": "Создать облачный сервер",
   "webClient.notice.join": "Войти по приглашению",
   "webClient.notice.refreshHosts": "Обновить серверы",
   "webClient.otherTab.title": "{name} открыт в другой вкладке",
-  "webClient.otherTab.description": "OpenBot может использовать сервер только в одной вкладке одновременно.",
+  "webClient.otherTab.description": "BINDER может использовать сервер только в одной вкладке одновременно.",
   "webClient.otherTab.useHere": "Использовать здесь",
   "webClient.agent.modelsFailed": "Не удалось загрузить модели сервера.",
   "webClient.agent.refreshFailed":
@@ -50,7 +44,7 @@ export const messages = {
   "webClient.error.usageOffline": "Подключитесь к серверу, чтобы посмотреть использование.",
   "webClient.error.desktopOnly": "Это действие доступно в приложении для компьютера.",
   "webClient.settings.preferences.title": "Настройки",
-  "webClient.settings.preferences.description": "Выберите язык и звуки OpenBot в этом браузере.",
+  "webClient.settings.preferences.description": "Выберите язык и звуки BINDER в этом браузере.",
   "webClient.error.checkConversation": "Проверьте диалог, прежде чем отправлять снова.",
   "webClient.error.hostReported": "Сервер сообщил об ошибке. Проверьте диалог и состояние сервера.",
   "webClient.error.requestFailed": "Запрос не удался.",
@@ -79,7 +73,7 @@ export const messages = {
   "webClient.error.identityChanged": "Идентификатор сервера изменился. Подключение отклонено.",
   "webClient.error.connectionUnavailable": "Подключение к серверу недоступно.",
   "webClient.error.incompatible":
-    "Этот сервер несовместим с веб-версией OpenBot. Обновите сервер и перезагрузите страницу.",
+    "Этот сервер несовместим с веб-версией BINDER. Обновите сервер и перезагрузите страницу.",
   "webClient.error.sendUnconfirmed":
     "Доставка сообщения не подтверждена. Обновите страницу, прежде чем отправлять снова.",
   "webClient.error.fileType": "Обновите сервер, чтобы прикреплять файлы этого типа.",
@@ -87,7 +81,7 @@ export const messages = {
   "webClient.error.duplication": "Этот сервер не поддерживает дублирование агентов.",
   "webClient.error.connectServerFirst": "Сначала подключитесь к этому серверу.",
   "webClient.error.agentInstallNotAllowed":
-    "Добавлять агента здесь может только владелец или администратор, а на сервере должна работать актуальная версия OpenBot.",
+    "Добавлять агента здесь может только владелец или администратор, а на сервере должна работать актуальная версия BINDER.",
   "webClient.error.linkDesktopOnly": "Эта ссылка открывается только в приложении для компьютера.",
   "webClient.error.saveEndpointOffline": "Подключитесь к серверу, чтобы сохранить эндпоинт.",
   "webClient.error.removeEndpointOffline": "Подключитесь к серверу, чтобы удалить эндпоинт.",

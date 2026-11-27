@@ -25,7 +25,7 @@ declare class ThemeSnapshotModule extends NativeModule {
 }
 
 /** `modules/theme-snapshot`. A build without it, such as an older binary, changes the theme at once. */
-const native = requireOptionalNativeModule<ThemeSnapshotModule>("OpenBotThemeSnapshot");
+const native = requireOptionalNativeModule<ThemeSnapshotModule>("BINDERThemeSnapshot");
 
 export const useThemeSweep = create<{
   /** The old theme, while a sweep is on screen. */

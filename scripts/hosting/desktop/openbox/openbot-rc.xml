@@ -14,7 +14,7 @@
     <center>yes</center>
   </placement>
   <theme>
-    <name>OpenBot</name>
+    <name>BINDER</name>
     <!-- No iconify button: with no panel, a person cannot find a minimized window again. -->
     <titleLayout>LMC</titleLayout>
     <keepBorder>yes</keepBorder>

@@ -175,7 +175,7 @@ const browser: AgentBrowserHost = {
   agentTab: () => null,
 };
 
-/** The messages that OpenBot sent to the fake Codex. */
+/** The messages that BINDER sent to the fake Codex. */
 function protocol(): { method: string | null; threadId: string | null }[] {
   try {
     return readFileSync(logPath, "utf8")

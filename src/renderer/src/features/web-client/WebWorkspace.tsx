@@ -171,7 +171,7 @@ import {
   ServerPanelLoadNotice,
   serverWorkspacePhase,
 } from "@openbot/ui/features/servers/ServerConnectionNotice";
-import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
+import { ServerMenu, type ServerView } from "@openbot/ui/features/servers/ServerMenu";
 import { ServerRail } from "@openbot/ui/features/servers/ServerRail";
 import type { SettingsPagePlacement } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { createSettingsHostedServersStore } from "@openbot/ui/features/settings/stores/hosted-servers-store";
@@ -223,7 +223,7 @@ import {
   TasksView,
   WorkflowsCanvas,
 } from "../../lazy-views";
-import { PlatformProvider } from "../../platform";
+import { PlatformProvider, usePlatform } from "../../platform";
 import { deviceSendShortcut } from "../../send-shortcut-preference";
 import { WorkspaceFrame } from "../../WorkspaceFrame";
 import {
@@ -383,7 +383,14 @@ const CONNECTING_STATUS: AgentStatus = {
  * What the web client reports as its build. The browser has no main process to ask, and the web frame
  * uses the macOS geometry.
  */
-const WEB_APP_INFO: AppInfo = { name: "OpenBot", version: "web", platform: "darwin", variant: "production" };
+const WEB_APP_INFO: AppInfo = { name: "BINDER", version: "web", platform: "darwin", variant: "production" };
+
+/**
+ * The stored server layout choice of the web client. The desktop no longer offers the choice
+ * (O1 §5.2 removed the company rail), so the web client keeps its own copy of the key and the
+ * default, and its behaviour does not change.
+ */
+const WEB_SERVER_VIEW_STORAGE_KEY = "openbot:server-view";
 /** Below this width the web shows one pane at a time; see `web-client.css`. */
 const PHONE_QUERY = "(max-width: 720px)";
 /** The account whose queue edit the browser may hold under `QUEUE_EDIT_STORAGE_KEY`. */
@@ -474,6 +481,19 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const text = useText();
   const { t, sourceText } = text;
   const layout = useLayout();
+  const platform = usePlatform();
+  const [serverView, setServerViewSignal] = createSignal<ServerView>(
+    window.localStorage.getItem(WEB_SERVER_VIEW_STORAGE_KEY) === "rail" ? "rail" : "menu",
+  );
+  /** Whether the window draws the vertical server rail: only when the user chose the rail layout. */
+  const serverRailVisible = createMemo(
+    () => platform.appInfo() !== null && platform.chatWindow === null && serverView() === "rail",
+  );
+
+  function setServerView(view: ServerView): void {
+    setServerViewSignal(view);
+    window.localStorage.setItem(WEB_SERVER_VIEW_STORAGE_KEY, view);
+  }
   const [status, setStatus] = createSignal<AgentStatus>(CONNECTING_STATUS);
   const [models, setModels] = createSignal<ClientAgentModelOption[]>([]);
   /**
@@ -1254,6 +1274,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
    * the agent list closes the page, as each row calls `showAgents`.
    */
   const tasksOpen = () => page() === "tasks";
+  // The task detail hides the agent list; the list page shows it again (Q9, Tahap 2, Perintah 2/4).
+  createEffect(
+    () => tasksOpen(),
+    (open) => {
+      if (open) layout.setSidebarClosed(false);
+    },
+  );
   /** Shows the agents and closes the other pages. */
   function showAgents() {
     setAccountSettingsOpen(false);
@@ -2137,7 +2164,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   };
   /**
    * A server with no agents shows the provider step before the first-agent form, for an account that
-   * can sign its host in. OpenBot includes no AI subscription, so an agent made first could not
+   * can sign its host in. BINDER includes no AI subscription, so an agent made first could not
    * answer. A member and an older host open the form as before.
    */
   const serverOnboarding = () =>
@@ -2909,7 +2936,16 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     const current = page();
     if (current === "agents") return layout.sidebarView();
     if (current === "server-settings") return serverSettingsShownSection() === "providers" ? "providers" : null;
-    return current === "pricing" ? null : current;
+    // The web client has no Companies page and no pricing page, so neither marks a rail button.
+    // The dashboard is desktop-only, so it marks none either, as do the Approvals and Company
+    // Settings pages.
+    return current === "pricing" ||
+      current === "companies" ||
+      current === "dashboard" ||
+      current === "approvals" ||
+      current === "company-settings"
+      ? null
+      : current;
   };
   /** The settings page on screen, if any. */
   const settingsKind = (): SettingsKind | null =>
@@ -3057,10 +3093,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               server={
                 <ServerMenu
                   rail
-                  serverName={workspace.state.host?.name ?? "OpenBot"}
+                  serverName={workspace.state.host?.name ?? "BINDER"}
                   servers={servers()}
-                  view={layout.serverView()}
-                  onViewChange={layout.setServerView}
+                  view={serverView()}
+                  onViewChange={setServerView}
                   onSelect={selectServer}
                   onAdd={() => hostedServers.openAddServer("server_rail")}
                   addCreatesServer={hostedServers.available()}
@@ -3318,7 +3354,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               }
               left={
                 <>
-                  <Show when={layout.serverRailVisible()}>
+                  <Show when={serverRailVisible()}>
                     <ServerRail
                       servers={servers()}
                       onSelect={selectServer}
@@ -3362,7 +3398,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       ) || channels.hasUnread()
                     }
                     view={layout.sidebarView()}
-                    serverName={workspace.state.host?.name ?? "OpenBot"}
+                    serverName={workspace.state.host?.name ?? "BINDER"}
                     serverUpdate={(() => {
                       const id = server()?.id;
                       const badge = id ? serverUpdateBadge(id) : null;
@@ -3370,8 +3406,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     })()}
                     serverMenu={{
                       servers: servers(),
-                      view: layout.serverView(),
-                      onViewChange: layout.setServerView,
+                      view: serverView(),
+                      onViewChange: setServerView,
                       onSelect: selectServer,
                       onAdd: () => hostedServers.openAddServer("server_rail"),
                       addCreatesServer: hostedServers.available(),
@@ -3459,6 +3495,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                             onDismiss={communityCard.dismiss}
                           />
                         </Show>
+                        <span class="account-login-edition">{t("app.edition.community")}</span>
                       </>
                     }
                     emptyAction={
@@ -3757,9 +3794,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         await workspace.approve({ requestId: approval.requestId, decision });
                         return true;
                       }}
-                      onRead={(input, messageId) =>
-                        agentThreads()?.tasks.markTaskRead(input.agentId, input.taskId, messageId)
-                      }
                       waitsForAnswer={(task) =>
                         workspace.state.prompts.some(
                           (prompt) => prompt.agentId === task.agentId && prompt.threadId === task.threadId,
@@ -3775,6 +3809,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         layout.setSidebarView("agents");
                         setMobilePane("conversation");
                         void select(task.agentId);
+                        // The task detail is the agent's full chat page: the agent list stays hidden there.
+                        layout.setSidebarClosed(true);
                       }}
                       sendShortcut={deviceSendShortcut()}
                     />

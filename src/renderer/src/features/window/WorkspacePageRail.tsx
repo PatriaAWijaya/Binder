@@ -5,15 +5,15 @@ import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
 import type { SidebarView } from "@openbot/ui/features/sidebar/sidebar-types";
 import { PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
 import { useText } from "@openbot/ui/text";
-import { Show } from "solid-js";
 import { appPort } from "../../app-port";
 import { useLayout } from "../../layout";
 import { WorkflowsPage } from "../../lazy-views";
 import { usePlatform } from "../../platform";
 import { useChannels } from "../channels/channels-context";
+import { useCompanySwitcherMenu } from "../company/CompanySwitcherMenu";
+import { useCompany } from "../company/company-context";
 import { useCustomAgents } from "../custom-agents/custom-agents-context";
 import { serverHasStorage } from "../files/storage-usage";
-import { useServerActions } from "../servers/server-actions";
 import {
   activeServerHasProviderSettings,
   serverCanAdminister,
@@ -33,8 +33,9 @@ import { useWindowPage } from "./window-page-context";
 
 /**
  * The page rail of the desktop window. Agents, Routines, Workflows, Schedule, Usage, Library,
- * Providers, CRM, Marketplace and Settings change the page in the card. The menu of the open server is below Settings,
- * so it shows on each page.
+ * Providers, CRM, Marketplace and Settings change the page in the card. The Company icon at
+ * the top carries the company switcher menu while the user made a company (Q1, Q14-(a));
+ * without one it opens the Companies page, which starts the name dialog and the wizard.
  */
 export function WorkspacePageRail(props: { hidden: boolean }) {
   const text = useText();
@@ -45,9 +46,30 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
   const layout = useLayout();
   const channels = useChannels();
   const whatsNew = useWhatsNew();
-  const { activeServer } = useServers();
+  const { activeServer, localServerHidden } = useServers();
+  const company = useCompany();
+  const companySwitcherMenu = useCompanySwitcherMenu();
+  /**
+   * The company switcher on the Company icon: the Paperclip Organizations menu, with the
+   * active server as its trigger name. While the host on this computer hides and is active,
+   * the trigger names it "Local", as the sidebar topbar does.
+   */
+  const companyName = () => {
+    const server = activeServer();
+    return localServerHidden() && server?.kind === "local"
+      ? text.t("sidebar.topbar.localServer")
+      : (server?.name ?? text.t("sidebar.topbar.localServer"));
+  };
+  /**
+   * One element for the life of this rail. It used to be built by a `companyMenu()` function
+   * called on every read of the PageRail prop, so each read made a new `<ServerMenu>` and
+   * disposed the instance the rail showed — the trigger left behind had a DOM node but a
+   * dead reactive graph (it took clicks and never opened). The element's props read live
+   * values through getters (the hook's getters, and `companyName()` above, which the
+   * compiler turns into a prop getter), so the one instance follows renames and switches.
+   */
+  const companyMenuElement = <ServerMenu rail {...companySwitcherMenu} serverName={companyName()} />;
   const platform = usePlatform();
-  const serverActions = useServerActions();
   const { openServerSettings, serverSettingsTarget, serverSettingsShownSection } = useServerSettings();
   /** macOS draws the window buttons in the top row of the rail. Windows and Linux show the logo there. */
   const logo = () => {
@@ -109,7 +131,13 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         serverSettingsShownSection() === "providers" && serverSettingsTarget()?.id === activeServer()?.id;
       return providers ? "providers" : null;
     }
-    return page === "pricing" ? null : page;
+    return page === "pricing" ||
+      page === "companies" ||
+      page === "dashboard" ||
+      page === "approvals" ||
+      page === "company-settings"
+      ? null
+      : page;
   };
   return (
     <PageRail
@@ -127,9 +155,15 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         setSkillsMarketplaceOpen(true);
       }}
       onAgents={() => showSidebarView("agents")}
+      onCompanies={windowPage.openCompanyHome}
+      companiesActive={windowPage.page() === "companies"}
+      companyMenu={company.hasUserCompany() ? companyMenuElement : undefined}
+      onDashboard={windowPage.openDashboard}
+      dashboardActive={windowPage.page() === "dashboard"}
       onRoutines={() => showSidebarView("routines")}
       // A joined server without workflows shows its notice on the page.
       onWorkflows={() => windowPage.openWorkflows(null)}
+      onOrgStructure={() => windowPage.openOrgStructure(null)}
       onPreloadWorkflows={() => void WorkflowsPage.preload()}
       onSchedule={windowPage.openSchedule}
       onTasks={tasksAvailable() ? windowPage.openTasks : undefined}
@@ -146,24 +180,6 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
       onSettings={(button) => (updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button))}
       settingsNotice={updateNotice()}
       logo={logo()}
-      server={
-        <Show when={platform.appInfo()}>
-          <ServerMenu
-            rail
-            serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
-            servers={serverActions.orderedServers()}
-            view={layout.serverView()}
-            onViewChange={layout.setServerView}
-            onSelect={serverActions.select}
-            onAdd={serverActions.add}
-            onCreateLocal={serverActions.addMenuCreateLocal()}
-            onInstallServer={serverActions.addMenuInstallServer()}
-            addCreatesServer={serverActions.addCreatesServer()}
-            hiddenLocal={serverActions.hiddenLocal()}
-            {...serverActions.callbacks}
-          />
-        </Show>
-      }
       help={
         <RailHelpMenu
           version={whatsNew.state.version}

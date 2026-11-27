@@ -34,6 +34,8 @@ const REMOTE_SCREEN = "/v1/remote-screen";
 
 export const TEAM_API_ROUTES = {
   analytics: "/v1/analytics",
+  runs: "/v1/runs",
+  commentary: "/v1/commentary",
   compatibility: "/v1/compatibility",
   identity: "/v1/identity",
   events: "/v1/events",
@@ -70,6 +72,46 @@ export const TEAM_API_ROUTES = {
     invite: (inviteId: string) => `/v1/team/invites/${segment(inviteId)}`,
     sessions: "/v1/team/sessions",
     session: (sessionId: string) => `/v1/team/sessions/${segment(sessionId)}`,
+  },
+  company: {
+    // One server holds one company, so no route takes a company id. Paths match
+    // COMPANY_ROUTES, DIVISION_ROUTES, and TEAM_ORG_ROUTES in `team-protocol/` exactly.
+    one: "/v1/company",
+    update: "/v1/company/update",
+    archive: "/v1/company/archive",
+    unarchive: "/v1/company/unarchive",
+    delete: "/v1/company/delete",
+    org: "/v1/company/org",
+    members: "/v1/company/members",
+    memberUpdate: "/v1/company/members/update",
+    memberArchive: "/v1/company/members/archive",
+    invites: "/v1/company/invites",
+    inviteCreate: "/v1/company/invites/create",
+    inviteRevoke: "/v1/company/invites/revoke",
+    inviteMarkSent: "/v1/company/invites/mark-sent",
+    joinRequests: "/v1/company/join-requests",
+    joinRequestApprove: "/v1/company/join-requests/approve",
+    joinRequestReject: "/v1/company/join-requests/reject",
+    grants: "/v1/company/grants",
+    grantSet: "/v1/company/grants/set",
+    divisions: "/v1/company/divisions",
+    divisionCreate: "/v1/company/divisions/create",
+    divisionRead: "/v1/company/divisions/read",
+    divisionUpdate: "/v1/company/divisions/update",
+    divisionDelete: "/v1/company/divisions/delete",
+    divisionMembers: "/v1/company/divisions/members",
+    divisionMemberAssign: "/v1/company/divisions/members/assign",
+    divisionMemberRemove: "/v1/company/divisions/members/remove",
+    teams: "/v1/company/teams",
+    teamCreate: "/v1/company/teams/create",
+    teamRead: "/v1/company/teams/read",
+    teamUpdate: "/v1/company/teams/update",
+    teamDelete: "/v1/company/teams/delete",
+    teamMembers: "/v1/company/teams/members",
+    teamMemberAssign: "/v1/company/teams/members/assign",
+    teamMemberRemove: "/v1/company/teams/members/remove",
+    budgetPolicies: "/v1/company/budget-policies",
+    budgetPolicySave: "/v1/company/budget-policies/save",
   },
   direct: {
     threads: "/v1/direct/threads",
@@ -126,6 +168,9 @@ export const TEAM_API_ROUTES = {
   agents: {
     generateProfile: "/v1/agents/profile/generate",
     saveProfile: "/v1/agents/profile/save",
+    // Behind `agent-profile-create-v1`: a profile create without an initial message, so no chat
+    // turn starts. The CEO setup wizard hires the CEO through it, on a child server as locally.
+    createProfile: "/v1/agents/profile/create",
     // GET lists, POST creates.
     all: "/v1/agents",
     status: "/v1/agents/status",

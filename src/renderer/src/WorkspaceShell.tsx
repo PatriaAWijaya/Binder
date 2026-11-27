@@ -12,9 +12,11 @@ import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { useAccountUsagePolling } from "./features/account/account-usage-polling";
 import { AgentDockHost, useAgentDockPlacement } from "./features/agent-dock/AgentDockHost";
 import { useAgents } from "./features/agents/agents-context";
+import { AgentsEmptyState } from "./features/agents/AgentsEmptyState";
 import { WorkspaceAgentSetup } from "./features/agents/WorkspaceAgentSetup";
 import { useChannels } from "./features/channels/channels-context";
 import { WorkspaceChannelConversation } from "./features/channels/WorkspaceChannelConversation";
+import { CeoContractBanner } from "./features/company/CeoContractBanner";
 import { ConnectorsProvider } from "./features/connectors/connectors-context";
 import { useConversation } from "./features/conversation/conversation-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
@@ -33,7 +35,6 @@ import { createServerConnectionToast } from "./features/servers/server-connectio
 import { useServerScope } from "./features/servers/server-scope";
 import { followsServerUpdate, ServerUpdateDialogHost } from "./features/servers/server-update-flow";
 import { useServers } from "./features/servers/servers-context";
-import { WorkspaceServerRail } from "./features/servers/WorkspaceServerRail";
 import { useSettings } from "./features/settings/settings-context";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar";
 import { TasksPanel } from "./features/tasks/TasksPanel";
@@ -104,7 +105,14 @@ export function WorkspaceShell(props: {
   const agentDockPlacement = useAgentDockPlacement();
   /* The dock in the window keeps a column at the right edge, so it does not cover the panes. */
   const windowAgentDock = () => agentDockPlacement() === "window" && activeServer() !== undefined;
-  const { agentSetupOpen, serverOnboardingOpen, activeAgent, agentList, agentListSettled } = useAgents();
+  const { agentSetupOpen, serverOnboardingOpen, activeAgent, agentList, agentListSettled, openAgentSetup } =
+    useAgents();
+  /**
+   * The neutral empty state (Q8, Tahap 2, Perintah 3): the roster settled with agents, and none
+   * is selected — the Agents Enabled card entry. Before the roster settles, or with no agents,
+   * the loading cover or the setup sheet owns the pane instead.
+   */
+  const noAgentSelected = () => agentListSettled() && agentList().length > 0 && !activeAgent();
   const { conversations, retryConversation } = useConversation();
   const activeConversation = () => conversations[activeAgent()?.id ?? ""];
   const { activeDirectMember } = useDirectMessages();
@@ -386,6 +394,7 @@ export function WorkspaceShell(props: {
                   }}
                 />
               </Show>
+              <CeoContractBanner />
             </>
           }
           hidden={remoteDesktopWorkspaceVisible()}
@@ -394,7 +403,6 @@ export function WorkspaceShell(props: {
           windowPage={windowPage.page()}
           left={
             <Show when={!chatWindow}>
-              <WorkspaceServerRail />
               <WorkspaceSidebar peopleEnabled={activePeopleEnabled()} />
             </Show>
           }
@@ -429,13 +437,21 @@ export function WorkspaceShell(props: {
             <Show when={activeDirectMember()}>{(member) => <WorkspaceDirectConversation member={member()} />}</Show>
           </Show>
           <Show when={agentChatOpen() && !chatHeld()}>
-            <WorkspaceConversation account={props.account} />
+            <Show when={noAgentSelected()} fallback={<WorkspaceConversation account={props.account} />}>
+              <AgentsEmptyState onCreateAgent={openAgentSetup} />
+            </Show>
           </Show>
           <Show when={middlePane() === "routines"}>
             <WorkspaceRoutineFlows />
           </Show>
           <Show when={middlePane() === "channel"}>
             <WorkspaceChannelConversation account={props.account} />
+          </Show>
+          {/* A separate chat window has no sidebar, so the edition line gets its own footer row. */}
+          <Show when={chatWindow}>
+            <footer class="chat-window-edition">
+              <span class="account-login-edition">{t("app.edition.community")}</span>
+            </footer>
           </Show>
         </WorkspaceFrame>
         <Show when={loadingCover()}>{connectionNotice(true)}</Show>

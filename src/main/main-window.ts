@@ -173,7 +173,7 @@ export interface MainWindowContext {
   /** A function, not a value: the user can change the choice while the window is open. */
   quitGuard: () => QuitGuard;
   /**
-   * True when the user kept OpenBot running at a close while agents worked, so the tray icon must
+   * True when the user kept BINDER running at a close while agents worked, so the tray icon must
    * show; false when the main window shows again.
    */
   onHiddenWhileWorking: (hidden: boolean) => void;
@@ -242,7 +242,7 @@ export function createMainWindowController({
   let closeConfirmed = false;
 
   /**
-   * The user can keep OpenBot running for this close, with the tray icon as the way back, quit,
+   * The user can keep BINDER running for this close, with the tray icon as the way back, quit,
    * or keep the window. Keeping it running does not change the saved choice in Settings.
    */
   function confirmCloseWhileWorking(window: BrowserWindow): void {
@@ -330,7 +330,7 @@ export function createMainWindowController({
       }
     });
     window.on("close", (event) => {
-      // On Windows and Linux the close quits OpenBot and stops the agents that work (#6391). Ask
+      // On Windows and Linux the close quits BINDER and stops the agents that work (#6391). Ask
       // first, while the agents are still known: after the close it is too late.
       if (
         process.platform !== "darwin" &&
@@ -349,7 +349,7 @@ export function createMainWindowController({
       // The hidden renderer owns the cross-host Dynamic Island coordinator and must outlive its visible
       // window. On Windows and Linux the user chooses it, and the tray icon is the way back. On macOS
       // the Dock icon is the way back, and the menu bar icon too when the user chooses it. The Dock
-      // icon stays, so its dot shows that OpenBot still runs.
+      // icon stays, so its dot shows that BINDER still runs.
       if ((process.platform === "darwin" || keepRunningInBackground()) && !isQuitting()) {
         event.preventDefault();
         window.hide();
@@ -515,7 +515,7 @@ export function createMainWindowController({
     onRendererLoadStarted();
     return window.loadURL(appRendererUrl(process.env.ELECTRON_RENDERER_URL).toString()).catch((error: unknown) => {
       // Another load of the page, such as View > Reload while the start loads, replaced this one. The
-      // window still loads OpenBot, so the start waits for that load instead of failing (#11326). A stop
+      // window still loads BINDER, so the start waits for that load instead of failing (#11326). A stop
       // also gives ERR_ABORTED, but then nothing loads, and no event would end the wait.
       if (!isReplacedLoad(error) || window.isDestroyed() || !window.webContents.isLoading()) throw error;
       return replacementLoad(window.webContents, error);
@@ -786,7 +786,7 @@ export function createAgentDockWindow(bounds: Rectangle): BrowserWindow {
   preventPanelActivation(window);
   // While its chat composer is focused, the dock is the main window, and AltTab would list it.
   hidePanelFromWindowSwitchers(window);
-  // The dock stays on screen when the user hides OpenBot, as it does when the main window is minimized.
+  // The dock stays on screen when the user hides BINDER, as it does when the main window is minimized.
   keepPanelThroughAppHide(window);
   // Chromium shares zoom per origin. The main window zoom would change the size of the dock.
   window.webContents.setZoomMode("isolated");
@@ -846,7 +846,7 @@ export function createComputerUseHighlightWindow(bounds: Rectangle): BrowserWind
   // application's full screen. One overlay on every Space is what lets the rim follow it there
   // without a second window and without pulling the user out of the Space they are on. The
   // overlays are built again after each idle period, and without `skipTransformProcessType` each
-  // build would hide the Dock icon and every OpenBot window for a moment.
+  // build would hide the Dock icon and every BINDER window for a moment.
   window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   // Nothing on this surface may be pressed, and it covers another application's whole window, so
   // every event is handed straight on to the window below it.
@@ -863,7 +863,7 @@ export function createComputerUseHighlightWindow(bounds: Rectangle): BrowserWind
 /**
  * The small window that stands beside the System Settings pane a permission is granted in.
  *
- * System Settings opens in front of everything and covers OpenBot, so the panel that asked for the
+ * System Settings opens in front of everything and covers BINDER, so the panel that asked for the
  * grant is no longer on screen at the moment the user has to act. This window carries the steps
  * there: it floats, it is small enough to leave the pane readable, and it reports the grant landing
  * so the user knows they are done without going back to look.
@@ -1020,7 +1020,7 @@ export function computerUseDesktopRect(rect: Rectangle): Rectangle {
 }
 
 /**
- * The driver ids of OpenBot's windows that cover the rim, such as the conversation.
+ * The driver ids of BINDER's windows that cover the rim, such as the conversation.
  *
  * The overlays - the rim's own and the dynamic island - can never take focus, and every window the
  * user reads can. The id in a media source id is the one the driver lists a window by: the
@@ -1130,10 +1130,10 @@ export type MenuQuitSource = "menu" | "shortcut";
 let quitConfirmationOpen = false;
 
 /**
- * `Cmd + Q` is next to `Cmd + W` and `Cmd + A`, and one press stopped OpenBot with its agents and
- * routines (#4149). In a focused OpenBot page the keys never get here: `createQuitShortcut` quits
- * when they are held or pressed twice. The item gets the keys only with no OpenBot page focused, such
- * as with the window closed or a sign-in window focused. No page can show the hint there, so OpenBot
+ * `Cmd + Q` is next to `Cmd + W` and `Cmd + A`, and one press stopped BINDER with its agents and
+ * routines (#4149). In a focused BINDER page the keys never get here: `createQuitShortcut` quits
+ * when they are held or pressed twice. The item gets the keys only with no BINDER page focused, such
+ * as with the window closed or a sign-in window focused. No page can show the hint there, so BINDER
  * asks when the user's quit guard applies. A click on the item, the Dock, a system logout and an
  * update still quit at once.
  */
@@ -1279,8 +1279,8 @@ export function configureApplicationMenu(
           { role: "togglefullscreen" },
         ],
       },
-      // Windows and Linux: the default Close item takes Ctrl+W. With "Keep OpenBot running in the
-      // background" off, closing the main window quits OpenBot, so a Ctrl+W that no browser tab took
+      // Windows and Linux: the default Close item takes Ctrl+W. With "Keep BINDER running in the
+      // background" off, closing the main window quits BINDER, so a Ctrl+W that no browser tab took
       // ended the app with no question (#2675). The item keeps the key the system closes with.
       process.platform === "darwin"
         ? { role: "windowMenu" }

@@ -16,7 +16,7 @@ import type { DiscordEmbed } from "@openbot/contracts/signal-protocol/discord-ap
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Deferred, Effect, Result, Schema, type Scope } from "effect";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "../agent/routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "../agent/routine-tools";
 import type { AttachmentOperationError } from "../attachment-effects";
 import { causeHelpers } from "../effect-boundary";
 import type { DeliveryContext, MailboxStore, MessagingOrigin } from "../mailbox-store";
@@ -175,7 +175,7 @@ export type MessagingTelegramSend =
   | { action: "post"; text: string }
   | { action: "react"; messageId: string; emoji: string };
 
-/** A message in a Telegram group that starts a conversation with OpenBot, for the Telegram triggers of workflows. */
+/** A message in a Telegram group that starts a conversation with BINDER, for the Telegram triggers of workflows. */
 export interface MessagingTelegramMention {
   connectionId: string;
   chatName: string;
@@ -185,7 +185,7 @@ export interface MessagingTelegramMention {
   messageId: string;
   authorId: string;
   authorName: string;
-  /** The text without OpenBot's own mention. */
+  /** The text without BINDER's own mention. */
   text: string;
   /** ISO time. */
   receivedAt: string;
@@ -200,7 +200,7 @@ export type MessagingSlackSend =
   | { action: "post"; channelId: string; text: string }
   | { action: "react"; channelId: string; messageId: string; emoji: string };
 
-/** A message in a Slack channel that mentions OpenBot, for the Slack triggers of workflows. */
+/** A message in a Slack channel that mentions BINDER, for the Slack triggers of workflows. */
 export interface MessagingSlackMention {
   connectionId: string;
   workspaceName: string;
@@ -226,7 +226,7 @@ export type MessagingDiscordSend =
   | { action: "post"; channelId: string; text: string }
   | { action: "react"; channelId: string; messageId: string; emoji: string };
 
-/** A message in a Discord server that mentions OpenBot, for the Discord triggers of workflows. */
+/** A message in a Discord server that mentions BINDER, for the Discord triggers of workflows. */
 export interface MessagingDiscordMention {
   connectionId: string;
   serverName: string;
@@ -288,7 +288,7 @@ const HISTORY_TIMEOUT_MS = 15_000;
 const HISTORY_NO_ANSWER = "The platform did not answer, or it limits reads now. Try again in a minute.";
 
 /** The result of `messaging_history`: the conversation read and the read of a named place give the same shape. */
-function historyResult(history: MessagingHistory, scope: "channel" | "conversation"): OpenBotToolResponse {
+function historyResult(history: MessagingHistory, scope: "channel" | "conversation"): BINDERToolResponse {
   return openBotToolResult({
     place: history.place,
     scope,
@@ -527,10 +527,10 @@ export class MessagingThreads {
     tool: string,
     args: unknown,
     openFiles: (paths: string[]) => Effect.Effect<MessagingAnswerFile[], AttachmentOperationError>,
-  ): Effect.fn.Return<OpenBotToolResponse, AttachmentOperationError> {
+  ): Effect.fn.Return<BINDERToolResponse, AttachmentOperationError> {
     const call = parseMessagingOutboundTool(tool, args);
     if ("error" in call) return openBotToolFailure(call.error);
-    // A person in an external chat is not the OpenBot user. A turn that answers that chat, or a
+    // A person in an external chat is not the BINDER user. A turn that answers that chat, or a
     // teammate's turn on a request from it, must not read a different place and put the text in its answer.
     if (
       call.tool === "messaging_history" &&
@@ -620,7 +620,7 @@ export class MessagingThreads {
   });
 
   /**
-   * A post that OpenBot sends on its own, such as a routine's answer, to the top level of one place.
+   * A post that BINDER sends on its own, such as a routine's answer, to the top level of one place.
    * Only an enabled connection of this host can take it.
    */
   readonly deliver = Effect.fn("MessagingThreads.deliver")(function* (
@@ -682,7 +682,7 @@ export class MessagingThreads {
     callId: string,
     tool: string,
     args: unknown,
-  ): Effect.fn.Return<OpenBotToolResponse> {
+  ): Effect.fn.Return<BINDERToolResponse> {
     const call = parseMessagingTool(tool, args);
     if ("error" in call) return openBotToolFailure(call.error);
     switch (call.tool) {
@@ -835,7 +835,7 @@ export class MessagingThreads {
       workspaceName: prompt.workspaceName ?? connection?.workspaceName ?? null,
       isDirect: link.isDirect,
       // Only the "Message yourself" chat has the linked number as the author of a direct message:
-      // the owner's messages in other chats never reach OpenBot (`whatsapp-senders.ts`).
+      // the owner's messages in other chats never reach BINDER (`whatsapp-senders.ts`).
       fromOwner: connection?.platform === "whatsapp" && link.isDirect && origin.authorId === connection.workspaceId,
       postsAsOwner: this.#ownerPosts?.(link) === true,
       place: prompt.place,

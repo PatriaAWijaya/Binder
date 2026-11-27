@@ -44,7 +44,7 @@ function piRecord(line: string): DynamicRecord | null {
 const PI_EXTENSION_FAILURE = /^(?:Error:\s*)?(Failed to load extension\b.*)$/u;
 const PI_EXTENSION_FAILURE_DETAIL_LIMIT = 500;
 
-/** Pi exited with no cause that OpenBot can name. The message has only the exit code or signal. */
+/** Pi exited with no cause that BINDER can name. The message has only the exit code or signal. */
 export class PiProcessClosedError extends Error {}
 
 /** Owns one Pi RPC process and its correlated requests. Session policy belongs to the client. */
@@ -89,7 +89,7 @@ export class PiRpc extends EventEmitter<{ record: [DynamicRecord]; diagnostic: [
       if (failed) return;
       failed = true;
       const message = this.redact(error.message);
-      // A stop that OpenBot asked for is not an unexpected exit.
+      // A stop that BINDER asked for is not an unexpected exit.
       const safe =
         error instanceof PiProcessClosedError && !this.#stopping
           ? new PiProcessClosedError(message)
@@ -130,7 +130,7 @@ export class PiRpc extends EventEmitter<{ record: [DynamicRecord]; diagnostic: [
             // A user's Pi extension or package can print to stdout (#6815). Pi's own RPC client skips
             // such a line too. The log has only its length: the text can hold a secret.
             skippedLine = true;
-            logger.warn("Pi wrote a stdout line that is not an RPC record. OpenBot skips such lines.", {
+            logger.warn("Pi wrote a stdout line that is not an RPC record. BINDER skips such lines.", {
               provider: this.provider,
               length: line.length,
             });

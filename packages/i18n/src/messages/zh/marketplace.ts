@@ -5,6 +5,7 @@ export const messages = {
   // The listing: categories, rows, and the words for each kind of listing.
   "marketplace.category.coding": "编程",
   "marketplace.category.design": "设计",
+  "marketplace.category.video": "视频",
   "marketplace.category.dataAnalytics": "数据与分析",
   "marketplace.category.documents": "文档",
   "marketplace.category.productivity": "效率",
@@ -29,7 +30,7 @@ export const messages = {
   "marketplace.description.skills": "教助手完成某项任务或使用某个工具的指令。",
 
   // A plugin link.
-  "marketplace.plugins.missing": "OpenBot 目录中没有该插件。",
+  "marketplace.plugins.missing": "BINDER 目录中没有该插件。",
 
   // The agent page.
   "marketplace.agents.loadingDetail": "正在加载助手详情…",
@@ -41,16 +42,16 @@ export const messages = {
   "marketplace.agents.yours": "我的助手",
   "marketplace.agents.all": "全部助手",
   "marketplace.agents.missing": "市场中没有该助手。",
-  "marketplace.agents.trust.reviewed": "由其他 OpenBot 用户创建。上线前已经 OpenBot 审核。",
+  "marketplace.agents.trust.reviewed": "由其他 BINDER 用户创建。上线前已经 BINDER 审核。",
   "marketplace.agents.trust.reviewedBeforeAdd":
-    "由其他 OpenBot 用户创建。上线前已经 OpenBot 审核。添加后，它可以代表你执行操作。",
-  "marketplace.agents.trust.pending": "创建者在 OpenBot 审核前分享了它。",
-  "marketplace.agents.trust.pendingBeforeAdd": "创建者在 OpenBot 审核前分享了它。添加后，它可以代表你执行操作。",
+    "由其他 BINDER 用户创建。上线前已经 BINDER 审核。添加后，它可以代表你执行操作。",
+  "marketplace.agents.trust.pending": "创建者在 BINDER 审核前分享了它。",
+  "marketplace.agents.trust.pendingBeforeAdd": "创建者在 BINDER 审核前分享了它。添加后，它可以代表你执行操作。",
   "marketplace.agents.source.pending": "尚未审核",
 
   // The skill page, and why Try is off.
   "marketplace.skill.loading": "正在加载技能",
-  "marketplace.try.readFailed": "OpenBot 无法读取该助手的技能，请重试。",
+  "marketplace.try.readFailed": "BINDER 无法读取该助手的技能，请重试。",
   "marketplace.try.enable": "请在助手设置中启用该技能后再试用。",
   "marketplace.try.repair": "请在助手设置中修复该技能后再试用。",
   "marketplace.try.update": "请更新该技能后再试用该版本。",
@@ -126,6 +127,11 @@ export const messages = {
   "marketplace.app.replace.description":
     "你已有一个名为 {server} 的服务器,但它不是 {name}。要用 {name} 替换它吗?它的地址和已保存的密钥将被删除。",
   "marketplace.app.replace.action": "替换",
+  // The Remotion Free License check, shown before the first connect.
+  "marketplace.app.remotionLicense.title": "以免费许可证连接 {name}？",
+  "marketplace.app.remotionLicense.description":
+    "Remotion 免费许可证适用于个人、最多 3 人的团队、非营利组织和评估者。如果您的使用不符合条件，请在渲染前购买许可证。除非项目设置了自己的密钥，否则渲染使用免费许可证密钥。",
+  "marketplace.app.remotionLicense.action": "我的使用符合条件",
   "marketplace.app.connection": "连接",
   "marketplace.app.access.use": "可使用",
   "marketplace.app.access.noAgents": "无助手",
@@ -135,24 +141,24 @@ export const messages = {
   "marketplace.app.setup.account": "在浏览器中使用你的 {name} 账号登录。",
   "marketplace.app.setup.key": "需要你的 {name} 账号中的 API 密钥。",
   "marketplace.app.setup.keySaved": "{field} 已保存在 {host} 上。",
-  "marketplace.app.account.removeDescription": "OpenBot 会删除 {host} 上该账号的登录凭据。",
+  "marketplace.app.account.removeDescription": "BINDER 会删除 {host} 上该账号的登录凭据。",
   "marketplace.app.setup.desktop": "在 {name} 桌面应用中运行，地址为 {address}。",
   "marketplace.app.setup.desktopConnected": "已连接到 {address}。",
   "marketplace.app.setup.open": "无需登录或密钥。",
   "marketplace.app.blocked.update":
-    "{host} 运行的 OpenBot 版本较旧，无法连接应用。请更新 {host} 上的 OpenBot，或请其所有者更新。",
+    "{host} 运行的 BINDER 版本较旧，无法连接应用。请更新 {host} 上的 BINDER，或请其所有者更新。",
   "marketplace.app.blocked.member":
-    "只有 {host} 的所有者或管理员可以在那里连接应用。请他们连接 {name}，或更新 {host} 上的 OpenBot，以便成员也能连接应用。",
-  "marketplace.app.blocked.mac": "{name} 仅在运行 OpenBot 的 Mac 上可用。",
+    "只有 {host} 的所有者或管理员可以在那里连接应用。请他们连接 {name}，或更新 {host} 上的 BINDER，以便成员也能连接应用。",
+  "marketplace.app.blocked.mac": "{name} 仅在运行 BINDER 的 Mac 上可用。",
   "marketplace.app.connectAgain": "再次连接",
   "marketplace.app.automation.askOnInstall": "安装时向 macOS 请求访问权限",
   "marketplace.app.automation.title": "Apple 应用访问权限",
   "marketplace.app.automation.description": "macOS 会为每个应用显示一次提示。已关闭的应用会短暂打开，然后退出。",
   "marketplace.app.automation.request": "请求访问",
-  "marketplace.app.automation.allowed": "OpenBot 现在可以控制所有 Apple 应用。",
+  "marketplace.app.automation.allowed": "BINDER 现在可以控制所有 Apple 应用。",
   "marketplace.app.automation.refused":
-    "macOS 没有授予对 {apps} 的访问权限。在系统设置 › 隐私与安全性 › 自动化中允许 OpenBot。",
-  "marketplace.app.automation.failed": "OpenBot 无法就 {apps} 询问 macOS。请重试。",
+    "macOS 没有授予对 {apps} 的访问权限。在系统设置 › 隐私与安全性 › 自动化中允许 BINDER。",
+  "marketplace.app.automation.failed": "BINDER 无法就 {apps} 询问 macOS。请重试。",
   "marketplace.app.automation.app.calendar": "日历",
   "marketplace.app.automation.app.contacts": "通讯录",
   "marketplace.app.automation.app.mail": "邮件",
@@ -204,7 +210,7 @@ export const messages = {
   "marketplace.plugin.cobrain.prompt.saveNote": "在 Cobrain 中保存一条笔记，记下我们今天做了什么、还剩什么。",
   "marketplace.plugin.honcho.tagline": "跨 AI 工具的个人记忆",
   "marketplace.plugin.honcho.description":
-    "Plastic Labs 的 Honcho 为智能体提供关于你的长期记忆，你连接的其他 AI 工具也可以共享。智能体保存所学内容，Honcho 据此推理，构建你的偏好、目标和工作方式的模型。智能体在开始前会向它提问。OpenBot 智能体也有自己的记忆；Honcho 是跟随你到其他工具的记忆。智能体保存的消息会发送到你的 Honcho 账户。",
+    "Plastic Labs 的 Honcho 为智能体提供关于你的长期记忆，你连接的其他 AI 工具也可以共享。智能体保存所学内容，Honcho 据此推理，构建你的偏好、目标和工作方式的模型。智能体在开始前会向它提问。BINDER 智能体也有自己的记忆；Honcho 是跟随你到其他工具的记忆。智能体保存的消息会发送到你的 Honcho 账户。",
   "marketplace.plugin.honcho.app": "通过一个 MCP 服务器，在 Honcho 工作区中保存和查询长期记忆。",
   "marketplace.plugin.honcho.prompt.recall": "开始之前，问问 Honcho 它对我喜欢的工作方式了解多少。",
   "marketplace.plugin.honcho.prompt.save": "把这个对话中的决定保存到 Honcho。",
@@ -212,7 +218,7 @@ export const messages = {
   "marketplace.plugin.honcho.hint.apiKey": "在 app.honcho.dev 创建密钥。",
   "marketplace.plugin.hindsight.tagline": "随时间学习的记忆",
   "marketplace.plugin.hindsight.description":
-    "Vectorize 的 Hindsight 为智能体提供 Hindsight Cloud 中的长期记忆。智能体保留事实和事件，按含义、时间和实体回忆它们，并对其进行反思以形成心智模型。记忆保存在记忆库中，智能体可以为每个项目或每个人创建一个记忆库。OpenBot 智能体也有自己的记忆；Hindsight 是你连接的其他 AI 工具可以共享的记忆。智能体保留的内容会发送到你的 Hindsight Cloud 账户。",
+    "Vectorize 的 Hindsight 为智能体提供 Hindsight Cloud 中的长期记忆。智能体保留事实和事件，按含义、时间和实体回忆它们，并对其进行反思以形成心智模型。记忆保存在记忆库中，智能体可以为每个项目或每个人创建一个记忆库。BINDER 智能体也有自己的记忆；Hindsight 是你连接的其他 AI 工具可以共享的记忆。智能体保留的内容会发送到你的 Hindsight Cloud 账户。",
   "marketplace.plugin.hindsight.app": "通过一个 MCP 服务器，在 Hindsight Cloud 记忆库中保留、回忆和反思记忆。",
   "marketplace.plugin.hindsight.prompt.recall": "开始之前，从 Hindsight 中回忆我们对这个项目的了解。",
   "marketplace.plugin.hindsight.prompt.retain": "把这个对话中的决定和未解决的问题保留到 Hindsight。",
@@ -227,7 +233,7 @@ export const messages = {
   "marketplace.plugin.figma.prompt.assets": "把营销图标按 2 倍导出，用于应用打包。",
   "marketplace.plugin.paper.tagline": "基于 HTML 与 CSS 的设计画布",
   "marketplace.plugin.paper.description":
-    "Paper 让助手读写 Paper Desktop 中打开的设计文件：检查画板、选区、计算样式、JSX 与 token，并创建或修改画框、文本和样式。请先安装 Paper Desktop，打开一次，并在开始前打开一个文件。OpenBot 会启动 Paper Desktop 安装的 Paper CLI。Paper 不需要密钥。写入类工具会改动当前文件，因此每次批准前请先核对。",
+    "Paper 让助手读写 Paper Desktop 中打开的设计文件：检查画板、选区、计算样式、JSX 与 token，并创建或修改画框、文本和样式。请先安装 Paper Desktop，打开一次，并在开始前打开一个文件。BINDER 会启动 Paper Desktop 安装的 Paper CLI。Paper 不需要密钥。写入类工具会改动当前文件，因此每次批准前请先核对。",
   "marketplace.plugin.paper.app":
     "通过 Paper CLI 转发的本地 MCP 服务器读写已打开的 Paper Desktop 文件。需要 Paper Desktop，并打开一个文件。",
   "marketplace.plugin.paper.prompt.implement": "按我们的代码规范，在这个代码库里实现选中的 Paper 画框。",
@@ -258,7 +264,7 @@ export const messages = {
   "marketplace.plugin.elevenlabs.prompt.conversations": "总结我的客服语音智能体最近十次对话。",
   "marketplace.plugin.appleApps.tagline": "Mac 上的邮件、日历等",
   "marketplace.plugin.appleApps.description":
-    "Apple apps 让助手使用这台 Mac 上的邮件、日历、通讯录、提醒事项、备忘录、信息和 Safari。它仅适用于 macOS。OpenBot 会启动 mcp-icloud，这是一个社区服务器，不是 Apple 或 OpenBot 制作的。该服务器在这台电脑上通过 AppleScript 控制这些应用，不需要账号和密钥。安装时，OpenBot 可以一次性向 macOS 请求访问所有这些应用，每个应用显示一次提示。如果不这样做，macOS 会在助手第一次使用某个应用时询问。如需之后更改，打开系统设置 › 隐私与安全性 › 自动化。助手可以发送邮件和 iMessage，并修改或删除日程、联系人和提醒事项，因此请在批准前检查每次写入。工具读取的内容（例如邮件正文）会发送给助手的模型提供商。",
+    "Apple apps 让助手使用这台 Mac 上的邮件、日历、通讯录、提醒事项、备忘录、信息和 Safari。它仅适用于 macOS。BINDER 会启动 mcp-icloud，这是一个社区服务器，不是 Apple 或 BINDER 制作的。该服务器在这台电脑上通过 AppleScript 控制这些应用，不需要账号和密钥。安装时，BINDER 可以一次性向 macOS 请求访问所有这些应用，每个应用显示一次提示。如果不这样做，macOS 会在助手第一次使用某个应用时询问。如需之后更改，打开系统设置 › 隐私与安全性 › 自动化。助手可以发送邮件和 iMessage，并修改或删除日程、联系人和提醒事项，因此请在批准前检查每次写入。工具读取的内容（例如邮件正文）会发送给助手的模型提供商。",
   "marketplace.plugin.appleApps.app":
     "通过本地 mcp-icloud 服务器使用邮件、日历、通讯录、提醒事项、备忘录、信息和 Safari。需要 macOS 和自动化权限。",
   "marketplace.plugin.appleApps.prompt.unread": "总结我今天在 Apple 邮件中的未读邮件。",
@@ -493,6 +499,22 @@ export const messages = {
   "marketplace.plugin.huggingface.prompt.models": "在 Hugging Face 上找一些用于语音识别的小型开放模型。",
   "marketplace.plugin.huggingface.prompt.papers": "今天 Hugging Face 上有哪些热门论文？",
   "marketplace.plugin.huggingface.prompt.dataset": "找一个天气时间序列数据集，并显示它的列。",
+  "marketplace.plugin.ffmpeg.tagline": "转换、裁剪和探测视频与音频",
+  "marketplace.plugin.ffmpeg.description":
+    "ffmpeg 可让代理转换、裁剪、调整大小和合并视频与音频文件，并在转换前读取文件的流与格式。连接会在此电脑上安装 ffmpeg：如果已安装 7 或更高版本则直接使用，否则在 macOS 上下载固定版本。ffmpeg 不需要密钥。转换会重写您指定的文件，使用前请检查输出。",
+  "marketplace.plugin.ffmpeg.app":
+    "通过运行已安装的 ffmpeg 与 ffprobe 的本地 MCP 服务器转换、裁剪和探测媒体文件。需要此电脑上有 ffmpeg 7 或更高版本，或在连接时于 macOS 上下载。",
+  "marketplace.plugin.ffmpeg.prompt.convertVideo": "把这个视频转换成 MP4（H.264），以便随处播放。",
+  "marketplace.plugin.ffmpeg.prompt.trimVideo": "剪掉这个视频的前 10 秒并保存为新文件。",
+  "marketplace.plugin.ffmpeg.prompt.videoInfo": "这个视频文件的时长、大小和编码是什么？",
+  "marketplace.plugin.remotion.tagline": "用代码渲染 React 视频",
+  "marketplace.plugin.remotion.description":
+    "Remotion 可让代理把 React 视频项目渲染为视频文件：选择一个合成并写出成品视频。连接会使用托管的 Bun 在此电脑上安装 Remotion 4.0.547，并确保浏览器就绪。除非项目设置了自己的密钥，否则渲染使用免费许可证密钥：免费许可证适用于个人、最多 3 人的团队、非营利组织和评估者。长视频渲染可能需要几分钟。",
+  "marketplace.plugin.remotion.app":
+    "通过运行已安装的 Remotion CLI 的本地 MCP 服务器，把 Remotion 合成渲染为视频文件。需要一个带有合成的 Remotion 项目文件夹。",
+  "marketplace.plugin.remotion.prompt.renderVideo": "把我的 Remotion 项目的主合成渲染为视频文件。",
+  "marketplace.plugin.remotion.prompt.renderSocial": "把我的 Remotion 合成渲染为适合社交媒体的竖屏视频。",
+  "marketplace.plugin.remotion.prompt.renderDraft": "渲染我的 Remotion 合成的一个简短草稿，以便检查时间。",
   "marketplace.auth.apiKey": "API 密钥",
   "marketplace.auth.personalApiKey": "个人 API 密钥",
   "marketplace.auth.createKey": "创建密钥",
@@ -508,8 +530,8 @@ export const messages = {
   "marketplace.skills.source.all": "全部",
   "marketplace.skills.source.verified": "已验证",
   "marketplace.skills.source.public": "公开",
-  "marketplace.skills.source.verifiedLong": "由 OpenBot 验证",
-  "marketplace.skills.source.publicLong": "经 OpenBot 审核",
+  "marketplace.skills.source.verifiedLong": "由 BINDER 验证",
+  "marketplace.skills.source.publicLong": "经 BINDER 审核",
   "marketplace.skills.sortLabel": "排序",
   "marketplace.skills.sortName": "排序：{name}",
   "marketplace.skills.sort.installs": "最常用",
@@ -532,7 +554,7 @@ export const messages = {
   "marketplace.skills.origin.github": "来自 GitHub · {repository}",
   "marketplace.skills.github.search": "搜索，或粘贴 GitHub 链接",
   "marketplace.skills.github.reading": "正在仓库中查找技能",
-  "marketplace.skills.github.trust": "OpenBot 未审核来自 GitHub 的技能。添加前请先阅读技能内容。",
+  "marketplace.skills.github.trust": "BINDER 未审核来自 GitHub 的技能。添加前请先阅读技能内容。",
   "marketplace.skills.github.source": "GitHub · {repository}，提交 {commit}",
   "marketplace.skills.github.open": "GitHub",
   "marketplace.skills.github.openName": "在 GitHub 上打开 {repository}",

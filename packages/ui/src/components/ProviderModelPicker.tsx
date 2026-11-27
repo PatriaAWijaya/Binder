@@ -126,7 +126,7 @@ interface ProviderModelPickerProps {
   workspaceOnly?: boolean | undefined;
   /**
    * The agent's provider when this build does not know it. The host still runs the agent, so the
-   * picker shows its model, and it cannot open until OpenBot is updated.
+   * picker shows its model, and it cannot open until BINDER is updated.
    */
   foreignProvider?: ForeignProviderId | undefined;
   /**
@@ -1098,7 +1098,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   if (ownsSelection()) props.onReasoningEffortChange?.(effort);
                   else setQueuedEffort({ key, effort });
                 }
-                // The provider the tab's status is for: a custom agent has no runtime OpenBot downloads.
+                // The provider the tab's status is for: a custom agent has no runtime BINDER downloads.
                 const runtime = () => {
                   const value = props.runtimeStatuses?.[status().id];
                   if (
@@ -1316,6 +1316,30 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                           </Show>
                         }
                       >
+                        <Show when={endpointModelsElsewhere() && !searching()}>
+                          {/* First, so it reads before a long list: a rail with models hides its
+                              endpoint models on the Custom tab, and below the fold it reads as a
+                              saved endpoint gone after a reload. Same pointer as the empty state
+                              (#11231), which only covers a rail with no models at all. */}
+                          <div class="provider-model-empty" role="status">
+                            <span>{t("provider.picker.endpointModelsInCustom", { name: railName(provider, t) })}</span>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => {
+                                const custom = providerButtons.get(CUSTOM_RAIL);
+                                selectRailProvider(CUSTOM_RAIL);
+                                // Focus that enters the tab list goes back to the tab that had it
+                                // last. As on a rail click, the second focus then moves it to Custom.
+                                custom?.focus({ preventScroll: true });
+                                queueMicrotask(() => custom?.focus({ preventScroll: true }));
+                              }}
+                            >
+                              {t("provider.picker.showCustomModels")}
+                            </Button>
+                          </div>
+                        </Show>
                         {modelList({
                           label: t("provider.picker.models", { name: railName(provider, t) }),
                           groups: groups(),

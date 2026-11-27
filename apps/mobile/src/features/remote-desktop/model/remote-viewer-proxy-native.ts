@@ -29,4 +29,4 @@ declare class RemoteViewerProxyModule extends NativeModule<ViewerProxyEvents> {
 }
 
 /** `modules/remote-viewer-proxy`. Null in a build without it, such as Expo Go: the phone then cannot show a remote desktop. */
-export const remoteViewerProxyNative = requireOptionalNativeModule<RemoteViewerProxyModule>("OpenBotRemoteViewerProxy");
+export const remoteViewerProxyNative = requireOptionalNativeModule<RemoteViewerProxyModule>("BINDERRemoteViewerProxy");

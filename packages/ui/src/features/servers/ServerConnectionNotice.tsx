@@ -56,7 +56,7 @@ export interface ServerConnectionNoticeProps {
   detail?: string | null;
   /** The code of the failure in `detail`, for a user to copy into a report. */
   reference?: string | null;
-  /** The OpenBot version that the server restarts into, while it updates. */
+  /** The BINDER version that the server restarts into, while it updates. */
   updateVersion?: string | null;
   /** The first load ended: the full-window screen hops its crew out. Remove the notice in `onExited`. */
   ready?: boolean | undefined;
@@ -348,8 +348,8 @@ export interface ConversationLoadNoticeProps {
 }
 
 /**
- * While an agent's history loads for the first time, the lilac plush of the app loading screen covers
- * the chat and watches its balls, and the screen fades when the history is ready. A failed load shows the notice with Retry.
+ * While an agent's history loads for the first time, the app loading screen covers the chat, and it
+ * ends when the history is ready. A failed load shows the notice with Retry.
  */
 export function ConversationLoadNotice(props: ConversationLoadNoticeProps) {
   const { t } = useText();
@@ -390,11 +390,8 @@ export function ConversationLoadNotice(props: ConversationLoadNoticeProps) {
       <Show when={screen()} keyed>
         {(key) => (
           <AppLoadingScreen
-            scene="thinking"
-            immediate={immediate}
             ready={key === exiting()}
             label={t("server.connection.loading", { name: props.name })}
-            title={t("server.connection.loading", { name: props.name })}
             onExited={() => setScreen((current) => (current === key ? null : current))}
           />
         )}

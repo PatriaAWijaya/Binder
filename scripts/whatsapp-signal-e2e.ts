@@ -1,10 +1,10 @@
-// End-to-end check of OpenBot's clean-room Signal implementation for the WhatsApp connector
+// End-to-end check of BINDER's clean-room Signal implementation for the WhatsApp connector
 // (`packages/whatsapp/src/signal`, `packages/whatsapp/src/signal-repository.ts`).
 //
 // 1. Known-answer vectors in `packages/whatsapp/test-vectors`: X25519, signatures, pairwise sessions
 //    (as receiver and as byte-exact sender), out-of-order delivery, forward limit and sender keys.
 // 2. Parties that run through `makeOpenBotSignalRepository` with the Baileys transaction layer over
-//    an in-memory key store that stores values as the OpenBot auth store does (BufferJSON).
+//    an in-memory key store that stores values as the BINDER auth store does (BufferJSON).
 // 3. When `OPENBOT_WA_ORACLE` names a reference implementation, a differential conversation against
 //    it in both directions. CI has no oracle, so the report marks it as skipped.
 //
@@ -423,7 +423,7 @@ async function checkSenderKeyVectors(): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Repository parties
 
-/** Stores each value as JSON text with BufferJSON, as the OpenBot auth store does. */
+/** Stores each value as JSON text with BufferJSON, as the BINDER auth store does. */
 class MemoryKeyStore implements SignalKeyStore {
   readonly #values = new Map<string, string>();
 
@@ -805,7 +805,7 @@ async function checkOracleDifferential(): Promise<"ran" | "skipped"> {
     const oracleJid = "100000000000010:4@lid";
     const oracleAddress = addressToString(jidToAddress(oracleJid));
 
-    await check("oracle/pairwise: OpenBot initiates", async () => {
+    await check("oracle/pairwise: BINDER initiates", async () => {
       const state = join(dir, "peer-a.json");
       const bundle = oracle(
         "init",
@@ -946,7 +946,7 @@ async function checkOracleDifferential(): Promise<"ran" | "skipped"> {
       const ourAddress = addressToString(jidToAddress(us.jid));
       const group = "120363000000000099@g.us";
 
-      // Oracle -> OpenBot.
+      // Oracle -> BINDER.
       const created = oracle(
         "skdm-create",
         {
@@ -980,7 +980,7 @@ async function checkOracleDifferential(): Promise<"ran" | "skipped"> {
         assert.equal(new TextDecoder().decode(plaintext), message.text);
       }
 
-      // OpenBot -> oracle.
+      // BINDER -> oracle.
       const ours: Array<{ text: string; ciphertext: Uint8Array; senderKeyDistributionMessage: Uint8Array }> = [];
       for (const text of ["h0", "h1", "h2", "h3"]) {
         ours.push({ text, ...(await us.repo.encryptGroupMessage({ group, data: utf8(text), meId: us.jid })) });

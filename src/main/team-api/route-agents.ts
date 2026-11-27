@@ -2,11 +2,14 @@ import {
   BROWSER_SECRET_RESPONSE_PATH,
   canAdministerServer,
   parseAgentAnalyticsInput,
+  parseAgentCommentaryInput,
+  parseAgentRunsInput,
   parseBrowserSecretResponse,
   parseGenerateAgentProfile,
   parseHostAnalyticsInput,
   parseSaveAgentProfile,
 } from "@openbot/contracts/ipc";
+import { COMPANY_CAPABILITY } from "@openbot/contracts/team-protocol/company-v1";
 import { hiddenProviderAgentIds, isPeerHiddenProvider } from "./provider-visibility";
 // Agents: the collection, the sidebar that arranges them, and everything under one agent's id.
 //
@@ -25,6 +28,7 @@ import { isAvatarMimeType } from "@openbot/contracts/avatar-images";
 import { AVATAR_IMAGE_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type CreateAgentInput, type DuplicateAgentResult, WORKFLOWS_USAGE_ID } from "@openbot/contracts/ipc";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { AGENT_PROFILE_CREATE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-profile-create-v1";
 import { AGENT_WELCOME_CAPABILITY } from "@openbot/contracts/team-protocol/agent-welcome-v1";
 import {
   BROWSER_SECRET_VAULT_CAPABILITY,
@@ -34,6 +38,7 @@ import {
   PROVIDER_MODEL_SOURCE_CAPABILITY,
   PROVIDER_MODEL_SOURCE_ROUTES,
 } from "@openbot/contracts/team-protocol/provider-model-source-v1";
+import { AGENT_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/runs-v1";
 import { V5_AGENT_MODEL } from "@openbot/contracts/team-protocol/v5-adapter";
 import { V6_AGENT_MODEL } from "@openbot/contracts/team-protocol/v6-adapter";
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
@@ -42,7 +47,7 @@ import type { Effect } from "effect";
 import type { AgentDuplicationFailed } from "../../backend/agent/duplication-gate";
 import { ForbiddenAttentionAnswer, InactiveAttentionRequest } from "../../backend/agent/inactive-attention-request";
 import { runCauseEffect } from "../../backend/effect-boundary";
-import { parseSidebarLayoutAction } from "../ipc/agent-inputs";
+import { parseCreateAgentProfile, parseSidebarLayoutAction } from "../ipc/agent-inputs";
 import type { ModelVisibility } from "../model-visibility";
 import type { TeamApiAgents, TeamApiLibraryFolders, TeamApiOptions, TeamApiSidebarLayout } from "./dependencies";
 import { HttpError } from "./http-error";
@@ -112,6 +117,27 @@ export async function routeAgents(
   function requireVisible(id: string | undefined | null): void {
     if (id && hidden.has(id)) throw new HttpError(404, sourceText("error.team.agentNotFound"));
   }
+
+  /**
+   * A profile that names a model this host does not list fails inside `createAgentProfile` with a
+   * placeholder-filled error, which the dispatcher replaces by "Request failed." and a 500 (B5
+   * fix): the endpoint that serves the model was never saved on this host, so the host does not
+   * know the model at all. Refuse it here, before anything is created, with a fixed sentence the
+   * client can show. `listModels` is the same list `creationModel` reads, so the check refuses
+   * exactly what the create would have failed on.
+   */
+  async function requireListedModel(
+    service: TeamApiAgents,
+    input: Pick<CreateAgentInput, "provider" | "model">,
+  ): Promise<void> {
+    if (input.model === undefined) return;
+    const models = await service.listModels();
+    const listed = models.some(
+      (model) => model.id === input.model && (input.provider === undefined || model.provider === input.provider),
+    );
+    if (!listed) throw new HttpError(409, sourceText("error.team.agentModelNotListed"));
+  }
+
   // An answer to a prompt, an approval or a browser request acts for its agent, so it needs `chat`.
   // The agent service refuses a request that is not pending.
   function requireRequestAgent(agentId: string | undefined): void {
@@ -144,6 +170,32 @@ export async function routeAgents(
       workflows ? report : { ...report, agents: report.agents.filter((row) => row.agentId !== WORKFLOWS_USAGE_ID) },
     );
   }
+  if (method === "GET" && url.pathname === TEAM_API_ROUTES.runs) {
+    if (!capabilities.has(AGENT_RUNS_CAPABILITY))
+      throw new HttpError(400, sourceText("error.team.agentRunsUnsupported"));
+    const input = parseAgentRunsInput({
+      ...(url.searchParams.has("agentId") ? { agentId: url.searchParams.get("agentId") } : {}),
+      ...(url.searchParams.has("status") ? { status: url.searchParams.get("status") } : {}),
+      ...(url.searchParams.has("limit") ? { limit: Number(url.searchParams.get("limit")) } : {}),
+    });
+    if (input.agentId && !agents.listAgents().some((agent) => agent.id === input.agentId))
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    return json(200, agents.listRuns(input));
+  }
+  if (method === "GET" && url.pathname === TEAM_API_ROUTES.commentary) {
+    // Commentary rides under the company capability: no new capability string exists, the
+    // protocol 9 list is full. A client that cannot see the company capability gets the company
+    // refusal, not a commentary one.
+    if (!capabilities.has(COMPANY_CAPABILITY)) throw new HttpError(400, sourceText("error.team.companyUnsupported"));
+    const input = parseAgentCommentaryInput({
+      ...(url.searchParams.has("agentId") ? { agentId: url.searchParams.get("agentId") } : {}),
+      ...(url.searchParams.has("type") ? { type: url.searchParams.get("type") } : {}),
+      ...(url.searchParams.has("limit") ? { limit: Number(url.searchParams.get("limit")) } : {}),
+    });
+    if (input.agentId && !agents.listAgents().some((agent) => agent.id === input.agentId))
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    return json(200, agents.listCommentary(input));
+  }
   if (
     method === "POST" &&
     (url.pathname === TEAM_API_ROUTES.agents.generateProfile || url.pathname === TEAM_API_ROUTES.agents.saveProfile)
@@ -168,6 +220,18 @@ export async function routeAgents(
       200,
       await runCauseEffect(agents.saveProfile(parseSaveAgentProfile(body), sidebarLayout, memberSender(member))),
     );
+  }
+  if (method === "POST" && url.pathname === TEAM_API_ROUTES.agents.createProfile) {
+    // `agent-profile-create-v1`: a profile create without an initial message, so no chat turn
+    // starts. The CEO setup wizard hires the CEO through it. The body carries no `initialMessage`:
+    // the wire codec refuses one, and the parser below ignores nothing it needs.
+    if (!capabilities.has(AGENT_PROFILE_CREATE_CAPABILITY))
+      throw new HttpError(400, sourceText("error.team.profileCreateUnsupported"));
+    const input = parseCreateAgentProfile(await readJson(request));
+    requireCompatibleDefault();
+    requireVisibleProvider(input);
+    await requireListedModel(agents, input);
+    return json(201, await runCauseEffect(agents.createAgentProfile(input)));
   }
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.messages.search) {
     const query = url.searchParams.get("q") ?? "";

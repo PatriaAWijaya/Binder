@@ -15,7 +15,7 @@ import { z } from "zod";
 import type { DynamicToolCallParams } from "../protocol";
 import type { ToolApprovalDecision } from "./attention-registry";
 import { profileToolErrorMessage } from "./profile-tools";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 import { ToolOperationFailed, toToolOperationFailed } from "./tool-operation";
 
 const logger = createOpenBotLogger("browser-profile-tool");
@@ -112,17 +112,17 @@ export const handleSetBrowserProfileTool = Effect.fn("SetBrowserProfileTool.hand
   function* (
     params: DynamicToolCallParams,
     options: SetBrowserProfileToolOptions,
-  ): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
+  ): Effect.fn.Return<BINDERToolResponse, ToolOperationFailed> {
     const { agentIds, profile, name } = setBrowserProfileToolSchema.parse(params.arguments, { reportInput: true });
     if ((profile === "named") !== (name !== undefined))
       return openBotToolFailure("Pass name with profile named, and only then.");
     const profiles = options.profiles;
-    if (!profiles) return openBotToolFailure("This OpenBot has no browser profiles.");
+    if (!profiles) return openBotToolFailure("This BINDER has no browser profiles.");
     // A routine, a channel task, an external chat, another agent or a web page must not move an agent
     // to the sign-ins of another profile.
     if (!options.requestedByPerson)
       return openBotToolFailure(
-        "Only a person's message, in your OpenBot chat or a thread they opened, can change a browser profile. Tell the user that they can change it in the agent's settings, Advanced, Browser profile.",
+        "Only a person's message, in your BINDER chat or a thread they opened, can change a browser profile. Tell the user that they can change it in the agent's settings, Advanced, Browser profile.",
       );
     const agents = options.listAgents();
     const targets = agentIds.map((agentId) => {

@@ -1,13 +1,14 @@
-# Contributing to OpenBot
+# Contributing to BINDER
 
-Thanks for helping improve OpenBot. Pull requests with clear verification are the easiest to
+Thanks for helping improve BINDER. Pull requests with clear verification are the easiest to
 review.
+
+BINDER is in active development on the `main` branch. Open pull requests against `main`.
 
 ## What you can send
 
-These rules apply to people outside the `nightly-labs` organization. Organization members and
-users with write access to this repository skip them. So do their agents, which act as
-`openbotgit[bot]` through the OpenBot GitHub App.
+These rules apply to people outside the `PatriaAWijaya` organization. Organization members and
+users with write access to this repository skip them.
 
 You can open a pull request without an issue for:
 
@@ -25,8 +26,8 @@ These need an issue with the `approved` label before you write code:
 - Large refactors, new dependencies, and changes to migrations, IPC contracts, the Team API,
   security boundaries, or CI.
 
-To propose one, open a [feature request](https://github.com/nightly-labs/openbot/issues/new?template=feature_request.yml)
-and wait. A maintainer adds `approved` when the change fits OpenBot. Then link the issue in your
+To propose one, open a [feature request](https://github.com/PatriaAWijaya/Binder/issues/new?template=feature_request.yml)
+and wait. A maintainer adds `approved` when the change fits BINDER. Then link the issue in your
 pull request with `Closes #<number>`.
 
 The `Contribution policy` workflow applies these labels:
@@ -48,20 +49,27 @@ A maintainer who reopens a closed pull request starts a new 7-day period.
 - Use Discussions for questions and for ideas that are not yet a specific request.
 - Use the security process in `SECURITY.md` for vulnerabilities.
 - Remove credentials, private file paths, conversation contents, and personal data from diagnostics.
-- For a bug, give the platform, the OpenBot version, the operating system, the provider and its CLI
+- For a bug, give the platform, the BINDER version, the operating system, the provider and its CLI
   version, the exact steps, and the expected and actual results. The bug form asks for each one.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/nightly-labs/openbot.git
-cd openbot
+git clone https://github.com/PatriaAWijaya/Binder.git
+cd Binder
 bun install --frozen-lockfile
 bun run check
 bun run dev
 ```
 
 Coding agents skip `bun run check`: see [AGENTS.md, Checks](AGENTS.md#checks).
+
+`bun run check` runs Biome, both typechecks, offline tests, the browser smoke test, and the
+production build. For a smaller check, run one typecheck project (`bun run typecheck:node` or
+`bun run typecheck:renderer`), lint only the files you changed
+(`biome check --write --max-diagnostics=none <paths>`), or run only the affected tests
+(`bun run test:changed` or `bun run test:related -- <source>`). Do not run the full suite or
+`bun run format` locally; leave broad checks to CI. See [AGENTS.md, Checks](AGENTS.md#checks).
 
 The supported toolchain is pinned in `package.json`. Use stable Bun 1.4.2, TypeScript 7, Vite 7, and the
 existing Biome configuration. Biome is the only lint and format tool. Do not add a second linter,
@@ -99,55 +107,12 @@ Public guides live in `apps/auth-api/src/content/guides/`. To add one:
 3. Run `bun run api:images` and commit the generated files in `apps/auth-api/content-art`.
 4. Open the guide in a local preview and check the guide index, article page, feed and social card.
 
-Write for someone who has OpenBot open and is trying to complete a task. Use short paragraphs, plain English and the
+Write for someone who has BINDER open and is trying to complete a task. Use short paragraphs, plain English and the
 exact names of buttons, settings and files. Keep product claims tied to the current app. Use `ArticleImage` only
 when the picture adds information that the text does not.
 
 Use `OPENBOT_LINKS` for external links and include useful `alt` text for every image. Do not paste bare URLs into a
 guide.
-
-### Answering the NorbiAI review
-
-Every push to a branch in this repository runs the automated reviewer, and it blocks the merge on
-an unresolved P0 or P1 finding. A pull request from a fork is the exception: GitHub gives a fork's
-push run a read-only token, so it could not publish a review even if it produced one. Ask a
-maintainer to add the `norbiai` label, or to comment `/norbiai review`. Both run this
-repository's own copy of the workflow, where the token can publish, and either can be repeated
-after a push — the label is removed once the review runs, so re-applying it asks again. Two ways
-past a finding:
-
-1. Fix it and push. The next review classifies the finding `[RESOLVED]`.
-2. Show it is wrong. Comment the concrete reason — the guard it misses, the line that already
-   handles it — and include `/norbiai review` anywhere in the same comment. The reviewer rechecks
-   that finding against your argument and marks it `[WITHDRAWN]`, which stops blocking and stays
-   recorded under `## Withdrawn Findings` so a later push does not raise it again.
-
-A rebuttal needs something checkable in it. "Intended", "out of scope", or a promise to fix it
-later leaves the finding `[REMAINS]`, and the reviewer says which part it could not verify. Only
-comments from someone who can merge the pull request are read — organization membership on its own
-is not enough, and on a fork that means the recheck has to be asked for by a maintainer rather than
-by you — and only those written after the review being answered, plus the comment that asked for
-the recheck whatever its timestamp says. That one is passed to the reviewer whole; the older
-responses share a size budget and are dropped from the oldest end. A label carries no argument of
-its own, so write the rebuttal as a comment first and label afterwards.
-
-### The reviewer
-
-Every review runs on `claude-opus-5-5` at `high` reasoning effort, on Claude Code with the Claude
-login on the runner mac. This is set in
-[`.github/workflows/norbiai-review.yml`](.github/workflows/norbiai-review.yml). A pull request, a
-review request or the changed files cannot choose another model or effort. A slow review on a very
-large diff can reach the job's time limit: split the pull request.
-
-A review after a push reads only the commits since the last successful review, and rechecks the
-earlier findings against the full current code. A rebuttal on an unchanged commit reads no new code.
-The first review, a review after a rebase or a merge of the base branch, and a review asked for with
-the `norbiai` label read the whole pull request. Add the label when a change since the last review
-needs the whole pull request read again.
-
-Claude Code can only read: it gets the Read, Grep and Glob tools and the `git diff`, `git show`,
-`git log` and `git ls-files` commands. It does not load the pull request's own settings, hooks,
-`CLAUDE.md` or MCP servers.
 
 ## Security-sensitive changes
 
@@ -183,19 +148,10 @@ reason in the `bunfig.toml` comment. `bun pm untrusted` shows the blocked script
 
 ## Licensing
 
-Each author of a pull request must sign the
-[OpenBot Contributor License Agreement](CLA.md). You keep the copyright in your contributions and
-give Synthetify Labs sp. z o.o. a copyright and patent license to use them. Organization members,
-users with write access to this repository and bots do not sign.
-
-To sign, download the agreement as a PDF from [openbot.run/cla](https://openbot.run/cla). Fill it
-in, sign it, and send it to licenses@openbot.run with your GitHub login and the link to your pull
-request. A coding agent never signs or sends the agreement for you. You sign one time. When you
-must sign, the `CLA` workflow adds a comment to your pull request and sets the `CLA` status to
-failed. A maintainer records your signature with `bun scripts/cla.ts record <login> <pull request>`,
-which adds it to the `cla-signatures` branch and sets the status again. If you signed the OpenBot
-Contributor Assignment Agreement 1.0, you do not sign again. The rules are in `scripts/cla.ts`. Each
-commit author email must be linked to a GitHub account, so that the workflow can find who must sign.
+BINDER has no contributor license agreement. You keep the copyright in your contributions.
+Each contribution is under the [PolyForm Noncommercial License 1.0.0](LICENSE), the same
+license as the Community edition. Do not sign or send any agreement for another
+contributor. A coding agent never signs or sends an agreement for you.
 
 A contribution must be your original work, or you must identify the source and the license of the
 material that you did not write. Do not submit copied UI assets, proprietary code, private plugin

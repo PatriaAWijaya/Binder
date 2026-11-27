@@ -1,6 +1,6 @@
 // Shared parts of the Codex prompt settings bench and the Codex agent smoke. Each run uses its own
 // temporary CODEX_HOME with a copy of the user's Codex login: the copy has no refresh token, so the
-// user's own login in `~/.codex` never changes. The thread gets OpenBot's configuration and dynamic
+// user's own login in `~/.codex` never changes. The thread gets BINDER's configuration and dynamic
 // tools, and the user's ChatGPT plugins load before it starts, as they do in the desktop app.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -78,7 +78,7 @@ export async function makeGitWorkspace(workspace: string): Promise<(...args: str
   await writeFile(join(workspace, "count.txt"), "42\n");
   const git = (...args: string[]) => execFileSync("git", args, { cwd: workspace, encoding: "utf8" });
   git("init", "-q", "-b", "main");
-  git("config", "user.name", "OpenBot Bench");
+  git("config", "user.name", "BINDER Bench");
   git("config", "user.email", "bench@example.invalid");
   git("config", "commit.gpgsign", "false");
   git("add", ".");
@@ -106,10 +106,10 @@ export function openbotConfig(read: DynamicRecord | null, promptSettings = true)
 
 export interface CodexAgent {
   client: CodexAppServerClient;
-  /** The `config/read` answer with its layers, read as OpenBot reads it. */
+  /** The `config/read` answer with its layers, read as BINDER reads it. */
   read: DynamicRecord | null;
   /**
-   * `catalog` is the provider whose OpenBot tool catalog the thread gets: "codex" by default, or a
+   * `catalog` is the provider whose BINDER tool catalog the thread gets: "codex" by default, or a
    * provider with no web search of its own to offer `openbot.web_search`.
    */
   startThread(
@@ -169,7 +169,7 @@ export async function startCodexAgent(
   const request = (method: string, params: unknown) =>
     runCauseEffect(client.request(method, params, decodeRecordResponse));
   await request("initialize", {
-    clientInfo: { name: "openbot", title: "OpenBot", version: "0.0.0" },
+    clientInfo: { name: "openbot", title: "BINDER", version: "0.0.0" },
     capabilities: { experimentalApi: true },
   });
   client.notify("initialized");
@@ -311,7 +311,7 @@ export function toolCallParams(params: DynamicRecord): DynamicToolCallParams {
 
 /**
  * Answers `tool_search` with the real catalog of `catalog`, and a `tool_call` of `openbot.web_search`
- * with `search`, as the OpenBot tool router does. Other tools are not available.
+ * with `search`, as the BINDER tool router does. Other tools are not available.
  */
 export async function answerCatalogTool(
   call: DynamicToolCallParams,

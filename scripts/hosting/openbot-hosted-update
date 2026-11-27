@@ -1,47 +1,47 @@
 #!/bin/bash
-# Keeps a hosted server on the newest OpenBot release. systemd runs it as root:
+# Keeps a hosted server on the newest BINDER release. systemd runs it as root:
 #
 #   openbot-hosted-update stage   openbot-update.timer. Downloads a newer release, checks it against
 #                                 the release manifest, copies it to /opt/OpenBot/staged, and installs
-#                                 the packages that it needs. OpenBot keeps running.
+#                                 the packages that it needs. BINDER keeps running.
 #   openbot-hosted-update check   openbot-update.timer, each hour. Runs `stage` about each 6 hours.
-#                                 When OpenBot stopped its start loop, it runs `stage`, and starts
-#                                 OpenBot again, after `apply` when a release is staged.
+#                                 When BINDER stopped its start loop, it runs `stage`, and starts
+#                                 BINDER again, after `apply` when a release is staged.
 #   openbot-hosted-update boot    openbot-update-apply.service, at boot before openbot.service. Runs
 #                                 `apply` when the disk of the server is complete. After a boat wake,
-#                                 boat restores the disk for some minutes, and OpenBot does not wait
-#                                 for that: OpenBot installs the staged release with `request` when
+#                                 boat restores the disk for some minutes, and BINDER does not wait
+#                                 for that: BINDER installs the staged release with `request` when
 #                                 no client uses the server.
-#   openbot-hosted-update apply   Copies the staged release into place while OpenBot is stopped. A
+#   openbot-hosted-update apply   Copies the staged release into place while BINDER is stopped. A
 #                                 self-hosted server seldom reboots, so `openbot update` stops
-#                                 OpenBot, runs `stage` and `apply`, and starts it again.
-#   openbot-hosted-update request openbot-update-request.service, when OpenBot asks for an update in
-#                                 Server Settings. Runs `stage`, or stops OpenBot, runs `apply` and
+#                                 BINDER, runs `stage` and `apply`, and starts it again.
+#   openbot-hosted-update request openbot-update-request.service, when BINDER asks for an update in
+#                                 Server Settings. Runs `stage`, or stops BINDER, runs `apply` and
 #                                 starts it again.
-#   openbot-hosted-update trigger openbot.service, as root before OpenBot starts. Repairs the modes
+#   openbot-hosted-update trigger openbot.service, as root before BINDER starts. Repairs the modes
 #                                 of the release, and installs the units of `request`, the boat
 #                                 pre-stop hook and the AppArmor rule of the Claude sandbox when an
 #                                 older release moved this one into place.
 #
 # The manifest is the one that the Linux desktop updater reads, so a server trusts the same source as
-# a desktop install. A server only moves to a newer version: an older OpenBot cannot open a database
+# a desktop install. A server only moves to a newer version: an older BINDER cannot open a database
 # that a newer one migrated. provision.sh sources this file for the same install steps.
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 umask 022
 
 INSTALL=/opt/OpenBot
-RELEASES=https://github.com/nightly-labs/openbot/releases
+RELEASES=https://github.com/PatriaAWijaya/Binder/releases
 LOCK=/run/openbot-update.lock
 # Not in a directory that boat saves, so a download that a stop interrupts does not stay.
 SCRATCH=/var/tmp
 # The session of the lazy disk restore that boat runs after a resume.
 RESTORE=/var/lib/ascii-lazy
 HOSTED_FILES=(openbot-hosted-server openbot-hosted-env openbot-hosted-update openbot)
-# OpenBot asks for an update with an empty file in its runtime directory, which the service user
+# BINDER asks for an update with an empty file in its runtime directory, which the service user
 # owns. The path unit starts the request service as root when a file is there.
 REQUESTS=/run/openbot
-# What a request or a stage does now, for OpenBot to show. Root writes it, and each user can read it.
+# What a request or a stage does now, for BINDER to show. Root writes it, and each user can read it.
 # It is there only while a request or a download runs.
 STATE=/run/openbot-update.state
 UNIT_DIRECTORY=/etc/systemd/system
@@ -52,7 +52,7 @@ BOAT_USER=user
 BOAT_PRE_STOP=/home/$BOAT_USER/.boat/pre-stop
 # boat does not save the paths in this file. It must be in the home of `user`.
 BOAT_IGNORE=/home/$BOAT_USER/.boatignore
-# OpenBot exits with this status when it stops its start loop (src/main/server-start-halt.ts), and
+# BINDER exits with this status when it stops its start loop (src/main/server-start-halt.ts), and
 # `RestartPreventExitStatus=` of openbot.service does not start it again.
 START_LOOP_STATUS=78
 # The time of the last `stage` of `check` that succeeded. In /run, so the first `check` after a boot stages.
@@ -145,7 +145,7 @@ install_packages() {
     elif available_package "${package%t64}"; then
       available+=("${package%t64}")
     else
-      echo "This system has no package $package. OpenBot continues without it." >&2
+      echo "This system has no package $package. BINDER continues without it." >&2
     fi
   done
   [ "${#available[@]}" -eq 0 ] && return 0
@@ -177,7 +177,7 @@ prepare_release() {
 # in /opt as a copy of each file, never with `mv`.
 # `cp -a` makes each directory and file with mode 0700 and gives it its mode only when its copy ends.
 # boat can save a path in that time and keep 0700 after a wake, and then the service user cannot run
-# OpenBot. Without the owner, cp makes each path with its mode at once. Root owns the source, and root
+# BINDER. Without the owner, cp makes each path with its mode at once. Root owns the source, and root
 # copies it, so the owner and the SUID helper do not change.
 copy_release() {
   rm -rf "$2"
@@ -216,7 +216,7 @@ recover() {
   rm -rf "$SCRATCH"/openbot-update.*
 }
 
-# Succeeds when OpenBot stopped its start loop and systemd does not start it again. Only the state
+# Succeeds when BINDER stopped its start loop and systemd does not start it again. Only the state
 # of the unit is read, never a file of the service user. Exit 78 leaves the unit `failed`; `openbot
 # stop` clears that state, so a server that an admin stopped is `inactive` and stays stopped.
 start_loop_stopped() {
@@ -229,8 +229,8 @@ stage_due() {
   [ -z "$(find "$STAGE_STAMP" -mmin "-$STAGE_INTERVAL_MINUTES" 2>/dev/null)" ]
 }
 
-# Each hour: `stage` when it is due or when OpenBot stopped its start loop, and then a start when
-# OpenBot stopped its start loop, with the staged release when there is one. A hosted owner has no
+# Each hour: `stage` when it is due or when BINDER stopped its start loop, and then a start when
+# BINDER stopped its start loop, with the staged release when there is one. A hosted owner has no
 # shell and a failure can be temporary, so each timer run tries once more. `stage` runs in a
 # subshell with errexit on, so a failed stage does not stop the start; `check` then exits with its
 # status, and the next run stages again. Do not write `(stage) || ...`: Bash ignores `set -e` on the
@@ -248,13 +248,13 @@ check() {
     set -e
     if [ "$staged" -eq 0 ]; then touch "$STAGE_STAMP"; fi
   fi
-  # Again: a `sudo openbot restart` during the stage started OpenBot.
+  # Again: a `sudo openbot restart` during the stage started BINDER.
   if start_loop_stopped; then
     if [ -n "$(staged_version)" ]; then
-      echo "OpenBot stopped its start loop. Installing the staged release and starting OpenBot."
+      echo "BINDER stopped its start loop. Installing the staged release and starting BINDER."
       apply
     else
-      echo "OpenBot stopped its start loop. Starting OpenBot again."
+      echo "BINDER stopped its start loop. Starting BINDER again."
     fi
     systemctl start --no-block openbot.service
   fi
@@ -293,11 +293,11 @@ allow_sandbox_capabilities() {
   grep -qsF 'include if exists <local/bwrap-userns-restrict>' "$profile" || return 0
   grep -qsxF "$rule" "$override" && return 0
   mkdir -p /etc/apparmor.d/local
-  printf '# OpenBot: the Claude sandbox needs capabilities in the programs that bwrap starts.\n%s\n' \
+  printf '# BINDER: the Claude sandbox needs capabilities in the programs that bwrap starts.\n%s\n' \
     "$rule" >>"$override"
   apparmor_parser --replace "$profile" && return 0
   # An AppArmor that cannot read the rule must not lose the profile of bwrap at the next boot.
-  sed -i -e '/^# OpenBot: /d' -e '/^priority=1 allow pix \/\*\* -> &bwrap,$/d' "$override"
+  sed -i -e '/^# BINDER: /d' -e '/^priority=1 allow pix \/\*\* -> &bwrap,$/d' "$override"
   apparmor_parser --replace "$profile" 2>/dev/null || true
   echo "The AppArmor rule for the Claude sandbox is not installed." >&2
 }
@@ -344,13 +344,13 @@ self_hosted() {
 }
 
 # Installs the boat pre-stop hook of $1 on a hosted server. The user reads and writes it, so root
-# does not open a link or a FIFO in a directory of the user. A hook that OpenBot did not write stays.
+# does not open a link or a FIFO in a directory of the user. A hook that BINDER did not write stays.
 install_pre_stop() {
   local source=$1/openbot-boat-pre-stop
   if self_hosted || [ ! -f "$source" ] || ! id "$BOAT_USER" >/dev/null 2>&1; then return 0; fi
   if [ -L "$BOAT_PRE_STOP" ] || { [ -e "$BOAT_PRE_STOP" ] && [ ! -f "$BOAT_PRE_STOP" ]; } ||
     { [ -f "$BOAT_PRE_STOP" ] && ! runuser -u "$BOAT_USER" -- grep -q '^# openbot-boat-pre-stop:' "$BOAT_PRE_STOP"; }; then
-    echo "$BOAT_PRE_STOP is not from OpenBot. It stays, and OpenBot is not stopped before a disk save." >&2
+    echo "$BOAT_PRE_STOP is not from BINDER. It stays, and BINDER is not stopped before a disk save." >&2
     return 0
   fi
   runuser -u "$BOAT_USER" -- cmp -s "$source" "$BOAT_PRE_STOP" 2>/dev/null && return 0
@@ -359,7 +359,7 @@ install_pre_stop() {
 }
 
 # Writes the boat ignore file of a hosted server. Each saved file is a file that a wake restores
-# before the restore ends; the npm cache is about 200 MB that no start reads. A file that OpenBot did
+# before the restore ends; the npm cache is about 200 MB that no start reads. A file that BINDER did
 # not write stays.
 install_boat_ignore() {
   local marker='# openbot-boatignore: installed by openbot-hosted-update. Changes to this file are replaced.'
@@ -368,7 +368,7 @@ install_boat_ignore() {
   content=$(printf '%s\n' "$marker" '/.npm/_cacache/')
   if [ -L "$BOAT_IGNORE" ] || { [ -e "$BOAT_IGNORE" ] && [ ! -f "$BOAT_IGNORE" ]; } ||
     { [ -f "$BOAT_IGNORE" ] && ! runuser -u "$BOAT_USER" -- grep -qxF "$marker" "$BOAT_IGNORE"; }; then
-    echo "$BOAT_IGNORE is not from OpenBot. It stays." >&2
+    echo "$BOAT_IGNORE is not from BINDER. It stays." >&2
     return 0
   fi
   [ -f "$BOAT_IGNORE" ] && [ "$(runuser -u "$BOAT_USER" -- cat "$BOAT_IGNORE")" = "$content" ] && return 0
@@ -377,9 +377,9 @@ install_boat_ignore() {
 }
 
 # The boat image has commands for some agent CLIs (Hermes, Cursor, OpenClaw, Vibe) that install the
-# CLI the first time they run. OpenBot runs each provider command when it starts, so each hosted
+# CLI the first time they run. BINDER runs each provider command when it starts, so each hosted
 # server installed Hermes and Cursor, about 3 GB that the user did not ask for, and each wake then
-# restored them before the server was fast again. OpenBot downloads these CLIs itself when the user
+# restored them before the server was fast again. BINDER downloads these CLIs itself when the user
 # turns the provider on. So remove each command that is still such a placeholder; a CLI that is
 # installed stays.
 remove_lazy_harnesses() {
@@ -401,14 +401,14 @@ stage() {
   case $(uname -m) in
     x86_64) architecture=x86_64 manifest=latest-linux.yml ;;
     aarch64) architecture=arm64 manifest=latest-linux-arm64.yml ;;
-    *) fail "OpenBot has no release for this machine." ;;
+    *) fail "BINDER has no release for this machine." ;;
   esac
   # `apply` did not complete its copy. A new stage could remove the only complete copy.
   if [ -e "$INSTALL/.applying" ]; then
     echo "The last update is not complete. It completes at the next start of the server." >&2
     return 0
   fi
-  [ -x "$INSTALL/app/openbot" ] || fail "OpenBot is not installed."
+  [ -x "$INSTALL/app/openbot" ] || fail "BINDER is not installed."
   manifest=$(fetch "$RELEASES/latest/download/$manifest")
   version=$(sed -n 's/^version: *//p' <<<"$manifest" | head -n 1)
   path=$(sed -n 's/^path: *//p' <<<"$manifest" | head -n 1)
@@ -416,7 +416,7 @@ stage() {
   # Only for the percent. A Linux manifest has one file, the AppImage.
   size=$(sed -n 's/^ *size: *//p' <<<"$manifest" | head -n 1)
   [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "The release manifest has no valid version."
-  [ "$path" = "OpenBot-$version-$architecture.AppImage" ] || fail "The release manifest names another file."
+  [ "$path" = "BINDER-$version-$architecture.AppImage" ] || fail "The release manifest names another file."
   [[ $sha512 =~ ^[A-Za-z0-9+/]{86}==$ ]] || fail "The release manifest has no valid SHA-512."
   # A release that is no longer the latest one, for example because it was withdrawn, is removed. A
   # server that starts before this check applies it. This also removes a copy that a stop interrupted.
@@ -426,15 +426,15 @@ stage() {
   [ -n "$current" ] || fail "The installed version is not known."
   newer "$version" "$current" || return 0
   [ -d "$INSTALL/staged" ] && return 0
-  echo "Staging OpenBot $version (installed: ${current:-unknown})."
+  echo "Staging BINDER $version (installed: ${current:-unknown})."
   # Global: the trap runs after this function returns.
   work=$(mktemp -d "$SCRATCH/openbot-update.XXXXXX")
   trap 'rm -rf "$work"; rm -f "$STATE"' EXIT
-  download "$RELEASES/download/v$version/$path" "$work/OpenBot.AppImage" "$size"
+  download "$RELEASES/download/v$version/$path" "$work/BINDER.AppImage" "$size"
   set_state preparing
-  [ "$(openssl dgst -sha512 -binary "$work/OpenBot.AppImage" | openssl base64 -A)" = "$sha512" ] ||
+  [ "$(openssl dgst -sha512 -binary "$work/BINDER.AppImage" | openssl base64 -A)" = "$sha512" ] ||
     fail "The AppImage does not match the release manifest."
-  unpack "$work/OpenBot.AppImage"
+  unpack "$work/BINDER.AppImage"
   [ "$(version_of "$work/squashfs-root")" = "$version" ] || fail "The AppImage has another version."
   # The release names its own packages and units. A release without them cannot update a server.
   local file
@@ -444,7 +444,7 @@ stage() {
   prepare_release "$work/squashfs-root"
   install_packages "$work/squashfs-root/resources/hosting/packages.txt"
   stage_release "$work/squashfs-root"
-  echo "OpenBot $version starts at the next start of the server."
+  echo "BINDER $version starts at the next start of the server."
 }
 
 apply() {
@@ -465,14 +465,14 @@ apply() {
   swap_in
   install_hosting "$INSTALL/app/resources/hosting"
   finish_swap
-  echo "Updated OpenBot from ${current:-unknown} to $staged."
+  echo "Updated BINDER from ${current:-unknown} to $staged."
 }
 
 # openbot.service waits for this. A restore after a wake takes minutes, and a staged release waits
-# for it: OpenBot starts first, and asks for the install when no client uses the server. A copy that
+# for it: BINDER starts first, and asks for the install when no client uses the server. A copy that
 # a stop interrupted completes first, because a partial release cannot start. A staged release that
 # the restore does not show yet stays for the next start. boat starts the unit a second time after a
-# wake, and a failed `boot` is not active then, so `boot` does nothing while OpenBot runs.
+# wake, and a failed `boot` is not active then, so `boot` does nothing while BINDER runs.
 boot() {
   local pid
   pid=$(systemctl show --property=MainPID --value openbot.service || true)
@@ -488,7 +488,7 @@ boot() {
 }
 
 # A release that an older script moved into place has the units of `request`, but that script
-# installed only the units that it knew. The start of OpenBot does not wait for the update lock.
+# installed only the units that it knew. The start of BINDER does not wait for the update lock.
 trigger() {
   local source=$INSTALL/app/resources/hosting unit changed=0
   repair_release_modes || echo "The modes of the release are not repaired." >&2
@@ -522,16 +522,16 @@ request() {
   if [ -e "$REQUESTS/update-install" ] || [ -L "$REQUESTS/update-install" ]; then install=1; fi
   if [ "$install" -eq 1 ]; then set_state installing; else set_state waiting; fi
   rm -f -- "$REQUESTS/update-stage" "$REQUESTS/update-install"
-  # OpenBot sees that the request runs while the time of $STATE changes. The `stage` of the timer
+  # BINDER sees that the request runs while the time of $STATE changes. The `stage` of the timer
   # removes $STATE when it ends, so the keeper makes it again while this request waits for the lock.
   (while sleep 5; do touch "$STATE"; done) >/dev/null 2>&1 &
   keeper=$!
-  # An install stages first, so OpenBot runs while it waits for a `stage` of the timer. When that
+  # An install stages first, so BINDER runs while it waits for a `stage` of the timer. When that
   # fails, for example with no network, a release that is already staged still applies.
   "$INSTALL/hosted/openbot-hosted-update" stage || status=$?
   if [ "$install" -eq 1 ]; then
     status=0
-    # OpenBot starts again also when `apply` fails, or when systemd stops this service. A copy that
+    # BINDER starts again also when `apply` fails, or when systemd stops this service. A copy that
     # did not complete is done again first, because a partial release cannot start. `set -e` applies
     # in the trap, so a second failure must not stop it before the start.
     trap '[ ! -e "$INSTALL/.applying" ] || "$INSTALL/hosted/openbot-hosted-update" apply || true

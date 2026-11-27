@@ -1,9 +1,9 @@
 import {
+  type BINDERDesktopApi,
   type GithubSkillSource,
   type InstalledSkill,
   type InstallSkillInput,
   LOCAL_SERVER_ID,
-  type OpenBotDesktopApi,
   type SetEnabledSkillInput,
   type UninstallSkillInput,
 } from "@openbot/contracts/ipc";
@@ -15,7 +15,7 @@ import {
  */
 export interface SkillsPort {
   agent: Pick<
-    OpenBotDesktopApi["agent"],
+    BINDERDesktopApi["agent"],
     | "addMarketplaceAgent"
     | "cancelMcpSignIn"
     | "completeMcpSignInRelay"
@@ -43,11 +43,12 @@ export interface SkillsPort {
     | "testMcpServer"
     | "uninstallAgentSkill"
   >;
-  hostAdmin: Pick<OpenBotDesktopApi["hostAdmin"], "getAgentAccess">;
-  marketplaceAgents: Pick<OpenBotDesktopApi["marketplaceAgents"], "get" | "getListing" | "install" | "list">;
-  macAutomation: Pick<OpenBotDesktopApi["macAutomation"], "request">;
+  hostAdmin: Pick<BINDERDesktopApi["hostAdmin"], "getAgentAccess">;
+  marketplaceAgents: Pick<BINDERDesktopApi["marketplaceAgents"], "get" | "getListing" | "install" | "list">;
+  localTools: Pick<BINDERDesktopApi["localTools"], "install">;
+  macAutomation: Pick<BINDERDesktopApi["macAutomation"], "request">;
   skills: Pick<
-    OpenBotDesktopApi["skills"],
+    BINDERDesktopApi["skills"],
     | "get"
     | "getBySlug"
     | "install"

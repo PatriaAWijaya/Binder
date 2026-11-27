@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { defaultAvatarSeedForListing } from "@openbot/brand/bloub-avatar";
 import type {
   AgentPublicationPreview,
   AgentSubmission,
@@ -170,7 +171,9 @@ export class AgentMarketplaceService {
         name: agent.name,
         title: agent.title,
         description: agent.description,
-        avatarSeed: agent.avatarSeed,
+        // A listing with a custom photo keeps its seed: the photo is the face. Any other agent
+        // is listed with the default face, so the listing shows what the app shows.
+        avatarSeed: agent.avatarUrl ? agent.avatarSeed : defaultAvatarSeedForListing(agent.avatarSeed),
         avatarHue: agent.avatarHue,
         avatarUrl: agent.avatarUrl,
         skills,
@@ -351,11 +354,16 @@ export class AgentMarketplaceService {
     });
   }
 
-  private withAbsoluteAvatar<T extends { avatarUrl: string | null; creatorAvatarUrl?: string | null }>(value: T): T {
+  private withAbsoluteAvatar<
+    T extends { avatarUrl: string | null; avatarSeed: string; creatorAvatarUrl?: string | null },
+  >(value: T): T {
     return {
       ...value,
       ...(value.creatorAvatarUrl ? { creatorAvatarUrl: this.auth.resolveApiUrl(value.creatorAvatarUrl) } : {}),
       avatarUrl: value.avatarUrl ? this.auth.resolveApiUrl(value.avatarUrl) : null,
+      // A listing with a custom photo keeps its seed: the photo is the face. Any other listing
+      // shows the default face: a flat squircle in its pastel colour, with its own eyes.
+      avatarSeed: value.avatarUrl ? value.avatarSeed : defaultAvatarSeedForListing(value.avatarSeed),
     };
   }
 }

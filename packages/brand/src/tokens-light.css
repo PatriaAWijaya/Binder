@@ -56,12 +56,14 @@
   --openbot-image-outline: rgba(20, 20, 20, 0.1);
   --openbot-hover: rgba(20, 20, 20, 0.05);
 
-  /* Contrast on the canvas: primary 17:1, secondary 10:1, muted 4.9:1. Dim is for
-     marks and disabled text, as in the dark palette. */
+  /* Contrast on the canvas: primary 17:1, secondary 10:1, muted 4.9:1, dim 5.0:1. Dim takes the
+     dark palette's old value, so it keeps 4.5:1 on the canvas (5.0:1), the surface (5.4:1) and a
+     raised surface (5.3:1). In this theme dim and muted are near the same grey; no dimmer grey
+     passes 4.5:1 on every light surface, because muted itself is 4.9:1 on the canvas. */
   --openbot-text-primary: #141414;
   --openbot-text-secondary: #3a3a3c;
   --openbot-text-muted: #6b6b70;
-  --openbot-text-dim: #8e8e93;
+  --openbot-text-dim: #6a6a6a;
   --openbot-text-placeholder: #5c5c61;
   --openbot-text-readable: rgba(20, 20, 20, 0.6);
   --openbot-settings-text-muted: rgba(20, 20, 20, 0.6);

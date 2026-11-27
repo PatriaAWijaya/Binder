@@ -1,0 +1,22 @@
+/* The neutral empty state of the agents workspace (Q8, Tahap 2, Perintah 3). */
+.agents-empty-state {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  gap: 5px;
+  color: var(--openbot-text-muted);
+  text-align: center;
+}
+
+.agents-empty-state strong {
+  font-size: var(--openbot-text-lg);
+  font-weight: 600;
+}
+
+.agents-empty-state span {
+  font-size: var(--openbot-text-sm);
+}
+
+.agents-empty-state-create {
+  margin-top: var(--openbot-space-3);
+}

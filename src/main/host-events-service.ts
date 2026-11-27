@@ -259,7 +259,7 @@ function decodeWebhookBody(body: Uint8Array): DecodedWebhookBody | null {
 /**
  * A Standard Webhooks body: `type`, an optional `timestamp`, and fields that each sender names, such as
  * Composio's `metadata.trigger_slug`. The whole body is the event data, so filters and the agent read
- * every field. A `timestamp` that is not an ISO 8601 date is ignored: the sender defines it, not OpenBot.
+ * every field. A `timestamp` that is not an ISO 8601 date is ignored: the sender defines it, not BINDER.
  */
 const ISO_DATE_PREFIX = /^\d{4}-\d{2}-\d{2}T/u;
 

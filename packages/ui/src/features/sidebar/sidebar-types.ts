@@ -92,6 +92,12 @@ export interface SidebarProps {
   onRestoreChannel?: ((channelId: string) => void) | undefined;
   serverName: string;
   onOpenServerSettings?: ((trigger: HTMLElement) => void) | undefined;
+  /**
+   * Hides the server name and its switcher from the top bar (D33): the host hides by default, so
+   * with no visible company there is nothing to switch to. The top bar then shows only a gear
+   * that opens the server settings, which keeps the host manageable.
+   */
+  hideServerName?: boolean | undefined;
   /** The desktop server menu. Without it, the server name opens the server settings. */
   serverMenu?: Omit<ServerMenuProps, "serverName" | "compact"> | undefined;
   /**
@@ -99,7 +105,7 @@ export interface SidebarProps {
    * it is set. `back` and `forward` name the chat that each arrow opens, or are null when there is none.
    */
   chatHistory?: SidebarChatHistory | undefined;
-  /** A new OpenBot version of the server. The header shows a button that opens its update. */
+  /** A new BINDER version of the server. The header shows a button that opens its update. */
   serverUpdate?: { version: string; running: boolean; onOpen: () => void } | undefined;
   /** Content at the end of the top bar, after its buttons. The desktop dev build puts the worktree branch here. */
   topbarDetail?: JSX.Element | undefined;
@@ -177,6 +183,11 @@ export interface SidebarProps {
    * (`agent-notification-levels-v1`). Their menu offers Unmute.
    */
   mutedAgentIds?: ReadonlySet<string> | undefined;
+  /**
+   * The contracted CEO of the active server (B3, D8): its row carries a CEO badge. Null when no
+   * CEO is contracted, or the server has no company.
+   */
+  ceoAgentId?: string | null | undefined;
   /**
    * Mutes an agent for the user on all of their devices, or gives the agent the server level again.
    * Without it, such as on a host that keeps no levels, the agent menu shows no mute item.

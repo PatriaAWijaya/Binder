@@ -232,7 +232,7 @@ const agents = new AgentService({
         sent.push(feedback);
         return {
           status: "sent" as const,
-          url: "https://github.com/nightly-labs/openbot/issues/9001",
+          url: "https://github.com/PatriaAWijaya/Binder/issues/9001",
           number: 9001,
           comment: false,
         };
@@ -284,7 +284,7 @@ try {
   );
 
   // 1. A Discord message makes the agent call send_feedback. The router refuses it at once.
-  const connection = agents.messaging.store.ensureConnection("discord", "guild-e2e", "OpenBot e2e");
+  const connection = agents.messaging.store.ensureConnection("discord", "guild-e2e", "BINDER e2e");
   const receive = (id: string, text: string) =>
     runCauseEffect(
       agents.messaging.receive({

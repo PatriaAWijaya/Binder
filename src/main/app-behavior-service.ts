@@ -15,7 +15,7 @@ import { type PreferenceFileFailure, readPreferenceFile, writePreferenceFile } f
 const logger = createOpenBotLogger("app-behavior");
 
 /**
- * How OpenBot starts and stops on this computer, if it keeps the computer awake, and when `Cmd + Q`
+ * How BINDER starts and stops on this computer, if it keeps the computer awake, and when `Cmd + Q`
  * on a Mac needs a hold or a second press.
  *
  * The keep-running choice is stored here, because main reads it each time the main window closes.
@@ -36,7 +36,7 @@ export class AppBehaviorService {
   readonly #loginItem: LoginItem | null;
   /** False on a server, which has no window to close. */
   readonly #offersBackground: boolean;
-  /** On macOS the keep-running choice shows OpenBot in the menu bar. */
+  /** On macOS the keep-running choice shows BINDER in the menu bar. */
   readonly #menuBar: boolean;
   /** False on Linux, where Electron does not report a change of the power source, and on a server. */
   readonly #offersKeepAwake: boolean;

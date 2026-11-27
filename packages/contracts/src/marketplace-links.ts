@@ -5,8 +5,8 @@
  * ```
  * https://openbot.run/marketplace/agents/<id>     the link a person shares and the app copies
  * https://openbot.run/marketplace/skills/<slug>
- * openbot://marketplace/agents/<id>               the link the page button opens
- * openbot://marketplace/skills/<slug>
+ * binder://marketplace/agents/<id>               the link the page button opens
+ * binder://marketplace/skills/<slug>
  * /app?marketplaceAgent=<id>                      the page's link to the browser client
  * /app?marketplaceSkill=<slug>
  * ```
@@ -63,7 +63,7 @@ function isListingId(kind: MarketplaceListingKind, id: string): boolean {
 }
 
 function assertListing(link: MarketplaceListingLink): void {
-  if (!isListingId(link.kind, link.id)) throw new Error("The OpenBot Marketplace link is invalid.");
+  if (!isListingId(link.kind, link.id)) throw new Error("The BINDER Marketplace link is invalid.");
 }
 
 /** The path of a listing page on the site, such as `/marketplace/agents/<id>`. */
@@ -80,7 +80,7 @@ export function createMarketplaceShareUrl(
   link: MarketplaceListingLink,
   origin: string = OPENBOT_MARKETPLACE_ORIGIN,
 ): string {
-  if (!isMarketplaceShareOrigin(origin)) throw new Error("The OpenBot Marketplace link origin is invalid.");
+  if (!isMarketplaceShareOrigin(origin)) throw new Error("The BINDER Marketplace link origin is invalid.");
   return `${origin}${marketplaceListingPath(link)}`;
 }
 
@@ -101,7 +101,7 @@ function isMarketplaceShareOrigin(origin: string): boolean {
 /** The link the page's button opens, which raises the app on this listing. */
 export function createOpenBotMarketplaceUrl(link: MarketplaceListingLink): string {
   assertListing(link);
-  return `openbot://${OPENBOT_MARKETPLACE_HOST}/${LISTING_SEGMENTS[link.kind]}/${link.id}`;
+  return `binder://${OPENBOT_MARKETPLACE_HOST}/${LISTING_SEGMENTS[link.kind]}/${link.id}`;
 }
 
 /**
@@ -132,7 +132,7 @@ export function parseMarketplaceUrl(value: string): MarketplaceListingLink {
   try {
     url = new URL(value);
   } catch {
-    throw new Error("The OpenBot Marketplace link is invalid.");
+    throw new Error("The BINDER Marketplace link is invalid.");
   }
 
   /* The origin is compared as one string. An `endsWith` or a host expression here is what lets
@@ -140,7 +140,7 @@ export function parseMarketplaceUrl(value: string): MarketplaceListingLink {
   const prefix = `${OPENBOT_MARKETPLACE_PATH}/`;
   const canonical =
     url.protocol === "https:" && url.origin === OPENBOT_MARKETPLACE_ORIGIN && url.pathname.startsWith(prefix);
-  const customScheme = url.protocol === "openbot:" && url.hostname === OPENBOT_MARKETPLACE_HOST;
+  const customScheme = url.protocol === "binder:" && url.hostname === OPENBOT_MARKETPLACE_HOST;
   if (
     (!canonical && !customScheme) ||
     url.username !== "" ||
@@ -149,7 +149,7 @@ export function parseMarketplaceUrl(value: string): MarketplaceListingLink {
     url.search !== "" ||
     url.hash !== ""
   ) {
-    throw new Error("The OpenBot Marketplace link is invalid.");
+    throw new Error("The BINDER Marketplace link is invalid.");
   }
 
   /* Two segments, the kind and the id, and no empty one. `..` and a trailing slash fail here. */
@@ -157,7 +157,7 @@ export function parseMarketplaceUrl(value: string): MarketplaceListingLink {
   const [segment, id, ...extra] = rest.split("/");
   const kind = LISTING_KINDS.find((candidate) => LISTING_SEGMENTS[candidate] === segment);
   if (kind === undefined || id === undefined || extra.length > 0) {
-    throw new Error("The OpenBot Marketplace link is invalid.");
+    throw new Error("The BINDER Marketplace link is invalid.");
   }
   const link = { kind, id };
   assertListing(link);

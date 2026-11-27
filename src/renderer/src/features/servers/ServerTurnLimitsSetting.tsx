@@ -1,10 +1,10 @@
 import {
+  type BINDERDesktopApi,
   HOST_AGENT_TASK_LIMIT_MAX,
   HOST_TURN_LIMIT_MAX,
   type HostTurnLimit,
   type HostTurnLimits,
   type HostTurnLimitsInput,
-  type OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
 import {
   Item,
@@ -22,7 +22,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 
 /** The turn limit calls of one server's host. The desktop reaches them through main. */
-export type HostTurnLimitsCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getTurnLimits" | "setTurnLimits">;
+export type HostTurnLimitsCalls = Pick<BINDERDesktopApi["hostAdmin"], "getTurnLimits" | "setTurnLimits">;
 
 export interface ServerTurnLimitsOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

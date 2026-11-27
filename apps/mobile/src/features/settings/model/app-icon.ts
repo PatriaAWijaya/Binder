@@ -17,7 +17,7 @@ declare class AppIconModule extends NativeModule {
 }
 
 /** `modules/app-icon`. A build without it, such as Expo Go or an older binary, hides the picker. */
-const native = requireOptionalNativeModule<AppIconModule>("OpenBotAppIcon");
+const native = requireOptionalNativeModule<AppIconModule>("BINDERAppIcon");
 
 /** The native ID of the main icon. `plugins/with-app-icons.js` names the other icons after their color. */
 const MAIN_ICON = "default";

@@ -53,7 +53,7 @@ class ProbeUpdater extends AppUpdater {
   constructor(userData: string, version: string, platform: NodeJS.Platform) {
     super(null, {
       version,
-      name: "OpenBot",
+      name: "BINDER",
       isPackaged: true,
       appUpdateConfigPath: join(userData, "app-update.yml"),
       userDataPath: userData,
@@ -113,7 +113,7 @@ if (parsed.values.manifests) {
     "download",
     RELEASE_TAG,
     "--repo",
-    "nightly-labs/openbot",
+    "PatriaAWijaya/Binder",
     "--pattern",
     "*.yml",
     "--dir",

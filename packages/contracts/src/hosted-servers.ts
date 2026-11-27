@@ -150,9 +150,9 @@ export function parseHostedServerName(value: string): string | null {
   return slugifyTeamServerName(name).length >= INPUT_LIMITS.serverNameMin ? name : null;
 }
 
-const HOSTED_SERVER_CONTACT_SUBJECT = "Custom OpenBot setup";
+const HOSTED_SERVER_CONTACT_SUBJECT = "Custom BINDER setup";
 const HOSTED_SERVER_CONTACT_BODY = [
-  "I’d like to discuss a custom OpenBot setup for my needs. Please get in touch so we can explore the available options.",
+  "I’d like to discuss a custom BINDER setup for my needs. Please get in touch so we can explore the available options.",
   "",
   "Here’s some additional context:",
   "",
@@ -161,7 +161,7 @@ const HOSTED_SERVER_CONTACT_BODY = [
 
 /**
  * "Contact us" in the add server dialog, for a plan that the dialog does not have. The email opens
- * with a subject and a short message. The message is in English because the OpenBot team reads it.
+ * with a subject and a short message. The message is in English because the BINDER team reads it.
  * `encodeURIComponent`, not `URLSearchParams`: mail clients show a `+` as a literal plus sign.
  */
 export const HOSTED_SERVER_CONTACT_URL = `mailto:hello@openbot.run?subject=${encodeURIComponent(
@@ -171,7 +171,7 @@ export const HOSTED_SERVER_CONTACT_URL = `mailto:hello@openbot.run?subject=${enc
  * A development build sends the shared developer key in this header. A Worker with the same
  * `HOSTED_SERVERS_DEVELOPER_KEY` lets the account create servers, as the allow list does.
  */
-export const HOSTING_DEVELOPER_KEY_HEADER = "OpenBot-Hosting-Developer-Key";
+export const HOSTING_DEVELOPER_KEY_HEADER = "BINDER-Hosting-Developer-Key";
 
 export interface HostedServerSummary {
   deletionScheduledAt?: number | null;
@@ -593,7 +593,7 @@ export function parseServerClaim(value: unknown): ServerClaim | null {
 
 /** The install script of a self-hosted server (`scripts/install-server.sh`, docs/self-hosted-server.md). */
 export const INSTALL_SERVER_SCRIPT_URL =
-  "https://raw.githubusercontent.com/nightly-labs/openbot/main/scripts/install-server.sh";
+  "https://raw.githubusercontent.com/PatriaAWijaya/Binder/main/scripts/install-server.sh";
 
 /** A word for a POSIX shell: in single quotes, with each single quote closed, escaped and opened again. */
 function shellWord(value: string): string {
@@ -601,8 +601,8 @@ function shellWord(value: string): string {
 }
 
 /**
- * The one command that installs OpenBot on a Linux server and signs it in with the claim. With a
- * name, the server gets that name; without one, the install script names it OpenBot.
+ * The one command that installs BINDER on a Linux server and signs it in with the claim. With a
+ * name, the server gets that name; without one, the install script names it BINDER.
  *
  * The claim goes to bash on standard input, as a line before the script. sudo logs its arguments
  * and each variable that it passes (`ENV=`), and `ps` shows the arguments to each user.

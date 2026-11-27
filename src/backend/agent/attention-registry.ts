@@ -230,7 +230,7 @@ const MESSAGING_QUESTION_REFUSED =
   "This conversation is in an external chat, where nobody can answer a question card. Ask the question in your answer: the person replies in the conversation.";
 /** The agent reads this, not the user: it says what to do in a turn that answers another agent's request from an external chat. */
 const MESSAGING_REQUEST_CARD_REFUSED =
-  "This request came from an external chat (Slack, Discord, Telegram or WhatsApp) through another agent, and nobody can answer a card here. Decide on your own and continue. When only the OpenBot user can unblock you, such as a sign-in, a key or a password, stop and say in your answer exactly what the OpenBot user must do in OpenBot.";
+  "This request came from an external chat (Slack, Discord, Telegram or WhatsApp) through another agent, and nobody can answer a card here. Decide on your own and continue. When only the BINDER user can unblock you, such as a sign-in, a key or a password, stop and say in your answer exactly what the BINDER user must do in BINDER.";
 
 /** The agent reads these, not the user. */
 const TAKEOVER_TAB_ID_MISSING = "Give tabId: the id of the tab, from open or list_tabs.";
@@ -239,13 +239,13 @@ const TAKEOVER_TAB_OF_OTHER_CHAT =
 const TAKEOVER_ALREADY_WAITING = "A takeover of this tab already waits for the user. Wait for it to return.";
 const VAULT_UNAVAILABLE = "No Vault is available on this computer. Ask the user.";
 const NO_LOGIN_FOR_SITE =
-  "No saved login is for the site of this page. A login fits only the site of a website saved in it, with its subdomains, and a sign-in page can be on a different site than the service. When the user says that a login for this account is saved, tell them what to check. In a password manager: add the address of this sign-in page as a website of the login, and keep the login where they share logins with OpenBot; the page of each password manager in Marketplace shows where. In the OpenBot Vault, a login has one website: save a second login for the address of this sign-in page in Server settings > Vault, and let this agent use the login under Agents. Until then, continue as for a site with no saved login.";
+  "No saved login is for the site of this page. A login fits only the site of a website saved in it, with its subdomains, and a sign-in page can be on a different site than the service. When the user says that a login for this account is saved, tell them what to check. In a password manager: add the address of this sign-in page as a website of the login, and keep the login where they share logins with BINDER; the page of each password manager in Marketplace shows where. In the BINDER Vault, a login has one website: save a second login for the address of this sign-in page in Server settings > Vault, and let this agent use the login under Agents. Until then, continue as for a site with no saved login.";
 const VAULT_LOGIN_ADD_FIELDS =
   "A new login needs website and password. When you do not have the password, call request_vault_item kind=login.";
 const VAULT_PASSWORD_EXTERNAL_REFUSED =
   "You cannot save a password in an external chat. Ask the user to add it in Server settings > Vault.";
 const VAULT_PASSWORD_PERSON_ONLY =
-  "Only a person's message, in your OpenBot chat or a thread they opened, can save a password or a two-step key. Ask the user to add it in Server settings > Vault.";
+  "Only a person's message, in your BINDER chat or a thread they opened, can save a password or a two-step key. Ask the user to add it in Server settings > Vault.";
 /** The password of a `save_vault_item` call whose other arguments can be wrong. */
 const decodePasswordArgument = Schema.decodeUnknownOption(Schema.Struct({ password: Schema.String }));
 const VAULT_TWO_STEP_KEY_INVALID =
@@ -431,11 +431,11 @@ interface PendingBrowserTakeover {
   providerRequestId: RequestId;
   secret?: PreparedBrowserSecret | undefined;
   submitting?: boolean;
-  /** The saved login that OpenBot filled without the card, so the agent does not credit the user. */
+  /** The saved login that BINDER filled without the card, so the agent does not credit the user. */
   vaultLoginId?: string;
-  /** Why OpenBot did not fill a saved login, so the agent can tell the user and correct its call. */
+  /** Why BINDER did not fill a saved login, so the agent can tell the user and correct its call. */
   vaultSkipped?: string;
-  /** The person selected Done after they used the page. A secret that OpenBot entered is not this. */
+  /** The person selected Done after they used the page. A secret that BINDER entered is not this. */
   personCompleted?: true;
   /** A member selected Done on another device, not in the window of this computer. */
   memberCompleted?: true;
@@ -443,7 +443,7 @@ interface PendingBrowserTakeover {
   personCancelled?: true;
   /** The user asked to save the typed password, but the secure input failed, so nothing was saved (#10462). */
   vaultNotSaved?: true;
-  /** OpenBot could not finish the secure fill, so the user got the page: the fixed reason, or "" (#10536). */
+  /** BINDER could not finish the secure fill, so the user got the page: the fixed reason, or "" (#10536). */
   secureInputFailed?: string;
   params: DynamicToolCallParams;
   request: BrowserTakeoverRequest;
@@ -546,7 +546,7 @@ export interface AttentionRegistryOptions {
   emitError(code: string, error: unknown, agentId?: string): void;
   emitRuntimeSnapshot(): void;
   /**
-   * The vault the user shared with OpenBot, or null. A password or authenticator request for a login
+   * The vault the user shared with BINDER, or null. A password or authenticator request for a login
    * saved there is filled without a card: putting the login in the shared vault is the consent.
    */
   passwordVault?: PasswordVault | null | undefined;
@@ -562,7 +562,7 @@ export interface AttentionRegistryOptions {
   apiKeys?: AgentApiKeys | null | undefined;
   /**
    * The agent, provider thread and turn that started a running Codex subagent, by the subagent's own
-   * thread. A subagent asks for consent from that thread, which OpenBot did not start.
+   * thread. A subagent asks for consent from that thread, which BINDER did not start.
    */
   codexSubagentParent?(childThreadId: string): CodexSubagentParent | undefined;
   /**
@@ -1121,7 +1121,7 @@ export class AttentionRegistry {
       if (this.#takeovers.get(input.requestId) !== pending) return;
       if (outcome === "submitted") {
         const vault = pending.vaultLoginId
-          ? `OpenBot filled saved login ${pending.vaultLoginId}; the user did not type it.`
+          ? `BINDER filled saved login ${pending.vaultLoginId}; the user did not type it.`
           : input.saveToVault && secret.request.method === "password"
             ? yield* this.#saveTypedPassword(pending, secret.request.origin, input.secret)
             : undefined;
@@ -1170,7 +1170,7 @@ export class AttentionRegistry {
   }
 
   /**
-   * The one rule for every approval OpenBot could answer itself: the agent has Full access. A
+   * The one rule for every approval BINDER could answer itself: the agent has Full access. A
    * Workspace only agent asks to go outside the limit the user chose, so its approvals reach the user,
    * except a file change that its confined process may already write (`#confinedWrite`). An agent at
    * Ask first has no standing grant.
@@ -1438,7 +1438,7 @@ export class AttentionRegistry {
     this.#takeovers.set(requestId, pending);
     const show = Effect.gen({ self: this }, function* () {
       // The card is only shown once the tab has actually been handed over -- references invalidated,
-      // diagnostics cleared, any recording stopped. Asking the user for control OpenBot then failed to
+      // diagnostics cleared, any recording stopped. Asking the user for control BINDER then failed to
       // give them would leave the agent acting on the page underneath them.
       const prepare = Effect.gen({ self: this }, function* () {
         if (params.tool === "submit_secret") {
@@ -1474,7 +1474,7 @@ export class AttentionRegistry {
             // The card asks for one secret, so it cannot fill the password and the code together.
             pending.resolve(
               browserTakeoverError(
-                `${pending.vaultSkipped ?? "OpenBot did not fill a saved login: no password manager is connected."} Correct the call, or use request_takeover so that the user signs in.`,
+                `${pending.vaultSkipped ?? "BINDER did not fill a saved login: no password manager is connected."} Correct the call, or use request_takeover so that the user signs in.`,
               ),
             );
             this.#resolveBrowserTakeover(requestId, pending, "cancel");
@@ -1640,7 +1640,7 @@ export class AttentionRegistry {
   /**
    * Answers `request_link_payment`: asks Link for a one-time card, and waits while the user approves or
    * declines the payment in Link. The answer names the card for `fill_card`, never its number or code.
-   * Link's approval is the user's consent, so OpenBot asks nothing more here.
+   * Link's approval is the user's consent, so BINDER asks nothing more here.
    */
   readonly requestLinkPayment = Effect.fn("AttentionRegistry.requestLinkPayment")(function* (
     this: AttentionRegistry,
@@ -1915,7 +1915,7 @@ export class AttentionRegistry {
           connected: true,
           logins,
           unreadable,
-          next: `OpenBot could not read the saved logins of ${unreadable.join(", ")}, so this list can be incomplete. Tell the user which of them could not be read: the page of each password manager in Marketplace shows what to do. Use a listed login only when it is the account for the task; else use submit_secret without loginId.`,
+          next: `BINDER could not read the saved logins of ${unreadable.join(", ")}, so this list can be incomplete. Tell the user which of them could not be read: the page of each password manager in Marketplace shows what to do. Use a listed login only when it is the account for the task; else use submit_secret without loginId.`,
         }
       : logins === null
         ? { connected: false, logins: [], next: "No password vault is connected. Use submit_secret without loginId." }
@@ -1945,8 +1945,8 @@ export class AttentionRegistry {
           {
             type: "inputText",
             text: problem
-              ? `OpenBot could not create a user question: ${problem} Correct the arguments and retry.`
-              : "OpenBot could not create a user question.",
+              ? `BINDER could not create a user question: ${problem} Correct the arguments and retry.`
+              : "BINDER could not create a user question.",
           },
         ],
       });
@@ -2029,7 +2029,7 @@ export class AttentionRegistry {
     if (!threadId || !turnId || !agentId || !publicThreadId || !uiBlock || !validPromptQuestions(questions)) {
       client.respond(request.id, {
         success: false,
-        contentItems: [{ type: "inputText", text: "OpenBot could not show this block." }],
+        contentItems: [{ type: "inputText", text: "BINDER could not show this block." }],
       });
       return;
     }
@@ -2156,7 +2156,7 @@ export class AttentionRegistry {
 
   /**
    * Only the consent that Codex marks is covered, a tool set to ask every time included. A form, a
-   * hand-off, a sign-in and any request that OpenBot does not know still reach the user. A Workspace
+   * hand-off, a sign-in and any request that BINDER does not know still reach the user. A Workspace
    * only agent keeps its card: it asks to go outside the limit the user chose. Computer Use is
    * covered too: its own switch already lets the agent control apps, and Full access means no card.
    */
@@ -2510,7 +2510,7 @@ export class AttentionRegistry {
   #respondToMalformedApproval(client: AgentClient, request: AppServerRequest): void {
     client.respond(
       request.id,
-      approvalReply(request.method, request.params, "decline", "OpenBot could not identify this approval."),
+      approvalReply(request.method, request.params, "decline", "BINDER could not identify this approval."),
     );
   }
 
@@ -2539,7 +2539,7 @@ export class AttentionRegistry {
       { loginId, card }: { loginId?: string; card?: BrowserVaultSkipReason } = {},
     ) => {
       logger.info("Shared vault fill skipped", { origin: request.origin, method: request.method, loginId, reason });
-      pending.vaultSkipped = `OpenBot did not fill a saved login: ${note}`;
+      pending.vaultSkipped = `BINDER did not fill a saved login: ${note}`;
       if (card) pending.request.vaultSkip = card;
       return false;
     };
@@ -2601,7 +2601,7 @@ export class AttentionRegistry {
     );
     if (Result.isFailure(found)) {
       logger.warn("Unable to fill from the shared vault", { error: toLogValue(found.failure.cause) });
-      pending.vaultSkipped = "OpenBot did not fill a saved login: the password manager could not be read.";
+      pending.vaultSkipped = "BINDER did not fill a saved login: the password manager could not be read.";
       if (Result.isSuccess(parsed)) pending.request.vaultSkip = "vault-unreadable";
       return false;
     }

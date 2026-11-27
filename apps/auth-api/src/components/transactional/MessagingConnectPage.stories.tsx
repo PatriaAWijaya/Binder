@@ -43,7 +43,7 @@ type Story = StoryObj<typeof meta>;
 
 /** After a Slack install: one action, in the middle of the card. */
 export const SlackReturnToOpenBot: Story = {
-  args: { openUrl: "openbot://slack-workspace?nonce=example&grant=example" },
+  args: { openUrl: "binder://slack-workspace?nonce=example&grant=example" },
 };
 
 /** The browser client tab took the grant. */
@@ -70,7 +70,7 @@ export const SlackUnknownError: Story = {
 };
 
 export const DiscordReturnToOpenBot: Story = {
-  args: { provider: "discord", text: DISCORD_TEXT, openUrl: "openbot://discord-guild?nonce=example&grant=example" },
+  args: { provider: "discord", text: DISCORD_TEXT, openUrl: "binder://discord-guild?nonce=example&grant=example" },
 };
 
 export const DiscordGuildTaken: Story = {

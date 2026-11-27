@@ -21,6 +21,10 @@ export const messages = {
   "agent.setup.creating": "正在创建助手…",
   "agent.setup.create": "创建助手",
   "agent.setup.suggestions": "推荐",
+  // The neutral empty state when the agent list opens with no agent selected (Q8).
+  "agent.noSelection.title": "未选择助手",
+  "agent.noSelection.description": "从左侧列表中选择一个助手以打开其对话。",
+  "agent.noSelection.create": "创建助手",
   // Suggested agents. Selecting one copies its name and purpose into the new agent.
   "agent.setup.suggestion.label": "{name}。{description}",
   "agent.setup.suggestion.inboxHelper.name": "收件箱助手",
@@ -76,7 +80,7 @@ export const messages = {
   "agent.error.hiddenFailed": "更改未保存，请重试。",
   "agent.error.muteFailed": "无法更改通知",
   "agent.error.settingsFailed": "无法保存助手设置",
-  "agent.error.adminOnly": "只有服务器管理员可以更改助手设置。",
+  "agent.error.adminOnly": "只有公司管理员可以更改助手设置。",
   "agent.error.continueFailed": "助手无法继续，请重试。",
   "agent.error.copyDetails": "复制详情",
   "agent.error.mcpNotStarted": "MCP 服务器未启动",

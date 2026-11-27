@@ -1,4 +1,4 @@
-// The installation tokens of the OpenBot GitHub App that the OpenBot API gives this computer, so
+// The installation tokens of the BINDER GitHub App that the BINDER API gives this computer, so
 // that GitHub shows an agent's work as the app and not as the signed-in user.
 
 import { createOpenBotLogger, registerSecretValue, toLogValue } from "@openbot/logging";
@@ -33,7 +33,7 @@ export interface GitHubBotToken {
 }
 
 export interface GitHubBotTokensOptions {
-  /** The origin of the OpenBot API, such as `https://api.openbot.run`. */
+  /** The origin of the BINDER API, such as `https://api.openbot.run`. */
   apiUrl: string;
   fetch: GitHubFetch;
   now: () => number;
@@ -128,7 +128,7 @@ export class GitHubBotTokens {
       refused = response.status === 401;
       if (!response.ok)
         return yield* new GitHubOperationError({
-          cause: new Error(`The OpenBot API refused the GitHub token request (HTTP ${response.status}).`),
+          cause: new Error(`The BINDER API refused the GitHub token request (HTTP ${response.status}).`),
         });
       const json = yield* githubCall(() => response.json());
       const answer = yield* githubDecode(() => answerSchema.parse(json));

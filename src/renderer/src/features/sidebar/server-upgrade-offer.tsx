@@ -5,6 +5,7 @@ import {
   serverStorageGb,
 } from "@openbot/contracts/billing";
 import type { ServerSummary } from "@openbot/contracts/ipc";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import type { BillingCalls } from "@openbot/ui/features/billing/billing-store";
 import { StorageTierDialog } from "@openbot/ui/features/billing/StorageTierDialog";
 import type { SidebarStorageLevel } from "@openbot/ui/features/sidebar/SidebarStorageCard";
@@ -67,6 +68,7 @@ export function ServerUpgradeOffer(props: {
   // The key is a string, so a new card or server object with the same level does not ask billing again.
   createEffect(
     () => {
+      if (HIDE_COMMERCIAL_AND_LEGACY_MENUS) return null;
       const card = props.card;
       const server = props.server;
       if (!card || !server?.hosted || server.id !== card.serverId) return null;

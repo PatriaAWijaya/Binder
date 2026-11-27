@@ -166,7 +166,7 @@ const browser: AgentBrowserHost = {
   agentTab: () => null,
 };
 
-/** The `turn/start` requests that OpenBot sent on a thread. */
+/** The `turn/start` requests that BINDER sent on a thread. */
 function turnStarts(threadId: string): number {
   return readFileSync(logPath, "utf8")
     .split("\n")
@@ -257,12 +257,12 @@ try {
     };
     report.cases.push(result);
     assert.equal(result.finalStatus, entry.status, `${entry.name}: ${result.finalError ?? result.finalStatus}`);
-    assert.equal(result.turnStarts, 1, `${entry.name}: OpenBot started the turn again`);
+    assert.equal(result.turnStarts, 1, `${entry.name}: BINDER started the turn again`);
     assert.ok(
       result.errorEvents.every((event) => !event.message.includes(FALLBACK)),
       `${entry.name}: the transport warning reached the banner`,
     );
-    // The warning comes before OpenBot knows the thread's agent, so it was a toast with no agent.
+    // The warning comes before BINDER knows the thread's agent, so it was a toast with no agent.
     assert.ok(
       errorEvents.slice(firstErrorEvent).every((event) => !event.message.includes("Under-development features")),
       `${entry.name}: the under-development features warning reached a banner or a toast`,

@@ -80,7 +80,7 @@ export interface AgentTurnCompletedEvent {
    */
   quiet?: true;
   /**
-   * The turn ended with open plan steps, and OpenBot continues the request with one more turn.
+   * The turn ended with open plan steps, and BINDER continues the request with one more turn.
    * The request is not done, so this completion shows no notification, plays no sound, and is
    * not read aloud. Only local listeners receive it; the Team API adapters leave it out.
    */
@@ -105,6 +105,14 @@ export type AgentEvent =
   | { type: "workflows-changed"; workflowId: string; agentId?: string }
   /** The CRM of this server changed. The CRM page reads it again. */
   | { type: "crm-changed" }
+  /** The company of this server changed. The company page reads it again. */
+  | { type: "company-changed" }
+  /** A division of this server changed. The divisions read again. */
+  | { type: "division-changed" }
+  /** A team of this server changed. The teams read again. */
+  | { type: "team-changed" }
+  /** The budget policies of this server changed. The Budgets tab reads them again. */
+  | { type: "budget-policies-changed" }
   /** The Vault of this server changed. Server settings of a joined server read it again. */
   | { type: "vault-changed" }
   /** The named browser profiles of this server, or the profile of one of its agents, changed. */
@@ -262,6 +270,17 @@ export type AgentEvent =
       agentCount: number;
     }
   /**
+   * A budget policy ran out, once per pause. The queues of the scope's agents wait until the
+   * budget is raised or the policy is resumed. Local only: the released Team API event adapters
+   * do not carry it. `policyId` names the policy; `agentIds` are the agents the pause holds.
+   */
+  | {
+      type: "budget-exhausted";
+      policyId: string;
+      scopeKind: "ceo" | "division-shared" | "division-per-model";
+      agentIds: string[];
+    }
+  /**
    * A subagent of a turn failed, once per subagent. `title` is the task the card shows. Local only:
    * the released Team API event adapters do not carry it, and a remote client reads the failure in the
    * subagent list of the conversation (`subagents-v1`).
@@ -308,6 +327,10 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
       return isIdentifier(value.workflowId) && (value.agentId === undefined || isIdentifier(value.agentId));
     case "crm-changed":
     case "vault-changed":
+    case "company-changed":
+    case "division-changed":
+    case "team-changed":
+    case "budget-policies-changed":
     case "browser-profiles-changed":
     case "library-folders-changed":
     case "usage-credits-changed":
@@ -479,6 +502,15 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isNumber(value.agentCount) &&
         Number.isSafeInteger(value.agentCount) &&
         value.agentCount >= 0
+      );
+    case "budget-exhausted":
+      return (
+        isIdentifier(value.policyId) &&
+        (value.scopeKind === "ceo" ||
+          value.scopeKind === "division-shared" ||
+          value.scopeKind === "division-per-model") &&
+        Array.isArray(value.agentIds) &&
+        value.agentIds.every((agentId) => isIdentifier(agentId))
       );
     default:
       return false;

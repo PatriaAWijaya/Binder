@@ -1,0 +1,212 @@
+### Added
+
+- Marketplace catalog v7: 153 skills, up from 48. The two packs are gone: the 8 Elephant & Goldfish Model skills and the 52 pstack skills are now individual entries, each in its own category group, so the Skills tab lists 153 skills and no pack. Dr. Eggbot now lists the 52 `pstack-*` skills directly instead of the `pstack` pack. 47 new skills join from six MIT repositories: 14 social media skills (blacktwist/social-media-skills), 6 story skills (benjaminard/storyskills), 9 storytelling skills (yaxeen/storytelling-skills), 8 nonprofit team skills (msg2ai/nonprofit-team-skills), 6 marketing agent skills (marynacleo/marketing-agent-skills) and 4 Video Studio skills (alirezarezvani/claude-skills). No new category exists yet, so social media, marketing and video skills sit in the eight existing groups, mostly documents, productivity, design and data-analytics. The R13 audit found no skill file, so nothing from selenevicente/cloude-marketing-system joins; the R14 case study stays out, as do the unlicensed R6 and R8 repositories. The old v7 plan (11 closer skills plus 84 thinkwithblack skills plus a marketing category) is now v8 when approved.
+- The Organisation page now runs the company direction end to end. The "Give direction to the CEO" button starts a nine-question interview with the CEO (what the company will build, Vision, Mission, Core Value, Articles of Association and Bylaws, Budget, Goals, KPI, OKR), one question at a time, with one follow-up clarification per question and no skip button; answers are stored in the chat and in the database, the CEO then writes one summary for the user to review and approve, and after approval the CEO analyses the direction once and proposes the eight documents and then each division, one proposal at a time. Each proposal takes exactly one decision (Approve, Ask for changes, Reject) with an optional note; an approved activity becomes a real task only when the user checks "Create a task". Proposals that wait for a decision appear dimmed and dashed in the diagram with a "Waiting for approval" label, and selecting one shows its proposal with the decision form instead of the node detail; approved documents appear as cards on the CEO node. A head proposal shows its model and jobdesk and warns when its model is the CEO model: the CEO model must differ from every division Head model, checked both when the CEO proposes and when the user approves. Migration 74 adds the direction tables and the membership jobdesk column.
+- ffmpeg and Remotion are now Marketplace apps in the new Video group. Connecting ffmpeg uses the ffmpeg already on this computer when it is version 7 or newer; otherwise, on macOS, BINDER downloads the pinned Martin Riedl build 9.0.2, checks the archive and file hashes, and puts the GPL 3.0 text and the source pointer next to the binaries. Connecting Remotion installs the pinned packages `remotion` and `@remotion/cli` 4.0.547 into the BINDER tools folder with the managed Bun and makes sure the browser is present; the CLI runs with Bun, and with Node when Bun cannot run it. Each app runs through a BINDER-owned MCP server that calls the tools by absolute path, so agents can convert media and render Remotion compositions without a PATH change. Connecting Remotion first shows a license check: the Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators, and the render uses the free-license key unless the project sets its own key. The tools run only on this computer: a joined server cannot connect them. No Remotion code ships in the app.
+- Marketplace catalog v6: three video skills in the design group. `video-skills-guide` is an original BINDER guide written from the CC0-curated list of 561 video skills (zhuyansen/awesome-claude-video-skills, data generated 2026-11-26): the ten groups, the end-to-end test of 16 skills on one 15-second promo brief (all passed four checks; the no-skill film passed too), and the three picks explainroo, onetake and remotion-dev/skills, including the finding that a plain short promo needs no skill at all. `video-shotcraft` (Apache-2.0, Vincentwei1021/video-shotcraft) makes cinematic product videos with Remotion, shot cards, the Ink Press template, beat sync and sound design; its 10 reference files, template, SFX script, 124 shot cards and sequence template ship inlined in the one SKILL.md. `remotion-motion-graphics` (MIT, haidrrrry/claude-remotion-skill) is the Remotion motion-graphics skill with its 10 motion rules, pattern and design references and theme template inlined. The Remotion framework itself is not bundled by either skill; the user installs it. All three sit in the design group until a video category exists.
+- The animated accent words now use the bundled Montserrat semibold instead of a system handwriting font: the one accent word in the Memories, Routine Calendar, agent chat, diagram board, Tasks and server invites empty states draws in Montserrat 600 (latin and latin-ext subsets, SIL Open Font License 1.1), with the application sans stack as fallback. The write-once animation, colour, size, rotation and timing are unchanged.
+- Assign Model to Role: the company setup wizard now shows which model is reserved for the CEO ("This model is only for {name}. Divisions use another model.") and which connected models stay available for divisions, on the step now titled "Assign Model to Role". The step no longer shows the old description or the "N of 2 models connected" count, and the Hire CEO step no longer shows its description, the "Create a new CEO" subheading, or the closing note; the create-company dialog now has only the title "Create Company" with the name field unlabeled. A division now takes a Head in its dialog: agents whose model is the CEO model are disabled and marked "Used by the CEO", and when every agent uses the CEO model the dialog says "Connect another model first.", or "Create an agent first, with another model." when the company has no agents yet. The backend refuses a new division Head that uses the CEO model ("The Head model must differ from the CEO model.") and refuses contracting a CEO whose model an active division Head already uses, naming the division; a Head that already uses the CEO model keeps working and is flagged "Same model as the CEO" in the org detail.
+- Costs now show in the currency of the interface language: rupiah for Indonesian, US dollars for every other language. The Usage page, the usage budgets, the Month Spend card on the dashboard and the step costs of the run trace all use the new format.
+- The default theme is now System: a fresh install follows the light or dark setting of the computer. A theme the user already picked stays as picked, and Light and Dark stay as choices in Settings.
+- Page titles are now 32 px bold on every page: the shared page header and the Settings pages.
+- Archiving a task no longer closes its tab: the tab stays open on the archived thread and shows the Restore button, so the task comes back without going through the archived list. Closing the tab still removes it, and the archived list still restores a task from its row.
+
+- Agent feedback no longer depends on the agent remembering to call `submit_commentary`: when a run ends, BINDER now starts one short, quiet commentary turn for that run. The commentary turn must send exactly one suggestion or complaint about that run through the tool — even when the run went well — and nothing from it shows in the chat. When the model answers in prose instead of calling the tool, BINDER stores that prose itself as the commentary — the failure seen live, where the agent answered prose without calling the tool. When the run's task is left waiting for another agent's reply, the commentary names who it waits for; when the run waited for the user's answer, the commentary says so after the run ends (a run that waits for the user stays open until the answer or the question expires, so its commentary only fires then). One run gets at most one automatic comment: a turn that already commented, or a run that already has a row, starts no commentary turn. A commentary turn never fails the run it follows, and a model that answers nothing leaves no row rather than a made-up one. A commentary turn that a transient provider failure ends now retries at most twice (after 1 minute, then 5 minutes) instead of losing the comment; a restart loses a pending retry, and a turn that ends without a comment because the model chose not to comment does not retry.
+
+- The default agent avatar is now a squircle in the flat style with a pastel body colour, for every user from now on, including agents that still carry the avatar the first-agent flow gave them: migration 73 gives each such agent a new flat seed that draws a squircle and keeps the agent's expression, and the first-agent faces, the onboarding avatars and the agent colour pickers all use the new default. An agent with a custom photo or a face picked in the picker keeps exactly the face it had. The saturated colours stay for text accents, browser profiles, channel pictures, server appearance and chat colours, which a pastel cannot carry.
+- Marketplace agent templates now show the same default avatar: a flat squircle in the listing's pastel colour, with the eyes the template already had. The template seeds on the server never change; the desktop draws the default face when it lists, opens and installs a template, and a new submission stores the default seed. A template with a custom photo, and a face a person picked, keep exactly the face they had.
+- Kimi now runs on Kimi Code 2.7.2 from npm instead of the archived Python CLI 1.52.0: the runtime manager downloads `@moonshot-ai/kimi-code` from `registry.npmjs.org` (one tarball for every target), stages it without the `scripts/` folder (the postinstall script never runs), and writes small `bin/kimi` launchers that call `node dist/main.mjs`, so the managed runtime needs Node.js in the login PATH. The staged program keeps its `package.json`, because the CLI reads its own version and host root from it, and the install also fetches the 32 pinned runtime dependencies the tarball declares (`chokidar`, `qrcode`, `ws` and their transitive packages, each pinned to an exact version and tarball hash in the lock) into the staged `node_modules`, so the CLI can start on a clean machine; the install check now also runs `bin/kimi --version` and compares it with the pinned version, so a stage that cannot start fails at install instead of when the user saves a key. A CLI older than 2.7.2 is now refused as outdated, because the Python 1.x key-only path never opened a session. Saving a Kimi API key now also writes it as the inline `apiKey` of `[providers."managed:kimi-code"]` in `~/.kimi-code/config.toml` on the computer that saves it, local or child server, because the 2.7.2 gate only lets a session exist on a key in that file; removing the key removes the line, and a saved key takes precedence over `KIMI_API_KEY` in the environment for 2.x. The usage reader now accepts the address as `baseUrl` as well as `base_url`, and a confined Kimi Code 2.x process writes `~/.kimi-code` instead of `~/.kimi`. Extraction also normalizes directory modes, so a dependency tarball that stores directories without owner execute (npm's `pngjs@5.0.0` stores its directories as 0666) installs for a non-root user instead of failing with Permission denied: GNU tar delays restoring directory permissions until the extraction ends, and every extracted directory then gains owner read, write and execute, while file modes are untouched.
+- In the company setup wizard, an API key is now the primary way to connect Claude, Codex, Gemini, and Muse: the "Kunci API" button is the main action on their cards and the browser or device-code sign-in ("Hubungkan"/"Hubungkan lagi") is the secondary ghost action, so a user with only an API key no longer opens the subscription sign-in page first. The Providers settings page offers the same key button on a provider card whose CLI is not downloaded yet, next to Download, because saving a key downloads the CLI itself; the key section there still appears only once a CLI is ready. Saving a key still downloads the provider CLI invisibly and the saved key counts toward the 2-provider minimum, so the model can be chosen and used at once. Saving a key also re-lists the models once the provider reports available, so a newly connected provider's models appear in the picker at once instead of waiting for a company switch. When the model catalogue itself gains or loses a model, the provider runtime now sends the status again, so every picker re-reads the catalogue at once instead of keeping the old list until the company scope loads again: a provider can report available before its first model list lands, and that gap left the new models out of the picker until a company switch. A key saved in the wizard of a child company now also reaches that child company's own server, not only this computer: a child server runs its own host process with its own user data, so a key saved only on this computer never reached it and its models never appeared in the picker; the save goes to this computer first, then to the child, and a child save that fails shows the save error instead of "saved". The "Gateway kustom" button is now an outlined button with a plus mark instead of a ghost button that read as a section title, and opening it downloads the OpenCode harness first when no harness can run an endpoint yet, then opens the form; only a download that fails, or a harness that stays not ready, leaves an honest sentence that names the harness. The same download-first rule applies to the custom provider entry of the More list. The relay sign-in itself is unchanged and stays available as the secondary action.
+- After Contract, the company setup wizard now closes onto the company dashboard instead of
+  opening the CEO chat: the Contract path no longer sets a pending agent selection, so the
+  scope effect that opens the CEO chat never runs there. The CEO stays the default chat
+  through the fallback, so one click back to the workspace opens the CEO chat, where the
+  first-direction card waits. Entering a company from the Companies page still opens the CEO
+  chat (D11). The dashboard charts and Month Spend now load: the dashboard no longer sends
+  an empty `agentId` with the host analytics request, which the host parser rejected, so the
+  14-day charts and the month cost estimate show real data instead of the unavailable
+  fallback.
+- The company setup wizard now reads a child company's saved providers from that child
+  itself (guard (b)): the gateway card, the 2-provider count, the CEO model picker, and the
+  step 2 gate all read the child server's own endpoint list through its host API, locked to
+  the wizard's server, instead of the main list on this computer, so a gateway saved for
+  another company no longer reads as saved here. A save, edit, or removal in a child wizard
+  now writes once to the child store only and never to the main list, so a child save no
+  longer leaks into the Local company; the kept-key guard still reads the child list fresh
+  before the one update write and refuses with the same sentence when the child has no copy
+  to keep the key from. When the child list cannot be read, the wizard shows an error that
+  says the company provider list could not be read instead of an empty card and a blocked
+  gate, and Lanjut stays locked until the list arrives. A main copy left by an earlier child
+  save stays orphaned and still reads as saved in the Local wizard; it is not deleted or
+  migrated by this change.
+- A custom endpoint or gateway saved in the company setup wizard now reaches a child
+  company's host whole when that host has `custom-provider-edit-v2`: the wizard sync carries
+  the API format, the auth mode, and each model's settings (context window, max output,
+  reasoning efforts, input kinds) beside the name, the URL, the key, the headers, and the
+  harness, so a child host runs the endpoint the way this computer does. An edit on a v2 host
+  replaces the model list whole, so a model that names no settings loses the settings it had,
+  while an edit that names no format or auth mode keeps the saved ones, and a saved key stays
+  saved when the edit names no key. A host without the capability keeps the v1 behaviour: the
+  endpoint runs on Chat Completions with a Bearer token and the model defaults. A protocol 9
+  client still sends 256 capabilities: `remote-desktop-setup` left the sent list beside the
+  Mac-apps limit and the workspace-only process limit, because all three are properties of the
+  host, not capabilities the client offers, and the host still advertises all three.
+- The CEO chat now asks one first-direction question right after Contract: a greeting
+  card ("What would you like to do?") with two choices, interview me and propose a plan
+  and an agent team, or I already have a task, in free text. The card is local UI, not a
+  stored message, and no LLM turn runs, so it costs no token. The answer is written to the
+  company row with the time it was given, under the same `company-contract-v1` capability
+  as the Contract itself. Typing a message directly replaces the card, closing it records
+  the question as skipped, and it never shows again for that company. A promoted or
+  existing CEO now gets the same Indonesian first-direction remit in its description as a
+  created CEO. The step 3 summary no longer reads "CEO CEO …" when the CEO agent's name
+  itself starts with "CEO ".
+- A custom endpoint or gateway saved in the company setup wizard now reaches a child
+  company's own host as well as this computer: the wizard writes the endpoint to the child
+  server through the custom provider Team API routes before it saves it locally, so hiring a
+  CEO on a gateway model in a child company no longer fails at the step 2 to 3 transition.
+  The key, the URL, the name, the models, and the harness cross; the API format and the auth
+  mode stay on this computer, because the frozen Team API codec cannot carry them, so a child
+  host runs the endpoint on Chat Completions with a Bearer token. A profile create that names
+  a model the host does not list now answers 409 with a sentence that says to connect the
+  model for the company first, instead of a bare 500.
+- The company setup wizard now offers a custom gateway on step 2: a ghost button opens a
+  dialog for a gateway URL, its API format (Chat Completions, Anthropic Messages, or OpenAI
+  Responses), its authentication (Bearer token, API key x-api-key, or none), its key, its
+  display name, and its models. Only the formats the harness that is ready can run for the
+  URL are enabled, so the dialog never saves a gateway that cannot run. A saved gateway
+  counts toward the 2-provider minimum only when one of its models is chosen for the CEO,
+  and the custom side counts at most one in total. The format and auth mode stay on this
+  computer: the Team API custom provider routes keep their released fields.
+- The company setup wizard can now hire the CEO of a child company on this computer: a new
+  `agent-profile-create-v1` capability carries a profile create without an initial message
+  (`POST /v1/agents/profile/create`), so no chat turn starts, and the remote branch of the
+  profile create calls the host route instead of refusing with the local-only error. A host
+  from before the capability still gets that error. A protocol 9 client sends 256 capabilities
+  again: the workspace-only process limit left the sent list beside the Mac-apps limit, because
+  both are properties of the host, not capabilities the client offers, and the host still
+  advertises both. Switching companies no longer toasts "Agent not found": a pending agent
+  selection names its server, so only that server's scope consumes it, and the first background
+  task-list read for a newly selected agent stays silent on a 404.
+- The company setup wizard now hires the CEO first and connects models second. Step 1
+  names the CEO (create a new agent, promote an existing agent, or keep the CEO the company
+  already has), step 2 connects models and chooses one model for that CEO, and step 3 still
+  records the contract. The CEO agent is created only on the step 2 to 3 transition, so
+  closing the wizard on step 1 or 2 creates nothing; the resume lands on step 1 when there
+  is no CEO, on step 2 when the CEO has no model on a connected provider or fewer than 2
+  providers are connected, and on step 3 when the CEO, its model, and 2 providers are ready.
+  The step 2 Continue button stays disabled until a CEO candidate exists, one model is
+  chosen for the CEO, and at least 2 providers are connected.
+- A child company on this computer now loads again: a protocol 9 client sends 256 capabilities
+  instead of 257, so the child reads the company instead of answering 400. The Mac-apps limit
+  is no longer in the sent list: it is a property of the host, not a capability the client
+  offers, and the host still advertises it. A new company becomes active only after its first
+  read answers, and the setup wizard opens only then. A company that cannot load stays
+  inactive, its card shows the failure reason, and its retry button connects to the server
+  again before it reads again.
+- The IPC guard for company member rows now accepts a missing `humanRole` on
+  division and team member lists, and the remote decoder normalizes the
+  missing role to null. The division-v1 and team-v1 wire codecs carry no
+  `humanRole`, so those lists never had one; the wire codecs are unchanged,
+  and the org chart path still carries the role through company-v1.
+- A remote deep clean of a company on a child server on this computer now
+  deletes that child server too, after the company rows are gone on the
+  joined server. A remote deep clean that the joined server refuses never
+  touches the child server. A remote deep clean whose child server cannot be
+  deleted answers with an honest failure instead of a false success.
+- BINDER 0.1.0: the OpenBot 0.72.0 fork is now BINDER. Product name, app id
+  (`app.binder.desktop`), desktop name (`binder.desktop`), and deep link scheme
+  (`binder://`) all carry the BINDER identity. The app opens as BINDER, with
+  the window title BINDER and the version 0.1.0.
+- The brand package (`packages/brand`) and the interface catalogs now use the
+  BINDER name in English, Indonesian, and every other locale. The protocol
+  scheme, the invitation links, the MCP OAuth redirect (`binder://mcp-auth`),
+  and the Linux desktop entry (`binder.desktop`, `StartupWMClass` binder) all
+  use the new scheme.
+- CI and release publishing now point at `PatriaAWijaya/Binder`. The macOS
+  host update plists are `app.binder.desktop.relaunch.plist` and
+  `app.binder.host-manager.plist`.
+- Grok can now be connected with only an xAI API key, the same way Claude, Codex, Gemini and Muse
+  already can: the key dialog offers Grok, the wizard card and the Providers settings page make
+  "Kunci API" the primary action, and the key section stays reachable on the provider detail page
+  once the CLI is ready. The saved key is sent as `XAI_API_KEY` at every Grok spawn, and the
+  sign-in then uses the key instead of the cached Grok sign-in; a key the user set in the
+  environment still wins over the saved key, and an account after the first keeps its own sign-in.
+  Saving the key downloads the Grok CLI itself when it is not there yet, and the provider counts
+  as connected once the CLI reports available, so no key status is shown for it.
+- Cline can now be connected with only a Cline API key, the same way Grok already can: the key
+  dialog offers Cline, the wizard card and the Providers settings page make "Kunci API" the
+  primary action, and the key section stays reachable on the provider detail page once the CLI is
+  ready. The saved key is sent as `CLINE_API_KEY` at every Cline spawn, including profile
+  generation, so the CLI signs in on the key without opening its sign-in page; a key the user set
+  in the environment still wins over the saved key, and an account after the first keeps its own
+  sign-in. Saving the key downloads the Cline CLI itself when it is not there yet, and the
+  provider counts as connected once the CLI reports available, so no key status is shown for it.
+- Cursor can now be connected with only a Cursor API key, the same way Cline already can: the
+  key dialog offers Cursor, the wizard card and the Providers settings page make "Kunci API" the
+  primary action, and the key section stays reachable on the provider detail page once the CLI is
+  ready. The saved key is sent as `CURSOR_API_KEY` at every Cursor spawn, with an empty
+  `CURSOR_AUTH_TOKEN` and the memory credential store, so the CLI signs in on the key without
+  opening its sign-in page and without touching the computer user's saved sign-in; a key or an
+  auth token the user set in the environment still wins over the saved key, and an account after
+  the first keeps its own key. Saving the key downloads the Cursor CLI itself when it is not
+  there yet, and the provider counts as connected once the CLI reports available, so no key
+  status is shown for it.
+- Kimi can now be connected with only a Kimi API key, the same way Cursor already can: the
+  key dialog offers Kimi, the wizard card and the Providers settings page make "Kunci API" the
+  primary action, and the key section stays reachable on the provider detail page once the CLI is
+  ready. The saved key is sent as `KIMI_API_KEY` at every Kimi spawn, including profile
+  generation, so the CLI signs in on the key without opening its sign-in page; a key the user set
+  in the environment still wins over the saved key. Saving the key downloads the Kimi CLI itself
+  when it is not there yet, and the provider counts as connected once the CLI reports available,
+  so no key status is shown for it. Whether the key in the environment alone is enough for the
+  ACP session, or the key also needs to be written to the CLI's `config.toml`, is not proven by
+  the code and stays an open lab question.
+- Devin can now be connected with only a Devin API key, the same way Kimi already can: the
+  key dialog offers Devin, the wizard card and the Providers settings page make "Kunci API" the
+  primary action, and the key section stays reachable on the provider detail page once the CLI is
+  ready. The saved key is sent as `DEVIN_API_KEY` at every Devin spawn, including profile
+  generation, so the CLI signs in on the key without opening its sign-in page; no
+  `devin auth login --api-key` step runs when the key is saved, because the Devin SDK
+  authenticates the CLI subprocess from the key itself. A key the user set in the environment
+  still wins over the saved key, and the older `WINDSURF_API_KEY` name counts as a key in the
+  environment too. Saving the key downloads the Devin CLI itself when it is not there yet, and
+  the provider counts as connected once the CLI reports available, so no key status is shown for
+  it. Whether the CLI accepts legacy `apk_` keys as well as the current `cog_` service-user keys,
+  and whether the key in the environment alone is enough for the ACP session, stays an open lab
+  question.
+- Mistral can now be connected with only a Mistral API key, the same way Devin already can:
+  the key dialog offers Mistral, the wizard card and the Providers settings page make "Kunci
+  API" the primary action, and the key section stays reachable on the provider detail page once
+  the CLI is ready. The saved key is sent as `MISTRAL_API_KEY` at every Mistral spawn, including
+  profile generation, so Vibe signs in on the key without opening its sign-in page; the
+  environment key is read ahead of `~/.vibe/.env`, so no file is written. A key the user set in
+  the environment still wins over the saved key. Saving the key downloads the Mistral CLI itself
+  when it is not there yet, and the provider counts as connected once the CLI reports available,
+  so no key status is shown for it. Whether the key in the environment alone is enough for the
+  ACP session, without any `browser-auth` first, stays an open lab question.
+
+### Changed
+
+- The Team API app version header is now `BINDER-App-Version`. Error and
+  status text that named OpenBot now names BINDER. A BINDER install is a new
+  application: it does not read an OpenBot install as an update, and its
+  Electron user data directory is the BINDER directory, not the OpenBot one.
+- The Linux AppArmor profile is now `binder` and matches `BINDER*.AppImage`
+  artifacts. The hosted install directory stays `/opt/OpenBot`.
+- The article before the product name is now "a BINDER" in English text.
+
+### Fixed
+
+- The model on a division Head card no longer repeats its provider. Canonical model ids already carry the provider (`opencode/beam-free`), so the head proposal card showed `opencode/opencode/beam-free` and the diagram and detail cards showed the provider name next to the full prefixed id. All three now show the model once: the proposal card shows the canonical id, and the diagram and detail cards show the provider name with the bare model id.
+
+- Startup on macOS can no longer hang on the Keychain. Every new ad-hoc build has a new code signature, and the "Electron Safe Storage" Keychain item does not list it, so a `safeStorage` call at startup showed a Keychain prompt whose window never appeared when the app was launched in the background, and the main thread blocked forever. The secret storage now answers whether the Keychain can be reached from a probe: the same binary in a child process, killed after 5 seconds, with a per-binary marker that remembers an unreachable Keychain. When the Keychain cannot be reached, new secrets use the app's own 0600 key file (AES-256-GCM, as before when the Keychain refuses) and stored Keychain secrets read as unreadable instead of hanging, so the user saves the key again once; when the Keychain can be reached, secrets still use it exactly as before. No secret is ever stored in plaintext.
+
+- Removing a saved API key now works when the provider CLI is not
+  downloaded yet. Before, the removal failed with "not downloaded" and the
+  key stayed saved, because the credential change restarted the provider
+  after the removal. A provider with no CLI has no process to restart, so
+  its row now reads "not installed" and the removal stands. Any other
+  restart failure still fails the removal.
+
+- After a reload, a saved custom endpoint no longer reads as gone in the model picker. The endpoint was always saved and its models were always listed, but the picker opens on the OpenCode tab, where the endpoint's models live on the Custom tab, and the pointer that says so only appeared when the tab was empty — which the OpenCode tab never is. A tab that holds endpoint models now shows the same pointer at the top of its model list, with a button that switches to the Custom tab.

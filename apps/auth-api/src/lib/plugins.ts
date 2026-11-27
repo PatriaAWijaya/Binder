@@ -40,11 +40,11 @@ const PLUGIN_INDEX_ROUTE = "/plugins";
 export const PLUGIN_DETAIL_ROUTE = "/plugins/$slug";
 
 export const PLUGINS_DESCRIPTION =
-  "Apps and skills an OpenBot agent can use. Open a plugin in the app, and decide there what it connects to.";
+  "Apps and skills a BINDER agent can use. Open a plugin in the app, and decide there what it connects to.";
 /** One social card for the page of every plugin. */
 export const PLUGIN_PAGE_SOCIAL_IMAGE: PageSocialImage = {
   path: "/social/plugin.jpg",
-  alt: "Plant an idea. Your agents do the rest. OpenBot agents among paper trees",
+  alt: "Plant an idea. Your agents do the rest. BINDER agents among paper trees",
 };
 
 /** Newest listing first is not a thing here: the order is the order the index declares. */

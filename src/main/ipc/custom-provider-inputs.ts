@@ -3,6 +3,8 @@
 
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
+  CustomProviderAuthMode,
+  CustomProviderFormat,
   CustomProviderHarness,
   CustomProviderHeader,
   CustomProviderHeaderInput,
@@ -15,7 +17,9 @@ import {
   CUSTOM_PROVIDER_LIMITS,
   composedCustomModelId,
   isAgentModel,
+  isCustomProviderAuthMode,
   isCustomProviderContextWindow,
+  isCustomProviderFormat,
   isCustomProviderHarness,
   isCustomProviderHeaderName,
   isCustomProviderId,
@@ -177,10 +181,26 @@ function parseHarness(value: unknown): CustomProviderHarness | undefined {
   return value;
 }
 
+/** Absent is the released default, Chat Completions, on a save and "keep the saved one" on an edit. */
+function parseCustomProviderFormat(value: unknown): CustomProviderFormat | undefined {
+  if (value === undefined) return undefined;
+  if (!isCustomProviderFormat(value)) throw new Error("Invalid API format.");
+  return value;
+}
+
+/** Absent is the released default, Bearer token, on a save and "keep the saved one" on an edit. */
+function parseCustomProviderAuthMode(value: unknown): CustomProviderAuthMode | undefined {
+  if (value === undefined) return undefined;
+  if (!isCustomProviderAuthMode(value)) throw new Error("Invalid authentication.");
+  return value;
+}
+
 export function parseSaveCustomProvider(input: unknown): SaveCustomProviderInput {
   if (!isObject(input)) throw new Error("Invalid endpoint.");
   const id = parseProviderId(input.id);
   const harness = parseHarness(input.harness);
+  const format = parseCustomProviderFormat(input.format);
+  const authMode = parseCustomProviderAuthMode(input.authMode);
   return {
     id,
     name: requireString(input.name, "Display name", INPUT_LIMITS.agentName),
@@ -189,6 +209,8 @@ export function parseSaveCustomProvider(input: unknown): SaveCustomProviderInput
     models: parseModels(id, input.models),
     headers: parseHeaders(input.headers),
     ...(harness ? { harness } : {}),
+    ...(format ? { format } : {}),
+    ...(authMode ? { authMode } : {}),
   };
 }
 
@@ -203,6 +225,8 @@ export function parseUpdateCustomProvider(input: unknown): UpdateCustomProviderI
   if (input.apiKey === null) throw new Error("The API key is not text.");
   const apiKey = input.apiKey === undefined ? null : parseApiKey(input.apiKey);
   const harness = parseHarness(input.harness);
+  const format = parseCustomProviderFormat(input.format);
+  const authMode = parseCustomProviderAuthMode(input.authMode);
   return {
     id,
     name: requireString(input.name, "Display name", INPUT_LIMITS.agentName),
@@ -211,6 +235,8 @@ export function parseUpdateCustomProvider(input: unknown): UpdateCustomProviderI
     ...(apiKey ? { apiKey } : {}),
     ...(input.headers === undefined ? {} : { headers: parseHeaderInputs(input.headers) }),
     ...(harness ? { harness } : {}),
+    ...(format ? { format } : {}),
+    ...(authMode ? { authMode } : {}),
   };
 }
 

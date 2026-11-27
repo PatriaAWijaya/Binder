@@ -23,6 +23,7 @@ export { default as Brain } from "lucide-solid/icons/brain";
 export { default as BriefcaseBusiness } from "lucide-solid/icons/briefcase-business";
 export { default as BringToFront } from "lucide-solid/icons/bring-to-front";
 export { default as Bug } from "lucide-solid/icons/bug";
+export { default as Building2 } from "lucide-solid/icons/building-2";
 export { default as CalendarClock } from "lucide-solid/icons/calendar-clock";
 export { default as Camera } from "lucide-solid/icons/camera";
 export { default as ChartArea } from "lucide-solid/icons/chart-area";
@@ -124,6 +125,7 @@ export { default as MonitorSmartphone } from "lucide-solid/icons/monitor-smartph
 export { default as Moon } from "lucide-solid/icons/moon";
 export { default as MousePointer2 } from "lucide-solid/icons/mouse-pointer-2";
 export { default as MousePointerClick } from "lucide-solid/icons/mouse-pointer-click";
+export { default as Network } from "lucide-solid/icons/network";
 export { default as OctagonX } from "lucide-solid/icons/octagon-x";
 export { default as Palette } from "lucide-solid/icons/palette";
 export { default as PanelLeft } from "lucide-solid/icons/panel-left";

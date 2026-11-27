@@ -12,7 +12,9 @@ import { type BrowserUserControlEvent, browserUserControlEvent } from "./browser
 // adapters reject them, so each transport asks here first and sends or decodes them as they are.
 import { type ChannelEvent, channelEvent } from "./channels-v1";
 import { type ChatColorsEvent, chatColorsEvent } from "./chat-colors-v1";
+import { type CompanyEvent, companyEvent } from "./company-v1";
 import { type CrmEvent, crmEvent } from "./crm-v1";
+import { type DivisionEvent, divisionEvent } from "./division-v1";
 import { type HostAppearanceEvent, hostAppearanceEvent } from "./host-appearance-v1";
 import { type HostRestartEvent, hostRestartEvent } from "./host-update-v1";
 import { type LibraryFoldersEvent, libraryFoldersEvent } from "./library-folders-events-v1";
@@ -24,6 +26,7 @@ import { type RoutineFlowsEvent, routineFlowsEvent } from "./routine-flows-v1";
 import { type SidebarFoldersEvent, sidebarFoldersEvent } from "./sidebar-folders-v1";
 import { type SidebarPinsEvent, sidebarPinsEvent } from "./sidebar-pins-v1";
 import { type SkillsEvent, skillsEvent } from "./skills-events-v1";
+import { type TeamEvent, teamEvent } from "./team-v1";
 import { type UsageCreditsEvent, usageCreditsEvent } from "./usage-credits-v1";
 import { type VaultEvent, vaultEvent } from "./vault-v1";
 import { type WorkflowsEvent, workflowsEvent } from "./workflows-v1";
@@ -54,7 +57,10 @@ export type OptionalTeamEvent =
   | UsageCreditsEvent
   | VaultEvent
   | WorkflowsEvent
-  | CrmEvent;
+  | CrmEvent
+  | CompanyEvent
+  | DivisionEvent
+  | TeamEvent;
 
 export interface OptionalTeamEventOptions {
   /**
@@ -92,7 +98,10 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     usageCreditsEvent(value) ??
     vaultEvent(value) ??
     workflowsEvent(value) ??
-    crmEvent(value);
+    crmEvent(value) ??
+    companyEvent(value) ??
+    divisionEvent(value) ??
+    teamEvent(value);
   return event && options?.agentTaskUiBlocks ? withAgentTaskEventUiBlocks(event, value) : event;
 }
 

@@ -19,7 +19,7 @@ import { ProviderSignInError, signInReason } from "../provider-client-effects";
 import { recordRestartActivity } from "../restart-activity";
 
 const CODEX_LOGIN_TIMEOUT_MS = 10 * 60_000;
-const UNVERIFIED_MESSAGE = "OpenBot could not verify the ChatGPT connection. Try again.";
+const UNVERIFIED_MESSAGE = "BINDER could not verify the ChatGPT connection. Try again.";
 
 interface PendingCodexLogin {
   client: AgentClient;
@@ -100,7 +100,7 @@ export class CodexLoginFlow {
         this.#track(client, cli, login.loginId);
         const opened = yield* Effect.result(loginIo(() => openExternal(login.authUrl)));
         if (Result.isFailure(opened)) {
-          yield* this.cancel("OpenBot could not open the ChatGPT connection page.");
+          yield* this.cancel("BINDER could not open the ChatGPT connection page.");
           return yield* new CodexLoginFailed({ cause: new Error(sourceText("error.provider.chatgptPageFailed")) });
         }
       }),
@@ -138,7 +138,7 @@ export class CodexLoginFlow {
 
   /**
    * Saves an OpenAI API key as Codex's login, in a client of its own that stops at the end. Codex
-   * keeps the key in its home, as `codex login --with-api-key` does, so OpenBot stores no copy and
+   * keeps the key in its home, as `codex login --with-api-key` does, so BINDER stores no copy and
    * Disconnect removes it. The caller restarts Codex on the new login. Codex checks the key on the
    * first request, not here.
    */
@@ -309,7 +309,7 @@ export class CodexLoginFlow {
     this.#host.setConnecting();
     return yield* Effect.gen({ self: this }, function* () {
       const bundledExecutable = this.#host.bundledExecutable();
-      // The CLI that the provider runs: the user's when it is as new as OpenBot's copy, or chosen.
+      // The CLI that the provider runs: the user's when it is as new as BINDER's copy, or chosen.
       const resolved = yield* resolveInstalledFirst(
         resolveCodexCli,
         bundledExecutable,
@@ -359,7 +359,7 @@ export class CodexLoginFlow {
   /**
    * Holds a started login open until the provider reports it finished, or until it times out.
    *
-   * The deadline is OpenBot's, not the provider's. The code flow counts down to the same moment on
+   * The deadline is BINDER's, not the provider's. The code flow counts down to the same moment on
    * screen, so the number the user reads is the one this timer acts on.
    */
   #track(client: AgentClient, cli: CodexCliInfo, loginId: string): PendingCodexLogin {
@@ -401,7 +401,7 @@ function initializeLoginClient(client: AgentClient): Effect.Effect<void, CodexLo
       .request(
         "initialize",
         {
-          clientInfo: { name: "openbot", title: "OpenBot", version: "0.1.0" },
+          clientInfo: { name: "openbot", title: "BINDER", version: "0.1.0" },
           capabilities: { experimentalApi: true, mcpServerOpenaiFormElicitation: true },
         },
         decodeRecordResponse,

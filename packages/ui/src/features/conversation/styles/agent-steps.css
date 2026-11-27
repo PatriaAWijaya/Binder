@@ -214,6 +214,27 @@
   justify-items: start;
 }
 
+/* A short notice on a failed turn: one plain line in the error colour, with an error code in
+   secondary text when one exists. No toggle, no raw dump. */
+.agent-step-notice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--openbot-space-1-5);
+  min-width: 0;
+  color: var(--openbot-danger-text);
+}
+
+.agent-step-notice-code {
+  color: var(--openbot-text-secondary);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+}
+
+.agent-step[data-kind="notice"] .agent-step-icon {
+  color: var(--openbot-danger-text);
+}
+
 .agent-step .agent-step-error-toggle {
   display: inline-flex;
   height: auto;

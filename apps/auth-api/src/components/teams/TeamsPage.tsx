@@ -139,7 +139,7 @@ function RevealSection(props: { id: string; labelledBy?: string; children: JSX.E
 // The hero ----------------------------------------------------------------------------------------
 
 /**
- * As the home hero puts the logo in "Meet OpenBot", this title holds the team: "Bring a team of [avatars]
+ * As the home hero puts the logo in "Meet BINDER", this title holds the team: "Bring a team of [avatars]
  * AI coworkers …". The word before the avatars stays on their line. Their eyes follow the pointer.
  */
 function TeamsHero(props: { text: TeamsPageText }) {

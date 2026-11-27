@@ -29,14 +29,14 @@ function raise(): void {
   );
 }
 
-/** The one-time request after the third message to an agent. Star on GitHub changes it to a thank-you. */
-export const AfterThirdMessage: Story = {
+/** The one-time request after the tenth successful agent turn. Star on GitHub changes it to a thank-you. */
+export const AfterTenthSuccessfulTurn: Story = {
   render: () => {
     onCleanup(() => toast.dismiss(TOAST_ID));
     return (
       <main class="foundation-story">
         <Button type="button" onClick={raise}>
-          Send the third message
+          Show the star toast
         </Button>
         <Toaster />
       </main>

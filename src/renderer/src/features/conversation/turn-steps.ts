@@ -27,7 +27,9 @@ function sameSteps(left: readonly AgentStep[], right: readonly AgentStep[]): boo
 }
 
 function stepText(step: AgentStep): string {
-  return step.kind === "memory" ? step.change.text : step.text;
+  if (step.kind === "memory") return step.change.text;
+  if (step.kind === "notice") return step.code ?? "";
+  return step.text;
 }
 
 /** The first line of a thought, without Markdown emphasis, as the name of its row in a trace. */
@@ -37,6 +39,28 @@ function thoughtTitle(text: string): string {
     .replace(/^#+\s*/, "")
     .replaceAll("**", "")
     .slice(0, 120);
+}
+
+/**
+ * A thought that is machine JSON, not a sentence: the structured output of a model that produced
+ * no reply on a failed turn. Only a short error code inside it (when one exists) is worth showing;
+ * the JSON itself is never user text.
+ */
+export function machineNotice(text: string): { code?: string | undefined } | undefined {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
+  const fields = new Map<string, unknown>(Object.entries(parsed));
+  const raw = fields.get("code") ?? fields.get("error");
+  if (typeof raw !== "string") return {};
+  const code = raw.split("\n", 1)[0]?.trim().slice(0, 120) ?? "";
+  return code ? { code } : {};
 }
 
 /** The words of a trace that the chat translates. */
@@ -202,11 +226,14 @@ export function createTurnSteps(deps: {
     const traces = new Map<string, ConversationTurnTrace>();
     const sent = new Map<string, AgentMessage[]>();
     const replies = new Map<string, AgentMessage[]>();
+    const failedTurns = new Set<string>();
     for (const message of deps.messages()) {
       const replyTo = message.exchange?.direction === "incoming" ? message.exchange.replyToMessageId : null;
       if (replyTo) replies.set(replyTo, [...(replies.get(replyTo) ?? []), message]);
       const turnId = message.turnId;
       if (!turnId) continue;
+      // A turn the host marked failed: the projection shows its user message as "Failed".
+      if (message.author === "you" && message.status === "Failed") failedTurns.add(turnId);
       if (message.exchange?.direction === "outgoing" && message.exchange.expectsReply !== false)
         sent.set(turnId, [...(sent.get(turnId) ?? []), message]);
       if (message.createdAt && !startTimes.has(turnId)) startTimes.set(turnId, message.createdAt);
@@ -225,14 +252,29 @@ export function createTurnSteps(deps: {
     const lines = deps.lines() ?? {};
     for (const turnId of lists.keys())
       if (!thinking.has(turnId) && !memory.has(turnId) && !lines[turnId] && !traces.has(turnId)) lists.delete(turnId);
-    return { thinking, memory, subagents, answers, silent, answerTimes, startTimes, traces, sent, replies };
+    return {
+      thinking,
+      memory,
+      subagents,
+      answers,
+      silent,
+      answerTimes,
+      startTimes,
+      traces,
+      sent,
+      replies,
+      failedTurns,
+    };
   });
 
   /** The thoughts and the progress lines of a turn, each with its time, in time order. */
   function timedSteps(turnId: string): TimedStep[] {
-    const { thinking } = sources();
+    const { thinking, traces, failedTurns } = sources();
     const now = Date.now();
     const thoughts = thinking.get(turnId);
+    const stored = traces.get(turnId);
+    // A failed turn either marked its user message failed or marked a stored step failed.
+    const failed = failedTurns.has(turnId) || (stored?.steps.some((step) => step.failed === true) ?? false);
     const timed: TimedStep[] = [];
     for (const [index, text] of (thoughts?.items ?? []).entries()) {
       if (!text.trim()) continue;
@@ -240,6 +282,14 @@ export function createTurnSteps(deps: {
       const written = Date.parse(thoughts?.itemCreatedAt?.[index] ?? "");
       const at = Number.isFinite(written) ? written : (seenAt.get(id) ?? now);
       seenAt.set(id, at);
+      // On a failed turn, machine JSON is not a thought: show the short notice instead.
+      if (failed) {
+        const notice = machineNotice(text);
+        if (notice) {
+          timed.push({ step: { id, kind: "notice", code: notice.code }, at });
+          continue;
+        }
+      }
       timed.push({ step: { id, kind: "thinking", text }, at });
     }
     const lines = deps.lines()?.[turnId] ?? [];
@@ -355,7 +405,9 @@ export function createTurnSteps(deps: {
       if (!turn) return undefined;
       const failedSteps = turn.stored?.steps.filter((step) => step.failed === true).length ?? 0;
       const failedSubagents = turn.ran.filter(({ subagent }) => subagent.status === "failed").length;
-      return { durationMs: turn.turnEnd - turn.turnStart, failed: failedSteps + failedSubagents };
+      // A notice step is the failed turn itself, so the row shows its "failed" badge.
+      const notice = turn.timed.some(({ step }) => step.kind === "notice");
+      return { durationMs: turn.turnEnd - turn.turnStart, failed: failedSteps + failedSubagents + (notice ? 1 : 0) };
     },
     /**
      * The trace of the turn of an answer: the turn, then each of its steps, and each subagent. The

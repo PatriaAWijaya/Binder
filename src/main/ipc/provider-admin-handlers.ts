@@ -6,11 +6,13 @@ import type { RemoteWorkflowError } from "../remote-service-effects";
 // endpoints. On a joined server they belong to the host, so the request goes there, and the host
 // answers only an owner or admin. A key only travels towards the host; no result carries one.
 
-import type { DownloadableProviderId } from "@openbot/contracts/agent-providers";
+import { type DownloadableProviderId, isPiApiKeyVendor } from "@openbot/contracts/agent-providers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type AgentProviderId,
   type AgentStatus,
+  DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  DEFAULT_CUSTOM_PROVIDER_FORMAT,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   decodeCustomProviderResult,
   decodeCustomProviderSummaries,
@@ -38,6 +40,10 @@ import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
+import {
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
 import {
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES,
@@ -102,7 +108,7 @@ import {
 } from "@openbot/contracts/team-protocol/sign-in-relay-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { normalizePastedCode } from "../../backend/agent/cli-code-login";
-import { AgentLifecycleFailed, type AgentService } from "../../backend/agent-service";
+import type { AgentService } from "../../backend/agent-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { CustomProviderChanges, PeerCustomProviderChanges } from "../custom-provider-changes";
 import type { ProviderCredentialStore } from "../provider-credential-store";
@@ -125,6 +131,7 @@ import {
 } from "./custom-provider-inputs";
 import type { IpcGroupHandlers } from "./define-ipc-group";
 import {
+  parseClearProviderApiKeyInput,
   parseConnectProviderAccountInput,
   parseConnectProviderAccountKeyInput,
   parseDownloadableProviderId,
@@ -134,7 +141,9 @@ import {
   parseRenameProviderAccountInput,
   parseResetProviderUsageInput,
   parseSetProviderAccountPoolInput,
+  removeProviderApiKey,
   signInCodexWithApiKey,
+  storeProviderApiKey,
 } from "./provider-handlers";
 import { readRemoteAgentStatus } from "./remote-agent-status";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
@@ -164,7 +173,10 @@ interface ProviderAdminIpcDependencies {
     | "clearProviderCredential"
     | "signInCodexWithApiKey"
   >;
-  credentials: Pick<ProviderCredentialStore, "status" | "set" | "clear">;
+  credentials: Pick<
+    ProviderCredentialStore,
+    "status" | "set" | "setAccountKey" | "accountKey" | "accountIds" | "clear"
+  >;
   runtimes: Pick<
     ProviderRuntimeManager,
     "getStatus" | "download" | "cancel" | "checkForUpdates" | "ensureKeyProviderCli"
@@ -371,11 +383,14 @@ export function providerAdminIpcHandlers({
   }
 
   /**
-   * `custom-provider-harness-choice-v1` also lets a save or an edit name the harness;
+   * `custom-provider-edit-v2` also carries the format, the auth mode and the settings of each
+   * model; `custom-provider-harness-choice-v1` also lets a save or an edit name the harness;
    * `custom-provider-edit-v1` also names the header names of each endpoint, so an edit keeps them;
    * `custom-provider-harness-v1` names the harness of each endpoint; `providers-v1` does neither.
    */
   function customRoutes(serverId: string) {
+    if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_EDIT_V2_CAPABILITY))
+      return CUSTOM_PROVIDER_EDIT_V2_ROUTES;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY))
       return CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_EDIT_CAPABILITY)) return CUSTOM_PROVIDER_EDIT_ROUTES;
@@ -612,44 +627,38 @@ export function providerAdminIpcHandlers({
         return runCauseEffect(readRemoteAgentStatus(remoteServers, serverId));
       }),
       getApiKeyState: scopedHandler(parseProviderId, {
-        local: (provider) => ({ provider, status: credentials.status(provider) }),
+        local: (provider) => ({
+          provider,
+          status: credentials.status(provider),
+          ...(provider === "pi" ? { vendors: credentials.accountIds("pi").filter(isPiApiKeyVendor) } : {}),
+        }),
         remote: async (provider, serverId) => ({
           provider,
           status: await remote(serverId, keyRoutes(serverId).apiKeyState, { provider }, decodeProviderApiKeyStatus),
         }),
       }),
       setApiKey: scopedHandler(parseProviderApiKeyInput, {
-        local: async ({ provider, key }) => {
-          if (provider === "codex") return signInCodexWithApiKey(service, key);
+        local: async ({ provider, key, vendor, vendorEnv }) => {
+          // Codex keeps its key in its own login, so its CLI must exist before the sign-in can run it.
+          if (provider === "codex") {
+            await runCauseEffect(runtimes.ensureKeyProviderCli(provider));
+            return signInCodexWithApiKey(service, key);
+          }
           await runCauseEffect(runtimes.ensureKeyProviderCli(provider));
           return runCauseEffect(
             service.changeProviderCredential(provider, () =>
-              credentials
-                .set(provider, key)
-                .pipe(
-                  Effect.mapError(
-                    (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-                  ),
-                ),
+              storeProviderApiKey(credentials, provider, key, vendor, vendorEnv),
             ),
           );
         },
         remote: (input, serverId) => remoteChange(serverId, keyRoutes(serverId).apiKeySet, input),
       }),
-      clearApiKey: scopedHandler(parseProviderId, {
-        local: (provider) =>
+      clearApiKey: scopedHandler(parseClearProviderApiKeyInput, {
+        local: ({ provider, vendor }) =>
           runCauseEffect(
-            service.clearProviderCredential(provider, () =>
-              credentials
-                .clear(provider)
-                .pipe(
-                  Effect.mapError(
-                    (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-                  ),
-                ),
-            ),
+            service.clearProviderCredential(provider, () => removeProviderApiKey(credentials, provider, vendor)),
           ),
-        remote: (provider, serverId) => remoteChange(serverId, keyRoutes(serverId).apiKeyClear, { provider }),
+        remote: (input, serverId) => remoteChange(serverId, keyRoutes(serverId).apiKeyClear, input),
       }),
       getRuntimes: scopedQueryHandler({
         local: () => runtimes.getStatus(),
@@ -675,12 +684,20 @@ export function providerAdminIpcHandlers({
         local: (input) => runCauseEffect(customProviders.save(input)),
         remote: (input, serverId) => {
           const routes = customRoutes(serverId);
-          // The harness choice route needs a harness; a client that names none adds the endpoint on
-          // the default one, as the older routes do.
+          // The v2 route needs a harness, a format and an auth mode; a client that names none
+          // adds the endpoint on the defaults, as the older routes do. The harness choice route
+          // needs a harness; a client that names none adds the endpoint on the default one.
           const body =
-            routes === CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
-              ? { ...input, harness: input.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS }
-              : input;
+            routes === CUSTOM_PROVIDER_EDIT_V2_ROUTES
+              ? {
+                  ...input,
+                  harness: input.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS,
+                  format: input.format ?? DEFAULT_CUSTOM_PROVIDER_FORMAT,
+                  authMode: input.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+                }
+              : routes === CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES
+                ? { ...input, harness: input.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS }
+                : input;
           return remote(serverId, routes.customSave, body, decodeCustomProviderResult);
         },
       }),
@@ -690,6 +707,23 @@ export function providerAdminIpcHandlers({
           // A host without `custom-provider-edit-v1` has no edit route.
           if (!remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_EDIT_CAPABILITY))
             throw new Error(sourceText("error.provider.localOnly"));
+          // A host with `custom-provider-edit-v2` takes the edit whole: the models with their
+          // settings, and the harness, the format and the auth mode when the edit names them. An
+          // absent field keeps the saved one, as on this computer.
+          if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_EDIT_V2_CAPABILITY)) {
+            const body = {
+              id: input.id,
+              name: input.name,
+              baseUrl: input.baseUrl,
+              models: input.models,
+              ...(input.apiKey !== undefined ? { apiKey: input.apiKey } : {}),
+              ...(input.headers !== undefined ? { headers: input.headers } : {}),
+              ...(input.harness !== undefined ? { harness: input.harness } : {}),
+              ...(input.format !== undefined ? { format: input.format } : {}),
+              ...(input.authMode !== undefined ? { authMode: input.authMode } : {}),
+            };
+            return remote(serverId, CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, body, decodeCustomProviderResult);
+          }
           // The host keeps the model settings; the wire has none. An edit that names a harness moves
           // the endpoint to it on a host with `custom-provider-harness-choice-v1`; otherwise the
           // endpoint keeps its harness.

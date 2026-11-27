@@ -40,7 +40,7 @@ concurrency:
 jobs:
   upgrade:
     name: Upgrade from ${{ matrix.label }}
-    if: github.repository == 'nightly-labs/openbot'
+    if: github.repository == 'PatriaAWijaya/Binder'
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -81,7 +81,7 @@ jobs:
         env:
           TAG: ${{ steps.latest.outputs.tag }}
         run: |
-          name="OpenBot-${TAG#v}-arm64.zip"
+          name="BINDER-${TAG#v}-arm64.zip"
           directory="$RUNNER_TEMP/newest"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$directory" \
             --pattern "$name" --pattern SHA256SUMS.txt
@@ -104,7 +104,7 @@ jobs:
 
   large-database:
     name: Upgrade a large database
-    if: github.repository == 'nightly-labs/openbot'
+    if: github.repository == 'PatriaAWijaya/Binder'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

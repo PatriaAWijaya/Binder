@@ -13,6 +13,7 @@ import {
   type ChooseAttachmentsInput,
   type CreateAgentInput,
   type CreateAgentMemoryInput,
+  type CreateAgentProfileInput,
   type CreateChannelMemoryInput,
   type CreateChannelRoutineInput,
   type CreateRoutineInput,
@@ -258,6 +259,49 @@ export function parseCreateAgent(value: unknown): CreateAgentInput {
     ...(avatarColor === undefined ? {} : { avatarColor }),
     initialMessage: requireString(value.initialMessage, "initialMessage", INPUT_LIMITS.messageText),
   };
+  if (value.provider !== undefined) {
+    if (!isAgentProvider(value.provider)) throw new Error("Invalid agent provider.");
+    result.provider = value.provider;
+  }
+  if (value.model !== undefined) {
+    if (!isAgentModel(value.model)) throw new Error("Invalid agent model.");
+    result.model = value.model;
+  }
+  if (value.reasoningEffort !== undefined) {
+    if (!isReasoningEffort(value.reasoningEffort)) throw new Error("Invalid reasoning effort.");
+    result.reasoningEffort = value.reasoningEffort;
+  }
+  if (value.providerAccountId !== undefined) {
+    if (!isProviderAccountId(value.providerAccountId)) throw new Error("Invalid provider account.");
+    result.providerAccountId = value.providerAccountId;
+  }
+  return result;
+}
+
+/**
+ * The CEO setup wizard creates the CEO profile without an initial message, so no chat turn
+ * starts. It mirrors `parseCreateAgent` without `initialMessage`, plus the optional role title.
+ */
+export function parseCreateAgentProfile(value: unknown): CreateAgentProfileInput {
+  if (!isObject(value)) throw new Error("Invalid agent profile creation request.");
+  const avatarHue = value.avatarHue;
+  if (!isAvatarSeed(value.avatarSeed)) throw new Error("Invalid avatar seed.");
+  if (avatarHue !== null && !isAvatarHue(avatarHue)) throw new Error("Invalid avatar hue.");
+  const avatarColor = value.avatarColor;
+  if (avatarColor !== undefined && avatarColor !== null && !isAvatarColor(avatarColor)) {
+    throw new Error("Invalid avatar color.");
+  }
+  const result: CreateAgentProfileInput = {
+    name: requireString(value.name, "name", INPUT_LIMITS.agentName),
+    description: requireString(value.description, "description", INPUT_LIMITS.agentDescription),
+    avatarSeed: value.avatarSeed,
+    avatarHue,
+    ...(avatarColor === undefined ? {} : { avatarColor }),
+  };
+  if (value.title !== undefined) {
+    if (!isString(value.title) || value.title.length > INPUT_LIMITS.agentTitle) throw new Error("Invalid title.");
+    result.title = value.title;
+  }
   if (value.provider !== undefined) {
     if (!isAgentProvider(value.provider)) throw new Error("Invalid agent provider.");
     result.provider = value.provider;
@@ -871,6 +915,19 @@ export function parseUpdateAgent(value: unknown): UpdateAgentInput {
   if (value.chatColor !== undefined) {
     if (value.chatColor !== null && !isAvatarColor(value.chatColor)) throw new Error("Invalid chat color.");
     result.chatColor = value.chatColor;
+  }
+  // The placement of the agent in its company (G-U2-2, R1e): a string id, or `null` to remove
+  // the agent from its company, division, team, or reporting line, as `UpdateAgentInput` says.
+  // An empty id is invalid, as the store's `isPlacementId` refuses it.
+  for (const field of ["companyId", "divisionId", "teamId", "reportsToAgentId"] as const) {
+    if (value[field] === undefined) continue;
+    if (
+      value[field] !== null &&
+      (!isString(value[field]) || value[field].length === 0 || value[field].length > INPUT_LIMITS.identifier)
+    ) {
+      throw new Error(`Invalid ${field}.`);
+    }
+    result[field] = value[field];
   }
   return result;
 }

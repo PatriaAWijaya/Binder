@@ -31,6 +31,7 @@ import { useConversation } from "../conversation/conversation-context";
 import { useConversationController } from "../conversation/conversation-controller-context";
 import { agentConversationKey, composerDraftKey, promptRequestKey } from "../conversation/conversation-keys";
 import { latestIncomingConversationMessage } from "../conversation/conversation-read-state";
+import { noteSuccessfulAgentTurn } from "../conversation/github-star-prompt";
 import { noteSocialFollowReplyCompleted } from "../conversation/social-follow-prompt";
 import { appendTurnStepLine } from "../conversation/turn-step-lines";
 import { serverCanManageMcp } from "../servers/server-capabilities";
@@ -344,6 +345,11 @@ export function AgentEventBridge() {
         return;
       case "turn-completed": {
         completedTurnByAgent.set(event.agentId, event.turnId);
+        // The star prompt counts successful turns only: completed, with a reply, not a
+        // continuation, and not a routine turn. This mirrors the `counts` predicate that ends
+        // a conversation turn in `turn-lifecycle.ts`.
+        if (event.status === "completed" && !event.quiet && !event.continues && event.origin !== "routine")
+          noteSuccessfulAgentTurn(event.turnId);
         const bannerKey = composerDraftKey({ agentId: event.agentId, serverId: activeServerId() });
         retryNotices.clearAtTurnEnd(bannerKey, setConversationErrors, setConversationErrorRuns);
         setTurnProgress((current) => {
@@ -456,6 +462,17 @@ export function AgentEventBridge() {
             ? t("notification.subagentFailedFor", { task: event.title })
             : t("notification.subagentFailed"),
         });
+        return;
+      }
+      case "budget-exhausted": {
+        // The hard stop paused the scope's agents. One short line, once per pause: the gate emits
+        // only when it pauses, and `notified_at` stops repeats. A chat window has no toasts.
+        if (platform.chatWindow) return;
+        const { t } = currentText();
+        const names = event.agentIds
+          .map((agentId) => agentList().find((candidate) => candidate.id === agentId)?.name ?? agentId)
+          .join(", ");
+        toast.warning(t("notification.budgetExhausted", { agents: names }));
         return;
       }
       case "runtime-snapshot":

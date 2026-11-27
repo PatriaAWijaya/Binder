@@ -54,9 +54,9 @@ export function createProviderAwareCodec(profile: ProviderAwareProfile) {
 /** A provider id or auth kind of an open profile: lower case, as `provider-accounts-v1` bounds it. */
 export const OPEN_PROVIDER_ID = PROVIDER_ID_PATTERN;
 
-export const TEAM_PROTOCOL_VERSION_HEADER = "OpenBot-Protocol-Version";
-export const TEAM_APP_VERSION_HEADER = "OpenBot-App-Version";
-export const TEAM_CAPABILITIES_HEADER = "OpenBot-Capabilities";
+export const TEAM_PROTOCOL_VERSION_HEADER = "BINDER-Protocol-Version";
+export const TEAM_APP_VERSION_HEADER = "BINDER-App-Version";
+export const TEAM_CAPABILITIES_HEADER = "BINDER-Capabilities";
 
 export const TEAM_PROTOCOL_ProviderAware_CAPABILITIES = [
   "agent-runtime-snapshots",
@@ -1287,6 +1287,14 @@ const TEAM_PROTOCOL_ProviderAware_HTTP_REQUEST_KEYS = {
     "reasoningEffort",
     "avatarSeed",
     "avatarHue",
+    // The placement of the agent in its company (G-U2-2, R1e): the host decoder `agentUpdate`
+    // and the store already carry these, and the request projection dropped them here. An older
+    // peer drops unknown keys, so a placement it cannot carry fails silently there, as for any
+    // other new field; a peer of this version carries them.
+    "companyId",
+    "divisionId",
+    "teamId",
+    "reportsToAgentId",
   ],
   "POST memories": ["text"],
   "PATCH memory": ["text"],
@@ -2904,6 +2912,11 @@ function isProviderAwareBotUpdate(profile: ProviderAwareProfile, value: TeamProt
     "reasoningEffort",
     "avatarSeed",
     "avatarHue",
+    // The placement of the agent in its company (G-U2-2, R1e).
+    "companyId",
+    "divisionId",
+    "teamId",
+    "reportsToAgentId",
   ];
   if (!fields.some((field) => value[field] !== undefined)) return false;
   return (
@@ -2917,7 +2930,11 @@ function isProviderAwareBotUpdate(profile: ProviderAwareProfile, value: TeamProt
     (value.avatarSeed === undefined || isProviderAwareBoundedString(value.avatarSeed, 128)) &&
     (value.avatarHue === undefined ||
       value.avatarHue === null ||
-      isProviderAwareOneOf([0, 30, 55, 100, 150, 185, 215, 245, 280, 320], value.avatarHue))
+      isProviderAwareOneOf([0, 30, 55, 100, 150, 185, 215, 245, 280, 320], value.avatarHue)) &&
+    isProviderAwareOptionalNullableIdentifier(value.companyId) &&
+    isProviderAwareOptionalNullableIdentifier(value.divisionId) &&
+    isProviderAwareOptionalNullableIdentifier(value.teamId) &&
+    isProviderAwareOptionalNullableIdentifier(value.reportsToAgentId)
   );
 }
 

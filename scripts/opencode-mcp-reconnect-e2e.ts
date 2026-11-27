@@ -1,8 +1,8 @@
 // Runs the real `opencode` provider driver and the real OpenCode binary against a fake
-// OpenAI-compatible model that calls OpenBot's tool through Code Mode. OpenBot's MCP bridge answers
+// OpenAI-compatible model that calls BINDER's tool through Code Mode. BINDER's MCP bridge answers
 // the first connection after 35 s, as a busy host can. OpenCode 2.3.0 gives a server 30 s, continues
 // without it, and does not connect again while the settings stay the same, so a team agent had no
-// OpenBot tools for hours (#10749). OpenBot must open the session again with a new token: the first
+// BINDER tools for hours (#10749). BINDER must open the session again with a new token: the first
 // chat and a second chat of the same folder must both reach the tool.
 // `OPENCODE_CLI=<opencode 2.3.0> bun scripts/opencode-mcp-reconnect-e2e.ts`.
 // Writes .openbot-build/opencode-mcp-reconnect/report.json.
@@ -212,7 +212,7 @@ try {
   });
   clients.push(client);
   client.on("diagnostic", (line: string) => {
-    if (/OpenBot's tools/.test(line)) report.diagnostics.push(line);
+    if (/BINDER's tools/.test(line)) report.diagnostics.push(line);
   });
   client.on("request", (request) => {
     if (request.method !== "item/tool/call") return;
@@ -242,10 +242,10 @@ try {
     report.toolResults[1]?.includes(`thread=${second}`),
     `The second chat must reach its tool: ${report.toolResults[1]}`,
   );
-  assert.equal(report.toolCalls.length, 2, "Each chat must call OpenBot's tool once.");
+  assert.equal(report.toolCalls.length, 2, "Each chat must call BINDER's tool once.");
   assert.deepEqual(
     report.diagnostics,
-    ["OpenCode did not load OpenBot's tools in time. The session opens again."],
+    ["OpenCode did not load BINDER's tools in time. The session opens again."],
     "Only the first chat must open again, and it must load the tools then.",
   );
   report.passed = true;

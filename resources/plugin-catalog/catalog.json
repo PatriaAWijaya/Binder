@@ -66,13 +66,13 @@
       "slug": "honcho",
       "version": "1.0.0",
       "featured": false,
-      "detailSha256": "644f128f33b1196b2937804d5a44a1174667447881515b235f03a767f03c5ae3"
+      "detailSha256": "62ba026110982ab9b91424435605fe23553febc1c53f1c38b9ddbfbed774771e"
     },
     {
       "slug": "hindsight",
       "version": "1.0.0",
       "featured": false,
-      "detailSha256": "8ecc544dca109f960949c8ae554a61fc49246c4fa61d419b139ecbdae1f95b37"
+      "detailSha256": "341f14925088e41d4adb2feae07321049cabbded3cd819e194103b7bedc32623"
     },
     {
       "slug": "figma",
@@ -84,7 +84,7 @@
       "slug": "paper",
       "version": "1.0.1",
       "featured": false,
-      "detailSha256": "d15a140eec6ab0a0a6e79e354ccaba88d035435112bdb7a044528b2a4c7a1548"
+      "detailSha256": "2a95ae43ad113915b4c455b1a4a7ec095d96e06a7bc85bbc1f18655c2c349847"
     },
     {
       "slug": "higgsfield",
@@ -108,7 +108,7 @@
       "slug": "apple-apps",
       "version": "1.1.1",
       "featured": false,
-      "detailSha256": "f65b7f2d31d489f42dd45f2b888959bd9d90ff6cf1abd9568ecc5fb58cf81b7b"
+      "detailSha256": "8fc4ca3881b3162664ce46edeadc3c213eeff662bfeff61c97ca7806c45add7b"
     },
     {
       "slug": "sentry",
@@ -252,7 +252,7 @@
       "slug": "trypost",
       "version": "1.0.0",
       "featured": false,
-      "detailSha256": "872298599d7dedfa1d31e1f83a293a6d992b54a444809546d84e98cea0668765"
+      "detailSha256": "1b6bde50ef58d207099b826a0d5093207410e44030bdad4f5c76fe850212f26d"
     },
     {
       "slug": "composio",
@@ -697,6 +697,12 @@
       "version": "1.0.0",
       "featured": false,
       "detailSha256": "86f80467a306e9f022a56ebd6e9e1f73754fbb08be759067bb77d18495ae47a3"
+    },
+    {
+      "slug": "ffmpeg",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "5912fea6c15bfafcdbb9ecd149e52fbfd455fa7d591bb3b5189710bfc545f37d"
     },
     {
       "slug": "fireflies",
@@ -1195,6 +1201,12 @@
       "version": "1.0.0",
       "featured": false,
       "detailSha256": "5e6b73d243de8808f833a02924b71a053f1eea344232be8ad160d3f60c08660b"
+    },
+    {
+      "slug": "remotion",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "d52b645492bccd011851bc8382d35e874fcb8db2b43084da1bf658991418cc29"
     },
     {
       "slug": "restream",

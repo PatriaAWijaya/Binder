@@ -185,11 +185,11 @@ export const SkillsPhone: Story = { args: { address: "skills", tab: "skills" }, 
 /** `openbot.run/marketplace/apps`: the plugins that `/plugins` showed. */
 export const Apps: Story = { args: { address: "apps", tab: "apps" } };
 
-/** A verified agent. "Add to OpenBot" opens the app; "Copy link" copies this page's address. */
+/** A verified agent. "Add to BINDER" opens the app; "Copy link" copies this page's address. */
 export const AgentVerified: Story = { args: { page: "agent", id: VERIFIED_AGENT } };
 export const AgentVerifiedPhone: Story = { args: { page: "agent", id: VERIFIED_AGENT }, globals: PHONE };
 
-/** An agent by another user: the line before Add says that OpenBot reviewed it before it went live. */
+/** An agent by another user: the line before Add says that BINDER reviewed it before it went live. */
 export const AgentPublic: Story = { args: { page: "agent", id: PUBLIC_AGENT } };
 export const AgentPublicPhone: Story = { args: { page: "agent", id: PUBLIC_AGENT }, globals: PHONE };
 

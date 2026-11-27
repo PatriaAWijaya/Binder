@@ -8,7 +8,6 @@ import {
   AlertTitle,
   Button,
   Dialog,
-  Field,
   Input,
   OctagonX,
   TriangleAlert,
@@ -24,7 +23,7 @@ export interface CreateLocalServerDialogProps {
   onCreate: (name: string) => Promise<void>;
 }
 
-/** Asks for the name of a new server that runs on this computer, with its own agents, chats and files. */
+/** Asks for the name of a new company on this computer. */
 export function CreateLocalServerDialog(props: CreateLocalServerDialogProps) {
   const { t, errorMessage } = useText();
   const [name, setName] = createSignal("");
@@ -57,10 +56,7 @@ export function CreateLocalServerDialog(props: CreateLocalServerDialogProps) {
         <Dialog.Overlay>
           <Dialog.Content class="create-local-server-dialog" as="section" aria-busy={creating() ? "true" : undefined}>
             <header class="create-local-server-header">
-              <Dialog.Title class="create-local-server-title">{t("server.local.createTitle")}</Dialog.Title>
-              <Dialog.Description class="create-local-server-description">
-                {t("server.local.createDescription")}
-              </Dialog.Description>
+              <Dialog.Title class="create-local-server-title">{t("server.local.createDialogTitle")}</Dialog.Title>
             </header>
 
             <form
@@ -70,28 +66,24 @@ export function CreateLocalServerDialog(props: CreateLocalServerDialogProps) {
                 void create();
               }}
             >
-              <Field
-                label={t("server.local.nameLabel")}
-                htmlFor="create-local-server-name"
-                error={
-                  trimmedName() && nameTooShort()
-                    ? t("server.settings.nameTooShort", { limit: INPUT_LIMITS.serverNameMin })
-                    : undefined
-                }
-              >
-                <Input
-                  id="create-local-server-name"
-                  autocomplete="off"
-                  value={name()}
-                  maxlength={INPUT_LIMITS.serverName}
-                  disabled={creating() || props.limitReached}
-                  onValueChange={(value) => {
-                    setName(value);
-                    setError(null);
-                  }}
-                  required
-                />
-              </Field>
+              <Input
+                id="create-local-server-name"
+                autocomplete="off"
+                aria-label={t("server.local.nameLabel")}
+                value={name()}
+                maxlength={INPUT_LIMITS.serverName}
+                disabled={creating() || props.limitReached}
+                onValueChange={(value) => {
+                  setName(value);
+                  setError(null);
+                }}
+                required
+              />
+              <Show when={trimmedName() && nameTooShort()}>
+                <div class="ui-field-error" role="alert">
+                  {t("server.settings.nameTooShort", { limit: INPUT_LIMITS.serverNameMin })}
+                </div>
+              </Show>
 
               <Show when={props.limitReached}>
                 <Alert class="create-local-server-alert" tone="warning" role="status">

@@ -1,16 +1,17 @@
-import type { CustomProvidersDesktopApi, OpenBotDesktopApi, ProviderAdminDesktopApi } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, CustomProvidersDesktopApi, ProviderAdminDesktopApi } from "@openbot/contracts/ipc";
 import type { ProviderDetectionCalls } from "./stores/provider-detection-store";
 
 /**
  * What the custom providers context reaches in main: the endpoints the user named.
  */
 export interface CustomProvidersPort {
-  customProviders: OpenBotDesktopApi["customProviders"];
+  customProviders: BINDERDesktopApi["customProviders"];
 }
 
 /**
- * The endpoint calls of one host. A joined server's host edits only with `custom-provider-edit-v1`,
- * so the settings page offers Edit by that capability.
+ * The endpoint calls of one host. A joined server's host edits with `custom-provider-edit-v2`
+ * when it has it, and with `custom-provider-edit-v1` when it does not, so the settings page
+ * offers Edit by that capability.
  */
 export type CustomProvidersEndpointApi = CustomProvidersDesktopApi;
 
@@ -34,7 +35,7 @@ export function hostCustomProvidersApi(
 
 /** What the detection store reaches in main: the scans of one computer and their settings. */
 interface ProviderDetectionPort {
-  providerDetection: OpenBotDesktopApi["providerDetection"];
+  providerDetection: BINDERDesktopApi["providerDetection"];
 }
 
 /** Read on each call, like `customProvidersPort`. */

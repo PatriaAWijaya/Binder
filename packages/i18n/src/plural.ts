@@ -43,6 +43,8 @@ const BUILT_IN_RULES: Readonly<Record<string, PluralRule>> = {
     if (absolute === 1 || (absolute > 0 && absolute < 1)) return "one";
     return absolute === 2 ? "two" : "other";
   },
+  // CLDR Indonesian has one form for every count, like Japanese.
+  id: () => "other",
   // CLDR Italian: one for 1; many for nonzero integer multiples of one million.
   it: (count) => {
     const absolute = Math.abs(count);

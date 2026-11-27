@@ -4,6 +4,7 @@ import {
   type AgentStatus,
   type AvatarImageInput,
   agentNotificationLevelMap,
+  type CeoFirstDirection,
   type ClientAgentModelOption,
   type ClientAgentSummary,
   type HiddenAgent,
@@ -14,7 +15,7 @@ import { AGENT_HIDDEN_WORK_CAPABILITY } from "@openbot/contracts/team-protocol/c
 import { PROVIDER_ACCOUNTS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-accounts-v1";
 import type { AgentProfile } from "@openbot/ui/data";
 import { createFirstAgentDraft, type FirstAgentDraft } from "@openbot/ui/features/agents/FirstAgentSetup";
-import { createEffect, createMemo, createSignal, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { FALLBACK_STATUS } from "../../app-defaults";
 import { agentProfilesEqual, toAgentProfile } from "../../app-message-projection";
@@ -25,7 +26,9 @@ import { createSimpleContext } from "../../simple-context";
 import { useUiErrors } from "../../ui-errors";
 import type { AgentSettingsRequest } from "../conversation/conversation-types";
 import { useDirectMessages } from "../conversation/direct-messages-context";
+import { desktopCompanyOrgPort } from "../servers/company-org-port";
 import { remoteAdminServer } from "../servers/server-capabilities";
+import { useServerSwitch } from "../servers/server-switch";
 import { useServers } from "../servers/servers-context";
 import { useWindowPage } from "../window/window-page-context";
 import type { CreationPreference, DevelopmentCreation } from "./agent-creation-model";
@@ -78,6 +81,7 @@ const Agents = createSimpleContext({
   name: "Agents",
   init: () => {
     const { activeServer, activeServerId, activeServerSupportsCapability } = useServers();
+    const { sessionAgentChosen } = useServerSwitch();
     const { activeDirectMember, setDirectTyping } = useDirectMessages();
     const windowPage = useWindowPage();
     const { uiErrors, setUiErrors, appendUiError } = useUiErrors();
@@ -105,7 +109,7 @@ const Agents = createSimpleContext({
     const [serverSetupChoice, setServerSetupChoice] = createSignal<CreationPreference | null>(null);
     /**
      * A joined server with no agents shows the provider step before the agent form, when the account
-     * can sign its host in. OpenBot includes no AI subscription, so an agent made first could not
+     * can sign its host in. BINDER includes no AI subscription, so an agent made first could not
      * answer. A member, an older host and this computer open the form as before.
      */
     const serverOnboardingOpen = createMemo(
@@ -208,11 +212,60 @@ const Agents = createSimpleContext({
       setOwnAgentLevels(agentNotificationLevelMap({ server: null, agents: snapshot.agents }));
     }
 
+    /**
+     * The contracted CEO of this server (B3, D11): read at scope start, re-read on every
+     * `company-changed`. A server without a company, or a read that fails, has no contracted CEO.
+     * The same read also carries the CEO first-direction answer (B6, D17) and the company name
+     * the greeting uses: a read that fails leaves all three empty, so the card never shows a
+     * "no direction yet" it did not prove.
+     */
+    const [contractedCeoId, setContractedCeoId] = createSignal<string | null>(null);
+    const [ceoFirstDirection, setCeoFirstDirection] = createSignal<CeoFirstDirection | null>(null);
+    const [ceoCompanyName, setCeoCompanyName] = createSignal<string | null>(null);
+    async function refreshContractedCeo(): Promise<void> {
+      let ceoAgentId: string | null = null;
+      let firstDirection: CeoFirstDirection | null = null;
+      let companyName: string | null = null;
+      try {
+        const company = await desktopCompanyOrgPort(selectionServerId).read();
+        ceoAgentId = company.ceoAgentId ?? null;
+        firstDirection = company.ceoFirstDirection ?? null;
+        companyName = company.name;
+      } catch {
+        // No company on this server, or a read that fails: no contracted CEO.
+      }
+      if (!scopeIsCurrent()) return;
+      if (firstDirection !== ceoFirstDirection()) setCeoFirstDirection(firstDirection);
+      if (companyName !== ceoCompanyName()) setCeoCompanyName(companyName);
+      if (ceoAgentId === contractedCeoId()) return;
+      setContractedCeoId(ceoAgentId);
+      // The roster may have settled before the company read landed: re-run the default choice,
+      // so a contracted CEO still becomes the default chat. A choice the user made in this
+      // session wins there, as in `selectFallbackAgent`.
+      if (agentListSettled()) selectFallbackAgent(agentList());
+    }
+    const companyPort = desktopCompanyOrgPort(selectionServerId);
+    onCleanup(companyPort.onChanged(() => void refreshContractedCeo()));
+    void refreshContractedCeo();
+
     const activeAgent = createMemo(() => {
       if (activeDirectMember()) return undefined;
+      // Q8 (Tahap 2, Perintah 3): the Agents Enabled card opens the agent list with no agent
+      // auto-selected, so the right area shows its neutral empty state. The flag clears on
+      // any other entry or on a pick, and the memo then runs the chain below again.
+      if (windowPage.agentsNoAutoSelect()) return undefined;
       // Before the first read, a saved frame can show the agents: the saved choice is open in it.
       const agentId = activeAgentId() || savedAgentId;
-      return agentList().find((agent) => agent.id === agentId) ?? agentList()[0];
+      const found = agentList().find((agent) => agent.id === agentId);
+      if (found) return found;
+      // Safety net (B3, D11): a stored choice that is no longer on the roster falls back to the
+      // contracted CEO when it is, else to the first agent, as before.
+      const ceoId = contractedCeoId();
+      if (ceoId) {
+        const ceo = agentList().find((agent) => agent.id === ceoId);
+        if (ceo) return ceo;
+      }
+      return agentList()[0];
     });
 
     function setActiveAgentId(value: string | ((current: string) => string)): void {
@@ -220,6 +273,8 @@ const Agents = createSimpleContext({
       updateActiveAgentId((current) => {
         const next = typeof value === "function" ? value(current) : value;
         savedAgentId = "";
+        // A real pick ends the no-auto-select entry (Q8): the next entry restores as before.
+        if (next) windowPage.clearAgentsNoAutoSelect();
         if (!chatWindowAgentId) writeAgentSelection(AGENT_SELECTION_STORAGE_KEY, selectionServerId, next);
         return next;
       });
@@ -245,6 +300,32 @@ const Agents = createSimpleContext({
       };
     }
 
+    /**
+     * The default chat (B3, D11), in order: (1) the choice the user made in this session, (2)
+     * the contracted CEO, (3) the stored choice from an earlier session, for a company without a
+     * contract, (4) the first agent that is not hidden, (5) the first agent. The session choice
+     * is the in-memory marker above the scope: localStorage cannot tell a choice made now from
+     * one made in an earlier session, and the CEO override from the Companies page never marks
+     * it (the Contract sets no override since B7fix). The reads are untracked, so a caller that runs inside an effect
+     * does not re-run when the marker or the CEO changes.
+     */
+    function selectFallbackAgent(profiles: AgentProfile[]): void {
+      // Q8 (Tahap 2, Perintah 3): the Agents Enabled card opens with no auto-select, so the
+      // roster settling or the CEO read landing must not pick an agent on that entry.
+      if (untrack(() => windowPage.agentsNoAutoSelect())) return;
+      const ceoId = untrack(contractedCeoId);
+      const sessionChosen = untrack(() => sessionAgentChosen(selectionServerId));
+      setActiveAgentId((current) => {
+        // Validate the saved choice before it can trigger conversation requests.
+        const preferred = current || savedAgentId;
+        if (preferred && sessionChosen && profiles.some((agent) => agent.id === preferred)) return preferred;
+        if (ceoId && profiles.some((agent) => agent.id === ceoId)) return ceoId;
+        if (preferred && profiles.some((agent) => agent.id === preferred)) return preferred;
+        const hidden = untrack(userHiddenAgentIds);
+        return (profiles.find((agent) => !hidden.has(agent.id)) ?? profiles[0])?.id ?? "";
+      });
+    }
+
     function applyStoredAgents(storedAgents: ClientAgentSummary[]): void {
       const currentById = new Map(agentList().map((agent) => [agent.id, agent]));
       const host = untrack(hostAccounts.host);
@@ -263,13 +344,7 @@ const Agents = createSimpleContext({
           : profiles,
       );
       setAgentListSettled(true);
-      setActiveAgentId((current) => {
-        // Validate the saved choice before it can trigger conversation requests.
-        const preferred = current || savedAgentId;
-        if (profiles.some((agent) => agent.id === preferred)) return preferred;
-        const hidden = untrack(userHiddenAgentIds);
-        return (profiles.find((agent) => !hidden.has(agent.id)) ?? profiles[0])?.id ?? "";
-      });
+      selectFallbackAgent(profiles);
       if (profiles.length === 0 && !agentSetupOpen()) {
         setAgentSetupDraft(createFirstAgentDraft());
         setAgentSetupError(null);
@@ -424,6 +499,9 @@ const Agents = createSimpleContext({
       activeAgentId,
       setActiveAgentId,
       activeAgent,
+      contractedCeoId,
+      ceoFirstDirection,
+      ceoCompanyName,
       agentChatOpenRevision,
       setAgentChatOpenRevision,
       uiErrors,

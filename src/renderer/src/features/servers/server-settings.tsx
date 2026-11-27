@@ -15,6 +15,7 @@ import { createEffect, createMemo, createSignal, flush, onCleanup } from "solid-
 import { desktopAnalytics } from "../../analytics";
 import { createSimpleContext } from "../../simple-context";
 import { useAuth } from "../account/account-context";
+import { desktopCompanyOrgPort } from "./company-org-port";
 import type { ServerSettingsSection } from "./ServerSettingsModal";
 import {
   serverCanAdminister,
@@ -44,7 +45,7 @@ import { serverAdminPort, serversPort } from "./servers-port";
  * a failed write.
  */
 /** The generated name when the account gives no usable one. Its slug is long enough for a host address. */
-const FALLBACK_SERVER_NAME = "OpenBot";
+const FALLBACK_SERVER_NAME = "BINDER";
 
 /**
  * A name for a server that the user publishes before naming it, such as "Ann’s server". The first
@@ -69,6 +70,12 @@ const ServerSettings = createSimpleContext({
     const { servers, setServers, hostStatus, setHostStatus, setHostUpdateOpener } = useServers();
     const { signedInAccount } = useAuth();
     const [serverSettingsTargetId, setServerSettingsTargetId] = createSignal<string | null>(null);
+    /**
+     * A server the Company Settings page prepared (Q16, Tahap 2, Perintah 9): the page loads
+     * the same members, invites and presence as the modal, without opening the modal. The
+     * page clears it when it closes.
+     */
+    const [preparedServerSettingsTargetId, setPreparedServerSettingsTargetId] = createSignal<string | null>(null);
     /** The section an opener asked for, such as Updates from the host version notice. */
     const [serverSettingsSection, setServerSettingsSection] = createSignal<ServerSettingsSection | null>(null);
     /** The section on screen, so the rail marks Providers while it shows. */
@@ -116,9 +123,12 @@ const ServerSettings = createSimpleContext({
     );
 
     createEffect(
-      () => ({ open: serverSettingsOpen(), id: serverSettingsTargetId() }),
-      ({ open, id }) => {
-        if (!open || !id) return;
+      () => ({ open: serverSettingsOpen(), id: serverSettingsTargetId(), prepared: preparedServerSettingsTargetId() }),
+      ({ open, id, prepared }) => {
+        // The modal target wins while it shows; the prepared target keeps the members live
+        // on the Company Settings page while the modal is closed.
+        const liveId = open ? id : (prepared ?? id);
+        if (!liveId) return;
         let previous = "";
         return serversPort().servers.onPresence((presence) => {
           // Typing updates must not read the account API again. Membership and
@@ -129,8 +139,8 @@ const ServerSettings = createSimpleContext({
           if (signature === previous) return;
           previous = signature;
           flush(() => setServerSettingsMembers(presence.members));
-          void refreshServerSettings(id);
-        }, id);
+          void refreshServerSettings(liveId);
+        }, liveId);
       },
     );
 
@@ -199,6 +209,46 @@ const ServerSettings = createSimpleContext({
       void refreshServerSettings(serverId);
     }
 
+    /**
+     * Loads the members, invites and presence of a server for the Company Settings page
+     * (Q16, Tahap 2, Perintah 9), without opening the server settings modal. The page calls
+     * this when it opens and when its server changes, and clears the prepared target when
+     * it closes, so the presence subscription above follows the page while it shows.
+     */
+    function prepareServerSettings(serverId: string): void {
+      serverSettingsRequest += 1;
+      setServerSettingsTargetId(serverId);
+      setPreparedServerSettingsTargetId(serverId);
+      setServerSettingsMembers([]);
+      setServerSettingsInvites([]);
+      setServerSettingsError(null);
+      void refreshServerSettings(serverId);
+    }
+
+    /** Forgets the server the Company Settings page prepared. */
+    function clearPreparedServerSettings(): void {
+      setPreparedServerSettingsTargetId(null);
+    }
+
+    /**
+     * Renames the company of `serverId` to the name the user typed for the server (F1).
+     * A host that negotiated capabilities without `company-v1` has no company row to
+     * rename, so the rename skips it and only the server name saves. Any other read
+     * failure throws instead of skipping: a failed read is not proof of no company
+     * (a fresh child races its startup seed), and saving the server name alone would
+     * silently split the two names apart. A name that already matches writes nothing.
+     * A company rename that fails throws, so the caller reports it instead of
+     * claiming success.
+     */
+    async function renameCompanyToServerName(serverId: string, serverName: string): Promise<void> {
+      const server = servers().find((item) => item.id === serverId);
+      if (server && !serverSupportsCapability(server, "company-v1")) return;
+      const port = desktopCompanyOrgPort(serverId);
+      const company = await port.read();
+      if (company.name === serverName) return;
+      await port.update({ name: serverName });
+    }
+
     async function saveServerIdentity(input: { serverName: string; logo?: AvatarImageInput | null }): Promise<void> {
       const server = serverSettingsTarget();
       if (!serverCanAdminister(server, "host-admin-v1"))
@@ -207,6 +257,17 @@ const ServerSettings = createSimpleContext({
       const serverKind = server.kind;
       let operationSucceeded = false;
       try {
+        // The name the user typed is the company name too (F1): the General section labels the
+        // field "Company name", so renaming here renames the company row as well as the server.
+        // It runs first, so a company failure leaves the server name untouched.
+        await renameCompanyToServerName(server.id, input.serverName);
+        // The row carries the name just saved at once: the host answers slowly (or not at
+        // all while it is offline), and the settings baseline follows the row, so a list
+        // that still shows the old name would pull the baseline back to it after the save.
+        // The list refresh and identity refresh below still replace it with the host's answer.
+        setServers((current) =>
+          current.map((item) => (item.id === server.id ? { ...item, name: input.serverName } : item)),
+        );
         if (serverKind === "local") {
           const status = hostStatus().configured
             ? await serversPort().host.updateIdentity(input)
@@ -221,8 +282,25 @@ const ServerSettings = createSimpleContext({
           server_kind: serverKind,
         });
         operationSucceeded = true;
-        setServers(await serversPort().servers.list());
-        await refreshServerSettings(server.id);
+        // The name is saved at this point. The re-reads below only refresh what the
+        // page shows, so a slow or failing re-read must not report the save as failed
+        // (and must not leave the save bar up with a stale baseline): it surfaces
+        // through the page's load error instead, with its Retry button.
+        try {
+          setServers(await serversPort().servers.list());
+          let refreshTimeout: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([
+            refreshServerSettings(server.id).finally(() => {
+              if (refreshTimeout !== undefined) clearTimeout(refreshTimeout);
+            }),
+            new Promise<never>((_, reject) => {
+              refreshTimeout = setTimeout(() => reject(new Error("identity_refresh_timeout")), 15000);
+            }),
+          ]);
+        } catch (error) {
+          const text = currentText();
+          setServerSettingsError(text.errorMessage(error, text.t("server.settings.identityRefreshFailed")));
+        }
       } catch (error) {
         if (!operationSucceeded) {
           analytics.track("team_action", {
@@ -506,6 +584,8 @@ const ServerSettings = createSimpleContext({
       serverSettingsError,
       openServerSettings,
       refreshServerSettings,
+      prepareServerSettings,
+      clearPreparedServerSettings,
       saveServerIdentity,
       saveServerAppearance,
       recheckScreenRecording,

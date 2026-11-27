@@ -482,8 +482,8 @@ function createProviderKeyState(props: {
     claudeKeyStatus,
     codexKeyStatus,
     /**
-     * Only the providers whose sign-in can be a pasted key are served: OpenCode, Muse, Gemini, Claude
-     * and Codex. Claude's and Codex's Sign in also land here on an older host, which would store the
+     * Only the providers whose sign-in can be a pasted key are served: OpenCode, Muse, Gemini, Claude,
+     * Codex, Grok and Cline. Claude's and Codex's Sign in also land here on an older host, which would store the
      * key and never read it.
      */
     openKeyDialog(provider: AgentProviderId): void {

@@ -154,7 +154,7 @@ const ServerSelection = createSimpleContext({
       // Published rather than called: if this was a switch, the navigation
       // domain that owns `selectAgent` has already been replaced by the one in
       // the new scope, and that is the one that has to run it.
-      setPendingAgentSelection(agent.id);
+      setPendingAgentSelection({ agentId: agent.id, serverId, markSession: true });
       setSkillsMarketplaceOpen(false);
     }
 
@@ -167,7 +167,7 @@ const ServerSelection = createSimpleContext({
         return;
       }
       if (event.threadId) setPendingThreadSelection({ agentId: event.agentId, threadId: event.threadId });
-      setPendingAgentSelection(event.agentId);
+      setPendingAgentSelection({ agentId: event.agentId, serverId: event.serverId, markSession: true });
     }
 
     onSettled(() =>
@@ -209,10 +209,13 @@ const ServerSelection = createSimpleContext({
       }
     }
 
-    /** Creates a server on this computer and opens it. Main resolves when the desktop is connected to it. */
-    async function createLocalServer(name: string): Promise<void> {
-      const server = await serversPort().localServers.create(name);
-      await selectServer(server.id, false);
+    /**
+     * Creates a server on this computer and returns it. Main resolves when the desktop is
+     * connected to it. The create does not make it active: the caller only opens it after it
+     * has read it, so a company that cannot load never becomes the current one.
+     */
+    async function createLocalServer(name: string): Promise<ServerSummary> {
+      return serversPort().localServers.create(name);
     }
 
     async function joinRemoteDuringSetup(input: { inviteUrl: string }, provider: AgentProviderId): Promise<void> {

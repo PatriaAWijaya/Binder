@@ -1,6 +1,6 @@
 /**
  * The size caps for tool text that goes to the model. A tool result stays in the context for each
- * later request of the session, so a large value costs again on each turn. The caps sit where OpenBot
+ * later request of the session, so a large value costs again on each turn. The caps sit where BINDER
  * builds the model's result; the engine caps (64 KB for an evaluate or script value) stay the safety
  * bound of the work itself.
  */
@@ -49,7 +49,7 @@ export function cutModelText(text: string, limit: number, more: (end: number) =>
   const end = code >= 0xd800 && code <= 0xdbff ? limit - 1 : limit;
   return {
     text: text.slice(0, end),
-    note: `[OpenBot cut this result: you got the first ${end} of ${text.length} characters. ${more(end)}]`,
+    note: `[BINDER cut this result: you got the first ${end} of ${text.length} characters. ${more(end)}]`,
   };
 }
 

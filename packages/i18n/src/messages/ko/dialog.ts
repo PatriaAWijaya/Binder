@@ -14,12 +14,11 @@ export const messages = {
   "dialog.filter.zipArchive": "ZIP 압축 파일",
   "dialog.filter.jsonDocument": "JSON 문서",
   "dialog.chooseAgentExport": "에이전트 내보내기 파일 선택",
-  "dialog.chooseHermesFolder": "Hermes 폴더 선택",
   "dialog.filter.agentExports": "에이전트 내보내기 파일",
   "dialog.saveExportSkill": "내보내기 스킬 저장",
   "dialog.saveTransfer": "전송 파일 저장",
   "dialog.chooseTransfer": "전송 파일 선택",
-  "dialog.filter.transfer": "OpenBot 전송 파일",
+  "dialog.filter.transfer": "BINDER 전송 파일",
   "dialog.chooseExternalLinkApp": "브라우저 선택",
   "dialog.filter.applications": "응용 프로그램",
 } as const satisfies PartialTranslation<typeof source>;

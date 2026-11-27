@@ -8,16 +8,16 @@ import { causeHelpers } from "../backend/effect-boundary";
 const logger = createOpenBotLogger("linux-desktop-entry");
 
 /**
- * The file name has to stay `openbot.desktop`: it is `desktopName` in package.json, which is what
+ * The file name has to stay `binder.desktop`: it is `desktopName` in package.json, which is what
  * Electron uses as the application id it hands to `xdg-settings`, and what electron-builder writes
  * into `StartupWMClass` so a window groups with this entry.
  */
-const DESKTOP_FILE_NAME = "openbot.desktop";
-const ICON_FILE_NAME = "openbot.png";
-const WM_CLASS = "openbot";
+const DESKTOP_FILE_NAME = "binder.desktop";
+const ICON_FILE_NAME = "binder.png";
+const WM_CLASS = "binder";
 
 /**
- * The desktop entry that makes an `openbot://` link reach the app.
+ * The desktop entry that makes an `binder://` link reach the app.
  *
  * `Exec` names the AppImage itself, because that is the only path that survives a restart, and `%U`
  * is what passes the invitation URL to it.
@@ -26,14 +26,14 @@ function linuxDesktopEntry(appImagePath: string, iconPath: string): string {
   return `${[
     "[Desktop Entry]",
     "Type=Application",
-    "Name=OpenBot",
+    "Name=BINDER",
     "Comment=A local-first multi-agent desktop workspace.",
     `Exec=${quoteExecutable(appImagePath)} %U`,
     `Icon=${iconPath}`,
     "Terminal=false",
     "Categories=Development;",
     `StartupWMClass=${WM_CLASS}`,
-    "MimeType=x-scheme-handler/openbot;",
+    "MimeType=x-scheme-handler/binder;",
   ].join("\n")}\n`;
 }
 
@@ -75,7 +75,7 @@ export const installLinuxDesktopEntry = Effect.fn("LinuxDesktopEntry.install")(f
   );
   if (result._tag === "Success") return result.success;
   logger.warn(
-    "Unable to install the desktop entry, so openbot:// links stay unregistered.",
+    "Unable to install the desktop entry, so binder:// links stay unregistered.",
     toLogValue(result.failure.cause),
   );
   return null;
@@ -87,7 +87,7 @@ export const installLinuxDesktopEntry = Effect.fn("LinuxDesktopEntry.install")(f
  * that can disappear is still better than no invitation links at all.
  *
  * An AppImage mounts its resources in a temporary directory that the runtime removes when the app
- * exits, so an entry that points there loses its icon as soon as OpenBot is not running. The entry
+ * exits, so an entry that points there loses its icon as soon as BINDER is not running. The entry
  * names the copy by absolute path, which the desktop entry specification allows, rather than by
  * icon theme name: one loose file under the data home is not a theme.
  */

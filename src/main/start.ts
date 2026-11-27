@@ -1,13 +1,14 @@
 // The entry of the main process. `index.ts` imports its packages statically, so a program file that
-// is damaged or missing stops the load before any OpenBot code runs, and Electron shows only
+// is damaged or missing stops the load before any BINDER code runs, and Electron shows only
 // "A JavaScript error occurred in the main process" (#7783, #6150). This file loads `index.ts` and
-// tells the user to install OpenBot again when the load fails for that reason.
+// tells the user to install BINDER again when the load fails for that reason.
 //
 // It must import only `electron` and code that the build puts in `out/main`. An installed package
 // here, such as `effect`, would fail in the same way and with no message.
 import { resolveLocale, translateFor } from "@openbot/i18n";
 import { app, dialog, shell } from "electron";
 import { DOWNLOAD_URL } from "./download-url";
+import { runSecretStorageProbe, SECRET_STORAGE_PROBE_FLAG } from "./secret-storage-probe";
 
 /**
  * True when `error` shows that a file of the installed app cannot load: a package manifest that is
@@ -54,22 +55,35 @@ async function showDamagedInstallation(): Promise<void> {
   if (response === 0) await shell.openExternal(DOWNLOAD_URL);
 }
 
-// Electron sends `ready` only after this module has loaded, so the code of `index.ts` that must run
-// before `ready` still does. For the same reason the dialog must not be awaited here: it needs
-// `ready`, and `ready` would wait for it.
-try {
-  await import("./index");
-} catch (error) {
-  // Any other failure keeps Electron's own report, as before this file was the entry.
-  if (!isDamagedInstallation(error)) throw error;
-  report("OpenBot cannot start: a program file is damaged or missing.", error);
-  if (runsAsServer()) {
-    app.exit(1);
-  } else {
-    app
-      .whenReady()
-      .then(showDamagedInstallation)
-      .catch((dialogError: unknown) => report("Could not show the damaged installation dialog.", dialogError))
-      .finally(() => app.exit(1));
+// A keyring probe: a second launch of this same binary that answers whether
+// `safeStorage` can be reached right now, then exits. It runs before `index.ts`
+// loads, so no service, window, or single-instance lock exists in this process.
+// See `secret-storage-probe.ts`.
+if (process.argv.includes(SECRET_STORAGE_PROBE_FLAG)) {
+  // Do not await the probe: it waits on `app.whenReady()`, and Electron emits
+  // `ready` only after this module finishes evaluating, so awaiting it here
+  // would wait forever (lab L5, 27 Nov 2026: both probe launches hung until
+  // the parent timeout). The probe exits the process itself once `ready`
+  // fires; nothing else runs in probe mode.
+  void runSecretStorageProbe();
+} else {
+  // Electron sends `ready` only after this module has loaded, so the code of `index.ts` that must run
+  // before `ready` still does. For the same reason the dialog must not be awaited here: it needs
+  // `ready`, and `ready` would wait for it.
+  try {
+    await import("./index");
+  } catch (error) {
+    // Any other failure keeps Electron's own report, as before this file was the entry.
+    if (!isDamagedInstallation(error)) throw error;
+    report("BINDER cannot start: a program file is damaged or missing.", error);
+    if (runsAsServer()) {
+      app.exit(1);
+    } else {
+      app
+        .whenReady()
+        .then(showDamagedInstallation)
+        .catch((dialogError: unknown) => report("Could not show the damaged installation dialog.", dialogError))
+        .finally(() => app.exit(1));
+    }
   }
 }

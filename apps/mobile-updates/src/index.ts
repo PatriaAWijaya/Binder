@@ -1,4 +1,4 @@
-// The update server of the OpenBot mobile app. It answers the Expo Updates protocol, version 1, for
+// The update server of the BINDER mobile app. It answers the Expo Updates protocol, version 1, for
 // the `expo-updates` client in each store binary: `GET /manifest` says which update a phone must
 // run, and `GET /assets/<hash>` sends a bundle or an asset.
 //
@@ -132,7 +132,7 @@ const routeGet = Effect.fn("MobileUpdates.routeGet")(function* (
   if (url.pathname.startsWith("/assets/")) {
     return yield* assetResponse(url, url.pathname.slice("/assets/".length), runtime);
   }
-  if (url.pathname === "/") return textResponse(200, "OpenBot mobile updates.");
+  if (url.pathname === "/") return textResponse(200, "BINDER mobile updates.");
   return textResponse(404, "Not found.");
 });
 
@@ -150,7 +150,7 @@ const manifestResponse = Effect.fn("MobileUpdates.manifestResponse")(function* (
     return textResponse(400, "The expo-runtime-version header is missing or not valid.");
   }
   if (!CHANNEL_PATTERN.test(channel)) return textResponse(400, "The expo-channel-name header is missing or not valid.");
-  // Version 0 has no directives and no empty answer. No OpenBot binary sends it.
+  // Version 0 has no directives and no empty answer. No BINDER binary sends it.
   if (headers.get("expo-protocol-version") !== "1") return textResponse(400, "Use expo-protocol-version 1.");
 
   const pointer = yield* readJson(

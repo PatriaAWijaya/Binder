@@ -757,7 +757,7 @@ body[data-skills-marketplace] :is(.integration-dialog-backdrop, .integration-wiz
   gap: var(--openbot-space-2);
 }
 
-/* OpenBot did not review a skill from GitHub. */
+/* BINDER did not review a skill from GitHub. */
 .marketplace-github-trust {
   display: flex;
   align-items: center;
@@ -990,7 +990,7 @@ label.marketplace-skill-picker-row:hover {
   width: calc(var(--openbot-space-1) * 56);
 }
 
-/* The skill name and, for a skill that OpenBot checked, the verified mark after it. */
+/* The skill name and, for a skill that BINDER checked, the verified mark after it. */
 .marketplace-skill-name {
   display: flex;
   align-items: center;
@@ -1140,7 +1140,7 @@ label.marketplace-skill-picker-row:hover {
   align-self: center;
 }
 
-/* Who made the agent and whether OpenBot reviewed it, under the page header. */
+/* Who made the agent and whether BINDER reviewed it, under the page header. */
 .marketplace-agent-trust {
   display: flex;
   gap: var(--openbot-space-1-5);

@@ -72,6 +72,22 @@ export function WorkspaceAgentSetup() {
     () => activeServer()?.kind !== "remote" || activeServerSupportsCapability(TEAM_AGENT_CREATE_MODEL_CAPABILITY),
   );
   /**
+   * These four props are conditional expressions, so the compiler makes each one a getter that
+   * creates a memo on every read — and a memo created in an effect callback throws
+   * `PRIMITIVE_IN_EFFECT_CALLBACK` and halts the UI. The picker reads all four on paths an effect
+   * callback can reach (`railStatus` reads the model options, `entryUsable` the runtime statuses,
+   * the spent-window read the account usage, `agentCount` the custom agents), so each conditional
+   * is hoisted into a memo here, in this owned body, and the picker gets a plain value.
+   * `customAgents` is the one that crashed, when a custom model was chosen on the first agent
+   * form; the other three are the same shape on the same path.
+   */
+  const supportedModelOptions = createMemo(() => (createModelSupported() ? modelOptions() : undefined));
+  const chosenAccountUsage = createMemo(() =>
+    accountChoice() ? withHostAccountUsage(auth.accountUsage(), hostAccountLimits()) : undefined,
+  );
+  const localRuntimeStatuses = createMemo(() => (localProviderDownloads() ? providerRuntimeStatuses() : undefined));
+  const localCustomAgents = createMemo(() => (activeServer()?.kind === "local" ? customAgents() : undefined));
+  /**
    * The draft opens on the hard-coded default, which would bypass the saved setup choice and fail
    * outright after onboarding with a provider the default does not cover. Resolve it from the
    * saved choice and the live catalog until the user picks a model themselves. A joined server's
@@ -114,14 +130,14 @@ export function WorkspaceAgentSetup() {
       mode={agentList().length === 0 ? "first" : "additional"}
       submitting={creatingAgent()}
       error={agentSetupError()}
-      modelOptions={createModelSupported() ? modelOptions() : undefined}
+      modelOptions={supportedModelOptions()}
       agentStatus={agentStatus()}
       accountChoice={accountChoice()}
-      accountUsage={accountChoice() ? withHostAccountUsage(auth.accountUsage(), hostAccountLimits()) : undefined}
-      runtimeStatuses={localProviderDownloads() ? providerRuntimeStatuses() : undefined}
+      accountUsage={chosenAccountUsage()}
+      runtimeStatuses={localRuntimeStatuses()}
       customProviders={activeCustomProviders()}
       // The custom agents are this computer's. A joined host's picker counts its own from its models.
-      customAgents={activeServer()?.kind === "local" ? customAgents() : undefined}
+      customAgents={localCustomAgents()}
       onDownloadProvider={localProviderDownloads() ? downloadProviderRuntime : undefined}
       onCancelProviderDownload={localProviderDownloads() ? cancelProviderRuntimeDownload : undefined}
       onConnectProvider={localProviderDownloads() ? connectProvider : undefined}

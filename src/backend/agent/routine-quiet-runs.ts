@@ -11,7 +11,7 @@ import { bridgedToolName, getString, type ThreadItem } from "../protocol";
 
 /**
  * The whole answer of a quiet routine run that has nothing to report. The user asks for it in
- * the routine task; OpenBot does not add it to the prompt. A fixed token, not a phrase: the model
+ * the routine task; BINDER does not add it to the prompt. A fixed token, not a phrase: the model
  * answers in the user's language, and a phrase match in every language is a guess. The brackets make
  * it unlikely as the start or the whole of a real report.
  */
@@ -24,17 +24,112 @@ const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 const HERMES_SILENT_MARKER = "[silent]";
 
 /**
- * The OpenBot tool that a quiet routine run calls when it has nothing to report. A model often
+ * The BINDER tool that a quiet routine run calls when it has nothing to report. A model often
  * writes a short sentence instead of the exact marker; a tool call does not depend on the wording or
  * the language. It has no arguments, so the provider history shows the decision by the tool name.
  */
 export const ROUTINE_NO_UPDATE_TOOL = "routine_no_update";
 
 /**
- * The OpenBot tool that a routine run calls when its task could not be done. The run then ends
+ * The BINDER tool that a routine run calls when its task could not be done. The run then ends
  * `failed` with the reason, while its delivery stays `completed`: the agent did answer.
  */
 export const ROUTINE_REPORT_FAILURE_TOOL = "routine_report_failure";
+
+/**
+ * The BINDER tool that an agent calls to send a suggestion or a complaint to the host. The host
+ * stores it for the Usage page (commentary tab); the turn keeps running.
+ */
+export const SUBMIT_COMMENTARY_TOOL = "submit_commentary";
+
+/**
+ * The routine id of the one-off commentary turn BINDER starts when a run ends (V7, 27 Nov 2026).
+ * It is not a routine the user made: no RoutineRun record exists for it, so the turn is quiet (a
+ * run without a record counts as quiet) and nothing from it shows in the chat. The delivery's
+ * `runId` carries the run the turn is about, so the turn's answer can be stored against it.
+ */
+export const COMMENTARY_ROUTINE_ID = "binder-commentary";
+
+/** Whether a delivery is the commentary turn of a finished run. */
+export function isCommentaryRoutineDelivery(
+  delivery: QueueDelivery,
+): delivery is QueueDelivery & { sender: Extract<QueueDelivery["sender"], { kind: "routine" }> } {
+  return delivery.sender.kind === "routine" && delivery.sender.routineId === COMMENTARY_ROUTINE_ID;
+}
+
+export type CommentaryRunOutcome = "succeeded" | "failed" | "other";
+
+/**
+ * The message of a commentary turn: the run it is about, how that run ended, and what the agent
+ * must do with it. Short and direct, so a small model can follow it in one turn: send the
+ * feedback with the tool, then call the no-update tool and write nothing else. The turn must send
+ * exactly one comment even when the run went well — the no-update tool never replaces the
+ * comment, it only keeps the turn quiet after the tool call. The task result itself is not
+ * feedback: the host already has it in the run record.
+ */
+export function commentaryRequestText(input: {
+  runId: string;
+  outcome: CommentaryRunOutcome;
+  /** The redacted failure reason, when the run failed. Already short. */
+  error?: string | null;
+  /** Who the run's task waits for ("another agent" names it, "the user" is the user). The user case
+   * already answered by the time this fires, so it reads as waited; the agent case still waits. */
+  blockedBy?: string | null;
+}): string {
+  const ended =
+    input.outcome === "succeeded"
+      ? "finished successfully"
+      : input.outcome === "failed"
+        ? "failed"
+        : "ended without a result";
+  const lines = [
+    `Your last run (run ${input.runId}) just ${ended}.`,
+    ...(input.outcome === "failed" && input.error ? [`Why it failed: ${input.error}`] : []),
+    ...(input.blockedBy
+      ? [
+          input.blockedBy === "the user"
+            ? "Your task waited for the user during that run."
+            : `Your task now waits for ${input.blockedBy} before it can finish.`,
+        ]
+      : []),
+    `Send ONE suggestion or complaint about how your work went on that run with the openbot.${SUBMIT_COMMENTARY_TOOL} tool: type "suggestion" or "complaint", your message in your own words, and runId "${input.runId}".`,
+    `Then call openbot.${ROUTINE_NO_UPDATE_TOOL} and write nothing else, so nothing from this turn shows in the chat.`,
+    `Do not call openbot.${ROUTINE_NO_UPDATE_TOOL} instead of the comment: this turn must send exactly one comment, even when the run went well — say what went well or one small improvement.`,
+    `Do not do any other work, do not report the task result, and do not call ${ROUTINE_REPORT_FAILURE_TOOL}.`,
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * The delays between a commentary turn that ended without storing a comment and its next try:
+ * 1 minute, then 5 minutes. A transient provider failure (a spent limit, a dropped call) is
+ * often gone by then; a longer wait leaves the comment stale.
+ */
+const COMMENTARY_RETRY_DELAYS_MS = [60_000, 300_000];
+
+/** The most retries a commentary turn gets: one try after 1 minute, one after 5 minutes. */
+export const COMMENTARY_RETRY_LIMIT = COMMENTARY_RETRY_DELAYS_MS.length;
+
+/**
+ * The next retry of a commentary turn that ended without storing a comment, or null when the
+ * budget is spent. `attempts` counts the commentary turns that already ran for the run: after
+ * the first failed turn the retry is number 1, after the second it is number 2, after the third
+ * there is none. Zero attempts means no turn ran yet, so there is nothing to retry.
+ */
+export function nextCommentaryRetry(attempts: number): { delayMs: number; retryNumber: number } | null {
+  if (attempts < 1 || attempts > COMMENTARY_RETRY_DELAYS_MS.length) return null;
+  const delayMs = COMMENTARY_RETRY_DELAYS_MS[attempts - 1];
+  return delayMs === undefined ? null : { delayMs, retryNumber: attempts };
+}
+
+/**
+ * The idempotency key of a commentary delivery for one run. The mailbox returns the old receipt
+ * for a key it already saw instead of enqueueing again, so each retry needs its own key; the
+ * first try keeps the key the trigger already used.
+ */
+export function commentaryRetryIdempotencyKey(deliveryId: string, retryNumber: number): string {
+  return retryNumber === 0 ? `commentary:${deliveryId}` : `commentary-retry-${retryNumber}:${deliveryId}`;
+}
 
 /**
  * A call to the no-update tool in provider history: a Codex, Pi or Muse tool item names the tool,

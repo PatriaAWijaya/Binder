@@ -19,7 +19,7 @@ const registrationLock = Semaphore.makeUnsafe(1);
 /**
  * Codex can save tool approvals only for servers present in a file-backed config layer.
  *
- * `servers` builds OpenBot's servers from the transports that Codex's own files declare, because
+ * `servers` builds BINDER's servers from the transports that Codex's own files declare, because
  * those choose the keys that are registered.
  */
 export const readCodexMcpConfig = Effect.fn("Agent.readCodexMcpConfig")(function* (
@@ -80,7 +80,7 @@ export const readCodexMcpConfig = Effect.fn("Agent.readCodexMcpConfig")(function
   if (edits.size === 0) return response;
 
   // Save only a disabled placeholder. URLs, arguments, and credentials stay in the thread.
-  // Other Codex clients must not start servers that OpenBot owns.
+  // Other Codex clients must not start servers that BINDER owns.
   const written = yield* Effect.result(
     client.request(
       "config/batchWrite",
@@ -98,7 +98,7 @@ export const readCodexMcpConfig = Effect.fn("Agent.readCodexMcpConfig")(function
 }, registrationLock.withPermit);
 
 /**
- * OpenBot's placeholders under a key without `openbot_`, each with the key that its server has now
+ * BINDER's placeholders under a key without `openbot_`, each with the key that its server has now
  * (`codexMcpServerKey`). Computer Use keeps its key, and so does a server whose `openbot_` key is
  * reserved or in Codex's own files. A key that starts with `openbot_` is already a renamed one.
  */

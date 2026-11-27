@@ -1,6 +1,6 @@
 /* The page rail at the left of the window, on desktop and on the web. The window styles place it in
  * the window grid. The window buttons of macOS sit at the top of the rail, in the top row. Other
- * windows can show the OpenBot logo there. */
+ * windows can show the BINDER logo there. */
 .window-rail {
   position: relative;
   display: flex;
@@ -137,6 +137,21 @@
   width: var(--openbot-icon-lg);
   height: var(--openbot-icon-lg);
 }
+
+/* The Company rail item uses the group.png glyph (black on a transparent background). The
+ * dark theme is the base palette, so the glyph is inverted there and reads white on the dark
+ * rail. The light theme leaves it black on the light rail. The shape of the glyph is
+ * unchanged in both themes. */
+.window-rail-button .window-rail-company-icon {
+  width: var(--openbot-icon-lg);
+  height: var(--openbot-icon-lg);
+  flex: none;
+  filter: invert(1);
+}
+
+:root[data-openbot-color-scheme="light"] .window-rail-button .window-rail-company-icon {
+  filter: none;
+}
 /* The dot of a rail button that has a notice, such as an update. */
 .window-rail-notice {
   position: absolute;
@@ -231,6 +246,33 @@
 
 .window-rail-usage-arc[data-usage-tone="critical"] {
   stroke: var(--openbot-danger);
+}
+
+/* The badge on a warning or critical ring: a shape that names the tone, so the arc colour is
+   not the only signal. It sits on the corner of the ring, over the track, like the sleep dot of
+   a server logo. */
+.window-rail-usage-tone {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--openbot-space-0-5));
+  inset-inline-end: calc(-1 * var(--openbot-space-0-5));
+  display: flex;
+  width: var(--openbot-icon-md);
+  height: var(--openbot-icon-md);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-bg-surface-raised);
+  box-shadow: 0 0 0 1px var(--openbot-border);
+  color: var(--openbot-warning);
+}
+
+.window-rail-usage-tone[data-usage-tone="critical"] {
+  color: var(--openbot-danger);
+}
+
+.window-rail-button .window-rail-usage-tone svg {
+  width: var(--openbot-icon-xs);
+  height: var(--openbot-icon-xs);
 }
 
 /* The "+N" ring: an empty track with the number of rings that do not fit. */

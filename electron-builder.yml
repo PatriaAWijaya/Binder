@@ -1,10 +1,10 @@
-appId: app.openbot.desktop
-productName: OpenBot
+appId: app.binder.desktop
+productName: BINDER
 copyright: Copyright © 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością
 protocols:
-  - name: OpenBot invitations
+  - name: BINDER invitations
     schemes:
-      - openbot
+      - binder
 asar: true
 artifactName: ${productName}-${version}-${arch}.${ext}
 electronUpdaterCompatibility: ">=2.16"
@@ -20,8 +20,8 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 publish:
   provider: github
-  owner: nightly-labs
-  repo: openbot
+  owner: PatriaAWijaya
+  repo: Binder
 files:
   - out/**/*
   - package.json
@@ -33,7 +33,7 @@ files:
   # The TypeScript source of Effect. Its package exports point only to `dist`.
   - "!node_modules/effect/src/**/*"
   # Nothing reads the source maps of the dependencies, and they were 150 MB of the 414 MB app.asar.
-  # A hosted server fetches the whole app.asar from its lazy disk before OpenBot can start.
+  # A hosted server fetches the whole app.asar from its lazy disk before BINDER can start.
   - "!node_modules/**/*.map"
 asarUnpack:
   # The database host is loaded by path as a separate process, not required into the main bundle.
@@ -50,6 +50,10 @@ extraResources:
     to: managed-skills
   - from: resources/plugin-catalog
     to: plugin-catalog
+  # The MCP wrappers for the local video tools (ffmpeg, Remotion) and the GPL text the ffmpeg
+  # installer puts next to its binaries.
+  - from: resources/local-tools
+    to: local-tools
   - from: resources/agent-import
     to: agent-import
   # `openbot-cli.mjs` runs tasks on agents through the Local scripts API; see docs/automation.md.
@@ -132,7 +136,7 @@ mac:
     - from: build/cua-driver/darwin/${arch}
       to: cua-driver/darwin/${arch}
   # The Computer Use driver arrives signed by Cua AI with the hardened runtime, a secure timestamp
-  # and `com.apple.security.automation.apple-events`. Re-signing it with OpenBot's inherited
+  # and `com.apple.security.automation.apple-events`. Re-signing it with BINDER's inherited
   # entitlements would drop that entitlement and break the driver's Automation route, so its own
   # Developer ID signature is kept. Notarization accepts a nested binary signed by another team.
   signIgnore:
@@ -143,12 +147,12 @@ mac:
   extendInfo:
     CFBundleIconName: Icon
     ElectronTeamID: ZTRDTUL87R
-    NSMicrophoneUsageDescription: OpenBot uses the microphone to transcribe voice prompts locally on this Mac.
-    # Computer Use runs the driver as a child process, so macOS asks for both grants in OpenBot's
+    NSMicrophoneUsageDescription: BINDER uses the microphone to transcribe voice prompts locally on this Mac.
+    # Computer Use runs the driver as a child process, so macOS asks for both grants in BINDER's
     # name and shows these sentences. Under the hardened runtime, macOS shows the Automation prompt
     # only when the app has `com.apple.security.automation.apple-events` in its entitlements.
-    NSScreenCaptureUsageDescription: OpenBot captures the screen so an agent can see the app windows you ask it to control.
-    NSAppleEventsUsageDescription: OpenBot sends Automation events so an agent can control the apps you ask it to control.
+    NSScreenCaptureUsageDescription: BINDER captures the screen so an agent can see the app windows you ask it to control.
+    NSAppleEventsUsageDescription: BINDER sends Automation events so an agent can control the apps you ask it to control.
     NSUserActivityTypes:
       - NSUserActivityTypeBrowsingWeb
   # No `arch` here: a target's own `arch` list replaces the one given on the command line, so
@@ -172,7 +176,7 @@ win:
       arch:
         - x64
 # The assisted installer lets the user choose the disk and folder. `build/installer.nsh` keeps it
-# per-user and moves the install into an `OpenBot` subfolder when the chosen folder holds other
+# per-user and moves the install into an `BINDER` subfolder when the chosen folder holds other
 # files, because the uninstaller deletes the whole folder. An update reads the folder from
 # `InstallLocation`. The app starts it silently (`src/main/update-service.ts`), so an update shows
 # no page.

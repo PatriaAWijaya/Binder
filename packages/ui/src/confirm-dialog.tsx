@@ -41,7 +41,9 @@ export interface ConfirmDialogProps {
   /** Marks the dialog pending in addition to a pending `onConfirm` promise. */
   pending?: boolean;
   error?: JSX.Element;
-  /** What gets focus when the dialog opens: a button, or the first field in `children`. */
+  /** What gets focus when the dialog opens: a button, or the first field in `children`. A
+   * destructive dialog with no explicit choice focuses Cancel, so Return cancels: a destructive
+   * action without Undo must never be the default. */
   initialFocus?: "confirm" | "cancel" | "field";
   /** Receives the confirm button, so that the caller can move focus to it after a change. */
   confirmRef?: (element: HTMLButtonElement) => void;
@@ -94,8 +96,13 @@ export function ConfirmDialog(props: ConfirmDialogProps): JSX.Element {
               const opener = document.activeElement;
               restoreTarget = opener instanceof HTMLElement && opener !== document.body ? opener : undefined;
               const field = props.initialFocus === "field" ? body?.querySelector<HTMLElement>("input, textarea") : null;
-              const target =
-                field ?? (props.initialFocus === "cancel" && !props.hideCancel ? cancelButton : confirmButton);
+              // A destructive dialog with no explicit focus choice starts on Cancel, so the
+              // Return key cancels instead of running an action with no Undo. A caller that
+              // passes `initialFocus="confirm"` keeps its choice.
+              const wantsCancel =
+                !props.hideCancel &&
+                (props.initialFocus === "cancel" || (props.initialFocus === undefined && tone() === "destructive"));
+              const target = field ?? (wantsCancel ? cancelButton : confirmButton);
               target?.focus({ preventScroll: true });
             }}
             onCloseAutoFocus={(event) => {

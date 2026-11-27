@@ -86,17 +86,17 @@ const LINUX_SANDBOX_FAILURE =
 /**
  * Selects the sandbox path of the installed Codex Windows app (Codex 0.169.0,
  * `windows-sandbox-rs/src/app_package.rs`). Codex keeps it in the commands that it runs, so an
- * OpenBot that a Codex app command started has it too. The Codex that OpenBot starts is not that app,
+ * BINDER that a Codex app command started has it too. The Codex that BINDER starts is not that app,
  * so with it each command of a Workspace only agent failed with `registered Core launch requires an
  * installed app` (#9548). Without it, Codex uses its usual Windows sandbox.
  */
 const CODEX_APP_SANDBOX_ENV = "CODEX_WINDOWS_REGISTERED_CORE";
-/** The page of `thread/backgroundTerminals/list`. Only the count matters to OpenBot. */
+/** The page of `thread/backgroundTerminals/list`. Only the count matters to BINDER. */
 const decodeBackgroundTerminals = Schema.decodeUnknownSync(Schema.Struct({ data: Schema.Array(Schema.Unknown) }));
 /** The `collabAgentToolCall` tools whose receivers are subagents of the calling thread. */
 const SUBAGENT_OWNER_TOOLS: ReadonlySet<unknown> = new Set(["spawnAgent", "resumeAgent", "sendInput"]);
 /**
- * How long Codex may take to end a stopped turn before OpenBot ends it, as for ACP and Claude. Codex
+ * How long Codex may take to end a stopped turn before BINDER ends it, as for ACP and Claude. Codex
  * answers `turn/interrupt` only when the turn ends, and a command that hangs keeps it from ending
  * (#11100).
  */
@@ -157,7 +157,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   readonly #pending = new Map<RequestId, PendingRequest>();
   readonly #toolRequests = new Map<RequestId, { threadId: string; turnId: string; controller: AbortController }>();
   /**
-   * The Codex id of each server request, by the id OpenBot gives it. Each process numbers its requests
+   * The Codex id of each server request, by the id BINDER gives it. Each process numbers its requests
    * from 0, so its ids are not unique among the processes of other accounts or after a restart (#5465).
    */
   readonly #serverRequestIds = new Map<string, RequestId>();
@@ -172,7 +172,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   /** The stop deadline of each stopped turn, and the `turn/interrupt` requests that wait for its end. */
   readonly #stopWatches = new Map<string, { timer: ReturnType<typeof setTimeout>; requests: RequestId[] }>();
   /**
-   * The thread of each stopped turn that OpenBot ended after `CODEX_STOP_GRACE_MS`, by thread and turn.
+   * The thread of each stopped turn that BINDER ended after `CODEX_STOP_GRACE_MS`, by thread and turn.
    * This process still runs the turn, and Codex adds a new turn of that thread to it.
    */
   readonly #abandonedTurns = new Map<string, { threadId: string; at: number }>();
@@ -361,7 +361,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   });
 
   /**
-   * True when this process still runs a stopped turn that OpenBot ended (#11100), and nothing else
+   * True when this process still runs a stopped turn that BINDER ended (#11100), and nothing else
    * uses it: no other turn, no session start, and no background command in `threadIds` other than in
    * the threads of those turns. The runtime then replaces the process before the next turn. A failed
    * check keeps the process, and background commands keep it for `ABANDONED_PROCESS_BACKGROUND_HOLD_MS`
@@ -400,7 +400,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
 
   /**
    * Moves a replaced thread out of the list that the Codex app and ChatGPT show. Without this, each
-   * replacement session adds a row that starts with the OpenBot handoff to the user's own Codex
+   * replacement session adds a row that starts with the BINDER handoff to the user's own Codex
    * history.
    *
    * `thread/archive` moves the rollout to `archived_sessions` and unloads the thread when it is
@@ -418,7 +418,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
 
   /**
    * Sets the title that the Codex app and ChatGPT show for the thread. Without a name they show the
-   * first text of the first turn, which is an OpenBot turn context block.
+   * first text of the first turn, which is a BINDER turn context block.
    */
   readonly nameThread = Effect.fn("CodexAppServer.nameThread")(function* (
     this: CodexAppServerClient,
@@ -696,8 +696,8 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       if ("id" in message) {
         const requestTurn = notificationTurnKey(message.params);
         if (requestTurn !== null && this.#abandonedTurns.has(requestTurn)) {
-          // OpenBot ended this turn: nobody answers its approvals or tool calls any more.
-          this.#write({ id: message.id, error: { code: -32_000, message: "OpenBot stopped this turn." } });
+          // BINDER ended this turn: nobody answers its approvals or tool calls any more.
+          this.#write({ id: message.id, error: { code: -32_000, message: "BINDER stopped this turn." } });
           return;
         }
         const id = randomUUID();
@@ -730,7 +730,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       } else {
         const turnKey = notificationTurnKey(message.params);
         if (turnKey !== null && this.#abandonedTurns.has(turnKey)) {
-          // OpenBot already ended this turn; its late end only shows that it no longer runs.
+          // BINDER already ended this turn; its late end only shows that it no longer runs.
           if (message.method === "turn/completed") this.#abandonedTurns.delete(turnKey);
           return;
         }
@@ -792,7 +792,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   /**
    * Ends a stopped turn that Codex did not end in `CODEX_STOP_GRACE_MS`, as a Stop that Codex
    * confirmed does: the Stop succeeds, and the turn completes as interrupted. Without this, the chat
-   * stayed busy and the agent's queue waited until OpenBot restarted (#11100).
+   * stayed busy and the agent's queue waited until BINDER restarted (#11100).
    */
   #abandonStoppedTurn(threadId: string, turnId: string, child: ChildProcessWithoutNullStreams | null): void {
     const key = JSON.stringify([threadId, turnId]);

@@ -1,5 +1,5 @@
-// Measures what each Pi feature and OpenBot tool costs in each request of a Pi agent. Runs the real
-// Pi CLI through the real `inception` driver (`PiAgentClient`) on Mercury 3, with the OpenBot tools,
+// Measures what each Pi feature and BINDER tool costs in each request of a Pi agent. Runs the real
+// Pi CLI through the real `inception` driver (`PiAgentClient`) on Mercury 3, with the BINDER tools,
 // in a temporary git workspace and an isolated Pi agent folder (`PI_CODING_AGENT_DIR`), so the user's
 // `~/.pi/agent` is not read or changed. The user's home skills in `~/.agents/skills` stay, as in the
 // app. `current` is what the driver sends; each other variant changes one thing and runs these turns,
@@ -38,7 +38,7 @@ interface PiSettings {
   extensions?: string[];
 }
 
-/** Values that replace those of the OpenBot bridge's MCP settings; `null` removes a value. */
+/** Values that replace those of the BINDER bridge's MCP settings; `null` removes a value. */
 interface BridgeChange {
   exposure?: "direct" | "deferred";
   description?: string;
@@ -80,7 +80,7 @@ const DOCS_EXTENSION = String.raw`export default function (pi) {
 
 const DEFERRED = (...tools: string[]): BridgeChange => ({
   toolExposure: Object.fromEntries(tools.map((tool) => [tool, "deferred" as const])),
-  description: "OpenBot",
+  description: "BINDER",
 });
 
 /**
@@ -88,10 +88,10 @@ const DEFERRED = (...tools: string[]): BridgeChange => ({
  * 32,347 characters of system prompt and tools, and 8,630 to 8,930 tokens per reply.
  * - `<docs>`: 1,353 characters, about 340 tokens. Removed.
  * - `request_api_key` and `suggest_marketplace_app`: 2,686 characters, about 700 tokens. Hidden; the
- *   agent reaches them through OpenBot's tool_search. Deferred to Pi's `tool_search`, they save only
+ *   agent reaches them through BINDER's tool_search. Deferred to Pi's `tool_search`, they save only
  *   1,758 characters, because Pi then adds its `tool_search` and an `<mcp_servers>` line.
  * - `ask_ui` too: about 2,400 tokens with the two above. Kept, for the confirm card.
- * - All OpenBot tools deferred: 3,183 tokens per reply (−63%). Kept direct: the OpenBot catalog is
+ * - All BINDER tools deferred: 3,183 tokens per reply (−63%). Kept direct: the BINDER catalog is
  *   the way to every other tool.
  * - Pi's `llama.cpp`, `codemode` and `tool-search` extensions and the prompt templates: 0 characters.
  * - The user's home skills: 6,157 characters, about 1,300 tokens. Kept; they are the user's.
@@ -107,11 +107,11 @@ const VARIANTS: Variant[] = [
   { name: "no-codemode", settings: { extensions: ["-builtin:codemode"] } },
   { name: "no-tool-search", settings: { extensions: ["-builtin:tool-search"] } },
   { name: "no-prompt-templates", flags: ["--no-prompt-templates"] },
-  // References: what OpenBot keeps.
+  // References: what BINDER keeps.
   { name: "no-skills", flags: ["--no-skills"] },
   { name: "two-openbot-tools-deferred", bridge: DEFERRED("request_api_key", "suggest_marketplace_app") },
   { name: "ask-ui-deferred-too", bridge: DEFERRED("ask_ui", "request_api_key", "suggest_marketplace_app") },
-  { name: "all-openbot-tools-deferred", bridge: { exposure: "deferred", toolExposure: null, description: "OpenBot" } },
+  { name: "all-openbot-tools-deferred", bridge: { exposure: "deferred", toolExposure: null, description: "BINDER" } },
 ];
 
 /** Records each request; writes one JSON line per request and per assistant message. */
@@ -191,13 +191,13 @@ const report: { cli: { executable: string; version: string }; model: string; tok
 };
 
 function git(cwd: string, ...args: string[]): void {
-  execFileSync("git", ["-c", "user.name=OpenBot", "-c", "user.email=e2e@openbot.invalid", ...args], { cwd });
+  execFileSync("git", ["-c", "user.name=BINDER", "-c", "user.email=e2e@openbot.invalid", ...args], { cwd });
 }
 
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 /**
- * Changes the OpenBot bridge in the MCP server list that the driver gives Pi. The bridge is the only
+ * Changes the BINDER bridge in the MCP server list that the driver gives Pi. The bridge is the only
  * server with direct exposure.
  */
 const BRIDGE_SCRIPT = `const changes = JSON.parse(process.argv[2]);

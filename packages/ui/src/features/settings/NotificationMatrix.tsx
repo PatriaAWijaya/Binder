@@ -39,7 +39,7 @@ export interface NotificationMatrixAgent extends Pick<AgentProfile, "avatarSeed"
 
 /**
  * The agents of a server. `unsupported`: the server cannot keep a level for each agent, so the user
- * must update OpenBot on it first.
+ * must update BINDER on it first.
  */
 export type NotificationMatrixAgents =
   | { status: "loading" }
@@ -464,7 +464,7 @@ function MuteMenu(props: {
           <Show when={props.muted}>
             <DropdownMenu.Item onSelect={() => props.onUnmute()}>
               <Bell class="agent-context-icon size-4" aria-hidden="true" />
-              <span>{t("server.rail.unmute")}</span>
+              <span>{t("company.rail.unmute")}</span>
             </DropdownMenu.Item>
             <DropdownMenu.Separator />
           </Show>

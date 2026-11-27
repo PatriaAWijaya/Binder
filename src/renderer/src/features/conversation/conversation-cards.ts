@@ -5,6 +5,9 @@ import { lazy } from "solid-js";
  * one preload serves every place that draws it: a card that was not loaded draws one frame late, and
  * the chat moves under it.
  */
+export const CeoFirstDirectionCard = lazy(() =>
+  import("../company/CeoFirstDirectionCard").then((module) => ({ default: module.CeoFirstDirectionCard })),
+);
 export const ApprovalCard = lazy(() =>
   import("@openbot/ui/features/conversation/ConversationPrompts").then((module) => ({ default: module.ApprovalCard })),
 );
@@ -17,6 +20,7 @@ export const UiBlockPrompt = lazy(() =>
 
 /** Loads the cards after the first chat opens, so a chat that opens later draws its card in its first frame. */
 export function preloadConversationCards() {
+  void CeoFirstDirectionCard.preload();
   void ApprovalCard.preload();
   void QuestionPromptBubble.preload();
   void UiBlockPrompt.preload();

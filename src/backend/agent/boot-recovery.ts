@@ -82,12 +82,12 @@ export interface BootRecoveryOptions {
  *   provider what really happened to each orphaned delivery instead of
  *   assuming, and conservatively keeps `interrupted` on any doubt — never
  *   repeats uncertain side effects. A delivery is orphaned when the process
- *   that ran it is gone: the previous OpenBot run, or a provider CLI that
+ *   that ran it is gone: the previous BINDER run, or a provider CLI that
  *   exited. Any other unsettled delivery is a live turn of this run. A
  *   provider exit that cut the agent's text fails the delivery instead, so
  *   the chat says that the answer is not complete (#9729).
  * - `backfillProviderHistory` merges provider-side turns that happened while
- *   OpenBot was down into the persisted conversation. Then it compacts, in small
+ *   BINDER was down into the persisted conversation. Then it compacts, in small
  *   transactions, the imported Codex and Claude items that a release before
  *   compaction kept in full.
  * - `compactThreadEvents` then removes, also in small transactions, the message
@@ -223,7 +223,7 @@ export class BootRecovery {
   ) {
     const interrupted = {
       terminal: "interrupted" as const,
-      reason: "OpenBot restarted before this delivery reached a confirmed terminal state.",
+      reason: "BINDER restarted before this delivery reached a confirmed terminal state.",
     };
     const recovered = yield* Effect.gen({ self: this }, function* () {
       const { agent, client, session } = yield* recoveryStep(() => {

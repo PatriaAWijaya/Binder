@@ -1,4 +1,4 @@
-// Checks that OpenBot opens a new Antigravity session after the same session fails two turns in a row
+// Checks that BINDER opens a new Antigravity session after the same session fails two turns in a row
 // (#10284), and keeps the session after one failure. Runs the real agent service on a temporary
 // profile with a fake Antigravity CLI 1.5.4. A prompt with `FAIL` gets the CLI's stream timeout as a
 // JSON-RPC error; other prompts answer. A new session's first prompt holds the conversation so far,

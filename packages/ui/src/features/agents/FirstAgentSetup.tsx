@@ -18,10 +18,10 @@ import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { Button, Field, Input, Textarea } from "@openbot/ui";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import {
-  AVATAR_COLOR_CHOICES,
-  avatarHeadColor,
   avatarSeedForFace,
+  bloubAvatarProfile,
   isAvatarColorChoice,
+  PASTEL_AVATAR_COLOR_CHOICES,
   type SupportedAvatarSilhouetteId,
 } from "../../bloub-avatar";
 import { ProviderModelPicker } from "../../components/ProviderModelPicker";
@@ -90,26 +90,32 @@ export interface FirstAgentSetupProps {
 }
 
 /**
- * The faces a new agent can start with. Each has open eyes, and only a few are wide. The eyes set
- * the automatic color, so the order puts a different color next to each face. The suggestions take
- * faces 2-7 and set their own color.
+ * The faces a new agent can start with. Every face is a squircle in the flat style, with an
+ * expression from the Bloub list (Patria, 27 Nov 2026: squircle, flat, pastel for every user).
+ * The eyes set the automatic color, so the order puts a different color next to each face. The
+ * suggestions take faces 2-7 and set their own color. The last three faces are the mildest of the
+ * rest of the list, so all twelve faces differ; a new agent never starts on one of them, so the
+ * default face stays friendly.
  */
 const FIRST_AGENT_FACES: ReadonlyArray<{ shape: SupportedAvatarSilhouetteId; expression: ExpressionId }> = [
-  { shape: "cercle", expression: "attentif" },
+  { shape: "squircle", expression: "attentif" },
   { shape: "squircle", expression: "curieux" },
-  { shape: "triangle", expression: "neutre" },
-  { shape: "hexagone", expression: "surpris" },
-  { shape: "carre", expression: "attentif" },
-  { shape: "galet", expression: "curieux" },
-  { shape: "pentagone", expression: "neutre" },
-  { shape: "capsule", expression: "attentif" },
-  { shape: "losange", expression: "curieux" },
-  { shape: "nuage", expression: "surpris" },
   { shape: "squircle", expression: "neutre" },
-  { shape: "cercle", expression: "curieux" },
+  { shape: "squircle", expression: "surpris" },
+  { shape: "squircle", expression: "heureux" },
+  { shape: "squircle", expression: "excite" },
+  { shape: "squircle", expression: "fier" },
+  { shape: "squircle", expression: "timide" },
+  { shape: "squircle", expression: "hilare" },
+  { shape: "squircle", expression: "confus" },
+  { shape: "squircle", expression: "blase" },
+  { shape: "squircle", expression: "somnolent" },
 ];
 
-export const FIRST_AGENT_AVATAR_SEEDS = FIRST_AGENT_FACES.map((face) => avatarSeedForFace("first-bot", face));
+export const FIRST_AGENT_AVATAR_SEEDS = FIRST_AGENT_FACES.map((face) => avatarSeedForFace("first-bot", face, "flat"));
+
+/** The friendly faces a new agent can start on: the first nine of `FIRST_AGENT_AVATAR_SEEDS`. */
+export const FIRST_AGENT_DEFAULT_AVATAR_SEEDS = FIRST_AGENT_AVATAR_SEEDS.slice(0, 9);
 
 const SUGGESTION_MOMENTUM_FRICTION = 0.88;
 const SUGGESTION_MOMENTUM_MINIMUM = 0.01;
@@ -124,11 +130,14 @@ const FACE_CHOICE_EYE_SCALE = 1.25;
  * name is the user's value from then on, and becomes the created agent's name.
  */
 export function createFirstAgentDraft(random: () => number = Math.random): FirstAgentDraft {
-  const index = Math.min(FIRST_AGENT_AVATAR_SEEDS.length - 1, Math.floor(random() * FIRST_AGENT_AVATAR_SEEDS.length));
+  const index = Math.min(
+    FIRST_AGENT_DEFAULT_AVATAR_SEEDS.length - 1,
+    Math.floor(random() * FIRST_AGENT_DEFAULT_AVATAR_SEEDS.length),
+  );
   return {
     name: currentText().t("agent.setup.nameFallback"),
     purpose: "",
-    avatarSeed: FIRST_AGENT_AVATAR_SEEDS[index] ?? "first-bot",
+    avatarSeed: FIRST_AGENT_DEFAULT_AVATAR_SEEDS[index] ?? "first-bot",
     avatarHue: null,
     suggestionId: null,
     provider: "codex",
@@ -471,10 +480,10 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
               >
                 <span
                   class="first-agent-color-swatch"
-                  style={{ background: avatarHeadColor(props.value.avatarSeed, null) }}
+                  style={{ background: bloubAvatarProfile(props.value.avatarSeed, null).color }}
                 />
               </Button>
-              <For each={AVATAR_COLOR_CHOICES}>
+              <For each={PASTEL_AVATAR_COLOR_CHOICES}>
                 {(option) => (
                   <Button
                     variant="ghost"

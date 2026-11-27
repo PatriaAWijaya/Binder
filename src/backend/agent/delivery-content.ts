@@ -16,7 +16,13 @@ import { redactSecrets, redactText } from "@openbot/logging";
 import { wokenWaitsPromptText } from "../agent-waits/agent-waits";
 import { homeSkillRoot, homeSkillTagSlug } from "../home-skills";
 import type { DeliveryContext } from "../mailbox-store";
-import { quietRoutineRun, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
+import {
+  COMMENTARY_ROUTINE_ID,
+  quietRoutineRun,
+  ROUTINE_NO_UPDATE_TOOL,
+  ROUTINE_REPORT_FAILURE_TOOL,
+  SUBMIT_COMMENTARY_TOOL,
+} from "./routine-quiet-runs";
 import { pendingSkillSuggestionNote } from "./skill-suggestion";
 
 export function responseAttachmentMessageId(threadId: string, turnId: string, callId: string): string {
@@ -207,7 +213,7 @@ function taggedReference(
   return `${title} (thread taskId ${reference.id}${thread.state ? `, ${thread.state}${detail}` : ""})`;
 }
 
-const TEAMMATE_HEADER = "Message from OpenBot teammate";
+const TEAMMATE_HEADER = "Message from BINDER teammate";
 const NO_ANSWER_LINE = "The sender does not want an answer. This message passes information to you.";
 const COLLABORATOR_SEPARATOR = "--- collaborator message ---";
 const ROUTINE_TASK_START = "--- routine task ---";
@@ -218,7 +224,7 @@ const RESULT_FORMAT =
   "Reply in three lines: Status: done | partial | blocked, Result: <concrete outcome>, Evidence: <file, test, command, or none>.";
 const NO_ANSWER_REASON = ": the request to them ended before they answered. Do not wait for them.";
 /** The first words of a provider handoff. */
-export const HANDOFF_START = "Continue this OpenBot conversation.";
+export const HANDOFF_START = "Continue this BINDER conversation.";
 /** The last line of a provider handoff. */
 export const HANDOFF_END = "--- end previous transcript ---";
 /** Between a provider handoff and the prompt of the turn that takes it. */
@@ -307,17 +313,17 @@ function userFramedTeammateText(
   const teammate = `Your teammate ${senderName} (${senderAgentId})`;
   if (delivery.replyToMessageId)
     return [
-      `${teammate} answered your message through OpenBot:`,
+      `${teammate} answered your message through BINDER:`,
       displayText,
       "Give the result to the user naturally, starting with the teammate's name. Send the teammate no acknowledgement; when the status is partial or blocked, finish or follow up the open part yourself.",
     ].join("\n");
   if (delivery.expectsReply === false)
     return [
-      `${teammate} sent you this message through OpenBot. It needs no answer: send no reply or acknowledgement.`,
+      `${teammate} sent you this message through BINDER. It needs no answer: send no reply or acknowledgement.`,
       displayText,
     ].join("\n");
   return [
-    `${teammate} sent you this request through OpenBot:`,
+    `${teammate} sent you this request through BINDER:`,
     displayText,
     `Do it, then send the result to ${senderName} with openbot.send_message: recipientAgentIds ["${senderAgentId}"], replyToMessageId "${delivery.messageId}", expectsReply false. ${RESULT_FORMAT}`,
   ].join("\n");
@@ -410,19 +416,19 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
           routine
             ? `This replies to a message you sent in a run of your routine "${routine.routineName}". That run has ended, so its task is below. Continue that task from this result now: do its next steps, such as a request to the next teammate, before you end this turn. Then give the result to the user naturally, starting with the teammate's name.`
             : "This replies to a message you sent. Give the result to the user naturally, starting with the teammate's name.",
-          "For partial or blocked work, you still own the request: finish the rest yourself, with a follow-up, or with a better teammate; do not repeat a failed call unchanged. Give the user the blocker and its Unblock action only when the user must act. When OpenBot has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app and end your answer with the next field of its result.",
+          "For partial or blocked work, you still own the request: finish the rest yourself, with a follow-up, or with a better teammate; do not repeat a failed call unchanged. Give the user the blocker and its Unblock action only when the user must act. When BINDER has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app and end your answer with the next field of its result.",
           `Reply to the teammate only for another requested action or new information that unblocks its work, with replyToMessageId "${delivery.messageId}", never with the same request or an acknowledgement.`,
         ]
       : delivery.expectsReply === false
         ? [
             NO_ANSWER_LINE,
-            "Use it if it changes your work, and continue. Send no reply, acknowledgement or result: OpenBot sends the sender nothing back.",
+            "Use it if it changes your work, and continue. Send no reply, acknowledgement or result: BINDER sends the sender nothing back.",
             `When nothing in it is for the user, call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer.`,
           ]
         : [
             `Finish the whole request, then send a concise result to ${senderName} with openbot.send_message: recipientAgentIds ["${senderAgentId}"], replyToMessageId "${delivery.messageId}", expectsReply false.`,
             "When something fails, find the cause and try other ways first. Status: blocked only when the sender or the user must act.",
-            `${RESULT_FORMAT} When blocked, add Unblock: <the one action that unblocks the task>; when OpenBot has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app, and that action is the next field of its result.`,
+            `${RESULT_FORMAT} When blocked, add Unblock: <the one action that unblocks the task>; when BINDER has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app, and that action is the next field of its result.`,
             "Never acknowledge without a Status line.",
             // The turn ends quiet after the reply, so a question in the written answer is folded (#11012).
             "The user does not see your written answer to this request. When only the user can give what you need, call openbot.ask_user (Claude: AskUserQuestion) and wait; never ask the user in a written answer.",
@@ -444,49 +450,65 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
       .join("\n");
   }
   if (delivery.sender.kind === "routine") {
-    const run = sources.routineRun;
-    const testRun = run !== null && !quietRoutineRun(run);
-    const runKind = testRun ? "manual Test run" : run?.source ? `${run.source} run` : "scheduled run";
-    // A routine whose task says to stop when it is done pauses itself; without this, each run reports
-    // the same result again (#8963). A pause keeps the routine, so the user can turn it on again. A Test
-    // run must not change the routine, and update_routine does not find a webhook routine. A flow
-    // handoff to another agent names the routine too, but has no run of its own: that agent does not
-    // own the routine.
-    const canPause = run !== null && !testRun && run.source !== "webhook" && run.agentId === delivery.recipientAgentId;
-    text = [
-      "Execute one run of an existing OpenBot routine now.",
-      `Routine name: ${delivery.sender.routineName}`,
-      `Run type: ${runKind}`,
-      `Scheduled for: ${delivery.sender.scheduledFor}`,
-      ...routineLocalTime(delivery.sender.scheduledFor, sources.routineTimezone),
-      "The routine already exists, and its schedule is already configured.",
-      ...(canPause
-        ? [
-            "Do not create, delete, or test routines, and do not change other routines, during this run.",
-            `When the task says to stop after a condition and the condition is met, pause this routine: call openbot.update_routine with routineId "${delivery.sender.routineId}" and active false, then give your report. Make no other change to this routine.`,
-            `A failure or a blocker, such as a file or a service that you cannot reach, is not a stop condition: keep this routine on, and call the ${ROUTINE_REPORT_FAILURE_TOOL} tool.`,
-          ]
-        : ["Do not create, update, delete, or test routines during this run."]),
-      "Perform the task below now. Do not answer only that the routine or monitoring is active.",
-      "Nobody answers you during this run. Do all of the task in this turn: do not stop after a step to report progress or to ask whether to continue.",
-      // A run that waits for teammates reported a failure before their replies came (#10928).
-      `A request to a teammate is not a failure: finish the parts that do not need its reply, then end this turn. The reply starts a turn that continues this task. Do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool only because a reply has not come yet.`,
-      "A task can tell you to remind the user or to send the user a message. When it names no other place, write that message as your final answer. OpenBot shows your final answer to the user in this chat. openbot.send_message sends to other agents, not to the user.",
-      testRun
-        ? "This is a manual Test run. Report the action and result even when a normal scheduled run would suppress a notification because there is no change."
-        : `This is a ${runKind}. Follow the notification conditions in the routine task. When they give nothing to report, call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer. A requested reminder or message is a report, also when there is no new information. Do not call ${ROUTINE_NO_UPDATE_TOOL} for it unless the notification conditions of the task say to send nothing.`,
-      // A run that the user paused or stopped on purpose was shown as "Routine failed" (#11578). A
-      // Test run and a local script run are requests to run now, also when the routine is paused, so
-      // they do not get this line.
-      ...(testRun || run?.source === "script"
-        ? []
-        : [
-            `A stop that the user asked for is not a failure. When the user paused this routine, or asked to stop or skip this run, and did not turn it on again, do not do the task and do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool: call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer.`,
-          ]),
-      `When the task could not be done, call the ${ROUTINE_REPORT_FAILURE_TOOL} tool with a short reason, then give your answer as usual.`,
-      ROUTINE_TASK_START,
-      displayText,
-    ].join("\n");
+    // A commentary turn is a one-off request from BINDER itself, not a run of a routine the user
+    // made: there is no routine to pause, update, or report on, and no schedule. It gets its own
+    // framing instead of the routine wrapper below, so the model is not told about a routine that
+    // does not exist. The task below already names the run it is about.
+    if (delivery.sender.routineId === COMMENTARY_ROUTINE_ID) {
+      text = [
+        "This is a one-off request from BINDER itself, not a scheduled routine run.",
+        "Do the one task below now, in this turn, and nothing else.",
+        `Send your feedback only with the openbot.${SUBMIT_COMMENTARY_TOOL} tool, then call openbot.${ROUTINE_NO_UPDATE_TOOL} and write nothing else, so nothing from this turn shows in the chat. Do not skip the comment: even when the run went well, send one suggestion about what went well or one small improvement.`,
+        `Do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool, and do not create, update, delete, or test routines during this run.`,
+        ROUTINE_TASK_START,
+        displayText,
+      ].join("\n");
+    } else {
+      const run = sources.routineRun;
+      const testRun = run !== null && !quietRoutineRun(run);
+      const runKind = testRun ? "manual Test run" : run?.source ? `${run.source} run` : "scheduled run";
+      // A routine whose task says to stop when it is done pauses itself; without this, each run reports
+      // the same result again (#8963). A pause keeps the routine, so the user can turn it on again. A Test
+      // run must not change the routine, and update_routine does not find a webhook routine. A flow
+      // handoff to another agent names the routine too, but has no run of its own: that agent does not
+      // own the routine.
+      const canPause =
+        run !== null && !testRun && run.source !== "webhook" && run.agentId === delivery.recipientAgentId;
+      text = [
+        "Execute one run of an existing BINDER routine now.",
+        `Routine name: ${delivery.sender.routineName}`,
+        `Run type: ${runKind}`,
+        `Scheduled for: ${delivery.sender.scheduledFor}`,
+        ...routineLocalTime(delivery.sender.scheduledFor, sources.routineTimezone),
+        "The routine already exists, and its schedule is already configured.",
+        ...(canPause
+          ? [
+              "Do not create, delete, or test routines, and do not change other routines, during this run.",
+              `When the task says to stop after a condition and the condition is met, pause this routine: call openbot.update_routine with routineId "${delivery.sender.routineId}" and active false, then give your report. Make no other change to this routine.`,
+              `A failure or a blocker, such as a file or a service that you cannot reach, is not a stop condition: keep this routine on, and call the ${ROUTINE_REPORT_FAILURE_TOOL} tool.`,
+            ]
+          : ["Do not create, update, delete, or test routines during this run."]),
+        "Perform the task below now. Do not answer only that the routine or monitoring is active.",
+        "Nobody answers you during this run. Do all of the task in this turn: do not stop after a step to report progress or to ask whether to continue.",
+        // A run that waits for teammates reported a failure before their replies came (#10928).
+        `A request to a teammate is not a failure: finish the parts that do not need its reply, then end this turn. The reply starts a turn that continues this task. Do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool only because a reply has not come yet.`,
+        "A task can tell you to remind the user or to send the user a message. When it names no other place, write that message as your final answer. BINDER shows your final answer to the user in this chat. openbot.send_message sends to other agents, not to the user.",
+        testRun
+          ? "This is a manual Test run. Report the action and result even when a normal scheduled run would suppress a notification because there is no change."
+          : `This is a ${runKind}. Follow the notification conditions in the routine task. When they give nothing to report, call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer. A requested reminder or message is a report, also when there is no new information. Do not call ${ROUTINE_NO_UPDATE_TOOL} for it unless the notification conditions of the task say to send nothing.`,
+        // A run that the user paused or stopped on purpose was shown as "Routine failed" (#11578). A
+        // Test run and a local script run are requests to run now, also when the routine is paused, so
+        // they do not get this line.
+        ...(testRun || run?.source === "script"
+          ? []
+          : [
+              `A stop that the user asked for is not a failure. When the user paused this routine, or asked to stop or skip this run, and did not turn it on again, do not do the task and do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool: call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer.`,
+            ]),
+        `When the task could not be done, call the ${ROUTINE_REPORT_FAILURE_TOOL} tool with a short reason, then give your answer as usual.`,
+        ROUTINE_TASK_START,
+        displayText,
+      ].join("\n");
+    }
     const waits = wokenWaitsPromptText(sources.wokenWaits ?? []);
     if (waits) text += `\n\n${waits}`;
   }
@@ -574,7 +596,7 @@ function taggedAgentsNote(
  */
 export function planContinuationPrompt(steps: readonly ConversationPlanStep[], count: number, limit: number): string {
   return [
-    "OpenBot note, not a message from the user. Your last turn ended while your plan still had open steps:",
+    "BINDER note, not a message from the user. Your last turn ended while your plan still had open steps:",
     ...steps.map((step) => `- [${step.status === "inProgress" ? "in progress" : "pending"}] ${step.text}`),
     "Continue the work now, from where you stopped. Do not repeat finished work or restate the plan. Keep the plan current and mark each step done when you finish it. If a step is already done, mark it done; if it no longer applies, remove it. Do not ask whether to continue. This note does not approve a risky action. If you must wait, need the user's input or approval, or are blocked, say so in one short line and end your turn.",
     `Automatic continuation ${count} of ${limit}.`,
@@ -588,7 +610,7 @@ export function planContinuationPrompt(steps: readonly ConversationPlanStep[], c
  */
 export function restatedContinuationInput(request: readonly DeliveryInputItem[], note: string): DeliveryInputItem[] {
   const header =
-    "OpenBot note, not a message from the user. This session started while you worked on the request below, so it is given again. It is the original request, not a new one, and it is not finished.";
+    "BINDER note, not a message from the user. This session started while you worked on the request below, so it is given again. It is the original request, not a new one, and it is not finished.";
   return request.map((item, index) =>
     index === 0 && item.type === "text"
       ? { ...item, text: `${header}${CURRENT_MESSAGE_SEPARATOR}${item.text}\n\n${note}` }
@@ -599,7 +621,7 @@ export function restatedContinuationInput(request: readonly DeliveryInputItem[],
 /** The note for a turn that ended before the next step: it named the step, or asked whether to continue. */
 export function nextStepContinuationPrompt(count: number, limit: number): string {
   return [
-    "OpenBot note, not a message from the user. Your last turn ended before the next step: you named the step or asked whether to continue, but you did not do it.",
+    "BINDER note, not a message from the user. Your last turn ended before the next step: you named the step or asked whether to continue, but you did not do it.",
     "Do the next step now, and continue until the request is done. Do not repeat finished work or restate earlier answers. Do not ask whether to continue. This note does not approve a risky action. If the request is already done, say so in one short line and end your turn. If you must wait, need the user's input or approval, or are blocked, say so in one short line and end your turn.",
     `Automatic continuation ${count} of ${limit}.`,
   ].join("\n");
@@ -608,7 +630,7 @@ export function nextStepContinuationPrompt(count: number, limit: number): string
 /** The note for a turn that a failed compaction stopped: the connection failed or stopped during it. */
 export function compactionContinuationPrompt(): string {
   return [
-    "OpenBot note, not a message from the user. Your last turn stopped because the connection failed while your context was compacted.",
+    "BINDER note, not a message from the user. Your last turn stopped because the connection failed while your context was compacted.",
     "Continue the work now, from where you stopped. Do not repeat finished work or restate earlier answers. Check the result of an action that was interrupted before you do it again. This note does not approve a risky action. If the request is already done, say so in one short line and end your turn. If you must wait, need the user's input or approval, or are blocked, say so in one short line and end your turn.",
   ].join("\n");
 }
@@ -619,7 +641,7 @@ export function compactionContinuationPrompt(): string {
  */
 export function providerExitContinuationPrompt(): string {
   return [
-    "OpenBot note, not a message from the user. Your last turn stopped because your provider process exited while you wrote your answer, so the user got only its first part.",
+    "BINDER note, not a message from the user. Your last turn stopped because your provider process exited while you wrote your answer, so the user got only its first part.",
     "Continue now: give the complete answer to the user's last message. Do not repeat finished work. An action that you started before the stop possibly finished or possibly still runs: check its result before you do it again, and if you cannot tell, say so instead of doing it again. This note does not approve a risky action. If you must wait, need the user's input or approval, or are blocked, say so in one short line and end your turn.",
   ].join("\n");
 }

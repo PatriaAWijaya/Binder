@@ -678,7 +678,7 @@ function CustomServerPage(props: { scope: MarketplaceScope; app: CustomApp }) {
         props.scope.nav.back();
       });
   };
-  /* OpenBot connects to a custom server only for a test, so the header says what the user set, and
+  /* BINDER connects to a custom server only for a test, so the header says what the user set, and
      not that the server answers. */
   return (
     <IntegrationPage

@@ -1,8 +1,8 @@
 import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type AgentAccessLevels,
+  type BINDERDesktopApi,
   MESSAGING_LIMITS,
-  type OpenBotDesktopApi,
   type ServerSummary,
   STORAGE_CAPABILITY,
   type StorageUsage,
@@ -28,7 +28,7 @@ import {
 } from "../connectors/github-connector-port";
 import { serverCanAdminister, serverRoleCanAdminister, serverSupportsCapability } from "../servers/server-capabilities";
 
-type WorkflowsApi = OpenBotDesktopApi["workflows"];
+type WorkflowsApi = BINDERDesktopApi["workflows"];
 /** The methods that take only the server. */
 type NoInputMethod = "list" | "githubCatalog" | "mediaProviders" | "mediaCredits" | "mediaCatalog";
 /** Each method with its input only; the methods of `NoInputMethod` take none. */
@@ -185,7 +185,7 @@ export function desktopWorkflowHost(serverId: string, server: () => ServerSummar
    * The places, Discord servers, Telegram chats and Slack workspaces read the connections at the same
    * time, so they share one call while it runs.
    */
-  let optionsCall: ReturnType<OpenBotDesktopApi["routineResults"]["options"]> | undefined;
+  let optionsCall: ReturnType<BINDERDesktopApi["routineResults"]["options"]> | undefined;
   const options = () => {
     optionsCall ??= window.openbot.routineResults.options(serverId).finally(() => {
       optionsCall = undefined;

@@ -1,8 +1,8 @@
 # On a prepared machine of the pool that has no server. openbot-pool-wait asks the account service for
-# the server of a new customer, starts OpenBot for it, and disables this unit. `move-from-boat.sh offer`
+# the server of a new customer, starts BINDER for it, and disables this unit. `move-from-boat.sh offer`
 # installs and enables the unit; a machine with no token does not start it.
 [Unit]
-Description=OpenBot pool machine waits for a server
+Description=BINDER pool machine waits for a server
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=/etc/openbot-pool/token

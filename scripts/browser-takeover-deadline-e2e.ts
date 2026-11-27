@@ -39,12 +39,12 @@ interface AgentAnswer {
   secureInput?: string;
 }
 
-/** Records what OpenBot answers to the agent. The process never starts. */
+/** Records what BINDER answers to the agent. The process never starts. */
 class RecordingClient extends CodexAppServerClient {
   readonly answers = new Map<RequestId, unknown>();
   readonly #waiters = new Map<RequestId, () => void>();
 
-  /** Resolves when OpenBot answers the request, so that a host timer is awaited, not slept on. */
+  /** Resolves when BINDER answers the request, so that a host timer is awaited, not slept on. */
   answered(id: RequestId): Promise<unknown> {
     if (this.answers.has(id)) return Promise.resolve(this.answers.get(id));
     return new Promise((done) => this.#waiters.set(id, () => done(this.answers.get(id))));
@@ -428,14 +428,14 @@ try {
     );
     assert.equal(
       answer.secureInput,
-      "OpenBot could not finish entering the value. Authentication submit button is not ready. The page went to the user.",
+      "BINDER could not finish entering the value. Authentication submit button is not ready. The page went to the user.",
     );
     return answer;
   });
 
   await step("a failed fill with another error tells the agent no page text", async () => {
     const answer = await failedFill("turn-10", new Error(`ERR_ABORTED loading https://example.test/?code=${SECRET}`));
-    assert.equal(answer.secureInput, "OpenBot could not finish entering the value. The page went to the user.");
+    assert.equal(answer.secureInput, "BINDER could not finish entering the value. The page went to the user.");
     return answer;
   });
 

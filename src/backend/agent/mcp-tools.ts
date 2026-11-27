@@ -18,12 +18,12 @@ import { providerMcpServerName } from "../mcp-provider-shapes";
 import type { DynamicToolResult } from "../protocol";
 import type { McpGateway, McpGatewayFailed } from "./mcp-gateway";
 import { profileToolErrorMessage } from "./profile-tools";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 import { ToolOperationFailed, toolStep } from "./tool-operation";
 
 /**
  * The MCP tools: an agent adds, changes, tests, turns on or off, and removes the MCP servers of its
- * OpenBot server when the user asks. A server goes to the agents that the user selects for it, and
+ * BINDER server when the user asks. A server goes to the agents that the user selects for it, and
  * a new one to every agent there, so each change waits for the user's approval as other tools do,
  * and an agent with Full access is answered for.
  *
@@ -63,17 +63,17 @@ const setEnabledSchema = z.strictObject({ name: serverName, enabled: z.boolean()
 // The agents of each server are the user's choice (#10992): an agent that says they cannot be limited misleads the user.
 const MCP_SCOPE = "The user selects which agents get each server, in Marketplace, Apps.";
 const MCP_APPROVAL =
-  "The user's request is the permission: call the tool without asking first. OpenBot asks the user to approve when your access needs it.";
+  "The user's request is the permission: call the tool without asking first. BINDER asks the user to approve when your access needs it.";
 
 export const MCP_SERVER_TOOL_DEFINITIONS = [
   {
     name: "list_mcp_servers",
-    description: `List the MCP servers of this OpenBot server: name, transport, on or off, address or command, the names of its headers and environment variables, sign-in, and forYou: you get its tools when it is on. Values are never shown. ${MCP_SCOPE} Read-only.`,
+    description: `List the MCP servers of this BINDER server: name, transport, on or off, address or command, the names of its headers and environment variables, sign-in, and forYou: you get its tools when it is on. Values are never shown. ${MCP_SCOPE} Read-only.`,
     shape: {},
   },
   {
     name: "save_mcp_server",
-    description: `Add an MCP server, or change one by its name, only when the user asks for it. ${MCP_SCOPE} ${MCP_APPROVAL} Then OpenBot connects to the server and saves it when it answers or needs only a sign-in or a key. The result is ready with its tools, needs_sign_in (a Sign in card is in the conversation: wait for the user), needs_key (the user enters the key in Marketplace, Apps; never ask for a key in the chat), or the error. Headers and environment values are not set here: a stdio server that cannot start without a key in its environment is added by the user in Marketplace, Apps. A server that holds keys keeps its transport, address origin, command, arguments and folder. New tools reach the agents from their next turn.`,
+    description: `Add an MCP server, or change one by its name, only when the user asks for it. ${MCP_SCOPE} ${MCP_APPROVAL} Then BINDER connects to the server and saves it when it answers or needs only a sign-in or a key. The result is ready with its tools, needs_sign_in (a Sign in card is in the conversation: wait for the user), needs_key (the user enters the key in Marketplace, Apps; never ask for a key in the chat), or the error. Headers and environment values are not set here: a stdio server that cannot start without a key in its environment is added by the user in Marketplace, Apps. A server that holds keys keeps its transport, address origin, command, arguments and folder. New tools reach the agents from their next turn.`,
     shape: saveMcpServerToolSchema.shape,
   },
   {
@@ -102,10 +102,10 @@ export function isMcpServerTool(tool: string): tool is McpServerToolName {
   return MCP_SERVER_TOOL_NAMES.has(tool);
 }
 
-/** The MCP servers of this OpenBot server, as the agent service holds them. */
+/** The MCP servers of this BINDER server, as the agent service holds them. */
 export interface AgentMcpServers {
   list(): McpServerConfig[];
-  /** The servers that OpenBot gives the agents itself and no row holds: the GitHub connection, Computer Use. */
+  /** The servers that BINDER gives the agents itself and no row holds: the GitHub connection, Computer Use. */
   builtIn(): readonly McpServerConfig[];
   signIns(): McpSignInState[];
   save(config: McpServerConfig): Effect.Effect<unknown, ToolOperationFailed>;
@@ -133,10 +133,10 @@ export interface AgentMcpServers {
 }
 
 /**
- * Whether OpenBot can run a tool of this server itself, for a provider that left the tool out (#7427).
+ * Whether BINDER can run a tool of this server itself, for a provider that left the tool out (#7427).
  * An http server can always run. A stdio server runs only for a Full access agent: a Workspace only
- * provider starts it in its sandbox, and OpenBot would start it outside. A Full access provider has
- * no sandbox, so OpenBot starts the server as the Test button does (#10146).
+ * provider starts it in its sandbox, and BINDER would start it outside. A Full access provider has
+ * no sandbox, so BINDER starts the server as the Test button does (#10146).
  */
 export function mcpFallbackRunsServer(config: McpServerConfig, agent: { access?: AgentAccess | undefined }): boolean {
   return config.transport === "http" || !workspaceAccessEnforced(agent);
@@ -293,8 +293,8 @@ const runMarketplaceAppStatus = Effect.fn("McpServerTools.marketplaceAppStatus")
 /** A failure is a result the agent can correct, with the MCP secrets masked. */
 function asToolResult(
   servers: AgentMcpServers,
-  effect: Effect.Effect<OpenBotToolResponse, ToolOperationFailed>,
-): Effect.Effect<OpenBotToolResponse> {
+  effect: Effect.Effect<BINDERToolResponse, ToolOperationFailed>,
+): Effect.Effect<BINDERToolResponse> {
   const failed = (error: unknown) => Effect.succeed(openBotToolFailure(servers.redact(profileToolErrorMessage(error))));
   return effect.pipe(
     Effect.catch((failure) => failed(failure.cause)),
@@ -409,7 +409,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
 const findServer = (servers: AgentMcpServers, name: string) => {
   const config = servers.list().find((candidate) => candidate.name === name);
   if (config) return Effect.succeed(config);
-  // A built-in server is not a row: its connection in OpenBot turns it on and off.
+  // A built-in server is not a row: its connection in BINDER turns it on and off.
   const key = servers.builtIn().some((candidate) => candidate.name === name)
     ? "error.agent.mcpServerBuiltIn"
     : "error.agent.mcpServerUnknown";
@@ -461,7 +461,7 @@ const report = Effect.fnUntraced(function* (
   outcome: McpProbeOutcome,
   /** The server was just saved, so the agents get it from their next turn. */
   justSaved: boolean,
-): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
+): Effect.fn.Return<BINDERToolResponse, ToolOperationFailed> {
   // By name: a new row has its id only once it is saved.
   const saved = servers.list().find((candidate) => candidate.name === config.name) ?? config;
   const server = describeServer(saved, servers.signIns());
@@ -521,7 +521,7 @@ function mergeServer(existing: McpServerConfig | undefined, input: z.infer<typeo
   } satisfies McpServerConfig;
 }
 
-/** A built-in server by name only: its address is OpenBot's own, and it has no headers or variables. */
+/** A built-in server by name only: its address is BINDER's own, and it has no headers or variables. */
 function describeBuiltInServer(config: McpServerConfig) {
   return { name: config.name, transport: config.transport, enabled: true, builtIn: true };
 }

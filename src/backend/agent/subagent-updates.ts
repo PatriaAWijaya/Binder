@@ -160,7 +160,7 @@ export function startSubagent(
   return subagentChange(state, turnId);
 }
 
-/** Removes a subagent that turned out not to be one that OpenBot can follow. */
+/** Removes a subagent that turned out not to be one that BINDER can follow. */
 export function dropSubagent(state: SubagentState, id: string): SubagentChange | null {
   const turnId = state.turnOf.get(id);
   const turn = turnId ? state.turns.get(turnId) : undefined;

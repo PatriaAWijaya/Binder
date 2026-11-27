@@ -6,8 +6,8 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AgentMemorySelectionState,
+  BINDERDesktopApi,
   MemoryEntry,
-  OpenBotDesktopApi,
   SetAgentMemoryInclusionInput,
 } from "@openbot/contracts/ipc";
 
@@ -37,7 +37,7 @@ export interface MemoriesPort {
 
 /** The host calls an agent's memories make. The desktop sends them through preload. */
 export type AgentMemoriesApi = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   | "listMemories"
   | "getMemorySelection"
   | "setMemoryInclusion"
@@ -81,7 +81,7 @@ export function agentMemoriesPort(
 
 /** The host calls a channel's memories make. The desktop sends them through preload. */
 export type ChannelMemoriesApi = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   | "listChannelMemories"
   | "createChannelMemory"
   | "updateChannelMemory"

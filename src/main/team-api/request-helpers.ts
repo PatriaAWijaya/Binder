@@ -50,6 +50,8 @@ import {
   TEAM_AGENT_CREATE_MODEL_CAPABILITY,
 } from "@openbot/contracts/team-protocol/current";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
+import { PROVIDERS_V5_CAPABILITY } from "@openbot/contracts/team-protocol/providers-v5";
+import { PROVIDERS_V8_CAPABILITY } from "@openbot/contracts/team-protocol/providers-v8";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/setting-link-markers-v1";
 import { teamSideRouteCodec } from "@openbot/contracts/team-protocol/side-routes";
 import {
@@ -60,6 +62,8 @@ import {
 import { TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES } from "@openbot/contracts/team-protocol/v2";
 import { TEAM_PROTOCOL_V9 } from "@openbot/contracts/team-protocol/v9";
 import { sourceText } from "@openbot/i18n/source";
+import type { CompanyServiceHandle } from "../../backend/company/company-service";
+import { runCauseEffect } from "../../backend/effect-boundary";
 import { readBodyWithin } from "../http-body";
 import { HttpError } from "./http-error";
 import type { TeamApiRequestContext } from "./request-context";
@@ -271,6 +275,34 @@ export function requireOwner(member: TeamMemberSummary): void {
   if (member.role !== "owner") throw new HttpError(403, sourceText("error.team.ownerRequired"));
 }
 
+/** The company admin error (D18): only an owner or admin of this company can do this. */
+export function requireCompanyAdmin(member: TeamMemberSummary): void {
+  if (!canAdministerServer(member.role)) throw new HttpError(403, sourceText("error.team.companyAdminRequired"));
+}
+
+/** The company owner error (D18): only the owner of this company can do this. */
+export function requireCompanyOwner(member: TeamMemberSummary): void {
+  if (member.role !== "owner") throw new HttpError(403, sourceText("error.team.companyOwnerRequired"));
+}
+
+/**
+ * The organisation scope of a member (D18). An owner or admin passes anywhere. A division head
+ * passes only for the division they lead, a team lead only for the team they lead; anyone else gets
+ * the company admin error. It reads the membership from the company service, so a server without a
+ * company answers with the missing company, not with a 403.
+ */
+export async function requireOrgRole(
+  member: TeamMemberSummary,
+  company: CompanyServiceHandle,
+  scope: { divisionId?: string | null; teamId?: string | null },
+): Promise<void> {
+  if (canAdministerServer(member.role)) return;
+  const membership = await runCauseEffect(company.membershipOf("user", member.id));
+  if (membership?.orgRole === "division_head" && scope.divisionId && membership.divisionId === scope.divisionId) return;
+  if (membership?.orgRole === "team_lead" && scope.teamId && membership.teamId === scope.teamId) return;
+  throw new HttpError(403, sourceText("error.team.companyAdminRequired"));
+}
+
 /**
  * An action on one agent never creates it. A device can still hold the id of an agent that another
  * device deleted; it gets the same 404 as for an agent hidden from it.
@@ -343,6 +375,9 @@ export async function readJson(request: IncomingMessage): Promise<DynamicRecord>
         channelIsolation: capabilities.has(CHANNEL_ISOLATION_CAPABILITY),
         channelPicture: capabilities.has(CHANNEL_PICTURE_CAPABILITY),
         channelBrowser: capabilities.has(CHANNEL_BROWSER_CAPABILITY),
+        providerApiKeyVendor: capabilities.has(PROVIDERS_V5_CAPABILITY) || capabilities.has(PROVIDERS_V8_CAPABILITY),
+        providerApiKeyClearVendor:
+          capabilities.has(PROVIDERS_V5_CAPABILITY) || capabilities.has(PROVIDERS_V8_CAPABILITY),
       });
       if (!isDynamicRecord(input)) throw new Error("Invalid side-protocol request.");
       return input;
@@ -514,6 +549,19 @@ export function agentUpdate(value: DynamicRecord, agentId: string): UpdateAgentI
       throw new HttpError(400, "avatarHue is invalid.");
     }
     result.avatarHue = value.avatarHue;
+  }
+  // The placement of the agent in its company (G-U2-2, R1e): a string id, or `null` to remove
+  // the agent from its company, division, team, or reporting line, as `UpdateAgentInput` says.
+  // An empty id is invalid, as the store's `isPlacementId` refuses it.
+  for (const field of ["companyId", "divisionId", "teamId", "reportsToAgentId"] as const) {
+    if (value[field] === undefined) continue;
+    if (
+      value[field] !== null &&
+      (!isString(value[field]) || value[field].length === 0 || value[field].length > INPUT_LIMITS.identifier)
+    ) {
+      throw new HttpError(400, `${field} is invalid.`);
+    }
+    result[field] = value[field];
   }
   return result;
 }

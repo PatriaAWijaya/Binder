@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
@@ -11,7 +11,7 @@ import { isPathInside } from "./path-containment";
  * folders and the provider's state are added to them.
  *
  * Grok, OpenCode, Antigravity, Cursor, Cline, Kimi and Devin take no sandbox per session, so a
- * Workspace only agent on them gets a provider process of its own, and OpenBot starts that process
+ * Workspace only agent on them gets a provider process of its own, and BINDER starts that process
  * inside an operating system sandbox. The whole process is confined: the file edit tools, the shell, and every
  * command and MCP server it starts. Nothing inside the process can take the sandbox away. Only macOS
  * has the sandbox now: on Linux and Windows the process does not start, and the user must choose
@@ -193,7 +193,7 @@ let keychainLockFile: string | undefined;
  * and Cursor 2026.10.22 answers each session with "Authentication required" although it is signed
  * in. Only the contents of the lock file are writable: the module directory beside it lists the
  * security modules that the user's other processes load. The confined process cannot create the
- * file, so OpenBot makes it when it is missing, as `security` would.
+ * file, so BINDER makes it when it is missing, as `security` would.
  */
 function keychainLockFiles(): string[] {
   if (process.platform !== "darwin") return [];
@@ -252,78 +252,6 @@ export function clineStatePaths(env: NodeJS.ProcessEnv = process.env, home = hom
 }
 
 /**
- * The folder where Hermes Agent keeps its sign-ins, settings, sessions and memories: `HERMES_HOME`,
- * else `~/.hermes`, or `%LOCALAPPDATA%\hermes` on Windows. OpenBot shares it with the user's own Hermes.
- * When the user selected a profile with `hermes profile use <name>`, it is `<root>/profiles/<name>`.
- */
-export function hermesHome(
-  env: NodeJS.ProcessEnv = process.env,
-  home = homedir(),
-  platform: NodeJS.Platform = process.platform,
-): string {
-  const configured = env.HERMES_HOME?.trim();
-  const root = configured
-    ? configured === "~" || configured.startsWith("~/")
-      ? join(home, configured.slice(1))
-      : configured
-    : platform === "win32"
-      ? join(env.LOCALAPPDATA?.trim() || join(home, "AppData", "Local"), "hermes")
-      : join(home, ".hermes");
-  return basename(dirname(root)) === "profiles" ? root : hermesActiveProfile(root);
-}
-
-/** Hermes 0.21.5 reads `<root>/active_profile` at each start and then uses that profile's folder. */
-function hermesActiveProfile(root: string): string {
-  let name: string;
-  try {
-    name = readFileSync(join(root, "active_profile"), "utf8")
-      .replace(/^\uFEFF/, "")
-      .trim()
-      .toLowerCase();
-  } catch {
-    return root;
-  }
-  if (name === "" || name === "default" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name)) return root;
-  const profile = join(root, "profiles", name);
-  return existsSync(profile) ? profile : root;
-}
-
-/**
- * Hermes writes its sessions, memories, sign-in refreshes, caches and logs across its whole folder.
- * Its install, settings, `.env`, identity, skills, hooks, schedules, plugins, profiles and the tools
- * it downloads load code, commands or instructions for every other Hermes process, so they stay
- * read-only.
- */
-export function hermesStatePaths(env: NodeJS.ProcessEnv = process.env, home = homedir()): ProviderStatePaths {
-  const root = hermesHome(env, home);
-  return {
-    writable: [root],
-    protected: [
-      "hermes-agent",
-      "hermes-setup",
-      "config.yaml",
-      ".env",
-      "SOUL.md",
-      "skills",
-      "skill-bundles",
-      "hooks",
-      "cron",
-      "scripts",
-      "plugins",
-      "desktop-plugins",
-      "relay-plugins.toml",
-      "profiles",
-      "active_profile",
-      "pairing",
-      "platforms",
-      "installs",
-      "bootstrap-cache",
-      "tools",
-    ].map((name) => join(root, name)),
-  };
-}
-
-/**
  * The Kimi Code CLI keeps its sign-in, sessions, logs and caches in `KIMI_SHARE_DIR`, `~/.kimi` by
  * default, and writes its plans in `~/.kimi/plans`. Its settings and hooks (`config.toml`), MCP
  * servers, plugins, skills and downloaded tools are in that folder too, and every other Kimi process
@@ -340,6 +268,28 @@ export function kimiStatePaths(env: NodeJS.ProcessEnv = process.env, home = home
     writable: unique([kimiHome, join(home, ".kimi", "plans")]),
     protected: ["config.toml", "config.json", "mcp.json", "plugins", "skills", "bin"].map((name) =>
       join(kimiHome, name),
+    ),
+  };
+}
+
+/**
+ * Kimi Code 2.x keeps its sign-in, sessions, logs and caches in `KIMI_CODE_HOME`, `~/.kimi-code`
+ * by default, the same shape as the Python CLI's folder: its settings (`config.toml`), the saved
+ * sign-in (`credentials/`), MCP servers, plugins and skills, and every other Kimi process loads
+ * them, so they stay read-only. The saved API key lives in `config.toml` itself, so it is read-only
+ * here too: the save handler writes it outside confinement.
+ */
+/** The state directory of Kimi Code 2.x: `$KIMI_CODE_HOME`, or `~/.kimi-code`. */
+export function kimiCodeHomeDirectory(env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
+  return env.KIMI_CODE_HOME?.trim() || join(home, ".kimi-code");
+}
+
+export function kimiCodeStatePaths(env: NodeJS.ProcessEnv = process.env, home = homedir()): ProviderStatePaths {
+  const kimiCodeHome = kimiCodeHomeDirectory(env, home);
+  return {
+    writable: [kimiCodeHome],
+    protected: ["config.toml", "config.json", "credentials", "mcp.json", "plugins", "skills", "bin"].map((name) =>
+      join(kimiCodeHome, name),
     ),
   };
 }
@@ -388,7 +338,7 @@ export function mistralStatePaths(env: NodeJS.ProcessEnv = process.env, home = h
 
 /**
  * At each start, Mistral Vibe 3.1.0 writes an empty `trusted_folders.toml` when the file is missing.
- * When it cannot, it stops, and a confined process cannot write that file. Thus OpenBot makes the
+ * When it cannot, it stops, and a confined process cannot write that file. Thus BINDER makes the
  * file when it is missing, with the same contents.
  */
 function makeMistralTrustedFolders(vibeHome: string): void {
@@ -428,7 +378,7 @@ export function devinStatePaths(env: NodeJS.ProcessEnv = process.env, home = hom
 }
 
 /**
- * A custom agent keeps its state where it wants, and OpenBot cannot know where. A Workspace only
+ * A custom agent keeps its state where it wants, and BINDER cannot know where. A Workspace only
  * custom agent gets no state folder: an agent that must write in its home folder to run needs Full
  * access.
  */
@@ -446,7 +396,7 @@ export function piAgentDirectory(env: NodeJS.ProcessEnv = process.env, home = ho
  * run loads. Pi 1.4.0 takes a lock folder beside `auth.json`, `settings.json` and `trust.json` each
  * time it reads one, and a read stops with EPERM when it cannot make that folder. Pi also locks its
  * saved model catalog, `models-store.json`, to read it. Without that lock Pi lists the catalog of
- * its release, which does not have the models that OpenBot's refresh saved (#4926). The catalog
+ * its release, which does not have the models that BINDER's refresh saved (#4926). The catalog
  * itself stays read-only.
  */
 export function piStatePaths(env: NodeJS.ProcessEnv = process.env, home = homedir()): ProviderStatePaths {
@@ -516,7 +466,7 @@ export function copilotStatePaths(env: NodeJS.ProcessEnv = process.env, home = h
 
 /**
  * At its first start, GitHub Copilot CLI 1.0.105 writes `firstLaunchAt` in `config.json`. When it
- * cannot, it stops with no message, and a confined process cannot write that file. Thus OpenBot makes
+ * cannot, it stops with no message, and a confined process cannot write that file. Thus BINDER makes
  * the file when it is missing, with the same value. The CLI keeps the other values in it.
  */
 function makeCopilotConfig(copilotHome: string): void {

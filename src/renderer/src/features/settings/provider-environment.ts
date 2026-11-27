@@ -1,8 +1,8 @@
 import {
   type AgentProviderId,
   agentProviderName,
+  type BINDERDesktopApi,
   isProviderEnvironmentProvider,
-  type OpenBotDesktopApi,
   type ProviderEnvironment,
   type ProviderEnvironmentVariableInput,
 } from "@openbot/contracts/ipc";
@@ -12,7 +12,7 @@ import { createHostSetting } from "./host-setting-state";
 
 /** The variable calls of one server's host. The desktop reaches them through main. */
 export type HostProviderEnvironmentCalls = Pick<
-  OpenBotDesktopApi["hostAdmin"],
+  BINDERDesktopApi["hostAdmin"],
   "getProviderEnvironment" | "setProviderEnvironment"
 >;
 

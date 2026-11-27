@@ -895,6 +895,27 @@ textarea {
   container-type: inline-size;
 }
 
+/* The compact sidebar hides its footer, so the edition line gets its own row at the bottom. The
+ * rail is 88px wide, so the full text wraps to two centred lines instead of one. */
+.sidebar-edition-compact {
+  margin-top: auto;
+  padding: var(--openbot-space-2) var(--openbot-space-1);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The footer of a separate chat window, which has no sidebar. The panes stretch every direct
+ * child, so this rule keeps the footer at its own height at the bottom of the chat. */
+.server-connection-content > .chat-window-edition {
+  flex: 0 0 auto;
+}
+
+.chat-window-edition {
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  border-top: 1px solid var(--openbot-border);
+  text-align: center;
+}
+
 .sidebar-topbar {
   display: flex;
   height: var(--left-header-height);
@@ -1255,6 +1276,67 @@ textarea {
 
 .ui-action-menu .server-menu-add:is(:hover, [data-highlighted]) .server-menu-add-circle > svg {
   color: var(--ui-menu-bg);
+}
+
+/* The company switcher (B7, D18): the Paperclip Organizations menu. The prefix badge sits
+ * beside the name in the trigger and on each row; a failed read warns on the row instead of
+ * hiding the company. */
+.server-menu-prefix {
+  flex: 0 0 auto;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--openbot-text-secondary);
+}
+
+.server-menu-switching {
+  flex: 0 0 auto;
+  color: var(--openbot-text-muted);
+}
+
+.server-menu-company-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-2);
+  padding-inline: var(--openbot-space-2);
+}
+
+.server-menu-company-header .ui-menu-label {
+  padding-inline: 0;
+}
+
+.server-menu-reorder-hint {
+  color: var(--openbot-text-muted);
+  margin: 0;
+  padding-inline: var(--openbot-space-2);
+}
+
+.server-menu-switch-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-1);
+  color: var(--openbot-danger-text);
+  margin: var(--openbot-space-1) var(--openbot-space-2);
+}
+
+.server-menu-warning {
+  flex: 0 0 auto;
+  color: var(--openbot-warning-text);
+}
+
+.server-menu-row-edit {
+  cursor: grab;
+}
+
+.server-menu-row-edit.server-menu-row-drag-over {
+  outline: 1px dashed var(--openbot-accent);
+  outline-offset: -1px;
+}
+
+.server-menu-grip {
+  flex: 0 0 auto;
+  color: var(--openbot-text-muted);
 }
 
 .sidebar-topbar-actions {

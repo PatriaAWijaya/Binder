@@ -4,8 +4,6 @@ import {
   type AgentImportPreview,
   type AgentImportPreviewChannel,
   GROK_BOT_EXPORT_URL,
-  HERMES_EXPORT_PROMPT,
-  HERMES_SKILL_COMMAND,
   parseAgentImportSkillSource,
   type RemoteAgentImportResult,
 } from "@openbot/contracts/ipc";
@@ -78,7 +76,6 @@ export function ServerImportGuideScreen() {
     );
 
   const name = IMPORT_SOURCE_NAMES[source];
-  const hermes = source === "hermes-agent";
   const busy = phase === "reading" || phase === "importing";
 
   async function copy(text: string) {
@@ -183,7 +180,7 @@ export function ServerImportGuideScreen() {
       </>
     );
 
-  const prompt = hermes ? HERMES_EXPORT_PROMPT : AGENT_IMPORT_PROMPT;
+  const prompt = AGENT_IMPORT_PROMPT;
   const copyTrailing = (text: string) => (
     <Typography.Paragraph className="text-accent">
       {copied === text ? t("mobile.server.import.copied") : t("mobile.server.import.copy")}
@@ -192,40 +189,24 @@ export function ServerImportGuideScreen() {
   return (
     <SettingsContent>
       {title}
-      <SettingsNote>{hermes ? t("mobile.server.import.hermesLede") : t("mobile.server.import.grokLede")}</SettingsNote>
-      {hermes ? (
-        <SettingsSection title={t("mobile.server.import.hermesStep1")} footer={t("mobile.server.import.commandNote")}>
-          <SettingsRow
-            disclosure={false}
-            trailing={copyTrailing(HERMES_SKILL_COMMAND)}
-            accessibilityLabel={t("mobile.server.import.copyLabel", { text: HERMES_SKILL_COMMAND })}
-            onPress={() => void copy(HERMES_SKILL_COMMAND)}
-          >
-            <Typography.Paragraph selectable>{HERMES_SKILL_COMMAND}</Typography.Paragraph>
-          </SettingsRow>
-        </SettingsSection>
-      ) : (
-        <SettingsSection
-          title={t("mobile.server.import.grokStep1")}
-          footer={linkError ?? t("mobile.server.import.agentNote")}
-        >
-          <SettingsRow
-            supportingText={t("mobile.server.import.agentMeta")}
-            onPress={() => {
-              setLinkError(null);
-              void Linking.openURL(GROK_BOT_EXPORT_URL).catch(() =>
-                setLinkError(currentText().t("mobile.server.import.openAgentFailed")),
-              );
-            }}
-          >
-            <Typography.Paragraph>{AGENT_IMPORT_EXPORT_AGENT_NAME}</Typography.Paragraph>
-          </SettingsRow>
-        </SettingsSection>
-      )}
+      <SettingsNote>{t("mobile.server.import.grokLede")}</SettingsNote>
       <SettingsSection
-        title={t("mobile.server.import.step2")}
-        footer={hermes ? t("mobile.server.import.hermesMessageNote") : t("mobile.server.import.grokMessageNote")}
+        title={t("mobile.server.import.grokStep1")}
+        footer={linkError ?? t("mobile.server.import.agentNote")}
       >
+        <SettingsRow
+          supportingText={t("mobile.server.import.agentMeta")}
+          onPress={() => {
+            setLinkError(null);
+            void Linking.openURL(GROK_BOT_EXPORT_URL).catch(() =>
+              setLinkError(currentText().t("mobile.server.import.openAgentFailed")),
+            );
+          }}
+        >
+          <Typography.Paragraph>{AGENT_IMPORT_EXPORT_AGENT_NAME}</Typography.Paragraph>
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={t("mobile.server.import.step2")} footer={t("mobile.server.import.grokMessageNote")}>
         <SettingsRow
           disclosure={false}
           trailing={copyTrailing(prompt)}

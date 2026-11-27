@@ -12,7 +12,7 @@
 //      The summary runs on the provider's smaller model, and the Lead's turns on its own model.
 //   5. A reply that continues a task marks its earlier turn superseded and keeps the channel summary,
 //      so the next turn does not summarize the channel again from the first message (#3761).
-//   6. Two compactions that leave a session at 76% of its window give one notice, and OpenBot asks
+//   6. Two compactions that leave a session at 76% of its window give one notice, and BINDER asks
 //      for no more compactions of that session when it grows over 80% (#3905, #5150). A session
 //      that becomes smaller than 70% in another way compacts again when it grows over 80%.
 //   7. A provider that retries a request three times gives one notice, and a session at 60% of its
@@ -70,8 +70,8 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 const PERSON = { id: "local", name: "Alex" };
 const PACKET_STARTS = [
-  "You have one assignment in a shared OpenBot channel chat.",
-  "You have a new assignment in the same shared OpenBot channel chat.",
+  "You have one assignment in a shared BINDER channel chat.",
+  "You have a new assignment in the same shared BINDER channel chat.",
 ];
 const CHANNEL_RULE = "Use channel_history for earlier history";
 const SUMMARY_REQUEST = "Summarize shared facts";
@@ -106,7 +106,7 @@ let threads = 0;
 let turns = 0;
 let calls = 0;
 const quietCompactions = new Set();
-// The tool calls that wait for the answer of OpenBot, by request id.
+// The tool calls that wait for the answer of BINDER, by request id.
 const waiting = new Map();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
@@ -752,7 +752,7 @@ try {
       events.find((event) => event.code === "context_compaction_ineffective" && event.agentId === tester.id),
     );
     pass("The notice gives the share of the window", ineffective.message.includes("76%"), ineffective.message);
-    pass("OpenBot asks for no compaction of the full session", compactions(stuckThread) === 0);
+    pass("BINDER asks for no compaction of the full session", compactions(stuckThread) === 0);
     // Tools that the agent no longer has leave the session at 60%, and it then grows over 80%.
     const smaller = await send(channelId, tester.id, "USAGE: report the size.");
     await send(channelId, tester.id, "FULL: report the size.");

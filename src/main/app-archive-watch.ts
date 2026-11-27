@@ -1,8 +1,8 @@
-// The release build turns on Electron's ASAR integrity fuse: before any OpenBot code runs, Electron
+// The release build turns on Electron's ASAR integrity fuse: before any BINDER code runs, Electron
 // compares the SHA-256 of the `app.asar` header with a hash in the executable (Windows) or in
 // `Info.plist` (macOS), and stops with no message when they differ. Electron opens the archive with
-// write sharing, so another program, such as an agent that rebuilds OpenBot, can change it while
-// OpenBot runs. The next start then fails silently (#4488). This watch tells the user while OpenBot
+// write sharing, so another program, such as an agent that rebuilds BINDER, can change it while
+// BINDER runs. The next start then fails silently (#4488). This watch tells the user while BINDER
 // can still show a message.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -106,7 +106,7 @@ export function watchAppArchive(resourcesPath: string, translate: AppTranslate):
     const expected = process.platform === "darwin" ? ((await readPlistHash(resourcesPath)) ?? startHash) : startHash;
     if (stopped || current === expected) return;
     stop();
-    logger.error("app.asar changed while OpenBot runs; the next start fails the integrity check.");
+    logger.error("app.asar changed while BINDER runs; the next start fails the integrity check.");
     await showArchiveChanged(translate);
   };
 

@@ -13,6 +13,8 @@ import {
   type CustomProviderModel,
   type CustomProviderResult,
   type CustomProviderSummary,
+  DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+  DEFAULT_CUSTOM_PROVIDER_FORMAT,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   type ProviderRuntimeSnapshot,
   type ProviderRuntimeStatus,
@@ -22,6 +24,10 @@ import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
+import {
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
 import {
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES,
@@ -54,9 +60,7 @@ import {
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText, registerSecretValue } from "@openbot/logging";
-import { Effect } from "effect";
 import { normalizePastedCode } from "../../backend/agent/cli-code-login";
-import { AgentLifecycleFailed } from "../../backend/agent-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { parseProviderId } from "../ipc/app-inputs";
 import {
@@ -64,7 +68,13 @@ import {
   parseSaveCustomProvider,
   parseUpdateCustomProvider,
 } from "../ipc/custom-provider-inputs";
-import { parseProviderApiKeyInput, signInCodexWithApiKey } from "../ipc/provider-handlers";
+import {
+  parseClearProviderApiKeyInput,
+  parseProviderApiKeyInput,
+  removeProviderApiKey,
+  signInCodexWithApiKey,
+  storeProviderApiKey,
+} from "../ipc/provider-handlers";
 import { isObject } from "../ipc/validation";
 import type { TeamApiAdmin } from "./dependencies";
 import { HttpError } from "./http-error";
@@ -91,23 +101,25 @@ export async function routeProviders(
   const { method, url, capabilities, member, request, json } = context;
   if (method !== "POST" || !isProvidersRoute(url.pathname)) return "unmatched";
   const providers = admin?.providers;
-  const capability = CHOICE_ROUTES.has(url.pathname)
-    ? CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY
-    : EDIT_ROUTES.has(url.pathname)
-      ? CUSTOM_PROVIDER_EDIT_CAPABILITY
-      : HARNESS_ROUTES.has(url.pathname)
-        ? CUSTOM_PROVIDER_HARNESS_CAPABILITY
-        : V8_ROUTES.has(url.pathname)
-          ? PROVIDERS_V8_CAPABILITY
-          : V5_ROUTES.has(url.pathname)
-            ? PROVIDERS_V5_CAPABILITY
-            : V4_ROUTES.has(url.pathname)
-              ? PROVIDERS_V4_CAPABILITY
-              : V3_ROUTES.has(url.pathname)
-                ? PROVIDERS_SIGN_IN_V3_CAPABILITY
-                : V2_ROUTES.has(url.pathname)
-                  ? PROVIDERS_RUNTIMES_V2_CAPABILITY
-                  : PROVIDERS_ADMIN_CAPABILITY;
+  const capability = EDIT_V2_ROUTES.has(url.pathname)
+    ? CUSTOM_PROVIDER_EDIT_V2_CAPABILITY
+    : CHOICE_ROUTES.has(url.pathname)
+      ? CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY
+      : EDIT_ROUTES.has(url.pathname)
+        ? CUSTOM_PROVIDER_EDIT_CAPABILITY
+        : HARNESS_ROUTES.has(url.pathname)
+          ? CUSTOM_PROVIDER_HARNESS_CAPABILITY
+          : V8_ROUTES.has(url.pathname)
+            ? PROVIDERS_V8_CAPABILITY
+            : V5_ROUTES.has(url.pathname)
+              ? PROVIDERS_V5_CAPABILITY
+              : V4_ROUTES.has(url.pathname)
+                ? PROVIDERS_V4_CAPABILITY
+                : V3_ROUTES.has(url.pathname)
+                  ? PROVIDERS_SIGN_IN_V3_CAPABILITY
+                  : V2_ROUTES.has(url.pathname)
+                    ? PROVIDERS_RUNTIMES_V2_CAPABILITY
+                    : PROVIDERS_ADMIN_CAPABILITY;
   if (!providers || !capabilities.has(capability))
     throw new HttpError(400, sourceText("error.team.providersUnsupported"));
   requireAdmin(member);
@@ -217,23 +229,19 @@ export async function routeProviders(
           body,
         );
         // `codex-api-key-v1`: Codex keeps the key in its own login, as on this computer, not in the key store.
+        // Its CLI download starts first and outlasts the request; the sign-in runs once the CLI is
+        // there, and the client retries the save while the download runs.
         if (input.provider === "codex") {
+          await runCauseEffect(runtimes.startKeyProviderCli(input.provider));
           await signInCodexWithApiKey(service, input.key);
           return json(200, {});
         }
-        const save = () =>
-          credentials
-            .set(input.provider, input.key)
-            .pipe(
-              Effect.mapError(
-                (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-              ),
-            );
-        // A key-only provider runs on Pi. The download outlasts the request, so the route only starts it.
-        // Until Pi is ready no process uses the key, so only the key changes; Pi then starts the provider.
-        const piPending = await runCauseEffect(runtimes.startKeyProviderCli(input.provider));
+        const save = () => storeProviderApiKey(credentials, input.provider, input.key, input.vendor, input.vendorEnv);
+        // A provider's CLI download outlasts the request, so the route only starts it. Until the CLI
+        // is ready no process uses the key, so only the key changes; the CLI then starts the provider.
+        const cliPending = await runCauseEffect(runtimes.startKeyProviderCli(input.provider));
         // Otherwise the same step as the local handler: the key and the process that uses it change together.
-        await runCauseEffect(piPending ? save() : service.changeProviderCredential(input.provider, save));
+        await runCauseEffect(cliPending ? save() : service.changeProviderCredential(input.provider, save));
         return json(200, {});
       }
       case PROVIDERS_V8_ROUTES.apiKeyClear:
@@ -243,15 +251,12 @@ export async function routeProviders(
           V8_ROUTES.has(url.pathname) ? keyProviderV8 : V5_ROUTES.has(url.pathname) ? managedProviderV5 : provider,
           body,
         );
+        // The version still decides the provider, as before; the shared parser only adds the
+        // Pi vendor, which the frozen route bodies never named.
+        const input = parsed((value) => parseClearProviderApiKeyInput({ provider: id, vendor: value.vendor }), body);
         await runCauseEffect(
-          service.clearProviderCredential(id, () =>
-            credentials
-              .clear(id)
-              .pipe(
-                Effect.mapError(
-                  (error) => new AgentLifecycleFailed({ operation: "changeProviderCredential", cause: error.cause }),
-                ),
-              ),
+          service.clearProviderCredential(input.provider, () =>
+            removeProviderApiKey(credentials, input.provider, input.vendor),
           ),
         );
         return json(200, {});
@@ -279,6 +284,8 @@ export async function routeProviders(
       case CUSTOM_PROVIDER_EDIT_ROUTES.customList:
       case CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES.customList:
         return json(200, customProviders.list().map(wireEditCustomProvider));
+      case CUSTOM_PROVIDER_EDIT_V2_ROUTES.customList:
+        return json(200, customProviders.list().map(wireEditV2CustomProvider));
       case CUSTOM_PROVIDER_EDIT_ROUTES.customUpdate: {
         // The endpoint keeps its harness and the settings of each kept model: the wire has neither.
         const result = await runCauseEffect(
@@ -300,6 +307,16 @@ export async function routeProviders(
         );
         return json(200, wireResult(url.pathname, result));
       }
+      case CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate: {
+        // The v2 edit applies whole, as on this computer: the format, the auth mode and the
+        // model settings apply, and a model that names no settings loses the settings it had.
+        const result = await runCauseEffect(customProviders.peerV2Update(parsed(parseUpdateCustomProvider, body)));
+        return json(200, wireResult(url.pathname, result));
+      }
+      case CUSTOM_PROVIDER_EDIT_V2_ROUTES.customSave: {
+        const result = await runCauseEffect(customProviders.save(parsed(parseSaveCustomProvider, body)));
+        return json(200, wireResult(url.pathname, result));
+      }
       case PROVIDERS_ADMIN_ROUTES.customSave:
       case CUSTOM_PROVIDER_HARNESS_ROUTES.customSave:
       case CUSTOM_PROVIDER_EDIT_ROUTES.customSave: {
@@ -308,8 +325,8 @@ export async function routeProviders(
         );
         return json(200, wireResult(url.pathname, result));
       }
-      // The delete route of `providers-v1`, `custom-provider-harness-v1`, `custom-provider-edit-v1` and
-      // `custom-provider-harness-choice-v1`.
+      // The delete route of `providers-v1`, `custom-provider-harness-v1`, `custom-provider-edit-v1`,
+      // `custom-provider-harness-choice-v1` and `custom-provider-edit-v2`.
       default:
         return json(
           200,
@@ -336,6 +353,8 @@ const V8_ROUTES = new Set<string>(Object.values(PROVIDERS_V8_ROUTES));
 const HARNESS_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_ROUTES));
 const EDIT_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_EDIT_ROUTES));
 const CHOICE_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES));
+// Named `EDIT_V2_ROUTES` here because `V2_ROUTES` already names the `providers-v2` routes.
+const EDIT_V2_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_EDIT_V2_ROUTES));
 const ROUTES = new Set<string>([
   ...Object.values(PROVIDERS_ADMIN_ROUTES),
   ...V2_ROUTES,
@@ -346,6 +365,7 @@ const ROUTES = new Set<string>([
   ...HARNESS_ROUTES,
   ...EDIT_ROUTES,
   ...CHOICE_ROUTES,
+  ...EDIT_V2_ROUTES,
 ]);
 
 function isProvidersRoute(pathname: string): boolean {
@@ -354,11 +374,15 @@ function isProvidersRoute(pathname: string): boolean {
 
 /**
  * The `providers-v1` endpoint summary: the header names, the harness and the model context windows
- * stay on this computer, as they did.
+ * stay on this computer, as they did. The gateway format and auth mode stay too: they are this
+ * computer's config, and a Team API edit keeps the saved ones (see `releasedSaveBody`). The v2
+ * routes carry them instead, with their own wire functions below.
  */
 function wireCustomProvider({
   headerNames: _headerNames,
   harness: _harness,
+  format: _format,
+  authMode: _authMode,
   ...provider
 }: CustomProviderSummary): CustomProviderSummary {
   return { ...provider, models: provider.models.map(wireCustomModel) };
@@ -367,9 +391,17 @@ function wireCustomProvider({
 /**
  * A Team API save or edit names the endpoint and each model by its released fields only. A field
  * that the protocol does not have is removed before the parse, so that it cannot refuse a save the
- * host used to accept, and a peer always adds an endpoint on OpenCode.
+ * host used to accept, and a peer always adds an endpoint on OpenCode. The gateway format and auth
+ * mode are removed here too: an edit through the Team API keeps the saved ones, and a save from a
+ * peer reads as the defaults. The v2 routes do not use this function: they parse the body whole,
+ * with their own wire functions below.
  */
-function releasedSaveBody({ harness: _harness, ...body }: DynamicRecord): DynamicRecord {
+function releasedSaveBody({
+  harness: _harness,
+  format: _format,
+  authMode: _authMode,
+  ...body
+}: DynamicRecord): DynamicRecord {
   if (!Array.isArray(body.models)) return body;
   return {
     ...body,
@@ -409,10 +441,37 @@ function wireEditCustomProvider(provider: CustomProviderSummary): CustomProvider
   return { ...wireHarnessCustomProvider(provider), headerNames: provider.headerNames ?? [] };
 }
 
+/** A `custom-provider-edit-v2` model: the id and the name, and each setting it has, as the store keeps it. */
+function wireCustomModelV2(model: CustomProviderModel): CustomProviderModel {
+  return {
+    id: model.id,
+    name: model.name,
+    ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+    ...(model.maxOutput !== undefined ? { maxOutput: model.maxOutput } : {}),
+    ...(model.reasoningEfforts !== undefined ? { reasoningEfforts: [...model.reasoningEfforts] } : {}),
+    ...(model.inputs !== undefined ? { inputs: [...model.inputs] } : {}),
+  };
+}
+
+/**
+ * The `custom-provider-edit-v2` summary: the `custom-provider-edit-v1` one, and the format, the
+ * auth mode, and each model with its settings. The format and the auth mode read as the defaults
+ * when the store never saved them, so a v2 list always names them.
+ */
+function wireEditV2CustomProvider(provider: CustomProviderSummary): CustomProviderSummary {
+  return {
+    ...wireEditCustomProvider(provider),
+    format: provider.format ?? DEFAULT_CUSTOM_PROVIDER_FORMAT,
+    authMode: provider.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE,
+    models: provider.models.map(wireCustomModelV2),
+  };
+}
+
 /** A save, an edit or a delete answers with the summaries of the protocol that the route belongs to. */
 function wireResult(route: string, result: CustomProviderResult): CustomProviderResult {
-  const wire =
-    EDIT_ROUTES.has(route) || CHOICE_ROUTES.has(route)
+  const wire = EDIT_V2_ROUTES.has(route)
+    ? wireEditV2CustomProvider
+    : EDIT_ROUTES.has(route) || CHOICE_ROUTES.has(route)
       ? wireEditCustomProvider
       : HARNESS_ROUTES.has(route)
         ? wireHarnessCustomProvider
@@ -601,7 +660,7 @@ function managedProviderV8(body: DynamicRecord): ManagedProviderId {
   return id;
 }
 
-/** A `providers-v8` provider with a Download: a managed runtime, or Hermes, which its own installer installs. */
+/** A `providers-v8` provider with a Download: a managed runtime or an installer provider. */
 function downloadableProviderV8(body: DynamicRecord): DownloadableProviderId {
   const id = hostProvider(body);
   if (!isDownloadableProvider(id)) throw new Error(sourceText("error.team.providerNotManaged"));
@@ -616,7 +675,7 @@ function keyProviderV8(body: DynamicRecord) {
 
 /**
  * The `providers-v8` runtime snapshot: one row for each managed runtime, keyed by `id`, and one for
- * each installer provider that has a status. A client before the Hermes installer drops that row.
+ * each installer provider that has a status. A client before the installer drops that row.
  */
 function wireSnapshotV8(snapshot: ProviderRuntimeSnapshot) {
   const installers = INSTALLER_PROVIDERS.flatMap((id) => {

@@ -9,7 +9,7 @@
 //   ends, and reports each failure with its reason; a host that starts after the delay answers;
 // - through the real `AgentTables`, an agent adds a trigger to its own table in one statement, but
 //   not to a table of another agent, the owner record, or a TEMP trigger, and a trigger that a
-//   foreign-key cascade fires inside OpenBot's own `DROP TABLE` cannot reassign a table's owner.
+//   foreign-key cascade fires inside BINDER's own `DROP TABLE` cannot reassign a table's owner.
 // `bun run test:agent-database-host-start`. Writes .openbot-build/agent-database-host-start-e2e/report.json.
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
@@ -308,7 +308,7 @@ try {
     const listed = await Effect.runPromise(tables.list());
     assert.ok(listed.ok, "the tables could not be listed");
     const owner = listed.value.find((table) => table.name === "b_table")?.ownerAgentId;
-    assert.equal(owner, "B", "a trigger in OpenBot's own DROP TABLE reassigned the owner of another agent's table");
+    assert.equal(owner, "B", "a trigger in BINDER's own DROP TABLE reassigned the owner of another agent's table");
   } finally {
     tables.dispose();
   }

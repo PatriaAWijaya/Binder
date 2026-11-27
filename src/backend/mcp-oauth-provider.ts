@@ -1,12 +1,12 @@
 import { Deferred, Effect, Exit, Fiber, Result, Scope } from "effect";
 import { McpOperationError, mcpCall, mcpFailure, mcpSync, toMcpOperationError } from "./mcp-effects";
 /**
- * The OAuth client OpenBot is, for an http MCP server that asks its users to sign in.
+ * The OAuth client BINDER is, for an http MCP server that asks its users to sign in.
  *
  * Every one of the six sign-in listings used to reach its server through `npx -y mcp-remote`, a
- * third-party program that kept the refresh token in a file of its own. A token OpenBot cannot see
+ * third-party program that kept the refresh token in a file of its own. A token BINDER cannot see
  * is a token it cannot redact, and redaction is not optional here - so the grant, the registration
- * and the token set move into OpenBot's own encrypted store, and the bridge goes away.
+ * and the token set move into BINDER's own encrypted store, and the bridge goes away.
  *
  * Almost none of the protocol is written here. `@modelcontextprotocol/sdk` already does RFC 9728
  * discovery, RFC 7591 registration, PKCE and the refresh; what it asks for is one object that says
@@ -67,14 +67,14 @@ import {
 import { withTimeout } from "./with-timeout";
 
 /**
- * OpenBot's OAuth client metadata document. `apps/auth-api` serves it, and its `redirect_uris`
+ * BINDER's OAuth client metadata document. `apps/auth-api` serves it, and its `redirect_uris`
  * must hold every address that `redirectUrl` can be for this document. The `localhost` form comes
  * only from an RFC 7591 registration, never from this document.
  */
 const MCP_CLIENT_METADATA_URL = "https://openbot.run/oauth/mcp-client.json";
 
-/** The `client_name` that OpenBot registers with. */
-const MCP_CLIENT_NAME = "OpenBot";
+/** The `client_name` that BINDER registers with. */
+const MCP_CLIENT_NAME = "BINDER";
 
 /**
  * The second path of the loopback grant listener. Dropbox registers only the loopback paths of the
@@ -86,7 +86,7 @@ export const MCP_OAUTH_CALLBACK_PATH = "/callback";
 export const mcpOAuthRecordSchema = z.object({
   /**
    * An OAuth app the administrator registered with the authorization server themselves, for a
-   * server that does not offer RFC 7591 registration. When it is set, OpenBot never registers.
+   * server that does not offer RFC 7591 registration. When it is set, BINDER never registers.
    * The secret is optional: a public client has none.
    */
   app: z
@@ -174,12 +174,12 @@ export interface McpOAuthOptions {
   /**
    * Where the authorization server sends the grant back. One address serves every server.
    *
-   * A loopback http address while this app is listening on one, and the `openbot://mcp-auth` deep
+   * A loopback http address while this app is listening on one, and the `binder://mcp-auth` deep
    * link when it could not bind a port. `describeUnusableRedirectUrl` refuses anything else.
    */
   redirectUrl: string;
   /**
-   * The `openbot://mcp-auth` deep link, which a sign-in in this computer's browser registers after
+   * The `binder://mcp-auth` deep link, which a sign-in in this computer's browser registers after
    * the browser did not come back on `127.0.0.1` or on `localhost`. TradingView's firewall blocks a
    * sign-in page that names either one (#7230). Read at each sign-in: `undefined` while the
    * operating system does not open the link in this app, and then the retry uses only the two
@@ -219,7 +219,7 @@ const MCP_REVOCATION_TIMEOUT_MS = 5_000;
 
 /**
  * What Sign in would do for a server that answered without one: nothing, open a page, or end at
- * once because the authorization server cannot take OpenBot as a client.
+ * once because the authorization server cannot take BINDER as a client.
  */
 export type McpSignInOffer = "none" | "offered" | "refused";
 
@@ -338,7 +338,7 @@ export class McpOAuth implements McpOAuthAuthority {
    *
    * `state` is the only thing the return leg carries that names the attempt, and an attempt that is
    * not in here is one this run did not start - which is what makes a forged or replayed
-   * `openbot://mcp-auth` link do nothing.
+   * `binder://mcp-auth` link do nothing.
    */
   readonly #waiting = new Map<string, (code: string) => void>();
   /** The waiting sign-ins whose page an opener of their own showed, not the user's browser. */
@@ -352,7 +352,7 @@ export class McpOAuth implements McpOAuthAuthority {
   /**
    * For each server, the redirect address its last sign-in opened the browser with and got no grant
    * back on. The next sign-in registers the other name of the same listener: a firewall can refuse
-   * a request that names `127.0.0.1` on the authorization page, where OpenBot cannot see it (#6149).
+   * a request that names `127.0.0.1` on the authorization page, where BINDER cannot see it (#6149).
    * After `localhost`, a sign-in in this computer's browser registers the deep link (#7230).
    */
   readonly #unanswered = new Map<string, string>();
@@ -511,7 +511,7 @@ export class McpOAuth implements McpOAuthAuthority {
 
   /**
    * A sign-in the user asked for, or `null` when the URL is not one this can sign in to. With `open`,
-   * `deepLinkRedirectUrl` is the link that the computer where the page opens returns to OpenBot on
+   * `deepLinkRedirectUrl` is the link that the computer where the page opens returns to BINDER on
    * (`sign-in-relay-deep-link-v1`).
    */
   signIn(url: string, open?: McpSignInOpener, deepLinkRedirectUrl?: string): McpSignIn | null {
@@ -680,7 +680,7 @@ export class McpOAuth implements McpOAuthAuthority {
   /**
    * What Sign in would do for a server that answered without one. `offered`: no token is on file,
    * and its metadata names an authorization server. Some servers list their tools to anyone and want
-   * a token only to run one. `refused`: that authorization server cannot take OpenBot as a new client,
+   * a token only to run one. `refused`: that authorization server cannot take BINDER as a new client,
    * so Sign in would end at once with the refused-registration sentence (#8827). Public documents
    * only; a read that fails is `none`, because nobody pressed Sign in to see its error.
    */
@@ -959,7 +959,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   /** Full discovery for this attempt, including custom protected-resource metadata. */
   #discoveryState: OAuthDiscoveryState | undefined;
   /**
-   * The client metadata document (CIMD, SEP-991) that names OpenBot. Set in `saveDiscoveryState`
+   * The client metadata document (CIMD, SEP-991) that names BINDER. Set in `saveDiscoveryState`
    * only for an authorization server with no RFC 7591 registration endpoint; ElevenLabs accepts only
    * this. The SDK uses it only when the server sets `client_id_metadata_document_supported`. A server
    * with a registration endpoint keeps the registration, so a sign-in that works now does not change
@@ -1043,7 +1043,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   }
 
   /**
-   * What OpenBot registers itself as. `redirect_uris` holds the one address this run receives on,
+   * What BINDER registers itself as. `redirect_uris` holds the one address this run receives on,
    * so an authorization server will not send a grant anywhere else.
    *
    * No `scope` unless a sign-in app names one: the SDK takes the scope the server's own
@@ -1106,7 +1106,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
    * The registration this installation already has with that authorization server - unless it
    * names an address the grant can no longer come back to, and the attempt in hand needs one.
    *
-   * The redirect address is not fixed for all time. A build that sent `openbot://mcp-auth` and one
+   * The redirect address is not fixed for all time. A build that sent `binder://mcp-auth` and one
    * that listens on a loopback port register different `redirect_uris`, and the port changes on
    * each start - so a stored registration often names another address. An authorization request
    * made against it earns an `Invalid redirect URI.` on the authorization page, where the user can
@@ -1220,7 +1220,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
    *
    * A server that refuses a loopback registration with 401 or 403 gets one more with the `/callback`
    * form of the address it refused, which the listener also answers. Dropbox accepts only the paths
-   * of the MCP clients it knows (#8025). A server that refuses OpenBot itself refuses that one too,
+   * of the MCP clients it knows (#8025). A server that refuses BINDER itself refuses that one too,
    * and the first refusal is kept.
    *
    * A server that refuses each address with `invalid_redirect_uri` registers only the MCP clients it
@@ -1274,7 +1274,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
    * Whether the client metadata document takes the place of a registration that the authorization
    * server refused. Railway lists a registration endpoint, answers each registration with 403
    * ("Dynamic client registration is disabled"), and accepts the document (#7855). A server that
-   * registers OpenBot keeps that registration: only a refusal changes the client. The document has
+   * registers BINDER keeps that registration: only a refusal changes the client. The document has
    * no secret, so the server must list `none`.
    */
   #documentReplacesRefusal(status: number, redirectRefused: boolean): boolean {
@@ -1506,7 +1506,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   /**
    * The user's own browser, not a window of this app.
    *
-   * An embedded window would be OpenBot standing between the user and their password manager, their
+   * An embedded window would be BINDER standing between the user and their password manager, their
    * existing session and the address bar that proves which site is asking - which is the whole
    * reason RFC 8252 says a native app must not do it. The one other opener is a sign-in an
    * administrator started from another computer: nobody is at this one, and only a browser here
@@ -1740,7 +1740,7 @@ export const namesAuthorizationServer = Effect.fnUntraced(function* (resource: s
 });
 
 /**
- * Whether an authorization server can take a client that OpenBot does not have yet, as the SDK
+ * Whether an authorization server can take a client that BINDER does not have yet, as the SDK
  * decides it: a registration endpoint, or the client metadata document. Google's has neither, so
  * Sign in to Gmail or Drive always ends in the refused-registration sentence (#8827). Metadata that
  * cannot be read is a yes: the SDK then registers at `/register`, and Sign in says what went wrong.
@@ -1812,10 +1812,10 @@ export function isLoopback(hostname: string): boolean {
  * Checked where the address is configured rather than where it is spent, because the failure it
  * prevents is otherwise invisible from here: the authorization server refuses the address on its
  * own page, in its own words, after the browser has already left. Canva answers `Invalid redirect
- * URI.` there and OpenBot never learns of it.
+ * URI.` there and BINDER never learns of it.
  *
  * Two kinds are allowed, and they are the two RFC 8252 gives a native application: loopback http,
- * which is what this app listens on, and a private-use scheme such as `openbot://mcp-auth`, which
+ * which is what this app listens on, and a private-use scheme such as `binder://mcp-auth`, which
  * the operating system routes. An `https` address belongs to a web site, and a plain-text address
  * anywhere but loopback would put the grant on the wire.
  */
@@ -2287,7 +2287,7 @@ function tokenEndpointAuthMethod(
 
 /**
  * A new registration as the token endpoint must receive it. Enrich (#11426) registers the public
- * client (`none`) that OpenBot asks for, but also issues a secret and refuses a token request without
+ * client (`none`) that BINDER asks for, but also issues a secret and refuses a token request without
  * it. The SDK follows the registered `none` and sends no secret, so each sign-in failed. A secret
  * that the server issued is sent in a way that the server lists: in the body first, as Make wants.
  * A server that lists no secret method, or issues no secret, keeps `none`.

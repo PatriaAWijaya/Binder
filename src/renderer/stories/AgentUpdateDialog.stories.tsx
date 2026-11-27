@@ -9,12 +9,12 @@ const SKILLS = [
   { skillId: "routine-healthcheck", name: "Routine Healthcheck" },
   { skillId: "agent-chat-healthcheck", name: "Agent Chat Healthcheck" },
   { skillId: "working-with-teammate-agents", name: "Working With Teammate Agents" },
-  { skillId: "pstack", name: "pstack" },
+  { skillId: "pstack-poteto-mode", name: "pstack-poteto-mode" },
 ];
 
 const args: Parameters<typeof AgentUpdateDialog>[0] = {
   agentName: "Dr. Eggbot",
-  changed: SKILLS.filter((skill) => skill.skillId === "agent-designer" || skill.skillId === "pstack"),
+  changed: SKILLS.filter((skill) => skill.skillId === "agent-designer" || skill.skillId === "pstack-poteto-mode"),
   othersCount: SKILLS.length - 2,
   onCancel: fn(),
   onConfirm: fn(),

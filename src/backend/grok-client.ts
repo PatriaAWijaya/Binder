@@ -30,6 +30,12 @@ export class GrokAgentClient extends AcpAgentClient {
     confinement?: ProcessConfinement,
     agentEnvironment?: () => Readonly<Record<string, string>>,
     history?: AcpHistoryPersistence,
+    /**
+     * The saved xAI API key, read at each spawn, or undefined without one. A key the user set in
+     * the environment takes the place of the saved key: the driver only hands one over when the
+     * environment has none (see `grokFallbackApiKey` in `provider-drivers.ts`).
+     */
+    apiKey?: (() => string | null) | undefined,
   ) {
     super(cli, requestTimeoutMs, {
       provider: "grok",
@@ -59,8 +65,8 @@ export class GrokAgentClient extends AcpAgentClient {
             ]
           : profileGeneration
             ? ["--tools=", "--deny", "*", "--no-subagents", "--disable-web-search"]
-            : // Grok asks OpenBot before a tool that needs approval, and the agent's access decides.
-              // Before, a `dontAsk` mode in the user's Grok or Claude settings refused OpenBot's tools
+            : // Grok asks BINDER before a tool that needs approval, and the agent's access decides.
+              // Before, a `dontAsk` mode in the user's Grok or Claude settings refused BINDER's tools
               // without a request (#9435), and an always-approve mode skipped Ask first.
               ["--permission-mode", "default"]),
         "agent",
@@ -71,11 +77,23 @@ export class GrokAgentClient extends AcpAgentClient {
       extraEnv: () => {
         const environment = { ...agentEnvironment?.() };
         const merged = { ...process.env, ...environment };
-        return { ...grokFeatureEnvironment(merged), ...grokMcpStartupEnvironment(merged), ...environment };
+        // A key the user set in the environment stays: the saved key only fills the gap.
+        const saved = merged.XAI_API_KEY?.trim() ? null : apiKey?.()?.trim() || null;
+        return {
+          ...grokFeatureEnvironment(merged),
+          ...grokMcpStartupEnvironment(merged),
+          ...environment,
+          ...(saved ? { XAI_API_KEY: saved } : {}),
+        };
+      },
+      // The saved key must never reach a diagnostic or an error in clear text.
+      redactValues: () => {
+        const saved = apiKey?.()?.trim() || null;
+        return saved ? [saved] : [];
       },
       history,
       signInMessage: sourceText("error.provider.grokSignIn"),
-      authenticate,
+      authenticate: (connection, initialization) => authenticate(connection, initialization, apiKey, agentEnvironment),
       readAccount: (connection) =>
         providerCall(() => connection.extMethod("_x.ai/auth/info", {})).pipe(Effect.map(grokAccount)),
       readRateLimits: (connection) =>
@@ -117,15 +135,15 @@ const GROK_NON_MEDIA_TOOLS = [
 ] as const;
 
 /**
- * Grok features that OpenBot agents do not use, each with its `config.toml` key and the environment
+ * Grok features that BINDER agents do not use, each with its `config.toml` key and the environment
  * value that turns it off. Grok `agent stdio` ignores `--tools` and `--disallowed-tools`, so only
  * these switches remove a tool. Measured with `bun run bench:grok-prompt-settings` on Grok CLI 1.0.70
  * and Grok Build Fast, in prompt tokens:
  * - `send_feedback` and `workflow`: 1,707 in each request. Feedback goes to xAI, and a workflow runs
- *   a background agent fleet that OpenBot does not show. Without workflows Grok declares `update_goal`.
- * - The turn summary: one more request of about 1,600 after each turn, for a line that OpenBot does
+ *   a background agent fleet that BINDER does not show. Without workflows Grok declares `update_goal`.
+ * - The turn summary: one more request of about 1,600 after each turn, for a line that BINDER does
  *   not show.
- * - The skills of `~/.claude/skills`: 2,811 in each request with one developer's skills. OpenBot runs
+ * - The skills of `~/.claude/skills`: 2,811 in each request with one developer's skills. BINDER runs
  *   Claude agents without the user's Claude Code setup by default, too.
  * The image, video, search, subagent and question tools stay (2026-11-07 user decision): together
  * they cost 6,104, but an agent can use each of them.
@@ -139,8 +157,8 @@ const GROK_FEATURE_SWITCHES: ReadonlyArray<{ key: string; env: string }> = [
 
 /**
  * The environment values that turn off `GROK_FEATURE_SWITCHES`. An environment value wins over all
- * Grok config layers, so OpenBot sets one only for a feature that neither the user's environment nor
- * a config layer sets. When a layer does not read or parse, OpenBot sets none, so that it never hides
+ * Grok config layers, so BINDER sets one only for a feature that neither the user's environment nor
+ * a config layer sets. When a layer does not read or parse, BINDER sets none, so that it never hides
  * a value of the user. A project `.grok/config.toml` sets only MCP servers, plugins and permissions.
  */
 function grokFeatureEnvironment(env: NodeJS.ProcessEnv, home = homedir()): Record<string, string> {
@@ -154,10 +172,10 @@ function grokFeatureEnvironment(env: NodeJS.ProcessEnv, home = homedir()): Recor
 }
 
 /**
- * Grok CLI 1.0.77 gives each MCP server 30 s to start, and OpenBot's connection test gives a stdio
+ * Grok CLI 1.0.77 gives each MCP server 30 s to start, and BINDER's connection test gives a stdio
  * server 60 s. A server that started in between passed the test as ready, and Grok left it out of
  * each session with no error (#8083). These variables set Grok's default for all servers; a server's
- * own `startup_timeout_sec` in the user's Grok settings still wins. OpenBot sets one only when the
+ * own `startup_timeout_sec` in the user's Grok settings still wins. BINDER sets one only when the
  * user's environment sets neither. Grok starts the servers in the background, so a turn does not wait.
  */
 function grokMcpStartupEnvironment(env: NodeJS.ProcessEnv): Record<string, string> {
@@ -207,8 +225,13 @@ function hasConfigKey(layer: DynamicRecord, key: string): boolean {
 const authenticate = Effect.fn("Grok.authenticate")(function* (
   connection: ClientSideConnection,
   initialization: InitializeResponse,
+  apiKey?: (() => string | null) | undefined,
+  agentEnvironment?: (() => Readonly<Record<string, string>>) | undefined,
 ) {
-  const authMethod = process.env.XAI_API_KEY?.trim() ? "xai.api_key" : "cached_token";
+  // The key in effect for the spawned process: the user's environment first, then the saved key.
+  // Without it the CLI falls back to its cached sign-in, as before.
+  const key = agentEnvironment?.().XAI_API_KEY?.trim() || process.env.XAI_API_KEY?.trim() || apiKey?.()?.trim() || null;
+  const authMethod = key ? "xai.api_key" : "cached_token";
   const advertised = initialization.authMethods ?? [];
   const selected =
     advertised.find((method) => method.id === authMethod) ?? advertised.find((method) => method.id === "cached_token");

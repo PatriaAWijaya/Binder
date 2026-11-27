@@ -1,4 +1,4 @@
-// Every provider can use the skills in `~/.agents/skills` (nightly-labs/openbot#3204).
+// Every provider can use the skills in `~/.agents/skills` (PatriaAWijaya/Binder#3204).
 // A temporary HOME holds two skills; `npx skills` also linked one of them into `~/.claude/skills`.
 // - The real Claude Agent SDK starts a stand-in Claude executable that records its arguments. With the
 //   user's Claude Code setup off (the default), the session gets only the sign-in keys of

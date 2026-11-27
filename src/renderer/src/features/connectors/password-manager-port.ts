@@ -1,12 +1,12 @@
 import type {
-  OpenBotDesktopApi,
+  BINDERDesktopApi,
   PasswordManagerConnectInput,
   PasswordManagerId,
   PasswordManagerStatus,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 
-type DesktopPasswordManagers = OpenBotDesktopApi["passwordManagers"];
+type DesktopPasswordManagers = BINDERDesktopApi["passwordManagers"];
 
 /**
  * What a password manager page reaches: the managers of one place, this computer or a joined server.

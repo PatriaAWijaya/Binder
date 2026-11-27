@@ -6,7 +6,7 @@ export const messages = {
   "error.site.absolutePath": "请选择站点目录的绝对路径。",
   "error.site.rootSymlink": "托管站点不允许使用符号链接。",
   "error.site.notDirectory": "站点源必须是一个目录。",
-  "error.site.outsideWorkspace": "站点必须位于该助手的工作区或 OpenBot 共享文件夹内。",
+  "error.site.outsideWorkspace": "站点必须位于该助手的工作区或 BINDER 共享文件夹内。",
   "error.site.packageJsonInvalid": "站点的 package.json 无效。",
   "error.site.astroServerOutput": "Astro 必须使用静态输出。",
   "error.site.astroAdapter": "不允许使用 Astro 服务端适配器和 React 集成。",
@@ -33,7 +33,7 @@ export const messages = {
   },
   "error.site.sharedLimit":
     "您账户中没有套餐的服务器共享其活跃站点，且已全部占用。要在此发布站点，请删除这些服务器之一上的站点、为许可证添加用户，或使用套餐包含更多站点的云服务器。",
-  "error.site.accountLimit": "您的账户在其所有服务器上的活跃站点已达上限：{count}。要发布另一个站点，请删除一个站点。",
+  "error.site.accountLimit": "您的账户在其所有公司上的活跃站点已达上限：{count}。要发布另一个站点，请删除一个站点。",
   "error.site.unlinkedLimit": {
     one: "该电脑不是服务器，其账户已达到 {count} 个活跃站点的上限。要发布其他站点，请删除一个站点，或使用站点更多套餐的云服务器。",
     other:

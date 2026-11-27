@@ -40,6 +40,8 @@ export interface MarketplaceCalls {
   signInRelay?: MarketplaceSignInRelay | undefined;
   /** Asks macOS on this computer for Automation access to Apple apps. Absent: this client cannot. */
   macAutomation?: SkillsPort["macAutomation"]["request"] | undefined;
+  /** Installs a local tool (ffmpeg, Remotion) on this computer. Absent: this client cannot. */
+  localTools?: Pick<SkillsPort["localTools"], "install"> | undefined;
   /**
    * The origin of a copied agent or skill link. Absent: `openbot.run`, as for a plugin link. The
    * browser client gives the local Worker's origin while a developer runs it.
@@ -89,5 +91,6 @@ export function desktopMarketplaceCalls(): MarketplaceCalls {
       hostTab: (url, serverId) => port.agent.mcpSignInPage({ url }, serverId),
     },
     macAutomation: (targets) => port.macAutomation.request(targets),
+    localTools: port.localTools,
   };
 }

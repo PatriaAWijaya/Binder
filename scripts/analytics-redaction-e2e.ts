@@ -24,7 +24,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { LOCAL_SERVER_ID, type OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import { type BINDERDesktopApi, LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { createOpenBotLogger } from "@openbot/logging";
 import type { Page } from "playwright-core";
 import { z } from "zod";
@@ -34,7 +34,7 @@ import { readDevInstanceRecords } from "./dev-automation/instance-registry";
 // The page functions below run in the app window, where the preload bridge sets this.
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 

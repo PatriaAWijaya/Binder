@@ -254,7 +254,7 @@ const OPEN_REDIRECT_WAIT_MS = 5_000;
 /** A page dialog holds a script. The sign-in then loads the page again with the cookies only. */
 const SIGN_IN_STORAGE_WRITE_TIMEOUT_MS = 5_000;
 /**
- * How long OpenBot waits for the loads of a site after an agent script there ends, before it deletes
+ * How long BINDER waits for the loads of a site after an agent script there ends, before it deletes
  * the site's service workers. A fill does not wait for this.
  */
 const SERVICE_WORKER_CLEAR_WAIT_MS = 10_000;
@@ -1992,7 +1992,7 @@ export class BrowserHost {
       throw new Error(`${action} is unavailable while the page shows a filled card. Use snapshots until it navigates.`);
     if (tab.secretShown)
       throw new Error(
-        `${action} is unavailable while the page can show a password or code that OpenBot typed. Use snapshots until it navigates.`,
+        `${action} is unavailable while the page can show a password or code that BINDER typed. Use snapshots until it navigates.`,
       );
   }
 
@@ -2061,9 +2061,9 @@ export class BrowserHost {
   }
 
   /**
-   * Whether agent code can read what OpenBot fills into the tab's fields of these origins. A page that
+   * Whether agent code can read what BINDER fills into the tab's fields of these origins. A page that
    * a service worker served could run code that a script put in Cache Storage, so that page must
-   * reload after OpenBot clears the origin's Cache Storage and service workers. When no other page of
+   * reload after BINDER clears the origin's Cache Storage and service workers. When no other page of
    * the origin is open in the session, nothing can write that cache again and the origin is clean.
    */
   readonly #agentCodeCanRead = Effect.fn("BrowserHost.agentCodeCanRead")(function* (
@@ -4584,7 +4584,7 @@ export class BrowserHost {
       : window;
   }
 
-  /** On macOS, focusing a page also focuses its window, which would bring OpenBot to the front. */
+  /** On macOS, focusing a page also focuses its window, which would bring BINDER to the front. */
   #inBackgroundWindow(view: WebContentsView): boolean {
     const window = this.#mountedViews.get(view);
     return window !== undefined && this.#nativeParent(window) !== window;
@@ -4593,7 +4593,7 @@ export class BrowserHost {
   /** Moves the main window's views to the background window or back. True when they moved. */
   #syncBackgroundWindow(): boolean {
     const window = this.#window;
-    // Hide OpenBot (⌘H) also hides the background window. Showing it then would show OpenBot again.
+    // Hide BINDER (⌘H) also hides the background window. Showing it then would show BINDER again.
     if (
       !USES_BACKGROUND_WINDOW ||
       window.isDestroyed() ||
@@ -5119,7 +5119,7 @@ function boundedCaptureDataUrl(image: NativeImage): string {
   // A typed failure in `browserSync`, so the agent reads the reason, not a failed tool request (#5991).
   if (size.width <= 0 || size.height <= 0)
     throw new Error(
-      "Browser screenshot is empty: the page drew no image. This can happen while the OpenBot window is minimized or hidden. If it is, ask the person to open the OpenBot window, then try again.",
+      "Browser screenshot is empty: the page drew no image. This can happen while the BINDER window is minimized or hidden. If it is, ask the person to open the BINDER window, then try again.",
     );
   const area = size.width * size.height;
   const scale = Math.sqrt(MAX_ENCODED_CAPTURE_PIXELS / area);

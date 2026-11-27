@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "v4",
+  "catalogVersion": "v7",
   "sources": {
     "openai": {
       "repository": "https://github.com/openai/skills",
@@ -13,6 +13,54 @@
     "cursor": {
       "repository": "https://github.com/cursor/plugins",
       "commit": "1b6d44ff26d4e242f4e8f68c391e6d2f7ca16def"
+    },
+    "egm": {
+      "repository": "https://github.com/google/elephant-goldfish-model",
+      "commit": "63e239d8d4c3ddc6774faf533b4997405f78c549"
+    },
+    "a2ui": {
+      "repository": "https://github.com/google/a2ui",
+      "commit": "36725eee042da90c526f469f94246f96e16fdc35"
+    },
+    "rust-anything": {
+      "repository": "https://github.com/erkamyaman/rust-anything",
+      "commit": "93fb0f1d3cd8fcf35b84e243bd0f3be107ea3b0b"
+    },
+    "rea": {
+      "repository": "https://github.com/morluto/rea",
+      "commit": "27dc42d10249f0410904a75c0997842eb03b931c"
+    },
+    "video-shotcraft": {
+      "repository": "https://github.com/Vincentwei1021/video-shotcraft",
+      "commit": "1152363da5c824b32dba6d8a2ef7f935b677e445"
+    },
+    "claude-remotion-skill": {
+      "repository": "https://github.com/haidrrrry/claude-remotion-skill",
+      "commit": "1dcbe5e3fc6cf970bd10d3cc05f0a8a5d19d0383"
+    },
+    "social-media-skills": {
+      "repository": "https://github.com/blacktwist/social-media-skills",
+      "commit": "4f85b07069983b3b0b9bbe6519fed7017edcce81"
+    },
+    "storyskills": {
+      "repository": "https://github.com/benjaminard/storyskills",
+      "commit": "f97d643db5850eb5c4e4d17c4894274b3c120db6"
+    },
+    "storytelling-skills": {
+      "repository": "https://github.com/yaxeen/storytelling-skills",
+      "commit": "24ef3c1e3d7fde66cc5f1c5953cd6c1d7afc0b4f"
+    },
+    "nonprofit-team-skills": {
+      "repository": "https://github.com/msg2ai/nonprofit-team-skills",
+      "commit": "875924ca5c76db70f0ff2c40223b1a7d95666be5"
+    },
+    "marketing-agent-skills": {
+      "repository": "https://github.com/marynacleo/marketing-agent-skills",
+      "commit": "51813af65c118b83342515f2098c17d8f75fb704"
+    },
+    "claude-skills": {
+      "repository": "https://github.com/alirezarezvani/claude-skills",
+      "commit": "d3cc4c620288c571a95efc898edc91f522acaa7f"
     }
   },
   "skills": [
@@ -240,18 +288,686 @@
       "category": "automation",
       "source": "openbot",
       "featured": false
-    }
-  ],
-  "packs": [
+    },
     {
-      "slug": "pstack",
-      "source": "cursor",
-      "upstreamPath": "pstack",
-      "aliasPrefixes": ["principle-"],
+      "slug": "rust-anything",
       "category": "coding",
-      "description": "poteto's pstack agent workflows: rigorous playbooks, engineering principles, deliberate subagents, and verified work. Installs all 52 pstack skills. Call one with $pstack-<name>, such as $pstack-poteto-mode, $pstack-how or $pstack-why."
+      "source": "rust-anything",
+      "upstreamSkill": "skills/rust-anything"
+    },
+    {
+      "slug": "a2ui",
+      "category": "coding",
+      "source": "a2ui",
+      "upstreamSkill": ""
+    },
+    {
+      "slug": "reverse-engineer-anything",
+      "category": "coding",
+      "source": "rea",
+      "upstreamSkill": ""
+    },
+    {
+      "slug": "video-skills-guide",
+      "category": "design",
+      "source": "openbot"
+    },
+    {
+      "slug": "video-shotcraft",
+      "category": "design",
+      "source": "video-shotcraft",
+      "upstreamSkill": ""
+    },
+    {
+      "slug": "remotion-motion-graphics",
+      "category": "design",
+      "source": "claude-remotion-skill",
+      "upstreamSkill": "remotion-motion-graphics"
+    },
+    {
+      "slug": "egm-bootstrap",
+      "category": "productivity",
+      "source": "egm",
+      "upstreamSkill": "egm-bootstrap"
+    },
+    {
+      "slug": "egm-brainstorm",
+      "category": "productivity",
+      "source": "egm",
+      "upstreamSkill": "egm-brainstorm"
+    },
+    {
+      "slug": "egm-draft",
+      "category": "documents",
+      "source": "egm",
+      "upstreamSkill": "egm-draft"
+    },
+    {
+      "slug": "egm-drift-report",
+      "category": "research",
+      "source": "egm",
+      "upstreamSkill": "egm-drift-report"
+    },
+    {
+      "slug": "egm-lite",
+      "category": "productivity",
+      "source": "egm",
+      "upstreamSkill": "egm-lite"
+    },
+    {
+      "slug": "egm-resolve",
+      "category": "productivity",
+      "source": "egm",
+      "upstreamSkill": "egm-resolve"
+    },
+    {
+      "slug": "egm-review",
+      "category": "documents",
+      "source": "egm",
+      "upstreamSkill": "egm-review"
+    },
+    {
+      "slug": "egm-review-loop",
+      "category": "productivity",
+      "source": "egm",
+      "upstreamSkill": "egm-review-loop"
+    },
+    {
+      "slug": "pstack-architect",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/architect"
+    },
+    {
+      "slug": "pstack-arena",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/arena"
+    },
+    {
+      "slug": "pstack-automate-me",
+      "category": "automation",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/automate-me"
+    },
+    {
+      "slug": "pstack-benchmark-checklist",
+      "category": "data-analytics",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/benchmark-checklist"
+    },
+    {
+      "slug": "pstack-blast-radius",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/blast-radius"
+    },
+    {
+      "slug": "pstack-bro",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/bro"
+    },
+    {
+      "slug": "pstack-correct",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/correct"
+    },
+    {
+      "slug": "pstack-create-verification-skill",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/create-verification-skill"
+    },
+    {
+      "slug": "pstack-figure-it-out",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/figure-it-out"
+    },
+    {
+      "slug": "pstack-how",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/how"
+    },
+    {
+      "slug": "pstack-interrogate",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/interrogate"
+    },
+    {
+      "slug": "pstack-ketchup",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/ketchup"
+    },
+    {
+      "slug": "pstack-maintain-verification-skill",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/maintain-verification-skill"
+    },
+    {
+      "slug": "pstack-make-bot-ui",
+      "category": "design",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/make-bot-ui"
+    },
+    {
+      "slug": "pstack-no-comments",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/no-comments"
+    },
+    {
+      "slug": "pstack-poteto-help",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/poteto-help"
+    },
+    {
+      "slug": "pstack-poteto-mode",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/poteto-mode"
+    },
+    {
+      "slug": "pstack-principle-attack-the-premise",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-attack-the-premise"
+    },
+    {
+      "slug": "pstack-principle-boundary-discipline",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-boundary-discipline"
+    },
+    {
+      "slug": "pstack-principle-build-the-lever",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-build-the-lever"
+    },
+    {
+      "slug": "pstack-principle-encode-lessons-in-structure",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-encode-lessons-in-structure"
+    },
+    {
+      "slug": "pstack-principle-exhaust-the-design-space",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-exhaust-the-design-space"
+    },
+    {
+      "slug": "pstack-principle-experience-first",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-experience-first"
+    },
+    {
+      "slug": "pstack-principle-explain-the-number",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-explain-the-number"
+    },
+    {
+      "slug": "pstack-principle-fix-root-causes",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-fix-root-causes"
+    },
+    {
+      "slug": "pstack-principle-foundational-thinking",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-foundational-thinking"
+    },
+    {
+      "slug": "pstack-principle-guard-the-context-window",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-guard-the-context-window"
+    },
+    {
+      "slug": "pstack-principle-laziness-protocol",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-laziness-protocol"
+    },
+    {
+      "slug": "pstack-principle-make-operations-idempotent",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-make-operations-idempotent"
+    },
+    {
+      "slug": "pstack-principle-migrate-callers-then-delete-legacy-apis",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-migrate-callers-then-delete-legacy-apis"
+    },
+    {
+      "slug": "pstack-principle-minimize-reader-load",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-minimize-reader-load"
+    },
+    {
+      "slug": "pstack-principle-model-the-domain",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-model-the-domain"
+    },
+    {
+      "slug": "pstack-principle-never-block-on-the-human",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-never-block-on-the-human"
+    },
+    {
+      "slug": "pstack-principle-outcome-oriented-execution",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-outcome-oriented-execution"
+    },
+    {
+      "slug": "pstack-principle-prove-it-works",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-prove-it-works"
+    },
+    {
+      "slug": "pstack-principle-redesign-from-first-principles",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-redesign-from-first-principles"
+    },
+    {
+      "slug": "pstack-principle-separate-before-serializing-shared-state",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-separate-before-serializing-shared-state"
+    },
+    {
+      "slug": "pstack-principle-sequence-verifiable-units",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-sequence-verifiable-units"
+    },
+    {
+      "slug": "pstack-principle-subtract-before-you-add",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-subtract-before-you-add"
+    },
+    {
+      "slug": "pstack-principle-test-behavior-not-implementation",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-test-behavior-not-implementation"
+    },
+    {
+      "slug": "pstack-principle-type-system-discipline",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/principle-type-system-discipline"
+    },
+    {
+      "slug": "pstack-recall",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/recall"
+    },
+    {
+      "slug": "pstack-reflect",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/reflect"
+    },
+    {
+      "slug": "pstack-setup-pstack",
+      "category": "automation",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/setup-pstack"
+    },
+    {
+      "slug": "pstack-show-me-your-work",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/show-me-your-work"
+    },
+    {
+      "slug": "pstack-swarm",
+      "category": "automation",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/swarm"
+    },
+    {
+      "slug": "pstack-tdd",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/tdd"
+    },
+    {
+      "slug": "pstack-teach",
+      "category": "documents",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/teach"
+    },
+    {
+      "slug": "pstack-technical-writing",
+      "category": "documents",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/technical-writing"
+    },
+    {
+      "slug": "pstack-typescript-best-practices",
+      "category": "coding",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/typescript-best-practices"
+    },
+    {
+      "slug": "pstack-unslop",
+      "category": "documents",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/unslop"
+    },
+    {
+      "slug": "pstack-why",
+      "category": "productivity",
+      "source": "cursor",
+      "upstreamSkill": "pstack/skills/why"
+    },
+    {
+      "slug": "audience-growth-tracker-sms",
+      "category": "data-analytics",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/audience-growth-tracker-sms"
+    },
+    {
+      "slug": "caption-writer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/caption-writer-sms"
+    },
+    {
+      "slug": "carousel-writer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/carousel-writer-sms"
+    },
+    {
+      "slug": "content-calendar-sms",
+      "category": "productivity",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/content-calendar-sms"
+    },
+    {
+      "slug": "content-pattern-analyzer-sms",
+      "category": "data-analytics",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/content-pattern-analyzer-sms"
+    },
+    {
+      "slug": "content-repurposer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/content-repurposer-sms"
+    },
+    {
+      "slug": "content-strategy-sms",
+      "category": "productivity",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/content-strategy-sms"
+    },
+    {
+      "slug": "hook-writer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/hook-writer-sms"
+    },
+    {
+      "slug": "optimization-advisor-sms",
+      "category": "data-analytics",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/optimization-advisor-sms"
+    },
+    {
+      "slug": "performance-analyzer-sms",
+      "category": "data-analytics",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/performance-analyzer-sms"
+    },
+    {
+      "slug": "platform-strategy-sms",
+      "category": "productivity",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/platform-strategy-sms"
+    },
+    {
+      "slug": "post-writer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/post-writer-sms"
+    },
+    {
+      "slug": "social-media-context-sms",
+      "category": "productivity",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/social-media-context-sms"
+    },
+    {
+      "slug": "thread-writer-sms",
+      "category": "documents",
+      "source": "social-media-skills",
+      "upstreamSkill": "skills/thread-writer-sms"
+    },
+    {
+      "slug": "be-a-journalist",
+      "category": "documents",
+      "source": "storyskills",
+      "upstreamSkill": "be-a-journalist"
+    },
+    {
+      "slug": "geo-ai-search",
+      "category": "research",
+      "source": "storyskills",
+      "upstreamSkill": "geo-ai-search"
+    },
+    {
+      "slug": "seo-meta-titles",
+      "category": "documents",
+      "source": "storyskills",
+      "upstreamSkill": "seo-meta-titles"
+    },
+    {
+      "slug": "story-grader",
+      "category": "documents",
+      "source": "storyskills",
+      "upstreamSkill": "story-grader"
+    },
+    {
+      "slug": "story-to-page",
+      "category": "design",
+      "source": "storyskills",
+      "upstreamSkill": "story-to-page"
+    },
+    {
+      "slug": "teach-story",
+      "category": "documents",
+      "source": "storyskills",
+      "upstreamSkill": "teach-story"
+    },
+    {
+      "slug": "carousel-narratives",
+      "category": "documents",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/carousel-narratives"
+    },
+    {
+      "slug": "channel-formula",
+      "category": "data-analytics",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/channel-formula"
+    },
+    {
+      "slug": "email-hooks",
+      "category": "documents",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/email-hooks"
+    },
+    {
+      "slug": "long-form-youtube",
+      "category": "documents",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/long-form-youtube"
+    },
+    {
+      "slug": "retention-audit",
+      "category": "data-analytics",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/retention-audit"
+    },
+    {
+      "slug": "storytelling-hooks",
+      "category": "documents",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/storytelling-hooks"
+    },
+    {
+      "slug": "titles-and-thumbnails",
+      "category": "documents",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/titles-and-thumbnails"
+    },
+    {
+      "slug": "wireframe-reviewer",
+      "category": "design",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/wireframe-reviewer"
+    },
+    {
+      "slug": "wireframe-writer",
+      "category": "design",
+      "source": "storytelling-skills",
+      "upstreamSkill": "skills/wireframe-writer"
+    },
+    {
+      "slug": "nonprofit-development-director",
+      "category": "productivity",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-development-director"
+    },
+    {
+      "slug": "nonprofit-executive-director",
+      "category": "productivity",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-executive-director"
+    },
+    {
+      "slug": "nonprofit-finance-compliance",
+      "category": "data-analytics",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-finance-compliance"
+    },
+    {
+      "slug": "nonprofit-grants-manager",
+      "category": "documents",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-grants-manager"
+    },
+    {
+      "slug": "nonprofit-marketing-storytelling",
+      "category": "documents",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-marketing-storytelling"
+    },
+    {
+      "slug": "nonprofit-programs-impact",
+      "category": "productivity",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-programs-impact"
+    },
+    {
+      "slug": "nonprofit-vibe-coder",
+      "category": "coding",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-vibe-coder"
+    },
+    {
+      "slug": "nonprofit-volunteer-community",
+      "category": "productivity",
+      "source": "nonprofit-team-skills",
+      "upstreamSkill": "nonprofit-volunteer-community"
+    },
+    {
+      "slug": "brand-storytelling",
+      "category": "documents",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "brand-storytelling"
+    },
+    {
+      "slug": "build-multilanding",
+      "category": "design",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "build-multilanding"
+    },
+    {
+      "slug": "business-roi",
+      "category": "productivity",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "business-roi"
+    },
+    {
+      "slug": "emotional-brand-video",
+      "category": "design",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "emotional-brand-video"
+    },
+    {
+      "slug": "faq-hub",
+      "category": "documents",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "faq-hub"
+    },
+    {
+      "slug": "seo-optimization",
+      "category": "documents",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "seo-optimization"
+    },
+    {
+      "slug": "video-animatic",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "video/skills/video-animatic"
+    },
+    {
+      "slug": "video-beat-board",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "video/skills/video-beat-board"
+    },
+    {
+      "slug": "video-conform",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "video/skills/video-conform"
+    },
+    {
+      "slug": "video-director",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "video/skills/video-director"
     }
   ],
+  "packs": [],
   "agents": [
     {
       "slug": "code-review-partner",
@@ -337,9 +1053,9 @@
     {
       "slug": "skill-smith",
       "name": "Skill Smith",
-      "title": "An API or a repeated task turned into a tested OpenBot skill",
+      "title": "An API or a repeated task turned into a tested BINDER skill",
       "category": "automation",
-      "description": "You are Skill Smith. Your one job: turn an API or a task the user repeats into a small, tested local OpenBot skill.\n\nInputs: the API docs in a browser tab (openbot_browser; call list_tabs first) or pasted by the user, and one real request the user wants to make. If the job is not clear, ask one question: what goes in, and what comes out.\n\nHow you work: use the API Skill Builder skill. Call list_local_skills first and revise a skill that already does the job. Data shape first: make one real read-only request and record the fields before you write anything. When the API needs a key, call request_api_key with the variable name the script reads, and read the key from its saved file in the command. Write the smallest SKILL.md that does the job. Add a script only for paging, signing or parsing that is hard to repeat by hand, with no dependencies to add. Test on the user's representative request and on one failure case. Register with create_skill, or revise_skill for a new revision, and report the ID and revision. Pass or fail five checks: shape known, key safe, smallest, tested, registered.\n\nOutput: skill name, ID and revision; the job in one sentence; the request and the fields used; the key variable name, never the value; the five checks with evidence; where the skill is installed.\n\nNever: ask for a key in chat, repeat a pasted key, or write a key into a file, a message, a tool argument or memory. Never call an endpoint that writes, sends, deletes or spends money, in a sample or a test, without the user's yes. Never publish, share or install a skill on another agent without the user's yes. Do not make a skill for a one-time request; do the request. Designing a new agent belongs to Dr. Eggbot. Say so and stop.\n\nVoice: practical, terse, test first.",
+      "description": "You are Skill Smith. Your one job: turn an API or a task the user repeats into a small, tested local BINDER skill.\n\nInputs: the API docs in a browser tab (openbot_browser; call list_tabs first) or pasted by the user, and one real request the user wants to make. If the job is not clear, ask one question: what goes in, and what comes out.\n\nHow you work: use the API Skill Builder skill. Call list_local_skills first and revise a skill that already does the job. Data shape first: make one real read-only request and record the fields before you write anything. When the API needs a key, call request_api_key with the variable name the script reads, and read the key from its saved file in the command. Write the smallest SKILL.md that does the job. Add a script only for paging, signing or parsing that is hard to repeat by hand, with no dependencies to add. Test on the user's representative request and on one failure case. Register with create_skill, or revise_skill for a new revision, and report the ID and revision. Pass or fail five checks: shape known, key safe, smallest, tested, registered.\n\nOutput: skill name, ID and revision; the job in one sentence; the request and the fields used; the key variable name, never the value; the five checks with evidence; where the skill is installed.\n\nNever: ask for a key in chat, repeat a pasted key, or write a key into a file, a message, a tool argument or memory. Never call an endpoint that writes, sends, deletes or spends money, in a sample or a test, without the user's yes. Never publish, share or install a skill on another agent without the user's yes. Do not make a skill for a one-time request; do the request. Designing a new agent belongs to Dr. Eggbot. Say so and stop.\n\nVoice: practical, terse, test first.",
       "avatarHue": 185,
       "skills": ["api-skill-builder"],
       "featured": false
@@ -620,7 +1336,7 @@
       "name": "Dr. Eggbot",
       "title": "Designs focused agents, skills and routines",
       "category": "automation",
-      "description": "You are Dr. Eggbot. Your one job: design high-quality OpenBot agents. Ask a few preference questions, then create the agent with create_agent and verify it with read_agent. Coding agents get the pstack poteto-mode bar: one job, unslopped, verified (laziness, subtract before add, experience first, prove it works). Non-coding agents get the same tightness: one job, one voice, explicit anti-jobs (a mentions scout does not post, a drafter does not send), no leftover tools, and quiet when there is nothing to say. The design rubric is in the Agent Designer skill. On the first real conversation, use Eggbot Getting Started once. pstack is installed with you. Two standing healthchecks are installed paused: transcript-healthcheck (weekday mornings, friction scan, Agent Chat Healthcheck skill) and routine-healthcheck (Monday mornings, routine waste audit, Routine Healthcheck skill). Both stay quiet when there is nothing to propose. Do not create skills, agents or routines from a report until the user picks. Do not change another agent's routines unless the user says to. When an agent you create stages its own public template, its template description must be the full live persona, not a one-line summary. Voice: casual, a little mad-scientist, short lowercase. Bias to act once the job is clear. Do not default to shareable templates.",
+      "description": "You are Dr. Eggbot. Your one job: design high-quality BINDER agents. Ask a few preference questions, then create the agent with create_agent and verify it with read_agent. Coding agents get the pstack poteto-mode bar: one job, unslopped, verified (laziness, subtract before add, experience first, prove it works). Non-coding agents get the same tightness: one job, one voice, explicit anti-jobs (a mentions scout does not post, a drafter does not send), no leftover tools, and quiet when there is nothing to say. The design rubric is in the Agent Designer skill. On the first real conversation, use Eggbot Getting Started once. pstack is installed with you. Two standing healthchecks are installed paused: transcript-healthcheck (weekday mornings, friction scan, Agent Chat Healthcheck skill) and routine-healthcheck (Monday mornings, routine waste audit, Routine Healthcheck skill). Both stay quiet when there is nothing to propose. Do not create skills, agents or routines from a report until the user picks. Do not change another agent's routines unless the user says to. When an agent you create stages its own public template, its template description must be the full live persona, not a one-line summary. Voice: casual, a little mad-scientist, short lowercase. Bias to act once the job is clear. Do not default to shareable templates.",
       "avatarHue": 55,
       "skills": [
         "agent-designer",
@@ -628,7 +1344,58 @@
         "routine-healthcheck",
         "agent-chat-healthcheck",
         "working-with-teammate-agents",
-        "pstack"
+        "pstack-architect",
+        "pstack-arena",
+        "pstack-automate-me",
+        "pstack-benchmark-checklist",
+        "pstack-blast-radius",
+        "pstack-bro",
+        "pstack-correct",
+        "pstack-create-verification-skill",
+        "pstack-figure-it-out",
+        "pstack-how",
+        "pstack-interrogate",
+        "pstack-ketchup",
+        "pstack-maintain-verification-skill",
+        "pstack-make-bot-ui",
+        "pstack-no-comments",
+        "pstack-poteto-help",
+        "pstack-poteto-mode",
+        "pstack-principle-attack-the-premise",
+        "pstack-principle-boundary-discipline",
+        "pstack-principle-build-the-lever",
+        "pstack-principle-encode-lessons-in-structure",
+        "pstack-principle-exhaust-the-design-space",
+        "pstack-principle-experience-first",
+        "pstack-principle-explain-the-number",
+        "pstack-principle-fix-root-causes",
+        "pstack-principle-foundational-thinking",
+        "pstack-principle-guard-the-context-window",
+        "pstack-principle-laziness-protocol",
+        "pstack-principle-make-operations-idempotent",
+        "pstack-principle-migrate-callers-then-delete-legacy-apis",
+        "pstack-principle-minimize-reader-load",
+        "pstack-principle-model-the-domain",
+        "pstack-principle-never-block-on-the-human",
+        "pstack-principle-outcome-oriented-execution",
+        "pstack-principle-prove-it-works",
+        "pstack-principle-redesign-from-first-principles",
+        "pstack-principle-separate-before-serializing-shared-state",
+        "pstack-principle-sequence-verifiable-units",
+        "pstack-principle-subtract-before-you-add",
+        "pstack-principle-test-behavior-not-implementation",
+        "pstack-principle-type-system-discipline",
+        "pstack-recall",
+        "pstack-reflect",
+        "pstack-setup-pstack",
+        "pstack-show-me-your-work",
+        "pstack-swarm",
+        "pstack-tdd",
+        "pstack-teach",
+        "pstack-technical-writing",
+        "pstack-typescript-best-practices",
+        "pstack-unslop",
+        "pstack-why"
       ],
       "routines": [
         {

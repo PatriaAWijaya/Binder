@@ -54,6 +54,15 @@ export interface CustomProviderChanges {
     input: UpdateCustomProviderInput,
     harness: CustomProviderHarness,
   ): Effect.Effect<CustomProviderResult, ProviderRuntimeFailure>;
+  /**
+   * A joined admin's edit (`custom-provider-edit-v2`): every field of the edit applies, as on
+   * this computer. The format, the auth mode and the harness apply when the request names them,
+   * and the model list replaces the saved one whole, so a model that names no settings loses the
+   * settings it had. It does not use `withSavedModelSettings`: that merge is what keeps a v1
+   * edit from wiping settings the v1 wire cannot carry, and it would also drop the format and
+   * the auth mode that v2 does carry.
+   */
+  peerV2Update(input: UpdateCustomProviderInput): Effect.Effect<CustomProviderResult, ProviderRuntimeFailure>;
   remove(id: string): Effect.Effect<CustomProviderResult, ProviderRuntimeFailure>;
 }
 
@@ -191,6 +200,9 @@ export function createCustomProviderChanges({
     // replace them between the read and the write.
     peerUpdate: (input) => serialize(() => update(withSavedModelSettings(input))),
     peerHarnessUpdate: (input, harness) => serialize(() => update({ ...withSavedModelSettings(input), harness })),
+    // `custom-provider-edit-v2` carries every field, so the edit applies whole, as on this
+    // computer: no merge of saved model settings, and the format and auth mode apply.
+    peerV2Update: (input) => serialize(() => update(input)),
     /**
      * Agents move off the endpoint's models *before* it is removed, so no agent is left naming a
      * model the restarted CLI does not list.
@@ -224,9 +236,10 @@ export function createCustomProviderChanges({
 
 /**
  * What a joined admin may change through the Team API. An edit keeps the model settings, and keeps
- * the harness unless it names one.
+ * the harness unless it names one. A v2 edit applies whole instead: it replaces the model list,
+ * and the format, the auth mode and the harness apply when the request names them.
  */
 export type PeerCustomProviderChanges = Pick<
   CustomProviderChanges,
-  "list" | "save" | "peerUpdate" | "peerHarnessUpdate" | "remove"
+  "list" | "save" | "peerUpdate" | "peerHarnessUpdate" | "peerV2Update" | "remove"
 >;

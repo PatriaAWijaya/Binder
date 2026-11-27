@@ -1,5 +1,5 @@
 // `/llms.txt` (llmstxt.org): the site as one short Markdown file, for an assistant
-// that answers a question about OpenBot. Built from the same registries as the
+// that answers a question about BINDER. Built from the same registries as the
 // sitemap, so a new article or comparison is in it with no edit here.
 
 import { COMPARISONS } from "../content/compare";
@@ -33,17 +33,17 @@ function absolute(path: string): string {
 
 function llmsTxt(): string {
   const lines = [
-    "# OpenBot",
+    "# BINDER",
     "",
     `> ${OPENBOT_SITE_DESCRIPTION}`,
     "",
-    "OpenBot is a desktop app for macOS, Windows and Linux. Each agent has its own workspace, thread and history, and keeps them when you change its provider or restart the app. Agents can give work to other agents, and can move to a backup model on another provider when a plan reaches its limit. Agents also answer in Slack, Discord and Telegram. Chats, files and workspaces stay on your computer; OpenBot has no server that holds them. The app is free for noncommercial use. iPhone and Android apps connect to OpenBot on your own computer.",
+    "BINDER is a desktop app for macOS, Windows and Linux. Each agent has its own workspace, thread and history, and keeps them when you change its provider or restart the app. Agents can give work to other agents, and can move to a backup model on another provider when a plan reaches its limit. Agents also answer in Slack, Discord and Telegram. Chats, files and workspaces stay on your computer; BINDER has no server that holds them. The app is free for noncommercial use. iPhone and Android apps connect to BINDER on your own computer.",
     "",
     `Each article below also has its text as Markdown, at its URL with \`.md\` added. [llms-full.txt](${absolute("/llms-full.txt")}) holds all of them in one file.`,
     "",
     "## Models and plans",
     "",
-    "OpenBot sells no model. Each agent uses a plan or a key you already have:",
+    "BINDER sells no model. Each agent uses a plan or a key you already have:",
     "",
     ...OPENBOT_PLANS.map((plan) => `- ${plan.name}: ${plan.plan}`),
     "",

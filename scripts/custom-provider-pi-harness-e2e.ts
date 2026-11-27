@@ -59,7 +59,7 @@ interface Report {
   passed: boolean;
   piVersion?: string;
   models?: string[];
-  /** The efforts that OpenBot listed for each model. */
+  /** The efforts that BINDER listed for each model. */
   efforts?: Record<string, string[]>;
   requests: Request[];
   reply?: string;
@@ -111,7 +111,7 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     const authorization = header(request, "authorization");
     report.requests.push({ path: request.url ?? "", authorization, header: header(request, "x-e2e"), ...sent });
     if (model === FAILING_MODEL) {
-      // A server that names the key it refused. Pi passes the body on, so OpenBot must redact it.
+      // A server that names the key it refused. Pi passes the body on, so BINDER must redact it.
       response.writeHead(401, { "content-type": "application/json" });
       response.end(JSON.stringify({ error: { message: `Key refused: ${authorization}`, type: "invalid_key" } }));
       return;
@@ -290,7 +290,7 @@ try {
   });
   const refused = messages.filter((message) => message.includes("Key refused"));
   report.failure = { error: failure.error, status: failure.status, messages: refused };
-  assert.ok(refused.length > 0, "The refusal must reach OpenBot.");
+  assert.ok(refused.length > 0, "The refusal must reach BINDER.");
   assert.ok(
     report.requests.some((request) => request.model === FAILING_MODEL),
     "The endpoint got no request for the failing model.",

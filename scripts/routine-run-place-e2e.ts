@@ -9,9 +9,9 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  type BINDERDesktopApi,
   type CreateRoutineInput,
   canAdministerServer,
-  type OpenBotDesktopApi,
   type UpdateRoutineInput,
 } from "@openbot/contracts/ipc";
 import type { SaveEventRoutineInput } from "@openbot/contracts/ipc-events";
@@ -23,7 +23,7 @@ import { readDevInstanceRecords } from "./dev-automation/instance-registry";
 // The page functions below run in the app window, where the preload bridge sets this.
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 

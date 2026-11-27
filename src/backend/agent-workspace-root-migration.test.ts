@@ -24,6 +24,7 @@ function databaseAt(version: number): DatabaseSync {
 
 const posixUuid = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 const windowsUuid = "6fa459ea-ee8a-4ca4-894e-db77e160355e";
+// The permanent `OpenBot/Bots` and `OpenBot/Agents` path prefixes stay. The rebrand does not change them.
 const posixWorkspace = `/Users/user/OpenBot/Bots/bot-${posixUuid}`;
 const windowsWorkspace = `C:\\Users\\user\\OpenBot\\Bots\\bot-${windowsUuid}`;
 
@@ -119,7 +120,7 @@ describe("agent workspace root migration", () => {
       { owner_id: windowsAgent, path: `C:\\Users\\user\\OpenBot\\Agents\\${windowsAgent}\\plan.md` },
     ]);
     expect(contents(db).outbox).toEqual([{ path: `/Users/user/OpenBot/Agents/${posixAgent}/old.md` }]);
-    expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 65 });
+    expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 69 });
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });

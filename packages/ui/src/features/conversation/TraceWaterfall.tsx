@@ -257,9 +257,9 @@ function formatDuration(ms: number, format: TextValue["format"]): string {
   return `${minutes} ${rest}`;
 }
 
-/** "$0.27", and three digits under a cent: "$0.004". */
+/** The cost in the currency of the interface language, with three digits under a cent. */
 function formatCost(value: number, format: TextValue["format"]): string {
-  return format.currencyUsd(value, {
+  return format.currency(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: value > 0 && value < 0.01 ? 3 : 2,
   });

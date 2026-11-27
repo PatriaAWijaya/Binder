@@ -12,6 +12,7 @@ import { AgentReadTrackingProvider } from "./features/agents/agent-read-tracking
 import { AgentsProvider } from "./features/agents/agents-context";
 import { BrowserTabsProvider } from "./features/browser/browser-context";
 import { ChannelsProvider } from "./features/channels/channels-context";
+import { CompanyProvider } from "./features/company/company-context";
 import { readStoredComposerDrafts } from "./features/conversation/composer-draft-storage";
 import { ConversationProvider } from "./features/conversation/conversation-context";
 import {
@@ -51,7 +52,7 @@ import { UiErrorsProvider } from "./ui-errors";
 /**
  * How the renderer is mounted, as opposed to anything it later loads. Both
  * flags are fixed for the life of a mount: `index.tsx` passes neither, and
- * `preview/OpenBotPlayground.tsx` passes `landingPreview`. `index.tsx` passes
+ * `preview/BINDERPlayground.tsx` passes `landingPreview`. `index.tsx` passes
  * `chatWindow` in a window that main opened for one chat.
  */
 export interface AppProps {
@@ -200,7 +201,10 @@ function ScopedProviders(props: ParentProps<ScopedConversationProps>): JSX.Eleme
                                     <Show when={!platform.chatWindow}>
                                       <DynamicIslandBridge />
                                     </Show>
-                                    {props.children}
+                                    {/* The company context reads the scoped server selection, so it
+                                        sits below the boundary and wraps only the workspace
+                                        children, its only consumers. */}
+                                    <CompanyProvider>{props.children}</CompanyProvider>
                                   </ServerScopeProvider>
                                 </AgentActionsProvider>
                               </ServerSelectionProvider>

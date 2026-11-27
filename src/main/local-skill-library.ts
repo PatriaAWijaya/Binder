@@ -37,7 +37,7 @@ export class LocalSkillLibrary {
         if (revisions.some((name) => /^[1-9]\d*$/u.test(name))) published.push(entry.name);
       }
       const results = yield* Effect.forEach(published, (id) => this.get(id), { concurrency: "unbounded" });
-      // An older version took a skill with the name of an OpenBot skill. It can never install, so it stays hidden.
+      // An older version took a skill with the name of a BINDER skill. It can never install, so it stays hidden.
       return results
         .filter((skill) => !MANAGED_SKILL_SLUGS.has(skill.slug))
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -139,7 +139,7 @@ export class LocalSkillLibrary {
     );
   }
 
-  /** Saves a new skill from a bundle that OpenBot built, as the memory review does when it learns one. */
+  /** Saves a new skill from a bundle that BINDER built, as the memory review does when it learns one. */
   createFromBundle(bytes: Uint8Array): Effect.Effect<MarketplaceSkillDetail, LocalSkillFailure> {
     return this.serialize(Effect.suspend(() => this.publishNew(bytes)));
   }
@@ -158,7 +158,7 @@ export class LocalSkillLibrary {
     );
   }
 
-  /** Saves the next revision from a bundle that OpenBot built, as the memory review does when it learns. */
+  /** Saves the next revision from a bundle that BINDER built, as the memory review does when it learns. */
   reviseFromBundle(
     id: string,
     expectedRevision: number,

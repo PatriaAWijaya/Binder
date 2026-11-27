@@ -6,7 +6,6 @@
 // - `kimi` (Kimi 1.52.0): an `Agent` tool call with no `rawInput`; its content is the arguments as JSON
 //   while it runs, and its result at the end.
 // - `cline` (Cline 3.0.68): a `spawn_agent: <task>` tool call with `rawInput` `{ systemPrompt, task }`.
-// - `hermes`: a `delegate_task: <goal>` tool call with no `rawInput`.
 // The prompt `work` starts the foreground subagents; `background` starts one that runs on after the turn,
 // for `FAKE_BACKGROUND_MS` (200 by default).
 import type { SessionUpdate } from "@agentclientprotocol/sdk";
@@ -286,23 +285,6 @@ function clineWork(peer: AcpPeer, root: string): void {
   });
 }
 
-function hermesWork(peer: AcpPeer, root: string): void {
-  peer.update(root, {
-    sessionUpdate: "tool_call",
-    toolCallId: "delegate_1",
-    title: "delegate_task: Summarize the logs",
-    kind: "other",
-    status: "in_progress",
-    content: [text("Delegating task:\nSummarize the logs")],
-  });
-  peer.update(root, {
-    sessionUpdate: "tool_call_update",
-    toolCallId: "delegate_1",
-    status: "completed",
-    content: [text("The logs show three restarts.")],
-  });
-}
-
 /** A foreground subagent that runs when the person stops the turn. */
 function stoppedWork(peer: AcpPeer, root: string): void {
   peer.update(root, {
@@ -346,7 +328,6 @@ serveFakeAcpAgent(
       else if (STYLE === "opencode") openCodeWork(peer, root);
       else if (STYLE === "kimi") kimiWork(peer, root);
       else if (STYLE === "cline") clineWork(peer, root);
-      else if (STYLE === "hermes") hermesWork(peer, root);
       peer.say(root, "Done.");
       reply();
     },

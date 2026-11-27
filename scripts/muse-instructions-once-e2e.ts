@@ -1,5 +1,5 @@
 // Drives MuseAgentClient and the installed SDK over a fake Muse server to check that a session gets
-// the OpenBot instructions once and not with every turn. They must come again after a change, a
+// the BINDER instructions once and not with every turn. They must come again after a change, a
 // compaction, a failed turn and a restart. A memory edit sends one small update block with the next
 // turn, not the instructions again.
 // `bun run test:muse-instructions-once`. Writes .openbot-build/muse-instructions-once-e2e/report.json.
@@ -14,7 +14,7 @@ import { MuseAgentClient } from "../src/backend/muse-client";
 import { readJsonl, runTurn, startThread, stopClients } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/muse-instructions-once-e2e");
-const INSTRUCTIONS = "You are a teammate in OpenBot. Memory: the user likes short answers.";
+const INSTRUCTIONS = "You are a teammate in BINDER. Memory: the user likes short answers.";
 const CHANGED = `${INSTRUCTIONS} Memory: the user works in Kraków.`;
 
 // The fake answers only the MSP requests that this test sends. A turn that says "compact-now"

@@ -9,6 +9,7 @@ import { messages as billing } from "./billing";
 import { messages as browser } from "./browser";
 import { messages as channel } from "./channel";
 import { messages as chat } from "./chat";
+import { messages as company } from "./company";
 import { messages as composer } from "./composer";
 import { messages as computerUse } from "./computerUse";
 import { messages as connector } from "./connector";
@@ -17,16 +18,22 @@ import { messages as crm } from "./crm";
 import { messages as customProvider } from "./customProvider";
 import { messages as diagram } from "./diagram";
 import { messages as dialog } from "./dialog";
+import { messages as division } from "./division";
 import { messages as files } from "./files";
 import { messages as importAgent } from "./import";
+import { messages as invites } from "./invites";
 import { messages as island } from "./island";
 import { messages as marketplace } from "./marketplace";
 import { messages as mcp } from "./mcp";
+import { messages as members } from "./members";
 import { messages as memory } from "./memory";
 import { messages as menu } from "./menu";
 import { messages as messaging } from "./messaging";
 import { messages as notification } from "./notification";
 import { messages as onboarding } from "./onboarding";
+import { messages as orgStructure } from "./orgStructure";
+import { messages as orgchart } from "./orgchart";
+import { messages as permissions } from "./permissions";
 import { messages as plugin } from "./plugin";
 import { messages as preview } from "./preview";
 import { messages as prompt } from "./prompt";
@@ -76,6 +83,7 @@ export const en = {
   ...provider,
   ...app,
   ...composer,
+  ...company,
   ...attachment,
   ...chat,
   ...queue,
@@ -84,6 +92,7 @@ export const en = {
   ...agentSettings,
   ...routine,
   ...memory,
+  ...members,
   ...skill,
   ...sharedTable,
   ...preview,
@@ -94,12 +103,16 @@ export const en = {
   ...update,
   ...server,
   ...team,
+  ...division,
   ...remoteDesktop,
   ...mcp,
   ...messaging,
   ...webClient,
   ...account,
   ...onboarding,
+  ...orgchart,
+  ...orgStructure,
+  ...permissions,
   ...usage,
   ...sidebar,
   ...channel,
@@ -110,6 +123,7 @@ export const en = {
   ...importAgent,
   ...files,
   ...island,
+  ...invites,
   ...computerUse,
   ...connector,
   ...vault,

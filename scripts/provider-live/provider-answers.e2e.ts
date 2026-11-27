@@ -46,7 +46,7 @@ test("the agent answers a message", async ({ app, screen, browser }) => {
     await app.screenshot("no-answer").catch(() => undefined);
     throw error;
   } finally {
-    // The agent has a folder in the user's OpenBot home, outside the profile.
+    // The agent has a folder in the user's BINDER home, outside the profile.
     await browser
       .evaluate((id) => window.openbot.agent.deleteAgent(id).then(() => null), agentId)
       .catch(() => undefined);

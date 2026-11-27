@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// `openbotgit[bot]` is the OpenBot GitHub App. The account Worker gives its installation token only for
+// `openbotgit[bot]` is the BINDER GitHub App. The account Worker gives its installation token only for
 // repositories where the signed-in user can push (`apps/auth-api/src/server/github-installation-tokens.ts`).
 // Any signed-in account can also open a bug report or feature idea issue with it (`apps/auth-api/src/routes/v1/feedback.ts`),
 // but the Worker writes that title and body itself from checked feedback, in the sections of the form.
@@ -246,7 +246,7 @@ function loadPullRequest(number: number): PullRequest {
 
 function failureComment(author: string): string {
   return [
-    `@${author}, thank you for the pull request. A maintainer marked it as a feature or a change to how OpenBot works.`,
+    `@${author}, thank you for the pull request. A maintainer marked it as a feature or a change to how BINDER works.`,
     "",
     `Changes of this type need an issue with the \`${LABEL_APPROVED}\` label before we review code. To continue:`,
     "",

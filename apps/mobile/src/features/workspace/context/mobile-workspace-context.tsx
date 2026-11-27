@@ -306,7 +306,7 @@ const STARTUP_SERVER_WAIT_MS = 4_000;
 const FIRST_CONNECTION_WAIT_MS = 5_000;
 const EMPTY_SERVER: MobileServer = {
   id: "unavailable",
-  name: "OpenBot",
+  name: "BINDER",
   logoKey: null,
   kind: "local",
   state: "connecting",
@@ -1284,7 +1284,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       supportLog.add(
         "info",
         "connection",
-        `${serverId} host OpenBot ${compatibility.appVersion}, protocol ${compatibility.protocol.minimum}-${compatibility.protocol.maximum}, capabilities: ${compatibility.capabilities.join(" ")}`,
+        `${serverId} host BINDER ${compatibility.appVersion}, protocol ${compatibility.protocol.minimum}-${compatibility.protocol.maximum}, capabilities: ${compatibility.capabilities.join(" ")}`,
       );
       // The host range is compared with the protocols that this app speaks, so a host that raised its
       // minimum still connects, and the side that is too old is named.
@@ -2123,7 +2123,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       deleteLocalServer: async (serverId) => {
         const computerId = localServerLinksRef.current.parents.get(serverId);
         const computer = serversRef.current.find((candidate) => candidate.id === computerId);
-        // The server runs as a part of OpenBot on its computer, so only that computer can delete it.
+        // The server runs as a part of BINDER on its computer, so only that computer can delete it.
         if (!computerId || !computer || !showsOnline(computer))
           throw new Error(currentText().t("mobile.server.local.deleteOffline"));
         await runTeamRequest(deleteHostLocalServer(teamApi(computerId), serverId));

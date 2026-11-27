@@ -20,6 +20,7 @@ import { channelLane, type DeliveryContext, laneChannelId, type MailboxStore, ME
 import type { MessagingThreads } from "../messaging/messaging-threads";
 import { decodeTurnResponse } from "../protocol";
 import { ProviderSignInError } from "../provider-client-effects";
+import type { BudgetGate } from "./budget-gate";
 import type { ContextCompaction } from "./context-compaction";
 import type { ConversationRuntime } from "./conversation-runtime";
 import {
@@ -63,7 +64,7 @@ const logger = createOpenBotLogger("drain-scheduler");
 const CHANNEL_START_FAILED = "The provider could not start this assignment. Resume to try again.";
 /**
  * The catalog keys of a start that found its provider not downloaded (`cli.ts`). They hold no detail:
- * the one placeholder, in `nativeMissing`, is OpenBot's own provider name.
+ * the one placeholder, in `nativeMissing`, is BINDER's own provider name.
  */
 const PROVIDER_MISSING_KEYS: ReadonlySet<string> = new Set([
   "error.provider.codexMissing",
@@ -74,7 +75,6 @@ const PROVIDER_MISSING_KEYS: ReadonlySet<string> = new Set([
   "error.provider.cursorMissing",
   "error.provider.clineMissing",
   "error.provider.kimiMissing",
-  "error.provider.hermesMissing",
   "error.provider.nativeMissing",
 ]);
 /** How long messages wait for their turn after the provider did not confirm `turn/start` in time. */
@@ -216,6 +216,7 @@ export interface DrainSchedulerOptions {
   threads: ThreadLifecycle;
   memory: MemoryHold;
   usageLimits: UsageLimitGate;
+  budgets: BudgetGate;
   planContinuation: PlanContinuation;
   tasks: TaskLanes;
   hooks: DrainHooks;
@@ -249,6 +250,7 @@ export class DrainScheduler {
   readonly #threads: ThreadLifecycle;
   readonly #memory: MemoryHold;
   readonly #usageLimits: UsageLimitGate;
+  readonly #budgets: BudgetGate;
   readonly #planContinuation: PlanContinuation;
   readonly #tasks: TaskLanes;
   readonly #slots: TurnSlots;
@@ -266,7 +268,7 @@ export class DrainScheduler {
   readonly #requeuedAtLimit = new Set<string>();
   readonly #settingsHolds = new Map<string, number>();
   /**
-   * Lanes whose last start found the provider in a turn of its own, by lane key. OpenBot's snapshot
+   * Lanes whose last start found the provider in a turn of its own, by lane key. BINDER's snapshot
    * can show no turn then, so without this the drain asked again at once, with no end. The next
    * `scheduleDrain` of the agent, which the end of any of its turns calls, lets the lane try again.
    */
@@ -318,6 +320,7 @@ export class DrainScheduler {
     this.#threads = options.threads;
     this.#memory = options.memory;
     this.#usageLimits = options.usageLimits;
+    this.#budgets = options.budgets;
     this.#planContinuation = options.planContinuation;
     this.#tasks = options.tasks;
     this.#hooks = options.hooks;
@@ -503,6 +506,8 @@ export class DrainScheduler {
     if (this.#compactionHolds(lane)) return "compaction";
     if (!this.#routines.mayDrain(agentId)) return "routine";
     if (!this.#usageLimits.mayDrain(agentId) && !this.#usageLimits.mayTry(agentId)) return "usage-limit";
+    // A spent budget holds the agent's queues until the budget is raised or the policy resumes.
+    if (!this.#budgets.mayDrain(agentId)) return "budget";
     return null;
   }
 
@@ -1364,7 +1369,7 @@ export class DrainScheduler {
             this.#channels?.deliveryUncertain(delivery.id);
             this.#hooks.emitError(
               "delivery_start_unconfirmed",
-              `${error.providerName} did not confirm the turn start in time. OpenBot will wait for lifecycle events instead of retrying potentially duplicated work.`,
+              `${error.providerName} did not confirm the turn start in time. BINDER will wait for lifecycle events instead of retrying potentially duplicated work.`,
               delivery.recipientAgentId,
             );
             // The wait has a limit: a turn that never starts would keep these messages starting, and
@@ -1505,7 +1510,7 @@ export class DrainScheduler {
 
   /**
    * The wait of a routine run ended. With no provider running no queue drains, so the provider starts
-   * here, as Refresh starts it, also after OpenBot stopped starting it for failed starts in a row.
+   * here, as Refresh starts it, also after BINDER stopped starting it for failed starts in a row.
    * While no provider runs, nothing else can start or fail the run, so it keeps waiting.
    */
   readonly #retryRoutineStart = Effect.fn("DrainScheduler.retryRoutineStart")(function* (

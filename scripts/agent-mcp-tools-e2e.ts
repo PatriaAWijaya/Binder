@@ -421,7 +421,7 @@ try {
   assert.equal(row("calendar"), undefined);
 
   // The GitHub connection is not a row, but the agents get it: the list shows it, and the other
-  // tools say that it is part of OpenBot (#7088).
+  // tools say that it is part of BINDER (#7088).
   const githubGateway = new McpGateway({
     servers: store,
     credentials: NO_PROVIDER_CREDENTIALS,
@@ -460,7 +460,7 @@ try {
     githubTools,
   );
   assert.equal(githubTested.success, false);
-  assert.match(githubTested.result.error ?? "", /part of OpenBot/u);
+  assert.match(githubTested.result.error ?? "", /part of BINDER/u);
   const githubRemoved = await call(
     "the GitHub connection is not removed",
     "remove_mcp_server",
@@ -523,7 +523,7 @@ try {
   }
 
   // Antigravity 1.5 leaves the tools over its schema budget out of the model's tool list (#7427).
-  // openbot.tool_call names one, and OpenBot runs it on the agent's saved row.
+  // openbot.tool_call names one, and BINDER runs it on the agent's saved row.
   const fallback = store.save({ ...calendar, id: "", name: "Product Hunt", url: servers.open.url });
   const agentTools = mcpServersFromGateway(gateway, undefined, () => [fallback]);
   for (const name of ["Product_Hunt.get_leaderboard", "Product Hunt.get_leaderboard"]) {

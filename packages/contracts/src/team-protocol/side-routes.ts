@@ -23,6 +23,8 @@ import { isChannelHistoryExtentRoute, withChannelHistoryExtent } from "./history
 import { isMcpSignInListRoute, mcpManyServersResponse, mcpManySignInsResponse } from "./mcp-many-servers-v1";
 import { isMcpRoute, mcpRequest, mcpResponse } from "./mcp-v1";
 import { optionalRouteCodec } from "./optional-routes";
+import { withProviderApiKeyClearVendor } from "./provider-api-key-clear-vendor-v1";
+import { withProviderApiKeyVendor } from "./provider-api-key-vendor-v1";
 import { isStorageRoute, storageRequest, storageResponse } from "./storage-v1";
 import type { TeamProtocolV2Json } from "./v2";
 
@@ -51,6 +53,18 @@ export interface TeamSideRouteOptions {
   channelPicture?: boolean;
   /** channel-browser-v1: a channel keeps `browser`, as `channelIsolation` keeps `isolated`. */
   channelBrowser?: boolean;
+  /**
+   * provider-api-key-vendor-v1: an `apiKeySet` request keeps the Pi `vendor` and `vendorEnv`
+   * beside the frozen keys. A host passes whether the peer negotiated `providers-v5` or
+   * `providers-v8`; a client passes `true`, as `channelIsolation` is.
+   */
+  providerApiKeyVendor?: boolean;
+  /**
+   * provider-api-key-clear-vendor-v1: an `apiKeyClear` request keeps the Pi `vendor` beside
+   * the frozen keys. A host passes whether the peer negotiated `providers-v5` or
+   * `providers-v8`; a client passes `true`, as `channelIsolation` is.
+   */
+  providerApiKeyClearVendor?: boolean;
   /** channel-seen-subtasks-v1: a waiting task of a channel page keeps `seenDependencies`. Passed as `channelAttention` is. */
   channelSeenSubtasks?: boolean;
   /** channel-task-waits-v1: the first page of a channel keeps `waits`. Passed as `channelAttention` is. */
@@ -119,7 +133,11 @@ export function teamSideRouteCodec(path: string): TeamSideRouteCodec | null {
   const admin = optionalRouteCodec(path);
   return admin
     ? {
-        request: (_path, value) => admin.request(value),
+        request: (path, value, options) => {
+          const projected = admin.request(value);
+          const keyed = options?.providerApiKeyVendor ? withProviderApiKeyVendor(path, projected, value) : projected;
+          return options?.providerApiKeyClearVendor ? withProviderApiKeyClearVendor(path, keyed, value) : keyed;
+        },
         response: (path, status, value, options) => {
           const projected =
             options?.mcpManyServers && status < 400 && isMcpSignInListRoute(path)

@@ -144,7 +144,7 @@ export async function runSecretHandoffScenario(browser: BrowserHost, localOrigin
     if (url.pathname === "/modal") {
       modalPageLoads += 1;
       // A password step in a dialog that holds more fields (#9643). The page copies the password into
-      // an attribute, its text and its title, so the value stays in the page after OpenBot empties the field.
+      // an attribute, its text and its title, so the value stays in the page after BINDER empties the field.
       return new Response(
         `<!doctype html><body>
         <dialog id="verify"><form method="dialog">
@@ -628,7 +628,7 @@ export async function runSecretHandoffScenario(browser: BrowserHost, localOrigin
       ".openbot-build/browser-secret-confirm-password.json",
       JSON.stringify({ status: "passed", vaultFillable, signup }, null, 2),
     );
-    // A sign-in that answers in the same document keeps its answer: OpenBot empties the field and its
+    // A sign-in that answers in the same document keeps its answer: BINDER empties the field and its
     // value attribute, and does not load the page again (#7564).
     const mirroredTab = await runCauseEffect(
       browser.open("https://authentication.openbot.test/mirrored", "secret-thread", "secret-agent"),

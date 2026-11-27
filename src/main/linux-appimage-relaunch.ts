@@ -41,7 +41,7 @@ function withoutMountEntries(environment: NodeJS.ProcessEnv, mount: string): Nod
 }
 
 /**
- * Starts OpenBot again when this process exits, as `app.relaunch` does. The caller quits.
+ * Starts BINDER again when this process exits, as `app.relaunch` does. The caller quits.
  *
  * Only a mounted AppImage takes the helper. All other builds, and an AppImage that runs with
  * `--appimage-extract-and-run`, keep `app.relaunch`: their executable stays where it is.

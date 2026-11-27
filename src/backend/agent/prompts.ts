@@ -206,8 +206,8 @@ function mcpSignInPageQuestion(params: unknown, serverName: string | null): Agen
 }
 
 /**
- * The server that asks, with the name the user gave it. Codex names an OpenBot server by its key,
- * which has `openbot_` in front (`codexMcpServerKey`). OpenBot's own browser server keeps its name,
+ * The server that asks, with the name the user gave it. Codex names a BINDER server by its key,
+ * which has `openbot_` in front (`codexMcpServerKey`). BINDER's own browser server keeps its name,
  * and so does a user's server that would then pass as Codex's own `codex_apps`.
  */
 function elicitationServerName(params: unknown): string | null {
@@ -238,7 +238,7 @@ export function mcpElicitationQuestions(params: unknown): AgentPromptQuestion[] 
 const CODEX_APPS_MCP_SERVER_NAME = "codex_apps";
 
 /**
- * The notice for a request that OpenBot declines. It names the server, and for a sign-in it says
+ * The notice for a request that BINDER declines. It names the server, and for a sign-in it says
  * where to sign in. Codex asks to reconnect a ChatGPT app with a link, and puts the app name in
  * `_meta._codex_apps.connector_auth_failure.connector_name`.
  */
@@ -656,7 +656,7 @@ export function vaultRequestFormSpec(args: VaultRequestArguments): UiBlockSpec |
   });
   return (
     normalizeUiBlockSpec({ type: "form", title: args.title, fields, submit: sourceText("status.agent.vaultSave") }) ??
-    "OpenBot could not show this form. Use a shorter title or shorter values and retry."
+    "BINDER could not show this form. Use a shorter title or shorter values and retry."
   );
 }
 
@@ -673,7 +673,7 @@ export function vaultPromptResult(
 
 /** Done on a phone or in a web browser: the card there cannot send a sign-in from the user's own device. */
 const TAKEOVER_SIGN_IN_MISSING_NEXT =
-  "No sign-in came from the user's own device. Take a fresh snapshot. If the page still asks for a sign-in, tell the user in one short sentence that this site accepts only a sign-in from the OpenBot desktop app on their computer, then call request_takeover with reason sign-in-blocked once more so that they can answer the card there. If this result comes again, do not ask again: tell the user and end your turn.";
+  "No sign-in came from the user's own device. Take a fresh snapshot. If the page still asks for a sign-in, tell the user in one short sentence that this site accepts only a sign-in from the BINDER desktop app on their computer, then call request_takeover with reason sign-in-blocked once more so that they can answer the card there. If this result comes again, do not ask again: tell the user and end your turn.";
 
 /**
  * The person selected Cancel on the card. A turn end or a closed tab also cancels, so only this result
@@ -685,7 +685,7 @@ const TAKEOVER_USER_CANCELLED_NEXT =
 /**
  * `vault` says what happened to a password that the user asked to keep in the Vault. `signInMissing`:
  * the person selected Done on a sign-in-blocked takeover, but no sign-in came from their device.
- * `userCancelled`: the person selected Cancel, not a turn end or a closed tab. `secureInputFailed`: OpenBot
+ * `userCancelled`: the person selected Cancel, not a turn end or a closed tab. `secureInputFailed`: BINDER
  * could not finish the secure fill, so the user got the page; the fixed reason, or "" when it is unknown.
  */
 export function browserTakeoverResult(
@@ -709,7 +709,7 @@ export function browserTakeoverResult(
           ...(secureInputFailed === undefined
             ? {}
             : {
-                secureInput: `OpenBot could not finish entering the value.${secureInputFailed ? ` ${secureInputFailed}` : ""} The page went to the user.`,
+                secureInput: `BINDER could not finish entering the value.${secureInputFailed ? ` ${secureInputFailed}` : ""} The page went to the user.`,
               }),
           ...(decision === "complete"
             ? { next: signInMissing ? TAKEOVER_SIGN_IN_MISSING_NEXT : "Take a fresh snapshot and continue the task." }
@@ -753,7 +753,7 @@ export function browserUserControlResult(): DynamicToolResult {
 }
 
 export function browserTakeoverError(
-  message = "OpenBot could not create a browser takeover request.",
+  message = "BINDER could not create a browser takeover request.",
 ): DynamicToolResult {
   return {
     success: false,

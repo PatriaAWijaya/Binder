@@ -1,6 +1,8 @@
 import {
   type AgentSessionSettings,
   decodeAgentAnalytics,
+  decodeAgentCommentaryPage,
+  decodeAgentRuns,
   decodeGithubSkillSource,
   decodeHostAnalytics,
   decodeHostProviderAccounts,
@@ -147,6 +149,14 @@ export function decodeAgentSummary(value: unknown): ClientAgentSummary {
     avatarUrl: candidate.avatarUrl,
     ...(marketplaceSource === undefined ? {} : { marketplaceSource }),
     ...(candidate.pendingRuntime === undefined ? {} : { pendingRuntime: candidate.pendingRuntime }),
+    // The placement of the agent in its company (G-U2-2, R1e): keep it when the host sends it,
+    // as the guard above already validated it. The host projection (`ProviderAware_BOT_KEYS`)
+    // still strips it from agent responses, so a client reads placement back through
+    // `company-v1` (D25); this only stops this decoder from dropping it as well.
+    ...(candidate.companyId === undefined ? {} : { companyId: candidate.companyId }),
+    ...(candidate.divisionId === undefined ? {} : { divisionId: candidate.divisionId }),
+    ...(candidate.teamId === undefined ? {} : { teamId: candidate.teamId }),
+    ...(candidate.reportsToAgentId === undefined ? {} : { reportsToAgentId: candidate.reportsToAgentId }),
   };
 }
 
@@ -328,6 +338,14 @@ export function decodeQueuedMessageReceipt(value: unknown): QueuedMessageReceipt
 
 export function decodeAgentAnalyticsFromHost(value: unknown) {
   return decodeAgentAnalytics(value);
+}
+
+export function decodeAgentRunsFromHost(value: unknown) {
+  return decodeAgentRuns(value);
+}
+
+export function decodeAgentCommentaryFromHost(value: unknown) {
+  return decodeAgentCommentaryPage(value);
 }
 
 /** A remote report has no skills: the frozen wire has no such field, so one that a host sends is not read. */

@@ -1,4 +1,4 @@
-import type { OpenBotDesktopApi, ServerAuditEntry } from "@openbot/contracts/ipc";
+import type { BINDERDesktopApi, ServerAuditEntry } from "@openbot/contracts/ipc";
 import { SERVER_AUDIT_CAPABILITY } from "@openbot/contracts/team-protocol/server-audit-v1";
 import { Alert, AlertContent, AlertDescription } from "@openbot/ui";
 import { ServerAuditLogPanel } from "@openbot/ui/features/servers/ServerAuditLog";
@@ -10,7 +10,7 @@ import { serverCanAdminister } from "./server-capabilities";
 import type { ServerSettingsSectionHost } from "./server-settings-section";
 
 /** The audit call of one server's host. The desktop reaches it through main. */
-export type HostServerAuditCalls = Pick<OpenBotDesktopApi["hostAdmin"], "getAuditLog">;
+export type HostServerAuditCalls = Pick<BINDERDesktopApi["hostAdmin"], "getAuditLog">;
 
 export interface ServerAuditOptions {
   /** The calls of a client with no `window.openbot`, such as the web client. */

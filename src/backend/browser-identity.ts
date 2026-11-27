@@ -4,7 +4,7 @@
  * Chrome does, and some bot checks refuse it. The full version stays in `navigator.userAgentData`.
  */
 export function sessionBrowserUserAgent(userAgent: string): string {
-  return userAgent.replace(/\s(?:Electron|OpenBot)\/[^\s]+/gu, "").replace(/(\sChrome\/\d+)\.[\d.]+/u, "$1.0.0.0");
+  return userAgent.replace(/\s(?:Electron|BINDER)\/[^\s]+/gu, "").replace(/(\sChrome\/\d+)\.[\d.]+/u, "$1.0.0.0");
 }
 
 /**

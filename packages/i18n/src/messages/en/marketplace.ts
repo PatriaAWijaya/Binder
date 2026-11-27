@@ -4,6 +4,7 @@ export const messages = defineMessages("marketplace", {
   // The listing: categories, rows, and the words for each kind of listing.
   "marketplace.category.coding": "Coding",
   "marketplace.category.design": "Design",
+  "marketplace.category.video": "Video",
   "marketplace.category.dataAnalytics": "Data & Analytics",
   "marketplace.category.documents": "Documents",
   "marketplace.category.productivity": "Productivity",
@@ -28,7 +29,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.description.skills": "Instructions that teach an agent a task or a tool.",
 
   // A plugin link.
-  "marketplace.plugins.missing": "This plugin is not in the OpenBot catalog.",
+  "marketplace.plugins.missing": "This plugin is not in the BINDER catalog.",
 
   // The agent page.
   "marketplace.agents.loadingDetail": "Loading agent details…",
@@ -40,17 +41,17 @@ export const messages = defineMessages("marketplace", {
   "marketplace.agents.yours": "Your agents",
   "marketplace.agents.all": "All agents",
   "marketplace.agents.missing": "This agent is not in the Marketplace.",
-  "marketplace.agents.trust.reviewed": "Made by another OpenBot user. OpenBot reviewed it before it went live.",
+  "marketplace.agents.trust.reviewed": "Made by another BINDER user. BINDER reviewed it before it went live.",
   "marketplace.agents.trust.reviewedBeforeAdd":
-    "Made by another OpenBot user. OpenBot reviewed it before it went live. It can act on your behalf once added.",
-  "marketplace.agents.trust.pending": "Shared by its creator before OpenBot reviewed it.",
+    "Made by another BINDER user. BINDER reviewed it before it went live. It can act on your behalf once added.",
+  "marketplace.agents.trust.pending": "Shared by its creator before BINDER reviewed it.",
   "marketplace.agents.trust.pendingBeforeAdd":
-    "Shared by its creator before OpenBot reviewed it. It can act on your behalf once added.",
+    "Shared by its creator before BINDER reviewed it. It can act on your behalf once added.",
   "marketplace.agents.source.pending": "Not reviewed yet",
 
   // The skill page, and why Try is off.
   "marketplace.skill.loading": "Loading skill",
-  "marketplace.try.readFailed": "OpenBot could not read this agent's skills. Try again.",
+  "marketplace.try.readFailed": "BINDER could not read this agent's skills. Try again.",
   "marketplace.try.enable": "Enable this skill in agent settings to try it.",
   "marketplace.try.repair": "Repair this skill in agent settings to try it.",
   "marketplace.try.update": "Update this skill to try this version.",
@@ -148,6 +149,11 @@ export const messages = defineMessages("marketplace", {
   "marketplace.app.replace.description":
     "You already have a server named {server}, but it is not {name}. Replace it with {name}? Its address and saved keys are deleted.",
   "marketplace.app.replace.action": "Replace",
+  // The Remotion Free License check, shown before the first connect.
+  "marketplace.app.remotionLicense.title": "Connect {name} under the Free License?",
+  "marketplace.app.remotionLicense.description":
+    "The Remotion Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators. If your use does not qualify, buy a license before you render. Renders use the free-license key unless the project sets its own key.",
+  "marketplace.app.remotionLicense.action": "My use qualifies",
   // The plugin page section with one row for each app, and the row text by how the app connects.
   // {name} is the app name, {field} the label of its key field, {host} "this computer" or a server name.
   "marketplace.app.connection": "Connection",
@@ -160,25 +166,25 @@ export const messages = defineMessages("marketplace", {
   "marketplace.app.setup.key": "Needs an API key from your {name} account.",
   "marketplace.app.setup.keySaved": "{field} saved on {host}.",
   // {host} is "this computer" or a server name.
-  "marketplace.app.account.removeDescription": "OpenBot deletes the sign-in of this account on {host}.",
+  "marketplace.app.account.removeDescription": "BINDER deletes the sign-in of this account on {host}.",
   "marketplace.app.setup.desktop": "Runs in the {name} desktop app at {address}.",
   "marketplace.app.setup.desktopConnected": "Connected to {address}.",
   "marketplace.app.setup.open": "No sign-in or key needed.",
   "marketplace.app.blocked.update":
-    "{host} runs an older OpenBot version that cannot connect apps. Update OpenBot on {host}, or ask its owner to update it.",
+    "{host} runs an older BINDER version that cannot connect apps. Update BINDER on {host}, or ask its owner to update it.",
   "marketplace.app.blocked.member":
-    "Only an owner or admin of {host} can connect apps there. Ask one of them to connect {name}, or to update OpenBot on {host} so that members can connect apps.",
-  "marketplace.app.blocked.mac": "{name} works only on a Mac that runs OpenBot.",
+    "Only an owner or admin of {host} can connect apps there. Ask one of them to connect {name}, or to update BINDER on {host} so that members can connect apps.",
+  "marketplace.app.blocked.mac": "{name} works only on a Mac that runs BINDER.",
   "marketplace.app.connectAgain": "Connect again",
   "marketplace.app.automation.askOnInstall": "Ask macOS for access at install",
   "marketplace.app.automation.title": "Access to Apple apps",
   "marketplace.app.automation.description":
     "macOS shows one prompt for each app. A closed app opens for a moment, then quits.",
   "marketplace.app.automation.request": "Ask for access",
-  "marketplace.app.automation.allowed": "OpenBot can now control all of the Apple apps.",
+  "marketplace.app.automation.allowed": "BINDER can now control all of the Apple apps.",
   "marketplace.app.automation.refused":
-    "macOS did not give access to {apps}. Allow OpenBot in System Settings › Privacy & Security › Automation.",
-  "marketplace.app.automation.failed": "OpenBot could not ask macOS about {apps}. Try again.",
+    "macOS did not give access to {apps}. Allow BINDER in System Settings › Privacy & Security › Automation.",
+  "marketplace.app.automation.failed": "BINDER could not ask macOS about {apps}. Try again.",
   "marketplace.app.automation.app.calendar": "Calendar",
   "marketplace.app.automation.app.contacts": "Contacts",
   "marketplace.app.automation.app.mail": "Mail",
@@ -237,7 +243,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.cobrain.prompt.saveNote": "Save a note in Cobrain with what we did today and what is left.",
   "marketplace.plugin.honcho.tagline": "Your memory across AI tools",
   "marketplace.plugin.honcho.description":
-    "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. OpenBot agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
+    "Honcho by Plastic Labs gives agents a long-term memory of you that other AI tools you connect can share. Agents save what they learn, and Honcho reasons over it to build a model of your preferences, goals and ways of working. Agents ask it questions before they start. BINDER agents keep their own memory too; Honcho is the memory that follows you to other tools. Messages that agents save go to your Honcho account.",
   "marketplace.plugin.honcho.app": "Save and query long-term memory in your Honcho workspaces over one MCP server.",
   "marketplace.plugin.honcho.prompt.recall": "Ask Honcho what it knows about how I like to work before we start.",
   "marketplace.plugin.honcho.prompt.save": "Save the decisions from this thread to Honcho.",
@@ -245,7 +251,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.honcho.hint.apiKey": "Create a key at app.honcho.dev.",
   "marketplace.plugin.hindsight.tagline": "Memory that learns over time",
   "marketplace.plugin.hindsight.description":
-    "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. OpenBot agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
+    "Hindsight by Vectorize gives agents a long-term memory in Hindsight Cloud. Agents retain facts and events, recall them by meaning, time and entity, and reflect on them to form mental models. Memories are kept in banks, and agents can make a bank for each project or person. BINDER agents keep their own memory too; Hindsight is the memory that other AI tools you connect can share. What agents retain goes to your Hindsight Cloud account.",
   "marketplace.plugin.hindsight.app":
     "Retain, recall and reflect on memories in your Hindsight Cloud banks over one MCP server.",
   "marketplace.plugin.hindsight.prompt.recall":
@@ -265,7 +271,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.figma.prompt.assets": "Extract the marketing icons at 2x for the app bundle.",
   "marketplace.plugin.paper.tagline": "Design canvas built on HTML and CSS",
   "marketplace.plugin.paper.description":
-    "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
+    "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. BINDER starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
   "marketplace.plugin.paper.app":
     "Reads and writes the open Paper Desktop file, over the local MCP server that the Paper CLI relays. Needs Paper Desktop with a file open.",
   "marketplace.plugin.paper.prompt.implement":
@@ -304,7 +310,7 @@ export const messages = defineMessages("marketplace", {
     "Summarize the last ten conversations of my support voice agent.",
   "marketplace.plugin.appleApps.tagline": "Mail, Calendar and more on your Mac",
   "marketplace.plugin.appleApps.description":
-    "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, OpenBot can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
+    "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. BINDER starts mcp-icloud, a community server that is not made by Apple or BINDER. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, BINDER can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
   "marketplace.plugin.appleApps.app":
     "Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari, over the local mcp-icloud server. Needs macOS and Automation access.",
   "marketplace.plugin.appleApps.prompt.unread": "Summarize my unread email in Apple Mail from today.",
@@ -569,6 +575,22 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.huggingface.prompt.models": "Find small open models for speech recognition on Hugging Face.",
   "marketplace.plugin.huggingface.prompt.papers": "Which papers are trending on Hugging Face today?",
   "marketplace.plugin.huggingface.prompt.dataset": "Find a dataset of weather time series and show its columns.",
+  "marketplace.plugin.ffmpeg.tagline": "Convert, trim, and probe video and audio",
+  "marketplace.plugin.ffmpeg.description":
+    "ffmpeg lets agents convert, trim, resize, and join video and audio files, and read a file's streams and format before converting. Connecting installs ffmpeg on this computer: it uses the ffmpeg already installed when it is version 7 or newer, and otherwise downloads the pinned build on macOS. ffmpeg needs no key. Conversion rewrites the file you name, so check the output before you use it.",
+  "marketplace.plugin.ffmpeg.app":
+    "Converts, trims, and probes media files, over the local MCP server that runs the installed ffmpeg and ffprobe. Needs ffmpeg 7 or newer on this computer, or a macOS download at connect.",
+  "marketplace.plugin.ffmpeg.prompt.convertVideo": "Convert this video to MP4 (H.264) so it plays everywhere.",
+  "marketplace.plugin.ffmpeg.prompt.trimVideo": "Trim the first 10 seconds off this video and save it as a new file.",
+  "marketplace.plugin.ffmpeg.prompt.videoInfo": "What are the duration, size, and codecs of this video file?",
+  "marketplace.plugin.remotion.tagline": "Render React videos with code",
+  "marketplace.plugin.remotion.description":
+    "Remotion lets agents render a React video project into a video file: pick a composition and write the finished video. Connecting installs Remotion 4.0.547 on this computer with the managed Bun and makes sure the browser is present. Rendering uses the Free License key unless the project sets its own key: the Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators. A render can take minutes for a long video.",
+  "marketplace.plugin.remotion.app":
+    "Renders Remotion compositions into video files, over the local MCP server that runs the installed Remotion CLI. Needs a Remotion project folder with a composition.",
+  "marketplace.plugin.remotion.prompt.renderVideo": "Render the main composition of my Remotion project to a video file.",
+  "marketplace.plugin.remotion.prompt.renderSocial": "Render my Remotion composition as a vertical video for social media.",
+  "marketplace.plugin.remotion.prompt.renderDraft": "Render a short draft of my Remotion composition so I can check the timing.",
   "marketplace.auth.apiKey": "API key",
   "marketplace.auth.personalApiKey": "Personal API key",
   "marketplace.auth.createKey": "Create a key",
@@ -588,8 +610,8 @@ export const messages = defineMessages("marketplace", {
   "marketplace.skills.source.all": "All",
   "marketplace.skills.source.verified": "Verified",
   "marketplace.skills.source.public": "Public",
-  "marketplace.skills.source.verifiedLong": "Verified by OpenBot",
-  "marketplace.skills.source.publicLong": "Reviewed by OpenBot",
+  "marketplace.skills.source.verifiedLong": "Verified by BINDER",
+  "marketplace.skills.source.publicLong": "Reviewed by BINDER",
   "marketplace.skills.sortLabel": "Sort",
   "marketplace.skills.sortName": "Sort: {name}",
   "marketplace.skills.sort.installs": "Most used",
@@ -613,7 +635,7 @@ export const messages = defineMessages("marketplace", {
   // A GitHub link in the Skills search. {repository} is "owner/name". {commit} is a short commit ID.
   "marketplace.skills.github.search": "Search, or paste a GitHub link",
   "marketplace.skills.github.reading": "Looking for skills in the repository",
-  "marketplace.skills.github.trust": "OpenBot did not review skills from GitHub. Read a skill before you add it.",
+  "marketplace.skills.github.trust": "BINDER did not review skills from GitHub. Read a skill before you add it.",
   "marketplace.skills.github.source": "GitHub · {repository} at {commit}",
   "marketplace.skills.github.open": "GitHub",
   "marketplace.skills.github.openName": "Open {repository} on GitHub",

@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { DynamicToolCallParams } from "../protocol";
 import type { ToolApprovalDecision } from "./attention-registry";
 import { profileToolErrorMessage } from "./profile-tools";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 import { ToolOperationFailed } from "./tool-operation";
 
 const logger = createOpenBotLogger("delete-agent-tool");
@@ -60,7 +60,7 @@ export const handleDeleteAgentTool = Effect.fn("DeleteAgentTool.handle")(
     params: DynamicToolCallParams,
     senderAgentId: string,
     options: DeleteAgentToolOptions,
-  ): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
+  ): Effect.fn.Return<BINDERToolResponse, ToolOperationFailed> {
     const { agentIds } = deleteAgentToolSchema.parse(params.arguments, { reportInput: true });
     if (agentIds.includes(senderAgentId))
       return openBotToolFailure(
@@ -69,7 +69,7 @@ export const handleDeleteAgentTool = Effect.fn("DeleteAgentTool.handle")(
     // A routine, a channel task, an external chat, another agent or a web page must not delete an agent.
     if (!options.requestedByPerson)
       return openBotToolFailure(
-        "Only a person's message, in your OpenBot chat or a thread they opened, can delete an agent. Do not retry in this turn: tell the user to send the request there as a new message, or to delete the agent from its menu in the sidebar.",
+        "Only a person's message, in your BINDER chat or a thread they opened, can delete an agent. Do not retry in this turn: tell the user to send the request there as a new message, or to delete the agent from its menu in the sidebar.",
       );
     const agents = options.listAgents();
     const targets = agentIds.map((agentId) => {

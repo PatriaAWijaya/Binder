@@ -1,4 +1,4 @@
-// Runs the real `acp` provider driver over two fake agents to check that a session gets the OpenBot
+// Runs the real `acp` provider driver over two fake agents to check that a session gets the BINDER
 // instructions once and not with every prompt. The instructions are 20-30 k characters, so each
 // prompt that repeats them costs thousands of input tokens. The "context" agent reports its context
 // size as OpenCode does: the instructions must come again after a change, a compaction, a failed
@@ -20,7 +20,7 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/acp-instructions-onc
 const MODES = ["context", "silent", "memory"] as const;
 type Mode = (typeof MODES)[number];
 
-const INSTRUCTIONS = "You are a teammate in OpenBot. Memory: the user likes short answers.";
+const INSTRUCTIONS = "You are a teammate in BINDER. Memory: the user likes short answers.";
 const CHANGED = `${INSTRUCTIONS} Memory: the user works in Kraków.`;
 
 interface Prompt {

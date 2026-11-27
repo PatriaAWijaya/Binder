@@ -200,7 +200,7 @@ const taken = new Set();
 // Claude Code also skips a uuid that the saved session holds with a reply after it, such as the error
 // reply of a refused turn, and only reports it completed (#9270). This stand-in reads each message
 // of the saved session as answered. "session-holds" acts as a message that an earlier run of
-// OpenBot sent, so the session holds its first uuid. "session-skips" is skipped with each uuid.
+// BINDER sent, so the session holds its first uuid. "session-skips" is skipped with each uuid.
 const saved = new Set(previous.map((row) => row.uuid));
 let heldOnce = false;
 const lifecycle = (uuid, state) =>
@@ -589,7 +589,7 @@ async function markers(agentId: string, itemType: string) {
   return snapshot.messages.filter((message) => message.itemType === itemType).map((message) => message.text);
 }
 
-/** Calls an OpenBot tool from the thread of the last turn, as its provider would, and returns the answer. */
+/** Calls a BINDER tool from the thread of the last turn, as its provider would, and returns the answer. */
 let toolCalls = 0;
 async function callTool(tool: string, args: unknown) {
   const client = clients.at(-1);

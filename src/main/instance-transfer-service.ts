@@ -197,7 +197,7 @@ export interface MemberPreferences<Id> {
 const UPLOAD_TTL_MS = 30 * 60_000;
 /** Skill folders are copied here, published to the local library, and removed again. */
 const SKILL_STAGING = ".openbot/import-skills";
-/** Workspace folders an export leaves out: OpenBot's own state and the installed skills, which travel as skills. */
+/** Workspace folders an export leaves out: BINDER's own state and the installed skills, which travel as skills. */
 const WORKSPACE_SKIPPED = [".openbot", ...MANAGED_SKILL_FOLDERS];
 const AVATAR_EXTENSIONS: Record<AvatarImageInput["mimeType"], string> = {
   "image/png": "png",
@@ -1894,7 +1894,7 @@ export class InstanceTransferService {
 
 /**
  * The files an export carries from one folder: no link, nothing `isUnsafeArchivePath` refuses on
- * import (`.git`, `node_modules`, `.env*`, private keys, nested archives), and not OpenBot's own
+ * import (`.git`, `node_modules`, `.env*`, private keys, nested archives), and not BINDER's own
  * workspace folders.
  */
 const workspaceFiles = Effect.fn("InstanceTransfer.workspaceFiles")(function* (
@@ -1903,9 +1903,9 @@ const workspaceFiles = Effect.fn("InstanceTransfer.workspaceFiles")(function* (
   return yield* walk(root, isWorkspaceSkipped);
 });
 
-/** OpenBot's own workspace folders: an export leaves them out, and an import never writes them. */
+/** BINDER's own workspace folders: an export leaves them out, and an import never writes them. */
 function isWorkspaceSkipped(name: string): boolean {
-  // A disk that ignores case writes `.OpenBot/` into `.openbot/`, so the check ignores case too.
+  // A disk that ignores case writes `.BINDER/` into `.openbot/`, so the check ignores case too.
   const lower = name.toLowerCase();
   return WORKSPACE_SKIPPED.some((skipped) => lower === skipped || lower.startsWith(`${skipped}/`));
 }
@@ -1943,7 +1943,7 @@ const walk = Effect.fn("InstanceTransfer.walk")(function* (
 });
 
 /**
- * The skills a user or a marketplace installed, with a pack as one skill. OpenBot's own skills are
+ * The skills a user or a marketplace installed, with a pack as one skill. BINDER's own skills are
  * installed again on import.
  */
 const skillFolders = Effect.fn("InstanceTransfer.skillFolders")(function* (

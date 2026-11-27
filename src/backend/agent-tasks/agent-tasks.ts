@@ -22,7 +22,7 @@ import { Deferred, Effect, Schema, Semaphore } from "effect";
 import { z } from "zod";
 import type { ConversationRuntime } from "../agent/conversation-runtime";
 import type { TaskLanes } from "../agent/drain-scheduler";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "../agent/routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult } from "../agent/routine-tools";
 import {
   type AgentThreadOrigin,
   type AgentThreadRecord,
@@ -66,7 +66,7 @@ export interface AgentTasksHooks {
   queued(agentId: string): void;
   /** The stored active turn of a thread, also when its conversation is not loaded. */
   turnActive(agentId: string, threadId: string): boolean;
-  /** OpenBot archived finished tasks of one agent: their memory reviews start, and a waiting task lane can start. */
+  /** BINDER archived finished tasks of one agent: their memory reviews start, and a waiting task lane can start. */
   archived(agentId: string, tasks: readonly AgentThreadRecord[]): Effect.Effect<void>;
 }
 
@@ -529,7 +529,7 @@ export class AgentTasks implements TaskLanes {
     this: AgentTasks,
     params: DynamicToolCallParams,
     caller: AgentTaskCaller,
-  ): Effect.fn.Return<OpenBotToolResponse | null> {
+  ): Effect.fn.Return<BINDERToolResponse | null> {
     if (params.tool !== START_TASK_TOOL) return null;
     const parsed = startTaskToolSchema.safeParse(params.arguments);
     if (!parsed.success) return openBotToolFailure(sourceText("error.backend.taskToolInvalid"));
@@ -546,7 +546,7 @@ export class AgentTasks implements TaskLanes {
     params: DynamicToolCallParams,
     caller: AgentTaskCaller,
     input: z.infer<typeof startTaskToolSchema>,
-  ): Effect.fn.Return<OpenBotToolResponse> {
+  ): Effect.fn.Return<BINDERToolResponse> {
     const idempotencyKey = `start-task:${createHash("sha256")
       .update(JSON.stringify([caller.agentId, params.turnId, params.callId]))
       .digest("hex")}`;
@@ -775,7 +775,7 @@ function branchTitle(sourceTitle: string, titles: readonly string[]): string {
   return `${prefix}${last + 1}`;
 }
 
-function startedTaskResult(task: AgentThreadRecord): OpenBotToolResponse {
+function startedTaskResult(task: AgentThreadRecord): BINDERToolResponse {
   return openBotToolResult({
     taskId: task.taskId,
     title: task.title,

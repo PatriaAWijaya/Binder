@@ -29,7 +29,7 @@ const statOrNull = (path: string) =>
   );
 
 /**
- * The folders that hold the files of the user who runs OpenBot, on the disk of `dataRoot`: the home
+ * The folders that hold the files of the user who runs BINDER, on the disk of `dataRoot`: the home
  * folder and the temporary folders. Null on a machine with Docker. A folder on another disk, such as a
  * `/tmp` in memory, does not use this disk.
  */

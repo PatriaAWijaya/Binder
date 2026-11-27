@@ -183,7 +183,7 @@ interface DesktopAnalyticsEvents {
     action: "view" | "install" | "update" | "uninstall" | "publish" | "enable" | "disable";
     result: AnalyticsResult;
     failure_code?: string;
-    /** A listing id or plugin slug. Only OpenBot's own curated listings and plugins are sent. */
+    /** A listing id or plugin slug. Only BINDER's own curated listings and plugins are sent. */
     listing_slug?: string;
   };
   memory_action: {
@@ -760,7 +760,7 @@ function sanitizeDesktopAnalyticsEvent(
  * "custom". The main process uses the same rule.
  */
 function reportedModel(value: string): string {
-  // Hermes names a model of the user's own endpoint `custom:<endpoint name>:<model>`.
+  // A custom endpoint names its model `custom:<endpoint name>:<model>`.
   if (value.startsWith("custom:")) return "custom";
   const separator = value.indexOf("/");
   if (separator < 0) return value;

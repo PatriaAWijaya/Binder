@@ -243,9 +243,8 @@ interface CatalogMatch {
 
 /**
  * Finds a model in the catalog. OpenCode ids are catalog keys, `<service>/<model>`, and can add a
- * reasoning variant, `<service>/<model>/<effort>`. Kimi adds one as `<model>,thinking`. Hermes ids are `<service>:<model>`, where the model
- * can name its maker, as `nous:openai/gpt-6.1-sol` does. For a service that the catalog does not list,
- * the model name alone finds the release.
+ * reasoning variant, `<service>/<model>/<effort>`. Kimi adds one as `<model>,thinking`. For a service
+ * that the catalog does not list, the model name alone finds the release.
  */
 function matchCatalog(modelId: string, lookup: ReleaseLookup): CatalogMatch {
   const comma = modelId.indexOf(",");

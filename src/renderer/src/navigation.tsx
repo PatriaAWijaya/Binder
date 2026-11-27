@@ -11,6 +11,7 @@ import { useAgents } from "./features/agents/agents-context";
 import { useChannels } from "./features/channels/channels-context";
 import { useConversation } from "./features/conversation/conversation-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
+import { useServerSwitch } from "./features/servers/server-switch";
 import { useServers } from "./features/servers/servers-context";
 import { usePresence } from "./features/team/team-context";
 import { useWindowPage } from "./features/window/window-page-context";
@@ -30,6 +31,7 @@ const Navigation = createSimpleContext({
     const platform = usePlatform();
     const { peopleEnabled } = platform;
     const { activeServerId } = useServers();
+    const { markSessionAgent } = useServerSwitch();
     const { currentTeamMember, directPeople } = usePresence();
     const {
       agentList,
@@ -67,10 +69,13 @@ const Navigation = createSimpleContext({
     /**
      * False when the chat opens in another window. With `tabId`, the agent opens at that thread tab, not
      * at the tab it showed last: a link from a message opens a conversation of that message.
+     * `markSession` is false only for a CEO override (the Companies page), which
+     * opens the CEO without marking the user's session choice (B3, D11). The Contract
+     * sets no such override (B7fix): after Contract the dashboard opens.
      */
-    function selectAgent(agentId: string, tabId?: string): boolean {
+    function selectAgent(agentId: string, tabId?: string, markSession = true): boolean {
       if (agentSetupOpen() && creatingAgent()) return false;
-      return openAgent(agentId, tabId);
+      return openAgent(agentId, tabId, markSession);
     }
 
     /**
@@ -81,7 +86,7 @@ const Navigation = createSimpleContext({
       return openAgent(agentId);
     }
 
-    function openAgent(agentId: string, tabId?: string): boolean {
+    function openAgent(agentId: string, tabId?: string, markSession = true): boolean {
       // The tab is written first, so a chat window that opens for the agent reads it.
       if (tabId !== undefined) agentThreads.open(agentId, tabId);
       // A chat window shows its one chat, and main marks that chat in the sidebar. Another agent
@@ -110,6 +115,12 @@ const Navigation = createSimpleContext({
       clearDirectSelection();
       clearRecentReply(agentId);
       setExplicitlyOpenedAgentChatId(agentId);
+      // The user's own pick marks the session (B3, D11); a CEO override does not, so the CEO
+      // stays the default on the next entry. The mark lives above the scope and dies on restart.
+      if (markSession) {
+        const serverId = activeServerId();
+        if (serverId) markSessionAgent(serverId);
+      }
       setActiveAgentId(agentId);
       requestConversationRead(agentId, true);
       return true;

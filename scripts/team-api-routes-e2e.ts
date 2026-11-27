@@ -65,7 +65,6 @@ import {
   decodeHostWhatsAppLinkState,
   decodeHostWhatsAppOverview,
   disconnectedPasswordManager,
-  type HermesImportPreview,
   type HiddenAgentsSnapshot,
   INSTANCE_TRANSFER_LIMITS,
   isWhatsAppStatusReactionsList,
@@ -140,6 +139,10 @@ import {
   AGENT_PLAN_CARD_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-plan-card-v1";
 import {
+  AGENT_PROFILE_CREATE_CAPABILITY,
+  AGENT_PROFILE_CREATE_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-profile-create-v1";
+import {
   AGENT_QUEUE_TASK_CAPABILITY,
   AGENT_QUEUE_TASK_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-queue-task-v1";
@@ -209,6 +212,7 @@ import {
   BROWSING_MEMORY_CAPABILITY,
   BROWSING_MEMORY_ROUTES,
 } from "@openbot/contracts/team-protocol/browsing-memory-v1";
+import { BUDGET_POLICY_ROUTES } from "@openbot/contracts/team-protocol/budget-policies-v1";
 import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_PICTURE_ROUTES,
@@ -227,6 +231,11 @@ import {
   CLAUDE_USER_SETUP_ROUTES,
 } from "@openbot/contracts/team-protocol/claude-user-setup-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
+import {
+  COMPANY_CONTRACT_CAPABILITY,
+  COMPANY_CONTRACT_ROUTES,
+} from "@openbot/contracts/team-protocol/company-contract-v1";
+import { COMPANY_CAPABILITY, COMPANY_ROUTES } from "@openbot/contracts/team-protocol/company-v1";
 import {
   CONTEXT_COMPACT_CAPABILITY,
   CONTEXT_COMPACT_ROUTES,
@@ -249,6 +258,11 @@ import {
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
 import {
+  CUSTOM_PROVIDER_EDIT_V2_CAPABILITY,
+  CUSTOM_PROVIDER_EDIT_V2_CODECS,
+  CUSTOM_PROVIDER_EDIT_V2_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
+import {
   CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CHOICE_CODECS,
   CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES,
@@ -258,13 +272,13 @@ import {
   CUSTOM_PROVIDER_HARNESS_CODECS,
   CUSTOM_PROVIDER_HARNESS_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
+import { DIVISION_ROUTES } from "@openbot/contracts/team-protocol/division-v1";
 import {
   decodeFeedbackWithdrawResult,
   FEEDBACK_WITHDRAW_CAPABILITY,
   FEEDBACK_WITHDRAW_ROUTES,
 } from "@openbot/contracts/team-protocol/feedback-withdraw-v1";
 import { GITHUB_SKILLS_CAPABILITY, GITHUB_SKILLS_ROUTES } from "@openbot/contracts/team-protocol/github-skills-v1";
-import { HERMES_IMPORT_CAPABILITY, HERMES_IMPORT_ROUTES } from "@openbot/contracts/team-protocol/hermes-import-v1";
 import {
   HOST_APPEARANCE_CAPABILITY,
   HOST_APPEARANCE_EVENT,
@@ -392,6 +406,7 @@ import {
   ROUTINE_RUN_PLACE_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-run-place-v1";
 import { ROUTINES_ONCE_CAPABILITY, ROUTINES_ONCE_ROUTES } from "@openbot/contracts/team-protocol/routines-once-v1";
+import { AGENT_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/runs-v1";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/setting-link-markers-v1";
 import { SIDE_QUESTION_CAPABILITY, SIDE_QUESTION_ROUTES } from "@openbot/contracts/team-protocol/side-question-v1";
 import { teamSideRouteCodec } from "@openbot/contracts/team-protocol/side-routes";
@@ -404,6 +419,7 @@ import {
   STORAGE_USER_FILES_ROUTES,
 } from "@openbot/contracts/team-protocol/storage-user-files-v1";
 import { STORAGE_ROUTES } from "@openbot/contracts/team-protocol/storage-v1";
+import { TEAM_ORG_ROUTES } from "@openbot/contracts/team-protocol/team-v1";
 import {
   THREAD_MESSAGE_SEARCH_CAPABILITY,
   THREAD_MESSAGE_SEARCH_ROUTES,
@@ -441,6 +457,11 @@ import { parseTwoStepKey, twoStepCode } from "@openbot/contracts/two-step-code";
 import { UI_CONFIRM_PREVIEW_ANSWER_ID } from "@openbot/contracts/ui-blocks";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
+import {
+  decodeRemoteCompanyMember,
+  decodeRemoteCompanyMemberList,
+  decodeRemoteCompanyOrg,
+} from "@openbot/team-client/company-decoding";
 import { RoutineInputError } from "@openbot/team-client/routine-schedule";
 import { Effect } from "effect";
 import { strToU8, unzipSync, zipSync } from "fflate";
@@ -454,6 +475,7 @@ import { BrowserProxyStore } from "../src/backend/browser-profiles/browser-proxy
 import type { BrowserTabSession } from "../src/backend/browser-state";
 import { ChannelImages } from "../src/backend/channel-images";
 import { ChannelService } from "../src/backend/channel-service";
+import { createCompanyService } from "../src/backend/company/company-service";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { LIBRARY_FOLDERS_FILE, LibraryFoldersStore } from "../src/backend/library-folders-store";
 import { MailboxStore } from "../src/backend/mailbox-store";
@@ -498,6 +520,7 @@ import {
   INSTANCE_TRANSFER_MANIFEST,
   INSTANCE_TRANSFER_VERSION,
 } from "../src/main/instance-transfer-manifest";
+import { deleteRemoteCompany } from "../src/main/ipc/company-handlers";
 import { LibraryFoldersService, type LibraryFoldersSources } from "../src/main/library-folders-service";
 import { MachineAlertMonitor, MachineAlertPreferenceStore } from "../src/main/machine-alerts";
 import { MemoryReviewPreferenceStore } from "../src/main/memory-review-preference-store";
@@ -759,26 +782,6 @@ function agent(id: string, name: string, provider: AgentProviderId, model: strin
 
 // `agent-oc` uses OpenCode, which protocol 3 does not know; `agent-pi` uses Pi, which protocols
 // below 7 do not know. The server hides each one from a client on such a protocol.
-/** The profiles of the host's Hermes folder, as the host's reader answers them. */
-const HERMES_PREVIEW = {
-  token: "3f0c2a8e-5b1d-4c7e-9a2f-6d8b1e4c7a90",
-  home: "~/.hermes",
-  profiles: [
-    {
-      key: "default",
-      name: "Hermes",
-      path: "~/.hermes",
-      model: "anthropic/claude-sonnet-4-5",
-      agent: null,
-      items: [
-        { id: "instructions", kind: "instructions", status: "ready", names: [], count: 1, reason: null },
-        { id: "mcp:github", kind: "mcpServer", status: "approve", names: ["github"], count: 1, reason: "mcpOff" },
-        { id: "secrets", kind: "secrets", status: "skipped", names: ["OPENAI_API_KEY"], count: 1, reason: "secrets" },
-      ],
-    },
-  ],
-} satisfies HermesImportPreview;
-
 const agents = [
   agent("agent-ada", "Ada", "claude", "claude-sonnet-4-5"),
   agent("agent-oc", "Oscar", "opencode", "anthropic/claude-sonnet-4-5"),
@@ -843,6 +846,8 @@ function queueSnapshot(agentId: string): QueueSnapshot {
 
 // The provider keys that the fake host keeps.
 const providerKeys = new Set<string>();
+// The account keys the fake host keeps, by `provider:accountId` name, like the real store.
+const providerAccountKeys = new Map<string, string>();
 // Whether the fake host's Codex logged in with an OpenAI API key (`codex-api-key-v1`).
 let codexOnKey = false;
 // `provider-use-v1`: the providers that are off. An agent uses Claude, so the host refuses to turn it off.
@@ -1321,6 +1326,42 @@ const fakeAgents: TeamApiAgents = {
     }),
   getAnalytics: unused("getAnalytics"),
   getHostAnalytics: unused("getHostAnalytics"),
+  // One finished run of agent-ada, so the runs route can answer a real page.
+  listRuns: (input) => {
+    record("listRuns", input);
+    return {
+      runs: [
+        {
+          id: "run-1",
+          agentId: "agent-ada",
+          taskId: null,
+          deliveryId: "delivery-1",
+          status: "succeeded",
+          startedAt: "2026-11-26T12:00:00.000Z",
+          completedAt: "2026-11-26T12:00:01.000Z",
+          durationMs: 1000,
+          summary: "Done.",
+          error: null,
+        },
+      ],
+    };
+  },
+  // One complaint of agent-ada, so the commentary route can answer a real page.
+  listCommentary: (input) => {
+    record("listCommentary", input);
+    return {
+      commentary: [
+        {
+          id: "commentary-1",
+          agentId: "agent-ada",
+          type: "complaint",
+          message: "The queue holds my messages.",
+          runId: "run-1",
+          createdAt: "2026-11-26T12:00:02.000Z",
+        },
+      ],
+    };
+  },
   listModels: () => FAST_MODE_MODELS,
   sidebarChatIds: unused("sidebarChatIds"),
   listConversationReads: unused("listConversationReads"),
@@ -1346,6 +1387,12 @@ const fakeAgents: TeamApiAgents = {
   },
   saveProfile: unused("saveProfile"),
   createAgent: unused("createAgent"),
+  createAgentProfile: (input) => {
+    record("createAgentProfile", input);
+    return Effect.succeed(
+      agent("agent-ceo", input.name, input.provider ?? "claude", input.model ?? "claude-sonnet-4-5"),
+    );
+  },
   committedAgentDuplication: unused("committedAgentDuplication"),
   duplicateAgent: unused("duplicateAgent"),
   commitAgentDuplication: unused("commitAgentDuplication"),
@@ -1379,6 +1426,15 @@ const fakeAgents: TeamApiAgents = {
       else if (input.avatarColor !== undefined) target.avatarColor = input.avatarColor;
       if (input.chatColor === null) delete target.chatColor;
       else if (input.chatColor !== undefined) target.chatColor = input.chatColor;
+      // As the agent store: `null` removes the placement, `undefined` leaves it alone (R1e).
+      if (input.companyId === null) delete target.companyId;
+      else if (input.companyId !== undefined) target.companyId = input.companyId;
+      if (input.divisionId === null) delete target.divisionId;
+      else if (input.divisionId !== undefined) target.divisionId = input.divisionId;
+      if (input.teamId === null) delete target.teamId;
+      else if (input.teamId !== undefined) target.teamId = input.teamId;
+      if (input.reportsToAgentId === null) delete target.reportsToAgentId;
+      else if (input.reportsToAgentId !== undefined) target.reportsToAgentId = input.reportsToAgentId;
       if (input.chatColor !== undefined)
         for (const listener of agentEventListeners) listener({ type: "agents-changed", agents });
       return target;
@@ -2225,6 +2281,8 @@ const memoryReviewFile = join(root, "memory-review.json");
 const ROTATED_HOST_KEY = "-----BEGIN PUBLIC KEY-----\nrotated-e2e\n-----END PUBLIC KEY-----\n";
 /** The account service refuses the next handover, as when it holds another key for the host. */
 let refuseHostKeyRotation = false;
+/** The stand-in of `LocalServers` refuses the next delete, so a company deep clean fails first. */
+let refuseLocalServerDelete = false;
 /** The servers that the stand-in of `LocalServers` runs. */
 const localServerList: { serverId: string; name: string; published: boolean }[] = [];
 const memoryReview = new MemoryReviewPreferenceStore(memoryReviewFile);
@@ -2415,6 +2473,42 @@ try {
   libraryStore.onChanged(() => {
     for (const listener of agentEventListeners) listener({ type: "library-folders-changed" });
   });
+  // The real company service over the test database and the fake agents. Agent approval is not
+  // covered here: creating an agent profile dies, as the import does above.
+  const company = createCompanyService({
+    database,
+    identity: () => {
+      const identity = store.getIdentity();
+      return identity ? { serverId: identity.serverId, serverName: identity.serverName } : null;
+    },
+    listServerMembers: () => store.listMembers(),
+    // The audit log is a recording double: the contract records one entry per call, and the
+    // checks below count them. The audit read route has no store in this run.
+    audit: {
+      record: (serverId, actor, changes) => Effect.sync(() => record("auditContract", serverId, actor, changes)),
+    },
+    agents: {
+      listAgents: () => agents,
+      createAgentProfile: () => Effect.die("The company approve is not applied in this run."),
+      updateAgent: (input) =>
+        Effect.sync(() => {
+          record("updateAgentCompany", input);
+          const target = agents.find((item) => item.id === input.agentId);
+          if (!target) throw new Error("Agent not found.");
+          if (input.companyId !== undefined) target.companyId = input.companyId ?? undefined;
+          if (input.divisionId !== undefined) target.divisionId = input.divisionId ?? undefined;
+          if (input.teamId !== undefined) target.teamId = input.teamId ?? undefined;
+          if (input.reportsToAgentId !== undefined) target.reportsToAgentId = input.reportsToAgentId ?? undefined;
+          return target;
+        }),
+      startTask: () => Effect.die("The company approve is not applied in this run."),
+    },
+    enqueueOrgDirectionTurn: () => Effect.void,
+    changed: (event) => {
+      for (const listener of agentEventListeners) listener({ type: event });
+    },
+  });
+  await runCauseEffect(company.seedCompany());
   server = new TeamApiServer({
     appVersion: APP_VERSION,
     agentImport,
@@ -2428,6 +2522,7 @@ try {
     chat: new TeamChatStore(database),
     // The real host-settings service, over an agent writer that records each change.
     admin: {
+      company,
       skills: githubSkillsAdmin,
       customAgents: {
         list: () => Effect.succeed(customAgentList),
@@ -2451,7 +2546,7 @@ try {
       folders: createAgentFolders({
         service: {
           listAgents: () => agents,
-          sharedRoot: join(root, "OpenBot", "Shared"),
+          sharedRoot: join(root, "BINDER", "Shared"),
           updateAgent: (input) =>
             Effect.sync(() => {
               record("updateAgentFolders", input);
@@ -2578,6 +2673,12 @@ try {
               }),
         delete: (serverId) =>
           Effect.suspend(() => {
+            if (refuseLocalServerDelete)
+              return Effect.fail(
+                new RemoteWorkflowError({
+                  cause: new Error("The company check refuses the local server delete."),
+                }),
+              );
             const index = localServerList.findIndex((server) => server.serverId === serverId);
             if (index < 0)
               return Effect.fail(
@@ -2720,6 +2821,20 @@ try {
               record("clearProviderKey", provider);
               providerKeys.delete(provider);
             }),
+          accountKey: (provider, accountId) => providerAccountKeys.get(`${provider}:${accountId}`) ?? null,
+          accountIds: (provider) => {
+            const prefix = `${provider}:`;
+            return [...providerAccountKeys.keys()]
+              .filter((name) => name.startsWith(prefix))
+              .map((name) => name.slice(prefix.length));
+          },
+          setAccountKey: (provider, accountId, key) =>
+            Effect.sync(() => {
+              record("setProviderAccountKey", provider, accountId);
+              const name = `${provider}:${accountId}`;
+              if (key === null) providerAccountKeys.delete(name);
+              else providerAccountKeys.set(name, key);
+            }),
         },
         runtimes: {
           getStatus: unused("providers.runtimes.getStatus"),
@@ -2767,6 +2882,29 @@ try {
               );
               return customEndpointResult();
             }),
+          // Records the input that the route gives to the v2 update, which replaces the
+          // endpoint whole: the format, the auth mode and the model settings apply, and a
+          // model that names no settings loses the settings it had.
+          peerV2Update: (input) =>
+            Effect.sync(() => {
+              record("peerV2UpdateCustomProvider", input);
+              customEndpoints = customEndpoints.map((endpoint) =>
+                endpoint.id === input.id
+                  ? {
+                      ...endpoint,
+                      name: input.name,
+                      baseUrl: input.baseUrl,
+                      models: input.models,
+                      ...(input.harness !== undefined ? { harness: input.harness } : {}),
+                      ...(input.format !== undefined ? { format: input.format } : {}),
+                      ...(input.authMode !== undefined ? { authMode: input.authMode } : {}),
+                      ...(input.apiKey !== undefined ? { hasApiKey: input.apiKey !== null } : {}),
+                      ...(input.headers !== undefined ? { headerNames: input.headers.map(({ name }) => name) } : {}),
+                    }
+                  : endpoint,
+              );
+              return customEndpointResult();
+            }),
           remove: (id) =>
             Effect.sync(() => {
               customEndpoints = customEndpoints.filter((endpoint) => endpoint.id !== id);
@@ -2784,26 +2922,6 @@ try {
     instanceTransfer: emptyInstanceTransferService(transferUploads, [transferAgent], () => store.getOwnerMemberId()),
     browserProfiles,
     machine,
-    // The host reads its own Hermes folder: one profile under a token.
-    hermesImport: {
-      read: () =>
-        Effect.sync(() => {
-          record("readHermes");
-          return HERMES_PREVIEW;
-        }),
-      apply: (input) =>
-        Effect.sync(() => {
-          record("applyHermes", input);
-          return {
-            agents: agents.filter((agent) => agent.id === "agent-ada"),
-            skipped: [],
-            channels: [],
-            skippedChannels: [],
-            warnings: [],
-          };
-        }),
-      discard: (token) => Effect.sync(() => record("discardHermes", token)),
-    },
     // The host lists what an adopted program reported, with the command line already redacted.
     backgroundProcesses: {
       list: () =>
@@ -3620,6 +3738,62 @@ try {
     );
   }
 
+  // ---- Agent runs (runs-v1) ----
+  {
+    const v9 = { capabilities: [AGENT_RUNS_CAPABILITY], protocol: TEAM_PROTOCOL_V9 };
+    const runs = await call("GET", TEAM_API_ROUTES.runs, { token: bobToken, ...v9 });
+    check(
+      "a member reads the recorded agent runs, newest first",
+      runs.status === 200 &&
+        list(field(runs.body, "runs")).length === 1 &&
+        field(field(runs.body, "runs", 0), "id") === "run-1" &&
+        field(field(runs.body, "runs", 0), "status") === "succeeded" &&
+        callsOf("listRuns").length === 1,
+      summary(runs),
+    );
+    const unknownAgent = await call("GET", `${TEAM_API_ROUTES.runs}?agentId=agent-nope`, {
+      token: bobToken,
+      ...v9,
+    });
+    const badStatus = await call("GET", `${TEAM_API_ROUTES.runs}?status=bogus`, { token: bobToken, ...v9 });
+    const unsupported = await call("GET", TEAM_API_ROUTES.runs, { token: bobToken });
+    check(
+      "an unknown agent gets 404 agentNotFound, a bad status gets 400, and a client without agent-runs gets 400 agentRunsUnsupported",
+      errorIs(unknownAgent, 404, sourceText("error.team.agentNotFound")) &&
+        badStatus.status === 400 &&
+        errorIs(unsupported, 400, sourceText("error.team.agentRunsUnsupported")),
+      [summary(unknownAgent), summary(badStatus), summary(unsupported)],
+    );
+  }
+
+  // ---- Agent commentary (commentary-v1) ----
+  {
+    const v9 = { capabilities: [COMPANY_CAPABILITY], protocol: TEAM_PROTOCOL_V9 };
+    const commentary = await call("GET", TEAM_API_ROUTES.commentary, { token: bobToken, ...v9 });
+    check(
+      "a member reads the recorded agent commentary, newest first",
+      commentary.status === 200 &&
+        list(field(commentary.body, "commentary")).length === 1 &&
+        field(field(commentary.body, "commentary", 0), "id") === "commentary-1" &&
+        field(field(commentary.body, "commentary", 0), "type") === "complaint" &&
+        callsOf("listCommentary").length === 1,
+      summary(commentary),
+    );
+    const unknownAgent = await call("GET", `${TEAM_API_ROUTES.commentary}?agentId=agent-nope`, {
+      token: bobToken,
+      ...v9,
+    });
+    const badType = await call("GET", `${TEAM_API_ROUTES.commentary}?type=bogus`, { token: bobToken, ...v9 });
+    const unsupported = await call("GET", TEAM_API_ROUTES.commentary, { token: bobToken });
+    check(
+      "an unknown agent gets 404 agentNotFound, a bad type gets 400, and a client without company-v1 gets 400 companyUnsupported",
+      errorIs(unknownAgent, 404, sourceText("error.team.agentNotFound")) &&
+        badType.status === 400 &&
+        errorIs(unsupported, 400, sourceText("error.team.companyUnsupported")),
+      [summary(unknownAgent), summary(badType), summary(unsupported)],
+    );
+  }
+
   // ---- Backup models (agent-backup-models-v1) ----
   {
     const backupCapabilities = [AGENT_HIDDEN_CAPABILITY, TEAM_QUEUE_EDIT_CAPABILITY, AGENT_BACKUP_MODELS_CAPABILITY];
@@ -3946,7 +4120,7 @@ try {
     mkdirSync(join(projects, "app", "build"), { recursive: true });
     mkdirSync(join(projects, ".hidden"), { recursive: true });
     mkdirSync(join(root, "workspaces", "agent-ada"), { recursive: true });
-    mkdirSync(join(root, "OpenBot", "Shared"), { recursive: true });
+    mkdirSync(join(root, "BINDER", "Shared"), { recursive: true });
     writeFileSync(join(projects, "notes.txt"), "not a folder\n");
     const app = realpathSync(join(projects, "app"));
     const build = realpathSync(join(projects, "app", "build"));
@@ -4130,6 +4304,945 @@ try {
       "an empty folder path gets 400, and the host writes nothing",
       emptyPath.status === 400 && callsOf("updateAgentFolders").length === writes + 4,
       summary(emptyPath),
+    );
+  }
+
+  // ---- Company (company-v1, division-v1, team-v1) ----
+  {
+    // The B3 contract route needs the contract capability offered, as a protocol 9 client
+    // offers it; without it the host answers companyUnsupported (400).
+    const capabilities = [COMPANY_CAPABILITY, COMPANY_CONTRACT_CAPABILITY];
+    const v9 = { capabilities, protocol: TEAM_PROTOCOL_V9 };
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: 8 });
+    check(
+      "the host advertises company-v1 to a protocol 9 peer only",
+      list(field(compatibility.body, "capabilities")).includes(COMPANY_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(COMPANY_CAPABILITY),
+      [summary(compatibility), list(field(older.body, "capabilities")).length],
+    );
+    const unsupported = await call("POST", DIVISION_ROUTES.create, {
+      token: owner.sessionToken,
+      json: { name: "Nope" },
+      protocol: TEAM_PROTOCOL_V9,
+    });
+    check(
+      "the company routes without the capability get 400 companyUnsupported",
+      errorIs(unsupported, 400, sourceText("error.team.companyUnsupported")),
+      summary(unsupported),
+    );
+    const memberCreate = await call("POST", DIVISION_ROUTES.create, {
+      token: bobToken,
+      json: { name: "Nope" },
+      ...v9,
+    });
+    check(
+      "a member cannot create a division",
+      errorIs(memberCreate, 403, sourceText("error.team.companyAdminRequired")),
+      summary(memberCreate),
+    );
+    const companyRead = await call("POST", COMPANY_ROUTES.read, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "a member reads the seeded company",
+      companyRead.status === 200 &&
+        field(companyRead.body, "name") === "E2E Server" &&
+        field(companyRead.body, "prefix") === "e2eserver" &&
+        field(companyRead.body, "status") === "active",
+      summary(companyRead),
+    );
+    const emptyPolicies = await call("POST", BUDGET_POLICY_ROUTES.list, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "a member reads no budget policies on a fresh company",
+      emptyPolicies.status === 200 && list(field(emptyPolicies.body, "policies")).length === 0,
+      summary(emptyPolicies),
+    );
+    const savedPolicies = await call("POST", BUDGET_POLICY_ROUTES.save, {
+      token: adaToken,
+      json: { policies: [{ scopeKind: "ceo", budgetMonthlyCents: 5000 }] },
+      ...v9,
+    });
+    check(
+      "an admin saves a CEO budget policy and the company total becomes the sum of the policies",
+      savedPolicies.status === 200 &&
+        list(field(savedPolicies.body, "policies")).length === 1 &&
+        field(field(savedPolicies.body, "policies", 0), "scopeKind") === "ceo" &&
+        field(field(savedPolicies.body, "policies", 0), "budgetMonthlyCents") === 5000,
+      summary(savedPolicies),
+    );
+    const companyAfterSave = await call("POST", COMPANY_ROUTES.read, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "the company budget total follows the saved policies",
+      companyAfterSave.status === 200 && field(companyAfterSave.body, "budgetMonthlyCents") === 5000,
+      summary(companyAfterSave),
+    );
+    const badPolicy = await call("POST", BUDGET_POLICY_ROUTES.save, {
+      token: adaToken,
+      json: { policies: [{ scopeKind: "division-shared", budgetMonthlyCents: 100 }] },
+      ...v9,
+    });
+    const memberSave = await call("POST", BUDGET_POLICY_ROUTES.save, {
+      token: bobToken,
+      json: { policies: [{ scopeKind: "ceo", budgetMonthlyCents: 100 }] },
+      ...v9,
+    });
+    check(
+      "a division policy without a division gets 400, and a member cannot save policies",
+      badPolicy.status === 400 && errorIs(memberSave, 403, sourceText("error.team.companyAdminRequired")),
+      [summary(badPolicy), summary(memberSave)],
+    );
+    const created = await call("POST", DIVISION_ROUTES.create, {
+      token: adaToken,
+      json: { name: "Engineering", description: "Builds the product." },
+      ...v9,
+    });
+    check(
+      "an admin creates a division",
+      created.status === 200 &&
+        typeof field(created.body, "id") === "string" &&
+        field(created.body, "name") === "Engineering" &&
+        field(created.body, "status") === "active",
+      summary(created),
+    );
+    const divisionId = String(field(created.body, "id"));
+    const teamCreated = await call("POST", TEAM_ORG_ROUTES.create, {
+      token: adaToken,
+      json: { name: "Core", divisionId },
+      ...v9,
+    });
+    check(
+      "an admin creates a team under the division",
+      teamCreated.status === 200 &&
+        field(teamCreated.body, "divisionId") === divisionId &&
+        field(teamCreated.body, "name") === "Core",
+      summary(teamCreated),
+    );
+    const teamId = String(field(teamCreated.body, "id"));
+    const divisions = await call("POST", DIVISION_ROUTES.list, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const teams = await call("POST", TEAM_ORG_ROUTES.list, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const renamed = await call("POST", COMPANY_ROUTES.update, {
+      token: adaToken,
+      json: { name: "E2E Company" },
+      ...v9,
+    });
+    const readBack = await call("POST", COMPANY_ROUTES.read, {
+      token: adaToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "a member reads the divisions and teams back, and an admin renames the company",
+      divisions.status === 200 &&
+        list(field(divisions.body, "divisions")).some((entry) => field(entry, "id") === divisionId) &&
+        teams.status === 200 &&
+        list(field(teams.body, "teams")).some((entry) => field(entry, "id") === teamId) &&
+        renamed.status === 200 &&
+        field(renamed.body, "name") === "E2E Company" &&
+        field(readBack.body, "name") === "E2E Company",
+      [summary(divisions), summary(teams), summary(renamed), summary(readBack)],
+    );
+    const adaAssigned = await call("POST", TEAM_ORG_ROUTES.memberAssign, {
+      token: adaToken,
+      json: { teamId, principalType: "agent", principalId: "agent-ada" },
+      ...v9,
+    });
+    const oscarAssigned = await call("POST", TEAM_ORG_ROUTES.memberAssign, {
+      token: adaToken,
+      json: { teamId, principalType: "agent", principalId: "agent-oc" },
+      ...v9,
+    });
+    // A member with no stored human role keeps its grants when its org role changes (Q2): Ada
+    // has none, so the org role edit below must not invent a preset for her.
+    const adaRole = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "agent", principalId: "agent-ada", orgRole: "member" },
+      ...v9,
+    });
+    const adaGrants = await call("POST", COMPANY_ROUTES.grants, {
+      token: adaToken,
+      json: { principalType: "agent", principalId: "agent-ada" },
+      ...v9,
+    });
+    const oscarArchived = await call("POST", COMPANY_ROUTES.memberArchive, {
+      token: adaToken,
+      json: { principalType: "agent", principalId: "agent-oc" },
+      ...v9,
+    });
+    const org = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const orgAgents = list(field(org.body, "agents"));
+    check(
+      "a terminated agent never appears in the org chart, and an org role edit without a stored human role leaves the grants alone",
+      adaAssigned.status === 200 &&
+        oscarAssigned.status === 200 &&
+        adaRole.status === 200 &&
+        adaGrants.status === 200 &&
+        list(field(adaGrants.body, "grants")).length === 0 &&
+        oscarArchived.status === 200 &&
+        field(oscarArchived.body, "status") === "archived" &&
+        org.status === 200 &&
+        orgAgents.some((entry) => field(entry, "agentId") === "agent-ada") &&
+        !orgAgents.some((entry) => field(entry, "agentId") === "agent-oc"),
+      [
+        summary(adaAssigned),
+        summary(oscarAssigned),
+        summary(adaRole),
+        summary(adaGrants),
+        summary(oscarArchived),
+        summary(org),
+      ],
+    );
+    // G1 (blocker Fase 3): the division-v1 and team-v1 wire codecs carry no `humanRole`,
+    // so a member row in a division list or a team list has no role. The remote decode
+    // path normalizes a missing `humanRole` to null. These checks run the decode
+    // directly on the real wire response body, plus the route itself through the
+    // harness call. The harness has no live remote client, so the full poison chain
+    // through `ensureCompatibility` is not proven here. The live lab run proves it.
+    const divisionMembers = await call("POST", DIVISION_ROUTES.members, {
+      token: bobToken,
+      json: { divisionId },
+      ...v9,
+    });
+    const divisionWireRows = list(field(divisionMembers.body, "members"));
+    let divisionDecoded: ReturnType<typeof decodeRemoteCompanyMemberList> | null = null;
+    let divisionDecodeError: unknown = null;
+    try {
+      divisionDecoded = decodeRemoteCompanyMemberList(divisionMembers.body);
+    } catch (error) {
+      divisionDecodeError = error;
+    }
+    check(
+      "a division member row without humanRole decodes, with the role normalized to null",
+      divisionMembers.status === 200 &&
+        divisionWireRows.some((row) => field(row, "principalId") === "agent-ada") &&
+        divisionWireRows.every((row) => field(row, "humanRole") === undefined) &&
+        divisionDecodeError === null &&
+        divisionDecoded?.members.some((row) => row.principalId === "agent-ada" && row.humanRole === null) === true,
+      [summary(divisionMembers), divisionWireRows.length, divisionDecodeError],
+    );
+    const teamMembers = await call("POST", TEAM_ORG_ROUTES.members, {
+      token: bobToken,
+      json: { teamId },
+      ...v9,
+    });
+    const teamWireRows = list(field(teamMembers.body, "members"));
+    let teamDecoded: ReturnType<typeof decodeRemoteCompanyMemberList> | null = null;
+    let teamDecodeError: unknown = null;
+    try {
+      teamDecoded = decodeRemoteCompanyMemberList(teamMembers.body);
+    } catch (error) {
+      teamDecodeError = error;
+    }
+    check(
+      "a team member row without humanRole decodes, with the role normalized to null",
+      teamMembers.status === 200 &&
+        teamWireRows.some((row) => field(row, "principalId") === "agent-ada") &&
+        teamWireRows.every((row) => field(row, "humanRole") === undefined) &&
+        teamDecodeError === null &&
+        teamDecoded?.members.some((row) => row.principalId === "agent-ada" && row.humanRole === null) === true,
+      [summary(teamMembers), teamWireRows.length, teamDecodeError],
+    );
+    const withRoleRows = (divisionDecoded?.members ?? []).map((row) => ({ ...row, humanRole: "viewer" }));
+    let withRoleDecoded: ReturnType<typeof decodeRemoteCompanyMemberList> | null = null;
+    let withRoleError: unknown = null;
+    try {
+      withRoleDecoded = decodeRemoteCompanyMemberList({ members: withRoleRows, total: withRoleRows.length });
+    } catch (error) {
+      withRoleError = error;
+    }
+    check(
+      "a member row with humanRole decodes and keeps its role",
+      withRoleRows.length > 0 &&
+        withRoleError === null &&
+        withRoleDecoded?.members.every((row) => row.humanRole === "viewer") === true,
+      [withRoleRows.length, withRoleError],
+    );
+    const orgAfterMembers = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    let orgDecoded: ReturnType<typeof decodeRemoteCompanyOrg> | null = null;
+    let orgDecodeError: unknown = null;
+    try {
+      orgDecoded = decodeRemoteCompanyOrg(orgAfterMembers.body);
+    } catch (error) {
+      orgDecodeError = error;
+    }
+    check(
+      "a division-members decode followed by a team-members decode and an org() decode all succeed",
+      divisionDecodeError === null &&
+        teamDecodeError === null &&
+        orgAfterMembers.status === 200 &&
+        orgDecodeError === null &&
+        orgDecoded !== null,
+      [summary(orgAfterMembers), orgDecodeError],
+    );
+    const firstDecodedRow = divisionDecoded?.members[0];
+    const invalidPayload =
+      firstDecodedRow === undefined
+        ? { members: [], total: 0 }
+        : { members: [{ ...firstDecodedRow, humanRole: "ceo" }], total: 1 };
+    let invalidListRejected = false;
+    let invalidRowRejected = false;
+    try {
+      decodeRemoteCompanyMemberList(invalidPayload);
+    } catch {
+      invalidListRejected = true;
+    }
+    try {
+      decodeRemoteCompanyMember(
+        firstDecodedRow === undefined ? { humanRole: "ceo" } : { ...firstDecodedRow, humanRole: "ceo" },
+      );
+    } catch {
+      invalidRowRejected = true;
+    }
+    check(
+      "a member row with an invalid humanRole is still rejected",
+      firstDecodedRow !== undefined && invalidListRejected && invalidRowRejected,
+      [invalidListRejected, invalidRowRejected],
+    );
+    const viewerInvite = await call("POST", COMPANY_ROUTES.inviteCreate, {
+      token: adaToken,
+      json: { allowedJoinTypes: "human", humanRole: "viewer" },
+      ...v9,
+    });
+    const viewerToken = field(viewerInvite.body, "token");
+    assert.ok(typeof viewerToken === "string", "the viewer invite has no token.");
+    // acceptInvite has no Team API route (Q5), so the check calls the service directly.
+    const accepted = await runCauseEffect(
+      company.acceptInvite({
+        token: viewerToken,
+        requestIp: "127.0.0.1",
+        requestingPrincipalId: String(bobId),
+      }),
+    );
+    const membersAfterAccept = await call("POST", COMPANY_ROUTES.members, {
+      token: adaToken,
+      json: {},
+      ...v9,
+    });
+    const bobMember = list(field(membersAfterAccept.body, "members")).find(
+      (entry) => field(entry, "principalId") === bobId,
+    );
+    const grantKeys = async (): Promise<string[]> => {
+      const reply = await call("POST", COMPANY_ROUTES.grants, {
+        token: adaToken,
+        json: { principalType: "user", principalId: String(bobId) },
+        ...v9,
+      });
+      return list(field(reply.body, "grants"))
+        .map((grant) => String(field(grant, "permissionKey")))
+        .sort();
+    };
+    const viewerGrants = await grantKeys();
+    const bobPromoted = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "user", principalId: String(bobId), orgRole: "team_lead" },
+      ...v9,
+    });
+    const grantsAfterOrgRole = await grantKeys();
+    const bobOperator = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "user", principalId: String(bobId), humanRole: "operator" },
+      ...v9,
+    });
+    const grantsAfterOperator = await grantKeys();
+    const bobCleared = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "user", principalId: String(bobId), humanRole: null },
+      ...v9,
+    });
+    const bobDemoted = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "user", principalId: String(bobId), orgRole: "member" },
+      ...v9,
+    });
+    const grantsAfterCleared = await grantKeys();
+    check(
+      "a viewer who joins by invite keeps the viewer grants when the org role changes, follows a stored human role change, and keeps its grants when the role is cleared",
+      viewerInvite.status === 200 &&
+        accepted.request.status === "approved" &&
+        field(bobMember, "humanRole") === "viewer" &&
+        viewerGrants.join(",") === "company.view,members.view" &&
+        bobPromoted.status === 200 &&
+        grantsAfterOrgRole.join(",") === "company.view,members.view" &&
+        bobOperator.status === 200 &&
+        grantsAfterOperator.join(",") ===
+          "agents.create,company.invite,company.view,division.manage,members.view,tasks.assign,team.manage" &&
+        bobCleared.status === 200 &&
+        bobDemoted.status === 200 &&
+        grantsAfterCleared.join(",") === grantsAfterOperator.join(","),
+      [
+        summary(viewerInvite),
+        accepted.request.status,
+        field(bobMember, "humanRole"),
+        viewerGrants,
+        summary(bobPromoted),
+        grantsAfterOrgRole,
+        summary(bobOperator),
+        grantsAfterOperator,
+        summary(bobCleared),
+        summary(bobDemoted),
+        grantsAfterCleared,
+      ],
+    );
+    // G-U2-2 (R1e): a remote PATCH of an agent carries its placement through the agent route
+    // (transport whitelist, host decoder, store), and the org chart reads the manager back.
+    const placementPatch = await call("PATCH", TEAM_API_ROUTES.agent.one("agent-ada"), {
+      token: adaToken,
+      json: { reportsToAgentId: "agent-oc", divisionId, teamId },
+      ...v9,
+    });
+    const orgAfterPlacement = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const adaNode = list(field(orgAfterPlacement.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-ada",
+    );
+    check(
+      "a remote agent PATCH with placement answers 200, writes the placement, and the org chart reads the manager back",
+      placementPatch.status === 200 &&
+        isDeepStrictEqual(callsOf("updateAgentColor").at(-1), [
+          { agentId: "agent-ada", reportsToAgentId: "agent-oc", divisionId, teamId },
+        ]) &&
+        orgAfterPlacement.status === 200 &&
+        field(adaNode, "reportsToAgentId") === "agent-oc",
+      [summary(placementPatch), summary(orgAfterPlacement)],
+    );
+    const placementCleared = await call("PATCH", TEAM_API_ROUTES.agent.one("agent-ada"), {
+      token: adaToken,
+      json: { reportsToAgentId: null },
+      ...v9,
+    });
+    const orgAfterClear = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const adaNodeCleared = list(field(orgAfterClear.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-ada",
+    );
+    check(
+      "a remote agent PATCH with a null manager clears it, and the org chart reads it back null",
+      placementCleared.status === 200 &&
+        orgAfterClear.status === 200 &&
+        field(adaNodeCleared, "reportsToAgentId") === null,
+      [summary(placementCleared), summary(orgAfterClear)],
+    );
+    const placementWrites = callsOf("updateAgentColor").length;
+    const placementBad = await call("PATCH", TEAM_API_ROUTES.agent.one("agent-ada"), {
+      token: adaToken,
+      json: { reportsToAgentId: "" },
+      ...v9,
+    });
+    check(
+      "a remote agent PATCH with an empty manager id answers 400 and writes nothing",
+      placementBad.status === 400 && callsOf("updateAgentColor").length === placementWrites,
+      [summary(placementBad)],
+    );
+    // B2 (R11, D2): one active CEO per company. Ada becomes the CEO, Pia is refused as a
+    // second CEO with 409, Ada can be written CEO again as the same principal, and archiving
+    // Ada hands the CEO role to Pia in the same transaction. Ada is restored to an active
+    // member at the end, so the checks below still see her as they did before this block.
+    const adaCeo = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-ada", orgRole: "ceo" },
+      ...v9,
+    });
+    const piaSecondCeo = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-pi", orgRole: "ceo" },
+      ...v9,
+    });
+    const adaCeoAgain = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-ada", orgRole: "ceo" },
+      ...v9,
+    });
+    check(
+      "a second active CEO is refused with 409, while the same principal can be written CEO again",
+      adaCeo.status === 200 &&
+        field(adaCeo.body, "orgRole") === "ceo" &&
+        errorIs(piaSecondCeo, 409, sourceText("error.team.companyCeoExists")) &&
+        adaCeoAgain.status === 200,
+      [summary(adaCeo), summary(piaSecondCeo), summary(adaCeoAgain)],
+    );
+    const piaMember = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-pi", orgRole: "member" },
+      ...v9,
+    });
+    const adaArchived = await call("POST", COMPANY_ROUTES.memberArchive, {
+      token: owner.sessionToken,
+      json: {
+        principalType: "agent",
+        principalId: "agent-ada",
+        transferLeadershipTo: { principalType: "agent", principalId: "agent-pi" },
+      },
+      ...v9,
+    });
+    const membersAfterTransfer = await call("POST", COMPANY_ROUTES.members, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const adaRow = list(field(membersAfterTransfer.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-ada",
+    );
+    const piaRow = list(field(membersAfterTransfer.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-pi",
+    );
+    check(
+      "archiving the CEO hands the CEO role to the named member in the same transaction",
+      piaMember.status === 200 &&
+        adaArchived.status === 200 &&
+        field(adaArchived.body, "status") === "archived" &&
+        membersAfterTransfer.status === 200 &&
+        field(adaRow, "status") === "archived" &&
+        field(piaRow, "orgRole") === "ceo" &&
+        field(piaRow, "status") === "active",
+      [summary(piaMember), summary(adaArchived), summary(membersAfterTransfer)],
+    );
+    // B2 (D2): promoting Pia changes her model and her membership. The first PATCH gives her a
+    // manager, the second clears it with the model change, as the CEO is the root.
+    const piaManaged = await call("PATCH", TEAM_API_ROUTES.agent.one("agent-pi"), {
+      token: owner.sessionToken,
+      json: { reportsToAgentId: "agent-ada" },
+      ...v9,
+    });
+    const orgAfterManage = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const piaNodeManaged = list(field(orgAfterManage.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-pi",
+    );
+    const piaPromoted = await call("PATCH", TEAM_API_ROUTES.agent.one("agent-pi"), {
+      token: owner.sessionToken,
+      json: { provider: "codex", model: "gpt-6-luna", reasoningEffort: "low", reportsToAgentId: null },
+      ...v9,
+    });
+    const piaCeo = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-pi", orgRole: "ceo", reportsToMemberId: null },
+      ...v9,
+    });
+    const membersAfterPromote = await call("POST", COMPANY_ROUTES.members, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const piaRowAfterPromote = list(field(membersAfterPromote.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-pi",
+    );
+    const orgAfterPromote = await call("POST", COMPANY_ROUTES.org, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    const piaNode = list(field(orgAfterPromote.body, "agents")).find((entry) => field(entry, "agentId") === "agent-pi");
+    check(
+      "promoting an agent changes its model and clears its manager, and its membership becomes the active CEO",
+      piaManaged.status === 200 &&
+        orgAfterManage.status === 200 &&
+        field(piaNodeManaged, "reportsToAgentId") === "agent-ada" &&
+        piaPromoted.status === 200 &&
+        isDeepStrictEqual(callsOf("updateAgentRuntime").at(-1), [
+          {
+            agentId: "agent-pi",
+            provider: "codex",
+            model: "gpt-6-luna",
+            reasoningEffort: "low",
+            reportsToAgentId: null,
+          },
+          false,
+        ]) &&
+        piaCeo.status === 200 &&
+        membersAfterPromote.status === 200 &&
+        field(piaRowAfterPromote, "orgRole") === "ceo" &&
+        field(piaRowAfterPromote, "status") === "active" &&
+        field(piaRowAfterPromote, "reportsToMemberId") === null &&
+        orgAfterPromote.status === 200 &&
+        field(piaNode, "reportsToAgentId") === null,
+      [
+        summary(piaManaged),
+        summary(orgAfterManage),
+        summary(piaPromoted),
+        summary(piaCeo),
+        summary(membersAfterPromote),
+        summary(orgAfterPromote),
+      ],
+    );
+    // Ada returns to an active member, so the checks below see her as before this block.
+    const adaRestored = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: owner.sessionToken,
+      json: { principalType: "agent", principalId: "agent-ada", orgRole: "member", status: "active" },
+      ...v9,
+    });
+    check(
+      "restoring an archived member leaves it an active member",
+      adaRestored.status === 200 && field(adaRestored.body, "status") === "active",
+      [summary(adaRestored)],
+    );
+    // B3 (D13, contract): contracting Pia records the contract columns, marks her org node
+    // contracted with the model, and writes one audit entry.
+    const piaContracted = await call("POST", COMPANY_CONTRACT_ROUTES.contractCeo, {
+      token: owner.sessionToken,
+      json: { ceoAgentId: "agent-pi", provider: "codex", model: "gpt-6-luna" },
+      ...v9,
+    });
+    const companyAfterPiaContract = await call("POST", COMPANY_ROUTES.read, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const orgAfterPiaContract = await call("POST", COMPANY_ROUTES.org, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const piaContractNode = list(field(orgAfterPiaContract.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-pi",
+    );
+    check(
+      "contracting the CEO fills the contract columns, marks her org node contracted, and records one audit entry",
+      piaContracted.status === 200 &&
+        companyAfterPiaContract.status === 200 &&
+        field(companyAfterPiaContract.body, "ceoAgentId") === "agent-pi" &&
+        field(companyAfterPiaContract.body, "ceoProvider") === "codex" &&
+        field(companyAfterPiaContract.body, "ceoModel") === "gpt-6-luna" &&
+        field(companyAfterPiaContract.body, "ceoContractedAt") !== null &&
+        field(companyAfterPiaContract.body, "ceoContractedBy") !== null &&
+        orgAfterPiaContract.status === 200 &&
+        field(piaContractNode, "isContractedCeo") === true &&
+        field(piaContractNode, "contractModel") === "gpt-6-luna" &&
+        callsOf("auditContract").length === 1,
+      [summary(piaContracted), summary(companyAfterPiaContract), summary(orgAfterPiaContract)],
+    );
+    // B3 (D13, replace): contracting Ada demotes Pia to a member who reports to Ada, moves the
+    // contract columns to Ada, and records a second audit entry. The agent forest follows: Pia
+    // reports to Ada in the agent tree.
+    const adaContracted = await call("POST", COMPANY_CONTRACT_ROUTES.contractCeo, {
+      token: owner.sessionToken,
+      json: { ceoAgentId: "agent-ada", provider: "claude", model: "claude-haiku-5-5" },
+      ...v9,
+    });
+    const membersAfterAdaContract = await call("POST", COMPANY_ROUTES.members, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const adaContractRow = list(field(membersAfterAdaContract.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-ada",
+    );
+    const piaContractRow = list(field(membersAfterAdaContract.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-pi",
+    );
+    const companyAfterAdaContract = await call("POST", COMPANY_ROUTES.read, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const orgAfterAdaContract = await call("POST", COMPANY_ROUTES.org, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const adaContractNode = list(field(orgAfterAdaContract.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-ada",
+    );
+    const piaContractNodeAfter = list(field(orgAfterAdaContract.body, "agents")).find(
+      (entry) => field(entry, "agentId") === "agent-pi",
+    );
+    check(
+      "contracting a second CEO demotes the first to a member reporting to the new CEO, moves the contract, and records a second audit entry",
+      adaContracted.status === 200 &&
+        membersAfterAdaContract.status === 200 &&
+        field(adaContractRow, "orgRole") === "ceo" &&
+        field(adaContractRow, "status") === "active" &&
+        field(piaContractRow, "orgRole") === "member" &&
+        field(piaContractRow, "status") === "active" &&
+        field(piaContractRow, "reportsToMemberId") === "agent-ada" &&
+        companyAfterAdaContract.status === 200 &&
+        field(companyAfterAdaContract.body, "ceoAgentId") === "agent-ada" &&
+        field(companyAfterAdaContract.body, "ceoProvider") === "claude" &&
+        field(companyAfterAdaContract.body, "ceoModel") === "claude-haiku-5-5" &&
+        orgAfterAdaContract.status === 200 &&
+        field(adaContractNode, "isContractedCeo") === true &&
+        field(adaContractNode, "contractModel") === "claude-haiku-5-5" &&
+        field(piaContractNodeAfter, "isContractedCeo") !== true &&
+        field(piaContractNodeAfter, "reportsToAgentId") === "agent-ada" &&
+        callsOf("auditContract").length === 2 &&
+        callsOf("updateAgentCompany").some((call) =>
+          isDeepStrictEqual(call, [{ agentId: "agent-pi", reportsToAgentId: "agent-ada" }]),
+        ),
+      [
+        summary(adaContracted),
+        summary(membersAfterAdaContract),
+        summary(companyAfterAdaContract),
+        summary(orgAfterAdaContract),
+      ],
+    );
+    // Pia is contracted again, so the checks below see the company as before this block: Pia
+    // the CEO, Ada an active member reporting to her.
+    const piaRecontracted = await call("POST", COMPANY_CONTRACT_ROUTES.contractCeo, {
+      token: owner.sessionToken,
+      json: { ceoAgentId: "agent-pi", provider: "codex", model: "gpt-6-luna" },
+      ...v9,
+    });
+    const membersAfterRestore = await call("POST", COMPANY_ROUTES.members, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const adaRestoreRow = list(field(membersAfterRestore.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-ada",
+    );
+    const piaRestoreRow = list(field(membersAfterRestore.body, "members")).find(
+      (entry) => field(entry, "principalId") === "agent-pi",
+    );
+    check(
+      "re-contracting the first CEO restores her as the CEO and the second as a member reporting to her",
+      piaRecontracted.status === 200 &&
+        membersAfterRestore.status === 200 &&
+        field(piaRestoreRow, "orgRole") === "ceo" &&
+        field(piaRestoreRow, "status") === "active" &&
+        field(adaRestoreRow, "orgRole") === "member" &&
+        field(adaRestoreRow, "reportsToMemberId") === "agent-pi" &&
+        callsOf("auditContract").length === 3,
+      [summary(piaRecontracted), summary(membersAfterRestore)],
+    );
+    // G-U2-1 (R1e): the invite mark-sent route, the 34th company route.
+    const emailInvite = await call("POST", COMPANY_ROUTES.inviteCreate, {
+      token: adaToken,
+      json: { allowedJoinTypes: "human", humanRole: "viewer", invitedEmail: "bob@example.com" },
+      ...v9,
+    });
+    const emailInviteId = String(field(emailInvite.body, "invite", "id"));
+    const memberMarkSent = await call("POST", COMPANY_ROUTES.inviteMarkSent, {
+      token: bobToken,
+      json: { inviteId: emailInviteId },
+      ...v9,
+    });
+    const adminMarkSent = await call("POST", COMPANY_ROUTES.inviteMarkSent, {
+      token: adaToken,
+      json: { inviteId: emailInviteId },
+      ...v9,
+    });
+    const invitesAfterMark = await call("POST", COMPANY_ROUTES.invites, {
+      token: adaToken,
+      json: {},
+      ...v9,
+    });
+    const markedInvite = list(field(invitesAfterMark.body, "invites")).find(
+      (entry) => field(entry, "id") === emailInviteId,
+    );
+    check(
+      "an admin marks an emailed invite sent and reads it back sent, and a member cannot mark it sent",
+      emailInvite.status === 200 &&
+        errorIs(memberMarkSent, 403, sourceText("error.team.companyAdminRequired")) &&
+        adminMarkSent.status === 200 &&
+        field(adminMarkSent.body, "deliveryStatus") === "sent" &&
+        invitesAfterMark.status === 200 &&
+        field(markedInvite, "deliveryStatus") === "sent",
+      [summary(emailInvite), summary(memberMarkSent), summary(adminMarkSent), summary(invitesAfterMark)],
+    );
+    // A deep clean whose server delete fails answers 500 and leaves every organisation row
+    // intact (D32, Q4): the company still reads back with the rename above.
+    refuseLocalServerDelete = true;
+    const failedDeepClean = await call("POST", COMPANY_ROUTES.delete, {
+      token: owner.sessionToken,
+      json: { mode: "deep-clean" },
+      ...v9,
+    });
+    refuseLocalServerDelete = false;
+    const companyAfterFailedDelete = await call("POST", COMPANY_ROUTES.read, {
+      token: bobToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "a deep clean whose server delete fails answers 500 and leaves the company intact",
+      failedDeepClean.status === 500 &&
+        companyAfterFailedDelete.status === 200 &&
+        field(companyAfterFailedDelete.body, "name") === "E2E Company",
+      [summary(failedDeepClean), summary(companyAfterFailedDelete)],
+    );
+    // G1 (R1d): `memberUpdate` upserts. Ada is a server member with no membership row yet, so
+    // this update creates her row from the fields given, with no division or team.
+    const adaUpserted = await call("POST", COMPANY_ROUTES.memberUpdate, {
+      token: adaToken,
+      json: { principalType: "user", principalId: String(adaId), jobTitle: "Brand Strategist", orgRole: "member" },
+      ...v9,
+    });
+    const membersAfterUpsert = await call("POST", COMPANY_ROUTES.members, {
+      token: adaToken,
+      json: {},
+      ...v9,
+    });
+    const adaMember = list(field(membersAfterUpsert.body, "members")).find(
+      (entry) => field(entry, "principalId") === adaId,
+    );
+    check(
+      "memberUpdate creates the membership row of a server member who has none, and listMembers shows it with the given fields",
+      adaUpserted.status === 200 &&
+        field(adaUpserted.body, "jobTitle") === "Brand Strategist" &&
+        field(adaUpserted.body, "orgRole") === "member" &&
+        field(adaUpserted.body, "divisionId") === null &&
+        field(adaUpserted.body, "teamId") === null &&
+        membersAfterUpsert.status === 200 &&
+        field(adaMember, "jobTitle") === "Brand Strategist" &&
+        field(adaMember, "orgRole") === "member" &&
+        field(adaMember, "divisionId") === null &&
+        field(adaMember, "teamId") === null,
+      [summary(adaUpserted), summary(membersAfterUpsert)],
+    );
+    // D1 (D32): deleting with mode `archive` archives only: the company reads back
+    // archived, and unarchive restores it to active. The deep clean of this host
+    // answers 500 by design (the failed check above), so it is not repeated here.
+    const archivedDelete = await call("POST", COMPANY_ROUTES.delete, {
+      token: owner.sessionToken,
+      json: { mode: "archive" },
+      ...v9,
+    });
+    const companyArchived = await call("POST", COMPANY_ROUTES.read, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const unarchived = await call("POST", COMPANY_ROUTES.unarchive, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    const companyActive = await call("POST", COMPANY_ROUTES.read, {
+      token: owner.sessionToken,
+      json: {},
+      ...v9,
+    });
+    check(
+      "deleting with mode archive archives the company and unarchive restores it to active",
+      archivedDelete.status === 200 &&
+        field(archivedDelete.body, "outcome") === "archived" &&
+        companyArchived.status === 200 &&
+        field(companyArchived.body, "status") === "archived" &&
+        unarchived.status === 200 &&
+        field(unarchived.body, "status") === "active" &&
+        companyActive.status === 200 &&
+        field(companyActive.body, "status") === "active",
+      [summary(archivedDelete), summary(companyArchived), summary(unarchived), summary(companyActive)],
+    );
+
+    // D1b: a remote deep clean deletes the child server on this computer, after the rows are
+    // gone on the joined server. The remote leg here is a stand-in: the host route proves the
+    // remote leg over HTTP above, and these checks drive the main app's half, which no HTTP
+    // call can reach. The child list holds one child; the fake delete records each call.
+    const childServerId = "child-server-1";
+    const childServerDeletes: string[] = [];
+    let refuseChildServerDelete = false;
+    let remoteDeletes = 0;
+    const childServers = {
+      list: () => ({ servers: [{ serverId: childServerId }] }),
+      delete: (serverId: string) =>
+        Effect.suspend(() => {
+          if (refuseChildServerDelete)
+            return Effect.fail({ cause: new Error("The child server delete is refused by the check.") });
+          childServerDeletes.push(serverId);
+          return Effect.void;
+        }),
+    };
+    const e2eCompanyId = String(field(companyRead.body, "id"));
+    const remoteDelete = (outcome: "archived" | "deleted") => async () => {
+      remoteDeletes += 1;
+      return { outcome, companyId: e2eCompanyId } as const;
+    };
+    let remoteFailureSeen = false;
+    try {
+      await deleteRemoteCompany(
+        "deep-clean",
+        childServerId,
+        async () => {
+          throw new Error("The joined server refused the delete.");
+        },
+        childServers,
+      );
+    } catch {
+      remoteFailureSeen = true;
+    }
+    check(
+      "a remote deep clean that the joined server refuses never touches the child server",
+      remoteFailureSeen && remoteDeletes === 0 && childServerDeletes.length === 0,
+      { remoteDeletes, childServerDeletes },
+    );
+    const archivedRemote = await deleteRemoteCompany("archive", childServerId, remoteDelete("archived"), childServers);
+    check(
+      "a remote archive never deletes the child server",
+      archivedRemote.outcome === "archived" && remoteDeletes === 1 && childServerDeletes.length === 0,
+      { remoteDeletes, childServerDeletes },
+    );
+    const elsewhereRemote = await deleteRemoteCompany(
+      "deep-clean",
+      "elsewhere-server",
+      remoteDelete("deleted"),
+      childServers,
+    );
+    const noLocalRemote = await deleteRemoteCompany("deep-clean", childServerId, remoteDelete("deleted"), null);
+    check(
+      "a remote deep clean of a server hosted elsewhere, or with no local servers, leaves this computer's children alone",
+      elsewhereRemote.outcome === "deleted" &&
+        noLocalRemote.outcome === "deleted" &&
+        remoteDeletes === 3 &&
+        childServerDeletes.length === 0,
+      { remoteDeletes, childServerDeletes },
+    );
+    const deletedRemote = await deleteRemoteCompany("deep-clean", childServerId, remoteDelete("deleted"), childServers);
+    check(
+      "a remote deep clean deletes the child server on this computer after the rows are gone",
+      deletedRemote.outcome === "deleted" &&
+        remoteDeletes === 4 &&
+        isDeepStrictEqual(childServerDeletes, [childServerId]),
+      { remoteDeletes, childServerDeletes },
+    );
+    refuseChildServerDelete = true;
+    let childFailureMessage: unknown = null;
+    try {
+      await deleteRemoteCompany("deep-clean", childServerId, remoteDelete("deleted"), childServers);
+    } catch (error) {
+      childFailureMessage = error instanceof Error ? error.message : String(error);
+    }
+    refuseChildServerDelete = false;
+    check(
+      "a remote deep clean whose child delete fails answers with the failure, not a false success",
+      remoteDeletes === 5 &&
+        childFailureMessage === sourceText("error.team.companyChildServerDeleteFailed") &&
+        isDeepStrictEqual(childServerDeletes, [childServerId]),
+      { remoteDeletes, childFailureMessage, childServerDeletes },
     );
   }
 
@@ -4688,6 +5801,57 @@ try {
         isDeepStrictEqual(removed.body, { agents: [] }) &&
         isDeepStrictEqual(callsOf("updateAgentColor").at(-1), [{ agentId: "agent-pi", avatarColor: null }]),
       summary(removed),
+    );
+  }
+
+  // ---- Agent profile create (agent-profile-create-v1) ----
+  {
+    const createCapabilities = [AGENT_HIDDEN_CAPABILITY, TEAM_QUEUE_EDIT_CAPABILITY, AGENT_PROFILE_CREATE_CAPABILITY];
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: 8 });
+    check(
+      "the host advertises agent-profile-create-v1 to a protocol 9 peer only",
+      list(field(compatibility.body, "capabilities")).includes(AGENT_PROFILE_CREATE_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(AGENT_PROFILE_CREATE_CAPABILITY),
+      [summary(compatibility), summary(older)],
+    );
+    const profile = { name: "Chief", description: "Runs the company.", avatarSeed: "ceo-seed", avatarHue: null };
+    const writes = callsOf("createAgentProfile").length;
+    const unsupported = await call("POST", AGENT_PROFILE_CREATE_ROUTES.create, { token: bobToken, json: profile });
+    check(
+      "the profile create route without the capability gets 400 profileCreateUnsupported, and nothing is created",
+      errorIs(unsupported, 400, sourceText("error.team.profileCreateUnsupported")) &&
+        callsOf("createAgentProfile").length === writes,
+      summary(unsupported),
+    );
+    const created = await call("POST", AGENT_PROFILE_CREATE_ROUTES.create, {
+      token: bobToken,
+      json: profile,
+      capabilities: createCapabilities,
+    });
+    check(
+      "a member creates an agent from a profile, without an initial message, and reads the created agent back",
+      created.status === 201 &&
+        isDeepStrictEqual(created.body, agent("agent-ceo", "Chief", "claude", "claude-sonnet-4-5")) &&
+        isDeepStrictEqual(callsOf("createAgentProfile").at(-1), [profile]),
+      [summary(created), callsOf("createAgentProfile").at(-1)],
+    );
+    const withMessage = await call("POST", AGENT_PROFILE_CREATE_ROUTES.create, {
+      token: bobToken,
+      json: { ...profile, initialMessage: "Hello" },
+      capabilities: createCapabilities,
+    });
+    const emptyDescription = await call("POST", AGENT_PROFILE_CREATE_ROUTES.create, {
+      token: bobToken,
+      json: { ...profile, description: "   " },
+      capabilities: createCapabilities,
+    });
+    check(
+      "an initial message or an empty description is refused, and nothing more is created",
+      withMessage.status === 400 &&
+        emptyDescription.status === 400 &&
+        callsOf("createAgentProfile").length === writes + 1,
+      [summary(withMessage), summary(emptyDescription)],
     );
   }
 
@@ -7755,7 +8919,7 @@ try {
       capabilities: diskCapabilities,
     });
     check(
-      "the disk route ignores a path in the body and reads the disk of the OpenBot data",
+      "the disk route ignores a path in the body and reads the disk of the BINDER data",
       withBody.status === 200 && isDeepStrictEqual(withBody.body, expected) && callsOf("disk").length === 3,
       summary(withBody),
     );
@@ -8956,6 +10120,200 @@ try {
       summary(choiceDeleted),
     );
 
+    // ---- Custom endpoint edit v2 (custom-provider-edit-v2) ----
+    const editV2 = { token: adaToken, capabilities: [CUSTOM_PROVIDER_EDIT_V2_CAPABILITY], protocol: TEAM_PROTOCOL_V9 };
+    const decodedV2 = (route: string, reply: Reply) =>
+      CUSTOM_PROVIDER_EDIT_V2_CODECS.get(route)?.response(200, reply.body);
+    check(
+      "the host advertises custom-provider-edit-v2 to a protocol 9 peer only",
+      list(field(compatibility.body, "capabilities")).includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+      [summary(compatibility), list(field(older.body, "capabilities")).length],
+    );
+    // The stored endpoint has a model limit the v1 wire strips; the v2 list keeps it, and names
+    // the defaults where the store saved no format or auth mode.
+    const sparkV2 = {
+      ...lab,
+      models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 131072 }],
+      format: "chat-completions",
+      authMode: "bearer",
+    };
+    const v2Listed = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customList, { ...editV2, json: {} });
+    check(
+      "the v2 list names each endpoint's format, auth mode and model settings, with the defaults where the store saved none",
+      v2Listed.status === 200 &&
+        isDeepStrictEqual(v2Listed.body, [sparkV2]) &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customList, v2Listed), [sparkV2]),
+      summary(v2Listed),
+    );
+    const v2Saved = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customSave, {
+      ...editV2,
+      json: {
+        id: "atlas",
+        name: "Atlas Lab",
+        baseUrl: "http://atlas.local:8080/v1",
+        apiKey: "sk-atlas",
+        models: [
+          {
+            id: "qwen3-coder",
+            name: "Qwen3 Coder",
+            contextWindow: 200_000,
+            maxOutput: 8_192,
+            reasoningEfforts: ["low", "high"],
+            inputs: ["image", "pdf"],
+          },
+        ],
+        headers: [{ name: "X-Tenant", value: "acme" }],
+        harness: "pi",
+        format: "anthropic-messages",
+        authMode: "x-api-key",
+      },
+    });
+    const atlas = {
+      id: "atlas",
+      name: "Atlas Lab",
+      baseUrl: "http://atlas.local:8080/v1",
+      hasApiKey: true,
+      models: [
+        {
+          id: "qwen3-coder",
+          name: "Qwen3 Coder",
+          contextWindow: 200_000,
+          maxOutput: 8_192,
+          reasoningEfforts: ["low", "high"],
+          inputs: ["image", "pdf"],
+        },
+      ],
+      harness: "pi",
+      format: "anthropic-messages",
+      authMode: "x-api-key",
+      headerNames: ["X-Tenant"],
+    };
+    check(
+      "a v2 save carries the format, the auth mode and the model settings, and the list brings them back",
+      v2Saved.status === 200 &&
+        isDeepStrictEqual(callsOf("saveCustomProvider").at(-1), ["atlas", "pi"]) &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customSave, v2Saved), {
+          providers: [sparkV2, atlas],
+          restart: "not-running",
+        }),
+      [summary(v2Saved), callsOf("saveCustomProvider")],
+    );
+    const v2Updated = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, {
+      ...editV2,
+      json: {
+        id: "spark",
+        name: "Spark Lab",
+        baseUrl: "http://spark.local:8080/v1",
+        models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 200_000 }],
+        format: "anthropic-messages",
+        authMode: "x-api-key",
+        harness: "opencode",
+      },
+    });
+    const sparkMoved = {
+      ...sparkV2,
+      models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 200_000 }],
+      format: "anthropic-messages",
+      authMode: "x-api-key",
+      harness: "opencode",
+    };
+    check(
+      "a v2 edit that names a format, an auth mode and a harness applies them, with the model settings",
+      v2Updated.status === 200 &&
+        isDeepStrictEqual(callsOf("peerV2UpdateCustomProvider"), [
+          [
+            {
+              id: "spark",
+              name: "Spark Lab",
+              baseUrl: "http://spark.local:8080/v1",
+              models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 200_000 }],
+              format: "anthropic-messages",
+              authMode: "x-api-key",
+              harness: "opencode",
+            },
+          ],
+        ]) &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, v2Updated), {
+          providers: [sparkMoved, atlas],
+          restart: "not-running",
+        }),
+      [summary(v2Updated), callsOf("peerV2UpdateCustomProvider")],
+    );
+    const v2Kept = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, {
+      ...editV2,
+      json: {
+        id: "atlas",
+        name: "Atlas Lab",
+        baseUrl: "http://atlas.local:8080/v1",
+        models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 100_000, maxOutput: 4_096 }],
+      },
+    });
+    const atlasKept = {
+      ...atlas,
+      models: [{ id: "qwen3-coder", name: "Qwen3 Coder", contextWindow: 100_000, maxOutput: 4_096 }],
+    };
+    check(
+      "a v2 edit that names no key, format or auth mode keeps the saved key, format and auth mode, and replaces the model settings",
+      v2Kept.status === 200 &&
+        callsOf("peerV2UpdateCustomProvider").length === 2 &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, v2Kept), {
+          providers: [sparkMoved, atlasKept],
+          restart: "not-running",
+        }),
+      [summary(v2Kept), callsOf("peerV2UpdateCustomProvider")],
+    );
+    const v2Stripped = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, {
+      ...editV2,
+      json: {
+        id: "atlas",
+        name: "Atlas Lab",
+        baseUrl: "http://atlas.local:8080/v1",
+        models: [{ id: "qwen3-coder", name: "Qwen3 Coder" }],
+      },
+    });
+    const atlasStripped = { ...atlasKept, models: [{ id: "qwen3-coder", name: "Qwen3 Coder" }] };
+    check(
+      "a v2 edit that names a model with no settings drops the settings it had",
+      v2Stripped.status === 200 &&
+        callsOf("peerV2UpdateCustomProvider").length === 3 &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, v2Stripped), {
+          providers: [sparkMoved, atlasStripped],
+          restart: "not-running",
+        }),
+      [summary(v2Stripped), callsOf("peerV2UpdateCustomProvider")],
+    );
+    const v2EditOnly = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, {
+      token: adaToken,
+      capabilities: [CUSTOM_PROVIDER_EDIT_CAPABILITY],
+      json: { id: "spark", name: "Spark", baseUrl: "http://spark.local:8080/v1", models: [] },
+    });
+    const v2Member = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customUpdate, {
+      ...editV2,
+      token: bobToken,
+      json: { id: "spark", name: "Spark", baseUrl: "http://spark.local:8080/v1", models: [] },
+    });
+    check(
+      "the v2 route with only custom-provider-edit-v1 gets 400, and a member gets 403",
+      errorIs(v2EditOnly, 400, sourceText("error.team.providersUnsupported")) &&
+        errorIs(v2Member, 403, sourceText("error.team.adminRequired")) &&
+        callsOf("peerV2UpdateCustomProvider").length === 3,
+      [summary(v2EditOnly), summary(v2Member)],
+    );
+    const v2Deleted = await call("POST", CUSTOM_PROVIDER_EDIT_V2_ROUTES.customDelete, {
+      ...editV2,
+      json: { id: "atlas" },
+    });
+    check(
+      "an admin removes the endpoint on the v2 route",
+      v2Deleted.status === 200 &&
+        isDeepStrictEqual(decodedV2(CUSTOM_PROVIDER_EDIT_V2_ROUTES.customDelete, v2Deleted), {
+          providers: [sparkMoved],
+          restart: "not-running",
+        }),
+      summary(v2Deleted),
+    );
+
     // The real merge, over the real store on a temporary file: an edit from a joined admin keeps
     // the harness, the key, the header value and the limits of each model that it keeps.
     const store = new CustomProviderStore({
@@ -9045,6 +10403,62 @@ try {
             models: [{ id: "qwen3-coder", name: "Qwen3", contextWindow: 131072, maxOutput: 8192 }],
             headers: [{ name: "X-Tenant", value: "acme" }],
             harness: "opencode",
+          },
+        ]),
+      [harnesses, store.list()],
+    );
+    // The v2 edit, over the same real store: it applies whole, so a model that names no
+    // settings loses the settings it had, and the format and the auth mode apply.
+    await Effect.runPromise(
+      changes.peerV2Update({
+        id: "spark",
+        name: "Spark Lab",
+        baseUrl: "http://spark.local:8080/v1",
+        models: [{ id: "qwen3-coder", name: "Qwen3" }],
+        format: "anthropic-messages",
+        authMode: "x-api-key",
+      }),
+    );
+    check(
+      "a joined admin's v2 edit applies the format and the auth mode, and a model that names no settings loses the settings it had, while the key stays saved",
+      isDeepStrictEqual(harnesses, ["pi", "opencode", "opencode"]) &&
+        isDeepStrictEqual(store.configs(), [
+          {
+            id: "spark",
+            name: "Spark Lab",
+            baseUrl: "http://spark.local:8080/v1",
+            apiKey: "sk-spark-host",
+            models: [{ id: "qwen3-coder", name: "Qwen3" }],
+            headers: [{ name: "X-Tenant", value: "acme" }],
+            harness: "opencode",
+            format: "anthropic-messages",
+            authMode: "x-api-key",
+          },
+        ]),
+      [harnesses, store.list()],
+    );
+    await Effect.runPromise(
+      changes.peerV2Update({
+        id: "spark",
+        name: "Spark Lab",
+        baseUrl: "http://spark.local:8080/v1",
+        models: [{ id: "qwen3-coder", name: "Qwen3", contextWindow: 50_000 }],
+      }),
+    );
+    check(
+      "a joined admin's v2 edit that names no format or auth mode keeps the saved ones",
+      isDeepStrictEqual(harnesses, ["pi", "opencode", "opencode", "opencode"]) &&
+        isDeepStrictEqual(store.configs(), [
+          {
+            id: "spark",
+            name: "Spark Lab",
+            baseUrl: "http://spark.local:8080/v1",
+            apiKey: "sk-spark-host",
+            models: [{ id: "qwen3-coder", name: "Qwen3", contextWindow: 50_000 }],
+            headers: [{ name: "X-Tenant", value: "acme" }],
+            harness: "opencode",
+            format: "anthropic-messages",
+            authMode: "x-api-key",
           },
         ]),
       [harnesses, store.list()],
@@ -13010,52 +14424,6 @@ try {
     );
     const ada = agents.find((item) => item.id === "agent-ada");
     if (ada) delete ada.pendingRuntime;
-  }
-
-  // ---- The Hermes folder of the host (hermes-import-v1) ----
-  {
-    const capabilities = [HERMES_IMPORT_CAPABILITY];
-    const v9 = { capabilities, protocol: TEAM_PROTOCOL_V9 };
-    const selection = { token: HERMES_PREVIEW.token, profiles: [{ key: "default", allow: ["mcp:github"] }] };
-    const unsupported = await call("POST", HERMES_IMPORT_ROUTES.read, { token: adaToken, json: {} });
-    const member = await call("POST", HERMES_IMPORT_ROUTES.read, { token: bobToken, ...v9, json: {} });
-    const memberApply = await call("POST", HERMES_IMPORT_ROUTES.apply, { token: bobToken, ...v9, json: selection });
-    check(
-      "the Hermes routes without the capability, or for a member who is not an owner or admin, are refused",
-      errorIs(unsupported, 400, sourceText("error.team.hermesImportUnsupported")) &&
-        errorIs(member, 403, sourceText("error.team.adminRequired")) &&
-        errorIs(memberApply, 403, sourceText("error.team.adminRequired")) &&
-        callsOf("readHermes").length === 0 &&
-        callsOf("applyHermes").length === 0,
-      [summary(unsupported), summary(member), summary(memberApply)],
-    );
-    // The wire codec drops a folder that the client names, so the host reads only its own folder.
-    const folder = await call("POST", HERMES_IMPORT_ROUTES.read, {
-      token: adaToken,
-      ...v9,
-      json: { path: "/Users/ada/.hermes" },
-    });
-    const read = await call("POST", HERMES_IMPORT_ROUTES.read, { token: adaToken, ...v9, json: {} });
-    const applied = await call("POST", HERMES_IMPORT_ROUTES.apply, { token: adaToken, ...v9, json: selection });
-    const discarded = await call("POST", HERMES_IMPORT_ROUTES.discard, {
-      token: adaToken,
-      ...v9,
-      json: { token: HERMES_PREVIEW.token },
-    });
-    check(
-      "an admin reads the host's own Hermes folder also when the client names a folder, imports a profile with the items allowed, and closes a read",
-      folder.status === 200 &&
-        isDeepStrictEqual(folder.body, HERMES_PREVIEW) &&
-        callsOf("readHermes").length === 2 &&
-        read.status === 200 &&
-        isDeepStrictEqual(read.body, HERMES_PREVIEW) &&
-        applied.status === 200 &&
-        isDeepStrictEqual(field(applied.body, "agents"), [{ agentId: "agent-ada", name: "Ada" }]) &&
-        isDeepStrictEqual(callsOf("applyHermes"), [[selection]]) &&
-        discarded.status === 200 &&
-        isDeepStrictEqual(callsOf("discardHermes"), [[HERMES_PREVIEW.token]]),
-      [summary(folder), summary(read), summary(applied), summary(discarded)],
-    );
   }
 
   // ---- The scan of the host's model servers and ACP agents (provider-detection-v1) ----

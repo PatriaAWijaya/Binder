@@ -53,7 +53,7 @@ export interface SignInRelayClientDependencies {
   /** The MCP grant listener of this computer, which takes the callbacks on its port and paths by `state`. */
   ownListener: () => { port: number; paths: readonly string[] } | null;
   /**
-   * `openbot://mcp-auth` while the operating system opens it in this app, or `undefined`. Its
+   * `binder://mcp-auth` while the operating system opens it in this app, or `undefined`. Its
    * callbacks reach `deliver` by `state` (`sign-in-relay-deep-link-v1`).
    */
   deepLinkRedirectUrl: () => string | undefined;
@@ -106,7 +106,7 @@ export class SignInRelayClient {
   }
 
   /**
-   * A callback that reached this computer's MCP grant listener or its `openbot://mcp-auth` link with
+   * A callback that reached this computer's MCP grant listener or its `binder://mcp-auth` link with
    * a `state` that no local sign-in started. Answers whether a relayed sign-in took it.
    */
   deliver(state: string, query: string): boolean {
@@ -118,7 +118,7 @@ export class SignInRelayClient {
     return false;
   }
 
-  /** Whether a host's sign-in can return to this computer through `openbot://mcp-auth`. */
+  /** Whether a host's sign-in can return to this computer through `binder://mcp-auth`. */
   receivesDeepLink(): boolean {
     return this.#dependencies.deepLinkRedirectUrl() !== undefined;
   }
@@ -202,7 +202,7 @@ export class SignInRelayClient {
         (server) => Effect.promise(() => server?.close() ?? Promise.resolve()),
       );
       const own = self.#dependencies.ownListener();
-      // A page that returns to `openbot://mcp-auth` comes back through `deliver` by itself.
+      // A page that returns to `binder://mcp-auth` comes back through `deliver` by itself.
       const deepLink =
         callback === null && page.searchParams.get("redirect_uri") === self.#dependencies.deepLinkRedirectUrl();
       const routed =
@@ -243,7 +243,7 @@ export class SignInRelayClient {
       Effect.as(true),
       Effect.catch((error) =>
         Effect.sync(() => {
-          logger.warn("OpenBot could not open a relayed sign-in page:", toLogValue(error.cause));
+          logger.warn("BINDER could not open a relayed sign-in page:", toLogValue(error.cause));
           return false;
         }),
       ),
@@ -275,7 +275,7 @@ export class SignInRelayClient {
         return { status: 200, message: "error.mcp.redirectRelayed" };
       },
     }).catch((error: unknown) => {
-      logger.warn("OpenBot could not listen for a relayed sign-in, so only a pasted address works:", toLogValue(error));
+      logger.warn("BINDER could not listen for a relayed sign-in, so only a pasted address works:", toLogValue(error));
       return null;
     });
   }

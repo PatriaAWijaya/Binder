@@ -17,10 +17,10 @@ import {
   type AgentSummary,
   type AgentTask,
   type AgentTasksSnapshot,
+  type BINDERDesktopApi,
   type ClientAgentSummary,
   isAgentModelOption,
   isAgentSummary,
-  type OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
 import { createOpenBotLogger } from "@openbot/logging";
 import { assertMutationAllowed, connectToDevApp } from "./dev-automation/cdp-client";
@@ -29,7 +29,7 @@ import { readDevInstanceRecords } from "./dev-automation/instance-registry";
 // The page functions below run in the app window, where the preload bridge sets this.
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 

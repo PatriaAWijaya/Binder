@@ -157,7 +157,7 @@ export function pluginNeedsMac(
 }
 
 /**
- * The status text of a server that the user added. It says what the user set: OpenBot connects to
+ * The status text of a server that the user added. It says what the user set: BINDER connects to
  * the server only for a test, so it cannot say that the server answers.
  */
 export function customServerStatus(

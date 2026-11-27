@@ -1,4 +1,4 @@
-// Checks the output of workflows into an OpenBot channel on the real SQLite, the real channel service
+// Checks the output of workflows into a BINDER channel on the real SQLite, the real channel service
 // and the real workflow service, on a temporary profile. No agent, provider, account or network is
 // started. An output with no channel fails; a post shows the input in the channel as a note of the
 // workflow, and starts no task; empty text posts nothing; a missing or an archived channel fails the step

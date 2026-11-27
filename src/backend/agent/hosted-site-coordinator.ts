@@ -29,7 +29,7 @@ import {
   hostedSiteEventMessageId,
   hostedSiteTool,
 } from "./hosted-site-events";
-import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult, siteToolString } from "./routine-tools";
+import { type BINDERToolResponse, openBotToolFailure, openBotToolResult, siteToolString } from "./routine-tools";
 import { checkAgentFolders, workspaceWritableRoots } from "./workspace-sandbox";
 
 /** The openbot.site host, injected so the backend never depends on the account Worker directly. */
@@ -83,7 +83,7 @@ interface HostedSiteApprovalDetails {
 }
 
 interface HostedSiteMutationResult {
-  response: OpenBotToolResponse;
+  response: BINDERToolResponse;
   eventDetails: HostedSiteConversationEventDetails;
 }
 
@@ -141,7 +141,7 @@ export class HostedSiteCoordinator {
     if (!turnId || !agentId) {
       client.respondError(request.id, {
         code: -32602,
-        message: "OpenBot could not identify this hosted site request.",
+        message: "BINDER could not identify this hosted site request.",
       });
       return null;
     }
@@ -246,12 +246,12 @@ export class HostedSiteCoordinator {
     this.#pendingTerminalDeliveries.clear();
   }
 
-  #failureResult(error: unknown): OpenBotToolResponse {
+  #failureResult(error: unknown): BINDERToolResponse {
     return openBotToolFailure(this.#redact(error instanceof Error ? error.message : String(error)));
   }
 
   #requireHostedSites(): AgentHostedSites {
-    if (!this.#hostedSites) throw new Error("OpenBot site hosting is unavailable.");
+    if (!this.#hostedSites) throw new Error("BINDER site hosting is unavailable.");
     return this.#hostedSites;
   }
 

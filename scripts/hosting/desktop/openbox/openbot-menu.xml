@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The menu of a right-click on the empty agent display. openbot-desktop explains the desktop. -->
 <openbox_menu xmlns="http://openbox.org/3.4/menu">
-  <menu id="root-menu" label="OpenBot">
+  <menu id="root-menu" label="BINDER">
     <item label="Terminal">
       <action name="Execute"><command>lxterminal</command></action>
     </item>

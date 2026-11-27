@@ -7,14 +7,14 @@ import { faqStructuredData, type LandingQuestion } from "./landing-faq";
 import { OPENBOT_ALTERNATE_DOWNLOAD_LINKS, OPENBOT_DOWNLOAD_LINKS, OPENBOT_LINKS } from "./landing-links";
 
 export const OPENBOT_SITE_URL = "https://openbot.run/";
-export const OPENBOT_SITE_TITLE = "OpenBot: Run a team of AI agents on your computer";
+export const OPENBOT_SITE_TITLE = "BINDER: Run a team of AI agents on your computer";
 export const OPENBOT_SITE_DESCRIPTION =
   "A free desktop app that runs AI agents as a team on your own computer, with the ChatGPT, Claude, Gemini or Grok plan you already pay for, or your own model.";
 export const OPENBOT_SOCIAL_IMAGE_URL = `${OPENBOT_SITE_URL}openbot-social.png`;
 /** The account `OPENBOT_LINKS.x` opens, which a shared card names. */
-export const OPENBOT_X_HANDLE = "@OpenBot_";
-const OPENBOT_X_URL = "https://x.com/OpenBot_";
-const OPENBOT_REPOSITORY_URL = "https://github.com/nightly-labs/openbot";
+export const OPENBOT_X_HANDLE = "@BINDER_";
+const OPENBOT_X_URL = "https://x.com/BINDER_";
+const OPENBOT_REPOSITORY_URL = "https://github.com/PatriaAWijaya/Binder";
 const OPENBOT_PRODUCT_HUNT_URL = "https://www.producthunt.com/products/openbot-3";
 const OPENBOT_LICENSE_URL = "https://polyformproject.org/licenses/noncommercial/1.0.0/";
 // One id for each entity, so that every page describes the same organization,
@@ -24,7 +24,7 @@ const OPENBOT_WEBSITE_ID = `${OPENBOT_SITE_URL}#website`;
 const OPENBOT_APPLICATION_ID = `${OPENBOT_SITE_URL}#app`;
 /** Square, as schema.org wants for a publisher logo. */
 export const OPENBOT_LOGO_URL = `${OPENBOT_SITE_URL}icon-512x512.png`;
-export const OPENBOT_SOCIAL_IMAGE_ALT = "Meet OpenBot on a dark grid background";
+export const OPENBOT_SOCIAL_IMAGE_ALT = "Meet BINDER on a dark grid background";
 
 /** The Open Graph tags of the site's own social card, which is 1600x900. */
 export const OPENBOT_SOCIAL_IMAGE_META = [
@@ -54,7 +54,7 @@ export interface PageSocialImage {
 /** The card of the terms, the privacy policy and the DPA. */
 export const OPENBOT_LEGAL_SOCIAL_IMAGE: PageSocialImage = {
   path: "/social/legal.jpg",
-  alt: "Plain terms. No surprises. OpenBot agents beside a paper map",
+  alt: "Plain terms. No surprises. BINDER agents beside a paper map",
 };
 
 /**
@@ -94,19 +94,19 @@ export function siteUrlForPage(pageUrl: URL): string {
 }
 
 /** What the app's structured data names and that this file can not import: see the note at the top. */
-export interface OpenBotApplicationFacts {
+export interface BINDERApplicationFacts {
   /** The version of the newest release. */
   version: string;
   /** An absolute URL of a picture of the app. */
   screenshot: string;
 }
 
-export function openBotSoftwareApplication(facts: OpenBotApplicationFacts) {
+export function openBotSoftwareApplication(facts: BINDERApplicationFacts) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": OPENBOT_APPLICATION_ID,
-    name: "OpenBot",
+    name: "BINDER",
     url: OPENBOT_SITE_URL,
     image: OPENBOT_SOCIAL_IMAGE_URL,
     description: OPENBOT_SITE_DESCRIPTION,
@@ -149,14 +149,14 @@ export function openBotSoftwareApplication(facts: OpenBotApplicationFacts) {
   } as const;
 }
 
-export type OpenBotSoftwareApplication = ReturnType<typeof openBotSoftwareApplication>;
+export type BINDERSoftwareApplication = ReturnType<typeof openBotSoftwareApplication>;
 
 // Search engines read these two for the site name and the logo next to a result.
 const OPENBOT_ORGANIZATION = {
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": OPENBOT_ORGANIZATION_ID,
-  name: "OpenBot",
+  name: "BINDER",
   url: OPENBOT_SITE_URL,
   logo: OPENBOT_LOGO_URL,
   sameAs: [
@@ -176,7 +176,7 @@ const OPENBOT_WEBSITE = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": OPENBOT_WEBSITE_ID,
-  name: "OpenBot",
+  name: "BINDER",
   url: OPENBOT_SITE_URL,
   publisher: { "@id": OPENBOT_ORGANIZATION_ID },
 } as const;
@@ -204,7 +204,7 @@ export function openBotRootHead(interLatinFont: string) {
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: OPENBOT_SITE_TITLE },
       { name: "description", content: OPENBOT_SITE_DESCRIPTION },
-      { name: "application-name", content: "OpenBot" },
+      { name: "application-name", content: "BINDER" },
       { name: "color-scheme", content: "dark" },
       { name: "theme-color", content: "#1a1a1a" },
     ],
@@ -227,7 +227,7 @@ export function openBotRootHead(interLatinFont: string) {
 /** The home page's own social card. Other pages without a card of their own keep the site's card. */
 const OPENBOT_HOME_SOCIAL_IMAGE: PageSocialImage = {
   path: "/social/home.jpg",
-  alt: "Models come and go. Your team stays. OpenBot agents on a paper planet",
+  alt: "Models come and go. Your team stays. BINDER agents on a paper planet",
 };
 
 /** The text and the address of the home page in one language. */
@@ -242,7 +242,7 @@ export interface HomePageHead {
   alternates: readonly { hreflang: string; path: string }[];
 }
 
-export function openBotHomeHead(application: OpenBotSoftwareApplication, siteUrl: string, page: HomePageHead) {
+export function openBotHomeHead(application: BINDERSoftwareApplication, siteUrl: string, page: HomePageHead) {
   const image = pageSocialImageMeta(OPENBOT_HOME_SOCIAL_IMAGE, siteUrl);
   const url = new URL(page.path, OPENBOT_SITE_URL).toString();
   const [fallback] = page.alternates;
@@ -254,7 +254,7 @@ export function openBotHomeHead(application: OpenBotSoftwareApplication, siteUrl
       { "script:ld+json": OPENBOT_ORGANIZATION },
       { "script:ld+json": OPENBOT_WEBSITE },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "OpenBot" },
+      { property: "og:site_name", content: "BINDER" },
       { property: "og:locale", content: page.openGraphLocale },
       { property: "og:url", content: url },
       { property: "og:title", content: page.title },

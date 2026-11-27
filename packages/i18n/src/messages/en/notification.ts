@@ -16,14 +16,16 @@ export const messages = defineMessages("notification", {
   // A subagent of a turn failed. {task} is the task that the subagent card shows.
   "notification.subagentFailed": "A subagent stopped with an error.",
   "notification.subagentFailedFor": "A subagent stopped with an error: {task}",
+  // A budget policy ran out and paused its agents. {agents} is the paused agent names.
+  "notification.budgetExhausted": "Budget exhausted — {agents} paused.",
   // The title of a notification about an agent in a channel: the agent and the channel name.
   "notification.channelTitle": "{agent} in {channel}",
   // The body of a channel reply notification when the preview of agent words is off.
   "notification.channelMessage": "Sent a message.",
   "notification.usageLimit.title": "{provider} account reached its limit",
   "notification.usageLimit.body": {
-    one: "{count} agent waits. OpenBot will try again later.",
-    other: "{count} agents wait. OpenBot will try again later.",
+    one: "{count} agent waits. BINDER will try again later.",
+    other: "{count} agents wait. BINDER will try again later.",
   },
   "notification.usageLimit.bodyResets": {
     one: "{count} agent waits. Resets {reset}.",
@@ -33,9 +35,9 @@ export const messages = defineMessages("notification", {
   "notification.machineAlert.disk": "{server}: disk {percent} full",
   "notification.machineAlert.memory": "{server}: memory {percent} used",
   "notification.machineAlert.cpu": "{server}: CPU {percent} busy",
-  "notification.machineAlert.body": "It passed the alert level of {level}. See Server settings > Storage.",
+  "notification.machineAlert.body": "It passed the alert level of {level}. See Company settings > Storage.",
   "notification.test": "Notifications are working.",
-  "notification.welcome": "OpenBot will tell you here when an agent needs you.",
+  "notification.welcome": "BINDER will tell you here when an agent needs you.",
   // The toast region in each window.
   "notification.toast.region": "Notifications",
   "notification.toast.close": "Close notification",

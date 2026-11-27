@@ -2,6 +2,7 @@ import type { ChatWindowTarget } from "@openbot/contracts/ipc";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { CONVERSATION_UNREAD_FROM_CAPABILITY } from "@openbot/contracts/team-protocol/conversation-unread-from-v1";
 import { AGENT_HIDDEN_CAPABILITY } from "@openbot/contracts/team-protocol/current";
+import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { Sidebar } from "@openbot/ui/features/sidebar/Sidebar";
 import { SidebarCommunityCard } from "@openbot/ui/features/sidebar/SidebarCommunityCard";
 import { SidebarMobileAppCard } from "@openbot/ui/features/sidebar/SidebarMobileAppCard";
@@ -22,9 +23,10 @@ import { useAgentActions } from "../agents/agent-actions";
 import { createAgentActivity } from "../agents/agent-activity";
 import { useAgents } from "../agents/agents-context";
 import { useChannels } from "../channels/channels-context";
+import { useCompany } from "../company/company-context";
 import { useConversation } from "../conversation/conversation-context";
 import { useDirectMessages } from "../conversation/direct-messages-context";
-import { useServerActions } from "../servers/server-actions";
+import { desktopCompanyOrgPort } from "../servers/company-org-port";
 import { serverRoleCanAdminister } from "../servers/server-capabilities";
 import { useServerScope } from "../servers/server-scope";
 import { useServerSettings } from "../servers/server-settings";
@@ -59,7 +61,17 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
   const platform = usePlatform();
   const channels = useChannels();
   const serverScope = useServerScope();
-  const { activeServer, activeServerId, activeServerSupportsCapability } = useServers();
+  const { activeServer, activeServerId, activeServerSupportsCapability, localServerHidden } = useServers();
+  const { userCompanies } = useCompany();
+  /**
+   * The host hides by default (D30-D33): with no visible company the switcher has nothing to
+   * switch to, so its trigger hides and only the settings gear stays; while the active company
+   * is the hidden host, every place that names it shows the neutral "Local" instead.
+   */
+  const hostHidden = () => localServerHidden() && activeServer()?.kind === "local";
+  const showSwitcher = () => userCompanies().length > 0;
+  const topbarServerName = () =>
+    hostHidden() ? t("sidebar.topbar.localServer") : (activeServer()?.name ?? t("sidebar.topbar.localServer"));
   // The chats that main shows in a window of their own. Main sends the list on each change.
   const [chatWindows, setChatWindows] = createSignal<ChatWindowTarget[]>([]);
   onSettled(() => {
@@ -73,8 +85,33 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
   const windowAgentIds = createMemo(
     () => new Set(chatWindows().flatMap((target) => (target.serverId === activeServerId() ? [target.agentId] : []))),
   );
+  /**
+   * The contracted CEO of the active server (B3, D8): the sidebar badges its row. Read on every
+   * server switch, and again on every `company-changed`. A server without a company, or a read
+   * that fails, has no CEO badge.
+   */
+  const [ceoAgentId, setCeoAgentId] = createSignal<string | null>(null);
+  async function loadCeoAgentId(serverId: string): Promise<void> {
+    try {
+      setCeoAgentId((await desktopCompanyOrgPort(serverId).read()).ceoAgentId ?? null);
+    } catch {
+      setCeoAgentId(null);
+    }
+  }
+  createEffect(
+    () => activeServerId(),
+    (serverId) => {
+      if (!serverId) {
+        setCeoAgentId(null);
+        return;
+      }
+      const port = desktopCompanyOrgPort(serverId);
+      const unsubscribe = port.onChanged(() => void loadCeoAgentId(serverId));
+      void loadCeoAgentId(serverId);
+      return unsubscribe;
+    },
+  );
   const { openServerSettings, serverSettingsOpen } = useServerSettings();
-  const serverActions = useServerActions();
   const { openAppSettings, setSkillsMarketplaceOpen } = useSettings();
   const {
     agentList,
@@ -223,7 +260,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
           ) || channels.hasUnread()
         }
         view={layout.sidebarView()}
-        serverName={activeServer()?.name ?? t("sidebar.topbar.localServer")}
+        serverName={topbarServerName()}
         onOpenServerSettings={(trigger) => {
           const server = activeServer();
           if (server) openServerSettings(server.id, trigger);
@@ -241,22 +278,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
           return server && badge ? { ...badge, onOpen: () => void showServerUpdate(server.id) } : undefined;
         })()}
         topbarDetail={<DevWorktreeLabel />}
-        serverMenu={
-          platform.appInfo()
-            ? {
-                servers: serverActions.orderedServers(),
-                view: layout.serverView(),
-                onViewChange: layout.setServerView,
-                onSelect: serverActions.select,
-                onAdd: serverActions.add,
-                onCreateLocal: serverActions.addMenuCreateLocal(),
-                onInstallServer: serverActions.addMenuInstallServer(),
-                addCreatesServer: serverActions.addCreatesServer(),
-                hiddenLocal: serverActions.hiddenLocal(),
-                ...serverActions.callbacks,
-              }
-            : undefined
-        }
+        hideServerName={!showSwitcher()}
         agents={agentList()}
         activeAgentId={activeDirectMember() || channels.state.selectedId ? "" : (activeAgent()?.id ?? "")}
         showPeople={props.peopleEnabled}
@@ -308,6 +330,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
             : undefined
         }
         mutedAgentIds={muteSupported() ? mutedAgentIds() : undefined}
+        ceoAgentId={ceoAgentId()}
         onSetAgentMuted={muteSupported() ? (agentId, muted) => void setAgentMuted(agentId, muted) : undefined}
         onHideAgent={hideAllowed() ? (agentId) => void setAgentHiddenByUser(agentId, true) : undefined}
         onRestoreAgent={hideAllowed() ? (agentId) => void setAgentHiddenByUser(agentId, false) : undefined}
@@ -328,7 +351,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
              * almost full; the community card waits until the mobile app card is dismissed. */}
             <SidebarAlertCards
               cards={alertCards}
-              serverName={activeServer()?.name ?? ""}
+              serverName={topbarServerName()}
               members={teamPresence().members}
               onOpenStorage={(serverId) => openServerSettings(serverId, null, "storage")}
             />
@@ -343,7 +366,11 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
             </Show>
             <Show
               when={
-                !platform.landingPreview && !alertCards.shown() && mobileAppDismissed() && !communityCard.dismissed()
+                !HIDE_COMMERCIAL_AND_LEGACY_MENUS &&
+                !platform.landingPreview &&
+                !alertCards.shown() &&
+                mobileAppDismissed() &&
+                !communityCard.dismissed()
               }
             >
               <SidebarCommunityCard
@@ -353,6 +380,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
               />
             </Show>
             <SidebarUpdateIsland />
+            <span class="account-login-edition">{t("app.edition.community")}</span>
           </>
         }
         onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}

@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { LOCAL_SERVER_LIMIT, type OpenBotDesktopApi, type ServerSummary } from "@openbot/contracts/ipc";
+import { type BINDERDesktopApi, LOCAL_SERVER_LIMIT, type ServerSummary } from "@openbot/contracts/ipc";
 import { en } from "@openbot/i18n";
 import { createOpenBotLogger } from "@openbot/logging";
 import type { Page } from "playwright-core";
@@ -23,7 +23,7 @@ import { readDevInstanceRecords } from "./dev-automation/instance-registry";
 // The page functions below run in the app window, where the preload bridge sets this.
 declare global {
   interface Window {
-    openbot: OpenBotDesktopApi;
+    openbot: BINDERDesktopApi;
   }
 }
 
@@ -146,12 +146,12 @@ async function waitForChild(entryId: string, previous: number | null): Promise<C
 async function openCreateLocalServer(page: Page): Promise<void> {
   const item = page.getByRole("menuitem", { name: en["server.local.createTitle"], exact: true });
   const otherOptions = page.getByRole("button", { name: en["server.add.otherOptions"], exact: true });
-  const railButton = page.getByRole("button", { name: en["server.rail.add"], exact: true });
+  const railButton = page.getByRole("button", { name: en["company.rail.add"], exact: true });
   if (await railButton.isVisible()) await railButton.click();
   else {
-    const [prefix] = en["server.menu.open"].split("{name}");
+    const [prefix] = en["company.switcher.open"].split("{name}");
     await page.getByRole("button", { name: new RegExp(`^${prefix}`) }).click();
-    const addItem = page.getByRole("menuitem", { name: en["server.rail.add"], exact: true });
+    const addItem = page.getByRole("menuitem", { name: en["company.rail.add"], exact: true });
     await item.or(addItem).first().waitFor();
     if (await addItem.isVisible()) await addItem.click();
   }
@@ -244,7 +244,7 @@ try {
     assert.notEqual(first.child.userData, second.child.userData);
     for (const { entryId, child } of created) {
       assert.ok(existsSync(join(child.userData, "openbot.db")), `${child.userData} has no openbot.db.`);
-      assert.ok(existsSync(join(homedir(), "OpenBot", "Servers", entryId)), `No agent folder for ${entryId}.`);
+      assert.ok(existsSync(join(homedir(), "BINDER", "Servers", entryId)), `No agent folder for ${entryId}.`);
     }
     return created.map(({ child }) => child.userData);
   });
@@ -361,7 +361,7 @@ try {
         (await servers(page)).some((item) => item.id === server.id),
         false,
       );
-      const agentRoot = join(homedir(), "OpenBot", "Servers", entryId);
+      const agentRoot = join(homedir(), "BINDER", "Servers", entryId);
       assert.equal(existsSync(child.userData), false, `${child.userData} is still in place.`);
       assert.equal(existsSync(agentRoot), false, `${agentRoot} is still in place.`);
       const trash = trashEntries();

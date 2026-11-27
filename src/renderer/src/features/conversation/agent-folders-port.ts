@@ -2,7 +2,7 @@
 // Instructions page. The folders and the Instructions page also work for a joined server's agent,
 // through `agent-folders-v1` and `agent-instructions-v1`.
 
-import { agentFolderParent, type OpenBotDesktopApi } from "@openbot/contracts/ipc";
+import { agentFolderParent, type BINDERDesktopApi } from "@openbot/contracts/ipc";
 import type { AgentFolderCalls } from "@openbot/ui/features/conversation/AgentFolders";
 import type {
   AgentInstructionsCalls,
@@ -34,7 +34,7 @@ export type HostFolderPickFn = (
 
 /** The host calls behind a joined server's folders. The desktop sends them through preload. */
 export type AgentFoldersApi = Pick<
-  OpenBotDesktopApi["agent"],
+  BINDERDesktopApi["agent"],
   | "listAgentFolders"
   | "addAgentFolder"
   | "removeAgentFolder"
@@ -44,7 +44,7 @@ export type AgentFoldersApi = Pick<
 >;
 
 /** The host calls behind a joined server's Instructions page. The desktop sends them through preload. */
-export type AgentInstructionsApi = Pick<OpenBotDesktopApi["agent"], "readAgentInstructions" | "saveAgentInstructions">;
+export type AgentInstructionsApi = Pick<BINDERDesktopApi["agent"], "readAgentInstructions" | "saveAgentInstructions">;
 
 /**
  * The folders of an agent on a joined server. The native picker shows only this computer, so `pick`

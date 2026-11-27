@@ -47,7 +47,7 @@ export interface StorageOverviewProps {
   /** ISO time of the last completed scan. */
   scannedAt?: string | null;
   breakdown: readonly StorageBreakdown[];
-  /** Free space on the disk that holds the OpenBot folder. */
+  /** Free space on the disk that holds the BINDER folder. */
   freeBytes?: number | null;
   agents: readonly AgentProfile[];
   agentUsage: readonly AgentStorageRow[];
@@ -70,14 +70,14 @@ export interface StorageOverviewProps {
   onRemoveRuntimes?: () => void | Promise<void>;
   onPreviewFile: (file: StoredFileRow) => void;
   onFileAction: (file: StoredFileRow, action: StoredFileAction) => void | Promise<void>;
-  /** Shown above the OpenBot folder: the use of the whole machine, when the viewer can see it. */
+  /** Shown above the BINDER folder: the use of the whole machine, when the viewer can see it. */
   machine?: JSX.Element;
 }
 
 const LARGEST_CHATS = 5;
 
 /**
- * The Storage page: how much space OpenBot takes on one computer, which agents and chats take it,
+ * The Storage page: how much space BINDER takes on one computer, which agents and chats take it,
  * every file in one list, and what can go without losing work. Chats and workspaces are never
  * cleared from here; the user deletes them where they live.
  */

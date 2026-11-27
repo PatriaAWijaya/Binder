@@ -32,7 +32,7 @@ const userData = join(root, "user-data");
 const home = join(root, "home");
 const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
-const NOTE_MARKER = "OpenBot note, not a message from the user";
+const NOTE_MARKER = "BINDER note, not a message from the user";
 const CODEX_ERROR = "Error running remote compact task: Connection failed: error sending request";
 // A compaction may start in 200 ms, and a started compaction runs for 2 s at most.
 const COMPACTION_TIMEOUT_MS = 200;
@@ -82,7 +82,7 @@ const compaction = (threadId, turnId) => {
   write({ method: "item/started", params: { threadId, turnId, item } });
 };
 const run = (threadId, turnId, kind) => {
-  // A small context, so OpenBot does not compact the thread by itself.
+  // A small context, so BINDER does not compact the thread by itself.
   const tokenUsage = { total: { totalTokens: 30000 }, last: { totalTokens: 30000 }, modelContextWindow: 100000 };
   write({ method: "thread/tokenUsage/updated", params: { threadId, turnId, tokenUsage } });
   const work = { type: "commandExecution", id: "command-" + turnId, command: "ls", status: "completed", aggregatedOutput: "" };
@@ -272,7 +272,7 @@ service.on("event", (event) => events.push(event));
 const ended = (status: string | undefined) =>
   status === "completed" || status === "failed" || status === "interrupted" || status === "cancelled";
 
-/** Sends one request to a new agent and answers what OpenBot did with it. */
+/** Sends one request to a new agent and answers what BINDER did with it. */
 async function request(name: string, script: FakeTurn[]) {
   const agent = await runCauseEffect(
     service.createAgent({
@@ -344,7 +344,7 @@ try {
   await check("a compaction that sends nothing is stopped at the deadline, then continues", async () => {
     const result = await request("Stalled", ["stall", "ok"]);
     assert.equal(result.status, "completed", "The request did not complete.");
-    assert.deepEqual(result.interrupts, [{ stalled: true }], "OpenBot did not stop the stalled turn.");
+    assert.deepEqual(result.interrupts, [{ stalled: true }], "BINDER did not stop the stalled turn.");
     assert.deepEqual(result.turns, [
       { kind: "stall", note: false },
       { kind: "ok", note: true },
@@ -370,8 +370,8 @@ try {
   await check("a turn that compacts again and again is stopped and does not continue", async () => {
     const result = await request("Looping", ["loop", "ok"]);
     assert.equal(result.status, "failed", "The request did not fail.");
-    assert.equal(result.compactions, 3, "OpenBot did not stop the loop at its third compaction.");
-    assert.equal(result.interrupts.length, 1, "OpenBot did not stop the turn once.");
+    assert.equal(result.compactions, 3, "BINDER did not stop the loop at its third compaction.");
+    assert.equal(result.interrupts.length, 1, "BINDER did not stop the turn once.");
     assert.deepEqual(result.turns, [{ kind: "loop", note: false }], "The stopped turn continued.");
     assert.deepEqual(result.errors, [loopError], "The error is not the plain text.");
     assert.equal(result.deliveryError, loopError);

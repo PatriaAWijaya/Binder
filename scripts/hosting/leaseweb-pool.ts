@@ -24,7 +24,7 @@
 //       Takes free machines out of the pool, before their Leaseweb contract ends. It also ends the
 //       offer of the machine for a new server.
 //   bun scripts/hosting/leaseweb-pool.ts sync [--apply]
-//       Stops OpenBot on each machine whose plan ended, starts it on each renewed one, and reinstalls each
+//       Stops BINDER on each machine whose plan ended, starts it on each renewed one, and reinstalls each
 //       machine whose server is deleted. Then it writes the result in D1. A reinstall erases the disk.
 //       It also sets the reference of each machine that got the server of a new customer, and gives each
 //       free machine the reference `pool`.
@@ -53,7 +53,7 @@
 //   bun scripts/hosting/leaseweb-pool.ts custom <VPS ID> --owner=<email> --customer=<word> \
 //       --name=<server name> --keys=<file> [--apply]
 //       Sets up a VPS with no reference as the server of one customer, not in the pool
-//       (docs/hosted-servers.md#leaseweb-vps): the next `custom-<NN>` reference, the hostname, OpenBot
+//       (docs/hosted-servers.md#leaseweb-vps): the next `custom-<NN>` reference, the hostname, BINDER
 //       signed in with a server claim for the owner, the bootstrap, a restart, and the checks. It needs
 //       `SERVER_CLAIMS_ADMIN_TOKEN` and the key of each Leaseweb account. A second run continues a run
 //       that stopped.
@@ -143,7 +143,7 @@ const REMOTE_HOST_PATTERN = /^[A-Za-z0-9-]{8,64}$/u;
 const ONLINE_WAIT_MS = 5 * 60_000;
 // `POOL_SEEN_WITHIN_MS` and `POOL_FIRST_START_SQL` of apps/auth-api/src/server/hosted-server-service.ts.
 const POOL_SEEN_WITHIN_MS = 150_000;
-/** A new server on a pool machine, before OpenBot signed in. The Worker owns it: `sync` does not touch it. */
+/** A new server on a pool machine, before BINDER signed in. The Worker owns it: `sync` does not touch it. */
 const POOL_FIRST_START_SQL = `(operator_host IS NOT NULL AND observed_state = 'starting' AND last_wake_reason = 'create'
   AND provider_template IS NULL AND retired_sandbox_id IS NULL AND claim_redeemed_at IS NULL)`;
 /** The base64url SHA-256 of a machine token, as `sha256` of the Worker makes it. */
@@ -245,7 +245,7 @@ const commandSchema = z.object({
 });
 
 /**
- * The state of a machine, from `MACHINE_STATE`. `user` is the service user of an install of OpenBot,
+ * The state of a machine, from `MACHINE_STATE`. `user` is the service user of an install of BINDER,
  * and `data` tells if the machine has the data of a server.
  */
 interface MachineState {
@@ -261,12 +261,12 @@ echo "version=$v"
 echo "user=$(cat /opt/OpenBot/hosted/service-user 2>/dev/null || true)"
 echo "ids=$(id -u user 2>/dev/null || true):$(id -g user 2>/dev/null || true)"
 echo "enabled=$(systemctl is-enabled openbot.service 2>/dev/null || true)"
-if [ -e /home/user/.config/OpenBot ] || [ -e /home/user/.config/openbot-hosted ] || [ -e /srv/openbot-hosted/keyrings ]; then echo data=yes; else echo data=no; fi
+if [ -e /home/user/.config/BINDER ] || [ -e /home/user/.config/openbot-hosted ] || [ -e /srv/openbot-hosted/keyrings ]; then echo data=yes; else echo data=no; fi
 echo "hostkey=$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`;
 
 /**
  * The state of a custom server, for `bash -s`. `account` is the `Account:` line of `openbot status`,
- * and `hosts` the OpenBot server IDs of the team server state. The output has the email of the
+ * and `hosts` the BINDER server IDs of the team server state. The output has the email of the
  * owner: never write it in a log.
  */
 const CUSTOM_STATE = `export LC_ALL=C
@@ -275,11 +275,11 @@ if [ -s /etc/ssh/openbot-operator-keys/root ]; then echo bootstrap=yes; else ech
 user=$(cat /opt/OpenBot/hosted/service-user 2>/dev/null || true)
 if [ -n "$user" ] && command -v openbot >/dev/null && systemctl is-active --quiet openbot.service; then
   status=$(runuser -u "$user" -- openbot status 2>/dev/null || true)
-  echo "version=$(sed -n 's/^OpenBot //p' <<<"$status" | head -n 1)"
+  echo "version=$(sed -n 's/^BINDER //p' <<<"$status" | head -n 1)"
   echo "account=$(sed -n 's/^Account: //p' <<<"$status" | head -n 1)"
   echo "server=$(sed -n 's/^Server: //p' <<<"$status" | head -n 1)"
   home=$(getent passwd "$user" | cut -d: -f6)
-  echo "hosts=$(grep -o '"serverId": *"[^"]*"' "$home/.config/OpenBot/openbot-team-server-v2.json" 2>/dev/null |
+  echo "hosts=$(grep -o '"serverId": *"[^"]*"' "$home/.config/BINDER/openbot-team-server-v2.json" 2>/dev/null |
     sed 's/.*"\\([^"]*\\)"$/\\1/' | paste -sd, -)"
 fi`;
 
@@ -727,10 +727,10 @@ class Pool {
     }
   }
 
-  /** Stops or starts OpenBot on the machine, then records the state that the Worker asked for. */
+  /** Stops or starts BINDER on the machine, then records the state that the Worker asked for. */
   async #runService(row: WorkRow, state: "stopped" | "running") {
     const machine = await this.#vps(row.operator_host.replace("leaseweb:", ""));
-    logger.info(`${state === "stopped" ? "Stop" : "Start"} OpenBot on VPS ${machine.id} (server ${row.server_id}).`);
+    logger.info(`${state === "stopped" ? "Stop" : "Start"} BINDER on VPS ${machine.id} (server ${row.server_id}).`);
     if (!this.#apply) return;
     this.#remote(machine, `systemctl ${state === "stopped" ? "disable" : "enable"} --now openbot.service`);
     const changes = this.#write(
@@ -912,20 +912,20 @@ class Pool {
     return machine;
   }
 
-  /** The newest release of OpenBot, with the SHA-256 that GitHub calculated for its AppImage. */
+  /** The newest release of BINDER, with the SHA-256 that GitHub calculated for its AppImage. */
   async #release(): Promise<Release> {
     // GitHub refuses many calls with no sign-in from one address, so `gh` signs the call when it can.
     let body: unknown;
     try {
       body = JSON.parse(
-        execFileSync("gh", ["api", "repos/nightly-labs/openbot/releases/latest"], {
+        execFileSync("gh", ["api", "repos/PatriaAWijaya/Binder/releases/latest"], {
           encoding: "utf8",
           maxBuffer: 16 * 1024 * 1024,
           stdio: ["ignore", "pipe", "ignore"],
         }),
       );
     } catch {
-      const response = await fetch("https://api.github.com/repos/nightly-labs/openbot/releases/latest", {
+      const response = await fetch("https://api.github.com/repos/PatriaAWijaya/Binder/releases/latest", {
         headers: { accept: "application/vnd.github+json" },
         signal: AbortSignal.timeout(30_000),
       });
@@ -934,12 +934,12 @@ class Pool {
     }
     const release = releaseSchema.parse(body);
     const version = release.tag_name.replace(/^v/u, "");
-    const asset = release.assets.find((item) => item.name === `OpenBot-${version}-x86_64.AppImage`);
+    const asset = release.assets.find((item) => item.name === `BINDER-${version}-x86_64.AppImage`);
     const sha256 = asset?.digest?.replace(/^sha256:/u, "") ?? "";
     if (!VERSION_PATTERN.test(version) || !asset || !/^[0-9a-f]{64}$/u.test(sha256)) {
       throw new Error(`Release ${release.tag_name} has no x86_64 AppImage with a SHA-256.`);
     }
-    if (!asset.browser_download_url.startsWith("https://github.com/nightly-labs/openbot/releases/download/")) {
+    if (!asset.browser_download_url.startsWith("https://github.com/PatriaAWijaya/Binder/releases/download/")) {
       throw new Error(`The AppImage of release ${version} is not on the releases of the repository.`);
     }
     return { version, url: asset.browser_download_url, sha256 };
@@ -1022,7 +1022,7 @@ bash ${MACHINE_HOSTING}/leaseweb-bootstrap.sh '${keys}'
     await this.#restartMachine(machine);
   }
 
-  /** Installs a newer release on a prepared machine with no data. A disabled OpenBot does not update. */
+  /** Installs a newer release on a prepared machine with no data. A disabled BINDER does not update. */
   #upgradeMachine(machine: Vps, release: Release) {
     const authApi = this.#testDatabase ? AUTH_API_URL.test : AUTH_API_URL.production;
     const script = `${this.#hostingCopy()}
@@ -1132,15 +1132,15 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
         );
         continue;
       }
-      if (erase) logger.info(`VPS ${id}: erase the disk, install OpenBot ${release.version}, and restart.`);
-      else if (upgrade) logger.info(`VPS ${id}: install OpenBot ${release.version} over ${state?.version}.`);
+      if (erase) logger.info(`VPS ${id}: erase the disk, install BINDER ${release.version}, and restart.`);
+      else if (upgrade) logger.info(`VPS ${id}: install BINDER ${release.version} over ${state?.version}.`);
       else if (state?.user) {
         if (this.#isReady(id)) {
-          logger.info(`VPS ${id} has OpenBot ${state.version || "of no known version"} and is ready for a new server.`);
+          logger.info(`VPS ${id} has BINDER ${state.version || "of no known version"} and is ready for a new server.`);
           continue;
         }
-        logger.info(`VPS ${id} has OpenBot ${state.version || "of no known version"}. Offer it for a new server.`);
-      } else logger.info(`VPS ${id}: install OpenBot ${release.version}, run the bootstrap, and restart.`);
+        logger.info(`VPS ${id} has BINDER ${state.version || "of no known version"}. Offer it for a new server.`);
+      } else logger.info(`VPS ${id}: install BINDER ${release.version}, run the bootstrap, and restart.`);
       if (!this.#apply) continue;
       const started = Date.now();
       this.#withdrawOffer(id);
@@ -1332,7 +1332,7 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
     return claim;
   }
 
-  /** Checks in D1 that `owner` owns one OpenBot server of the machine, with an active owner membership. */
+  /** Checks in D1 that `owner` owns one BINDER server of the machine, with an active owner membership. */
   #checkOwner(owner: string, hosts: string[]) {
     const [user] = this.#rows(
       `SELECT id FROM users WHERE email = ${literal(owner, EMAIL_PATTERN)}`,
@@ -1353,7 +1353,7 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
       );
       if (membership?.role === "owner" && membership.status === "active" && membership.removed_at === null) return host;
     }
-    throw new Error("D1 shows no OpenBot server of this machine that the owner owns.");
+    throw new Error("D1 shows no BINDER server of this machine that the owner owns.");
   }
 
   /** Waits until `openbot status` shows the server online. */
@@ -1362,7 +1362,7 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
     for (;;) {
       const state = this.#customState(machine);
       if (state?.online) return state;
-      if (Date.now() > deadline) throw new Error(`OpenBot on VPS ${machine.id} is not online after 5 minutes.`);
+      if (Date.now() > deadline) throw new Error(`BINDER on VPS ${machine.id} is not online after 5 minutes.`);
       await delay(10_000);
     }
   }
@@ -1399,7 +1399,7 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
       logger.info(
         resumed
           ? `VPS ${id} is ${label} already. --apply continues its setup.`
-          : `VPS ${id} would get the reference ${label} <owner>, the hostname lsw-${id}, OpenBot with a claim for the owner, the bootstrap, and a restart.`,
+          : `VPS ${id} would get the reference ${label} <owner>, the hostname lsw-${id}, BINDER with a claim for the owner, the bootstrap, and a restart.`,
       );
       if (resumed) this.#showCustomState(machine, owner);
       logger.info("Nothing changed. Run again with --apply.");
@@ -1440,7 +1440,7 @@ bash ${MACHINE_HOSTING}/move-from-boat.sh upgrade '${release.url}' ${release.sha
       logger.info(`VPS ${id} has no key of this computer. Sign in one time with the root password.`);
     }
     if (before.account !== "" && before.account !== owner) {
-      throw new Error(`OpenBot on VPS ${id} is signed in to another account. Stop and check the server by hand.`);
+      throw new Error(`BINDER on VPS ${id} is signed in to another account. Stop and check the server by hand.`);
     }
 
     const install = before.account === "";
@@ -1460,14 +1460,14 @@ bash ${MACHINE_HOSTING}/leaseweb-bootstrap.sh '${keys}'
 `;
     logger.info(
       install
-        ? `VPS ${id}: install OpenBot with a claim for the owner, then run the bootstrap.`
-        : `VPS ${id}: OpenBot is signed in to the owner. Run the bootstrap again.`,
+        ? `VPS ${id}: install BINDER with a claim for the owner, then run the bootstrap.`
+        : `VPS ${id}: BINDER is signed in to the owner. Run the bootstrap again.`,
     );
     this.#remote(machine, "bash -s", { input: script, password });
 
     // `openbot login` and `openbot status` show the email, so the install output goes through sed, and
     // pipefail keeps the exit code of the install.
-    // A new bootstrap writes GRUB again, and a new hostname needs a new start of OpenBot.
+    // A new bootstrap writes GRUB again, and a new hostname needs a new start of BINDER.
     const restart = install || !before.bootstrapped || before.hostname !== hostname;
     logger.info(`VPS ${id}: check the bootstrap${restart ? " and restart the machine" : ""}.`);
     execFileSync(
@@ -1481,10 +1481,10 @@ bash ${MACHINE_HOSTING}/leaseweb-bootstrap.sh '${keys}'
     );
 
     const after = await this.#waitOnline(machine);
-    if (after.account !== owner) throw new Error(`OpenBot on VPS ${id} is not signed in to the owner.`);
+    if (after.account !== owner) throw new Error(`BINDER on VPS ${id} is not signed in to the owner.`);
     const remoteHost = this.#checkOwner(owner, after.hosts);
     logger.info(
-      `VPS ${id} is ${label}: OpenBot ${after.version}, online, server ${remoteHost} of the owner. Address ${machine.address}.`,
+      `VPS ${id} is ${label}: BINDER ${after.version}, online, server ${remoteHost} of the owner. Address ${machine.address}.`,
     );
   }
 
@@ -1497,7 +1497,7 @@ bash ${MACHINE_HOSTING}/leaseweb-bootstrap.sh '${keys}'
     }
     logger.info(
       `VPS ${machine.id}: hostname ${state.hostname}, bootstrap ${state.bootstrapped ? "done" : "not done"}, ` +
-        `OpenBot ${state.version || "not running"}, ${signedIn(state, owner)}, ` +
+        `BINDER ${state.version || "not running"}, ${signedIn(state, owner)}, ` +
         `${state.online ? "online" : "not online"}.`,
     );
   }
@@ -1639,9 +1639,9 @@ exit "$status"`;
     const release = await this.#release();
     let state = this.#machineState(machine);
     const before = await this.#sandbox(sandbox);
-    // boat tries a failing stop again every few minutes. Each try stops OpenBot in the sandbox, and a try
-    // during the downtime looks like a stop that ended. On 2026-11-13 a move then started OpenBot on the
-    // machine while boat cancelled the stop, and the sandbox started OpenBot again.
+    // boat tries a failing stop again every few minutes. Each try stops BINDER in the sandbox, and a try
+    // during the downtime looks like a stop that ended. On 2026-11-13 a move then started BINDER on the
+    // machine while boat cancelled the stop, and the sandbox started BINDER again.
     if (before.stop?.status === "failing") {
       throw new Error(
         `boat cannot stop sandbox ${sandbox}: its stop is failing. Read stop.error of GET /sandboxes/${sandbox}, ` +
@@ -1650,7 +1650,7 @@ exit "$status"`;
     }
     logger.info(
       `Move server ${serverId} (${row.plan}, ${row.desired_state}, sandbox ${before.state}) to VPS ${vpsId} ` +
-        `(${machine.location} ${machine.product}, ${state?.user ? `OpenBot ${state.version}` : "not prepared"}).`,
+        `(${machine.location} ${machine.product}, ${state?.user ? `BINDER ${state.version}` : "not prepared"}).`,
     );
     if (!this.#apply) {
       logger.info("Nothing changed. Run again with --apply.");
@@ -1679,7 +1679,7 @@ exit "$status"`;
       await this.#prepareMachine(machine, release);
       state = this.#machineState(machine);
     } else if (!state.data && isOlder(state.version, release.version)) {
-      logger.info(`Install OpenBot ${release.version} over ${state.version}.`);
+      logger.info(`Install BINDER ${release.version} over ${state.version}.`);
       this.#upgradeMachine(machine, release);
       state = this.#machineState(machine);
     } else {
@@ -1688,7 +1688,7 @@ exit "$status"`;
       });
     }
     if (state?.user !== "user" || state.data || state.enabled === "enabled") {
-      throw new Error(`VPS ${vpsId} is not a prepared machine with no data and with OpenBot disabled.`);
+      throw new Error(`VPS ${vpsId} is not a prepared machine with no data and with BINDER disabled.`);
     }
     if (!/^ssh-ed25519 [A-Za-z0-9+/]+=*$/u.test(state.hostKey))
       throw new Error(`VPS ${vpsId} has no ed25519 host key.`);
@@ -1840,12 +1840,12 @@ bash "$d/move-from-boat.sh" packages`,
         );
       }
       if (!VERSION_PATTERN.test(sandboxVersion) || isOlder(machineState.version, sandboxVersion)) {
-        throw new Error(`The machine has OpenBot ${machineState.version}, and the sandbox has ${sandboxVersion}.`);
+        throw new Error(`The machine has BINDER ${machineState.version}, and the sandbox has ${sandboxVersion}.`);
       }
       const key = values.get("key") ?? "";
       if (!/^ssh-ed25519 [A-Za-z0-9+/]+=* openbot-move$/u.test(key))
         throw new Error("The sandbox made no key for the move.");
-      lap(`Sandbox ready (OpenBot ${sandboxVersion}, ${packages.length} apt packages)`);
+      lap(`Sandbox ready (BINDER ${sandboxVersion}, ${packages.length} apt packages)`);
       if (packages.length > 0) {
         this.#remote(machine, `bash ${MACHINE_HOSTING}/move-from-boat.sh install-packages`, {
           input: `${packages.join("\n")}\n`,
@@ -1918,9 +1918,9 @@ systemd-run --quiet --collect --unit=openbot-move-export bash ${SANDBOX_MOVE}/ru
       await this.#sandboxRun(sandbox, `rm -rf ${SANDBOX_MOVE}`);
       lap("Export and copy");
 
-      // 5. The sandbox stops while the machine imports. OpenBot starts here only when boat saved and stopped
+      // 5. The sandbox stops while the machine imports. BINDER starts here only when boat saved and stopped
       // the sandbox. `archiving` is not enough: boat can cancel the stop after it, and the sandbox then runs
-      // and starts OpenBot again.
+      // and starts BINDER again.
       await this.#boat("POST", `/sandboxes/${sandbox}/stop`, {});
       this.#remote(machine, `bash ${MACHINE_HOSTING}/move-from-boat.sh import ${MACHINE_ARCHIVE} ${folderArgs}`);
       lap("Import");
@@ -1941,7 +1941,7 @@ systemd-run --quiet --collect --unit=openbot-move-export bash ${SANDBOX_MOVE}/ru
         active = this.#remote(machine, "systemctl is-active openbot.service || true", { capture: true }).trim();
       }
       if (active !== "active") throw new Error(`openbot.service is ${active} on VPS ${vpsId} after 60 s.`);
-      lap("OpenBot started");
+      lap("BINDER started");
     } catch (error) {
       // The key of the sandbox must not write to the machine after a failure. An agent can get root there.
       try {
@@ -1952,7 +1952,7 @@ systemd-run --quiet --collect --unit=openbot-move-export bash ${SANDBOX_MOVE}/ru
         logger.warn(`Remove the openbot-move line of /root/.ssh/authorized_keys on VPS ${vpsId} by hand.`);
       }
       logger.error(
-        `The move of server ${serverId} stopped after the export started. OpenBot is stopped in sandbox ${sandbox}, and the row names VPS ${vpsId}. ` +
+        `The move of server ${serverId} stopped after the export started. BINDER is stopped in sandbox ${sandbox}, and the row names VPS ${vpsId}. ` +
           `Read the error, then finish the move by hand or roll it back (docs/hosted-servers.md#move-a-server-from-boat). ` +
           `Delete ${MACHINE_ARCHIVE} on the machine and ${SANDBOX_MOVE} in the sandbox.`,
       );

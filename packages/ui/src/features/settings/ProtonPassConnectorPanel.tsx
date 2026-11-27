@@ -122,7 +122,7 @@ export function protonPassStatus(props: Pick<ProtonPassConnectorPanelProps, "sta
 }
 
 /**
- * The Proton Pass page of one OpenBot computer or joined server. The host runs the Proton sign-in,
+ * The Proton Pass page of one BINDER computer or joined server. The host runs the Proton sign-in,
  * and this computer opens the sign-in page in the browser. Then the host makes the shared vault and a
  * read-only access key for it, and keeps only that key.
  *

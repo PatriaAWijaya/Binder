@@ -31,7 +31,7 @@ const execFileAsync = promisify(execFile);
 export type McpServerSource = (agentId?: string | null) => readonly McpServerConfig[];
 
 /**
- * What OpenBot can lend a machine that does not have it: the `bin` directories of the tool runtimes
+ * What BINDER can lend a machine that does not have it: the `bin` directories of the tool runtimes
  * it downloaded, and the command words it can answer itself.
  *
  * Both are a floor, never a choice. The directories are appended *after* the user's own `PATH`, so
@@ -39,7 +39,7 @@ export type McpServerSource = (agentId?: string | null) => readonly McpServerCon
  * a lookup in that whole `PATH` has found nothing. That ordering is what makes the managed runtime
  * a pure addition: no machine that starts a server today starts a different one afterwards.
  *
- * `catalogCommand` is the one exception. A Marketplace app is a package OpenBot chose, and its
+ * `catalogCommand` is the one exception. A Marketplace app is a package BINDER chose, and its
  * package can need a newer Node than the machine has: `obsidian-mcp-server` stops at start below
  * Node 24, and the user reads only that the server stopped (#7814). Such an app starts with the
  * managed runtime on every machine, so it starts the same way everywhere. A server the user wrote
@@ -72,10 +72,10 @@ export const NO_MCP_TOOL_RUNTIMES: McpToolRuntimes = { binDirectories: [], comma
 export type McpToolRuntimeSource = () => McpToolRuntimes;
 
 /**
- * Where one http server is reached, and the bearer OpenBot adds, asked at each spawn.
+ * Where one http server is reached, and the bearer BINDER adds, asked at each spawn.
  *
  * The bearer is never stored on the row: a value in the configuration would be a credential the
- * panel shows, the Team API carries and a user edits. A server OpenBot signed in to is reached
+ * panel shows, the Team API carries and a user edits. A server BINDER signed in to is reached
  * through the loopback OAuth proxy (`McpOAuthProxy`): `url` is then the proxy route, `authorization`
  * is that route's own bearer, and the OAuth token never leaves this process. Asked per
  * configuration rather than per URL, because two rows on one URL are two routes.
@@ -161,7 +161,7 @@ export type UsableMcpServer =
       path: string | null;
       /** Where an http server is reached: its own URL, or a route of the OAuth proxy. `""` for stdio. */
       url: string;
-      /** The bearer OpenBot adds at hand-off. `null` for all others. */
+      /** The bearer BINDER adds at hand-off. `null` for all others. */
       authorization: string | null;
       /** See `McpEndpoint.proxied`. */
       proxied: boolean;
@@ -547,12 +547,12 @@ function withUserAgent(headers: Record<string, string>, userAgent: string | unde
  * in the provider's own. A server told to open `./data.db` would otherwise pass its test and then
  * create a second, empty database beside the agent's workspace. The form says so before the save,
  * the row says so afterwards, and the hand-off reports it as a drop. A client that starts stdio
- * servers itself (`relayStdioMcpServers`) takes the directory as `cwd`, which stays in OpenBot.
+ * servers itself (`relayStdioMcpServers`) takes the directory as `cwd`, which stays in BINDER.
  *
  * **Names travel as `providerMcpServerName`.** Antigravity refuses `session/new` with `invalid
  * params` when one name has a space, so a server the user named "My Server" failed every Gemini
  * task (#2801). A changed name that another server already has, such as "computer use", or that is
- * one of OpenBot's own, is reported as a drop. So is the second of two names that become the same.
+ * one of BINDER's own, is reported as a drop. So is the second of two names that become the same.
  *
  * **A name the agent's own files already use travels as `openbot_<name>`.** See `acpMcpServerName`.
  */
@@ -563,7 +563,7 @@ export type AcpMcpServer =
 /**
  * The name one server travels under to an ACP agent. Antigravity starts the entry of its own files
  * in place of a session server with the same name, with the user's `enabledTools` list, so the
- * agent could not call the other tools of OpenBot's server (#7785). A name in `own`, the agent's
+ * agent could not call the other tools of BINDER's server (#7785). A name in `own`, the agent's
  * own files, travels as `openbot_<name>`, as each Codex key does (`codexMcpServerKey`). Computer Use keeps its
  * name, and so does a server whose renamed form is the user's too or is reserved. `form` is the
  * agent's own name rule (`AcpFlavor.mcpServerName`), applied after `providerMcpServerName`.
@@ -596,7 +596,7 @@ export function acpMcpServers(
   servers: readonly UsableMcpServer[],
   own: readonly string[] = [],
   form?: (name: string) => string,
-  /** OpenBot starts the stdio servers itself (`relayStdioMcpServers`), so it can use their directory. */
+  /** BINDER starts the stdio servers itself (`relayStdioMcpServers`), so it can use their directory. */
   relaysStdio = false,
   /**
    * The number of the user's servers that the agent takes (`AcpFlavor.mcpServerLimit`). The servers
@@ -663,7 +663,7 @@ export function acpMcpServers(
  *
  * **stdio takes its working directory as `cwd`.** Codex starts the server there; without it, Codex
  * starts it in its own directory. A server whose start script names a local `.venv` was left out
- * when OpenBot did not send the key, so a Codex agent had no tools from it (#3869).
+ * when BINDER did not send the key, so a Codex agent had no tools from it (#3869).
  *
  * **http travels as `url` with `http_headers`.** Both were confirmed against the pinned Codex
  * app-server: an entry with an invalid credential is listed as failed with the server's own 401,
@@ -688,13 +688,13 @@ export type CodexMcpServer =
   | { url: string; http_headers: Record<string, string> };
 
 /**
- * The disabled placeholders OpenBot saves in the Codex user file for its own servers, so Codex can
+ * The disabled placeholders BINDER saves in the Codex user file for its own servers, so Codex can
  * keep their tool approvals. They are not the user's entries.
  */
 export const CODEX_PLACEHOLDER_COMMAND = "openbot-mcp";
 export const CODEX_PLACEHOLDER_URL = "http://127.0.0.1:1";
 
-/** The transport of each server that Codex's own files declare, without OpenBot's placeholders. */
+/** The transport of each server that Codex's own files declare, without BINDER's placeholders. */
 export type CodexOwnTransports = Readonly<Record<string, McpTransport>>;
 
 /** What Codex declares in its own files: each name turned off, and the transport each one uses. */
@@ -749,7 +749,7 @@ export function providerMcpServerName(name: string): string {
  * key in its own files, field by field, and a thread entry cannot remove a field. A stdio `command`
  * and an http `url` under one key stop Codex from loading its configuration at all, and the chat
  * cannot start (#2851). With the same transport, the user's `enabled_tools` and other fields stay on
- * OpenBot's server: an `enabled_tools` list from another server hid all of its tools (#5786).
+ * BINDER's server: an `enabled_tools` list from another server hid all of its tools (#5786).
  *
  * So each server travels as `openbot_<key>`, also when Codex's own files do not use the key. The
  * disabled placeholder that keeps its approvals (`readCodexMcpConfig`) is in the shared user file,
@@ -767,7 +767,7 @@ export function codexMcpServerKey(config: McpServerConfig, own: CodexOwnTranspor
   return renamedTaken && (!Object.hasOwn(own, name) || own[name] === config.transport) ? name : renamed;
 }
 
-/** Whether a key from `codexMcpServerKey` is taken by another server, or a renamed key by OpenBot's own tools. */
+/** Whether a key from `codexMcpServerKey` is taken by another server, or a renamed key by BINDER's own tools. */
 function codexMcpServerKeyTaken(
   key: string,
   config: McpServerConfig,
@@ -780,7 +780,7 @@ function codexMcpServerKeyTaken(
 }
 
 /**
- * The thread's `mcp_servers`: every name from Codex's own files turned off, then OpenBot's servers
+ * The thread's `mcp_servers`: every name from Codex's own files turned off, then BINDER's servers
  * turned on. A name in both resolves to the one the panel shows, with the approvals Codex saved.
  */
 export function codexThreadMcpServers(
@@ -795,7 +795,7 @@ export function codexThreadMcpServers(
 }
 
 /**
- * The MCP namespaces that Codex declares in each request, beside OpenBot's own. Codex defers the
+ * The MCP namespaces that Codex declares in each request, beside BINDER's own. Codex defers the
  * tools of every other server: behind its `tool_search`, or, for a code-mode-only model such as GPT-6,
  * into `exec`, where the developer instructions name the servers. A direct namespace sends the schema
  * of each of its tools in each request (#4468). Computer Use stays direct: its results are
@@ -889,18 +889,18 @@ function secretDigest(config: McpServerConfig): string {
 }
 
 /**
- * The headers one http server is handed, with OpenBot's bearer added here and only here.
+ * The headers one http server is handed, with BINDER's bearer added here and only here.
  *
  * The bearer is never written to the row: a credential written into `McpServerConfig.headers`
  * would be one the panel shows, the Team API carries to a remote administrator, and a user can edit
- * into something OpenBot then refreshes over. Added at the hand-off, it is a value `McpHandoffLog`
+ * into something BINDER then refreshes over. Added at the hand-off, it is a value `McpHandoffLog`
  * has already seen, so every log, export and send path removes it.
  *
  * A proxied server is handed the proxy bearer alone. The proxy adds the row's own headers upstream,
  * so a key the user typed beside a sign-in stays in this process too.
  *
  * A header the user typed wins otherwise. Someone who pasted their own `Authorization` has said
- * which credential this server takes, and silently replacing it would be OpenBot overruling them
+ * which credential this server takes, and silently replacing it would be BINDER overruling them
  * with an account they did not choose. Such a row is never proxied: see `McpGateway.endpoint`.
  */
 export function mcpHandoffHeaders(server: ResolvedMcpServer): Record<string, string> {

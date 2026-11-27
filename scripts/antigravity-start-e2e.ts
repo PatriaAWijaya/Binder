@@ -1,6 +1,6 @@
 // Starts the Antigravity provider end to end on the real driver and `ProviderRuntime`, with a fake
 // server that, like the Windows PyInstaller build, unpacks itself into the temporary folder at each
-// start. Checks that each process gets its own temporary folder and that OpenBot removes it, that
+// start. Checks that each process gets its own temporary folder and that BINDER removes it, that
 // failed starts stop after the limit, that an automatic refresh does not start the provider again
 // and a user refresh does, that low disk space stops a start before the process spawns, that a
 // launch removes what an earlier run left, and that a server that unpacks for longer than the
@@ -55,7 +55,7 @@ const FAKE_VERSION = "1.5.4";
 // With `FAKE_AGY_KEY_AUTH=hang`, `initialize` offers the Gemini API key sign-in and `authenticate` never answers.
 // With `FAKE_AGY_SIGN_IN=wait`, `initialize` offers the Google sign-in, and `authenticate` gives Google's page to
 // the `open` (macOS) or `xdg-open` (Linux) command on PATH, as Antigravity CLI 1.5.4 does, and never answers. The
-// fake runs only OpenBot's own opener, the first entry on PATH, so that no real browser opens.
+// fake runs only BINDER's own opener, the first entry on PATH, so that no real browser opens.
 // `--version` prints the version, as the CLI does, and starts nothing.
 const FAKE_AGY = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -90,7 +90,7 @@ function handle(message) {
     const opener = path.join((process.env.PATH || "").split(path.delimiter)[0] || "", process.platform === "darwin" ? "open" : "xdg-open");
     if (path.basename(path.dirname(opener)).startsWith("openbot-sign-in-") && fs.existsSync(opener)) {
       require("node:child_process").spawn(opener, ["https://accounts.google.com/o/oauth2/auth?state=fake"], { stdio: "ignore" });
-    } else process.stderr.write("OpenBot's opener is not first on PATH." + NL);
+    } else process.stderr.write("BINDER's opener is not first on PATH." + NL);
     return;
   }
   if (message.method === "session/new" && process.env.FAKE_AGY_AUTH_REQUIRED && fs.existsSync(process.env.FAKE_AGY_AUTH_REQUIRED)) {
@@ -310,7 +310,7 @@ try {
   await installFakeAgy(join(root, "agy"));
   const cli: AgentCliInfo = { executable, version: FAKE_VERSION, source: "managed" };
 
-  // 1. A process that is stopped while it unpacks: its folder is in OpenBot's root and is removed.
+  // 1. A process that is stopped while it unpacks: its folder is in BINDER's root and is removed.
   process.env.FAKE_AGY_MODE = "hang";
   const stoppedRoot = join(root, "temp-stopped");
   const client: AgentClient = requireProviderDriver("antigravity").createClient(cli, 5_000, {
@@ -332,7 +332,7 @@ try {
     unpackedWhileRunning,
     leftAfterStop: await entries(tempRoot),
   };
-  assert.ok(envInRoot, "TMP, TEMP and TMPDIR point into OpenBot's temporary root");
+  assert.ok(envInRoot, "TMP, TEMP and TMPDIR point into BINDER's temporary root");
   assert.ok(unpackedWhileRunning, "the fake server unpacked while it ran");
 
   // 2. Failed starts stop after the limit, whatever asks for the provider.

@@ -9,7 +9,7 @@
 // removes the downloads of providers that are off in one step, and never one that is on: one that a
 // program holds fails and is named, and the others still go. A provider that runs the CLI the user
 // installed runs nothing from the store, so its download can go. The real resolver picks that CLI
-// over OpenBot's copy when it is as new, and an update still starts the copy it downloaded. When the
+// over BINDER's copy when it is as new, and an update still starts the copy it downloaded. When the
 // user chose their own CLI it runs also when the copy is newer, the resolver names the CLI the user
 // can switch to, and a copy that is newer than the user's CLI offers no update to itself (#6327).
 // `bun scripts/provider-runtime-remove-e2e.ts`.
@@ -37,7 +37,7 @@ const SIBLING: ManagedProviderId = "cline";
 const TURNED_OFF: ManagedProviderId = "grok";
 /** On at the start, then turned off; a sibling stamped it after this instance did. */
 const SHARED: ManagedProviderId = "antigravity";
-/** Off, and the user pointed OpenBot at a CLI of their own. */
+/** Off, and the user pointed BINDER at a CLI of their own. */
 const CONFIGURED: ManagedProviderId = "claude";
 const CONFIGURED_ENV = `OPENBOT_${CONFIGURED.toUpperCase()}_PATH`;
 /** Off, but DeepSeek, which is on, runs on its CLI. */
@@ -326,7 +326,7 @@ try {
     "the page keeps every provider that is on, and what the provider page refuses",
   );
 
-  // The provider now runs the CLI the user installed, so no agent runs OpenBot's copy.
+  // The provider now runs the CLI the user installed, so no agent runs BINDER's copy.
   manager.setSystemVersion(ON, "9.9.9");
   report.installedMeasured = await measure(ON);
   assert.ok(report.installedMeasured >= 4096, "the copy of a provider that runs the user's CLI counts");
@@ -346,7 +346,7 @@ try {
   assert.equal(report.chosenCopyOffer, null, "the copy is newer than the release, so nothing is offered");
   manager.setSystemVersion(READY, null);
 
-  // The real Codex resolver, with a CLI on PATH and OpenBot's copy that answer their versions.
+  // The real Codex resolver, with a CLI on PATH and BINDER's copy that answer their versions.
   const fakeCodex = async (name: string, version: string) => {
     const path = join(root, "choice", name, "codex");
     await mkdir(dirname(path), { recursive: true });
@@ -397,7 +397,7 @@ try {
       chosenUpdate: { source: "managed", version: "0.201.0", passedOver: "system 0.200.0" },
       chosenNoInstalled: { source: "managed", version: "0.201.0", passedOver: null },
     },
-    "the user's CLI wins when it is as new or chosen, an update starts OpenBot's copy, and the other CLI is named",
+    "the user's CLI wins when it is as new or chosen, an update starts BINDER's copy, and the other CLI is named",
   );
 
   report.passed = true;

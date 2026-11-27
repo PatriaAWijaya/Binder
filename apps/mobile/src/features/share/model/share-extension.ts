@@ -52,7 +52,7 @@ declare class ShareExtensionModule extends NativeModule {
 }
 
 /** `modules/share-extension`. Android, Expo Go and a build without the module have no extension to feed. */
-const native = requireOptionalNativeModule<ShareExtensionModule>("OpenBotShareExtension");
+const native = requireOptionalNativeModule<ShareExtensionModule>("BINDERShareExtension");
 
 /** The App Group of the app and its extensions. `app.json` names the same group. */
 const APP_GROUP = "group.run.openbot.mobile";

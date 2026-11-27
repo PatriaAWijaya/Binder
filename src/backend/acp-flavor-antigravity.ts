@@ -20,7 +20,7 @@ const GEMINI_EXECUTION_ERROR_ANSWER = /^\s*Agent execution error: /u;
 /**
  * Antigravity 1.4.5 `_send_connection_lost_message`: the connection to its harness closed, and a new
  * harness did not start. It ends the turn as a success and forgets the session, which stays on disk.
- * The turn fails, and `sessionLost` makes OpenBot open the saved session again for the next prompt
+ * The turn fails, and `sessionLost` makes BINDER open the saved session again for the next prompt
  * (#6321).
  */
 const GEMINI_CONNECTION_LOST_ANSWER = /^\s*Agent connection was lost and could not be re-established: /u;
@@ -155,7 +155,7 @@ const GEMINI_REQUEST_FAILURES = [
   ["error.provider.antigravitySignInRefused", GEMINI_INVALID_CREDENTIALS],
   // The chat stopped with only this text, and another model let the user continue (#7116). The CLI
   // keeps the refused item in the session, so a turn that fails with it shows
-  // `antigravitySessionRejected` instead, and OpenBot opens a new session (#9593). This text shows
+  // `antigravitySessionRejected` instead, and BINDER opens a new session (#9593). This text shows
   // only when that recovery does not run.
   ["error.provider.antigravityRequestRejected", GEMINI_INVALID_ARGUMENT],
 ] as const satisfies readonly (readonly [keyof SourceMessages, RegExp])[];
@@ -475,14 +475,14 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   // decide what the agent can call: "tool COMPOSIO_SEARCH_TOOLS is not enabled for server composio"
   // is the CLI's answer for a tool that an own entry does not turn on (#7785).
   ownMcpServerNames: antigravityOwnMcpServerNames,
-  // A probe of 1.5.9 sent `notifications/cancelled` for each OpenBot tool call after exactly 180 s,
+  // A probe of 1.5.9 sent `notifications/cancelled` for each BINDER tool call after exactly 180 s,
   // also with progress every 20 s, and also with `timeoutSeconds` in the session server entry. Only
   // the CLI's own `mcp_config.json` changes it, which is the user's file (#9689).
   mcpToolCallLimitMs: 180_000,
   // Antigravity 1.4 offered its Claude and GPT models only to a client named `zed`. The 1.5 CLI
-  // offers the same models to every client, so OpenBot sends its own name.
-  // Antigravity 1.4.5 declares these built-ins in each request, about 2.4k tokens. OpenBot has its own
-  // routines, and a workflow runs agents that OpenBot does not show. Antigravity keeps the filter with
+  // offers the same models to every client, so BINDER sends its own name.
+  // Antigravity 1.4.5 declares these built-ins in each request, about 2.4k tokens. BINDER has its own
+  // routines, and a workflow runs agents that BINDER does not show. Antigravity keeps the filter with
   // the session; a load or resume sends it again, so a session from an earlier release gets it too.
   sessionMeta: { antigravity: { disabledTools: ["schedule", "run_workflow"] } },
   // After an approval, Antigravity runs the edit as a new call (`<sessionId>:<n>`, "Running
@@ -494,7 +494,7 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   // error that the SDK wraps as an internal error. The 1.5 CLI sends no data: a resume answers
   // "Failed to read session <id>; retry, or load it with session/load", and a prompt "Session not
   // found: <id>". Its `session/load` of a missing session opens an empty one, so the hint is not
-  // followed: OpenBot opens a new session and gives it the chat (#8468).
+  // followed: BINDER opens a new session and gives it the chat (#8468).
   sessionNotFound: (error, sessionId) => {
     if (error.code === -32603 && error.message.startsWith(`Failed to read session ${sessionId};`)) return true;
     if (error.code === -32602 && error.message === `Session not found: ${sessionId}`) return true;

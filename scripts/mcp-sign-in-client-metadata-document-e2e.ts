@@ -1,7 +1,7 @@
 // Drives the MCP probe and McpOAuth against a local MCP server for issue #5440.
 // bun scripts/mcp-sign-in-client-metadata-document-e2e.ts
 // The authorization server acts as ElevenLabs' does: it has no registration endpoint and sets
-// `client_id_metadata_document_supported`. OpenBot must send its client metadata document URL as
+// `client_id_metadata_document_supported`. BINDER must send its client metadata document URL as
 // the `client_id`, with no secret, and keep a record that the encrypted store can read again after
 // a restart. A server that offers registration as well must keep the registration. A server that
 // refuses each registration, as Railway does (#7855), must get the document instead. So must a
@@ -410,7 +410,7 @@ async function main(): Promise<void> {
     const noDocument = await runCase("registration-refused-no-document", true, "access", false);
     check(
       noDocument,
-      noDocument.attempts[0]?.error?.startsWith("The sign-in server does not accept OpenBot as an app yet.") ?? false,
+      noDocument.attempts[0]?.error?.startsWith("The sign-in server does not accept BINDER as an app yet.") ?? false,
       `the sign-in said: ${noDocument.attempts[0]?.error}`,
     );
     check(noDocument, noDocument.pageClientIds.length === 0, `the pages named ${noDocument.pageClientIds.join()}`);
@@ -450,7 +450,7 @@ async function main(): Promise<void> {
     const redirectNoDocument = await runCase("redirect-refused-no-document", true, "redirect", false);
     check(
       redirectNoDocument,
-      redirectNoDocument.attempts[0]?.error?.startsWith("The sign-in server does not accept OpenBot as an app yet.") ??
+      redirectNoDocument.attempts[0]?.error?.startsWith("The sign-in server does not accept BINDER as an app yet.") ??
         false,
       `the sign-in said: ${redirectNoDocument.attempts[0]?.error}`,
     );

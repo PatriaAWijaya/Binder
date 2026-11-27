@@ -27,8 +27,8 @@ interface NativeProps extends ViewProps {
  * `modules/composer-paste`. A build without it, such as Expo Go, pastes text only, and Return on a
  * hardware keyboard adds a line break.
  */
-const nativeModule = requireOptionalNativeModule<{ chatDrop?: boolean }>("OpenBotComposerPaste");
-const NativePasteTarget = nativeModule ? requireNativeView<NativeProps>("OpenBotComposerPaste") : null;
+const nativeModule = requireOptionalNativeModule<{ chatDrop?: boolean }>("BINDERComposerPaste");
+const NativePasteTarget = nativeModule ? requireNativeView<NativeProps>("BINDERComposerPaste") : null;
 
 interface NativeDropProps extends ViewProps {
   enabled: boolean;
@@ -39,7 +39,7 @@ interface NativeDropProps extends ViewProps {
 
 /** The `ChatDrop` view of the same module. A build before it, such as an old dev build, has no drop target. */
 const NativeDropTarget = nativeModule?.chatDrop
-  ? requireNativeView<NativeDropProps>("OpenBotComposerPaste", "ChatDrop")
+  ? requireNativeView<NativeDropProps>("BINDERComposerPaste", "ChatDrop")
   : null;
 
 /**

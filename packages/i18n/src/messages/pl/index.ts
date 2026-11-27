@@ -10,6 +10,7 @@ import { messages as billing } from "./billing";
 import { messages as browser } from "./browser";
 import { messages as channel } from "./channel";
 import { messages as chat } from "./chat";
+import { messages as company } from "./company";
 import { messages as composer } from "./composer";
 import { messages as computerUse } from "./computerUse";
 import { messages as connector } from "./connector";
@@ -18,16 +19,22 @@ import { messages as crm } from "./crm";
 import { messages as customProvider } from "./customProvider";
 import { messages as diagram } from "./diagram";
 import { messages as dialog } from "./dialog";
+import { messages as division } from "./division";
 import { messages as files } from "./files";
 import { messages as importAgent } from "./import";
+import { messages as invites } from "./invites";
 import { messages as island } from "./island";
 import { messages as marketplace } from "./marketplace";
 import { messages as mcp } from "./mcp";
+import { messages as members } from "./members";
 import { messages as memory } from "./memory";
 import { messages as menu } from "./menu";
 import { messages as messaging } from "./messaging";
 import { messages as notification } from "./notification";
 import { messages as onboarding } from "./onboarding";
+import { messages as orgStructure } from "./orgStructure";
+import { messages as orgchart } from "./orgchart";
+import { messages as permissions } from "./permissions";
 import { messages as plugin } from "./plugin";
 import { messages as preview } from "./preview";
 import { messages as prompt } from "./prompt";
@@ -61,7 +68,7 @@ import { messages as workflow } from "./workflow";
  * forms for the user where it can. Labels stay short, because Polish words run longer than English
  * ones. Typography follows Polish convention: quotes are „dolne i górne”, and the ellipsis is the
  * single character …. Plurals fill the one, few, many and other forms. Product names stay as they
- * are: OpenBot is the application name, and ZIP and JSON are the file formats a picker shows.
+ * are: BINDER is the application name, and ZIP and JSON are the file formats a picker shows.
  *
  * This is the desktop catalog: shared keys, source text, and every desktop area.
  */
@@ -86,6 +93,7 @@ export const pl = {
   ...agentSettings,
   ...routine,
   ...memory,
+  ...members,
   ...skill,
   ...sharedTable,
   ...preview,
@@ -95,13 +103,18 @@ export const pl = {
   ...customProvider,
   ...update,
   ...server,
+  ...company,
   ...team,
+  ...division,
   ...remoteDesktop,
   ...mcp,
   ...messaging,
   ...webClient,
   ...account,
   ...onboarding,
+  ...orgchart,
+  ...orgStructure,
+  ...permissions,
   ...usage,
   ...sidebar,
   ...channel,
@@ -112,6 +125,7 @@ export const pl = {
   ...importAgent,
   ...files,
   ...island,
+  ...invites,
   ...computerUse,
   ...connector,
   ...vault,

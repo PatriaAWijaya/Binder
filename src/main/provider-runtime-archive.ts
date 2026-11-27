@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
-import { type FileHandle, mkdir, open, readdir, readlink, writeFile } from "node:fs/promises";
+import { chmod, type FileHandle, lstat, mkdir, open, readdir, readlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -99,16 +99,76 @@ export const assertSafeArchive = Effect.fn("ProviderArchive.assertSafeArchive")(
     if (!allowedRoots.includes(parts[0] ?? "")) return yield* new ProviderRuntimeFailure({ cause: new Error(message) });
   }
 });
+/**
+ * Whether the `tar` on this computer is GNU tar. Only GNU tar takes
+ * `--delay-directory-restore`: BSD tar, which macOS and Windows ship, already restores directory
+ * permissions at the end of an extraction, and refuses the flag as a fatal error. A `tar` that
+ * cannot answer its version is treated as not GNU, so the extraction below still runs and reports
+ * its own failure instead of this probe's.
+ */
+const isGnuTar = Effect.fn("ProviderArchive.isGnuTar")(function* (): Effect.fn.Return<boolean, never> {
+  const gnu = yield* runtimeIO((signal) =>
+    execFileAsync(tarExecutable(), ["--version"], { encoding: "utf8", maxBuffer: 4096, signal }),
+  ).pipe(
+    Effect.map((result) => result.stdout.includes("GNU tar")),
+    Effect.catch(() => Effect.succeed(false)),
+  );
+  return gnu;
+});
+
+/**
+ * Adds owner read, write and execute to every directory under `root`, itself included, top down:
+ * a directory is widened before its entries are read, so a directory without owner execute never
+ * blocks reaching its children. A tarball may store a directory without owner execute — npm's
+ * `pngjs@5.0.0` stores all four of its directories as 0666 — and a non-root owner then cannot
+ * create anything inside it. Only directories gain bits, and only owner bits: file modes are never
+ * touched, so no file becomes executable, and no mode is ever weakened. Symbolic links are not
+ * followed and not widened.
+ */
+export const normalizeExtractedDirectoryModes = Effect.fn("ProviderArchive.normalizeExtractedDirectoryModes")(
+  function* (root: string): Effect.fn.Return<void, ProviderRuntimeFailure> {
+    const { mode } = yield* runtimeIO(() => lstat(root));
+    yield* runtimeIO(() => chmod(root, (mode & 0o777) | 0o700));
+    const entries = yield* runtimeIO(() => readdir(root, { withFileTypes: true }));
+    yield* Effect.forEach(
+      entries,
+      (entry) => (entry.isDirectory() ? normalizeExtractedDirectoryModes(join(root, entry.name)) : Effect.void),
+      { concurrency: "unbounded", discard: true },
+    );
+  },
+);
+
+/**
+ * Extracts a gzipped tarball into `destination`, so a non-root owner can use what it holds even
+ * when the archive stores directories without owner execute. GNU tar restores a directory's
+ * archived permissions as soon as it moves past that directory, so a directory stored as 0666
+ * stops the extraction itself: the files under it fail with "Permission denied" while the owner
+ * is not root. `--delay-directory-restore` keeps GNU tar from restoring directory permissions
+ * until every entry is written, and the normalization after it adds owner read, write and execute
+ * to each extracted directory, because the restored archived mode would otherwise leave the same
+ * directories untraversable. A failed extraction normalizes the partial tree anyway, best effort,
+ * before the tar failure is reported: a partial tree with untraversable directories is one the
+ * caller cannot even remove, which is how a failed Kimi stage left `.extracted` behind.
+ */
 export const extractArchive = Effect.fn("ProviderArchive.extractArchive")(function* (
   archive: string,
   destination: string,
 ): Effect.fn.Return<void, ProviderRuntimeFailure> {
+  const gnuTar = yield* isGnuTar();
+  const args = gnuTar
+    ? ["-xzf", archive, "-C", destination, "--no-same-owner", "--delay-directory-restore"]
+    : ["-xzf", archive, "-C", destination, "--no-same-owner"];
   yield* runtimeIO((signal) =>
-    execFileAsync(tarExecutable(), ["-xzf", archive, "-C", destination, "--no-same-owner"], {
+    execFileAsync(tarExecutable(), args, {
       encoding: "utf8",
       maxBuffer: MAX_ARCHIVE_LIST_BYTES,
       signal,
     }),
+  ).pipe(
+    Effect.catch((error) =>
+      normalizeExtractedDirectoryModes(destination).pipe(Effect.ignore, Effect.andThen(Effect.fail(error))),
+    ),
+    Effect.andThen(normalizeExtractedDirectoryModes(destination)),
   );
 });
 

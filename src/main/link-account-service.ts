@@ -82,7 +82,7 @@ interface PendingSignIn {
   controller: AbortController;
 }
 
-/** A JSON body that OpenBot sends to Link: flat fields only. */
+/** A JSON body that BINDER sends to Link: flat fields only. */
 type LinkRequestBody = Readonly<Record<string, string | number | boolean>>;
 
 interface LinkResponse {

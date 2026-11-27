@@ -41,7 +41,19 @@ import {
   updateAgentsToolSchema,
   updateProfileToolSchema,
 } from "./agent/profile-tools";
-import { ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./agent/routine-quiet-runs";
+import {
+  ROUTINE_NO_UPDATE_TOOL,
+  ROUTINE_REPORT_FAILURE_TOOL,
+  SUBMIT_COMMENTARY_TOOL,
+} from "./agent/routine-quiet-runs";
+import {
+  DIRECTION_ANSWER_TOOL,
+  DIRECTION_START_TOOL,
+  DIRECTION_STATUS_TOOL,
+  DIRECTION_SUMMARY_TOOL,
+  ORG_ANALYSIS_TOOL,
+  ORG_PROPOSE_TOOL,
+} from "./agent/org-direction-routine";
 import { captureScreenToolShape } from "./agent/screen-capture";
 import {
   assignAgentSectionToolSchema,
@@ -77,7 +89,7 @@ import {
 } from "./routine-tool-schema";
 import { WORKFLOW_TOOL_DEFINITIONS } from "./workflows/workflow-tools";
 
-interface OpenBotToolDefinition {
+interface BINDERToolDefinition {
   name: string;
   description: string;
   shape: z.ZodRawShape;
@@ -89,14 +101,14 @@ const VISUAL_PAGE_RULES = [
   "The page runs in a sandbox: it cannot use cookies, storage or pop-up windows. A click on an http(s) link opens the link in the user's browser.",
   "The frame has no border and sits on the chat background, as wide as the reply column (about 360px on phones). Leave html and body with no background, use a fluid width and no outer card or banner title: the page is part of your reply.",
   "Give charts fixed pixel heights. Let the content set the page height; do not use 100vh or height:100% on html or body. The frame cuts what is outside the page box, so highlight a box with its border, not an outline or an outer shadow.",
-  "OpenBot sets these CSS variables on :root from the app theme, which is dark on the desktop: --background (transparent), --foreground, --muted-foreground, --muted, --card, --card-foreground, --border, --accent, --destructive, --success, --chart-1 to --chart-6, --radius, --font-sans, --font-mono. The base style sets the body font and color from them.",
+  "BINDER sets these CSS variables on :root from the app theme, which is dark on the desktop: --background (transparent), --foreground, --muted-foreground, --muted, --card, --card-foreground, --border, --accent, --destructive, --success, --chart-1 to --chart-6, --radius, --font-sans, --font-mono. The base style sets the body font and color from them.",
 ].join(" ");
 
 /** What an `html_render` page can ask of the app. The names match `window.openbotPage` in the frame bootstrap. */
 const VISUAL_PAGE_ACTIONS = [
-  "For a choice, a form or a game, call openbotPage.sendMessage(text) from a click: OpenBot puts the text in the user's message box, and the user sends it.",
+  "For a choice, a form or a game, call openbotPage.sendMessage(text) from a click: BINDER puts the text in the user's message box, and the user sends it.",
   `openbotPage.setContext(text) from a click keeps the page state as a quote in the user's message box, so you read it with the next message; up to ${CHAT_VISUAL_CONTEXT_LIMIT} characters, and empty text removes it.`,
-  "OpenBot gives each page a full-screen button and opens a clicked image large, so do not build them. The mobile app runs page scripts but has no openbotPage, so check that window.openbotPage exists before you call it.",
+  "BINDER gives each page a full-screen button and opens a clicked image large, so do not build them. The mobile app runs page scripts but has no openbotPage, so check that window.openbotPage exists before you call it.",
 ].join(" ");
 
 export const htmlRenderToolSchema = z.object({
@@ -177,6 +189,213 @@ export const routineReportFailureToolSchema = z.object({
     .describe("Why the task could not be done, in one short sentence."),
 });
 
+/** `submit_commentary`: the kind of feedback and the message, of the run it is about when known. */
+export const submitCommentaryToolSchema = z.object({
+  type: z
+    .enum(["suggestion", "complaint"])
+    .describe("Whether this is a suggestion for how to work better, or a complaint about how work goes."),
+  message: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .describe("What the host should know, in your own words. One message, up to 2000 characters."),
+  runId: z.string().optional().describe("The id of the run this is about, when you know it. Leave it out otherwise."),
+});
+
+/**
+ * The nine interview questions (O2), in the order the CEO asks them. The list mirrors
+ * `ORG_DIRECTION_QUESTION_KEYS` in the contracts; keep both in step.
+ */
+const ORG_DIRECTION_QUESTION_KEYS_SCHEMA = [
+  "build_what",
+  "vision",
+  "mission",
+  "core_values",
+  "bylaws",
+  "budget",
+  "goals",
+  "kpi",
+  "okr",
+] as const;
+
+const orgDirectionCompanyId = z
+  .string()
+  .min(1)
+  .max(INPUT_LIMITS.identifier)
+  .describe("The id of the company, as your instructions give it.");
+
+/** `direction_start`: the company the interview is about. */
+export const directionStartToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+});
+
+/** `direction_status`: the company the interview is about. */
+export const directionStatusToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+});
+
+/** `direction_answer`: the company, the question, and the user's answer in their own words. */
+export const directionAnswerToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+  questionKey: z
+    .enum(ORG_DIRECTION_QUESTION_KEYS_SCHEMA)
+    .describe("The question this answer is about."),
+  answer: z
+    .string()
+    .trim()
+    .min(1)
+    .max(10_000)
+    .describe(
+      'What the user said, in their own words. "tidak berlaku" when they say the question does not apply.',
+    ),
+});
+
+/** `direction_summary`: the nine sections and the full summary body. */
+export const directionSummaryToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+  sections: z
+    .object({
+      vision: z.string().trim().min(1).max(10_000).describe("The Vision, in the user's own words."),
+      mission: z.string().trim().min(1).max(10_000).describe("The Mission, in the user's own words."),
+      core_values: z.string().trim().min(1).max(10_000).describe("The Core Value, in the user's own words."),
+      bylaws: z.string().trim().min(1).max(10_000).describe("The AD/ART, in the user's own words."),
+      budget: z.string().trim().min(1).max(10_000).describe("The Budget, as free text, in the user's own words."),
+      goals: z.string().trim().min(1).max(10_000).describe("The Goals, in the user's own words."),
+      kpi: z.string().trim().min(1).max(10_000).describe("The KPI, in the user's own words."),
+      okr: z.string().trim().min(1).max(10_000).describe("The OKR, in the user's own words."),
+    })
+    .describe("The nine answers, each in the user's own words. The opening answer (what we build) comes from the interview, not from here."),
+  summaryBody: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20_000)
+    .describe("The whole summary as one document, in the user's language."),
+});
+
+/** `org_analysis`: the divisions the analysis proposes, in proposal order. */
+export const orgAnalysisToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+  directionVersion: z
+    .number()
+    .int()
+    .min(1)
+    .describe("The version of the direction this analysis is about."),
+  totalActivities: z
+    .number()
+    .int()
+    .min(0)
+    .describe("The count of ALL activities of ALL divisions."),
+  divisions: z
+    .array(
+      z.object({
+        divisionName: z.string().trim().min(1).max(200).describe("The name of the division."),
+        description: z
+          .string()
+          .trim()
+          .max(10_000)
+          .nullable()
+          .describe("What the division does, or null."),
+        activities: z
+          .array(z.string().trim().min(1).max(200))
+          .describe("The activities of the division, in order."),
+        headJobdesk: z
+          .string()
+          .trim()
+          .max(5_000)
+          .nullable()
+          .describe("The job description of the division head, or null."),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .describe("The divisions, in proposal order."),
+});
+
+/**
+ * The twelve proposal kinds (O2/O3). The list mirrors `ORG_PROPOSAL_KINDS` in the contracts;
+ * keep both in step.
+ */
+const ORG_PROPOSAL_KINDS_SCHEMA = [
+  "vision",
+  "mission",
+  "core_values",
+  "bylaws",
+  "budget",
+  "goals",
+  "kpi",
+  "okr",
+  "division",
+  "head",
+  "jobdesk",
+  "task",
+] as const;
+
+/** `org_propose`: one proposal: a document, a division, a head, or a task. */
+export const orgProposeToolSchema = z.object({
+  companyId: orgDirectionCompanyId,
+  kind: z.enum(ORG_PROPOSAL_KINDS_SCHEMA).describe("What this proposes."),
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .describe("The title of the proposal. For a task, the exact activity text."),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20_000)
+    .describe("The proposal itself, in the user's language."),
+  targetName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("For a head: the name of the new agent."),
+  targetProvider: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .optional()
+    .describe("For a head: the provider of the model you suggest."),
+  targetModel: z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .optional()
+    .describe("For a head: the model you suggest. It must differ from your own model."),
+  jobdesk: z
+    .string()
+    .trim()
+    .min(1)
+    .max(5_000)
+    .optional()
+    .describe("For a head: the job description of the head."),
+  analysisId: z
+    .string()
+    .min(1)
+    .max(INPUT_LIMITS.identifier)
+    .optional()
+    .describe("The analysis this proposal belongs to, when it has one."),
+  analysisDivisionId: z
+    .string()
+    .min(1)
+    .max(INPUT_LIMITS.identifier)
+    .optional()
+    .describe("For a division, head, or task: the analysis division it belongs to."),
+  previousProposalId: z
+    .string()
+    .min(1)
+    .max(INPUT_LIMITS.identifier)
+    .optional()
+    .describe("For a revision: the proposal the user asked to change."),
+});
+
 /** `acknowledge_request`: the action ids of its plan card. */
 export const ACKNOWLEDGE_REQUEST_ACTIONS = { start: "start", alternative: "alternative", cancel: "cancel" } as const;
 
@@ -203,10 +422,10 @@ export const acknowledgeRequestToolSchema = z.object({
 /**
  * Agents get only the confirm block: an approval, such as of a draft in its preview. A question with
  * options goes to `ask_user`, which costs less context in each request. The choice and form blocks
- * stay in the contract: OpenBot makes forms itself, and older chats show both.
+ * stay in the contract: BINDER makes forms itself, and older chats show both.
  */
 export const askUiToolSchema = z.object({
-  blockId: uiBlockIdSchema.optional().describe("Your id for this block. OpenBot makes one when you omit it."),
+  blockId: uiBlockIdSchema.optional().describe("Your id for this block. BINDER makes one when you omit it."),
   block: z.strictObject({
     type: z.literal("confirm"),
     title: uiTextSchema(UI_BLOCK_LIMITS.title),
@@ -285,7 +504,7 @@ export const MARKETPLACE_APP_IDS: readonly string[] = [
 ];
 
 /** Shared declarations for Codex, Grok, and Claude. Service handlers enforce execution rules. */
-export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
+export const OPENBOT_TOOL_DEFINITIONS: readonly BINDERToolDefinition[] = [
   ...CHANNEL_TOOL_DEFINITIONS,
   ...MESSAGING_TOOL_DEFINITIONS,
   ...HISTORY_TOOL_DEFINITIONS,
@@ -298,13 +517,13 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "list_sites",
     description:
-      "List the static sites of this OpenBot server, with its site limit and the slots in use. Use this before retrying a hosting mutation.",
+      "List the static sites of this BINDER server, with its site limit and the slots in use. Use this before retrying a hosting mutation.",
     shape: {},
   },
   {
     name: "publish_site",
     description:
-      "Publish a new static site after the user explicitly asks to publish it. The source must be inside this agent's workspace or OpenBot Shared.",
+      "Publish a new static site after the user explicitly asks to publish it. The source must be inside this agent's workspace or BINDER Shared.",
     shape: {
       sourcePath: z.string().min(1).max(INPUT_LIMITS.path),
       title: z.string().min(1).max(120),
@@ -332,7 +551,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "attach_files_to_response",
     description:
-      'Attach existing local files, such as screenshots, charts, reports or ZIP archives, to the current response for the user. OpenBot copies each file and shows image previews in the conversation. Pass folder, such as "Reports/2026", only when the user or your instructions name a Library folder; a missing folder is made.',
+      'Attach existing local files, such as screenshots, charts, reports or ZIP archives, to the current response for the user. BINDER copies each file and shows image previews in the conversation. Pass folder, such as "Reports/2026", only when the user or your instructions name a Library folder; a missing folder is made.',
     shape: {
       paths: z.array(z.string().min(1).max(INPUT_LIMITS.path)).min(1).max(INPUT_LIMITS.attachments),
       folder: libraryFolderArgument.optional(),
@@ -357,12 +576,12 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   },
   {
     name: "html_render",
-    description: `Show a finished HTML page (chart, table, diagram, collage, mockup) in this conversation, above your final text reply; call it before you write that reply. The user already sees the page, so the reply must not announce it or restate it: add only what the page does not say. In a channel, each member who reads the channel sees it. OpenBot fits the frame to the page height. A height lower than the page caps the frame, and the rest scrolls in it. ${VISUAL_PAGE_RULES} ${VISUAL_PAGE_ACTIONS}`,
+    description: `Show a finished HTML page (chart, table, diagram, collage, mockup) in this conversation, above your final text reply; call it before you write that reply. The user already sees the page, so the reply must not announce it or restate it: add only what the page does not say. In a channel, each member who reads the channel sees it. BINDER fits the frame to the page height. A height lower than the page caps the frame, and the rest scrolls in it. ${VISUAL_PAGE_RULES} ${VISUAL_PAGE_ACTIONS}`,
     shape: htmlRenderToolSchema.shape,
   },
   {
     name: "set_backdrop",
-    description: `Put a full-screen HTML scene behind the user's whole OpenBot window. Use it only when the user asks to set or change the backdrop. Each call replaces your last page, so send the whole new page. It runs in the html_render sandbox with no clicks or keys: build no controls. Fill the frame and follow resize. Keep the center plain because the chat shows over it, and draw no text. Animate with requestAnimationFrame and stop for prefers-reduced-motion. The user can undo it. Do not repeat the page in your reply.`,
+    description: `Put a full-screen HTML scene behind the user's whole BINDER window. Use it only when the user asks to set or change the backdrop. Each call replaces your last page, so send the whole new page. It runs in the html_render sandbox with no clicks or keys: build no controls. Fill the frame and follow resize. Keep the center plain because the chat shows over it, and draw no text. Animate with requestAnimationFrame and stop for prefers-reduced-motion. The user can undo it. Do not repeat the page in your reply.`,
     shape: setBackdropToolSchema.shape,
   },
   {
@@ -386,7 +605,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "create_server_install_command",
     description:
-      'Make a one-time command that installs OpenBot as a server on a Linux computer or VPS, signed in to the user\'s account. Get the SSH address from the user. Run it as root over SSH; it asks nothing and ends with "OpenBot is connected to your account." It works once, for 15 minutes: never save, show or share it.',
+      'Make a one-time command that installs BINDER as a server on a Linux computer or VPS, signed in to the user\'s account. Get the SSH address from the user. Run it as root over SSH; it asks nothing and ends with "BINDER is connected to your account." It works once, for 15 minutes: never save, show or share it.',
     shape: serverInstallCommandToolSchema.shape,
   },
   {
@@ -455,7 +674,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "list_agents",
     description:
-      "List local OpenBot agents: name, title, description (300 characters; read_agent has all), status (working, queued or ready), queuedMessages, turnStartedAt, waitingFor (approval, answer, browser) while working, lastActivityAt, openWaits. Changed files are not tracked.",
+      "List local BINDER agents: name, title, description (300 characters; read_agent has all), status (working, queued or ready), queuedMessages, turnStartedAt, waitingFor (approval, answer, browser) while working, lastActivityAt, openWaits. Changed files are not tracked.",
     shape: {},
   },
   {
@@ -473,25 +692,25 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "read_agent",
     description:
-      "Read the setup of one local OpenBot agent, or your own when you omit agentId: profile, provider, model, reasoning effort, account, backup models, the model it returns to after a usage limit or a provider error, access, permissions, Computer Use, notifications, browser profile, installed skills, routines, and the MCP servers it gets. Read-only. Call it before you change another agent.",
+      "Read the setup of one local BINDER agent, or your own when you omit agentId: profile, provider, model, reasoning effort, account, backup models, the model it returns to after a usage limit or a provider error, access, permissions, Computer Use, notifications, browser profile, installed skills, routines, and the MCP servers it gets. Read-only. Call it before you change another agent.",
     shape: readAgentToolSchema.shape,
   },
   {
     name: "create_agent",
     description:
-      "Create a persistent local OpenBot agent when the user asks for a new teammate. Choose its profile from the user's request and supply its first task. The new agent gets your provider, model, effort and account. Set provider, model, or reasoningEffort only when the user asks for different ones; call list_models first. Use update_profile for an existing agent. After it exists, add skills with install_local_skill and routines with create_routine as needed. A new agent gets your own access and Computer Use limits.",
+      "Create a persistent local BINDER agent when the user asks for a new teammate. Choose its profile from the user's request and supply its first task. The new agent gets your provider, model, effort and account. Set provider, model, or reasoningEffort only when the user asks for different ones; call list_models first. Use update_profile for an existing agent. After it exists, add skills with install_local_skill and routines with create_routine as needed. A new agent gets your own access and Computer Use limits.",
     shape: createAgentToolSchema.shape,
   },
   {
     name: "update_profile",
     description:
-      "Update a local OpenBot agent’s name, title, description, avatar, provider, model, reasoning effort, account, backup models, access, Computer Use, or notifications from the user’s request. You can restrict access to workspace and turn Computer Use off; only the user can widen them again. For an avatar color, use avatarHue. For an image, use avatarPath with a PNG, JPEG, or WebP copy up to 512 KB. Call list_models before you change a model, an account, or the backup models. A new model, provider or account applies from the agent's next turn; other fields apply now. While it works, access with a provider change fails. backupModels replaces the whole list. To give several agents the same settings, use update_agents.",
+      "Update a local BINDER agent’s name, title, description, avatar, provider, model, reasoning effort, account, backup models, access, Computer Use, or notifications from the user’s request. You can restrict access to workspace and turn Computer Use off; only the user can widen them again. For an avatar color, use avatarHue. For an image, use avatarPath with a PNG, JPEG, or WebP copy up to 512 KB. Call list_models before you change a model, an account, or the backup models. A new model, provider or account applies from the agent's next turn; other fields apply now. While it works, access with a provider change fails. backupModels replaces the whole list. To give several agents the same settings, use update_agents.",
     shape: updateProfileToolSchema.shape,
   },
   {
     name: "update_agents",
     description:
-      "Give several local OpenBot agents the same provider, model, reasoning effort, access, Computer Use, or notifications setting in one call, from the user's request. Each agent gets the checks of update_profile and its own change, one after the other. A failure for one agent does not stop the others and does not undo the earlier changes. The result has updated and failed counts and, for each agent id, ok with its new settings or the error. A provider or model that list_models does not list fails the whole call. Tell the user which agents failed and why. You can restrict access to workspace and turn Computer Use off; only the user can widen them again. Call list_models before you change a model.",
+      "Give several local BINDER agents the same provider, model, reasoning effort, access, Computer Use, or notifications setting in one call, from the user's request. Each agent gets the checks of update_profile and its own change, one after the other. A failure for one agent does not stop the others and does not undo the earlier changes. The result has updated and failed counts and, for each agent id, ok with its new settings or the error. A provider or model that list_models does not list fails the whole call. Tell the user which agents failed and why. You can restrict access to workspace and turn Computer Use off; only the user can widen them again. Call list_models before you change a model.",
     shape: updateAgentsToolSchema.shape,
   },
   {
@@ -503,7 +722,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "set_commit_co_author",
     description:
-      "Turn the OpenBot co-author trailer in the git commits of all agents off or on, when the user asks. The owner approves a card.",
+      "Turn the BINDER co-author trailer in the git commits of all agents off or on, when the user asks. The owner approves a card.",
     shape: setCommitCoAuthorToolSchema.shape,
   },
   {
@@ -554,7 +773,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
         .min(1)
         .max(INPUT_LIMITS.routineInstruction)
         .describe(
-          `What to do with each request. OpenBot adds the request body to the run as untrusted data. ${ROUTINE_INSTRUCTION_RULE}`,
+          `What to do with each request. BINDER adds the request body to the run as untrusted data. ${ROUTINE_INSTRUCTION_RULE}`,
         ),
       eventType: webhookEventTypeZodSchema.optional(),
       filters: webhookFiltersZodSchema.optional(),
@@ -617,19 +836,61 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: ROUTINE_NO_UPDATE_TOOL,
     description:
-      "Only when nothing is for the user: a scheduled, script or webhook routine run with nothing to report, or a teammate's update that wants no answer. OpenBot collapses your text answers in the chat and sends no notification. A requested reminder or message is a report, unless the task's notification conditions say to send nothing. A manual Test run shows your answer.",
+      "Only when nothing is for the user: a scheduled, script or webhook routine run with nothing to report, or a teammate's update that wants no answer. BINDER collapses your text answers in the chat and sends no notification. A requested reminder or message is a report, unless the task's notification conditions say to send nothing. A manual Test run shows your answer.",
     shape: {},
   },
   {
     name: ROUTINE_REPORT_FAILURE_TOOL,
     description:
-      "Only in a routine run whose task could not be done, such as when a server, file or service it needs is not available. OpenBot ends the run as failed with your reason. Still give your answer. Not when the task was done, also when its result is bad news.",
+      "Only in a routine run whose task could not be done, such as when a server, file or service it needs is not available. BINDER ends the run as failed with your reason. Still give your answer. Not when the task was done, also when its result is bad news.",
     shape: routineReportFailureToolSchema.shape,
+  },
+  {
+    name: SUBMIT_COMMENTARY_TOOL,
+    description:
+      "Send a suggestion or a complaint to the host about how your work goes, so the host can read it on the Usage page. Use it when something about your instructions, tools or limits keeps making your work worse, or when you have an idea that would make it better. BINDER stores your message; it does not answer, and your turn keeps running. Not for task results or for messages to the user — give those as your answer.",
+    shape: submitCommentaryToolSchema.shape,
+  },
+  {
+    name: DIRECTION_START_TOOL,
+    description:
+      "Start the direction interview of a company you are the CEO of, and get the first question. Ask the user, one question at a time, what the company will build, its Vision, Mission, Core Value, AD/ART, Budget, Goals, KPI, and OKR. Record each answer with direction_answer. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: directionStartToolSchema.shape,
+  },
+  {
+    name: DIRECTION_STATUS_TOOL,
+    description:
+      "Read where the direction interview of a company you are the CEO of stands: which of the nine questions are answered, and which one is next. Read-only. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: directionStatusToolSchema.shape,
+  },
+  {
+    name: DIRECTION_ANSWER_TOOL,
+    description:
+      "Record the user's answer to one interview question, in their own words. Returns the next unanswered question, or none when all nine are answered — then call direction_summary. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: directionAnswerToolSchema.shape,
+  },
+  {
+    name: DIRECTION_SUMMARY_TOOL,
+    description:
+      "Submit your summary of the nine interview answers as one document, for the user to review on the Organisation page. All nine answers must be recorded first. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: directionSummaryToolSchema.shape,
+  },
+  {
+    name: ORG_ANALYSIS_TOOL,
+    description:
+      "Record your one analysis of the approved direction: the divisions that cover all the work, each with its activities in order and the job description of its head. Call it once per direction version. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: orgAnalysisToolSchema.shape,
+  },
+  {
+    name: ORG_PROPOSE_TOOL,
+    description:
+      "Propose one thing to the user, who decides on the Organisation page: a document, a division, a head, or a task. One proposal, one decision: never propose two things in one call, and never propose a second one while the first still waits for a decision. A head proposal names the model you suggest for the head, which must differ from your own model. A revision names previousProposalId, the proposal the user asked to change. Only the contracted CEO calls this; anyone else gets a failure.",
+    shape: orgProposeToolSchema.shape,
   },
   {
     name: AWAIT_EVENT_TOOL,
     description:
-      "Open a wait when the current request waits for something outside this turn that takes over about 15 minutes, such as a long build or a later check. OpenBot shows the wait to the user until you close it. The next run of one of your routines wakes the wait, or a local script event that names its waitId. The run that wakes it repeats the request and your note. Give routineId to let only that routine wake it. Then tell the user what you wait for and end your turn.",
+      "Open a wait when the current request waits for something outside this turn that takes over about 15 minutes, such as a long build or a later check. BINDER shows the wait to the user until you close it. The next run of one of your routines wakes the wait, or a local script event that names its waitId. The run that wakes it repeats the request and your note. Give routineId to let only that routine wake it. Then tell the user what you wait for and end your turn.",
     shape: awaitEventToolSchema.shape,
   },
   {
@@ -728,7 +989,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "request_api_key",
     description: [
-      "Ask the user for an API key, token or password that your task needs, and wait. The user enters it in a secure form; OpenBot saves it outside your workspace, for all agents or only you; you never get the value.",
+      "Ask the user for an API key, token or password that your task needs, and wait. The user enters it in a secure form; BINDER saves it outside your workspace, for all agents or only you; you never get the value.",
       'Result JSON: {"status":"saved","name","path"}; {"status":"skipped"} when the user closed the form; or {"status":"expired"} when the turn ended first.',
       "Read the key from the file in your command, and quote the path, which can hold spaces: OPENAI_API_KEY=\"$(cat '<path>')\" python script.py. Never print, log or copy the value, or write it into the workspace.",
       "Call list_api_keys first: do not ask again for a saved key. A new answer replaces the saved key. Only the server owner or an admin can answer. Not in an external chat.",
@@ -744,9 +1005,9 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "save_api_key",
     description: [
-      "Save a key, token or password that you have, such as one the user pasted, in the OpenBot Vault for every agent; list_api_keys gives its path.",
+      "Save a key, token or password that you have, such as one the user pasted, in the BINDER Vault for every agent; list_api_keys gives its path.",
       "It replaces a Vault key with this name and deletes your own key with this name.",
-      'Returns {"status":"added"|"updated","name","path"}, never the key. Do not repeat the key. Only for a request of a person in your OpenBot chat.',
+      'Returns {"status":"added"|"updated","name","path"}, never the key. Do not repeat the key. Only for a request of a person in your BINDER chat.',
     ].join(" "),
     shape: saveApiKeyToolSchema.shape,
   },
@@ -769,7 +1030,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "show_setting",
     description:
-      "When the user asks how to do something in OpenBot or for a feature, find the setting that does it and show a card that opens it: a row of OpenBot Settings or your agent settings, or the steps of a server action. Only the user changes it. Words return matches; then call again with one id.",
+      "When the user asks how to do something in BINDER or for a feature, find the setting that does it and show a card that opens it: a row of BINDER Settings or your agent settings, or the steps of a server action. Only the user changes it. Words return matches; then call again with one id.",
     shape: {
       setting: z
         .string()
@@ -781,12 +1042,12 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "send_feedback",
     description:
-      "Send a bug report or a feature idea for OpenBot itself as a public GitHub issue. OpenBot adds the version, system, model and errors. The user reads the text and approves it before it is sent.",
+      "Send a bug report or a feature idea for BINDER itself as a public GitHub issue. BINDER adds the version, system, model and errors. The user reads the text and approves it before it is sent.",
     shape: {
       kind: z
         .enum(["bug", "idea"])
         .describe(
-          "bug: something in OpenBot does not work. idea: a feature request or another change that the user wants.",
+          "bug: something in BINDER does not work. idea: a feature request or another change that the user wants.",
         ),
       title: z
         .string()
@@ -798,7 +1059,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
         .min(1)
         .max(1000)
         .describe(
-          "In one to three plain sentences, in the user's language. For a bug: what went wrong and what the user expected, with the exact error text. For an idea: what the user wants OpenBot to do.",
+          "In one to three plain sentences, in the user's language. For a bug: what went wrong and what the user expected, with the exact error text. For an idea: what the user wants BINDER to do.",
         ),
       details: z
         .string()
@@ -814,7 +1075,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       found_by: z
         .enum(FEEDBACK_FINDERS)
         .describe(
-          "Default user. agent: you found it yourself; send that unasked only when OpenBot fails again after one retry, not for the user's code, network, accounts or provider limits.",
+          "Default user. agent: you found it yourself; send that unasked only when BINDER fails again after one retry, not for the user's code, network, accounts or provider limits.",
         )
         .optional(),
       surface: z.enum(FEEDBACK_SURFACES).describe("Where the user saw it, when the chat makes it clear.").optional(),
@@ -857,7 +1118,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "send_message",
     description:
-      "Queue an asynchronous message and optional local files for one or more OpenBot agents. On a reply, pass the original message id as replyToMessageId.",
+      "Queue an asynchronous message and optional local files for one or more BINDER agents. On a reply, pass the original message id as replyToMessageId.",
     shape: {
       recipientAgentIds: z.array(z.string()).min(1).max(32),
       text: z.string().min(1).max(100_000),
@@ -866,7 +1127,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       expectsReply: z
         .boolean()
         .describe(
-          "True, the default, for a request, question or delegated task: OpenBot sends the recipient's result back. False for information that the recipient must not answer, such as a status or your own reply to a task; it ends the exchange.",
+          "True, the default, for a request, question or delegated task: BINDER sends the recipient's result back. False for information that the recipient must not answer, such as a status or your own reply to a task; it ends the exchange.",
         )
         .optional(),
     },
@@ -877,7 +1138,7 @@ export const OPENBOT_DYNAMIC_TOOLS = {
   type: "namespace",
   name: "openbot",
   description:
-    "Attach files to the current response, keep structured data in the shared SQLite database, and work with persistent OpenBot teammates.",
+    "Attach files to the current response, keep structured data in the shared SQLite database, and work with persistent BINDER teammates.",
   tools: OPENBOT_TOOL_DEFINITIONS.map((definition) => ({
     type: "function" as const,
     name: definition.name,

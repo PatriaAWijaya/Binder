@@ -234,7 +234,7 @@ export class WorkflowGitHubStore {
       );
   }
 
-  /** The runs that OpenBot's bot caused on the item since `since`, in every workflow. */
+  /** The runs that BINDER's bot caused on the item since `since`, in every workflow. */
   botRunsSince(item: Pick<WorkflowGitHubItem, "repository" | "number">, since: Date): number {
     return requiredNumberColumn(
       databaseRow(
@@ -252,7 +252,7 @@ export class WorkflowGitHubStore {
   /**
    * Whether a GitHub output of the workflow made the change that the event reports: its key matches
    * one that the output kept since `since`, or an output of the workflow on the item is on its way and
-   * has no key yet. The caller asks only for events that OpenBot's bot caused.
+   * has no key yet. The caller asks only for events that BINDER's bot caused.
    */
   selfCaused(
     workflowId: string,

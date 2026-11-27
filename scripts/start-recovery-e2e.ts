@@ -4,7 +4,7 @@
 // Run: bun scripts/start-recovery-e2e.ts
 // Stop this worktree's own dev stack first: the script starts and stops the stack eight times.
 //
-// The runs use their own dev profile (`OpenBot Dev wt-<hash of "start-recovery-e2e" and this path>`),
+// The runs use their own dev profile (`BINDER Dev wt-<hash of "start-recovery-e2e" and this path>`),
 // so the worktree's normal dev data does not change. `OPENBOT_E2E_FORCE_START_FAILURE` makes a run
 // fail; a packaged app ignores it.
 // 0. no flag: a finished start records this version and its schema version as the last good start.
@@ -373,7 +373,7 @@ try {
     () => {
       const line = readFileSync(runLog, "utf8")
         .split("\n")
-        .find((candidate) => candidate.includes(`OpenBot ${LOOP_VERSION} did not start. Not installing it.`));
+        .find((candidate) => candidate.includes(`BINDER ${LOOP_VERSION} did not start. Not installing it.`));
       return line ?? null;
     },
     RUN_TIMEOUT_MS,

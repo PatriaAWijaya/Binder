@@ -19,7 +19,7 @@ import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import type { HostUpdateState } from "../../packages/contracts/src/host-manager";
 import { causeHelpers } from "../backend/effect-boundary";
 import { writeUpdateHandover } from "./update-install-guard";
-import type { OpenBotSiblingInstance, SiblingScanFailed } from "./update-sibling-instances";
+import type { BINDERSiblingInstance, SiblingScanFailed } from "./update-sibling-instances";
 
 const logger = createOpenBotLogger("update");
 
@@ -90,9 +90,9 @@ export async function loadElectronUpdater(): Promise<UpdateAdapter | null> {
     const updaterModule = await import("electron-updater");
     const adapter = updaterModule.autoUpdater ?? updaterModule.default?.autoUpdater ?? updaterModule.default;
     if (adapter) return adapter;
-    logger.warn("OpenBot updates are disabled: electron-updater did not export autoUpdater");
+    logger.warn("BINDER updates are disabled: electron-updater did not export autoUpdater");
   } catch {
-    logger.warn("OpenBot updates are disabled: electron-updater failed to load");
+    logger.warn("BINDER updates are disabled: electron-updater failed to load");
   }
   return null;
 }
@@ -123,7 +123,7 @@ interface UpdateServiceOptions {
   enabled: boolean;
   autoDownload: boolean;
   beforeInstall: () => Promise<void>;
-  checkSiblingInstances?: (() => Effect.Effect<readonly OpenBotSiblingInstance[], SiblingScanFailed>) | undefined;
+  checkSiblingInstances?: (() => Effect.Effect<readonly BINDERSiblingInstance[], SiblingScanFailed>) | undefined;
   /** The uid of this process. It tells a refusal in this account apart from another account. */
   currentUid?: number | undefined;
   platform?: NodeJS.Platform;
@@ -151,7 +151,7 @@ export interface UpdateDiagnosticEvent {
 }
 
 // One manifest request every four minutes: a small GET while the app sits idle, and a user who
-// leaves OpenBot open picks up a release within minutes instead of hours. The loop skips the request
+// leaves BINDER open picks up a release within minutes instead of hours. The loop skips the request
 // while a download or an install runs, and keeps checking while a downloaded update waits for its
 // restart, because releases ship often enough to supersede it before the user restarts.
 const DEFAULT_CHECK_INTERVAL = 4 * 60 * 1_000;
@@ -365,7 +365,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         // so the app cannot install again; it reports the failure and asks to be relaunched.
         this.#installGeneration += 1;
         this.#activeInstall = null;
-        logUpdateFailure("OpenBot update install failed.", error);
+        logUpdateFailure("BINDER update install failed.", error);
         this.#setError("install_failed", INSTALL_FAILED_MESSAGE);
         return;
       }
@@ -635,7 +635,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
           ),
         );
         if (Result.isFailure(result) && this.#downloadGeneration === generation) {
-          logUpdateFailure("OpenBot update download failed.", result.failure.cause);
+          logUpdateFailure("BINDER update download failed.", result.failure.cause);
           this.#activeDownload = null;
           this.#setError("download_failed");
         }
@@ -663,7 +663,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     return Effect.gen({ self: this }, function* () {
       this.#pendingInstallRequests += 1;
       const siblings = yield* Effect.suspend(
-        () => this.#options.checkSiblingInstances?.() ?? Effect.succeed<readonly OpenBotSiblingInstance[]>([]),
+        () => this.#options.checkSiblingInstances?.() ?? Effect.succeed<readonly BINDERSiblingInstance[]>([]),
       ).pipe(
         Effect.mapError(({ cause }) => new UpdateOperationFailure({ cause })),
         Effect.ensuring(
@@ -676,17 +676,17 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         return yield* new UpdateOperationFailure({ cause: new Error(this.#siblingSessionMessage(siblings)) });
       const bundle = this.#options.platform === "darwin" ? this.#options.appBundlePath : undefined;
       if (bundle && (yield* isOnReadOnlyVolume(bundle))) {
-        logger.warn("OpenBot update install refused: the application runs from a read-only volume.");
+        logger.warn("BINDER update install refused: the application runs from a read-only volume.");
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.readOnlyLocation")) });
       }
       const appImage = this.#options.platform === "linux" ? this.#options.appImagePath : undefined;
       const appImageProblem = appImage ? yield* findAppImageInstallProblem(appImage) : null;
       if (appImageProblem === "missing") {
-        logger.warn("OpenBot update install refused: the AppImage file is missing.");
+        logger.warn("BINDER update install refused: the AppImage file is missing.");
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.appImageMissing")) });
       }
       if (appImageProblem === "readOnly") {
-        logger.warn("OpenBot update install refused: the AppImage folder is not writable.");
+        logger.warn("BINDER update install refused: the AppImage folder is not writable.");
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.appImageReadOnly")) });
       }
       if (this.#managedByHost) return yield* new UpdateOperationFailure({ cause: new Error(MANAGED_HOST_MESSAGE) });
@@ -721,7 +721,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         }),
       );
       if (Result.isFailure(installed) && this.#installGeneration === generation) {
-        logUpdateFailure("OpenBot update install failed.", installed.failure.cause);
+        logUpdateFailure("BINDER update install failed.", installed.failure.cause);
         this.#setError("install_failed", INSTALL_FAILED_MESSAGE);
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.restartFailed")) });
       }
@@ -734,7 +734,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
    * the generic message keeps applying. An unknown uid cannot tell them apart, so it also keeps
    * the generic message.
    */
-  #siblingSessionMessage(siblings: readonly OpenBotSiblingInstance[]): string {
+  #siblingSessionMessage(siblings: readonly BINDERSiblingInstance[]): string {
     const currentUid = this.#options.currentUid;
     if (currentUid !== undefined && siblings.every((sibling) => sibling.uid === currentUid)) {
       return sourceText("error.update.siblingSessionSameAccount");
@@ -768,7 +768,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       this.#rolloutMiss = null;
       return yield* updateIO(() => this.#updater.checkForUpdates()).pipe(
         // Logged once per request, here, because joined callers and the status keep only a message.
-        Effect.tapError(({ cause }) => Effect.sync(() => logUpdateFailure("OpenBot update check failed.", cause))),
+        Effect.tapError(({ cause }) => Effect.sync(() => logUpdateFailure("BINDER update check failed.", cause))),
         Effect.onExit((exit) =>
           Effect.gen({ self: this }, function* () {
             yield* Deferred.done(request, exit);
@@ -836,7 +836,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     return Effect.gen({ self: this }, function* () {
       if (this.#cancellationToken && !this.#cancellationToken.cancelled) return this.#cancellationToken;
       const checked = yield* Effect.result(updateIO(() => this.#updater.checkForUpdates()));
-      if (Result.isFailure(checked)) logUpdateFailure("OpenBot update check failed.", checked.failure.cause);
+      if (Result.isFailure(checked)) logUpdateFailure("BINDER update check failed.", checked.failure.cause);
       this.#cancellationToken = Result.isSuccess(checked) ? (checked.success?.cancellationToken ?? null) : null;
       return this.#cancellationToken;
     });
@@ -1064,7 +1064,7 @@ function isOnReadOnlyVolume(bundlePath: string): Effect.Effect<boolean> {
 /**
  * electron-updater deletes the AppImage file that `APPIMAGE` names and moves the download into its
  * folder. It finds a problem with either only inside `quitAndInstall`, after shutdown preparation, so
- * the app quit with no message (#9779): a file that was moved, renamed or replaced while OpenBot ran,
+ * the app quit with no message (#9779): a file that was moved, renamed or replaced while BINDER ran,
  * or a folder that this user cannot write to. Checked first, the app stays open.
  */
 function findAppImageInstallProblem(appImagePath: string): Effect.Effect<"missing" | "readOnly" | null> {

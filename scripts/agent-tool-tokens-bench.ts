@@ -1,4 +1,4 @@
-// Counts the tokens that OpenBot's own tools and instructions add to each Claude and Codex request.
+// Counts the tokens that BINDER's own tools and instructions add to each Claude and Codex request.
 // Codex: the real `codex app-server` sends one turn to a local fake Responses server, which records the
 // request, so the count is what the model gets. Claude: the in-process MCP server that
 // `claude-client.ts` gives the Claude CLI lists its tools to an in-memory MCP client; the CLI sends
@@ -168,7 +168,7 @@ function deadline(what: string): Promise<never> {
 
 const OPENBOT_NAMES = new Set(visibleDynamicTools("codex").flatMap((namespace) => [namespace.name]));
 
-/** One Codex turn with OpenBot's visible tools and instructions; returns the largest request. */
+/** One Codex turn with BINDER's visible tools and instructions; returns the largest request. */
 async function codexRequest(root: string) {
   const cli = await runCauseEffect(resolveCodexCli());
   const model = await startFakeModel();
@@ -200,7 +200,7 @@ async function codexRequest(root: string) {
         client.request(
           "initialize",
           {
-            clientInfo: { name: "openbot_bench", title: "OpenBot Bench", version: "0.0.0" },
+            clientInfo: { name: "openbot_bench", title: "BINDER Bench", version: "0.0.0" },
             capabilities: { experimentalApi: true },
           },
           decodeRecordResponse,
@@ -236,8 +236,8 @@ async function codexRequest(root: string) {
     assert(request, "Codex sent no model request.");
     const openbotTools = request.tools.filter((tool) => OPENBOT_NAMES.has(tool.name ?? ""));
     assert(openbotTools.length > 0, "Codex sent no openbot tools.");
-    const ownInstructions = request.developer.filter((part) => part.includes("persistent local OpenBot teammate"));
-    assert(ownInstructions.length > 0, "Codex sent no OpenBot instructions.");
+    const ownInstructions = request.developer.filter((part) => part.includes("persistent local BINDER teammate"));
+    assert(ownInstructions.length > 0, "Codex sent no BINDER instructions.");
     await writeFile(join(OUT, "codex-openbot-tools.json"), `${JSON.stringify(openbotTools, null, 2)}${NL}`);
     return {
       codexVersion: cli.version,
@@ -250,7 +250,7 @@ async function codexRequest(root: string) {
   }
 }
 
-/** The tools that the Claude CLI gets from OpenBot's in-process MCP servers. */
+/** The tools that the Claude CLI gets from BINDER's in-process MCP servers. */
 async function claudeTools() {
   const empty = async () => ({ content: [] });
   const listed = [];

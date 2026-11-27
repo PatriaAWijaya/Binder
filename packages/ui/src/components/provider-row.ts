@@ -176,7 +176,7 @@ export function createProviderRow(option: () => ProviderPickerOption, host: Prov
    * action checks for one.
    */
   // A provider that is off gets no update offer from main, so a check there could only say "up to date".
-  // An installer provider updates itself: OpenBot runs its installer once and checks no versions.
+  // An installer provider updates itself: BINDER runs its installer once and checks no versions.
   const updateOffered = () =>
     Boolean(host.onUpdateProvider) &&
     !off() &&
@@ -233,10 +233,24 @@ export function createProviderRow(option: () => ProviderPickerOption, host: Prov
    * Claude's key works the same way. Its row has a key status only where the host reads the key.
    * Codex's key is a login on the host, so its row has a key status only where the host makes that
    * login: this computer, or a joined server with `codex-api-key-v1`.
+   * Grok's, Cline's, GitHub Copilot's, Cursor's, Kimi's, Devin's, Mistral's and Pi's keys work like Gemini's, except their rows never have a key status (the store
+   * fills it only for opencode, claude, antigravity, codex and muse), so the offer rests on the
+   * browser sign-in and a ready runtime instead. Each provider counts as connected once its CLI
+   * reports available.
    */
   const apiKeyOffered = () =>
     Boolean(host.onSignInProvider) &&
     ((option().id === "antigravity" && browserConnect() && runtimeStatus()?.phase === "ready") ||
+      ((option().id === "grok" ||
+        option().id === "cline" ||
+        option().id === "copilot" ||
+        option().id === "cursor" ||
+        option().id === "kimi" ||
+        option().id === "devin" ||
+        option().id === "mistral" ||
+        option().id === "pi") &&
+        browserConnect() &&
+        runtimeReady()) ||
       ((option().id === "claude" || option().id === "codex") &&
         option().keyStatus !== undefined &&
         runtimeReady() &&

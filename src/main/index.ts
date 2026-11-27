@@ -83,6 +83,7 @@ import { browserDockIpcHandlers } from "./ipc/browser-dock-handlers";
 import { browserIpcHandlers } from "./ipc/browser-handlers";
 import { channelMemoryIpcHandlers } from "./ipc/channel-memory-handlers";
 import { channelRoutineIpcHandlers } from "./ipc/channel-routine-handlers";
+import { companyIpcHandlers } from "./ipc/company-handlers";
 import { computerUseIpcHandlers } from "./ipc/computer-use-handlers";
 import { crmIpcHandlers } from "./ipc/crm-handlers";
 import { customAgentIpcHandlers } from "./ipc/custom-agent-handlers";
@@ -98,6 +99,7 @@ import { instanceTransferIpcHandlers } from "./ipc/instance-transfer-handlers";
 import { licenseIpcHandlers } from "./ipc/license-handlers";
 import { linkAccountIpcHandlers } from "./ipc/link-account-handlers";
 import { localServerIpcHandlers } from "./ipc/local-server-handlers";
+import { localToolsIpcHandlers } from "./ipc/local-tools-handlers";
 import { macAutomationIpcHandlers } from "./ipc/mac-automation-handlers";
 import { marketplaceAgentIpcHandlers } from "./ipc/marketplace-agent-handlers";
 import { marketplaceLinkIpcHandlers } from "./ipc/marketplace-link-handlers";
@@ -138,7 +140,9 @@ import {
   takeXWaylandRestartMarker,
 } from "./linux-wayland-output";
 import { openLocalServerControl, takeLocalServerChildEnvironment } from "./local-server-child";
+import { localToolsRoot } from "./local-tools/local-tools-installer";
 import { MacHapticFeedback } from "./mac-haptic-feedback";
+import { promptMacPermission } from "./mac-permission-prompt";
 import {
   configureApplicationMenu,
   createMainWindowController,
@@ -170,7 +174,11 @@ import {
   writeStartHalt,
 } from "./server-start-halt";
 import { applyServerTimezone, SERVER_TIMEZONE_PREFERENCE_FILE } from "./server-timezone-preference-store";
-import { configureContentSecurityPolicy, configureRendererPermissions } from "./session-configuration";
+import {
+  configureContentSecurityPolicy,
+  configureDownloadHandler,
+  configureRendererPermissions,
+} from "./session-configuration";
 import { OWNER_PIN_KEY } from "./sidebar-pin-store";
 import { StartAttempts, takeForcedStartFailure } from "./start-attempts";
 import { compatiblePreviousRelease, readDatabaseSchemaVersion } from "./start-recovery-release";
@@ -239,7 +247,7 @@ type ExitReason =
 let exitRecorded = false;
 
 /**
- * Records once why OpenBot quits, in the main log and in the trace, before the teardown closes the
+ * Records once why BINDER quits, in the main log and in the trace, before the teardown closes the
  * trace. The first reason wins: closing the window then also quits. A process that ends with no such
  * line and no crash dump stopped from outside with a signal that cannot be caught, such as SIGKILL or
  * Task Manager.
@@ -285,9 +293,9 @@ const developmentRemoteRole =
     ? process.env.OPENBOT_DEV_REMOTE_ROLE
     : null;
 const developmentTestClientEnabled = !app.isPackaged && process.env.OPENBOT_DEV_TEST_CLIENT_ENABLED === "1";
-// Before any child process starts: agents must not run as part of a Claude Code session that started OpenBot.
+// Before any child process starts: agents must not run as part of a Claude Code session that started BINDER.
 removeClaudeCodeSessionEnvironment(process.env);
-// Before any child process starts: agents must not report to the Orca pane that started OpenBot.
+// Before any child process starts: agents must not report to the Orca pane that started BINDER.
 removeOrcaPaneEnvironment(process.env);
 // Before any child process starts: this removes the single-use claim from the environment they inherit.
 const hostedServer = takeHostedServerEnvironment(process.env, app.isPackaged, process.platform);
@@ -347,14 +355,14 @@ if (commandLineUserDataDirectory) {
     ),
   );
 }
-app.setName("OpenBot");
+app.setName("BINDER");
 // After `userData` has its final path and before the app is ready: renderers read `TZ` when they start.
 const systemTimezone =
   serverMode || hostedServer || localServerChild
     ? applyServerTimezone(join(app.getPath("userData"), SERVER_TIMEZONE_PREFERENCE_FILE), process.env)
     : localTimezone;
 app.enableSandbox();
-if (process.platform === "win32") app.setAppUserModelId("app.openbot.desktop");
+if (process.platform === "win32") app.setAppUserModelId("app.binder.desktop");
 // Windows #11233: a start from a Microsoft Store app kept the data in that app's folder. Start again
 // outside it, before the single-instance lock and before any file goes into `userData`. `process.exit`,
 // as for a second launch: the new process must be able to take the lock.
@@ -443,15 +451,15 @@ if (hasSingleInstanceLock) {
       previousStartHalt = takeStartHalt(app.getPath("userData"));
       if (previousStartHalt)
         logger.warn(
-          `The previous run of OpenBot ${previousStartHalt.appVersion} stopped its start loop (${previousStartHalt.reason}). This start tries again.`,
+          `The previous run of BINDER ${previousStartHalt.appVersion} stopped its start loop (${previousStartHalt.reason}). This start tries again.`,
         );
     }
     if (attempts.consecutiveFailures > 0)
       logger.warn(
-        `OpenBot ${attempts.appVersion} did not finish its start ${attempts.consecutiveFailures} times in a row (previous start: ${attempts.previousOutcome}, last failure: ${attempts.lastFailure ?? "none"}).`,
+        `BINDER ${attempts.appVersion} did not finish its start ${attempts.consecutiveFailures} times in a row (previous start: ${attempts.previousOutcome}, last failure: ${attempts.lastFailure ?? "none"}).`,
       );
     // After crashes at launch, AppKit asks before `ready` whether to reopen the windows, and its
-    // modal alert stops the start until someone answers. OpenBot restores no macOS window state.
+    // modal alert stops the start until someone answers. BINDER restores no macOS window state.
     // A registered default is in memory for this process only, and a value the user set wins. The
     // forced failure also needs it: all development builds share the crash history of Electron.app.
     if (process.platform === "darwin" && (attempts.consecutiveFailures > 0 || forcedStartFailure !== null))
@@ -462,11 +470,11 @@ if (hasSingleInstanceLock) {
   // A file request that never finishes must not keep the process and its lock after an exit.
   stopStuckExitAfterLimit(join(app.getPath("userData"), "logs"));
   if (startedOnXWayland === "monitor")
-    logger.warn("The Wayland session had no monitor, so OpenBot uses XWayland until the next start.");
+    logger.warn("The Wayland session had no monitor, so BINDER uses XWayland until the next start.");
   if (startedOnXWayland === "above-apps")
-    logger.info("The agent dock or the Dynamic Island shows above other apps, so OpenBot uses XWayland.");
+    logger.info("The agent dock or the Dynamic Island shows above other apps, so BINDER uses XWayland.");
   if (startedOnXWayland === "software-rendering")
-    logger.info("Software rendering is on, so OpenBot uses XWayland: on Wayland its window can stay empty.");
+    logger.info("Software rendering is on, so BINDER uses XWayland: on Wayland its window can stay empty.");
 }
 // Linux: the GPU stays on until it fails on this computer (#992). `userData` has its final path here.
 configureLinuxGpu({
@@ -553,7 +561,7 @@ let systemSessionEndFlushStarted = false;
 let relaunchRequested = false;
 /**
  * Set by a quit signal, by `before-quit` and by a Windows `session-end`, and never cleared. Not
- * `isQuitting`: a Windows session end that another app cancels also sets that, and then OpenBot
+ * `isQuitting`: a Windows session end that another app cancels also sets that, and then BINDER
  * keeps running.
  */
 let quitStarted = false;
@@ -776,19 +784,19 @@ function showAppIcon(icon: NativeImage): void {
 }
 
 /**
- * Outside macOS, closing the main window ends OpenBot, unless the user chose to keep it running in
+ * Outside macOS, closing the main window ends BINDER, unless the user chose to keep it running in
  * the background. The window is then hidden, not closed, so this event does not come.
  *
  * `window-all-closed` cannot carry that on its own any more. The Computer Use overlays are hidden
  * between actions and closed only after a minute of idle, and a hidden window is still a window,
- * so the event may never arrive: the user would close the last window they can see and leave OpenBot
+ * so the event may never arrive: the user would close the last window they can see and leave BINDER
  * and the driver running with no way back to them.
  */
 function attachQuitOnMainWindowClose(window: BrowserWindow): void {
   if (process.platform === "darwin") return;
   window.on("closed", () => {
     recordExit("main_window_closed");
-    // `quit`, not a teardown of its own: `before-quit` below is what OpenBot shuts down through,
+    // `quit`, not a teardown of its own: `before-quit` below is what BINDER shuts down through,
     // and it already ignores a second request while the first one runs.
     app.quit();
   });
@@ -801,9 +809,9 @@ function attachQuitOnMainWindowClose(window: BrowserWindow): void {
  * registered when the first window is built, long before any service exists, which is why every
  * read below goes through `services?.`.
  *
- * Another app can cancel a session end after the query, and OpenBot then keeps running. Provider
+ * Another app can cancel a session end after the query, and BINDER then keeps running. Provider
  * runtimes stop only on `session-end`: a stopped manager does not start again, so stopping it on the
- * query left every later Download failing with "OpenBot is closing." (#2518).
+ * query left every later Download failing with "BINDER is closing." (#2518).
  */
 function attachWindowsSessionEndHandlers(window: BrowserWindow): void {
   if (process.platform !== "win32") return;
@@ -940,7 +948,6 @@ function registerIpcHandlers({
   marketplaceAgents,
   agentTemplates,
   agentImport,
-  hermesImport,
   instanceTransfer,
   voice,
   speech,
@@ -959,6 +966,7 @@ function registerIpcHandlers({
   workflows,
   workflowGitHub,
   crm,
+  company,
   routineResults,
 }: ApplicationServices): void {
   // Every renderer-to-main endpoint is bound by one of these, one file per domain under ./ipc.
@@ -1024,6 +1032,7 @@ function registerIpcHandlers({
       cuaDriver,
       openExternal: (url) => shell.openExternal(url),
       permissionHelp: computerUsePermissionHelp,
+      promptPermission: promptMacPermission,
     }),
     ...macAutomationIpcHandlers({ platform: process.platform }),
     ...backgroundProcessIpcHandlers({
@@ -1072,6 +1081,14 @@ function registerIpcHandlers({
     ...eventsIpcHandlers({ events, remoteServers }),
     ...hostedServerIpcHandlers({ hostedServers }),
     ...localServerIpcHandlers({ localServers }),
+    ...localToolsIpcHandlers({
+      root: localToolsRoot({
+        appData: app.getPath("appData"),
+        userDataOverride: app.commandLine.getSwitchValue("user-data-dir"),
+      }),
+      resourcesRoot: app.isPackaged ? process.resourcesPath : resolve(__dirname, "../../resources"),
+      bunExecutable: () => providerRuntimes.executablePath("bun"),
+    }),
     ...customProviderIpcHandlers(customProviderChanges),
     ...customAgentIpcHandlers({ changes: customAgentChanges, remoteServers }),
     ...acpRegistryIpcHandlers(acpRegistry, remoteServers),
@@ -1087,7 +1104,6 @@ function registerIpcHandlers({
     }),
     ...agentImportIpcHandlers({
       agentImport,
-      hermesImport,
       remoteServers,
       getMainWindow: getDialogParent,
       translate: language.translate,
@@ -1128,6 +1144,13 @@ function registerIpcHandlers({
     ...routineFlowIpcHandlers({ routineFlows, remoteServers }),
     ...workflowIpcHandlers({ workflows, events, github: workflowGitHub, remoteServers }),
     ...crmIpcHandlers({ crm, remoteServers }),
+    ...companyIpcHandlers({
+      company,
+      remoteServers,
+      localServers,
+      localOwnerId: () => teamStore.getOwnerMemberId(),
+      localServerId: () => teamStore.getIdentity()?.serverId ?? null,
+    }),
     ...routineResultIpcHandlers({ routineResults, remoteServers }),
     ...channelMemoryIpcHandlers({ service, remoteServers }),
     ...channelRoutineIpcHandlers({ service, remoteServers }),
@@ -1243,14 +1266,14 @@ function requestDesktopNotificationPermission(
       preference,
       showWelcome: () => {
         if (!Notification.isSupported()) return;
-        showRetainedNotification(new Notification({ title: "OpenBot", body: translate("notification.welcome") }));
+        showRetainedNotification(new Notification({ title: "BINDER", body: translate("notification.welcome") }));
       },
     }),
   );
 }
 
 /** `null` for every state but a signed-in one, matching what the two principal trackers store. */
-/** The Dock tile, the Linux desktop entry and the `openbot://` scheme. A local server has none of them. */
+/** The Dock tile, the Linux desktop entry and the `binder://` scheme. A local server has none of them. */
 /**
  * A server stops its start loop: it records the reason and exits with `START_LOOP_EXIT_CODE` after
  * the teardown, and systemd does not start it again (`server-start-halt.ts`).
@@ -1258,7 +1281,7 @@ function requestDesktopNotificationPermission(
 function haltServerStart(reason: StartHaltReason): void {
   const appVersion = app.getVersion();
   logger.error(
-    `OpenBot ${appVersion} stopped its start loop (${reason}). It starts again after an update or a restart of the server or of the service.`,
+    `BINDER ${appVersion} stopped its start loop (${reason}). It starts again after an update or a restart of the server or of the service.`,
   );
   writeStartHalt(app.getPath("userData"), { reason, appVersion, haltedAt: Date.now() });
   startHaltExitCode = START_LOOP_EXIT_CODE;
@@ -1276,13 +1299,13 @@ async function recoverFromStartLoop(): Promise<StartRecovery | "quit" | null> {
   const summary = startAttempts.summary();
   if (serverStartGuard) {
     if (previousStartHalt) {
-      logger.warn(`OpenBot ${summary.appVersion} is in a start loop. It stopped the loop before, so it tries again.`);
+      logger.warn(`BINDER ${summary.appVersion} is in a start loop. It stopped the loop before, so it tries again.`);
       return null;
     }
     haltServerStart("start_failed");
     return "quit";
   }
-  logger.warn(`OpenBot ${summary.appVersion} is in a start loop. Showing the recovery window.`);
+  logger.warn(`BINDER ${summary.appVersion} is in a start loop. Showing the recovery window.`);
   // An earlier release that cannot open the data would install this release again over it.
   const databaseSchemaVersion = readDatabaseSchemaVersion(app.getPath("userData"));
   const previousRelease = compatiblePreviousRelease({
@@ -1318,8 +1341,8 @@ async function presentApplication(): Promise<void> {
   // (`build/installer.nsh`), and each start writes it again for installs from before that script.
   // A Windows development build does not register: the handler would be bare `electron.exe`.
   // A macOS development build does not register either: macOS ignores the path and arguments and
-  // names the `com.github.Electron` bundle, so the link took `openbot://` from an installed
-  // OpenBot and opened some worktree's bare Electron.app. `bun run dev:slack` has a loopback return.
+  // names the `com.github.Electron` bundle, so the link took `binder://` from an installed
+  // BINDER and opened some worktree's bare Electron.app. `bun run dev:slack` has a loopback return.
   await Effect.runPromise(
     installLinuxDesktopEntry({ platform: process.platform, environment: process.env, iconPath: appIconPath }),
   );
@@ -1327,8 +1350,8 @@ async function presentApplication(): Promise<void> {
     process.platform === "linux" ||
     ((process.platform === "darwin" || process.platform === "win32") && app.isPackaged)
   ) {
-    if (!app.setAsDefaultProtocolClient("openbot")) {
-      logger.warn("Unable to register the openbot:// scheme. Invitation links will not open OpenBot.");
+    if (!app.setAsDefaultProtocolClient("binder")) {
+      logger.warn("Unable to register the binder:// scheme. Invitation links will not open BINDER.");
     }
   }
 }
@@ -1639,6 +1662,7 @@ if (!hasSingleInstanceLock) {
       if (forcedStartFailure === "hang") await new Promise<never>(() => {});
       configureContentSecurityPolicy();
       configureRendererPermissions();
+      configureDownloadHandler();
       // A local server keeps a window that never loads: the agent browser and the services attach to it.
       if (!localServerChild) await Effect.runPromise(windows.restoreMainWindowBounds());
       // The window takes its blur when it is built: see `glassWindowOptions`.
@@ -1843,7 +1867,7 @@ if (!hasSingleInstanceLock) {
       // the process still holds the single-instance lock. Exit now, not at the install deadline.
       updater.on("status", (status) => {
         if (!shutdownStarted || status.errorCode !== "install_failed") return;
-        logger.error("OpenBot update install failed after shutdown preparation and will exit now.");
+        logger.error("BINDER update install failed after shutdown preparation and will exit now.");
         exitAfterLogFlush();
       });
       built.requestedUpdate.on("preference", forwardUpdatePreference);
@@ -1890,7 +1914,7 @@ if (!hasSingleInstanceLock) {
           })
         ) {
           void runCauseEffect(built.centralAuthInitialization.pipe(Effect.flatMap(() => host.start(true)))).catch(
-            (error) => logger.error("Unable to republish this OpenBot:", toLogValue(error)),
+            (error) => logger.error("Unable to republish this BINDER:", toLogValue(error)),
           );
         }
       };
@@ -2110,7 +2134,7 @@ if (!hasSingleInstanceLock) {
       }
       // The Windows error box ends the text at a NUL character, so control characters are replaced.
       const message = (error instanceof Error ? error.message : String(error)).replace(/[^\P{Cc}\n\t]/gu, "�");
-      logger.error("OpenBot failed to start:", toLogValue(error));
+      logger.error("BINDER failed to start:", toLogValue(error));
       // Data that a newer version saved has its own recovery, and a new release ends that loop.
       if (!(error instanceof NewerDatabaseError)) startAttempts?.failed("error");
       // A server stops its start loop when a restart cannot help (data from a newer version), or at the
@@ -2127,7 +2151,7 @@ if (!hasSingleInstanceLock) {
         // The services, and with them the saved language, may not exist yet. Then the system language applies.
         const locale = services?.language.locale ?? resolveLocale("system", app.getLocale());
         const translate = services?.language.translate ?? translateFor(locale);
-        // A newer OpenBot migrated the data: install that release instead of a dead-end error (#4969).
+        // A newer BINDER migrated the data: install that release instead of a dead-end error (#4969).
         if (error instanceof NewerDatabaseError) {
           recoverFromNewerDatabase({
             window: windowHolder.current,
@@ -2210,7 +2234,7 @@ const SHUTDOWN_DEADLINE_MS = 30_000;
 
 function forceExitAfterShutdownDeadline(deadlineMs: number): void {
   setTimeout(() => {
-    logger.error(`OpenBot did not quit within ${deadlineMs} ms and will exit now.`);
+    logger.error(`BINDER did not quit within ${deadlineMs} ms and will exit now.`);
     runMarker?.quitTimedOut();
     exitAfterLogFlush();
   }, deadlineMs);

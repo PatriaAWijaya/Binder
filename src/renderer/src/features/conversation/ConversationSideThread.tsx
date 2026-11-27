@@ -214,6 +214,8 @@ export function ConversationSideThread(props: { threadId: string }) {
             downloads={attachmentDownloads}
             onSend={(text) => sendSide(current().thread, text)}
             onStop={() => current().thread.onStop()}
+            onArchive={view.threads ? () => view.threads?.header.onArchive(current().thread.task.id) : undefined}
+            onRestore={view.threads ? () => view.threads?.header.onRestore(current().thread.task.id) : undefined}
             onOpenLink={(url) => void openExternalMessageUrl(url)}
             onSelectAgent={view.onSelectAgent}
             changeMarkerActions={changeMarkerActions}

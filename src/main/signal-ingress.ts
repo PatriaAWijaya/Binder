@@ -158,7 +158,7 @@ export interface WebhookIngressDelivery {
   timestamp: string;
   signature: string;
   body: Uint8Array;
-  /** Absent for an `X-OpenBot-Signature` request. */
+  /** Absent for an `X-BINDER-Signature` request. */
   format?: WebhookSignatureFormat;
 }
 
@@ -168,7 +168,7 @@ interface WebhookIngressAnswer {
 
 export type WebhookIngressHandler = (delivery: WebhookIngressDelivery) => Effect.Effect<WebhookIngressAnswer, unknown>;
 
-/** One event of the OpenBot GitHub App, with the exact body that GitHub signed. */
+/** One event of the BINDER GitHub App, with the exact body that GitHub signed. */
 export interface GitHubIngressDelivery {
   event: string;
   deliveryId: string;

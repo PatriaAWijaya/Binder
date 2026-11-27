@@ -8,7 +8,7 @@ import { useText } from "../../text";
 import { restartReasonKey } from "./restart-reasons";
 import { presentUpdateStatus } from "./update-status";
 
-const PRODUCT_NAME = "OpenBot";
+const PRODUCT_NAME = "BINDER";
 
 export interface UpdateRequiredScreenProps {
   /** A status with `requiredVersion`: this version is below the lowest supported one. */
@@ -64,7 +64,10 @@ export function UpdateRequiredScreen(props: UpdateRequiredScreenProps) {
       <div class="account-login-shell">
         <header class="account-login-brand-lockup">
           <AppLogo variant={props.logoVariant} animation="blink" interactive class="account-login-logo" />
-          <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+          <span class="account-login-wordmark-column">
+            <span class="account-login-wordmark">{PRODUCT_NAME}</span>
+            <span class="account-login-edition">{t("app.edition.community")}</span>
+          </span>
         </header>
         <section
           class="account-login update-required"
