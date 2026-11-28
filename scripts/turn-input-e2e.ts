@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
@@ -186,6 +187,13 @@ await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+// A second connection reads the usage tables.
+let connection: DatabaseSync | null = null;
+const sqlite = () => {
+  connection ??= new DatabaseSync(database.path);
+  return connection;
+};
+const closeReader = () => connection?.close();
 const agents = new AgentService({
   store,
   mailbox,
@@ -257,6 +265,7 @@ try {
     });
   remember("The release train leaves on Thursdays.", 1);
   remember("Questions about billing go to the finance channel.", 2);
+  const discordDeliveries: string[] = [];
   const send = async (text: string, messageId: string) => {
     const received = await runCauseEffect(
       threads.receive({
@@ -274,6 +283,7 @@ try {
     );
     assert.equal(received.status, "queued");
     if (received.status !== "queued") return;
+    discordDeliveries.push(received.deliveryId);
     const status = await waitFor("a Discord message to end", () => settled(received.deliveryId));
     assert.equal(status, "completed", mailbox.getDelivery(received.deliveryId)?.delivery.error ?? status);
   };
@@ -283,7 +293,21 @@ try {
   await send("Thanks. Who owns billing?", "103");
   const link = threads.store.links(agent.id)[0];
   assert.ok(link, "no messaging link");
-  const messagingStarts = turnStarts().filter((start) => start.threadId !== chatThread);
+  // The conversation's own thread only: a finished run also starts one commentary turn on a
+  // routine session, and those turns must not count as turns of this conversation. The link
+  // holds the conversation thread, not the provider session thread, so read the thread of the
+  // first Discord turn from the usage tables.
+  const firstTurnId = mailbox.getDelivery(discordDeliveries[0] ?? "")?.delivery.turnId;
+  assert.ok(firstTurnId, "the first Discord message started no turn");
+  const messagingThread = String(
+    sqlite()
+      .prepare(
+        `SELECT s.external_session_id FROM agent_usage_activity a JOIN projection_provider_sessions s ON s.id = a.session_id
+         WHERE a.turn_id = ? AND a.kind = 'turn'`,
+      )
+      .get(firstTurnId)?.external_session_id,
+  );
+  const messagingStarts = turnStarts().filter((start) => start.threadId === messagingThread);
   const turns = messagingStarts.map((start) => ({
     characters: start.text.length,
     guidance: start.text.includes("openbot.attach_files_to_response"),
@@ -314,6 +338,7 @@ try {
   process.exitCode = 1;
 } finally {
   await runCauseEffect(agents.stop()).catch(() => {});
+  closeReader();
   database.close();
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);

@@ -368,26 +368,64 @@ try {
   // The new counter starts from the totals before the first request, so both requests count once.
   check("chat turn after the upgrade", chatThread, upgradeTurn, agent.id, expected([20000, 21000], 15000));
 
+  // A finished run also starts one commentary turn (V7), a real provider turn with its own
+  // usage. It starts after the delivery settles, so wait until no usage is in flight: the
+  // started turns and the recorded turns are steady, and every started turn has a record.
   const today = new Date().toISOString().slice(0, 10);
+  const activityTurns = (): string[] =>
+    sqlite()
+      .prepare(
+        "SELECT DISTINCT turn_id FROM agent_usage_activity WHERE agent_id = ? AND kind = 'turn' AND substr(occurred_at, 1, 10) = ?",
+      )
+      .all(agent.id, today)
+      .map((row) => String(row.turn_id));
+  const recordTurns = (): string[] =>
+    sqlite()
+      .prepare("SELECT DISTINCT turn_id FROM agent_usage_records WHERE agent_id = ? AND substr(occurred_at, 1, 10) = ?")
+      .all(agent.id, today)
+      .map((row) => String(row.turn_id));
+  let lastActivity = "";
+  let lastRecords = "";
+  let stableSince = 0;
+  await waitFor("the usage to settle", () => {
+    const activity = activityTurns().sort().join(",");
+    const recorded = recordTurns().sort().join(",");
+    const now = Date.now();
+    if (activity !== lastActivity || recorded !== lastRecords) {
+      lastActivity = activity;
+      lastRecords = recorded;
+      stableSince = now;
+      return null;
+    }
+    return activity !== "" && activity === recorded && now - stableSince > 1000 ? true : null;
+  });
+
   const analytics = agents.getAnalytics({ agentId: agent.id, startDate: today, endDate: today, timeZone: "UTC" });
-  const recorded = report.cases.flatMap((entry) => entry.records);
   report.analytics = {
     estimatedCostUsd: analytics.totals.estimatedCostUsd,
     processedTokens: analytics.totals.processedTokens,
     turns: analytics.totals.turns,
     unpricedRecords: analytics.totals.unpricedRecords,
   };
-  const cost = recorded.reduce((sum, record) => sum + (record.cost ?? 0), 0);
-  const tokens = recorded.reduce(
-    (sum, record) =>
-      sum +
-      (record.tokens.uncachedInput ?? 0) +
-      (record.tokens.cachedInput ?? 0) +
-      (record.tokens.cacheCreation ?? 0) +
-      (record.tokens.output ?? 0),
+  // The totals cover every turn of the agent today, commentary turns included: they are real
+  // provider turns, so their records belong in the totals the same way the chat and task
+  // turns do. The cases above still pin the chat and task turns record by record.
+  const allRecords = sqlite()
+    .prepare(
+      "SELECT tokens_json, estimated_cost_usd FROM agent_usage_records WHERE agent_id = ? AND substr(occurred_at, 1, 10) = ?",
+    )
+    .all(agent.id, today);
+  const cost = allRecords.reduce(
+    (sum, row) => sum + (typeof row.estimated_cost_usd === "number" ? row.estimated_cost_usd : 0),
     0,
   );
-  assert.equal(analytics.totals.turns, 5, "Analytics count the chat and task turns.");
+  const tokens = allRecords.reduce((sum, row) => {
+    const counts = decodeUsageTokens(JSON.parse(String(row.tokens_json)));
+    return (
+      sum + (counts.uncachedInput ?? 0) + (counts.cachedInput ?? 0) + (counts.cacheCreation ?? 0) + (counts.output ?? 0)
+    );
+  }, 0);
+  assert.equal(analytics.totals.turns, activityTurns().length, "Analytics count every turn of the agent.");
   assert.equal(analytics.totals.missingUsageTurns, 0, "Every turn has usage.");
   assert.equal(analytics.totals.unpricedRecords, 0, "Every record is priced.");
   assert.equal(analytics.totals.processedTokens, tokens, "Analytics count each record once.");

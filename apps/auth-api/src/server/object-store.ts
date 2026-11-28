@@ -18,7 +18,7 @@ import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-
  * Ranges are not supported: no caller reads a range.
  */
 
-export interface ObjectStoreHttpMetadata {
+interface ObjectStoreHttpMetadata {
   contentType?: string;
   contentEncoding?: string;
   contentDisposition?: string;
@@ -28,22 +28,22 @@ export interface ObjectStoreHttpMetadata {
 }
 
 /** The conditions of a conditional read, as R2 accepted them. */
-export interface ObjectStoreConditional {
+interface ObjectStoreConditional {
   etagMatches?: string;
   etagDoesNotMatch?: string;
   uploadedBefore?: Date;
   uploadedAfter?: Date;
 }
 
-export interface ObjectStoreGetOptions {
+interface ObjectStoreGetOptions {
   onlyIf?: ObjectStoreConditional | Headers;
 }
 
-export interface ObjectStorePutOptions {
+interface ObjectStorePutOptions {
   httpMetadata?: ObjectStoreHttpMetadata | Headers;
 }
 
-export interface ObjectStoreListOptions {
+interface ObjectStoreListOptions {
   prefix?: string;
   cursor?: string;
   limit?: number;
@@ -70,7 +70,7 @@ export interface ObjectStoreObjectBody extends ObjectStoreObject {
   blob(): Promise<Blob>;
 }
 
-export interface ObjectStoreListResult {
+interface ObjectStoreListResult {
   objects: ObjectStoreObject[];
   truncated: boolean;
   cursor?: string;

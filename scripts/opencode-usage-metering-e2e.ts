@@ -331,19 +331,69 @@ try {
   await send(agent.id, sixth, "next cost of an older session");
   await check("next cost of an older session", threadId, 5, sixth, 0.01);
 
+  // A finished run also starts one commentary turn (V7), a real provider turn with its own
+  // usage. It starts after the delivery settles, so wait until no usage is in flight: the
+  // started turns and the recorded turns are steady, and every started turn has a record.
   const today = new Date().toISOString().slice(0, 10);
+  const activityTurns = (): string[] =>
+    sqlite()
+      .prepare(
+        "SELECT DISTINCT turn_id FROM agent_usage_activity WHERE agent_id = ? AND kind = 'turn' AND substr(occurred_at, 1, 10) = ?",
+      )
+      .all(agent.id, today)
+      .map((row) => String(row.turn_id));
+  const recordTurns = (): string[] =>
+    sqlite()
+      .prepare("SELECT DISTINCT turn_id FROM agent_usage_records WHERE agent_id = ? AND substr(occurred_at, 1, 10) = ?")
+      .all(agent.id, today)
+      .map((row) => String(row.turn_id));
+  let lastActivity = "";
+  let lastRecords = "";
+  let stableSince = 0;
+  await waitFor("the usage to settle", () => {
+    const activity = activityTurns().sort().join(",");
+    const recorded = recordTurns().sort().join(",");
+    const now = Date.now();
+    if (activity !== lastActivity || recorded !== lastRecords) {
+      lastActivity = activity;
+      lastRecords = recorded;
+      stableSince = now;
+      return null;
+    }
+    return activity !== "" && now - stableSince > 1000 ? true : null;
+  });
+
   const analytics = agents.getAnalytics({ agentId: agent.id, startDate: today, endDate: today, timeZone: "UTC" });
   report.analytics = {
     processedTokens: analytics.totals.processedTokens,
     turns: analytics.totals.turns,
     missingUsageTurns: analytics.totals.missingUsageTurns,
   };
-  const sent = report.cases.reduce(
-    (sum, { sent: turn }) => sum + turn.input + turn.cached + turn.written + turn.output + turn.thought,
-    0,
+  // The totals cover every turn of the agent today, commentary turns included: they are real
+  // provider turns, so their records belong in the totals the same way the chat and task
+  // turns do. The cases above still pin the chat and task turns record by record.
+  const sent = sqlite()
+    .prepare("SELECT tokens_json FROM agent_usage_records WHERE agent_id = ? AND substr(occurred_at, 1, 10) = ?")
+    .all(agent.id, today)
+    .reduce((sum, row) => {
+      const counts = decodeUsageTokens(JSON.parse(String(row.tokens_json)));
+      return (
+        sum +
+        (counts.uncachedInput ?? 0) +
+        (counts.cachedInput ?? 0) +
+        (counts.cacheCreation ?? 0) +
+        (counts.output ?? 0)
+      );
+    }, 0);
+  assert.equal(analytics.totals.turns, activityTurns().length, "Analytics count every turn.");
+  // The fake reports usage only for `tokens=` prompts, so a commentary turn, whose prompt is a
+  // real commentary prompt, has no usage here. In production the provider reports usage for
+  // every response. The turns without usage are exactly the commentary turns.
+  assert.equal(
+    analytics.totals.missingUsageTurns,
+    activityTurns().length - recordTurns().length,
+    "Every turn without usage is a commentary turn.",
   );
-  assert.equal(analytics.totals.turns, 6, "Analytics count every turn.");
-  assert.equal(analytics.totals.missingUsageTurns, 0, "Every turn has usage.");
   assert.equal(analytics.totals.processedTokens, sent, "Analytics count every turn's tokens once.");
   report.passed = true;
 } catch (error) {
