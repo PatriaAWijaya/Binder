@@ -19,7 +19,7 @@ interface SeedSkill {
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authApiRoot = join(projectRoot, "apps", "auth-api");
 const wrangler = join(authApiRoot, "node_modules", ".bin", "wrangler");
-const localSkillsBucket = "openbot-skills-test";
+const localSkillsNamespaceId = "ed3e118d57bb49a393c50222f2205376";
 const encoder = new TextEncoder();
 const seededAt = Date.parse("2026-08-25T10:00:00.000Z");
 
@@ -363,26 +363,33 @@ async function main(): Promise<void> {
       const skillId = `seed-skill-${skill.slug}`;
       const versionId = `seed-version-${skill.slug}-v1`;
       const bundleKey = `skills/${skillId}/versions/${versionId}.zip`;
+      const bundleSha256 = createHash("sha256").update(archive).digest("hex");
       const archivePath = join(staging, `${skill.slug}.zip`);
       await writeFile(archivePath, archive);
       await runWrangler([
-        "r2",
-        "object",
+        "kv",
+        "key",
         "put",
-        `${localSkillsBucket}/${bundleKey}`,
+        bundleKey,
+        "--namespace-id",
+        localSkillsNamespaceId,
         "--local",
-        "--file",
+        "--path",
         archivePath,
-        "--content-type",
-        "application/zip",
-        "--force",
+        "--metadata",
+        JSON.stringify({
+          contentType: "application/zip",
+          etag: bundleSha256,
+          uploaded: seededAt + index * 1_000,
+          size: archive.length,
+        }),
       ]);
       records.push({
         ...skill,
         skillId,
         versionId,
         bundleKey,
-        bundleSha256: createHash("sha256").update(archive).digest("hex"),
+        bundleSha256,
         installs: 180 + (skills.length - index) * 110,
         timestamp: seededAt + index * 1_000,
       });
@@ -390,7 +397,7 @@ async function main(): Promise<void> {
 
     const sqlPath = join(staging, "seed.sql");
     await writeFile(sqlPath, seedSql(records));
-    await runWrangler(["d1", "execute", "openbot-auth", "--local", "--file", sqlPath, "--yes"]);
+    await runWrangler(["d1", "execute", "binder-auth", "--local", "--file", sqlPath, "--yes"]);
     process.stdout.write(
       `Seeded ${records.length} approved marketplace skills across ${Object.keys(creators).length} creators.\n`,
     );

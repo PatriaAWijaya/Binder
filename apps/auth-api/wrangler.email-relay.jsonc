@@ -2,7 +2,7 @@
 // the `EMAIL_RELAY` service binding, so deploy this Worker first. See `src/email-relay-entry.ts`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "openbot-email-relay",
+  "name": "binder-email-relay",
   "compatibility_date": "2026-08-18",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/email-relay-entry.ts",
@@ -16,6 +16,6 @@
   // Runs the relay near the mail host, and not near the caller. Keep it equal to EMAIL_SMTP_HOST and
   // EMAIL_SMTP_PORT in `wrangler.jsonc`.
   "placement": {
-    "host": "mail.privateemail.com:465"
+    "host": "smtp.gmail.com:465"
   }
 }

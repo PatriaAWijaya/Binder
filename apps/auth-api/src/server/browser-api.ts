@@ -27,6 +27,7 @@ import type { HostedServerService } from "./hosted-server-service";
 import { HostedSiteInputError, requireIdempotencyKey } from "./hosted-site-contract";
 import type { HostedSiteService } from "./hosted-site-service";
 import { readJsonObject } from "./json-body";
+import type { ObjectStore } from "./object-store";
 import { type RemoteControlPlane, RemoteControlPlaneError } from "./remote-control-plane";
 import { sendTeamInviteEmail } from "./team-invite-email";
 import type { AuthUser, TeamInviteEmailDelivery } from "./types";
@@ -89,7 +90,7 @@ export interface BrowserApiServices {
     BillingService,
     "getState" | "createPortal" | "buyStorage" | "getBillingDetails" | "setBillingDetails" | "license"
   > | null;
-  avatarBucket: () => R2Bucket;
+  avatarBucket: () => ObjectStore;
   hostedSites: () => Pick<HostedSiteService, "list" | "delete">;
   sourceIp: (request: Request) => string;
   errorResponse: (error: unknown) => Response;

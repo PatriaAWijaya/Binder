@@ -1,6 +1,7 @@
 import { AGENT_TEMPLATE_CARD, isAgentTemplateCardPng } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { readRequestBytes } from "./json-body";
+import type { ObjectStoreObject, ObjectStoreObjectBody } from "./object-store";
 
 /**
  * The share cards of Marketplace listings: the PNG the reviewer's script uploads, and the response
@@ -15,9 +16,9 @@ export const readMarketplaceCard = Effect.fn("readMarketplaceCard")(function* (r
 
 /**
  * Stored but checked on each use (a cheap 304 by ETag), so a new card after a new version shows at
- * once. R2 leaves out the body when If-None-Match still matches: the image has not changed.
+ * once. The store leaves out the body when If-None-Match still matches: the image has not changed.
  */
-export function marketplaceCardResponse(object: R2Object | R2ObjectBody): Response {
+export function marketplaceCardResponse(object: ObjectStoreObject | ObjectStoreObjectBody): Response {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("Content-Type", "image/png");

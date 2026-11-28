@@ -4,14 +4,15 @@ import { isDynamicRecord, isFunction } from "@openbot/contracts/runtime-values";
 import type { Effect } from "effect";
 import type { AuthStoreError } from "./d1-auth-repository";
 import type { EmailDeliveryError } from "./email-delivery";
+import { kvObjectStore, type ObjectStore } from "./object-store";
 import { observedD1 } from "./observed-d1";
 import type { SmtpContactMessage, SmtpFailure, SmtpLicenseMessage, SmtpWelcomeMessage } from "./smtp-email-delivery";
 
 export interface WorkerBindings {
   DB: D1Database;
-  AVATARS: R2Bucket;
-  SKILLS: R2Bucket;
-  SITES: R2Bucket;
+  AVATARS: ObjectStore;
+  SKILLS: ObjectStore;
+  SITES: ObjectStore;
   MARKETPLACE_INGRESS_RATE_LIMITER: RateLimit;
   MARKETPLACE_MUTATION_RATE_LIMITER: RateLimit;
   MARKETPLACE_UPLOAD_RATE_LIMITER: RateLimit;
@@ -170,7 +171,18 @@ export interface WorkerBindings {
   FCM_SERVICE_ACCOUNT?: string;
 }
 
-function isWorkerBindings(value: unknown): value is WorkerBindings {
+/**
+ * The bindings as Cloudflare hands them over: the three object stores are raw KV namespaces.
+ * `requireWorkerBindings` wraps each one into an `ObjectStore`.
+ */
+type RawWorkerBindings = Omit<WorkerBindings, "DB" | "AVATARS" | "SKILLS" | "SITES"> & {
+  DB: D1Database;
+  AVATARS: KVNamespace;
+  SKILLS: KVNamespace;
+  SITES: KVNamespace;
+};
+
+function isWorkerBindings(value: unknown): value is RawWorkerBindings {
   if (!isDynamicRecord(value)) return false;
   const database = value.DB;
   const avatars = value.AVATARS;
@@ -188,14 +200,17 @@ function isWorkerBindings(value: unknown): value is WorkerBindings {
     !isFunction(avatars.get) ||
     !isFunction(avatars.put) ||
     !isFunction(avatars.delete) ||
+    !isFunction(avatars.getWithMetadata) ||
     !isDynamicRecord(skills) ||
     !isFunction(skills.get) ||
     !isFunction(skills.put) ||
     !isFunction(skills.delete) ||
+    !isFunction(skills.getWithMetadata) ||
     !isDynamicRecord(sites) ||
     !isFunction(sites.get) ||
     !isFunction(sites.put) ||
     !isFunction(sites.delete) ||
+    !isFunction(sites.getWithMetadata) ||
     !isDynamicRecord(marketplaceIngressRateLimiter) ||
     !isFunction(marketplaceIngressRateLimiter.limit) ||
     !isDynamicRecord(marketplaceMutationRateLimiter) ||
@@ -212,7 +227,7 @@ function isWorkerBindings(value: unknown): value is WorkerBindings {
   return true;
 }
 
-const observedBindings = new WeakMap<WorkerBindings, WorkerBindings>();
+const observedBindings = new WeakMap<RawWorkerBindings, WorkerBindings>();
 
 /** The bindings of the Worker. `DB` logs each failed call and runs an overloaded read once more (`observed-d1.ts`). */
 export function requireWorkerBindings(value: unknown): WorkerBindings {
@@ -221,7 +236,13 @@ export function requireWorkerBindings(value: unknown): WorkerBindings {
   }
   const known = observedBindings.get(value);
   if (known) return known;
-  const observed = { ...value, DB: observedD1(value.DB) };
+  const observed: WorkerBindings = {
+    ...value,
+    DB: observedD1(value.DB),
+    AVATARS: kvObjectStore(value.AVATARS),
+    SKILLS: kvObjectStore(value.SKILLS),
+    SITES: kvObjectStore(value.SITES),
+  };
   observedBindings.set(value, observed);
   return observed;
 }

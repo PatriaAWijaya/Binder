@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 class HostLogoError extends Schema.TaggedError<HostLogoError>()("HostLogoError", {}) {}
 
 import { isUuidV4 } from "@openbot/contracts/validation";
+import type { ObjectStore } from "./object-store";
 
 export function hostLogoObjectKey(hostId: string, version: string): string {
   if (!/^[A-Za-z0-9:_-]{1,128}$/u.test(hostId) || !isUuidV4(version)) throw new Error("Invalid host logo key.");
@@ -13,7 +14,11 @@ export function hostLogoObjectKey(hostId: string, version: string): string {
  * The stored logo of one host version. The caller checks that the reader is a member and that
  * `version` is the current logo key. Null when the object is missing.
  */
-export const readHostLogo = Effect.fn("HostLogo.read")(function* (bucket: R2Bucket, hostId: string, version: string) {
+export const readHostLogo = Effect.fn("HostLogo.read")(function* (
+  bucket: ObjectStore,
+  hostId: string,
+  version: string,
+) {
   const object = yield* Effect.tryPromise({
     try: () => bucket.get(hostLogoObjectKey(hostId, version)),
     catch: () => new HostLogoError({}),

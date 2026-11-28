@@ -43,6 +43,7 @@ import {
   resolveHostedSiteBucket,
   scopeServerId,
 } from "./hosted-site-server";
+import type { ObjectStore } from "./object-store";
 
 export interface HostedSiteUploadSession {
   uploadId: string;
@@ -58,7 +59,7 @@ const CLEANUP_RUNTIME_BUDGET_MS = 20_000;
 export class HostedSiteService {
   constructor(
     private readonly database: D1Database,
-    private readonly bucket: R2Bucket,
+    private readonly bucket: ObjectStore,
     private readonly now: () => number = Date.now,
     private readonly reportHashSecret?: string,
     private readonly localSiteOrigin?: string,

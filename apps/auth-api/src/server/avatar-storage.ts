@@ -3,6 +3,7 @@ import { AVATAR_IMAGE_LIMITS } from "@openbot/contracts/input-limits";
 import { isUuidV4 } from "@openbot/contracts/validation";
 import { Effect, Result, Schema } from "effect";
 import { AuthOperationError, type AuthService, AuthServiceError } from "./auth-service";
+import type { ObjectStore } from "./object-store";
 import type { AuthUser } from "./types";
 
 export interface StoredAvatarUpload {
@@ -76,7 +77,7 @@ function updateAvatar(
 
 export const storeAccountAvatar = Effect.fn("AvatarStorage.store")(function* (
   service: Pick<AuthService, "updateAvatar">,
-  bucket: R2Bucket,
+  bucket: ObjectStore,
   token: string,
   user: AuthUser,
   upload: StoredAvatarUpload,
@@ -102,7 +103,7 @@ export const storeAccountAvatar = Effect.fn("AvatarStorage.store")(function* (
 
 export const removeAccountAvatar = Effect.fn("AvatarStorage.remove")(function* (
   service: Pick<AuthService, "updateAvatar">,
-  bucket: R2Bucket,
+  bucket: ObjectStore,
   token: string,
   user: AuthUser,
 ) {
@@ -111,7 +112,7 @@ export const removeAccountAvatar = Effect.fn("AvatarStorage.remove")(function* (
   return updated;
 });
 
-const deletePreviousAvatar = Effect.fn("AvatarStorage.deletePrevious")(function* (bucket: R2Bucket, user: AuthUser) {
+const deletePreviousAvatar = Effect.fn("AvatarStorage.deletePrevious")(function* (bucket: ObjectStore, user: AuthUser) {
   const previousVersion = avatarVersion(user.avatarUrl, user.id);
   if (previousVersion)
     yield* avatarCall(() => bucket.delete(avatarObjectKey(user.id, previousVersion))).pipe(

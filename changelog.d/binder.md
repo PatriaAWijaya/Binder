@@ -188,6 +188,7 @@
 
 ### Changed
 
+- The BINDER account Worker no longer uses R2 object storage, so no payment method is needed for storage: skill bundles and icons, avatars and host logos, and hosted-site files now live in three Workers KV namespaces (`binder-skills`, `binder-avatars`, `binder-sites`), behind a new object-store adapter that keeps the same get, put, delete, head and list call shape, including conditional reads that answer 304 when the object has not changed. The Worker name is `binder-auth-api`, the database is `binder-auth`, and the catalog publish writes the 153 skills and 27 agents of catalog v7 to KV. The site-router Worker still uses R2; its migration is a later step.
 - The Team API app version header is now `BINDER-App-Version`. Error and
   status text that named OpenBot now names BINDER. A BINDER install is a new
   application: it does not read an OpenBot install as an update, and its

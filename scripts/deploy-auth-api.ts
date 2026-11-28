@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
@@ -18,12 +17,6 @@ const cloudflareEnvironment = readCloudflareEnvironment(process.argv.slice(2));
 const environmentArgs = cloudflareEnvironment ? ["--env", cloudflareEnvironment] : [];
 
 async function main(): Promise<void> {
-  // Check both values before any remote change. Test Workers do not send account analytics.
-  if (!cloudflareEnvironment) {
-    requiredSecret("OPENPANEL_CLIENT_ID");
-    requiredSecret("OPENPANEL_CLIENT_SECRET");
-    assertLandingBeam();
-  }
   assertFcmServiceAccount();
   await putRequiredSecret("EMAIL_SMTP_PASSWORD");
   await putRequiredSecret("SKILLS_ADMIN_TOKEN");
@@ -59,11 +52,9 @@ async function main(): Promise<void> {
     // The key is in the encrypted .env.dev file. Each developer who can decrypt it can create servers.
     await putOptionalSecret("HOSTED_SERVERS_DEVELOPER_KEY");
   }
-  // Only production sends account events, so a test Worker does not add events to the production project.
-  if (!cloudflareEnvironment) {
-    await putRequiredSecret("OPENPANEL_CLIENT_ID");
-    await putRequiredSecret("OPENPANEL_CLIENT_SECRET");
-  }
+  // OpenPanel is optional: without its secrets, the Worker sends no account events. Only
+  // production sends account events, so a test Worker does not add events to the production project.
+  if (!cloudflareEnvironment) await putOptionalSecretSet("OPENPANEL_CLIENT_ID", "OPENPANEL_CLIENT_SECRET");
   // The Live Activity relay stays off until the Apple key is in the environment.
   await putOptionalSecretSet("APNS_PRIVATE_KEY", "APNS_KEY_ID");
   // The Android notification relay stays off until the Firebase service account key is in the environment.
@@ -90,15 +81,6 @@ async function main(): Promise<void> {
   await run(wranglerExecutable, ["deploy", "--keep-vars", ...environmentArgs], {
     label: "Auth API deployment",
   });
-}
-
-// The build drops the home page beam when the private port is missing. Production always has it.
-function assertLandingBeam(): void {
-  const port = join(apiRoot, "src", "vendor", "laser-flow", "LandingLaserFlow.tsx");
-  if (existsSync(port)) return;
-  throw new Error(
-    "The home page beam is missing. Clone nightly-labs/openbot-laser-flow into apps/auth-api/src/vendor/laser-flow.",
-  );
 }
 
 function requiredSecret(name: string): string {

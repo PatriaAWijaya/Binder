@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,15 +14,17 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const authApiRoot = join(projectRoot, "apps", "auth-api");
 const executableSuffix = process.platform === "win32" ? ".exe" : "";
 const wrangler = join(projectRoot, "node_modules", ".bin", `wrangler${executableSuffix}`);
-const productionApiUrl = "https://api.openbot.run";
-const productionDatabase = "openbot-auth";
-const productionBucket = "openbot-skills";
+const productionApiUrl = "https://binder-auth-api.wijaya-patria.workers.dev";
+const productionDatabase = "binder-auth";
+const productionSkillsNamespaceId = "1248b7f99700440bb448006450c5405d";
+const localSkillsNamespaceId = "ed3e118d57bb49a393c50222f2205376";
 const owner = {
-  id: "openbot-production-catalog",
-  identityKey: "openbot-production-catalog",
-  email: "catalog@openbot.run",
+  id: "binder-production-catalog",
+  identityKey: "binder-production-catalog",
+  email: "wijaya.patria@gmail.com",
   name: "BINDER",
-  avatarUrl: "https://openbot.run/icon-192x192.png",
+  // No static avatar exists on the Worker in Fase 1; the owner is a system account.
+  avatarUrl: "",
 } as const;
 
 interface PublishedSkill {
@@ -104,7 +107,6 @@ export async function publishProductionCatalog(
   target: "local" | "production" = "production",
 ): Promise<void> {
   const mode = target === "local" ? "--local" : "--remote";
-  const bucket = target === "local" ? "openbot-skills-test" : productionBucket;
   const temporaryRoot = await mkdtemp(join(tmpdir(), "openbot-production-publish-"));
   try {
     const artifactRoot = join(temporaryRoot, "artifacts");
@@ -129,35 +131,53 @@ export async function publishProductionCatalog(
       await verifyProductionAdmin(token);
     }
 
+    const namespaceId = target === "local" ? localSkillsNamespaceId : productionSkillsNamespaceId;
+    const publishedAt = Date.now();
     for (const skill of publication.skills) {
+      const bundlePath = join(artifactRoot, skill.bundle);
+      const iconPath = join(artifactRoot, skill.icon);
+      const [bundleStat, iconBytes] = await Promise.all([stat(bundlePath), readFile(iconPath)]);
+      const iconSha256 = createHash("sha256").update(iconBytes).digest("hex");
       await run(wrangler, [
-        "r2",
-        "object",
+        "kv",
+        "key",
         "put",
-        `${bucket}/${remoteBundleKey(skill)}`,
+        remoteBundleKey(skill),
+        "--namespace-id",
+        namespaceId,
         mode,
-        "--file",
-        join(artifactRoot, skill.bundle),
-        "--content-type",
-        "application/zip",
-        "--force",
+        "--path",
+        bundlePath,
+        "--metadata",
+        JSON.stringify({
+          contentType: "application/zip",
+          etag: skill.bundleSha256,
+          uploaded: publishedAt,
+          size: bundleStat.size,
+        }),
       ]);
       await run(wrangler, [
-        "r2",
-        "object",
+        "kv",
+        "key",
         "put",
-        `${bucket}/${remoteIconKey(skill)}`,
+        remoteIconKey(skill),
+        "--namespace-id",
+        namespaceId,
         mode,
-        "--file",
-        join(artifactRoot, skill.icon),
-        "--content-type",
-        "image/svg+xml",
-        "--force",
+        "--path",
+        iconPath,
+        "--metadata",
+        JSON.stringify({
+          contentType: "image/svg+xml",
+          etag: iconSha256,
+          uploaded: publishedAt,
+          size: iconBytes.byteLength,
+        }),
       ]);
     }
 
     const sqlPath = join(temporaryRoot, "publish.sql");
-    await writeFile(sqlPath, createPublicationSql(publication, Date.now()));
+    await writeFile(sqlPath, createPublicationSql(publication, publishedAt));
     await run(wrangler, ["d1", "execute", productionDatabase, mode, "--file", sqlPath, "--yes"]);
     process.stdout.write(
       `Published ${publication.skills.length} skills and ${publication.agents.length} agents to ${target} under owner ${owner.name}, and unlisted ${publication.retiredAgents.length} retired agents.\n`,

@@ -7,8 +7,26 @@ import {
 } from "@openbot/contracts/hosted-sites";
 import { Context, Effect, Layer, Schema } from "effect";
 
+/** The smallest object shape the router reads: a head-only object, or one with bytes. */
+interface SiteObjectHead {
+  httpEtag: string;
+  size: number;
+}
+
+interface SiteObjectBody extends SiteObjectHead {
+  readonly body: ReadableStream;
+  size: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+  text(): Promise<string>;
+  json<T>(): Promise<T>;
+}
+
+interface SiteGetOptions {
+  onlyIf?: Headers;
+}
+
 interface SiteBucket {
-  get(key: string, options?: R2GetOptions): Promise<R2ObjectBody | R2Object | null>;
+  get(key: string, options?: SiteGetOptions): Promise<SiteObjectBody | SiteObjectHead | null>;
 }
 
 interface SiteRouterEnv {
@@ -57,14 +75,14 @@ const storageCall = <A>(operation: () => Promise<A>) =>
 class SiteStorage extends Context.Service<
   SiteStorage,
   {
-    get(key: string, options?: R2GetOptions): Effect.Effect<R2ObjectBody | R2Object | null, SiteStorageError>;
+    get(key: string, options?: SiteGetOptions): Effect.Effect<SiteObjectBody | SiteObjectHead | null, SiteStorageError>;
   }
 >()("@openbot/site-router/SiteStorage") {
   static layer(bucket: SiteBucket) {
     return Layer.succeed(
       SiteStorage,
       SiteStorage.of({
-        get: Effect.fn("SiteStorage.get")((key: string, options?: R2GetOptions) =>
+        get: Effect.fn("SiteStorage.get")((key: string, options?: SiteGetOptions) =>
           storageCall(() => bucket.get(key, options)),
         ),
       }),
@@ -228,7 +246,7 @@ function assetRevalidationHeaders(request: Request, mimeType: string): Headers |
   return new Headers({ "If-None-Match": ifNoneMatch });
 }
 
-function hasBody(object: R2Object | R2ObjectBody): object is R2ObjectBody {
+function hasBody(object: SiteObjectHead | SiteObjectBody): object is SiteObjectBody {
   return "body" in object;
 }
 
@@ -266,7 +284,7 @@ function resolveFile(route: HostedSiteRouteManifest, path: string): HostedSiteRo
   return route.spaFallback ? (fileAt("index.html") ?? null) : null;
 }
 
-const readRouteManifest = Effect.fn("SiteRouter.readRouteManifest")(function* (object: R2ObjectBody) {
+const readRouteManifest = Effect.fn("SiteRouter.readRouteManifest")(function* (object: SiteObjectBody) {
   if (object.size > 64 * 1024) return null;
   return yield* storageCall(() => object.json()).pipe(
     Effect.flatMap((value) =>

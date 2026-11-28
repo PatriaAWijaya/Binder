@@ -39,6 +39,7 @@ import {
   type MarketplaceMutationKind,
   MarketplaceRateLimitError,
 } from "./marketplace-request-policy";
+import type { ObjectStore } from "./object-store";
 import {
   deliverPendingRemoteAuthEvents,
   notifyAccountProfileChanged,
@@ -102,7 +103,7 @@ export function companySignInErrorResponse(error: unknown): Response {
   return remoteControlPlaneErrorResponse(error);
 }
 
-export function requestAvatarBucket(): R2Bucket {
+export function requestAvatarBucket(): ObjectStore {
   const bindings = requireWorkerBindings(env);
   return bindings.AVATARS;
 }

@@ -17,7 +17,7 @@ export const Route = createFileRoute("/v1/agent-templates/$templateId/avatar")({
             headers.set("Cache-Control", "public, no-cache");
             headers.set("ETag", object.httpEtag);
             headers.set("X-Content-Type-Options", "nosniff");
-            // R2 leaves out the body when If-None-Match still matches: the image has not changed.
+            // The store leaves out the body when If-None-Match still matches: the image has not changed.
             if (!("body" in object)) return new Response(null, { status: 304, headers });
             return new Response(object.body, { headers });
           }),

@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { HostedSiteInputError } from "./hosted-site-contract";
+import type { ObjectStore } from "./object-store";
 
 class HostedSiteStorageError extends Schema.TaggedError<HostedSiteStorageError>()("HostedSiteStorageError", {
   message: Schema.String,
@@ -15,10 +16,11 @@ export const siteCall = <A>(operation: () => Promise<A>) => Effect.tryPromise({ 
 export const siteDecode = <A>(operation: () => A) => Effect.try({ try: operation, catch: siteFailure });
 
 /** Each site operation receives the current Worker's bindings. */
-export class HostedSiteStorage extends Context.Service<HostedSiteStorage, { database: D1Database; bucket: R2Bucket }>()(
-  "@openbot/auth-api/HostedSiteStorage",
-) {
-  static layer(database: D1Database, bucket: R2Bucket) {
+export class HostedSiteStorage extends Context.Service<
+  HostedSiteStorage,
+  { database: D1Database; bucket: ObjectStore }
+>()("@openbot/auth-api/HostedSiteStorage") {
+  static layer(database: D1Database, bucket: ObjectStore) {
     return Layer.succeed(HostedSiteStorage, HostedSiteStorage.of({ database, bucket }));
   }
 }

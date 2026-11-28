@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 import { AgentMarketplace } from "../src/server/agent-marketplace";
 import { runApiEffect } from "../src/server/effect-runtime";
+import type { ObjectStore } from "../src/server/object-store";
 import { SkillMarketplace } from "../src/server/skill-marketplace";
 
 const databases: DatabaseSync[] = [];
@@ -305,7 +306,7 @@ function result<T>(results: T[], changes: number): D1Result<T> {
   };
 }
 
-function unusedBucket(): R2Bucket {
+function unusedBucket(): ObjectStore {
   return {
     head() {
       throw new Error("Unused head");
@@ -321,12 +322,6 @@ function unusedBucket(): R2Bucket {
     },
     list() {
       throw new Error("Unused list");
-    },
-    createMultipartUpload() {
-      throw new Error("Unused multipart");
-    },
-    resumeMultipartUpload() {
-      throw new Error("Unused multipart");
     },
   };
 }

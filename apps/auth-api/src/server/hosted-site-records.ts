@@ -16,7 +16,7 @@ import { siteCall, siteDecode, siteFailure } from "./hosted-site-effects";
 
 /**
  * The stored rows of hosted sites and deployments, and the pure helpers that read, map and name them.
- * `HostedSiteService` owns every D1, KV and R2 call; nothing here touches storage.
+ * `HostedSiteService` owns every D1 and KV call; nothing here touches storage.
  */
 
 export interface SiteRow {
