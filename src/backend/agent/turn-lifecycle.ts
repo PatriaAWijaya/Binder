@@ -2899,6 +2899,11 @@ export class TurnLifecycle {
         const memoryCommitted = memoryChanges.some((change) => change.action !== "notChanged");
         const sideThreadId = taskTurn ? snapshot.threadId : null;
         yield* this.#hooks.conversationTurnEnded(agentId, sideThreadId, counts, memoryCommitted);
+      } else if (routineSession) {
+        // A routine run ends in the chat's snapshot, so a review that finished while the routine
+        // turn ran held its lines for that turn. The routine turn counts for nothing, but its end
+        // releases the held lines. Without this call the lines wait until the next turn of the chat.
+        yield* this.#hooks.conversationTurnEnded(agentId, null, false, false);
       }
       if (shouldCompact) yield* this.#compaction.request(agentId, threadId);
       else this.#hooks.scheduleDrain(agentId);

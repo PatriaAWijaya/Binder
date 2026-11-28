@@ -555,6 +555,10 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   selfWakeTools: /\b(?:start|invoke)_subagent\b|^(?:Run(?:ning)? )?schedule\??$/u,
   // Antigravity 1.3.0 sends `usage_update` but has no ACP method or command that compacts.
   contextCompaction: "handoff",
+  // Antigravity opens a saved session again with all of its prompts. Without this, each idle
+  // release dropped the usage baseline, so the usage drop of the agent's own compaction never
+  // counted as one and the next packet stayed a delta.
+  reopenKeepsPrompts: true,
   // Antigravity 1.4.4 starts a `localharness_external` of about 100 MB for each session and keeps it
   // after `session/close`, which it does not advertise, until its process ends (#3925).
   closeKeepsSession: true,
