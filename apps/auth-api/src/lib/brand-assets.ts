@@ -8,7 +8,7 @@ import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape
 import { WORDMARK_PATHS, WORDMARK_WIDTH } from "@openbot/brand/wordmark-shape";
 import { BRAND_ROUTE } from "./brand-page";
 
-export const BRAND_ZIP_FILE = "openbot-brand.zip";
+export const BRAND_ZIP_FILE = "binder-brand.zip";
 
 type IconColor = "lilac" | "white" | "black";
 type IconShape = "rounded" | "square";
@@ -17,8 +17,9 @@ export type BrandSpace = "tight" | "safe";
 
 // The colors of the brand tokens in `@openbot/brand/tokens.css`. A file must not depend on a page's CSS.
 const FILL: Record<IconColor, string> = { lilac: "#0c78f2", white: "#ffffff", black: "#040007" };
-// "lilac" is the old name of the brand color. It stays the identifier so the file names stay the
-// same — the files are a public contract — while the label is the new color name.
+// "lilac" is the old name of the brand color. It stays the identifier, so the color part of the
+// file names stays the same, while the label is the new color name. The file names are a public
+// contract: an old `openbot-*` address redirects to the new `binder-*` one (see `brandAssetResponse`).
 const COLOR_NAME: Record<IconColor, string> = { lilac: "Blue", white: "White", black: "Black" };
 const INK: Record<Ink, string> = { dark: "#040007", light: "#ffffff" };
 
@@ -55,7 +56,7 @@ function iconAsset(color: IconColor, shape: IconShape): BrandAsset {
   // The mark has no background square, so a rounded and a square icon are the same drawing. The
   // shape stays in the file name: the files are a public contract.
   return {
-    file: shape === "rounded" ? `openbot-icon-${color}` : `openbot-icon-square-${color}`,
+    file: shape === "rounded" ? `binder-icon-${color}` : `binder-icon-square-${color}`,
     label: shape === "rounded" ? `${COLOR_NAME[color]} icon` : `${COLOR_NAME[color]} square`,
     svg: svgDocument(APP_LOGO_SIZE, APP_LOGO_SIZE, mark(color, 0, 0)),
     width: APP_LOGO_SIZE,
@@ -69,7 +70,7 @@ function lockupAsset(color: IconColor, ink: Ink, space: BrandSpace): BrandAsset 
   const width = APP_LOGO_SIZE + LOCKUP_GAP + WORDMARK_WIDTH + pad * 2;
   const height = APP_LOGO_SIZE + pad * 2;
   return {
-    file: `openbot-logo-${color}-${ink}${space === "safe" ? "-clear-space" : ""}`,
+    file: `binder-logo-${color}-${ink}${space === "safe" ? "-clear-space" : ""}`,
     label: `${COLOR_NAME[color]} icon, ${ink} name`,
     svg: svgDocument(
       width,

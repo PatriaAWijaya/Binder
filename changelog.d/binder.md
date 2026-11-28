@@ -210,6 +210,8 @@
 
 - The dev and preview logo colors are darker now: dev is #8A6D00 and preview is #2E7D32. The old colors were too light for a thin outline on a light surface (1.86:1 and 2.06:1 against white). The new colors pass 3:1 against white, #1a1a1a, and black.
 
+- The /brand logo files are named `binder-*` now (`binder-icon-*`, `binder-logo-*`, `binder-brand.zip`) instead of `openbot-*`. An old `openbot-*` address redirects to the new name, so a saved link keeps working.
+
 ### Fixed
 
 - ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.
