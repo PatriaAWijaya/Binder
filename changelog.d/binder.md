@@ -206,6 +206,7 @@
 - User-visible OpenBot names now read BINDER: the profile share file is `binder-activity.png` in every locale, the WhatsApp welcome text names BINDER in Japanese, Korean and Turkish, and database error and log messages name the BINDER database. The password vault display names stay unchanged: the folder and vault names are also hard-coded in the Bitwarden, 1Password and Proton Pass code, so a rename needs a migration decision first.
 
 - The BINDER mark is now a vector drawing, traced from the logo PNG with potrace: the app logo, the /brand files, the share cards and the landing network hub all draw the same blue mark, and the name next to it is set in Montserrat ExtraBold. The logo keeps its blink, look-around, surprised, tap and party motions, and the mark follows the pointer as before. The /brand page now labels the brand color Blue, and every article image and marketplace card draws again in the new colors.
+- The BINDER wordmark is now set in Montserrat Bold instead of ExtraBold: the name is 1 px wider than the logo PNG (1,293 px vs 1,292 px) instead of 28 px wider, the "i" dot sits exactly as high as in the PNG, and the stems match the PNG at 59-62 px. The lockup is 11 units narrower (814 instead of 825).
 
 ### Fixed
 

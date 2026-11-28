@@ -44,7 +44,7 @@ function mark(color: IconColor, x: number, y: number): string {
 }
 
 function wordmark(ink: Ink, x: number, y: number): string {
-  return `<g transform="translate(${x} ${y})" fill="${INK[ink]}"><path d="${WORDMARK_PATHS.extrabold}"/></g>`;
+  return `<g transform="translate(${x} ${y})" fill="${INK[ink]}"><path d="${WORDMARK_PATHS.bold}"/></g>`;
 }
 
 function svgDocument(width: number, height: number, body: string): string {
