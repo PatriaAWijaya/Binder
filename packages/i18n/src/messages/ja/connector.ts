@@ -565,7 +565,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "共有フォルダ",
   "connector.bitwarden.folderDescription":
     "エージェントにログイン情報でサインインさせるには、Bitwarden でそのログイン情報をこのフォルダに移動してください。やめるには削除してください。",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Bitwarden のフォルダー",
   "connector.bitwarden.clientId": "API キーの client_id",
   "connector.bitwarden.clientSecret": "API キーの client_secret",
@@ -586,7 +586,7 @@ export const messages = {
     "「接続」でブラウザーに Proton のサインインが開きます。その後、BINDER が共有保管庫を作成し、読み取り専用キーだけを保持します。",
   "connector.protonPass.setupDescriptionHost":
     "「接続」でブラウザーに Proton のサインインが開きます。その後、{host} が共有保管庫を作成し、読み取り専用キーだけを保持します。",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "接続すると BINDER がこの保管庫を作成します。共有するログイン情報をここに移動してください。",
   "connector.protonPass.showSteps": "手順を表示",

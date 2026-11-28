@@ -913,7 +913,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "يسجّل {host} الدخول إلى Bitwarden. قد يستغرق تسجيل الدخول الأول بضع دقائق.",
   "mobile.server.connectors.bitwarden.folderTitle": "المجلد المشترك",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "مجلد في Bitwarden",
   "mobile.server.connectors.bitwarden.folderFooter":
     "انقل بيانات تسجيل دخول إلى هذا المجلد في Bitwarden ليتمكن الوكلاء من تسجيل الدخول بها. أزلها لإيقاف ذلك.",

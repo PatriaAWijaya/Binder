@@ -931,7 +931,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} מתחבר ל-Bitwarden. ההתחברות הראשונה יכולה להימשך כמה דקות.",
   "mobile.server.connectors.bitwarden.folderTitle": "תיקייה משותפת",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "תיקייה ב-Bitwarden",
   "mobile.server.connectors.bitwarden.folderFooter":
     "כדי לאפשר לסוכנים להתחבר עם התחברות מסוימת, יש להעביר אותה לתיקייה הזו ב-Bitwarden. כדי להפסיק, יש להסיר אותה.",

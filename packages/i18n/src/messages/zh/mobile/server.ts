@@ -610,7 +610,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connecting": "正在连接…",
   "mobile.server.connectors.bitwarden.connectingBody": "{host} 正在登录 Bitwarden。首次登录可能需要几分钟。",
   "mobile.server.connectors.bitwarden.folderTitle": "共享文件夹",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Bitwarden 中的文件夹",
   "mobile.server.connectors.bitwarden.folderFooter":
     "在 Bitwarden 中把登录信息移入该文件夹，助手即可用它登录。移出后即停止。",

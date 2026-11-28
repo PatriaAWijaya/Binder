@@ -563,7 +563,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Gedeelde map",
   "connector.bitwarden.folderDescription":
     "Verplaats in Bitwarden een login naar deze map om agents ermee te laten inloggen. Verwijder hem om te stoppen.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Map in Bitwarden",
   "connector.bitwarden.clientId": "client_id van API-sleutel",
   "connector.bitwarden.clientSecret": "client_secret van API-sleutel",
@@ -583,7 +583,7 @@ export const messages = {
     "Verbinden opent de Proton-aanmelding in je browser. Daarna maakt BINDER de gedeelde kluis en bewaart het alleen een sleutel met leestoegang.",
   "connector.protonPass.setupDescriptionHost":
     "Verbinden opent de Proton-aanmelding in je browser. Daarna maakt {host} de gedeelde kluis en bewaart het alleen een sleutel met leestoegang.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER maakt deze kluis wanneer je verbindt. Verplaats logins erheen om ze te delen.",
   "connector.protonPass.showSteps": "Stappen tonen",

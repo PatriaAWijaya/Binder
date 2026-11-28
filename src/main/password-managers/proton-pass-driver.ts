@@ -2,7 +2,7 @@
 // as a separate program; it does not include its code.
 //
 // A `browser` connection signs the user in on this host with Proton's web sign-in, in a temporary
-// CLI session. With that session, the host finds or makes the vault "Shared with OpenBot", makes an
+// CLI session. With that session, the host finds or makes the vault "Shared with BINDER", makes an
 // agent access key that reads only that vault, and signs the user out again. The host keeps only the
 // agent access key. A `key` connection takes an agent access key that the user made. The browser
 // reads the logins of the vault with the access key; the CLI tells Proton why it reads a login.
@@ -39,7 +39,7 @@ const logger = createOpenBotLogger("proton-pass");
 const { io } = causeHelpers(PasswordManagerError);
 
 /** The vault that a `browser` connection reads. The user moves the logins that BINDER may use into it. */
-const PROTON_PASS_SHARED_VAULT = "Shared with OpenBot";
+const PROTON_PASS_SHARED_VAULT = "Shared with BINDER";
 const PROTON_PASS_SIGN_IN_HOSTS = ["account.proton.me"] as const;
 const TOKEN_VARIABLE = "PROTON_PASS_PERSONAL_ACCESS_TOKEN";
 /** The CLI tells Proton this reason for each login that it reads. */

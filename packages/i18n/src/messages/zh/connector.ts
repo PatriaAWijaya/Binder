@@ -553,7 +553,7 @@ export const messages = {
   "connector.bitwarden.serverUrl": "服务器地址",
   "connector.bitwarden.folderTitle": "共享文件夹",
   "connector.bitwarden.folderDescription": "在 Bitwarden 中把登录信息移入该文件夹，助手即可用它登录。移出后即停止。",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Bitwarden 中的文件夹",
   "connector.bitwarden.clientId": "API 密钥 client_id",
   "connector.bitwarden.clientSecret": "API 密钥 client_secret",
@@ -572,7 +572,7 @@ export const messages = {
     "“连接”会在浏览器中打开 Proton 登录。然后 BINDER 创建共享保管库，并只保留它的只读密钥。",
   "connector.protonPass.setupDescriptionHost":
     "“连接”会在浏览器中打开 Proton 登录。然后 {host} 创建共享保管库，并只保留它的只读密钥。",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup": "连接时 BINDER 会创建此保管库。将登录信息移入其中即可共享。",
   "connector.protonPass.showSteps": "显示步骤",
   "connector.protonPass.stepsLabel": "连接步骤",

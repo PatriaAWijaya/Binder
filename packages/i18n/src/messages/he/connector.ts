@@ -600,7 +600,7 @@ export const messages = {
   "connector.bitwarden.folderDescription":
     "כדי לאפשר לסוכנים להתחבר עם פרטי כניסה, יש להעביר אותם לתיקייה הזו ב-Bitwarden. כדי להפסיק, יש להסיר אותם.",
   // The exact folder name that BINDER looks for in the vault. Keep it in English.
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "תיקייה ב-Bitwarden",
   "connector.bitwarden.clientId": "client_id של מפתח ה-API",
   "connector.bitwarden.clientSecret": "client_secret של מפתח ה-API",
@@ -622,7 +622,7 @@ export const messages = {
   "connector.protonPass.setupDescriptionHost":
     "החיבור פותח את ההתחברות של Proton בדפדפן. לאחר מכן {host} יוצר את הכספת המשותפת ושומר רק מפתח לקריאה בלבד עבורה.",
   // The exact vault name that BINDER makes in Proton Pass. Keep it in English.
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup": "BINDER יוצר את הכספת הזו בעת החיבור. כדי לשתף פרטי כניסה, יש להעביר אותם אליה.",
   "connector.protonPass.showSteps": "הצגת השלבים",
   "connector.protonPass.stepsLabel": "שלבי החיבור",

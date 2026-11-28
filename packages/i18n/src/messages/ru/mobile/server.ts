@@ -725,7 +725,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} входит в Bitwarden. Первый вход может занять несколько минут.",
   "mobile.server.connectors.bitwarden.folderTitle": "Общая папка",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Папка в Bitwarden",
   "mobile.server.connectors.bitwarden.folderFooter":
     "Переместите логин в эту папку в Bitwarden, чтобы агенты могли входить с его помощью. Уберите его оттуда, чтобы прекратить доступ.",

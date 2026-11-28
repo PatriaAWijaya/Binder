@@ -579,7 +579,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Carpeta compartida",
   "connector.bitwarden.folderDescription":
     "Mueve un inicio de sesión a esta carpeta en Bitwarden para que los agentes puedan usarlo. Retíralo para impedir su uso.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Carpeta en Bitwarden",
   "connector.bitwarden.clientId": "client_id de la clave de API",
   "connector.bitwarden.clientSecret": "client_secret de la clave de API",
@@ -600,7 +600,7 @@ export const messages = {
     "Conectar abre el inicio de sesión de Proton en tu navegador. Después, BINDER crea la bóveda compartida y solo guarda una clave de solo lectura para ella.",
   "connector.protonPass.setupDescriptionHost":
     "Conectar abre el inicio de sesión de Proton en tu navegador. Después, {host} crea la bóveda compartida y solo guarda una clave de solo lectura para ella.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER crea esta bóveda al conectar. Mueve credenciales a ella para compartirlas.",
   "connector.protonPass.showSteps": "Ver pasos",

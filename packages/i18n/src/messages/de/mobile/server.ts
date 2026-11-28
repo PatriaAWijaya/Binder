@@ -665,7 +665,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} meldet sich bei Bitwarden an. Die erste Anmeldung kann einige Minuten dauern.",
   "mobile.server.connectors.bitwarden.folderTitle": "Geteilter Ordner",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Ordner in Bitwarden",
   "mobile.server.connectors.bitwarden.folderFooter":
     "Verschiebe Anmeldedaten in diesen Ordner in Bitwarden, damit Agenten sie verwenden können. Entferne sie, um die Nutzung zu beenden.",

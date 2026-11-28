@@ -569,7 +569,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Dossier partagé",
   "connector.bitwarden.folderDescription":
     "Déplacez un identifiant dans ce dossier dans Bitwarden pour permettre aux agents de se connecter avec. Retirez-le pour arrêter.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Dossier dans Bitwarden",
   "connector.bitwarden.clientId": "client_id de la clé d’API",
   "connector.bitwarden.clientSecret": "client_secret de la clé d’API",
@@ -590,7 +590,7 @@ export const messages = {
     "Connecter ouvre la connexion Proton dans votre navigateur. Ensuite, BINDER crée le coffre partagé et ne garde qu’une clé en lecture seule.",
   "connector.protonPass.setupDescriptionHost":
     "Connecter ouvre la connexion Proton dans votre navigateur. Ensuite, {host} crée le coffre partagé et ne garde qu’une clé en lecture seule.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER crée ce coffre à la connexion. Déplacez-y des identifiants pour les partager.",
   "connector.protonPass.showSteps": "Voir les étapes",

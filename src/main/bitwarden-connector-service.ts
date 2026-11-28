@@ -546,7 +546,7 @@ export class BitwardenConnectorService implements PasswordVault {
     );
   }).bind(this);
 
-  /** Syncs and finds the one folder named "Shared with OpenBot". */
+  /** Syncs and finds the one folder named "Shared with BINDER". */
   readonly #openFolder = Effect.fn("BitwardenConnector.openFolder")(function* (
     this: BitwardenConnectorService,
     session: Session,
@@ -557,7 +557,7 @@ export class BitwardenConnectorService implements PasswordVault {
       try: () => Schema.decodeUnknownSync(foldersSchema)(JSON.parse(output)),
       catch: failure,
     });
-    const shared = folders.filter((folder) => folder.name === "Shared with OpenBot");
+    const shared = folders.filter((folder) => folder.name === "Shared with BINDER");
     if (shared.length !== 1 || !shared[0]?.id)
       return yield* new PasswordVaultError({ cause: new Error(sourceText("error.connector.bitwardenFolderMissing")) });
     session.folderId = shared[0].id;

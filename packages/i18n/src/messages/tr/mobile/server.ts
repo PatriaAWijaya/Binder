@@ -649,7 +649,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} Bitwarden'da oturum açıyor. İlk oturum açma birkaç dakika sürebilir.",
   "mobile.server.connectors.bitwarden.folderTitle": "Paylaşılan klasör",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Bitwarden'daki klasör",
   "mobile.server.connectors.bitwarden.folderFooter":
     "Ajanların bir girişle oturum açmasına izin vermek için girişi Bitwarden'da bu klasöre taşıyın. Durdurmak için kaldırın.",

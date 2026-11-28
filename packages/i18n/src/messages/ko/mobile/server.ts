@@ -616,7 +616,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host}이(가) Bitwarden에 로그인하고 있어요. 처음 로그인할 때는 몇 분 걸릴 수 있어요.",
   "mobile.server.connectors.bitwarden.folderTitle": "공유 폴더",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Bitwarden 폴더",
   "mobile.server.connectors.bitwarden.folderFooter":
     "에이전트가 로그인 정보를 사용하게 하려면 Bitwarden에서 이 폴더로 옮기세요. 사용을 멈추려면 폴더에서 제거하세요.",

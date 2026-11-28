@@ -568,7 +568,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Cartella condivisa",
   "connector.bitwarden.folderDescription":
     "Sposta un accesso in questa cartella in Bitwarden per permettere agli agenti di usarlo. Rimuovilo per smettere.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Cartella in Bitwarden",
   "connector.bitwarden.clientId": "client_id della chiave API",
   "connector.bitwarden.clientSecret": "client_secret della chiave API",
@@ -589,7 +589,7 @@ export const messages = {
     "Connetti apre l’accesso a Proton nel browser. Poi BINDER crea la cassaforte condivisa e conserva solo una chiave di sola lettura.",
   "connector.protonPass.setupDescriptionHost":
     "Connetti apre l’accesso a Proton nel browser. Poi {host} crea la cassaforte condivisa e conserva solo una chiave di sola lettura.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER crea questa cassaforte quando connetti. Spostaci le credenziali per condividerle.",
   "connector.protonPass.showSteps": "Mostra passaggi",

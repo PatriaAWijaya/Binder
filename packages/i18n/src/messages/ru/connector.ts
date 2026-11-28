@@ -598,7 +598,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Общая папка",
   "connector.bitwarden.folderDescription":
     "Переместите логин в эту папку в Bitwarden, чтобы агенты могли входить с его помощью. Уберите его оттуда, чтобы прекратить доступ.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Папка в Bitwarden",
   "connector.bitwarden.clientId": "client_id ключа API",
   "connector.bitwarden.clientSecret": "client_secret ключа API",
@@ -618,7 +618,7 @@ export const messages = {
     "Кнопка «Подключить» открывает вход в Proton в браузере. Затем BINDER создаёт общее хранилище и хранит только ключ для чтения.",
   "connector.protonPass.setupDescriptionHost":
     "Кнопка «Подключить» открывает вход в Proton в браузере. Затем {host} создаёт общее хранилище и хранит только ключ для чтения.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER создаёт это хранилище при подключении. Переместите в него учётные данные, чтобы поделиться ими.",
   "connector.protonPass.showSteps": "Показать шаги",

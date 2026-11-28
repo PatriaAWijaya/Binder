@@ -642,7 +642,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} が Bitwarden にサインインしています。最初のサインインには数分かかることがあります。",
   "mobile.server.connectors.bitwarden.folderTitle": "共有フォルダ",
-  "mobile.server.connectors.bitwarden.folderName": "Shared with OpenBot",
+  "mobile.server.connectors.bitwarden.folderName": "Shared with BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Bitwarden のフォルダー",
   "mobile.server.connectors.bitwarden.folderFooter":
     "エージェントにログイン情報でサインインさせるには、Bitwarden でそのログイン情報をこのフォルダに移動してください。やめるには削除してください。",

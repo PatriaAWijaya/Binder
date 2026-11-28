@@ -612,7 +612,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "المجلد المشترك",
   "connector.bitwarden.folderDescription":
     "انقل بيانات دخول إلى هذا المجلد في Bitwarden ليتمكن الوكلاء من تسجيل الدخول بها. أزِلها لإيقاف ذلك.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "مجلد في Bitwarden",
   "connector.bitwarden.clientId": "client_id لمفتاح API",
   "connector.bitwarden.clientSecret": "client_secret لمفتاح API",
@@ -632,7 +632,7 @@ export const messages = {
     "يفتح «اتصال» تسجيل الدخول إلى Proton في متصفحك. ثم ينشئ BINDER الخزنة المشتركة ويحتفظ بمفتاح للقراءة فقط.",
   "connector.protonPass.setupDescriptionHost":
     "يفتح «اتصال» تسجيل الدخول إلى Proton في متصفحك. ثم ينشئ {host} الخزنة المشتركة ويحتفظ بمفتاح للقراءة فقط.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup": "ينشئ BINDER هذه الخزنة عند الاتصال. انقل بيانات الدخول إليها لمشاركتها.",
   "connector.protonPass.showSteps": "عرض الخطوات",
   "connector.protonPass.stepsLabel": "خطوات الاتصال",

@@ -510,7 +510,7 @@ export const messages = {
   "connector.bitwarden.folderTitle": "공유 폴더",
   "connector.bitwarden.folderDescription":
     "에이전트가 로그인 정보를 사용하게 하려면 Bitwarden에서 이 폴더로 옮기세요. 사용을 멈추려면 폴더에서 제거하세요.",
-  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderName": "Shared with BINDER",
   "connector.bitwarden.folderKind": "Bitwarden 폴더",
   "connector.bitwarden.clientId": "API 키 client_id",
   "connector.bitwarden.clientSecret": "API 키 client_secret",
@@ -530,7 +530,7 @@ export const messages = {
     "연결을 누르면 브라우저에서 Proton 로그인이 열립니다. 그다음 BINDER이 공유 보관함을 만들고 읽기 전용 키만 보관합니다.",
   "connector.protonPass.setupDescriptionHost":
     "연결을 누르면 브라우저에서 Proton 로그인이 열립니다. 그다음 {host}이(가) 공유 보관함을 만들고 읽기 전용 키만 보관합니다.",
-  "connector.protonPass.vaultName": "Shared with OpenBot",
+  "connector.protonPass.vaultName": "Shared with BINDER",
   "connector.protonPass.vaultSetup": "연결하면 BINDER이 이 보관함을 만듭니다. 공유할 로그인 정보를 여기로 옮기세요.",
   "connector.protonPass.showSteps": "단계 보기",
   "connector.protonPass.stepsLabel": "연결 단계",

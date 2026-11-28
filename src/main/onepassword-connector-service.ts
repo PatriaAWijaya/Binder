@@ -32,7 +32,7 @@ import type { RuntimeTarget } from "./provider-runtime-descriptors";
 const logger = createOpenBotLogger("onepassword-connector");
 
 /** The vault that Connect creates. The user moves the logins that BINDER may use into it. */
-const ONEPASSWORD_SHARED_VAULT = "Shared with OpenBot";
+const ONEPASSWORD_SHARED_VAULT = "Shared with BINDER";
 /** `op service-account create` needs this version. */
 const MIN_CLI_VERSION = [2, 18] as const;
 /** 1Password can wait for the user to approve the CLI in the desktop app. */
@@ -269,7 +269,7 @@ function tokenConnectErrorText(error: unknown): string {
  * Owns the 1Password connection: Connect through the CLI, a pasted token, the stored token, and the
  * list of logins it reads. It never imports the agent service, which reads it as a `PasswordVault`.
  *
- * Connect uses the CLI only once, to create the vault "Shared with OpenBot" and a service account
+ * Connect uses the CLI only once, to create the vault "Shared with BINDER" and a service account
  * that can only read it. The CLI session is the user's own; BINDER keeps only the service account
  * token. The token never leaves the main process except to 1Password, and it is registered for
  * redaction before it is used. Passwords and codes go to the browser only.
