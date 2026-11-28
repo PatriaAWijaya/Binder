@@ -574,7 +574,10 @@ export function ServerMenu(props: ServerMenuProps) {
                       </DropdownMenu.Item>
                     }
                   >
-                    <div
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      role="menuitem"
                       class={`server-menu-row server-menu-row-edit${
                         dragOverId() === server().id ? " server-menu-row-drag-over" : ""
                       }`}
@@ -619,7 +622,7 @@ export function ServerMenu(props: ServerMenuProps) {
                       <Show when={props.readFailed?.(server().id)}>
                         <TriangleAlert class="server-menu-warning size-4" aria-hidden="true" />
                       </Show>
-                    </div>
+                    </Button>
                   </Show>
                 )}
               </For>

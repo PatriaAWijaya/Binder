@@ -71,6 +71,7 @@ import { markIncompleteMediaGeneration } from "./image-generation";
 import { type InstructionsChanges, instructionsChangeMessage } from "./instructions-changes";
 import type { MailboxSync } from "./mailbox-sync";
 import { memoryChangesMessage } from "./memory-changes-message";
+import { isOrgDirectionRoutineDelivery } from "./org-direction-routine";
 import { type PlanContinuation, waitsForUser } from "./plan-continuation";
 import { PLAN_UPDATED_METHOD, planFromNotification } from "./plan-updates";
 import {
@@ -81,7 +82,6 @@ import {
   providerResetDelayMs,
 } from "./provider-diagnostics";
 import type { ProviderRuntime } from "./provider-runtime";
-import { isOrgDirectionRoutineDelivery } from "./org-direction-routine";
 import {
   answeredRequestId,
   COMMENTARY_ROUTINE_ID,

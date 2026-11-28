@@ -40,9 +40,7 @@ export function useCompanySwitch() {
   /** The company a switch is reading now, or null while no switch runs. */
   const [switchingId, setSwitchingId] = createSignal<string | null>(null);
   /** The last switch failure: the company it was for and the reason, or null. */
-  const [switchError, setSwitchError] = createSignal<{ serverId: string; name: string; message: string } | null>(
-    null,
-  );
+  const [switchError, setSwitchError] = createSignal<{ serverId: string; name: string; message: string } | null>(null);
 
   function clearSwitchError(): void {
     setSwitchError(null);

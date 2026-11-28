@@ -31,9 +31,7 @@
         "name": "ffmpeg",
         "transport": "stdio",
         "command": "bun",
-        "args": [
-          "ffmpeg-mcp-server.mjs"
-        ]
+        "args": ["ffmpeg-mcp-server.mjs"]
       }
     }
   ],

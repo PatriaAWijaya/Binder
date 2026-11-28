@@ -31,9 +31,7 @@
         "name": "remotion",
         "transport": "stdio",
         "command": "bun",
-        "args": [
-          "remotion-mcp-server.mjs"
-        ]
+        "args": ["remotion-mcp-server.mjs"]
       }
     }
   ],

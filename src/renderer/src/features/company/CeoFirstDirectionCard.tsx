@@ -29,11 +29,16 @@ export function CeoFirstDirectionCard() {
   const { t } = useText();
   const { props } = useConversationViewScope();
   const agents = useAgents();
-  const [form, setForm] = createStore({
-    choice: null as "interview" | "task" | null,
+  const [form, setForm] = createStore<{
+    choice: "interview" | "task" | null;
+    taskText: string;
+    busy: boolean;
+    error: string | null;
+  }>({
+    choice: null,
     taskText: "",
     busy: false,
-    error: null as string | null,
+    error: null,
   });
 
   // The card shows only in the contracted CEO's own chat, on an empty thread, before any
@@ -93,9 +98,7 @@ export function CeoFirstDirectionCard() {
     // The message this card just sent carries the choice it was sent with; any other first
     // message is a typed message that replaces the card.
     const direction =
-      pendingAnswer !== null && pendingText !== null && state.firstBody === pendingText
-        ? pendingAnswer
-        : "dismissed";
+      pendingAnswer !== null && pendingText !== null && state.firstBody === pendingText ? pendingAnswer : "dismissed";
     shownAgentId = null;
     pendingAnswer = null;
     pendingText = null;
@@ -170,7 +173,7 @@ export function CeoFirstDirectionCard() {
 
   return (
     <Show when={show()}>
-      <div class="ceo-first-direction-card" role="group" aria-label={t("company.firstDirection.title")}>
+      <section class="ceo-first-direction-card" aria-label={t("company.firstDirection.title")}>
         <p class="ceo-first-direction-greeting">
           {t("company.firstDirection.greeting", {
             company: agents.ceoCompanyName() ?? "",
@@ -189,7 +192,7 @@ export function CeoFirstDirectionCard() {
             <X />
           </Button>
         </div>
-        <div class="ceo-first-direction-options" role="group">
+        <div class="ceo-first-direction-options">
           <Button
             variant={form.choice === "interview" ? "default" : "outline"}
             disabled={form.busy}
@@ -239,7 +242,9 @@ export function CeoFirstDirectionCard() {
         <div class="ceo-first-direction-actions">
           <Button
             variant="default"
-            disabled={form.choice === null || (form.choice === "task" && form.taskText.trim().length === 0) || form.busy}
+            disabled={
+              form.choice === null || (form.choice === "task" && form.taskText.trim().length === 0) || form.busy
+            }
             onClick={() => void submit()}
           >
             {t("company.firstDirection.submit")}
@@ -250,7 +255,7 @@ export function CeoFirstDirectionCard() {
             </p>
           </Show>
         </div>
-      </div>
+      </section>
     </Show>
   );
 }

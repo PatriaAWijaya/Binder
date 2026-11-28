@@ -611,8 +611,10 @@ export const messages = {
   "marketplace.plugin.remotion.app":
     "Merender komposisi Remotion menjadi berkas video, lewat server MCP lokal yang menjalankan CLI Remotion yang terpasang. Butuh folder proyek Remotion dengan komposisi.",
   "marketplace.plugin.remotion.prompt.renderVideo": "Render komposisi utama proyek Remotion saya menjadi berkas video.",
-  "marketplace.plugin.remotion.prompt.renderSocial": "Render komposisi Remotion saya sebagai video vertikal untuk media sosial.",
-  "marketplace.plugin.remotion.prompt.renderDraft": "Render draf pendek komposisi Remotion saya agar saya bisa memeriksa waktunya.",
+  "marketplace.plugin.remotion.prompt.renderSocial":
+    "Render komposisi Remotion saya sebagai video vertikal untuk media sosial.",
+  "marketplace.plugin.remotion.prompt.renderDraft":
+    "Render draf pendek komposisi Remotion saya agar saya bisa memeriksa waktunya.",
   "marketplace.auth.apiKey": "Kunci API",
   "marketplace.auth.personalApiKey": "Kunci API pribadi",
   "marketplace.auth.createKey": "Buat kunci",

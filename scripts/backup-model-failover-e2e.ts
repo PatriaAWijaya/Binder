@@ -495,10 +495,19 @@ const COMMENTARY_MARKER = "Send ONE suggestion or complaint about how your work 
 
 function turns(): { model: string; failed: boolean; input: string; pid: number }[] {
   try {
+    // A finished run also starts one commentary turn (V7), a real provider turn with its own
+    // prompt. It is not a turn of the message under test, so it does not count here. Only the
+    // turn's own current message decides: a real turn whose handoff quotes a commentary
+    // message is not a commentary turn. The input is a JSON string, so the separator in it is
+    // the escaped form.
     return readFileSync(turnLog, "utf8")
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line));
+      .map((line) => JSON.parse(line))
+      .filter((turn: { model: string; failed: boolean; input: string; pid: number }) => {
+        const current = turn.input.split("\\n\\n--- current message ---\\n").at(-1) ?? turn.input;
+        return !current.includes(COMMENTARY_MARKER);
+      });
   } catch {
     return [];
   }
@@ -742,9 +751,7 @@ try {
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
     // A finished run also starts one commentary turn (V7), a real provider turn with its own
     // prompt. It is not a turn of this message, so it does not count here.
-    const ran = turns()
-      .slice(before)
-      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
+    const ran = turns().slice(before);
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -819,9 +826,7 @@ try {
     const outcome = await send(continuer.id, "act-then-fail");
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
     // A commentary turn is not a turn of this message, so it does not count here.
-    const ran = turns()
-      .slice(before)
-      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
+    const ran = turns().slice(before);
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -948,9 +953,7 @@ try {
     const outcome = await send(mover.id, "usage-work: save a checkpoint, then finish the last step.", [attachment]);
     assert.equal(outcome.status, "completed", `The interrupted task completes: ${outcome.error}`);
     // A commentary turn is not a turn of this message, so it does not count here.
-    const ran = turns()
-      .slice(before)
-      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
+    const ran = turns().slice(before);
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -1328,9 +1331,7 @@ try {
     failing([]);
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
     // A commentary turn is not a turn of this message, so it does not count here.
-    const ran = turns()
-      .slice(before)
-      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
+    const ran = turns().slice(before);
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -1437,8 +1438,6 @@ try {
     assert.deepEqual(
       turns()
         .slice(before)
-        // A commentary turn is not a turn of this message, so it does not count here.
-        .filter((turn) => !turn.input.includes(COMMENTARY_MARKER))
         .map((turn) => turn.model),
       [PRIMARY, PRIMARY, BACKUP],
       "The request ran, Claude's own turn was refused, and the backup continued.",

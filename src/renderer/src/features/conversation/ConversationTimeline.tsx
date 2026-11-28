@@ -67,7 +67,13 @@ import { ConversationBrowserTakeover } from "./ConversationBrowserTakeover";
 import { ConversationQuestionPrompt } from "./ConversationQuestionPrompt";
 import { continuesSenderRun } from "./chat-grouping";
 import { chatSearchCanOpen, chatSearchOpensMessage } from "./chat-search";
-import { ApprovalCard, CeoFirstDirectionCard, preloadConversationCards, QuestionPromptBubble, UiBlockPrompt } from "./conversation-cards";
+import {
+  ApprovalCard,
+  CeoFirstDirectionCard,
+  preloadConversationCards,
+  QuestionPromptBubble,
+  UiBlockPrompt,
+} from "./conversation-cards";
 import { useConversationController } from "./conversation-controller-context";
 import { conversationPort } from "./conversation-port";
 import { isIncomingAgentMessage } from "./conversation-read-state";
@@ -1425,11 +1431,7 @@ export function ConversationTimeline() {
                       </Show>
                       <ChatRowBoundary>
                         <article data-chat-search-message={message()?.id}>
-                          <AgentStepsDisclosure
-                            steps={rowSteps()}
-                            defaultOpen={showAgentSteps()}
-                            facts={rowFacts()}
-                          />
+                          <AgentStepsDisclosure steps={rowSteps()} defaultOpen={showAgentSteps()} facts={rowFacts()} />
                         </article>
                       </ChatRowBoundary>
                     </div>

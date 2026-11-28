@@ -659,10 +659,17 @@ try {
   const receipt = await runCauseEffect(agents.sendMessage({ agentId: worker.id, text: "Hello again." }));
   const deliveryId = receipt.deliveries[0]?.id;
   assert.ok(deliveryId, "own process turn: no delivery");
+  // The fake names each turn `turn-<pid>-<n>`. The process that runs the turn can be replaced
+  // once the turn ends (a finished run also starts a commentary turn on its own session), so
+  // the turn's process is read while the turn still runs, not after it ends.
+  const ownPid = await waitFor("the worker's turn to run on a live process", () => {
+    const turnId = mailbox.getDelivery(deliveryId)?.delivery.turnId;
+    const pid = Number(turnId?.split("-")[1]);
+    return Number.isInteger(pid) && isProcessAlive(pid) ? pid : null;
+  });
   await waitFor("the worker's turn to end", () => mailbox.getDelivery(deliveryId)?.delivery.status === "completed");
-  // The fake names each turn `turn-<pid>-<n>`.
-  const ownPid = Number(mailbox.getDelivery(deliveryId)?.delivery.turnId?.split("-")[1]);
-  pass("The worker's turn ran on a live process of its own", Number.isInteger(ownPid) && isProcessAlive(ownPid));
+  // The wait above already saw the process alive while the turn ran; by now it can be replaced.
+  pass("The worker's turn ran on a live process of its own", Number.isInteger(ownPid), `ownPid=${ownPid}`);
   // A finished run also starts one commentary turn (V7), a delivery queued for the agent.
   // The delete refuses an agent with unfinished work, so it waits for that turn to end.
   await waitFor("the worker to be idle", () => idle(worker.id));

@@ -35,6 +35,14 @@ import {
 import { MCP_SERVER_TOOL_DEFINITIONS } from "./agent/mcp-tools";
 import { MEMORY_RECALL_TOOL_DEFINITIONS } from "./agent/memory-tool-inputs";
 import {
+  DIRECTION_ANSWER_TOOL,
+  DIRECTION_START_TOOL,
+  DIRECTION_STATUS_TOOL,
+  DIRECTION_SUMMARY_TOOL,
+  ORG_ANALYSIS_TOOL,
+  ORG_PROPOSE_TOOL,
+} from "./agent/org-direction-routine";
+import {
   createAgentToolSchema,
   listModelsToolSchema,
   readAgentToolSchema,
@@ -46,14 +54,6 @@ import {
   ROUTINE_REPORT_FAILURE_TOOL,
   SUBMIT_COMMENTARY_TOOL,
 } from "./agent/routine-quiet-runs";
-import {
-  DIRECTION_ANSWER_TOOL,
-  DIRECTION_START_TOOL,
-  DIRECTION_STATUS_TOOL,
-  DIRECTION_SUMMARY_TOOL,
-  ORG_ANALYSIS_TOOL,
-  ORG_PROPOSE_TOOL,
-} from "./agent/org-direction-routine";
 import { captureScreenToolShape } from "./agent/screen-capture";
 import {
   assignAgentSectionToolSchema,
@@ -238,17 +238,13 @@ export const directionStatusToolSchema = z.object({
 /** `direction_answer`: the company, the question, and the user's answer in their own words. */
 export const directionAnswerToolSchema = z.object({
   companyId: orgDirectionCompanyId,
-  questionKey: z
-    .enum(ORG_DIRECTION_QUESTION_KEYS_SCHEMA)
-    .describe("The question this answer is about."),
+  questionKey: z.enum(ORG_DIRECTION_QUESTION_KEYS_SCHEMA).describe("The question this answer is about."),
   answer: z
     .string()
     .trim()
     .min(1)
     .max(10_000)
-    .describe(
-      'What the user said, in their own words. "tidak berlaku" when they say the question does not apply.',
-    ),
+    .describe('What the user said, in their own words. "tidak berlaku" when they say the question does not apply.'),
 });
 
 /** `direction_summary`: the nine sections and the full summary body. */
@@ -265,7 +261,9 @@ export const directionSummaryToolSchema = z.object({
       kpi: z.string().trim().min(1).max(10_000).describe("The KPI, in the user's own words."),
       okr: z.string().trim().min(1).max(10_000).describe("The OKR, in the user's own words."),
     })
-    .describe("The nine answers, each in the user's own words. The opening answer (what we build) comes from the interview, not from here."),
+    .describe(
+      "The nine answers, each in the user's own words. The opening answer (what we build) comes from the interview, not from here.",
+    ),
   summaryBody: z
     .string()
     .trim()
@@ -277,29 +275,14 @@ export const directionSummaryToolSchema = z.object({
 /** `org_analysis`: the divisions the analysis proposes, in proposal order. */
 export const orgAnalysisToolSchema = z.object({
   companyId: orgDirectionCompanyId,
-  directionVersion: z
-    .number()
-    .int()
-    .min(1)
-    .describe("The version of the direction this analysis is about."),
-  totalActivities: z
-    .number()
-    .int()
-    .min(0)
-    .describe("The count of ALL activities of ALL divisions."),
+  directionVersion: z.number().int().min(1).describe("The version of the direction this analysis is about."),
+  totalActivities: z.number().int().min(0).describe("The count of ALL activities of ALL divisions."),
   divisions: z
     .array(
       z.object({
         divisionName: z.string().trim().min(1).max(200).describe("The name of the division."),
-        description: z
-          .string()
-          .trim()
-          .max(10_000)
-          .nullable()
-          .describe("What the division does, or null."),
-        activities: z
-          .array(z.string().trim().min(1).max(200))
-          .describe("The activities of the division, in order."),
+        description: z.string().trim().max(10_000).nullable().describe("What the division does, or null."),
+        activities: z.array(z.string().trim().min(1).max(200)).describe("The activities of the division, in order."),
         headJobdesk: z
           .string()
           .trim()
@@ -336,25 +319,9 @@ const ORG_PROPOSAL_KINDS_SCHEMA = [
 export const orgProposeToolSchema = z.object({
   companyId: orgDirectionCompanyId,
   kind: z.enum(ORG_PROPOSAL_KINDS_SCHEMA).describe("What this proposes."),
-  title: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
-    .describe("The title of the proposal. For a task, the exact activity text."),
-  body: z
-    .string()
-    .trim()
-    .min(1)
-    .max(20_000)
-    .describe("The proposal itself, in the user's language."),
-  targetName: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
-    .optional()
-    .describe("For a head: the name of the new agent."),
+  title: z.string().trim().min(1).max(200).describe("The title of the proposal. For a task, the exact activity text."),
+  body: z.string().trim().min(1).max(20_000).describe("The proposal itself, in the user's language."),
+  targetName: z.string().trim().min(1).max(200).optional().describe("For a head: the name of the new agent."),
   targetProvider: z
     .string()
     .trim()
@@ -369,13 +336,7 @@ export const orgProposeToolSchema = z.object({
     .max(128)
     .optional()
     .describe("For a head: the model you suggest. It must differ from your own model."),
-  jobdesk: z
-    .string()
-    .trim()
-    .min(1)
-    .max(5_000)
-    .optional()
-    .describe("For a head: the job description of the head."),
+  jobdesk: z.string().trim().min(1).max(5_000).optional().describe("For a head: the job description of the head."),
   analysisId: z
     .string()
     .min(1)

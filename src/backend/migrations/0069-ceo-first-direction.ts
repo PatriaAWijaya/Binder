@@ -7,10 +7,7 @@ import { isDynamicRecord } from "./runtime-values";
 // nullable columns with no default, so no rebuild, no foreign-key pause and no vacuum. A
 // company written before it reads both columns as NULL, which B6 reads as "no direction yet".
 // A development profile that ran this version before it shipped has the columns already.
-export const V69_CEO_FIRST_DIRECTION_COLUMN_SQL = [
-  "ceo_first_direction TEXT",
-  "ceo_first_direction_at TEXT",
-] as const;
+export const V69_CEO_FIRST_DIRECTION_COLUMN_SQL = ["ceo_first_direction TEXT", "ceo_first_direction_at TEXT"] as const;
 
 function addCeoFirstDirection(db: DatabaseSync): void {
   const columns = db.prepare("PRAGMA table_info(company)").all();

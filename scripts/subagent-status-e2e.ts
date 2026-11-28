@@ -134,7 +134,9 @@ try {
   const turnEnds = () =>
     events.filter(
       (event): event is Extract<AgentEvent, { type: "turn-completed" }> =>
-        event.type === "turn-completed" && event.agentId === agent.id,
+        // A finished run also starts one commentary turn (V7), a routine turn of its own; it is
+        // not a turn of the agent's own work, so it does not count here.
+        event.type === "turn-completed" && event.agentId === agent.id && event.origin !== "routine",
     );
   await waitFor("the first turn to end", () => turnEnds().length === 1);
 

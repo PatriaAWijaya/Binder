@@ -588,9 +588,12 @@ export const messages = defineMessages("marketplace", {
     "Remotion lets agents render a React video project into a video file: pick a composition and write the finished video. Connecting installs Remotion 4.0.547 on this computer with the managed Bun and makes sure the browser is present. Rendering uses the Free License key unless the project sets its own key: the Free License covers individuals, teams of up to 3 people, nonprofits, and evaluators. A render can take minutes for a long video.",
   "marketplace.plugin.remotion.app":
     "Renders Remotion compositions into video files, over the local MCP server that runs the installed Remotion CLI. Needs a Remotion project folder with a composition.",
-  "marketplace.plugin.remotion.prompt.renderVideo": "Render the main composition of my Remotion project to a video file.",
-  "marketplace.plugin.remotion.prompt.renderSocial": "Render my Remotion composition as a vertical video for social media.",
-  "marketplace.plugin.remotion.prompt.renderDraft": "Render a short draft of my Remotion composition so I can check the timing.",
+  "marketplace.plugin.remotion.prompt.renderVideo":
+    "Render the main composition of my Remotion project to a video file.",
+  "marketplace.plugin.remotion.prompt.renderSocial":
+    "Render my Remotion composition as a vertical video for social media.",
+  "marketplace.plugin.remotion.prompt.renderDraft":
+    "Render a short draft of my Remotion composition so I can check the timing.",
   "marketplace.auth.apiKey": "API key",
   "marketplace.auth.personalApiKey": "Personal API key",
   "marketplace.auth.createKey": "Create a key",
