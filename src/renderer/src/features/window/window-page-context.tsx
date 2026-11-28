@@ -331,7 +331,12 @@ const context = createSimpleContext({
         mode?: "setup" | "replace",
         returnTo?: "dashboard" | "companies",
       ) {
-        setCompanySetup({ serverId, serverName, mode, returnTo });
+        setCompanySetup({
+          serverId,
+          serverName,
+          ...(mode ? { mode } : {}),
+          ...(returnTo ? { returnTo } : {}),
+        });
       },
       /** Closes the setup wizard. The caller returns to the page that opened it. */
       closeCompanySetup() {

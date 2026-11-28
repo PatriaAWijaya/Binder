@@ -339,7 +339,7 @@ function CompanySetup() {
         <CompanySetupWizard
           serverId={setup.serverId}
           serverName={setup.serverName}
-          mode={setup.mode}
+          {...(setup.mode ? { mode: setup.mode } : {})}
           onClose={() => {
             windowPage.closeCompanySetup();
             if (setup.returnTo === "dashboard") windowPage.openDashboard();

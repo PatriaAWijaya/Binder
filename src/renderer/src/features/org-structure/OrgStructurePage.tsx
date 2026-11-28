@@ -399,7 +399,7 @@ export function OrgStructurePage(props: { serverId: string }) {
         proposalId: proposal.id,
         decision: decisionChoice,
         note: decision.note.trim() === "" ? null : decision.note.trim(),
-        createTask: proposal.kind === "task" ? decision.createTask : undefined,
+        ...(proposal.kind === "task" ? { createTask: decision.createTask } : {}),
       });
       setDecision((draft) => {
         draft.note = "";

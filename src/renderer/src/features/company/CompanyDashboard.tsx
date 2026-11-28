@@ -762,7 +762,7 @@ export function CompanyDashboard() {
                           <FeedRow
                             text={item.text}
                             meta={`${item.meta} · ${timeOf(item.at)}`}
-                            taskId={item.taskId}
+                            taskId={item.taskId ?? null}
                             onOpenTask={(taskId) => windowPage.openTasks(null, taskId)}
                           />
                         )}

@@ -315,7 +315,10 @@ function attempt<A>(work: () => A): Effect.Effect<A, CompanyFailed> {
 }
 
 export function createCompanyService(dependencies: CompanyServiceDependencies): CompanyServiceHandle {
-  const store = new CompanyStore({ database: dependencies.database, now: dependencies.now });
+  const store = new CompanyStore({
+    database: dependencies.database,
+    ...(dependencies.now ? { now: dependencies.now } : {}),
+  });
   const orgDirection = dependencies.database.orgDirection;
   const warn = dependencies.warn ?? (() => undefined);
   const changed = dependencies.changed;

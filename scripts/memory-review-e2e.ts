@@ -1267,6 +1267,10 @@ try {
           });
           await chat(keeper.id, index, `Guarded ${label}`);
           await reviewed(count + 1);
+          // The review counts when its turn starts, but its question only lands after the turn
+          // and the commentary turn it starts have both ended. Wait for the agent to be idle
+          // first, so a held question is flushed before this wait starts.
+          await idle(keeper.id);
           // A 400-line skill takes the review longer to read and refuse to rewrite, and a
           // loaded runner is slower still, so this wait allows a full minute.
           return waitFor(`the question after ${label}`, () => suggestionLines(keeper.id)[index - 2], 60_000);

@@ -260,7 +260,7 @@ class KvObjectBody implements ObjectStoreObjectBody {
     this.size = head.size;
     this.uploaded = head.uploaded;
     this.httpEtag = head.httpEtag;
-    this.httpMetadata = head.httpMetadata;
+    if (head.httpMetadata !== undefined) this.httpMetadata = head.httpMetadata;
     this.data = bytes;
   }
 
@@ -298,7 +298,10 @@ class KvObjectBody implements ObjectStoreObjectBody {
 
   async blob(): Promise<Blob> {
     this.used = true;
-    return new Blob([this.data], { type: this.httpMetadata?.contentType });
+    const options: BlobPropertyBag = {};
+    const contentType = this.httpMetadata?.contentType;
+    if (contentType !== undefined) options.type = contentType;
+    return new Blob([this.data], options);
   }
 }
 

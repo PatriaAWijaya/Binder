@@ -696,7 +696,7 @@ export function mockCompany(
       const found = team(input.teamId);
       if (found.status === "archived") throw new Error(sourceText("error.team.companyArchivedPlacement"));
       const updated = upsertMember(input.principalType, input.principalId, {
-        divisionId: found.divisionId ?? undefined,
+        divisionId: found.divisionId ?? null,
         teamId: input.teamId,
       });
       emit("team-changed");

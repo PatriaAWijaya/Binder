@@ -2495,10 +2495,15 @@ try {
           record("updateAgentCompany", input);
           const target = agents.find((item) => item.id === input.agentId);
           if (!target) throw new Error("Agent not found.");
-          if (input.companyId !== undefined) target.companyId = input.companyId ?? undefined;
-          if (input.divisionId !== undefined) target.divisionId = input.divisionId ?? undefined;
-          if (input.teamId !== undefined) target.teamId = input.teamId ?? undefined;
-          if (input.reportsToAgentId !== undefined) target.reportsToAgentId = input.reportsToAgentId ?? undefined;
+          // As the agent store above: `null` removes the placement, `undefined` leaves it alone (R1e).
+          if (input.companyId === null) delete target.companyId;
+          else if (input.companyId !== undefined) target.companyId = input.companyId;
+          if (input.divisionId === null) delete target.divisionId;
+          else if (input.divisionId !== undefined) target.divisionId = input.divisionId;
+          if (input.teamId === null) delete target.teamId;
+          else if (input.teamId !== undefined) target.teamId = input.teamId;
+          if (input.reportsToAgentId === null) delete target.reportsToAgentId;
+          else if (input.reportsToAgentId !== undefined) target.reportsToAgentId = input.reportsToAgentId;
           return target;
         }),
       startTask: () => Effect.die("The company approve is not applied in this run."),

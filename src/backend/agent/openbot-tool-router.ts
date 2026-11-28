@@ -2539,7 +2539,17 @@ export class BINDERToolRouter {
     if (params.tool === ORG_PROPOSE_TOOL) {
       const input = orgProposeToolSchema.parse(params.arguments ?? {});
       const { companyId, ...proposal } = input;
-      const created = this.#hooks.orgPropose(senderAgentId, companyId, proposal);
+      // The hook stores null for an absent target field; the tool schema leaves it undefined.
+      const created = this.#hooks.orgPropose(senderAgentId, companyId, {
+        ...proposal,
+        targetName: proposal.targetName ?? null,
+        targetProvider: proposal.targetProvider ?? null,
+        targetModel: proposal.targetModel ?? null,
+        jobdesk: proposal.jobdesk ?? null,
+        analysisId: proposal.analysisId ?? null,
+        analysisDivisionId: proposal.analysisDivisionId ?? null,
+        previousProposalId: proposal.previousProposalId ?? null,
+      });
       if (!created)
         return openBotToolFailure(
           "That proposal was not stored: only the CEO proposes, one proposal waits for a decision at a time, and a head proposal must name a model that differs from the CEO model.",

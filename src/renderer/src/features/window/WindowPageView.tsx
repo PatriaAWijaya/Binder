@@ -62,7 +62,7 @@ export function WindowPageView() {
                                 <UsageAuditPage
                                   serverId={serverId()}
                                   hostName={hostName(serverId())}
-                                  agentId={usage.state.agentId}
+                                  {...(usage.state.agentId ? { agentId: usage.state.agentId } : {})}
                                   onBack={usage.closeUsage}
                                 />
                               </Loading>
