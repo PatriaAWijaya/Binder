@@ -80,7 +80,7 @@ environment values, `src/backend/mcp-redaction.ts` removes them from logs, and O
 `safeStorage`.
 
 The 1Password connector is built in and has no SQLite row. `src/main/onepassword-connector-service.ts`
-runs the user's `op` CLI once to create the vault "Shared with OpenBot" and a `read_items` service
+runs the user's `op` CLI once to create the vault "Shared with BINDER" and a `read_items` service
 account, or takes a pasted service account token. Before Connect, the page shows three setup steps
 that `checkSetup()` reads: a CLI of 2.18 or later (the user's own on `PATH`, else the copy that
 `src/main/onepassword-cli-installer.ts` downloads, with a SHA-256 pinned per target, into

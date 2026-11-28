@@ -212,6 +212,8 @@
 
 - The /brand logo files are named `binder-*` now (`binder-icon-*`, `binder-logo-*`, `binder-brand.zip`) instead of `openbot-*`. An old `openbot-*` address redirects to the new name, so a saved link keeps working.
 
+- The Team API E2E script, the password-manager preview mocks, the connector Storybook fixtures, the Bitwarden browser smoke fixture, and the 1Password architecture note now use the renamed vault name "Shared with BINDER" as well, so the E2E check for the Proton Pass vault names passes against the renamed connector.
+
 ### Fixed
 
 - ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.
