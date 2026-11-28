@@ -51,7 +51,7 @@ export const messages = {
   "status.messaging.whatsappWelcomeOwn":
     "👋 *BINDER이 연결되었습니다*\n\n여기에 써서 에이전트에게 요청하세요. WhatsApp Orchestrator가 답하거나 알맞은 에이전트에게 작업을 넘깁니다.\n\n요청을 중지하려면 *stop*을 보내세요.",
   "status.messaging.whatsappWelcomeDedicated":
-    "👋 *BINDER이 연결되었습니다*\n\nOpenBot에서 허용한 사람은 이제 이 번호로 쓸 수 있습니다. 새로운 사람은 코드를 받습니다. BINDER의 요청에서 승인하세요.\n\n요청을 중지하려면 *stop*을 보내세요.",
+    "👋 *BINDER이 연결되었습니다*\n\nBINDER에서 허용한 사람은 이제 이 번호로 쓸 수 있습니다. 새로운 사람은 코드를 받습니다. BINDER의 요청에서 승인하세요.\n\n요청을 중지하려면 *stop*을 보내세요.",
   "status.messaging.whatsappOtherOpenBot":
     "이 WhatsApp 번호에 다른 BINDER도 연결되어 있어 답변이 두 개 올 수 있습니다. 해결하려면 휴대폰의 WhatsApp에서 ‘연결된 기기’를 열고 사용하지 않는 BINDER을 로그아웃하세요.",
   "status.messaging.whatsappPaused":

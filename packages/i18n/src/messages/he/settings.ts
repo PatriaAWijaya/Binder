@@ -452,7 +452,7 @@ export const messages = {
   "settings.profile.share.copied": "התמונה הועתקה",
   "settings.profile.share.copyFailed": "לא ניתן להעתיק את התמונה.",
   "settings.profile.share.createFailed": "לא ניתן ליצור את התמונה.",
-  "settings.profile.share.fileName": "openbot-activity.png",
+  "settings.profile.share.fileName": "binder-activity.png",
   "settings.profile.share.caption": "ששת החודשים האחרונים שלי עם BINDER",
   "settings.profile.activity.title": "פעילות במחשב הזה",
   "settings.profile.activity.activeDays": {

@@ -462,7 +462,7 @@ export const messages = {
   "settings.profile.share.copied": "Görüntü kopyalandı",
   "settings.profile.share.copyFailed": "Görüntü kopyalanamadı.",
   "settings.profile.share.createFailed": "Görüntü oluşturulamadı.",
-  "settings.profile.share.fileName": "openbot-activity.png",
+  "settings.profile.share.fileName": "binder-activity.png",
   // The text in the image to share.
   "settings.profile.share.caption": "BINDER ile son altı ayım",
   "settings.profile.activity.title": "Bu bilgisayardaki etkinlik",

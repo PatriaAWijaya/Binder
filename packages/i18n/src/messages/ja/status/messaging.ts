@@ -52,7 +52,7 @@ export const messages = {
   "status.messaging.whatsappWelcomeOwn":
     "👋 *BINDER が接続しました*\n\nここに書いてエージェントに依頼できます。WhatsApp Orchestrator が答えるか、適切なエージェントに仕事を渡します。\n\n依頼を止めるには *stop* と送ってください。",
   "status.messaging.whatsappWelcomeDedicated":
-    "👋 *BINDER が接続しました*\n\nOpenBot で許可した人がこの番号に書けるようになりました。新しい人にはコードが届きます。BINDER の「リクエスト」で承認してください。\n\n依頼を止めるには *stop* と送ってください。",
+    "👋 *BINDER が接続しました*\n\nBINDER で許可した人がこの番号に書けるようになりました。新しい人にはコードが届きます。BINDER の「リクエスト」で承認してください。\n\n依頼を止めるには *stop* と送ってください。",
   "status.messaging.whatsappOtherOpenBot":
     "この WhatsApp 番号には別の BINDER もリンクされているため、回答が 2 件届くことがあります。直すには、スマートフォンの WhatsApp で「リンク済みデバイス」を開き、使っていない BINDER をログアウトしてください。",
   "status.messaging.whatsappPaused":
