@@ -203,6 +203,7 @@
   artifacts. The hosted install directory stays `/opt/OpenBot`.
 - The article before the product name is now "a BINDER" in English text.
 - Filled buttons now use the BINDER logo blue (`#0c78f2`, sampled from the wordmark logo) with white text, in both themes: the default button, the toast action button, and the active sliding-tab pill (whose selected label is now white). The hover fill is the darker `#0b6ad5`. Outline, secondary, ghost, link, and destructive buttons keep their colours.
+- User-visible OpenBot names now read BINDER: the profile share file is `binder-activity.png` in every locale, the WhatsApp welcome text names BINDER in Japanese, Korean and Turkish, and database error and log messages name the BINDER database. The password vault display names stay unchanged: the folder and vault names are also hard-coded in the Bitwarden, 1Password and Proton Pass code, so a rename needs a migration decision first.
 
 ### Fixed
 
