@@ -156,13 +156,18 @@ const browser: AgentBrowserHost = {
 };
 
 function turnStarts(): TurnStart[] {
-  let lines: string[];
+  let text: string;
   try {
-    lines = readFileSync(logPath, "utf8").split("\n").filter(Boolean);
+    text = readFileSync(logPath, "utf8");
   } catch {
     return [];
   }
-  return lines.flatMap((line) => {
+  // The fake appends one JSON line per message. A read that lands while a
+  // line is still being written sees a trailing fragment without its newline;
+  // it is not a complete entry yet, so only the complete lines count.
+  const lines = text.split("\n");
+  if (!text.endsWith("\n")) lines.pop();
+  return lines.filter(Boolean).flatMap((line) => {
     const entry = JSON.parse(line);
     if (!isRecord(entry) || getString(entry, "method") !== "turn/start" || !isRecord(entry.params)) return [];
     const threadId = getString(entry.params, "threadId");
