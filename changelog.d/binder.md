@@ -208,6 +208,8 @@
 - The BINDER mark is now a vector drawing, traced from the logo PNG with potrace: the app logo, the /brand files, the share cards and the landing network hub all draw the same blue mark, and the name next to it is set in Montserrat ExtraBold. The logo keeps its blink, look-around, surprised, tap and party motions, and the mark follows the pointer as before. The /brand page now labels the brand color Blue, and every article image and marketplace card draws again in the new colors.
 - The BINDER wordmark is now set in Montserrat Bold instead of ExtraBold: the name is 1 px wider than the logo PNG (1,293 px vs 1,292 px) instead of 28 px wider, the "i" dot sits exactly as high as in the PNG, and the stems match the PNG at 59-62 px. The lockup is 11 units narrower (814 instead of 825).
 
+- The dev and preview logo colors are darker now: dev is #8A6D00 and preview is #2E7D32. The old colors were too light for a thin outline on a light surface (1.86:1 and 2.06:1 against white). The new colors pass 3:1 against white, #1a1a1a, and black.
+
 ### Fixed
 
 - ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.

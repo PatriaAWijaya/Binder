@@ -213,8 +213,8 @@
   /* The build colors of the logo match the app icons in `build/icon-*.png`, so the Dock, the app
      and the Dynamic Island show one color for each build. They are brand colors, not status
      colors: a change to warning or success does not change them. */
-  --openbot-logo-dev: #e3b866;
-  --openbot-logo-preview: #61c985;
+  --openbot-logo-dev: #8a6d00;
+  --openbot-logo-preview: #2e7d32;
   --openbot-unread-surface: #74b9ff;
   --openbot-unread-text: #07131f;
   /* The last hue that had not been retuned with the rest. #61c985 was OKLCH chroma
