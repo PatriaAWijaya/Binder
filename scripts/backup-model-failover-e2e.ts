@@ -611,35 +611,41 @@ async function markers(agentId: string, itemType: string) {
   return snapshot.messages.filter((message) => message.itemType === itemType).map((message) => message.text);
 }
 
-/** Calls a BINDER tool from the thread of the last turn, as its provider would, and returns the answer. */
+/** Calls a BINDER tool as the agent would, and returns the answer. */
 let toolCalls = 0;
-async function callTool(tool: string, args: unknown) {
-  // A finished run also starts one commentary turn (V7) on its own client, so the last
-  // client is the commentary turn's, not the agent's. A tool call on that thread has no
-  // sending agent, so try the clients from the newest back until one answers as an agent.
-  // read_agent only reads, so sending it again on another client is safe.
-  let lastFailure: { success: boolean; text: string } | null = null;
-  for (let index = clients.length - 1; index >= 0; index -= 1) {
-    const client = clients[index];
-    assert.ok(client, "The service made a Claude client.");
-    const thread = client.lastThread;
-    if (!thread) continue;
-    const id = `e2e-tool-${++toolCalls}`;
-    client.emit("request", {
-      id,
-      method: "item/tool/call",
-      params: { threadId: thread, turnId: "e2e-turn", callId: id, namespace: "openbot", tool, arguments: args },
-    });
-    const answer = await waitFor(`${tool} to answer`, () => client.toolAnswers.get(id));
-    assert.ok(isDynamicRecord(answer) && Array.isArray(answer.contentItems), `${tool} answers with content.`);
-    const item = answer.contentItems[0];
-    assert.ok(isDynamicRecord(item) && typeof item.text === "string", `${tool} answers with text.`);
-    const result = { success: answer.success === true, text: item.text };
-    if (result.success) return result;
-    lastFailure = result;
-  }
-  assert.ok(lastFailure, `${tool} was tried on a client.`);
-  return lastFailure;
+async function callTool(tool: string, args: unknown, agentId: string) {
+  // The call must run on the agent's own provider thread. The thread of the last
+  // turn on the shared client can already be the commentary turn's (V7): a finished
+  // run starts one, and its thread has no sending agent. The agent's active provider
+  // session names its own thread, and the commentary turn runs on its own execution
+  // thread, so that session stays the agent's.
+  const snapshot = await runCauseEffect(service.readConversation(agentId));
+  const threadId = snapshot.threadId;
+  assert.ok(threadId, "The agent has a conversation thread.");
+  const session = database
+    .listProviderSessions(threadId)
+    .find((candidate) => candidate.state === "active" && candidate.provider === "claude");
+  assert.ok(session, "The agent has an active Claude session.");
+  const client = clients.at(-1);
+  assert.ok(client, "The service made a Claude client.");
+  const id = `e2e-tool-${++toolCalls}`;
+  client.emit("request", {
+    id,
+    method: "item/tool/call",
+    params: {
+      threadId: session.externalSessionId,
+      turnId: "e2e-turn",
+      callId: id,
+      namespace: "openbot",
+      tool,
+      arguments: args,
+    },
+  });
+  const answer = await waitFor(`${tool} to answer`, () => client.toolAnswers.get(id));
+  assert.ok(isDynamicRecord(answer) && Array.isArray(answer.contentItems), `${tool} answers with content.`);
+  const item = answer.contentItems[0];
+  assert.ok(isDynamicRecord(item) && typeof item.text === "string", `${tool} answers with text.`);
+  return { success: answer.success === true, text: item.text };
 }
 
 async function check(name: string, run: () => Promise<unknown>) {
@@ -792,7 +798,7 @@ try {
 
   // `agent-profile-accounts-e2e.ts` checks that update_profile sets and clears the order.
   await check("read_agent shows that a provider error moved the agent", async () => {
-    const read = await callTool("read_agent", { agentId: mover.id });
+    const read = await callTool("read_agent", { agentId: mover.id }, mover.id);
     assert.ok(read.success, read.text);
     const setup = JSON.parse(read.text);
     assert.equal(setup.model, BACKUP, "read_agent shows the backup model.");
