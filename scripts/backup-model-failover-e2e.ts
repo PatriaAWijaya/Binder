@@ -604,21 +604,32 @@ async function markers(agentId: string, itemType: string) {
 /** Calls a BINDER tool from the thread of the last turn, as its provider would, and returns the answer. */
 let toolCalls = 0;
 async function callTool(tool: string, args: unknown) {
-  const client = clients.at(-1);
-  assert.ok(client, "The service made a Claude client.");
-  const thread = client.lastThread;
-  assert.ok(thread, "A turn ran.");
-  const id = `e2e-tool-${++toolCalls}`;
-  client.emit("request", {
-    id,
-    method: "item/tool/call",
-    params: { threadId: thread, turnId: "e2e-turn", callId: id, namespace: "openbot", tool, arguments: args },
-  });
-  const answer = await waitFor(`${tool} to answer`, () => client.toolAnswers.get(id));
-  assert.ok(isDynamicRecord(answer) && Array.isArray(answer.contentItems), `${tool} answers with content.`);
-  const item = answer.contentItems[0];
-  assert.ok(isDynamicRecord(item) && typeof item.text === "string", `${tool} answers with text.`);
-  return { success: answer.success === true, text: item.text };
+  // A finished run also starts one commentary turn (V7) on its own client, so the last
+  // client is the commentary turn's, not the agent's. A tool call on that thread has no
+  // sending agent, so try the clients from the newest back until one answers as an agent.
+  // read_agent only reads, so sending it again on another client is safe.
+  let lastFailure: { success: boolean; text: string } | null = null;
+  for (let index = clients.length - 1; index >= 0; index -= 1) {
+    const client = clients[index];
+    assert.ok(client, "The service made a Claude client.");
+    const thread = client.lastThread;
+    if (!thread) continue;
+    const id = `e2e-tool-${++toolCalls}`;
+    client.emit("request", {
+      id,
+      method: "item/tool/call",
+      params: { threadId: thread, turnId: "e2e-turn", callId: id, namespace: "openbot", tool, arguments: args },
+    });
+    const answer = await waitFor(`${tool} to answer`, () => client.toolAnswers.get(id));
+    assert.ok(isDynamicRecord(answer) && Array.isArray(answer.contentItems), `${tool} answers with content.`);
+    const item = answer.contentItems[0];
+    assert.ok(isDynamicRecord(item) && typeof item.text === "string", `${tool} answers with text.`);
+    const result = { success: answer.success === true, text: item.text };
+    if (result.success) return result;
+    lastFailure = result;
+  }
+  assert.ok(lastFailure, `${tool} was tried on a client.`);
+  return lastFailure;
 }
 
 async function check(name: string, run: () => Promise<unknown>) {

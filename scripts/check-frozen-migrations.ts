@@ -15,20 +15,23 @@ function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20 });
 }
 
-function newestReleaseTag(): string {
+function newestReleaseTag(): string | null {
   let tags: string;
   try {
     tags = git("ls-remote", "--tags", "--refs", "--sort=-v:refname", "origin", "v*");
   } catch {
     tags = git("tag", "--list", "--sort=-v:refname", "v*");
   }
-  const newest = /(?:^|\/)(v\d+\.\d+\.\d+)$/m.exec(tags)?.[1];
-  if (!newest) throw new Error("No v* release tag on origin or in this checkout.");
-  return newest;
+  // No release tag yet means no migration has shipped, so no file is frozen.
+  return /(?:^|\/)(v\d+\.\d+\.\d+)$/m.exec(tags)?.[1] ?? null;
 }
 
 const tagFlag = process.argv.indexOf("--tag");
 const tag = tagFlag === -1 ? newestReleaseTag() : (process.argv[tagFlag + 1] ?? "");
+if (tag === null) {
+  process.stdout.write("Migrations are frozen: no v* release tag yet, so no migration has shipped.\n");
+  process.exit(0);
+}
 try {
   git("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`);
 } catch {

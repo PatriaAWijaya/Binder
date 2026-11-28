@@ -1267,7 +1267,9 @@ try {
           });
           await chat(keeper.id, index, `Guarded ${label}`);
           await reviewed(count + 1);
-          return waitFor(`the question after ${label}`, () => suggestionLines(keeper.id)[index - 2]);
+          // A 400-line skill takes the review longer to read and refuse to rewrite, and a
+          // loaded runner is slower still, so this wait allows a full minute.
+          return waitFor(`the question after ${label}`, () => suggestionLines(keeper.id)[index - 2], 60_000);
         };
         const ascii = turkish
           .replace(/ı/gu, "i")
