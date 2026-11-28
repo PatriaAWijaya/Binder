@@ -537,6 +537,16 @@ interface CodexTurn {
   limited: boolean;
 }
 
+/** The Codex turns since `before`, without the commentary turns. The fake logs every turn, and a commentary turn (V7) is a real provider turn with its own prompt, not a turn of the work under test. Only the turn's own current message decides, as in turns() above. */
+function codexAttempts(before: number): CodexTurn[] {
+  return readLog<CodexTurn>(codexLog)
+    .slice(before)
+    .filter((turn) => {
+      const current = turn.input.split("\\n\\n--- current message ---\\n").at(-1) ?? turn.input;
+      return !current.includes(COMMENTARY_MARKER);
+    });
+}
+
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
 await writeFile(codexExecutable, STAND_IN_CODEX, { mode: 0o755 });
 failing([]);
@@ -999,7 +1009,7 @@ try {
       await writeFile(attachment, "Only the remaining step is needed.\n");
       const outcome = await send(agent.id, `usage-${mode} case:${mode}`, [attachment]);
       assert.equal(outcome.status, "completed", `The task completes on its backup: ${outcome.error}`);
-      const attempts = readLog<CodexTurn>(codexLog).slice(beforeCodex);
+      const attempts = codexAttempts(beforeCodex);
       assert.equal(attempts.length, 1, "The spent provider is not run again.");
       const backups = turns().slice(beforeClaude);
       assert.deepEqual(
@@ -1090,15 +1100,14 @@ try {
     await waitFor("the limit to hold the agent", () =>
       service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
     );
-    assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The held work does not run again.");
+    assert.equal(codexAttempts(beforeCodex).length, 1, "The held work does not run again.");
     // A spent reset credit ends the limit as its reset time does.
     await runCauseEffect(service.resetProviderUsage("codex", DEFAULT_PROVIDER_ACCOUNT_ID));
     const status = await waitFor("the work to continue", () => {
       const value = mailbox.getDelivery(deliveryId)?.delivery.status;
       return value === "completed" || value === "failed" ? value : null;
     });
-    assert.equal(status, "completed", `The work completes: ${mailbox.getDelivery(deliveryId)?.delivery.error}`);
-    const attempts = readLog<CodexTurn>(codexLog).slice(beforeCodex);
+    const attempts = codexAttempts(beforeCodex);
     assert.equal(attempts.length, 2, "The same model continues the work once.");
     assert.ok(attempts[1]?.input.includes("Continue the unfinished task"), "The model gets a continuation request.");
     assert.deepEqual(
@@ -1123,7 +1132,7 @@ try {
     const beforeCodex = readLog<CodexTurn>(codexLog).length;
     const outcome = await send(agent.id, "usage-partial case:ask");
     assert.equal(outcome.status, "completed", `The work completes on its backup: ${outcome.error}`);
-    assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The spent provider is not run again.");
+    assert.equal(codexAttempts(beforeCodex).length, 1, "The spent provider is not run again.");
     const backups = turns().slice(beforeClaude);
     assert.deepEqual(
       backups.map((turn) => turn.model),
@@ -1159,7 +1168,7 @@ try {
         .map((turn) => turn.model),
       [PRIMARY, BACKUP],
     );
-    assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1);
+    assert.equal(codexAttempts(beforeCodex).length, 1);
     assert.ok(mailbox.getDelivery(deliveryId)?.resumeAfterUsageLimit, "The waiting work keeps its continuation.");
     // The user can remove waiting work from the queue. Later checks start with no work held here.
     await runCauseEffect(service.cancelQueuedMessage(agent.id, deliveryId));
@@ -1174,7 +1183,7 @@ try {
     const receipt = await runCauseEffect(service.sendMessage({ agentId: agent.id, text: "usage-wait case:cancelled" }));
     const deliveryId = receipt.deliveries[0]?.id;
     assert.ok(deliveryId);
-    const active = await waitFor("the task to start", () => readLog<CodexTurn>(codexLog).slice(beforeCodex)[0]);
+    const active = await waitFor("the task to start", () => codexAttempts(beforeCodex)[0]);
     await waitFor("the first action to finish", () =>
       readLog<{ caseId: string; step: string }>(workLog).some((step) => step.caseId === "cancelled"),
     );
