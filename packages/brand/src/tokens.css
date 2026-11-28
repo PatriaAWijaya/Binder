@@ -167,6 +167,10 @@
   --openbot-accent-text: #42a0ff;
   --openbot-accent-soft: rgba(0, 124, 247, 0.16);
   --openbot-accent-strong: rgba(0, 124, 247, 0.34);
+  /* The filled button blue, sampled from the BINDER wordmark logo: #0c78f2.
+     White text on it, the same in both themes. */
+  --openbot-button-primary: #0c78f2;
+  --openbot-button-primary-hover: #0b6ad5;
   --openbot-settings-text-muted: rgba(255, 255, 255, 0.59);
   --openbot-provider-codex: var(--openbot-text-primary);
   --openbot-provider-claude: #d97757;

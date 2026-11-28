@@ -35,7 +35,10 @@
   transition: color var(--sliding-tabs-duration) var(--sliding-tabs-ease);
 }
 
-.ui-sliding-tabs-trigger[aria-selected="true"],
+.ui-sliding-tabs-trigger[aria-selected="true"] {
+  color: var(--openbot-text-on-accent);
+}
+
 .ui-sliding-tabs-trigger:not([aria-selected="true"]):hover {
   color: var(--openbot-text-primary);
 }
@@ -57,7 +60,7 @@
   width: 0;
   height: var(--openbot-control-sm);
   border-radius: var(--openbot-radius-sm);
-  background: var(--openbot-tabs-pill-bg);
+  background: var(--openbot-button-primary);
   pointer-events: none;
   transition:
     transform var(--sliding-tabs-duration) var(--sliding-tabs-ease),

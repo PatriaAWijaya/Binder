@@ -202,6 +202,7 @@
 - The Linux AppArmor profile is now `binder` and matches `BINDER*.AppImage`
   artifacts. The hosted install directory stays `/opt/OpenBot`.
 - The article before the product name is now "a BINDER" in English text.
+- Filled buttons now use the BINDER logo blue (`#0c78f2`, sampled from the wordmark logo) with white text, in both themes: the default button, the toast action button, and the active sliding-tab pill (whose selected label is now white). The hover fill is the darker `#0b6ad5`. Outline, secondary, ghost, link, and destructive buttons keep their colours.
 
 ### Fixed
 

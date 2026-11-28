@@ -162,8 +162,8 @@
 }
 
 :where(.ui-button-variant-default) {
-  background: var(--openbot-surface-light);
-  color: var(--openbot-text-on-light);
+  background: var(--openbot-button-primary);
+  color: var(--openbot-text-on-accent);
 }
 
 :where(.ui-button-variant-outline) {
@@ -203,7 +203,7 @@
 
 @media (hover: hover) and (pointer: fine) and (min-width: 601px) {
   :where(.ui-button-variant-default):hover:not(:disabled):not([data-disabled]) {
-    background: color-mix(in srgb, var(--openbot-surface-light) 82%, transparent);
+    background: var(--openbot-button-primary-hover);
   }
 
   :where(.ui-button-variant-outline):hover:not(:disabled):not([data-disabled]),
@@ -1924,10 +1924,10 @@ html.ui-textarea-resizing {
   margin: 0;
   border: 1px solid transparent;
   border-radius: var(--openbot-radius-sm);
-  background: var(--openbot-surface-light);
+  background: var(--openbot-button-primary);
   box-shadow: none;
   padding-inline: var(--openbot-space-3);
-  color: var(--openbot-text-on-light);
+  color: var(--openbot-text-on-accent);
   font-family: var(--openbot-font-sans);
   font-size: var(--openbot-text-sm);
   font-weight: var(--openbot-weight-medium);
@@ -2018,7 +2018,7 @@ html.ui-textarea-resizing {
   }
 
   .ui-toaster [data-sonner-toast][data-styled="true"] [data-action]:hover {
-    background: color-mix(in srgb, var(--openbot-surface-light) 82%, transparent);
+    background: var(--openbot-button-primary-hover);
   }
 
   .ui-toaster[data-sonner-toaster][data-sonner-theme] [data-sonner-toast][data-styled="true"] [data-cancel]:hover {
