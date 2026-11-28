@@ -186,6 +186,12 @@
   so no key status is shown for it. Whether the key in the environment alone is enough for the
   ACP session, without any `browser-auth` first, stays an open lab question.
 
+- The BINDER wordmark logo now ships as `apps/auth-api/public/binder-logo.png` and shows at the
+  top of the README: a blue B mark with the word "Binder" on white, 2123 by 718 pixels. The
+  in-app animated mark, the app icon, the brand download files and the social cards still use
+  the previous vector mark, so this file covers the README and other light surfaces only; the
+  full vector rebrand of the mark and wordmark is a later step.
+
 ### Changed
 
 - The BINDER account Worker no longer uses R2 object storage, so no payment method is needed for storage: skill bundles and icons, avatars and host logos, and hosted-site files now live in three Workers KV namespaces (`binder-skills`, `binder-avatars`, `binder-sites`), behind a new object-store adapter that keeps the same get, put, delete, head and list call shape, including conditional reads that answer 304 when the object has not changed. The Worker name is `binder-auth-api`, the database is `binder-auth`, and the catalog publish writes the 153 skills and 27 agents of catalog v7 to KV. The site-router Worker still uses R2; its migration is a later step.

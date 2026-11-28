@@ -1,3 +1,5 @@
+<img src="apps/auth-api/public/binder-logo.png" alt="BINDER" width="400">
+
 # BINDER
 
 [![CI](https://github.com/PatriaAWijaya/Binder/actions/workflows/ci.yml/badge.svg)](https://github.com/PatriaAWijaya/Binder/actions/workflows/ci.yml)
