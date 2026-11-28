@@ -178,9 +178,15 @@ export function appCategories(apps: readonly MarketplaceApp[]): { category: Skil
   })).filter((group) => group.apps.length > 0);
 }
 
-/** The apps that the user connected, and the ones that need attention. */
+/**
+ * The apps that the user connected, and the ones that need attention. A tool that BINDER installs
+ * on this computer has no account to connect, so the sidebar hides it; it stays in the main list.
+ */
 export function ownedApps(apps: readonly MarketplaceApp[]): MarketplaceApp[] {
-  return apps.filter((app) => app.status === "connected" || app.status === "attention");
+  return apps.filter(
+    (app) =>
+      (app.status === "connected" || app.status === "attention") && !(app.kind === "plugin" && app.localTool === true),
+  );
 }
 
 /**

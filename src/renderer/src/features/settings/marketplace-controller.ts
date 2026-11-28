@@ -1082,6 +1082,7 @@ export function createMarketplaceController(
           category: plugin.category,
           status: pluginStatus(plugin),
           plugin,
+          localTool: localToolOf(plugin) !== null,
           connections: Object.fromEntries(plugin.apps.map((app) => [app.id, appConnection(app)])),
         }),
       ),

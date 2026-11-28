@@ -113,6 +113,12 @@ export type MarketplaceApp =
       category: SkillCategory;
       plugin: MarketplacePluginDetail;
       connections: Readonly<Record<string, MarketplaceAppConnection>>;
+      /**
+       * True when the plugin installs a tool on this computer (ffmpeg, Remotion). The tool has no
+       * third-party account to connect, so the Marketplace sidebar hides it; the main Apps list
+       * still shows it.
+       */
+      localTool?: boolean;
     })
   | (AppBase & { kind: "connector"; connector: ConnectorId; category: SkillCategory })
   | (AppBase & { kind: "custom"; server: McpServerConfig });

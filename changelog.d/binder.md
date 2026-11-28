@@ -198,6 +198,8 @@
 
 ### Fixed
 
+- ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.
+
 - The model on a division Head card no longer repeats its provider. Canonical model ids already carry the provider (`opencode/beam-free`), so the head proposal card showed `opencode/opencode/beam-free` and the diagram and detail cards showed the provider name next to the full prefixed id. All three now show the model once: the proposal card shows the canonical id, and the diagram and detail cards show the provider name with the bare model id.
 
 - Startup on macOS can no longer hang on the Keychain. Every new ad-hoc build has a new code signature, and the "Electron Safe Storage" Keychain item does not list it, so a `safeStorage` call at startup showed a Keychain prompt whose window never appeared when the app was launched in the background, and the main thread blocked forever. The secret storage now answers whether the Keychain can be reached from a probe: the same binary in a child process, killed after 5 seconds, with a per-binary marker that remembers an unreachable Keychain. When the Keychain cannot be reached, new secrets use the app's own 0600 key file (AES-256-GCM, as before when the Keychain refuses) and stored Keychain secrets read as unreadable instead of hanging, so the user saves the key again once; when the Keychain can be reached, secrets still use it exactly as before. No secret is ever stored in plaintext.
