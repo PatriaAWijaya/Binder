@@ -139,7 +139,7 @@ function StageBack({
 }
 
 /**
- * The lilac block with the eyes. It is the splash, the app loader and the sign-in header: one
+ * The blue block with the eyes. It is the splash, the app loader and the sign-in header: one
  * block whose lower edge moves. Only transforms, opacity and colors animate, all on the UI thread.
  * The block is taller than the screen by its corner radius, so a cover hides the round corners.
  */

@@ -9,7 +9,7 @@
 // document exists to resolve one. The same test pins them to tokens.css.
 
 /** `--openbot-logo-production` */
-const LOGO_PRODUCTION = "#84adde";
+const LOGO_PRODUCTION = "#0c78f2";
 /** `--openbot-warning` */
 const LOGO_DEV = "#ff9412";
 /** `--openbot-success` */
@@ -65,7 +65,7 @@ const SILVER = "#c8c8c8";
 // canvas colour, and that is what makes a card fade into the page at its edges
 // instead of sitting on it as a rectangle.
 const FAMILIES = [
-  // Lilac
+  // Blue
   [LOGO_PRODUCTION, VIOLET_DEEP, INDIGO, ACCENT, CANVAS],
   // Ember
   [LOGO_DEV, RED_DEEP, CORAL, TERRACOTTA, CANVAS],

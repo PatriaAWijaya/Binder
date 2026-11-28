@@ -1,5 +1,5 @@
 import { createEffect, createSignal, flush, onCleanup } from "solid-js";
-import { APP_LOGO_CORNER, APP_LOGO_EYE_POINTS, APP_LOGO_SIZE } from "./app-logo-shape";
+import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "./app-logo-shape";
 
 export type AppLogoAnimation = "none" | "blink" | "look-around" | "surprised";
 export type AppLogoVariant = "production" | "dev" | "preview";
@@ -9,7 +9,7 @@ export interface AppLogoProps {
   animation?: AppLogoAnimation;
   interactive?: boolean;
   /**
-   * An element around an interactive logo, such as a hero panel. The eyes follow the pointer anywhere
+   * An element around an interactive logo, such as a hero panel. The mark follows the pointer anywhere
    * on it, and a click on it counts as a click on the logo. The logo stays the one control for the
    * keyboard and for screen readers.
    */
@@ -17,11 +17,13 @@ export interface AppLogoProps {
   class?: string;
 }
 
-/** How far the eyes move, as a share of the logo, when the pointer is at the edge of the area. */
-const EYE_RANGE = { x: 2.4, y: 1.8 };
-/** A larger area gives the eyes more room: the pointer can be far from the logo. */
-const AREA_EYE_RANGE = { x: 9, y: 7 };
-/** The eyes close and open in 192 ms, once every 4.8 s. The first blink comes 44% into the first period. */
+/** How far the mark moves, as a share of the logo, when the pointer is at the edge of the area. */
+const MARK_RANGE = { x: 2.4, y: 1.8 };
+/** A larger area gives the mark more room: the pointer can be far from the logo. */
+const AREA_MARK_RANGE = { x: 9, y: 7 };
+/** How far the mark turns, in degrees, when the pointer is at the edge of the area. */
+const MARK_ROTATE = 3;
+/** The mark pulses in 192 ms, once every 4.8 s. The first pulse comes 44% into the first period. */
 const BLINK_PERIOD = 4_800;
 const BLINK_DURATION = 192;
 const FIRST_BLINK_DELAY = 2_112;
@@ -41,17 +43,18 @@ export function AppLogo(props: AppLogoProps) {
     return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   }
 
-  function setEyePosition(x: number, y: number): void {
-    const range = props.pointerArea ? AREA_EYE_RANGE : EYE_RANGE;
-    logoElement?.style.setProperty("--app-logo-eye-x", `${x * range.x}%`);
-    logoElement?.style.setProperty("--app-logo-eye-y", `${y * range.y}%`);
+  function setMarkPosition(x: number, y: number): void {
+    const range = props.pointerArea ? AREA_MARK_RANGE : MARK_RANGE;
+    logoElement?.style.setProperty("--app-logo-mark-x", `${x * range.x}%`);
+    logoElement?.style.setProperty("--app-logo-mark-y", `${y * range.y}%`);
+    logoElement?.style.setProperty("--app-logo-mark-rotate", `${x * MARK_ROTATE}deg`);
   }
 
-  function resetEyePosition(): void {
-    setEyePosition(0, 0);
+  function resetMarkPosition(): void {
+    setMarkPosition(0, 0);
   }
 
-  /** The eyes look at the pointer. Its distance is measured against the logo, or against the area. */
+  /** The mark tilts toward the pointer. Its distance is measured against the logo, or against the area. */
   function lookAt(event: PointerEvent, area: Element): void {
     if (!props.interactive || shouldReduceMotion()) return;
     if (event.pointerType && event.pointerType !== "mouse") return;
@@ -65,7 +68,7 @@ export function AppLogo(props: AppLogoProps) {
     const reachY = Math.max(centerY - bounds.top, bounds.bottom - centerY);
     const x = Math.max(-1, Math.min(1, (event.clientX - centerX) / reachX));
     const y = Math.max(-1, Math.min(1, (event.clientY - centerY) / reachY));
-    setEyePosition(x, y);
+    setMarkPosition(x, y);
   }
 
   function handlePointerMove(event: PointerEvent): void {
@@ -73,7 +76,7 @@ export function AppLogo(props: AppLogoProps) {
   }
 
   function handlePointerLeave(): void {
-    if (!props.pointerArea) resetEyePosition();
+    if (!props.pointerArea) resetMarkPosition();
   }
 
   function triggerClickReaction(): void {
@@ -121,17 +124,17 @@ export function AppLogo(props: AppLogoProps) {
         handleClick();
       };
       area.addEventListener("pointermove", handleAreaPointerMove);
-      area.addEventListener("pointerleave", resetEyePosition);
+      area.addEventListener("pointerleave", resetMarkPosition);
       area.addEventListener("click", handleAreaClick);
       return () => {
         area.removeEventListener("pointermove", handleAreaPointerMove);
-        area.removeEventListener("pointerleave", resetEyePosition);
+        area.removeEventListener("pointerleave", resetMarkPosition);
         area.removeEventListener("click", handleAreaClick);
       };
     },
   );
 
-  // A timer starts each blink, so the page draws frames only while the eyes move.
+  // A timer starts each pulse, so the page draws frames only while the mark moves.
   createEffect(
     () => animation() === "blink",
     (blinks) => {
@@ -182,18 +185,8 @@ export function AppLogo(props: AppLogoProps) {
       onPointerLeave={handlePointerLeave}
       onPointerMove={handlePointerMove}
     >
-      <rect
-        class="app-logo-background"
-        width={APP_LOGO_SIZE}
-        height={APP_LOGO_SIZE}
-        rx={APP_LOGO_CORNER}
-        ry={APP_LOGO_CORNER}
-      />
-      <g class="app-logo-eye-motion">
-        <polyline class="app-logo-eye app-logo-eye-left" points={APP_LOGO_EYE_POINTS.left} />
-      </g>
-      <g class="app-logo-eye-motion">
-        <polyline class="app-logo-eye app-logo-eye-right" points={APP_LOGO_EYE_POINTS.right} />
+      <g class="app-logo-mark-motion">
+        <path class="app-logo-mark" d={APP_LOGO_MARK_PATH} fill="var(--app-logo-ink)" fill-rule="evenodd" />
       </g>
     </svg>
   );

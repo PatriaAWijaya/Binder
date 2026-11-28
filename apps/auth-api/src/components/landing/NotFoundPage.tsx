@@ -42,14 +42,16 @@ export function NotFoundPage() {
         const bounds = element.getBoundingClientRect();
         const x = (event.clientX - bounds.left - bounds.width / 2) / (window.innerWidth / 2);
         const y = (event.clientY - bounds.top - bounds.height / 2) / (window.innerHeight / 2);
-        element.style.setProperty("--app-logo-eye-x", `${Math.max(-1, Math.min(1, x)) * 5}%`);
-        element.style.setProperty("--app-logo-eye-y", `${Math.max(-1, Math.min(1, y)) * 4}%`);
+        element.style.setProperty("--app-logo-mark-x", `${Math.max(-1, Math.min(1, x)) * 5}%`);
+        element.style.setProperty("--app-logo-mark-y", `${Math.max(-1, Math.min(1, y)) * 4}%`);
+        element.style.setProperty("--app-logo-mark-rotate", `${Math.max(-1, Math.min(1, x)) * 3}deg`);
       });
       setTracking(true);
       window.clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
-        element.style.removeProperty("--app-logo-eye-x");
-        element.style.removeProperty("--app-logo-eye-y");
+        element.style.removeProperty("--app-logo-mark-x");
+        element.style.removeProperty("--app-logo-mark-y");
+        element.style.removeProperty("--app-logo-mark-rotate");
         setTracking(false);
       }, IDLE_MS);
     };

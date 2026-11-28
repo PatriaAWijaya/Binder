@@ -180,7 +180,6 @@ export function AgentNetworkSection() {
       font: style.fontFamily,
       colors: {
         hub: token("--openbot-logo-production"),
-        hubEye: token("--openbot-logo-production-eye"),
         dot: token("--openbot-glass-border"),
         badge: token("--openbot-bg-control-active"),
         canvas: token("--openbot-bg-canvas"),

@@ -6,7 +6,7 @@
 export const BRAND_ROUTE = "/brand";
 
 /** The sitemap date of the page. Change it when the page or a file changes. */
-export const BRAND_PAGE_UPDATED_AT = "2026-10-26";
+export const BRAND_PAGE_UPDATED_AT = "2026-11-28";
 
 export const BRAND_PAGE_META = {
   title: "BINDER brand",

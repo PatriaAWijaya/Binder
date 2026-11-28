@@ -62,7 +62,7 @@ export interface AppUpdateHeader {
 }
 
 /**
- * The state of the update header on home: the lilac block of the splash and the sign-in header,
+ * The state of the update header on home: the blue block of the splash and the sign-in header,
  * which drops to a short header when an update comes and rolls up again when it goes.
  */
 export function useAppUpdateHeader(update: AppUpdate | null): AppUpdateHeader {
@@ -144,7 +144,7 @@ export function AppUpdateSpacer({ header, headerHeight }: { header: AppUpdateHea
 }
 
 /**
- * The lilac block with the eyes, the text and the two actions. It draws above the scroll edge effect
+ * The blue block with the eyes, the text and the two actions. It draws above the scroll edge effect
  * and under the native bar buttons. The list scrolls it away, and a pull past the top stretches it.
  * Touches on the block go to the list below; only the buttons take them. What's new brings the edge
  * back to its rest, and the release notes slide down from behind it over the list.

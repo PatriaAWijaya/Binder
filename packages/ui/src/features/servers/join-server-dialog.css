@@ -101,15 +101,10 @@
 }
 
 .join-server-entry-logo {
-  --app-logo-background: var(--openbot-surface-light);
   width: 64px;
   height: 64px;
   flex: 0 0 auto;
   margin-bottom: var(--openbot-space-4);
-  border-radius: var(--openbot-radius-xl);
-  box-shadow:
-    0 12px 28px var(--openbot-shadow-dialog),
-    inset 0 1px 0 var(--openbot-border-strong);
 }
 
 .join-server-field {
@@ -137,15 +132,10 @@
 }
 
 .join-server-identity-logo {
-  --app-logo-background: var(--openbot-surface-light);
   width: 88px;
   height: 88px;
   flex: 0 0 auto;
   margin-bottom: var(--openbot-space-6);
-  border-radius: var(--openbot-radius-modal);
-  box-shadow:
-    0 16px 36px var(--openbot-shadow-dialog),
-    inset 0 1px 0 var(--openbot-border-strong);
 }
 
 .join-server-invite-eyebrow {

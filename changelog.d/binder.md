@@ -205,6 +205,8 @@
 - Filled buttons now use the BINDER logo blue (`#0c78f2`, sampled from the wordmark logo) with white text, in both themes: the default button, the toast action button, and the active sliding-tab pill (whose selected label is now white). The hover fill is the darker `#0b6ad5`. Outline, secondary, ghost, link, and destructive buttons keep their colours.
 - User-visible OpenBot names now read BINDER: the profile share file is `binder-activity.png` in every locale, the WhatsApp welcome text names BINDER in Japanese, Korean and Turkish, and database error and log messages name the BINDER database. The password vault display names stay unchanged: the folder and vault names are also hard-coded in the Bitwarden, 1Password and Proton Pass code, so a rename needs a migration decision first.
 
+- The BINDER mark is now a vector drawing, traced from the logo PNG with potrace: the app logo, the /brand files, the share cards and the landing network hub all draw the same blue mark, and the name next to it is set in Montserrat ExtraBold. The logo keeps its blink, look-around, surprised, tap and party motions, and the mark follows the pointer as before. The /brand page now labels the brand color Blue, and every article image and marketplace card draws again in the new colors.
+
 ### Fixed
 
 - ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.

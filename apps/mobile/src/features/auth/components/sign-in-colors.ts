@@ -1,14 +1,14 @@
 import { useCSSVariable } from "uniwind";
 
 /**
- * The colors of the sign-in controls. The brand lavender of the logo marks focus, so the controls
+ * The colors of the sign-in controls. The brand blue of the logo marks focus, so the controls
  * match the Scan QR code button. `--openbot-border-strong` is almost invisible on the dark canvas,
  * so a control shows as a filled surface with a clear ring only when it has focus or a state.
  */
 export function useSignInColors() {
   const surface = useCSSVariable("--openbot-bg-control-active");
   const brand = useCSSVariable("--openbot-logo-production");
-  const onBrand = useCSSVariable("--openbot-logo-eye");
+  const onBrand = useCSSVariable("--openbot-text-on-accent");
   const text = useCSSVariable("--openbot-text-primary");
   const muted = useCSSVariable("--openbot-text-muted");
   const danger = useCSSVariable("--openbot-danger");
@@ -16,8 +16,8 @@ export function useSignInColors() {
   const radius = useCSSVariable("--openbot-radius-lg");
   return {
     surface: String(surface ?? "#2a2a2a"),
-    brand: String(brand ?? "#d6adf2"),
-    onBrand: String(onBrand ?? "#040007"),
+    brand: String(brand ?? "#0c78f2"),
+    onBrand: String(onBrand ?? "#ffffff"),
     text: String(text ?? "#ffffff"),
     muted: String(muted ?? "#979797"),
     danger: String(danger ?? "#fd2f3b"),

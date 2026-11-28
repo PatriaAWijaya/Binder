@@ -5,7 +5,7 @@ export interface SplashController {
   hide: () => void;
 }
 
-// The stage draws the native splash again, the lilac block with the eyes. The native splash
+// The stage draws the splash again, the blue block with the eyes. The native splash
 // waits until the stage has laid out, so the handoff shows no frame without it.
 const SPLASH_ARTWORK = ["stage"] as const;
 export type SplashArtwork = (typeof SPLASH_ARTWORK)[number];

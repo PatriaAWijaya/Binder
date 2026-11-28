@@ -11,7 +11,7 @@ import { BLOUB_MOVE, BLOUB_RADIUS, bloubEyesFrame, bloubGradient, useBloubColors
 export type BloubEdge = "cover" | "gone" | number;
 
 /**
- * The lilac block with the eyes, for a window that draws above the stage, such as the app lock.
+ * The blue block with the eyes, for a window that draws above the stage, such as the app lock.
  * It starts covered, as the stage does, and moves its edge to `edge` on the UI thread.
  */
 export function BloubBlock({ edge, dimmed }: { edge: BloubEdge; dimmed: boolean }) {

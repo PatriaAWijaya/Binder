@@ -42,7 +42,6 @@ export function ProfileSettingsScreen() {
     border: String(useCSSVariable("--openbot-paper-border")),
     accent: String(useCSSVariable("--openbot-accent")),
     logo: String(useCSSVariable("--openbot-logo-production")),
-    logoEye: String(useCSSVariable("--openbot-logo-eye")),
   };
   const shareFonts = useFonts({ [APP_FONT]: [interMedium, interSemiBold] });
   if (!session) return null;

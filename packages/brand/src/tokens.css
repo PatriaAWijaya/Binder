@@ -207,11 +207,9 @@
   --openbot-felt-amber-bottom: rgb(203 104 12);
   --openbot-felt-cream: #f6efe2;
   --openbot-felt-cream-stroke: #efe4d2;
-  --openbot-logo-production: #84adde;
-  --openbot-logo-eye: #84adde;
-  /* The eyes of the release logo. The logo color setting changes it with `--openbot-logo-production`;
-     a dev or preview logo keeps `--openbot-logo-eye`. */
-  --openbot-logo-production-eye: var(--openbot-logo-eye);
+  /* The BINDER mark color, sampled from the BINDER logo: #0c78f2. The logo color setting changes
+     it; a dev or preview logo keeps its own build color below. */
+  --openbot-logo-production: #0c78f2;
   /* The build colors of the logo match the app icons in `build/icon-*.png`, so the Dock, the app
      and the Dynamic Island show one color for each build. They are brand colors, not status
      colors: a change to warning or success does not change them. */

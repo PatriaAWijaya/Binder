@@ -3,8 +3,8 @@ import * as SplashScreen from "expo-splash-screen";
 
 import type { SplashController } from "./use-splash-gate";
 
-// The native splash paints a flat lilac with the eyes; the JS stage draws the same block and
-// eyes, then moves them. Letting expo-router hide the native splash before the stage has laid out
+// The native splash still paints a flat lilac block with the eyes; the JS stage draws the block in
+// the brand blue, then moves it. Letting expo-router hide the native splash before the stage has laid out
 // would show one frame of the empty app. Claim the splash at module scope - expo-router defers its
 // own claim by a tick so an app-level call wins - and release it from useSplashGate instead.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);

@@ -578,7 +578,7 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
   const statusShows = hasSelectedServer && !activeServer.initialConnectionPending && !activeServerOnline;
   // The empty scene has its own main action where the field would be.
   const searchShows = listReady && hasSelectedServer && !onboarding.active && !sceneShows;
-  // An app update drops the lilac block to a header above the list, where the search field shows.
+  // An app update drops the blue block to a header above the list, where the search field shows.
   const appUpdate = useAppUpdate();
   const updateHeader = useAppUpdateHeader(searchShows ? appUpdate : null);
   // The rating ask waits for a home with nothing over its list.

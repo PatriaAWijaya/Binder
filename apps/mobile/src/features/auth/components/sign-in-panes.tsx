@@ -66,7 +66,7 @@ function PaneItem({
   );
 }
 
-/** A full-width sign-in button. The lilac one is the main action; the gray one the other choice. */
+/** A full-width sign-in button. The blue one is the main action; the gray one the other choice. */
 function SignInButton({
   label,
   labelKey = label,

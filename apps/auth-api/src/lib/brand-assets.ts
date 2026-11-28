@@ -1,10 +1,10 @@
 // The logo files of the /brand page, as SVG text. The page shows them, the Worker serves each one at
 // `/brand/<file>.svg`, and the browser draws the PNG files and the zip from the same text.
 //
-// The shapes come from `@openbot/brand`, and the layout of the logo with its name from the Figma
-// "Logo" board. No JSX and no DOM here: the Worker imports this module.
+// The shapes come from `@openbot/brand`, and the layout of the logo with its name is measured on
+// `binder-logo.png`. No JSX and no DOM here: the Worker imports this module.
 
-import { APP_LOGO_CORNER, APP_LOGO_EYE_POINTS, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
+import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
 import { WORDMARK_PATHS, WORDMARK_WIDTH } from "@openbot/brand/wordmark-shape";
 import { BRAND_ROUTE } from "./brand-page";
 
@@ -16,10 +16,11 @@ type Ink = "dark" | "light";
 export type BrandSpace = "tight" | "safe";
 
 // The colors of the brand tokens in `@openbot/brand/tokens.css`. A file must not depend on a page's CSS.
-const FILL: Record<IconColor, string> = { lilac: "#d6adf2", white: "#ffffff", black: "#040007" };
-const EYE: Record<IconColor, string> = { lilac: "#040007", white: "#040007", black: "#ffffff" };
+const FILL: Record<IconColor, string> = { lilac: "#0c78f2", white: "#ffffff", black: "#040007" };
+// "lilac" is the old name of the brand color. It stays the identifier so the file names stay the
+// same — the files are a public contract — while the label is the new color name.
+const COLOR_NAME: Record<IconColor, string> = { lilac: "Blue", white: "White", black: "Black" };
 const INK: Record<Ink, string> = { dark: "#040007", light: "#ffffff" };
-const COLOR_NAME: Record<IconColor, string> = { lilac: "Lilac", white: "White", black: "Black" };
 
 export interface BrandAsset {
   /** The file name without its extension. */
@@ -32,29 +33,18 @@ export interface BrandAsset {
   readonly surface: "dark" | "light";
 }
 
-// Measured on the Figma board: the name starts a little more than a third of a mark after the mark,
-// and its baseline is at 195 of the mark's 240. Clear space is half a mark on each side.
-const LOCKUP_GAP = 84;
-const LOCKUP_BASELINE = 195;
+// Measured on `binder-logo.png`: the name starts 43 units after the mark, and its baseline is at
+// 180 of the mark's 240. Clear space is half a mark on each side.
+const LOCKUP_GAP = 43;
+const LOCKUP_BASELINE = 180;
 const CLEAR_SPACE = APP_LOGO_SIZE / 2;
 
-function mark(color: IconColor, shape: IconShape, x: number, y: number): string {
-  const corner = shape === "rounded" ? APP_LOGO_CORNER : 0;
-  return [
-    `<g transform="translate(${x} ${y})">`,
-    `<rect width="${APP_LOGO_SIZE}" height="${APP_LOGO_SIZE}" rx="${corner}" fill="${FILL[color]}"/>`,
-    `<g fill="none" stroke="${EYE[color]}" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">`,
-    `<polyline points="${APP_LOGO_EYE_POINTS.left}"/><polyline points="${APP_LOGO_EYE_POINTS.right}"/>`,
-    "</g></g>",
-  ].join("");
+function mark(color: IconColor, x: number, y: number): string {
+  return `<g transform="translate(${x} ${y})"><path d="${APP_LOGO_MARK_PATH}" fill="${FILL[color]}" fill-rule="evenodd"/></g>`;
 }
 
 function wordmark(ink: Ink, x: number, y: number): string {
-  return [
-    `<g transform="translate(${x} ${y})" fill="${INK[ink]}">`,
-    `<path d="${WORDMARK_PATHS.light}"/><path d="${WORDMARK_PATHS.medium}"/>`,
-    "</g>",
-  ].join("");
+  return `<g transform="translate(${x} ${y})" fill="${INK[ink]}"><path d="${WORDMARK_PATHS.extrabold}"/></g>`;
 }
 
 function svgDocument(width: number, height: number, body: string): string {
@@ -62,10 +52,12 @@ function svgDocument(width: number, height: number, body: string): string {
 }
 
 function iconAsset(color: IconColor, shape: IconShape): BrandAsset {
+  // The mark has no background square, so a rounded and a square icon are the same drawing. The
+  // shape stays in the file name: the files are a public contract.
   return {
     file: shape === "rounded" ? `openbot-icon-${color}` : `openbot-icon-square-${color}`,
     label: shape === "rounded" ? `${COLOR_NAME[color]} icon` : `${COLOR_NAME[color]} square`,
-    svg: svgDocument(APP_LOGO_SIZE, APP_LOGO_SIZE, mark(color, shape, 0, 0)),
+    svg: svgDocument(APP_LOGO_SIZE, APP_LOGO_SIZE, mark(color, 0, 0)),
     width: APP_LOGO_SIZE,
     height: APP_LOGO_SIZE,
     surface: color === "black" ? "light" : "dark",
@@ -82,7 +74,7 @@ function lockupAsset(color: IconColor, ink: Ink, space: BrandSpace): BrandAsset 
     svg: svgDocument(
       width,
       height,
-      mark(color, "rounded", pad, pad) + wordmark(ink, pad + APP_LOGO_SIZE + LOCKUP_GAP, pad + LOCKUP_BASELINE),
+      mark(color, pad, pad) + wordmark(ink, pad + APP_LOGO_SIZE + LOCKUP_GAP, pad + LOCKUP_BASELINE),
     ),
     width,
     height,

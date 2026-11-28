@@ -1,5 +1,5 @@
 /**
- * What the stage shows. One lilac block covers the screen, or its lower edge stops at `bottom` as a
+ * What the stage shows. One blue block covers the screen, or its lower edge stops at `bottom` as a
  * header, or it fades away so a camera below it shows. The eyes always stay on the stage.
  */
 type BloubShape = { kind: "cover" } | { kind: "header"; bottom: number } | { kind: "clear" };

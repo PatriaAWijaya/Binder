@@ -9,7 +9,7 @@
 // frame at second `t`. Playback, pause and reduced motion are only a choice of
 // `t`, so they cannot drift apart.
 
-import { APP_LOGO_CORNER, APP_LOGO_EYE_POINTS, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
+import { APP_LOGO_MARK_BOUNDS, APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
 
 /** A node with no avatar is the BINDER mark at the centre. */
 const HUB = -1;
@@ -110,7 +110,6 @@ export interface NetworkAssets {
   font: string;
   colors: {
     hub: string;
-    hubEye: string;
     dot: string;
     badge: string;
     /** The page colour: a ring in it keeps a badge apart from its avatar. */
@@ -885,25 +884,12 @@ function drawNetwork(
     if (node.avatar === HUB) {
       const side = radius * 2;
       const unit = side / APP_LOGO_SIZE;
+      context.save();
+      context.translate(x - radius, y - radius);
+      context.scale(unit, unit);
       context.fillStyle = assets.colors.hub;
-      context.beginPath();
-      context.roundRect(x - radius, y - radius, side, side, APP_LOGO_CORNER * unit);
-      context.fill();
-      context.strokeStyle = assets.colors.hubEye;
-      context.lineWidth = 9.5 * unit;
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      for (const points of [APP_LOGO_EYE_POINTS.left, APP_LOGO_EYE_POINTS.right]) {
-        const values = points.split(" ").map(Number);
-        context.beginPath();
-        for (let index = 0; index < values.length; index += 2) {
-          const px = x - radius + (values[index] ?? 0) * unit;
-          const py = y - radius + (values[index + 1] ?? 0) * unit;
-          if (index === 0) context.moveTo(px, py);
-          else context.lineTo(px, py);
-        }
-        context.stroke();
-      }
+      context.fill(new Path2D(APP_LOGO_MARK_PATH), "evenodd");
+      context.restore();
     } else {
       const image = assets.avatars[node.avatar];
       if (image) {
@@ -968,7 +954,13 @@ function drawNetwork(
       context.lineWidth = Math.max(1, 2.5 * cam.scale);
       context.beginPath();
       if (node.avatar === HUB) {
-        context.roundRect(x - halo, y - halo, halo * 2, halo * 2, (APP_LOGO_CORNER / APP_LOGO_SIZE) * halo * 2);
+        // The halo hugs the mark's bounding box, which has square corners.
+        const bounds = APP_LOGO_MARK_BOUNDS;
+        const left = x - halo + (bounds.x / APP_LOGO_SIZE) * halo * 2;
+        const top = y - halo + (bounds.y / APP_LOGO_SIZE) * halo * 2;
+        const width = (bounds.width / APP_LOGO_SIZE) * halo * 2;
+        const height = (bounds.height / APP_LOGO_SIZE) * halo * 2;
+        context.rect(left, top, width, height);
       } else {
         context.arc(x, y, halo, 0, Math.PI * 2);
       }

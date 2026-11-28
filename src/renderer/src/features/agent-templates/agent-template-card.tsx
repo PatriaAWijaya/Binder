@@ -48,7 +48,6 @@ interface ThemeColors {
   secondary: string;
   muted: string;
   logo: string;
-  logoEye: string;
 }
 
 /** The app's tokens, read from the document so the card follows the brand if it changes. */
@@ -65,7 +64,6 @@ function themeColors(): ThemeColors {
     secondary: token("--openbot-text-secondary"),
     muted: token("--openbot-text-muted"),
     logo: token("--openbot-logo-production"),
-    logoEye: token("--openbot-logo-production-eye"),
   };
 }
 
@@ -171,13 +169,13 @@ async function drawColumn(
   context.fillText("openbot.run", x + pillWidth + 24, pillTop + 38);
 }
 
-/** The app mark from `@openbot/brand`, with its CSS colours written onto the shapes. */
+/** The app mark from `@openbot/brand`, with its CSS colour written onto the shape. */
 export async function drawLogo(
   context: CanvasRenderingContext2D,
   x: number,
   y: number,
   size: number,
-  colors: Pick<ThemeColors, "logo" | "logoEye">,
+  colors: Pick<ThemeColors, "logo">,
 ): Promise<void> {
   const host = document.createElement("span");
   const dispose = render(() => <AppLogo variant="production" />, host);
@@ -185,14 +183,7 @@ export async function drawLogo(
   const svg = host.querySelector("svg")?.cloneNode(true);
   dispose();
   if (!(svg instanceof SVGSVGElement)) return;
-  svg.querySelector(".app-logo-background")?.setAttribute("fill", colors.logo);
-  for (const eye of svg.querySelectorAll(".app-logo-eye")) {
-    eye.setAttribute("fill", "none");
-    eye.setAttribute("stroke", colors.logoEye);
-    eye.setAttribute("stroke-width", "9.5");
-    eye.setAttribute("stroke-linecap", "round");
-    eye.setAttribute("stroke-linejoin", "round");
-  }
+  svg.querySelector(".app-logo-mark")?.setAttribute("fill", colors.logo);
   context.drawImage(await loadSvg(svg, size), x, y, size, size);
 }
 

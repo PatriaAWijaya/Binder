@@ -130,7 +130,7 @@ interface ScanState {
 }
 
 /**
- * The sign-in screen. The stage's lilac block is its header: the block covers the screen at
+ * The sign-in screen. The stage's blue block is its header: the block covers the screen at
  * launch, rises to make room for the choices, shrinks for the email steps, covers the screen again
  * for the camera and fades so the camera shows through, while the eyes become the scanner frame.
  */

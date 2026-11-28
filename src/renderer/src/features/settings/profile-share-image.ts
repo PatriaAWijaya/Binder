@@ -33,7 +33,6 @@ interface ShareColors {
   accent: string;
   accentSoft: string;
   logo: string;
-  logoEye: string;
 }
 
 export async function renderProfileShareImage(
@@ -76,7 +75,6 @@ function shareColors(): ShareColors {
     accent: token("--openbot-accent"),
     accentSoft: token("--openbot-accent-soft"),
     logo: token("--openbot-logo-production"),
-    logoEye: token("--openbot-logo-production-eye"),
   };
 }
 

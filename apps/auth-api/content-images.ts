@@ -29,7 +29,7 @@ export const CONTENT_ART_DIRECTORY = path.join(appRoot, "content-art");
 export const CONTENT_ART_MANIFEST = path.join(CONTENT_ART_DIRECTORY, "manifest.json");
 
 /** Change this when the drawing changes but the article does not, so every image is drawn again. */
-const GENERATOR_VERSION = 1;
+const GENERATOR_VERSION = 2;
 
 /** The social card. Fixed by Open Graph, which crops anything else. */
 const OG_WIDTH = 1200;

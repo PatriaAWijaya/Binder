@@ -1,11 +1,7 @@
 .app-logo {
-  --app-logo-background: var(--openbot-logo-production);
-  --app-logo-eye: var(--openbot-logo-production-eye);
+  --app-logo-ink: var(--openbot-logo-production);
   position: relative;
   display: inline-block;
-  overflow: hidden;
-  border-radius: var(--openbot-radius-logo);
-  isolation: isolate;
 }
 
 .app-logo[data-interactive="true"]:focus {
@@ -17,87 +13,61 @@
 }
 
 .app-logo[data-variant="dev"] {
-  --app-logo-background: var(--openbot-logo-dev);
-  --app-logo-eye: var(--openbot-logo-eye);
+  --app-logo-ink: var(--openbot-logo-dev);
 }
 
 .app-logo[data-variant="preview"] {
-  --app-logo-background: var(--openbot-logo-preview);
-  --app-logo-eye: var(--openbot-logo-eye);
+  --app-logo-ink: var(--openbot-logo-preview);
 }
 
-.app-logo-background {
-  fill: var(--app-logo-background);
-}
-
-.app-logo-eye {
-  fill: none;
-  stroke: var(--app-logo-eye);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 9.5px;
+.app-logo-mark {
+  fill: var(--app-logo-ink);
+  fill-rule: evenodd;
   pointer-events: none;
   transform-box: view-box;
+  transform-origin: center;
 }
 
-.app-logo-eye-motion {
+.app-logo-mark-motion {
   pointer-events: none;
-  /* `--app-logo-eye-squint` half closes both eyes for a moment. The blink animates the eyes inside. */
-  transform: translate(var(--app-logo-eye-x, 0%), var(--app-logo-eye-y, 0%)) scaleY(var(--app-logo-eye-squint, 1));
+  /* `--app-logo-mark-scale` shrinks the mark a little for a moment. The pulse animates the mark inside. */
+  transform: translate(var(--app-logo-mark-x, 0%), var(--app-logo-mark-y, 0%)) rotate(var(--app-logo-mark-rotate, 0deg))
+    scaleY(var(--app-logo-mark-scale, 1));
+  transform-box: view-box;
   transform-origin: center;
   transition: transform var(--openbot-duration-normal) cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.app-logo-eye-left {
-  transform-origin: 28.7% 48.7%;
-}
-
-.app-logo-eye-right {
-  transform-origin: 71.2% 48.8%;
-}
-
-/* `AppLogo` starts each blink. A loop over the whole period, with the eyes still for most of it, makes
+/* `AppLogo` starts each pulse. A loop over the whole period, with the mark still for most of it, makes
    the page draw a frame on every display refresh, because Chromium runs SVG animations on the main thread. */
-.app-logo[data-animation="blink"]:where([data-blink]) .app-logo-eye {
-  animation: app-logo-blink 192ms cubic-bezier(0.77, 0, 0.175, 1);
+.app-logo[data-animation="blink"]:where([data-blink]) .app-logo-mark {
+  animation: app-logo-pulse 192ms cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-.app-logo[data-animation="look-around"] .app-logo-eye {
+.app-logo[data-animation="look-around"] .app-logo-mark {
   animation: app-logo-look-around 6s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 }
 
-.app-logo[data-animation="surprised"] .app-logo-eye {
-  animation: app-logo-surprised 5.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+.app-logo[data-animation="surprised"] .app-logo-mark {
+  animation: app-logo-pop 5.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 }
 
-.app-logo[data-click-reaction="wink"] .app-logo-eye-left {
-  animation: app-logo-wink-left 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+.app-logo[data-click-reaction="wink"] .app-logo-mark {
+  animation: app-logo-tap 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
-.app-logo[data-click-reaction="wink"] .app-logo-eye-right {
-  animation: app-logo-wink-right 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+.app-logo[data-easter-egg="party"] .app-logo-mark {
+  animation: app-logo-party 1.2s cubic-bezier(0.77, 0, 0.175, 1) both;
 }
 
-.app-logo[data-easter-egg="party"] .app-logo-background {
-  animation: app-logo-party-colors 1.2s cubic-bezier(0.77, 0, 0.175, 1) both;
-}
-
-.app-logo[data-easter-egg="party"] .app-logo-eye-left {
-  animation: app-logo-party-left 1.2s cubic-bezier(0.77, 0, 0.175, 1) both;
-}
-
-.app-logo[data-easter-egg="party"] .app-logo-eye-right {
-  animation: app-logo-party-right 1.2s cubic-bezier(0.77, 0, 0.175, 1) both;
-}
-
-@keyframes app-logo-blink {
+@keyframes app-logo-pulse {
   0%,
   100% {
-    transform: scaleY(1);
+    transform: scale(1);
   }
 
   50% {
-    transform: scaleY(0.08);
+    transform: scale(0.97);
   }
 }
 
@@ -107,21 +77,21 @@
   47%,
   64%,
   100% {
-    transform: translateX(0);
+    transform: translateX(0) rotate(0);
   }
 
   35%,
   42% {
-    transform: translateX(-3.5%);
+    transform: translateX(-3.5%) rotate(-2deg);
   }
 
   52%,
   59% {
-    transform: translateX(3.5%);
+    transform: translateX(3.5%) rotate(2deg);
   }
 }
 
-@keyframes app-logo-surprised {
+@keyframes app-logo-pop {
   0%,
   40%,
   56%,
@@ -131,87 +101,51 @@
 
   44%,
   51% {
-    transform: translateY(-1.5%) scaleX(0.94) scaleY(1.12);
+    transform: translateY(-1.5%) scale(1.08);
   }
 }
 
-@keyframes app-logo-wink-left {
+@keyframes app-logo-tap {
   0%,
   100% {
-    transform: scaleY(1);
+    transform: scaleY(1) rotate(0);
   }
 
   38%,
   58% {
-    transform: scaleY(0.08);
+    transform: scaleY(0.92) rotate(-4deg);
   }
 }
 
-@keyframes app-logo-wink-right {
+@keyframes app-logo-party {
   0%,
   100% {
-    transform: translateY(0) scale(1);
-  }
-
-  48% {
-    transform: translateY(-1%) scaleX(0.96) scaleY(1.08);
-  }
-}
-
-@keyframes app-logo-party-colors {
-  0%,
-  100% {
-    fill: var(--app-logo-background);
+    fill: var(--app-logo-ink);
+    transform: translate(0) rotate(0);
   }
 
   22% {
     fill: var(--openbot-logo-dev);
   }
 
-  48% {
-    fill: var(--openbot-logo-preview);
-  }
-
-  74% {
-    fill: var(--openbot-logo-production);
-  }
-}
-
-@keyframes app-logo-party-left {
-  0%,
-  100% {
-    transform: translate(0) rotate(0);
-  }
-
   25% {
     transform: translateY(-6%) rotate(-8deg);
+  }
+
+  48% {
+    fill: var(--openbot-logo-preview);
   }
 
   50% {
     transform: translate(4%, 2%) rotate(8deg);
   }
 
+  74% {
+    fill: var(--openbot-logo-production);
+  }
+
   75% {
     transform: translate(-4%, -2%) rotate(-4deg);
-  }
-}
-
-@keyframes app-logo-party-right {
-  0%,
-  100% {
-    transform: translate(0) rotate(0);
-  }
-
-  25% {
-    transform: translateY(6%) rotate(8deg);
-  }
-
-  50% {
-    transform: translate(-4%, -2%) rotate(-8deg);
-  }
-
-  75% {
-    transform: translate(4%, 2%) rotate(4deg);
   }
 }
 
@@ -222,15 +156,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-logo[data-animation] .app-logo-eye,
-  .app-logo[data-click-reaction] .app-logo-eye,
-  .app-logo[data-easter-egg] .app-logo-eye,
-  .app-logo[data-easter-egg] .app-logo-background {
+  .app-logo[data-animation] .app-logo-mark,
+  .app-logo[data-click-reaction] .app-logo-mark,
+  .app-logo[data-easter-egg] .app-logo-mark {
     animation: none;
     transform: none;
   }
 
-  .app-logo-eye-motion {
+  .app-logo-mark-motion {
     transition: none;
     transform: none;
   }

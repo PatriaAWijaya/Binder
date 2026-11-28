@@ -5,7 +5,7 @@
 // Workers have no WebGL, so the card artwork cannot be produced at request time.
 // This is the one place that turns the shared gradient description into pixels.
 
-import { APP_LOGO_CORNER, APP_LOGO_EYE_POINTS, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
+import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
 import { getShaderColorFromString, meshGradientFragmentShader, ShaderMount } from "@paper-design/shaders";
 import type { ContentImageJob, ContentImageLockup, ContentImageMark } from "./content-images";
 import { RIVAL_MARK_SHAPES, type RivalMarkName } from "./src/components/compare/rival-mark-shapes";
@@ -22,9 +22,8 @@ const SCRIM_COLOR = "26, 26, 26";
 const TITLE_MAX_LINES = 3;
 /** Under a lockup or a row of marks there is room for two lines. */
 const TITLE_MAX_LINES_WITH_LOCKUP = 2;
-/** `--openbot-logo-production` and `--openbot-logo-eye`. */
-const LOGO_BACKGROUND = "#d6adf2";
-const LOGO_EYE = "#040007";
+/** `--openbot-logo-production`: the mark in its brand color. */
+const LOGO_FILL = "#0c78f2";
 const FONT_FAMILY = '"Inter Variable", Inter, system-ui, sans-serif';
 
 window.openBotContentImage = { render: renderContentImage };
@@ -253,27 +252,13 @@ function drawMark(context: CanvasRenderingContext2D, mark: ContentImageMark, x: 
   else drawRivalMark(context, mark, x, y, size);
 }
 
-/** `AppLogo`: the rounded square and the two scribbled eyes. */
+/** `AppLogo`: the mark, in its brand color. */
 function drawOpenBotMark(context: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   context.save();
   context.translate(x, y);
   context.scale(size / APP_LOGO_SIZE, size / APP_LOGO_SIZE);
-  roundedRect(context, 0, 0, APP_LOGO_SIZE, APP_LOGO_SIZE, APP_LOGO_CORNER);
-  context.fillStyle = LOGO_BACKGROUND;
-  context.fill();
-  context.clip();
-  context.strokeStyle = LOGO_EYE;
-  context.lineWidth = 9.5;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  for (const points of [APP_LOGO_EYE_POINTS.left, APP_LOGO_EYE_POINTS.right]) {
-    const values = points.split(/\s+/u).map(Number);
-    context.beginPath();
-    for (let index = 0; index + 1 < values.length; index += 2) {
-      context.lineTo(values[index] ?? 0, values[index + 1] ?? 0);
-    }
-    context.stroke();
-  }
+  context.fillStyle = LOGO_FILL;
+  context.fill(new Path2D(APP_LOGO_MARK_PATH), "evenodd");
   context.restore();
 }
 

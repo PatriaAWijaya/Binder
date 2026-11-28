@@ -6732,7 +6732,7 @@ a {
    Reading progress, on news, guides and comparisons.
 
    One segment per section, as long as the section. The part the reader has
-   passed is BINDER's lilac, and the segment they are in glows at the point
+   passed is BINDER's blue, and the segment they are in glows at the point
    they have reached. Pointing at the rail brings in the titles through the
    same blur as the header menu, over a scrim with no edge.
    ------------------------------------------------------------------------- */
@@ -7024,7 +7024,7 @@ a {
    answer, a table, a pair of cards per topic, the questions, and the sources.
    Each side keeps one accent the whole way down (`--compare-accent`), so a reader
    can tell which column is which without reading the label again. BINDER's is
-   its own lilac and the rival's is a quiet grey, so BINDER is the side the eye
+   its own blue and the rival's is a quiet grey, so BINDER is the side the eye
    goes to. Where one side is better, the page marks it in green
    (`--openbot-success`), with a check and a word, never with colour alone.
    A page that compares two other apps (sides "a" and "b") gives both sides the
@@ -12001,9 +12001,9 @@ a {
   height: 82%;
 }
 
-/* The panel is the face. The logo square shows only its eyes, and its color changes move to the panel. */
-.brand-stage .app-logo-background {
-  visibility: hidden;
+/* The panel is the face. The mark shows in white on it, and its color changes move to the panel. */
+.brand-stage .app-logo {
+  --app-logo-ink: var(--openbot-text-on-accent);
 }
 
 .brand-stage:has(.app-logo[data-easter-egg="party"]) {
