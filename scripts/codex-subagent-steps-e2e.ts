@@ -145,6 +145,13 @@ const answer = (message) => {
       const turnId = "turn-" + process.pid + "-" + (++turns);
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
+      const input = (params.input || []).map((item) => item.text || "").join("\\n");
+      if (input.includes("Your last run")) {
+        // A commentary turn (V7) asks for one suggestion or complaint about the run that
+        // just finished; it has no scenario to replay, so it ends at once.
+        write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
+        return;
+      }
       void runTurn(params.threadId, turnId);
       return;
     }

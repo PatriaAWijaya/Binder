@@ -355,6 +355,9 @@ try {
   await waitFor("the first turn to end", () => idle(agent.id));
   const first = starts()[0];
   assert.ok(first?.sessionId, "The stand-in logged no session.");
+  /** The processes of the agent's own chat session: the first start, and any start that resumes it. A commentary turn (V7) runs in a routine session of its own, so its process does not count here. */
+  const mainStarts = () =>
+    starts().filter((entry) => entry.sessionId === first?.sessionId || entry.resume === first?.sessionId);
   const standIn = claudeClients.at(-1);
   assert.ok(standIn, "The service made no Claude client.");
 
@@ -380,7 +383,7 @@ try {
   await waitFor("the second low sample's quiet release", () => quietReleases === 2);
   await waitFor("the stand-in to exit", () => live().length === 0);
   step("quiet background work closes at low memory", () => {
-    assert.equal(starts().length, 1, "The release starts no process.");
+    assert.equal(mainStarts().length, 1, "The release starts no process.");
   });
 
   sample("ok");
@@ -392,9 +395,9 @@ try {
     return value === "completed" || value === "failed" || value === "interrupted" ? value : null;
   });
   assert.equal(status, "completed", mailbox.getDelivery(deliveryId)?.delivery.error ?? status);
-  const resumed = starts().at(-1);
+  const resumed = mainStarts().at(-1);
   step("the next turn resumes the session", () => {
-    assert.equal(starts().length, 2, "The next turn starts one new process.");
+    assert.equal(mainStarts().length, 2, "The next turn starts one new process.");
     assert.equal(resumed?.resume, first.sessionId, "The new process resumes the saved session.");
   });
   if (resumed?.resume) report.resumedSession = resumed.resume;
@@ -413,7 +416,7 @@ try {
       model: CLAUDE_MODEL,
     }),
   );
-  await waitFor("the second agent's process", () => starts().length === 3);
+  await waitFor("the second agent's process", () => starts().length >= 4);
   await waitFor("the second agent's first turn to end", () => idle(other.id));
   writeFileSync(join(root, `finish-${worker}`), "");
   await waitFor("the background task to end", () =>

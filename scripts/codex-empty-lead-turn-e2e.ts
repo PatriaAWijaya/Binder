@@ -182,8 +182,17 @@ const answer = (message) => {
     case "thread/read": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
     case "turn/start": {
       const turnId = "turn-" + process.pid + "-" + (++turns);
-      const text = (params.input || []).map((item) => item.text || "").join("\\n");
-      const turn = { threadId: params.threadId, turnId, ...decide(text, params.model) };
+      // A commentary turn (V7) quotes the result marker in its handoff, so it is misclassified
+      // as a result turn when the whole input decides. It has no scenario to replay and no
+      // visible answer. Like a real commentary turn it sends one suggestion with the tool and
+      // then calls the no-update tool, so the turn ends quiet with no "no answer" error; it
+      // answers nothing, so the lead's last answer stays the result turn's.
+      const joined = (params.input || []).map((item) => item.text || "").join("\\n");
+      const lastText = (params.input || []).at(-1)?.text || "";
+      const current = lastText.split("\\n\\n--- current message ---\\n").at(-1) ?? lastText;
+      const turn = current.includes("Your last run")
+        ? { threadId: params.threadId, turnId, kind: "commentary", mode: undefined, calls: [{ tool: "submit_commentary", arguments: { type: "suggestion", message: "The run went well." } }, { tool: "routine_no_update", arguments: {} }], empty: true, reply: "" }
+        : { threadId: params.threadId, turnId, ...decide(joined, params.model) };
       appendFileSync(LOG, JSON.stringify({ turnId, model: params.model, kind: turn.kind, mode: turn.mode ?? null, empty: turn.empty }) + "\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
@@ -221,7 +230,7 @@ process.stdin.on("data", (chunk) => {
 interface FakeTurn {
   turnId: string;
   model: string;
-  kind: "result" | "calls" | "question" | "empty" | "chat" | "narration";
+  kind: "result" | "calls" | "question" | "empty" | "chat" | "narration" | "commentary";
   mode: string | null;
   empty: boolean;
 }
@@ -355,7 +364,11 @@ async function askTeam(leadId: string, teammateIds: string[], mode: string) {
   );
   const results = await waitFor(`the ${mode} results to end`, () => {
     const found = newResults(leadId, before);
-    return found.length === teammateIds.length && found.every((delivery) => ended(delivery.status)) ? found : null;
+    // A teammate's run also starts one commentary turn (V7), and the lead's empty turn asks
+    // the team again, so a second round of results can land before this poll sees the first:
+    // take the first round once it has ended.
+    const first = found.slice(0, teammateIds.length);
+    return found.length >= teammateIds.length && first.every((delivery) => ended(delivery.status)) ? first : null;
   });
   await waitFor("the lead to be idle", () => agents.listQueue(leadId).deliveries.every((d) => ended(d.status)));
   return {
@@ -622,7 +635,8 @@ try {
   /** A person's message in a new thread. Returns when the thread's turn ended and the thread is idle. */
   const personInThread = async (text: string) => {
     const since = events.length;
-    const before = fakeTurns().length;
+    // A finished run also starts one commentary turn (V7); it is not a run of this message.
+    const before = fakeTurns().filter((turn) => turn.kind !== "commentary").length;
     const task = await runCauseEffect(agents.startTask({ agentId: lead.id, text }));
     const ended = await waitFor("the thread's turn to end and the thread to be idle", () => {
       const turnEnded = events
@@ -638,7 +652,7 @@ try {
     });
     const assistant = agents.readTask(lead.id, task.id).messages.filter((message) => message.author === "assistant");
     return {
-      runs: fakeTurns().length - before,
+      runs: fakeTurns().filter((turn) => turn.kind !== "commentary").length - before,
       outcome: ended.outcome,
       error: ended.error,
       rows: assistant.map((message) => ({ itemType: message.itemType, text: message.text })),
@@ -669,7 +683,8 @@ try {
 
   await check("in the agent's own chat, narration after the last step becomes the stored answer", async () => {
     const since = events.length;
-    const before = fakeTurns().length;
+    // A finished run also starts one commentary turn (V7); it is not a run of this message.
+    const before = fakeTurns().filter((turn) => turn.kind !== "commentary").length;
     const receipt = await runCauseEffect(agents.sendMessage({ agentId: lead.id, text: "NARRATION-AFTER-STEP" }));
     const deliveryId = receipt.deliveries[0]?.id;
     assert.ok(deliveryId);
@@ -685,7 +700,7 @@ try {
       .slice(since)
       .findLast((event) => event.type === "conversation" && event.snapshot.agentId === lead.id);
     const outcome = {
-      runs: fakeTurns().length - before,
+      runs: fakeTurns().filter((turn) => turn.kind !== "commentary").length - before,
       status: delivery.status,
       errors: errorsFor(lead.id, since),
       published: published?.type === "conversation" ? turnRows(published.snapshot.messages) : null,

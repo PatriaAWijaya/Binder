@@ -433,6 +433,13 @@ async function send(agentId: string, text: string, taskId?: string) {
   assert.equal(status, "completed", `"${text}" completes.`);
 }
 
+/** Waits until no delivery is queued, starting or running for the agent. A finished run also starts one commentary turn (V7), a delivery queued for the agent, so a clear right after a turn can find it still queued. */
+async function idle(agentId: string) {
+  await waitFor("the agent to be idle", () =>
+    service.listQueue(agentId).deliveries.every((delivery) => ended(delivery.status)),
+  );
+}
+
 /**
  * Starts a side thread and waits for its first turn to end. The answer shows before the turn ends,
  * and the review counts the turn only at its end: a close before that finds no turn to review.
@@ -543,6 +550,7 @@ try {
     for (let index = 1; index <= 40; index += 1)
       service.createMemory({ agentId: first.id, text: `Unrelated fact ${index}.${filler}` });
     await send(first.id, "Tell me about Zanzibar.");
+    await idle(first.id);
     await runCauseEffect(service.clearAgentContext(first.id));
     await reviewed(2);
     const prompt = reviews()[1] ?? "";
@@ -612,6 +620,7 @@ try {
     await send(second.id, "Next month I fly to Oslo.");
     await pause();
     assert.equal(reviews().length, 3, "A pause after one turn starts no review.");
+    await idle(second.id);
     await runCauseEffect(service.clearAgentContext(second.id));
     await reviewed(4);
     assert.ok(reviews()[3]?.includes("Next month I fly to Oslo."), "The review reads the ended chat.");
@@ -673,6 +682,7 @@ try {
     const task = await startTask(third.id, "I like rye.");
     await runCauseEffect(service.closeTask({ agentId: third.id, taskId: task.id }));
     await waitFor("the side thread's review", () => reviews().length >= 8);
+    await idle(third.id);
     await runCauseEffect(service.clearAgentContext(third.id));
     await reviewed(9);
     assert.ok(reviews()[8]?.includes("I bake bread on Sundays."), "The waiting review reads the ended chat.");
@@ -687,10 +697,12 @@ try {
     control({ operations: [] });
     const large = await createAgent("Large", "gpt-6-astra");
     await send(large.id, "I use a large model.");
+    await idle(large.id);
     await runCauseEffect(service.clearAgentContext(large.id));
     await reviewed(10);
     const unpriced = await createAgent("Unpriced", "gpt-6-unpriced");
     await send(unpriced.id, "My model has no known price.");
+    await idle(unpriced.id);
     await runCauseEffect(service.clearAgentContext(unpriced.id));
     await reviewed(11);
     const models = logged("review").map((entry) => entry.model);
@@ -723,6 +735,7 @@ try {
     await send(quiet.id, "Off before the clear, two.");
     await send(quiet.id, "Off before the clear, three.");
     await pause();
+    await idle(quiet.id);
     await runCauseEffect(service.clearAgentContext(quiet.id));
     await settle();
     assert.equal(reviews().length, 11, "No review started.");
@@ -753,6 +766,7 @@ try {
     const since = events.length;
     control({ operations: [{ type: "add", text: "Never saved.", inclusion: "searchable" }] }, 3_000);
     await send(fourth.id, "Remember that I like plums.");
+    await idle(fourth.id);
     await runCauseEffect(service.clearAgentContext(fourth.id));
     await reviewed(13);
     await runCauseEffect(service.deleteAgent(fourth.id));
@@ -781,6 +795,7 @@ try {
       ],
     });
     await send(guarded.id, "My dog is called Rex.");
+    await idle(guarded.id);
     await runCauseEffect(service.clearAgentContext(guarded.id));
     await reviewed(14);
     await settle();
@@ -800,6 +815,7 @@ try {
     const before = service.listMemories(third.id).length;
     control({ operations: [{ type: "add", text: "Never saved either.", inclusion: "searchable" }] }, 3_000);
     await send(third.id, "Remember that I like pears.");
+    await idle(third.id);
     await runCauseEffect(service.clearAgentContext(third.id));
     await reviewed(15);
     const started = Date.now();
@@ -945,6 +961,7 @@ try {
         message: "Should I save the table method as the skill CSV tables?",
       },
     });
+    await idle(clearer.id);
     await runCauseEffect(service.clearAgentContext(clearer.id));
     await reviewed(count + 1);
     await waitFor("the skill question after the clear", () => suggestionLines(clearer.id)[0]);

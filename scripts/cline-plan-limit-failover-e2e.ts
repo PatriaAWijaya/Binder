@@ -106,6 +106,9 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
   }
 }
 
+// The sentence every commentary prompt carries (commentaryRequestText in routine-quiet-runs.ts).
+const COMMENTARY_MARKER = "Send ONE suggestion or complaint about how your work went on that run";
+
 function prompts(): Prompt[] {
   let text = "";
   try {
@@ -113,11 +116,16 @@ function prompts(): Prompt[] {
   } catch {
     return [];
   }
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
-    .filter((entry) => entry.event === "prompt");
+  return (
+    text
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .filter((entry) => entry.event === "prompt")
+      // A finished run also starts one commentary turn (V7), a real provider turn with its own
+      // prompt. It is not a turn of the message, so it does not count here.
+      .filter((entry) => !String(entry.text ?? "").includes(COMMENTARY_MARKER))
+  );
 }
 
 await installFakeAgent(executable, "cline-plan-limit", {

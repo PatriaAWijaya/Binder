@@ -176,8 +176,16 @@ async function send(agentId: string, text: string): Promise<Step> {
     text,
     status,
     error: mailbox.getDelivery(deliveryId)?.delivery.error ?? null,
+    // A commentary turn (V7) runs in a routine session of its own; it is not a session of
+    // this message, so it does not count here. The marker is read only after the last
+    // "--- current message ---" separator: a real prompt quotes the commentary message in
+    // its handoff, and that quote does not make it a commentary turn.
     sessions: prompts()
       .slice(before)
+      .filter((prompt) => {
+        const current = prompt.text.split("\n\n--- current message ---\n").at(-1) ?? prompt.text;
+        return !current.includes("Your last run");
+      })
       .map((prompt) => prompt.sessionId),
   };
   report.steps.push(step);

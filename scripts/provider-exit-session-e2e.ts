@@ -330,10 +330,16 @@ try {
   );
   await waitFor("the second turn to end", () => idle(agent.id));
   const lines = protocol().filter((line) => line.pid === restarted.pid);
+  // A commentary turn (V7) starts its own thread after the resumed turn, so a thread/start
+  // after this turn does not mean the resumed turn started a new session: only a start
+  // before the turn counts here. protocol() re-reads the log, so the turn is matched by
+  // its method, not by object identity.
+  const turnAt = lines.findIndex((line) => line.method === TURN_METHOD);
+  const startedBeforeTurn = lines.slice(0, turnAt).some((line) => line.method === START_METHOD);
   report.secondTurn = {
     pid: restarted.pid,
     resumed: lines.find((line) => RESUME_METHODS.includes(line.method ?? ""))?.threadId ?? null,
-    started: lines.some((line) => line.method === START_METHOD),
+    started: startedBeforeTurn,
     turnThread: turn.threadId ?? null,
   };
 

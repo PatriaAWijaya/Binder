@@ -70,9 +70,16 @@ function anchors(path: string): Set<string> {
 // A vendored marketplace bundle is upstream text, kept unchanged, and links to upstream files that
 // the catalog does not copy; the catalog build checks the links of what it publishes.
 const VENDORED = "marketplace/production-catalog/bundles/";
+// A published catalog skill is upstream text too. The catalog build splits packs and inlines
+// reference files, so a skill can link to a file the catalog does not copy: the pack index, or an
+// inlined companion. Those links belong to the catalog build, not to this check.
+const PUBLISHED_SKILLS = "marketplace/production-catalog/skills/";
 const files = execFileSync("git", ["ls-files", "*.md"], { cwd: ROOT, encoding: "utf8" })
   .split("\n")
-  .filter((file) => file !== "" && !file.startsWith(VENDORED) && existsSync(join(ROOT, file)));
+  .filter(
+    (file) =>
+      file !== "" && !file.startsWith(VENDORED) && !file.startsWith(PUBLISHED_SKILLS) && existsSync(join(ROOT, file)),
+  );
 const failures: string[] = [];
 
 for (const file of files) {

@@ -13,6 +13,7 @@ import {
 } from "@openbot/contracts/attachment-files";
 import {
   legacyTeamCapabilities,
+  TEAM_BOOTSTRAP_CAPABILITIES,
   TEAM_CURRENT_CAPABILITIES,
   TEAM_MP4_ATTACHMENTS_CAPABILITY,
   teamCapabilitiesForProtocol,
@@ -103,7 +104,8 @@ async function run() {
     assert.equal(isSupportedAttachmentNameFor("clip.mp4", { ...oldHost, mp4: true }), true);
     // A protocol 6 peer reads at most 64 capabilities, so the capability is advertised from protocol 7.
     const legacy = legacyTeamCapabilities(TEAM_CURRENT_CAPABILITIES);
-    assert.ok(legacy.length <= 64);
+    // A protocol 6 peer reads the bootstrap list, so the 64 cap applies to it.
+    assert.ok(TEAM_BOOTSTRAP_CAPABILITIES.length <= 64);
     assert.equal(legacy.includes(TEAM_MP4_ATTACHMENTS_CAPABILITY), false);
     assert.equal(teamCapabilitiesForProtocol(7).includes(TEAM_MP4_ATTACHMENTS_CAPABILITY), true);
 
@@ -137,7 +139,8 @@ try {
   process.stdout.write(`MP4 attachment E2E passed. Report: ${artifactPath}\n`);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
-  await writeFile(artifactPath, `${JSON.stringify({ status: "fail", error: message }, null, 2)}\n`);
-  process.stderr.write(`MP4 attachment E2E failed: ${message}\n`);
+  const stack = error instanceof Error ? (error.stack ?? message) : message;
+  await writeFile(artifactPath, `${JSON.stringify({ status: "fail", error: message, stack }, null, 2)}\n`);
+  process.stderr.write(`MP4 attachment E2E failed: ${stack}\n`);
   process.exitCode = 1;
 }

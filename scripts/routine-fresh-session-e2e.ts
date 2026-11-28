@@ -586,7 +586,19 @@ try {
     .filter((entry) => entry.method === "thread/unsubscribe")
     .map((entry) => entry.threadId);
   report.archivedThreads = entries.filter((entry) => entry.method === "thread/archive").map((entry) => entry.threadId);
-  const routineStarts = report.threadStarts.filter((entry) => entry.persistSession === false);
+  // A finished run also starts one commentary turn (V7), which is a routine session too
+  // (persistSession: false) but not a run of a routine the user made: its turn carries
+  // neither routine mark. Only the starts of the routines' own turns count here.
+  const routineStarts = report.threadStarts.filter(
+    (entry) =>
+      entry.persistSession === false &&
+      entries.some(
+        (item) =>
+          item.method === "turn/start" &&
+          item.threadId === entry.threadId &&
+          (item.text?.includes(ROUTINE_MARK) || item.text?.includes(SECOND_MARK)),
+      ),
+  );
   const toolResults = entries.filter((entry) => entry.method === "tool-result");
   const results = toolResults.filter((entry) => entry.tool !== "await_event");
   const waitResults = toolResults.filter((entry) => entry.tool === "await_event");

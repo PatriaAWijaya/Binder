@@ -300,8 +300,10 @@ async function nextTurn(app: App, agentId: string, thread: string): Promise<Resu
     sameSession: app.store.activeProviderSession(agentId)?.externalSessionId === thread,
     resumedBeforeTurn: resume >= 0 && resume < turn,
     turnStarts: count("turn/start", thread, from),
+    // A commentary turn (V7) starts its own thread after this turn, so a thread/start after
+    // the turn does not count here: only starts before the turn's turn/start do.
     newThreads: protocol()
-      .slice(from)
+      .slice(from, from + turn)
       .filter((line) => line.method === "thread/start").length,
   };
 }

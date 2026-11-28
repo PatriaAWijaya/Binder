@@ -98,15 +98,21 @@ const answer = (message) => {
       const turnId = "turn-" + process.pid + "-" + (++turns);
       // The user's message is the last input item. The turn context blocks in front of it have their own text.
       const input = JSON.stringify(params.input[params.input.length - 1]);
-      if (!hit && input.includes("limit")) { hit = true; spent = true; }
-      if (input.includes("Exhaust")) spent = true;
+      // Production distinguishes the handoff from the current message; the fake reads the
+      // last input item, whose handoff quotes earlier messages. A commentary turn quotes
+      // "Spend the limit." in its handoff and would set the plan spent, so only the current
+      // message (after the last separator) decides the limit and the refusal.
+      const lastText = (params.input[params.input.length - 1] && params.input[params.input.length - 1].text) || "";
+      const current = lastText.split("\\n\\n--- current message ---\\n").at(-1) ?? lastText;
+      if (!hit && current.includes("limit")) { hit = true; spent = true; }
+      if (current.includes("Exhaust")) spent = true;
       if (existsSync(${JSON.stringify(switchedFlag)})) { rmSync(${JSON.stringify(switchedFlag)}); spent = false; }
       appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify(params.input) + "\\n");
       appendFileSync(${JSON.stringify(modelLog)}, JSON.stringify(params.model) + "\\n");
       // A refusal that the plan does not show, as when Codex counted a limit that ended since. Once per
       // message, also across a restart, so the retry of a released message runs.
       const refused = existsSync(${JSON.stringify(refusedLog)}) ? readFileSync(${JSON.stringify(refusedLog)}, "utf8").split("\\n") : [];
-      const transient = input.includes("transient") && !refused.includes(input);
+      const transient = current.includes("transient") && !refused.includes(input);
       if (transient) appendFileSync(${JSON.stringify(refusedLog)}, input + "\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
@@ -187,6 +193,10 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
   }
 }
 
+/** The agent's own chat deliveries, without the routine (commentary) ones a finished run starts. */
+const chatDeliveries = (agentId: string) =>
+  agents.listQueue(agentId).deliveries.filter((delivery) => delivery.sender.kind !== "routine");
+
 function turnInputs(): string[] {
   try {
     return readFileSync(turnLog, "utf8").split("\n").filter(Boolean);
@@ -205,6 +215,19 @@ function turnModels(): string[] {
   } catch {
     return [];
   }
+}
+
+/** The models of the turns from `from`, without the commentary turns. A commentary turn (V7) is a real provider turn on the run's model, but it is not a try of the message. Its input carries the commentary request after the last separator. */
+function triedModels(from: number): string[] {
+  const inputs = turnInputs().slice(from);
+  return turnModels()
+    .slice(from)
+    .filter((_, index) => {
+      const input: { text?: string }[] = JSON.parse(inputs[index] ?? "[]");
+      const text = input.at(-1)?.text ?? "";
+      const current = text.split("\n\n--- current message ---\n").at(-1) ?? text;
+      return !current.includes("Your last run");
+    });
 }
 
 function consumed(): { idempotencyKey: unknown; outcome: string }[] {
@@ -264,7 +287,7 @@ try {
     "The reset ends the limit at once.",
   );
   await waitFor("the held message to run", () =>
-    agents.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    chatDeliveries(agent.id).every((delivery) => delivery.status === "completed"),
   );
   const after = await runCauseEffect(agents.providerUsageResets("codex"));
   assert.deepEqual(after, [{ provider: "codex", accountId: DEFAULT_PROVIDER_ACCOUNT_ID, available: 1 }]);
@@ -278,7 +301,9 @@ try {
   });
 
   // A refused turn holds the agent, but the plan shows no spent window: the gate waits for its timer.
-  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "A transient refusal." }));
+  const refusalReceipt = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "A transient refusal." }));
+  const refusalDeliveryId = refusalReceipt.deliveries[0]?.id;
+  assert.ok(refusalDeliveryId, "The refusal has a delivery.");
   await waitFor("the refusal to hold the agent again", () =>
     agents.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
   );
@@ -291,8 +316,10 @@ try {
     !agents.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
     "Nothing to reset ends the hold, because no limit of the account is spent.",
   );
+  // A finished run also starts one commentary turn (V7), a delivery queued for the agent, so
+  // the wait watches only this message's delivery, not the whole queue.
   await waitFor("the message after the refusal to run", () =>
-    agents.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    mailbox.getDelivery(refusalDeliveryId)?.delivery.status === "completed" ? true : null,
   );
   const left = await runCauseEffect(agents.providerUsageResets("codex"));
   assert.equal(left[0]?.available, 1, "A reset with nothing to reset spends no credit.");
@@ -313,7 +340,7 @@ try {
     "A credential change ends the hold.",
   );
   await waitFor("the message after the credential change to run", () =>
-    agents.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    chatDeliveries(agent.id).every((delivery) => delivery.status === "completed"),
   );
   assert.equal(consumed().length, 2, "A credential change spends no reset credit.");
   report.cases.push({ name: "a credential change ends a hold", details: null, passed: true });
@@ -335,9 +362,8 @@ try {
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Still spent?" }));
   await waitFor("the user's message to try a turn", () => turnInputs().length > turnsBefore);
   const stillHeld = await waitFor("the refused try to hold both messages again", () => {
-    const statuses = agents
-      .listQueue(agent.id)
-      .deliveries.map((delivery) => delivery.status)
+    const statuses = chatDeliveries(agent.id)
+      .map((delivery) => delivery.status)
       .filter((status) => status !== "completed");
     return (
       statuses.length === 2 &&
@@ -353,7 +379,7 @@ try {
   writeFileSync(switchedFlag, "");
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "After the account switch." }));
   await waitFor("the held messages to run on the new account", () =>
-    agents.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    chatDeliveries(agent.id).every((delivery) => delivery.status === "completed"),
   );
   assert.ok(
     !agents.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
@@ -371,9 +397,8 @@ try {
   // with the agent, and it never starts a turn.
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Exhaust the plan again." }));
   const heldForDelete = await waitFor("the spent plan to hold the message before the delete", () => {
-    const statuses = agents
-      .listQueue(agent.id)
-      .deliveries.map((delivery) => delivery.status)
+    const statuses = chatDeliveries(agent.id)
+      .map((delivery) => delivery.status)
       .filter((status) => status !== "completed");
     return (
       statuses.length > 0 &&
@@ -411,7 +436,7 @@ try {
       model: "gpt-6-terra",
     }),
   );
-  const done = () => agents.listQueue(backup.id).deliveries.every((delivery) => delivery.status === "completed");
+  const done = () => chatDeliveries(backup.id).every((delivery) => delivery.status === "completed");
   const modelOf = () => agents.listAgents().find((candidate) => candidate.id === backup.id)?.model;
   await waitFor("the first message to run on GPT-6 Terra", done);
   await runCauseEffect(
@@ -424,7 +449,7 @@ try {
   const triesFrom = turnModels().length;
   await runCauseEffect(agents.sendMessage({ agentId: backup.id, text: "Still spent on Luna?" }));
   await waitFor("the message to run on the backup", () => done() && modelOf() === "gpt-6-terra");
-  const tried = turnModels().slice(triesFrom);
+  const tried = triedModels(triesFrom);
   assert.deepEqual(tried, ["gpt-6-luna", "gpt-6-terra"], "The message tries the held model, then the backup.");
   // The plan is reset outside BINDER, and the user puts the agent back on GPT-6 Luna. The next
   // message runs there, and the agent stays.
@@ -433,7 +458,7 @@ try {
   const returnFrom = turnModels().length;
   await runCauseEffect(agents.sendMessage({ agentId: backup.id, text: "Reset outside BINDER." }));
   await waitFor("the message to run on the model that the limit held", done);
-  const returned = turnModels().slice(returnFrom);
+  const returned = triedModels(returnFrom);
   assert.deepEqual(returned, ["gpt-6-luna"], "After a reset outside BINDER, the message runs on the held model.");
   assert.equal(modelOf(), "gpt-6-luna", "The agent stays on the model that it tried.");
   assert.ok(

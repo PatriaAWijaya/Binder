@@ -96,7 +96,11 @@ const answer = (message) => {
       const text = (params.input || []).map((item) => item.text || "").join("\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-      const calls = text.includes(${JSON.stringify(CALL_MARK)}) ? [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>/g)] : [];
+      // Production distinguishes the handoff from the current message; the fake joins the
+      // whole input, so a commentary turn replays the last call from the handoff. Only the
+      // current message (after the last separator) can carry a call.
+      const current = text.split("\\n\\n--- current message ---\\n").at(-1) ?? text;
+      const calls = current.includes(${JSON.stringify(CALL_MARK)}) ? [...current.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>/g)] : [];
       const match = calls.at(-1);
       if (!match) return setTimeout(() => finish(params.threadId, turnId), 20);
       const id = "tool-" + turnId;

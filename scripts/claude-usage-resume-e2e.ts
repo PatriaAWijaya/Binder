@@ -335,6 +335,7 @@ let processes = 0;
 let requestsSoFar = 0;
 /** Sends the message of a turn, or with `send` false, waits for the agent's first turn. */
 async function runTurn(agentId: string, name: string, prompts: number[], send: boolean) {
+  const spawnsBefore = spawns().length;
   const index = send ? turnsOf(agentId).length : 0;
   if (send) {
     const receipt = await runCauseEffect(agents.sendMessage({ agentId, text: `usage-prompts=${prompts.join(",")}` }));
@@ -351,10 +352,14 @@ async function runTurn(agentId: string, name: string, prompts: number[], send: b
     return id && records(id).length > 0 && id;
   });
   await waitFor(`${name} to leave the queue`, () => idle(agentId));
-  const spawn = spawns().at(-1);
+  const added = spawns().slice(spawnsBefore);
+  // A commentary turn (V7) starts its own process after the run, so the last spawn is not
+  // always this turn's process. This turn's process is the one that resumes a session.
+  const resumedSpawn = added.find((candidate) => candidate.resume !== null);
+  const spawn = resumedSpawn ?? spawns().at(-1);
   assert.ok(spawn, `${name}: the stand-in never started`);
   // Each process numbers its requests from 1.
-  if (spawns().length !== processes) {
+  if (resumedSpawn) {
     processes = spawns().length;
     requestsSoFar = 0;
   }
@@ -404,7 +409,11 @@ try {
   assert.ok(standIn, "The service made no Claude client.");
   await runCauseEffect(standIn.releaseIdleThreads());
   await runTurn(agent.id, "first turn after the resume", [4000, 5000], true);
-  const resumed = spawns().slice(before);
+  // A commentary turn (V7) starts its own process after the run, so only the spawns that
+  // resume a session count here.
+  const resumed = spawns()
+    .slice(before)
+    .filter((candidate) => candidate.resume !== null);
   assert.equal(resumed.length, 1, "The idle release ends the process, and the next turn starts one.");
   assert.ok(resumed[0]?.resume, "The next process resumes the saved session.");
   const saved = JSON.parse(readFileSync(join(sessionsDir, `${resumed[0]?.resume}.json`), "utf8"));
@@ -419,12 +428,18 @@ try {
   const today = new Date().toISOString().slice(0, 10);
   const analytics = agents.getAnalytics({ agentId: agent.id, startDate: today, endDate: today, timeZone: "UTC" });
   const all = sum(report.turns.map((turn) => turn.expected));
-  assert.equal(analytics.totals.turns, 4, "Analytics count four turns.");
+  // Each finished run also starts one commentary turn (V7), a real provider turn that
+  // analytics counts too. Its usage is recorded under its own turn id, so it is added here.
+  const commentaryTurnIds = turnsOf(agent.id).filter((turnId) => !report.turns.some((turn) => turn.turnId === turnId));
+  const commentary = sum(commentaryTurnIds.flatMap((turnId) => records(turnId).map((record) => record.tokens)));
+  const total = (tokens: UsageTokens) =>
+    (tokens.uncachedInput ?? 0) + (tokens.cachedInput ?? 0) + (tokens.cacheCreation ?? 0) + (tokens.output ?? 0);
   assert.equal(
-    analytics.totals.processedTokens,
-    (all.uncachedInput ?? 0) + (all.cachedInput ?? 0) + (all.cacheCreation ?? 0) + (all.output ?? 0),
-    "Analytics count each request once.",
+    analytics.totals.turns,
+    report.turns.length + commentaryTurnIds.length,
+    "Analytics count the turns, commentary turns included.",
   );
+  assert.equal(analytics.totals.processedTokens, total(all) + total(commentary), "Analytics count each request once.");
   report.passed = report.turns.every((turn) => turn.passed);
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

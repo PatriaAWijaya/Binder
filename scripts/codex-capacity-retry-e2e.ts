@@ -239,7 +239,22 @@ try {
     { name: "capacity, then connection resets", retries: [capacity, reset, reset], notices: [NOTICE, RETRYING] },
   ];
 
+  let previous: { id: string } | null = null;
   for (const [index, entry] of cases.entries()) {
+    // The previous agent's run also starts one commentary turn (V7), a provider turn whose
+    // retry lines land after this baseline if it is still running. Wait for it to end first,
+    // before the control file is rewritten for this case: the commentary turn waits for the
+    // release the previous case set.
+    if (previous) {
+      const prior = previous;
+      await waitFor("the previous agent to be idle", () =>
+        agents
+          .listQueue(prior.id)
+          .deliveries.every((delivery) =>
+            ["completed", "failed", "interrupted", "cancelled"].includes(delivery.status),
+          ),
+      );
+    }
     await writeFile(controlPath, JSON.stringify({ retries: entry.retries, release: null }));
     const firstLogLine = logLines.length;
     const agent = await runCauseEffect(
@@ -257,6 +272,13 @@ try {
     // All retries are in the log before the turn can end, so a notice that comes from them is in
     // the events too: the service logs a retry and emits its notice in one synchronous step.
     await waitFor("all retries", () => retryLines().length === entry.retries.length);
+    // The run also starts one commentary turn (V7) when it ends, and that turn retries its own
+    // request with the same control file. Its retry lines land after this snapshot, so they do
+    // not count as this message's retries.
+    const retryLogLines = retryLines();
+    // The notices are emitted with the retries, so they are snapshotted here too: the
+    // commentary turn emits the same notices for its own retries.
+    const noticeEvents = agentEvents().map(({ code, message }) => ({ code, message }));
     const running = agents
       .listQueue(agent.id)
       .deliveries.find((item) => item.status !== "completed" && item.status !== "failed");
@@ -271,8 +293,8 @@ try {
       statusDuringRetries,
       finalStatus: delivery.status,
       turnStarts: turnStarts(store.activeProviderSession(agent.id)?.externalSessionId ?? "missing"),
-      errorEvents: agentEvents().map(({ code, message }) => ({ code, message })),
-      retryLogLines: retryLines(),
+      errorEvents: noticeEvents,
+      retryLogLines,
       passed: false,
     };
     report.cases.push(result);
@@ -290,6 +312,7 @@ try {
       `${entry.name}: the wrong notices showed`,
     );
     result.passed = true;
+    previous = agent;
   }
   report.passed = true;
 } catch (error) {

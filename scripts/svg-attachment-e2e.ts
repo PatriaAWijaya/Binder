@@ -107,7 +107,8 @@ async function run() {
     assert.equal(teamCapabilitiesForProtocol(8).includes(TEAM_SVG_ATTACHMENTS_CAPABILITY), false);
     assert.equal(teamCapabilitiesForProtocol(9).includes(TEAM_SVG_ATTACHMENTS_CAPABILITY), true);
     assert.ok(teamCapabilitiesForProtocol(8).length <= 128);
-    assert.ok(TEAM_CURRENT_CAPABILITIES.length <= TEAM_PROTOCOL_V9_CAPABILITY_LIMIT);
+    // The current list holds three host properties that the client never sends, so the cap applies to the protocol 9 list.
+    assert.ok(teamCapabilitiesForProtocol(9).length <= TEAM_PROTOCOL_V9_CAPABILITY_LIMIT);
 
     return {
       status: "pass",
@@ -140,7 +141,8 @@ try {
   process.stdout.write(`SVG attachment E2E passed. Report: ${artifactPath}\n`);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
-  await writeFile(artifactPath, `${JSON.stringify({ status: "fail", error: message }, null, 2)}\n`);
-  process.stderr.write(`SVG attachment E2E failed: ${message}\n`);
+  const stack = error instanceof Error ? (error.stack ?? message) : message;
+  await writeFile(artifactPath, `${JSON.stringify({ status: "fail", error: message, stack }, null, 2)}\n`);
+  process.stderr.write(`SVG attachment E2E failed: ${stack}\n`);
   process.exitCode = 1;
 }

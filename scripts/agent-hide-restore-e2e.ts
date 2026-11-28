@@ -448,10 +448,17 @@ function turns(): { turnId: string; text: string }[] {
   } catch {
     return [];
   }
+  // A finished run also starts one commentary turn (V7); it is not a turn of the agent's own
+  // work, so it does not count here. Only its own current message decides: a real turn whose
+  // handoff quotes a commentary message is not a commentary turn.
   return log
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line));
+    .map((line) => JSON.parse(line))
+    .filter((entry: { turnId: string; text: string }) => {
+      const current = entry.text.split("\n\n--- current message ---\n").at(-1) ?? entry.text;
+      return !current.includes("Your last run");
+    });
 }
 
 /** Waits for a state of the service. The step deadline bounds a state that never comes. */

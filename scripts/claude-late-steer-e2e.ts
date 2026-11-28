@@ -296,10 +296,14 @@ function startService() {
       .readConversationPage(agentId, threadId, { type: "latest" }, 100)
       .messages.map((message) => message.text)
       .filter((text) => SHOWN_ORDER.includes(text));
+  // A commentary delivery (V7, sender kind "routine") runs after a finished run; it is not
+  // this chat's work, so it does not keep the wait from becoming true.
   const idle = (agentId: string) =>
     !agents
       .listQueue(agentId)
-      .deliveries.some((delivery) => ["queued", "starting", "running"].includes(delivery.status));
+      .deliveries.some(
+        (delivery) => delivery.sender.kind !== "routine" && ["queued", "starting", "running"].includes(delivery.status),
+      );
   const stop = async () => {
     await runCauseEffect(agents.stop()).catch(() => {});
     connection?.close();

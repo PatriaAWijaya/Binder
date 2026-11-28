@@ -490,6 +490,9 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
   }
 }
 
+// The sentence every commentary prompt carries (commentaryRequestText in routine-quiet-runs.ts).
+const COMMENTARY_MARKER = "Send ONE suggestion or complaint about how your work went on that run";
+
 function turns(): { model: string; failed: boolean; input: string; pid: number }[] {
   try {
     return readFileSync(turnLog, "utf8")
@@ -737,7 +740,11 @@ try {
     const before = turns().length;
     const outcome = await send(mover.id, "work");
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
-    const ran = turns().slice(before);
+    // A finished run also starts one commentary turn (V7), a real provider turn with its own
+    // prompt. It is not a turn of this message, so it does not count here.
+    const ran = turns()
+      .slice(before)
+      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -811,7 +818,10 @@ try {
     const before = turns().length;
     const outcome = await send(continuer.id, "act-then-fail");
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
-    const ran = turns().slice(before);
+    // A commentary turn is not a turn of this message, so it does not count here.
+    const ran = turns()
+      .slice(before)
+      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -820,8 +830,10 @@ try {
     assert.ok(ran[1]?.input.includes("Continue the unfinished task"), "The backup continues the work.");
     assert.equal(agentOf(continuer.id).model, BACKUP, "The agent is on the backup model.");
     assert.deepEqual(errorsFor(continuer.id, since), [], "No error shows for the moved turn.");
+    // The commentary turn's prompt is a message in the conversation too; it is not part of
+    // this chat, so it does not count here.
     const shown = (await runCauseEffect(service.readConversation(continuer.id))).messages
-      .filter((message) => message.text.trim())
+      .filter((message) => message.text.trim() && !message.text.includes(COMMENTARY_MARKER))
       .slice(-4)
       .map((message) => message.text);
     assert.deepEqual(
@@ -935,7 +947,10 @@ try {
     const before = turns().length;
     const outcome = await send(mover.id, "usage-work: save a checkpoint, then finish the last step.", [attachment]);
     assert.equal(outcome.status, "completed", `The interrupted task completes: ${outcome.error}`);
-    const ran = turns().slice(before);
+    // A commentary turn is not a turn of this message, so it does not count here.
+    const ran = turns()
+      .slice(before)
+      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -1312,7 +1327,10 @@ try {
     closeBeforeRunAgain = false;
     failing([]);
     assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
-    const ran = turns().slice(before);
+    // A commentary turn is not a turn of this message, so it does not count here.
+    const ran = turns()
+      .slice(before)
+      .filter((turn) => !turn.input.includes(COMMENTARY_MARKER));
     assert.deepEqual(
       ran.map((turn) => turn.model),
       [PRIMARY, BACKUP],
@@ -1419,6 +1437,8 @@ try {
     assert.deepEqual(
       turns()
         .slice(before)
+        // A commentary turn is not a turn of this message, so it does not count here.
+        .filter((turn) => !turn.input.includes(COMMENTARY_MARKER))
         .map((turn) => turn.model),
       [PRIMARY, PRIMARY, BACKUP],
       "The request ran, Claude's own turn was refused, and the backup continued.",

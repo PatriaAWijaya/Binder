@@ -158,7 +158,9 @@ process.stdout.on("error", (error) => {
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
 const answer = (message) => {
   const params = message.params || {};
-  log({ method: message.method, threadId: params.threadId ?? null });
+  // A commentary turn (V7) starts a routine session of its own (persistSession: false); it is
+  // not a session of the agent's own chat, so the session counts below ignore it.
+  log({ method: message.method, threadId: params.threadId ?? null, persistSession: params.persistSession ?? null });
   switch (message.method) {
     case "initialize": return write({ id: message.id, result: {} });
     case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
@@ -614,7 +616,12 @@ try {
       await runCauseEffect(agents.refreshAllAgentRuntimes());
       const messagesBefore = entries(claudeMessages).length;
       await sendTurn(profile, agent.id, "second-turn");
-      const spawns = entries<{ resume: string | null; sessionId: string }>(claudeSpawns);
+      // A commentary turn (V7) runs in a routine session of its own, so it spawns a Claude
+      // process too. Only the processes of the agent's own chat session count here: the first
+      // start, and any start that resumes it.
+      const spawns = entries<{ resume: string | null; sessionId: string }>(claudeSpawns).filter(
+        (spawn) => spawn.sessionId === firstSession || spawn.resume === firstSession,
+      );
       const secondMessage = entries<{ sessionId: string; text: string }>(claudeMessages)[messagesBefore];
       const rows = sessionRows(sqlite, threadId);
       details.sessionRows = rows;
@@ -662,7 +669,9 @@ try {
     writeConfig(null);
     await runCauseEffect(agents.saveMcpServer({ config: server }));
     const starts = () =>
-      entries<{ method: string }>(codexLog).filter((entry) => entry.method === "thread/start").length;
+      entries<{ method: string; persistSession?: boolean | null }>(codexLog).filter(
+        (entry) => entry.method === "thread/start" && entry.persistSession !== false,
+      ).length;
     await createAgent(agents, "Codex reuse", "codex");
     const agent = await waitFor("the Codex agent", () => profile.store.list().find((a) => a.provider === "codex"));
     const afterTurn1 = starts();
@@ -713,7 +722,12 @@ try {
     // The context is nearly full after this turn, so BINDER replaces the channel session.
     const FOURTH = "fourth-channel-request-usage-high-5d3c";
     const FIFTH = "fifth-channel-request-a81b";
-    const prompts = () => entries<{ sessionId: string; length: number; text: string }>(agyLog);
+    const prompts = () =>
+      entries<{ sessionId: string; length: number; text: string }>(agyLog).filter(
+        // A commentary turn (V7) sends its own prompt, whose handoff quotes the channel
+        // requests; it is not a channel prompt, so it does not count here.
+        (prompt) => !prompt.text.includes("Your last run"),
+      );
     // The agent's first chat turn is in the log too.
     const beforeChannel = prompts().length;
     for (const text of [FIRST, SECOND, THIRD, FOURTH, FIFTH]) {

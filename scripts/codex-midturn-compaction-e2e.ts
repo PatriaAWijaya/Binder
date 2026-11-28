@@ -156,7 +156,11 @@ const answer = (message) => {
         scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
       }
       const kind = (scripts.get(params.threadId) || []).shift() || "ok";
-      log({ method: "turn", threadId: params.threadId, turnId, note, kind, text });
+      // A commentary turn (V7) is not a turn of the request: it runs the default step and is
+      // not logged, so it does not count as the stopped turn continuing.
+      const current = text.split("--- current message ---").at(-1) ?? text;
+      if (!current.includes("Your last run"))
+        log({ method: "turn", threadId: params.threadId, turnId, note, kind, text });
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       return run(params.threadId, turnId, kind);

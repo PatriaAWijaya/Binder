@@ -663,6 +663,9 @@ try {
   // The fake names each turn `turn-<pid>-<n>`.
   const ownPid = Number(mailbox.getDelivery(deliveryId)?.delivery.turnId?.split("-")[1]);
   pass("The worker's turn ran on a live process of its own", Number.isInteger(ownPid) && isProcessAlive(ownPid));
+  // A finished run also starts one commentary turn (V7), a delivery queued for the agent.
+  // The delete refuses an agent with unfinished work, so it waits for that turn to end.
+  await waitFor("the worker to be idle", () => idle(worker.id));
   const { workspacePath } = storedAgent(worker.id);
   await runCauseEffect(agents.deleteAgent(worker.id));
   // The delete waits for the stop: on Windows the folder removal after it needs the process gone.
