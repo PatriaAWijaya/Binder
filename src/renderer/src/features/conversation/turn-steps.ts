@@ -46,7 +46,7 @@ function thoughtTitle(text: string): string {
  * no reply on a failed turn. Only a short error code inside it (when one exists) is worth showing;
  * the JSON itself is never user text.
  */
-export function machineNotice(text: string): { code?: string | undefined } | undefined {
+function machineNotice(text: string): { code?: string | undefined } | undefined {
   const trimmed = text.trim();
   if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return undefined;
   let parsed: unknown;

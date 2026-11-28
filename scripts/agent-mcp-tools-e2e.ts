@@ -275,7 +275,7 @@ try {
   assert.equal(added.result.status, "ready");
   assert.deepEqual(added.result.tools, ["search", "read_page", "create_page"]);
   assert.equal(added.result.toolCount, 3);
-  assert.match(added.approvals[0] ?? "", /Every agent on this server/u);
+  assert.match(added.approvals[0] ?? "", /Every agent on this company/u);
   assert.equal(row("docs")?.enabled, true);
   assert.equal(refreshes, 1);
 

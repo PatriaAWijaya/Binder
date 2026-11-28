@@ -1926,6 +1926,11 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.audit.roleMemberAdded": "Added {member} to {role}",
   "mobile.server.audit.roleMemberRemoved": "Removed {member} from {role}",
   "mobile.server.audit.agentLevel": "{agent} for {role}: {change}",
+  "mobile.server.audit.ceoContracted": "{agent} contracted as CEO with {model} ({provider})",
+  "mobile.server.audit.orgDirectionApproved": "Approved {direction}",
+  "mobile.server.audit.orgProposalApproved": "Approved {proposal}",
+  "mobile.server.audit.orgProposalChangesRequested": "Asked for changes to {proposal}",
+  "mobile.server.audit.orgProposalRejected": "Rejected {proposal}",
   // Server settings › Import agents: Grok Bot exports (`agent-import-v1`).
   "mobile.server.settings.importAgents": "Import agents",
   "mobile.server.route.import": "Import agents",

@@ -30,6 +30,11 @@ export const AGENT_COMMENTARY_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS agent_commentary_agent ON agent_commentary(agent_id, created_at DESC, id);
 `;
 
+/** The commentary table right after migration 72, for the migration tests of earlier versions. */
+export const AGENT_COMMENTARY_TABLES_AFTER_MIGRATION: Record<string, never[]> = {
+  agent_commentary: [],
+};
+
 export const migration: OpenBotMigration = {
   version: 72,
   name: "agent-commentary",

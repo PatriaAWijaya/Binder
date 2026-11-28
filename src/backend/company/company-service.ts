@@ -74,7 +74,7 @@ import { CompanyStore } from "./company-store";
  * human CEO leaves the new agent a root of its own forest, as D22 does for a missing parent.
  */
 
-export type CompanyEventType = "company-changed" | "division-changed" | "team-changed" | "budget-policies-changed";
+type CompanyEventType = "company-changed" | "division-changed" | "team-changed" | "budget-policies-changed";
 
 /** The actor of a change: a server member id and the server role the TeamStore gives them. */
 export interface CompanyActor {
@@ -82,7 +82,7 @@ export interface CompanyActor {
   serverRole: "owner" | "admin" | "member";
 }
 
-export interface CompanyAgentOperations {
+interface CompanyAgentOperations {
   listAgents(): AgentSummary[];
   createAgentProfile(
     input: Omit<CreateAgentInput, "initialMessage"> & { title?: string },
@@ -124,9 +124,6 @@ export interface CompanyServiceDependencies {
   /** Where org chart warnings go; the chart still answers when one is written. */
   warn?: (message: string) => void;
 }
-
-/** What `acceptInvite` returns: the join request, and the claim secret for an agent request. */
-export type { CompanyInviteAccepted } from "@openbot/contracts/ipc";
 
 export interface CompanyServiceHandle {
   seedCompany(): Effect.Effect<{ row: CompanyRow; created: boolean }, CompanyFailed>;
@@ -247,7 +244,7 @@ const INVITE_TTL_MS = 72 * 60 * 60 * 1_000;
 const CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
 
 /** D23: the grant preset of each human role. */
-export const COMPANY_ROLE_PRESETS: Record<CompanyHumanRole, readonly CompanyPermissionKey[]> = {
+const COMPANY_ROLE_PRESETS: Record<CompanyHumanRole, readonly CompanyPermissionKey[]> = {
   owner: [
     "company.view",
     "company.manage",

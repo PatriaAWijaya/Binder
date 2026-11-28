@@ -107,9 +107,6 @@ export function commentaryRequestText(input: {
  */
 const COMMENTARY_RETRY_DELAYS_MS = [60_000, 300_000];
 
-/** The most retries a commentary turn gets: one try after 1 minute, one after 5 minutes. */
-export const COMMENTARY_RETRY_LIMIT = COMMENTARY_RETRY_DELAYS_MS.length;
-
 /**
  * The next retry of a commentary turn that ended without storing a comment, or null when the
  * budget is spent. `attempts` counts the commentary turns that already ran for the run: after

@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { COMPANY_TABLES_AFTER_MIGRATION } from "./company/company-schema";
 import { CRM_TABLES_AFTER_MIGRATION } from "./crm/crm-schema";
 import { THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION } from "./migrations/0065-thread-event-compaction";
+import { AGENT_RUNS_TABLES_AFTER_MIGRATION } from "./migrations/0070-agent-runs";
+import { BUDGET_POLICIES_TABLES_AFTER_MIGRATION } from "./migrations/0071-budget-policies";
+import { AGENT_COMMENTARY_TABLES_AFTER_MIGRATION } from "./migrations/0072-agent-commentary";
+import { ORG_DIRECTION_TABLES_AFTER_MIGRATION } from "./migrations/0074-org-direction";
 import { migrateOpenBotDatabase } from "./openbot-database-schema";
 
 // Failure modes: the upgrade changes or loses a row of any table; an old memory gets a site; a failed
@@ -23,6 +27,10 @@ const LATER_TABLES = {
   projection_pinned_thread_messages: [],
   ...CRM_TABLES_AFTER_MIGRATION,
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+  ...AGENT_RUNS_TABLES_AFTER_MIGRATION,
+  ...BUDGET_POLICIES_TABLES_AFTER_MIGRATION,
+  ...AGENT_COMMENTARY_TABLES_AFTER_MIGRATION,
+  ...ORG_DIRECTION_TABLES_AFTER_MIGRATION,
   ...COMPANY_TABLES_AFTER_MIGRATION,
 };
 
@@ -92,7 +100,7 @@ function siteIndex(db: DatabaseSync) {
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 69 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 74 });
   expect(siteIndex(db)).toEqual([{ name: "agent_memories_site" }]);
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
@@ -161,9 +169,9 @@ describe("agent memory site migration", () => {
     seed(db);
     const before = contents(db);
     const columnsBefore = columns(db);
-    db.exec("INSERT INTO schema_migrations VALUES(70,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(75,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=70; DELETE FROM schema_migrations WHERE version=57");
+    db.exec("DELETE FROM schema_migrations WHERE version=75; DELETE FROM schema_migrations WHERE version=57");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 57");
     expect(contents(db)).toEqual(before);
     expect(columns(db)).toEqual(columnsBefore);
@@ -176,7 +184,7 @@ describe("agent memory site migration", () => {
     migrateOpenBotDatabase(db);
     const after = contents(db);
     // An application one release newer than an older one adds 65: this one is the older application for it.
-    db.exec("INSERT INTO schema_migrations VALUES(70,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(75,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
     expect(contents(db)).toEqual(after);
   });

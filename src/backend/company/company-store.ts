@@ -41,12 +41,12 @@ export interface CompanyStoreOptions {
   now?: () => Date;
 }
 
-export function newCompanyId(): string {
+function newCompanyId(): string {
   return randomBytes(16).toString("hex");
 }
 
 /** The stable short prefix of a company, from its server name, with a number when it clashes. */
-export function deriveCompanyPrefix(serverName: string, taken: (prefix: string) => boolean): string {
+function deriveCompanyPrefix(serverName: string, taken: (prefix: string) => boolean): string {
   const base =
     serverName
       .normalize("NFKD")

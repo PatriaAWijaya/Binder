@@ -51,11 +51,6 @@ export function formatTokens(count: number | null): string {
   return count === null ? "—" : count.toLocaleString();
 }
 
-/** The first instant of the current calendar month (UTC), as the budget spend helper reads it. */
-export function monthStartUtc(now: Date): string {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-}
-
 export interface BudgetScopeAgents {
   ceoAgentId: string | null;
   divisionAgents(divisionId: string): { id: string; model: string }[];

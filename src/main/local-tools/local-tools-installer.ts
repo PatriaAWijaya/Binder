@@ -34,7 +34,7 @@ const REMOTION_WRAPPER = "remotion-mcp-server.mjs";
 /** A package install may pull a large tree, and the browser download is large too. */
 const TOOL_COMMAND_TIMEOUT_MS = 10 * 60_000;
 
-export class LocalToolInstallError extends Schema.TaggedError<LocalToolInstallError>()("LocalToolInstallError", {
+class LocalToolInstallError extends Schema.TaggedError<LocalToolInstallError>()("LocalToolInstallError", {
   cause: Schema.Defect(),
 }) {}
 
@@ -350,7 +350,7 @@ async function remotionCliEntry(projectDir: string): Promise<string | null> {
  * The CLI does not recognize `--version`: it prints help and exits 1. The probe runs
  * the `versions` subcommand instead, which exits 0 on the pinned CLI.
  */
-export async function detectRemotionRuntime(bun: string, cliEntry: string, projectDir: string): Promise<string | null> {
+async function detectRemotionRuntime(bun: string, cliEntry: string, projectDir: string): Promise<string | null> {
   const bunRun = await runProcess(bun, [cliEntry, "versions"], { cwd: projectDir });
   if (bunRun.code === 0) return bun;
   const node = await findOnPath("node");

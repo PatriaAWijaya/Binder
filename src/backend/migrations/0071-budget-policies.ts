@@ -39,6 +39,11 @@ export const BUDGET_POLICIES_SCHEMA_SQL = `
   CREATE UNIQUE INDEX IF NOT EXISTS budget_policy_scope ON budget_policy(scope_kind, scope_id, model);
 `;
 
+/** The policies table right after migration 71, for the migration tests of earlier versions. */
+export const BUDGET_POLICIES_TABLES_AFTER_MIGRATION: Record<string, never[]> = {
+  budget_policy: [],
+};
+
 export const migration: OpenBotMigration = {
   version: 71,
   name: "budget-policies",

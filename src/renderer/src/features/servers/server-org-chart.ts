@@ -1,5 +1,3 @@
-import type { CompanyAgentOrgNode, CompanyHumanOrgNode } from "@openbot/contracts/ipc";
-
 /**
  * The forest layout of the org chart (D22), reimplemented from the Paperclip OrgChart math:
  * a subtree is as wide as its children side by side, a parent sits centred above its children,
@@ -8,9 +6,9 @@ import type { CompanyAgentOrgNode, CompanyHumanOrgNode } from "@openbot/contract
  */
 export const ORG_CARD_WIDTH = 200;
 export const ORG_CARD_HEIGHT = 100;
-export const ORG_GAP_X = 32;
-export const ORG_GAP_Y = 80;
-export const ORG_CHART_PAD = 60;
+const ORG_GAP_X = 32;
+const ORG_GAP_Y = 80;
+const ORG_CHART_PAD = 60;
 
 export interface OrgForestNode<T> {
   node: T;
@@ -30,9 +28,6 @@ export interface OrgChartLayout {
   width: number;
   height: number;
 }
-
-export type OrgHumanNode = CompanyHumanOrgNode;
-export type OrgAgentNode = CompanyAgentOrgNode;
 
 /** Builds the forest of the placed nodes: a node whose parent is missing becomes a root. */
 export function buildOrgForest<T>(

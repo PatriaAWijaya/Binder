@@ -47,7 +47,7 @@ const KEYRING_PROBE_TIMEOUT_MS = 5_000;
 const SECRET_STORAGE_PROBE_MARKER_PREFIX = "secret-storage.probe-";
 
 /** The SHA-256 of a file, or null when it cannot be read. */
-export function hashExecutableFile(path: string): string | null {
+function hashExecutableFile(path: string): string | null {
   try {
     const hash = createHash("sha256");
     const file = openSync(path, "r");
@@ -81,7 +81,7 @@ function isKeyringProbeMarker(value: unknown): value is KeyringProbeMarker {
 }
 
 /** True when a probe for this binary already found the keyring unreachable. */
-export function readKeyringUnavailableMarker(dir: string, execHash: string): boolean {
+function readKeyringUnavailableMarker(dir: string, execHash: string): boolean {
   try {
     const parsed = JSON.parse(readFileSync(probeMarkerFile(dir, execHash), "utf8"));
     return isKeyringProbeMarker(parsed) && parsed.available === false;
@@ -96,7 +96,7 @@ export function readKeyringUnavailableMarker(dir: string, execHash: string): boo
  * keyring can lock after a probe, and a stale "available" would bring the
  * hang back. Best effort; without a marker the probe simply runs again.
  */
-export function writeKeyringUnavailableMarker(dir: string, execHash: string): void {
+function writeKeyringUnavailableMarker(dir: string, execHash: string): void {
   try {
     mkdirSync(dir, { recursive: true });
     writeFileSync(probeMarkerFile(dir, execHash), JSON.stringify({ available: false }), { mode: 0o600 });
@@ -125,7 +125,7 @@ export function writeKeyringUnavailableMarker(dir: string, execHash: string): vo
  * prompt that cannot show) is killed at the timeout, so this never blocks
  * forever. True only when the probe round-tripped and exited 0.
  */
-export function runKeyringProbeViaSpawn(execPath: string, args: string[], timeoutMs: number): boolean {
+function runKeyringProbeViaSpawn(execPath: string, args: string[], timeoutMs: number): boolean {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   try {

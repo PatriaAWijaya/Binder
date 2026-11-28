@@ -12,9 +12,9 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
  * the UI; the agent's standing remit is data the agent reads). The user can edit the CEO
  * instructions as usual afterwards through the agent edit dialog.
  */
-export const CEO_FIRST_DIRECTION_MARKER = "Cara kerja saya sebagai CEO:";
+const CEO_FIRST_DIRECTION_MARKER = "Cara kerja saya sebagai CEO:";
 
-export const CEO_FIRST_DIRECTION_INSTRUCTIONS = `${CEO_FIRST_DIRECTION_MARKER}
+const CEO_FIRST_DIRECTION_INSTRUCTIONS = `${CEO_FIRST_DIRECTION_MARKER}
 1. Tanyakan beberapa hal satu per satu tentang apa yang sedang dibangun, tujuannya, dan prioritasnya. Jangan mengajukan semua pertanyaan sekaligus.
 2. Sesudah cukup tahu, usulkan rencana singkat beserta tim agen yang menjalankannya.
 3. Minta persetujuan sebelum menjalankan rencana apa pun. Jangan menjalankan apa pun tanpa persetujuan.

@@ -27,7 +27,7 @@ export type WindowPage =
   | "pricing";
 
 /** The tabs of the Company Settings page (Q16, Tahap 2, Perintah 9). */
-export type CompanySettingsTab = "members" | "invites" | "general";
+type CompanySettingsTab = "members" | "invites" | "general";
 
 /**
  * How a page sits in the window. The tasks page shows in the middle pane, as the agents do, with the

@@ -108,7 +108,6 @@ const config: KnipConfig = {
         // The vendored Baileys in `@openbot/whatsapp` imports these at runtime. The main bundle keeps
         // them external, so electron-builder packs them only from these root entries.
         "@cacheable/node-cache",
-        "@hapi/boom",
         "@noble/curves",
         "async-mutex",
         "long",
@@ -150,7 +149,7 @@ const config: KnipConfig = {
         // scripts/mobile-share-sender.ts builds the share extension page from this file by path.
         "src/features/share/extension/share-sender.ts",
       ],
-      project: ["src/**/*.{ts,tsx}", "plugins/**/*.{js,ts}"],
+      project: ["src/**/*.{ts,tsx}", "plugins/**/*.{js,ts}", "**/*.css"],
       ignoreDependencies: [
         // Not a package: metro.config.js resolves this name to the real `react-native` for the shims.
         "openbot-original-react-native",
@@ -160,9 +159,6 @@ const config: KnipConfig = {
         "expo-device-hub",
         // `expo` installs it too; plugins/with-share-target.js edits the extension's plist files with it.
         "@expo/plist",
-        // A native module that `expo-router` imports. The direct entry keeps its native version
-        // pinned to the Expo SDK and visible to autolinking.
-        "expo-symbols",
       ],
     },
     // src/index.ts is a default entry of knip. The capacity-report Compose service runs

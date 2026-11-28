@@ -125,18 +125,18 @@ const isGnuTar = Effect.fn("ProviderArchive.isGnuTar")(function* (): Effect.fn.R
  * touched, so no file becomes executable, and no mode is ever weakened. Symbolic links are not
  * followed and not widened.
  */
-export const normalizeExtractedDirectoryModes = Effect.fn("ProviderArchive.normalizeExtractedDirectoryModes")(
-  function* (root: string): Effect.fn.Return<void, ProviderRuntimeFailure> {
-    const { mode } = yield* runtimeIO(() => lstat(root));
-    yield* runtimeIO(() => chmod(root, (mode & 0o777) | 0o700));
-    const entries = yield* runtimeIO(() => readdir(root, { withFileTypes: true }));
-    yield* Effect.forEach(
-      entries,
-      (entry) => (entry.isDirectory() ? normalizeExtractedDirectoryModes(join(root, entry.name)) : Effect.void),
-      { concurrency: "unbounded", discard: true },
-    );
-  },
-);
+const normalizeExtractedDirectoryModes = Effect.fn("ProviderArchive.normalizeExtractedDirectoryModes")(function* (
+  root: string,
+): Effect.fn.Return<void, ProviderRuntimeFailure> {
+  const { mode } = yield* runtimeIO(() => lstat(root));
+  yield* runtimeIO(() => chmod(root, (mode & 0o777) | 0o700));
+  const entries = yield* runtimeIO(() => readdir(root, { withFileTypes: true }));
+  yield* Effect.forEach(
+    entries,
+    (entry) => (entry.isDirectory() ? normalizeExtractedDirectoryModes(join(root, entry.name)) : Effect.void),
+    { concurrency: "unbounded", discard: true },
+  );
+});
 
 /**
  * Extracts a gzipped tarball into `destination`, so a non-root owner can use what it holds even

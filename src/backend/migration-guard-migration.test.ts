@@ -78,7 +78,7 @@ describe("migration guards", () => {
 
       migrateOpenBotDatabase(db);
 
-      expect(versions(db)).toEqual(range(8, 69));
+      expect(versions(db)).toEqual(range(8, 74));
       // Migration 40 adds order columns to the message; every column the row had keeps its value.
       expect(contents(db)).toMatchObject(before);
       // A rebuild moves its table in the schema, which changes only the order of the rows.
@@ -123,7 +123,7 @@ describe("migration guards", () => {
 
     db.exec("DROP TRIGGER break_reference");
     migrateOpenBotDatabase(db);
-    expect(versions(db)).toEqual(range(8, 69));
+    expect(versions(db)).toEqual(range(8, 74));
     expect(contents(db)).toMatchObject(before);
   });
 
@@ -135,7 +135,7 @@ describe("migration guards", () => {
     expect(() => migrateOpenBotDatabase(db)).toThrow(
       `OpenBot database migration history is missing version ${missing}.`,
     );
-    expect(versions(db)).toEqual(range(8, 69).filter((version) => version !== missing));
+    expect(versions(db)).toEqual(range(8, 74).filter((version) => version !== missing));
     expect(db.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").all()).toEqual(schemaBefore);
   });
 });

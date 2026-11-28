@@ -34,6 +34,9 @@ export function auditCategory(change: ServerAuditChange): Exclude<AuditFilter, "
     case "member-role":
       return "members";
     case "agent-level":
+    case "ceo-contracted":
+    case "org-direction-approved":
+    case "org-proposal-decided":
       return "agents";
     default:
       return "roles";
@@ -102,6 +105,23 @@ export function auditLine(entry: ServerAuditEntry, t: MobileText["t"]): AuditPar
           role: show(change.role ? name(change.role) : key(t("mobile.server.roles.everyone"))),
           change: step(level(change.from), level(change.to)),
         });
+      case "ceo-contracted":
+        return t("mobile.server.audit.ceoContracted", {
+          agent: show(name(change.agent)),
+          model: show({ kind: "text", text: change.model }),
+          provider: show({ kind: "text", text: change.provider }),
+        });
+      case "org-direction-approved":
+        return t("mobile.server.audit.orgDirectionApproved", {
+          direction: show({ kind: "text", text: change.direction.name }),
+        });
+      case "org-proposal-decided": {
+        const proposal = show({ kind: "text", text: change.proposal.name });
+        if (change.decision === "approved") return t("mobile.server.audit.orgProposalApproved", { proposal });
+        if (change.decision === "changes_requested")
+          return t("mobile.server.audit.orgProposalChangesRequested", { proposal });
+        return t("mobile.server.audit.orgProposalRejected", { proposal });
+      }
     }
   })();
   return line

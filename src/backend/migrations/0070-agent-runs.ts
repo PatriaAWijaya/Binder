@@ -47,6 +47,11 @@ export const AGENT_RUNS_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS agent_runs_delivery ON agent_runs(delivery_id, completed_at);
 `;
 
+/** The runs table right after migration 70, for the migration tests of earlier versions. */
+export const AGENT_RUNS_TABLES_AFTER_MIGRATION: Record<string, never[]> = {
+  agent_runs: [],
+};
+
 export const migration: OpenBotMigration = {
   version: 70,
   name: "agent-runs",

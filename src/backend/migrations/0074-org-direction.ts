@@ -1,4 +1,6 @@
+import type { DatabaseSync } from "node:sqlite";
 import type { OpenBotMigration } from "./migration";
+import { isDynamicRecord } from "./runtime-values";
 
 // Shared by migration v74 and the migration tests. IF NOT EXISTS, because this text is both the
 // migration and the tail of the latest schema.
@@ -118,8 +120,25 @@ export const ORG_DIRECTION_SCHEMA_SQL = `
     UNIQUE(analysis_id, proposal_order)
   );
   CREATE INDEX IF NOT EXISTS org_analysis_division_analysis ON org_analysis_division(analysis_id, proposal_order);
-  ALTER TABLE company_membership ADD COLUMN jobdesk TEXT;
 `;
+
+// The jobdesk column on the membership, added only when it is not there yet: a database whose
+// version-74 marker is gone (a failed first attempt, a test that deletes the markers) already has
+// the column, and a second ALTER would fail the upgrade with "duplicate column name: jobdesk".
+function addJobdeskColumn(db: DatabaseSync): void {
+  const columns = db.prepare("PRAGMA table_info(company_membership)").all();
+  if (columns.some((column) => isDynamicRecord(column) && column.name === "jobdesk")) return;
+  db.exec("ALTER TABLE company_membership ADD COLUMN jobdesk TEXT;");
+}
+
+/** The direction tables right after migration 74, for the migration tests of earlier versions. */
+export const ORG_DIRECTION_TABLES_AFTER_MIGRATION: Record<string, never[]> = {
+  company_direction: [],
+  direction_qa: [],
+  org_analysis: [],
+  org_analysis_division: [],
+  org_proposal: [],
+};
 
 export const migration: OpenBotMigration = {
   version: 74,
@@ -127,5 +146,8 @@ export const migration: OpenBotMigration = {
   // Only adds five tables, five indexes and one nullable column, and seeds no row, so no
   // foreign-key pause and no vacuum. No direction was recorded before it, so the tables start
   // empty and every membership starts with a NULL jobdesk.
-  up: (db) => db.exec(ORG_DIRECTION_SCHEMA_SQL),
+  up: (db) => {
+    db.exec(ORG_DIRECTION_SCHEMA_SQL);
+    addJobdeskColumn(db);
+  },
 };

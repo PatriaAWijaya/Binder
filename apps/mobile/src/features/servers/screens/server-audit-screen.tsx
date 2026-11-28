@@ -56,6 +56,16 @@ function changeMark(change: ServerAuditChange): { Icon: typeof Crown; tone: Tone
       return { Icon: Trash, tone: "danger" };
     case "agent-level":
       return { Icon: KeyRound, tone: "accent" };
+    case "ceo-contracted":
+      return { Icon: Crown, tone: "success" };
+    case "org-direction-approved":
+      return { Icon: ShieldCheck, tone: "success" };
+    case "org-proposal-decided":
+      return change.decision === "approved"
+        ? { Icon: ShieldCheck, tone: "success" }
+        : change.decision === "changes_requested"
+          ? { Icon: Pencil, tone: "accent" }
+          : { Icon: Trash, tone: "danger" };
   }
 }
 

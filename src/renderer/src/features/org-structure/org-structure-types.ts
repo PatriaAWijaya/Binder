@@ -24,10 +24,10 @@ export interface OrgTaskSummary {
   total: number;
 }
 
-export const EMPTY_TASK_SUMMARY: OrgTaskSummary = { running: 0, waiting: 0, completed: 0, failed: 0, total: 0 };
+const EMPTY_TASK_SUMMARY: OrgTaskSummary = { running: 0, waiting: 0, completed: 0, failed: 0, total: 0 };
 
 /** The D23 counts of one list of tasks. */
-export function summarizeTasks(tasks: readonly AgentTask[]): OrgTaskSummary {
+function summarizeTasks(tasks: readonly AgentTask[]): OrgTaskSummary {
   const summary: OrgTaskSummary = { ...EMPTY_TASK_SUMMARY };
   for (const task of tasks) {
     summary.total += 1;
@@ -41,7 +41,7 @@ export function summarizeTasks(tasks: readonly AgentTask[]): OrgTaskSummary {
 }
 
 /** Adds two summaries together, for a division or the CEO that aggregates its members. */
-export function addTaskSummaries(a: OrgTaskSummary, b: OrgTaskSummary): OrgTaskSummary {
+function addTaskSummaries(a: OrgTaskSummary, b: OrgTaskSummary): OrgTaskSummary {
   return {
     running: a.running + b.running,
     waiting: a.waiting + b.waiting,
@@ -71,7 +71,7 @@ export function modelIdWithoutProviderPrefix(provider: string | null, model: str
   return model.startsWith(prefix) ? model.slice(prefix.length) : model;
 }
 
-export type OrgNodeKind = "agent" | "division";
+type OrgNodeKind = "agent" | "division";
 
 /** One node of the organisation structure page (O1): an agent, or a division. */
 export interface OrgStructureNode {
@@ -394,11 +394,6 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
     });
 
   return { ceo, nodes, unplacedAgents };
-}
-
-/** The agents of one node, for the detail panel: itself, or its aggregated members. */
-export function nodeAgentIds(node: OrgStructureNode): string[] {
-  return node.memberAgentIds;
 }
 
 export type OrgNodeTypeFilter = "all" | "agents" | "divisions";
