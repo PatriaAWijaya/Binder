@@ -85,6 +85,10 @@ export async function installRemoteDesktopRuntime(
     listArchiveEntries(archive);
     await mkdir(extracted, { recursive: true });
     execFileSync("tar", ["-xzf", archive, "-C", extracted, "--no-same-owner"], { stdio: "inherit" });
+    // The Windows archive is built on a Windows runner, so its directories carry no execute bit.
+    // Give the owner read, write, and (for directories and executables) execute access, or the
+    // checks below cannot enter the tree and the cleanup cannot remove it.
+    execFileSync("chmod", ["-R", "u+rwX", extracted], { stdio: "inherit" });
     const extractedRuntime = join(extracted, "remote-desktop-runtime");
     await rejectNonRegularFiles(extractedRuntime);
     await verifyRuntimeTree(extractedRuntime, target, lock);
