@@ -173,11 +173,11 @@ function bundledSkillSummary(entry: BundledSkillEntry): MarketplaceSkillSummary 
     description: entry.description,
     category: entry.category,
     creatorName: entry.creatorName,
-    creatorAvatarUrl: entry.creatorAvatarUrl,
+    creatorAvatarUrl: entry.creatorAvatarUrl ?? null,
     version: entry.version,
     installs: entry.installs,
     featured: entry.featured,
-    verified: entry.verified,
+    verified: entry.verified ?? false,
     iconUrl: entry.iconUrl,
     updatedAt: entry.updatedAt,
   };
