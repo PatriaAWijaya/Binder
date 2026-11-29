@@ -19,6 +19,8 @@ const ALLOWED_DIRECTORIES = [
   "apps/auth-api/src/content/guides/media/",
   // The background logo of the agent display on a server (scripts/hosting/openbot-desktop).
   "scripts/hosting/desktop/",
+  // The skill icons of the bundled v7 skill catalog (resources/skill-catalog).
+  "resources/skill-catalog/icons/",
 ] as const;
 
 const IMAGE_FILE = /\.(avif|bmp|gif|heic|icns|ico|jpe?g|mov|mp4|png|svg|tiff?|webm|webp)$/i;
