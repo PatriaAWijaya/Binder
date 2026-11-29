@@ -37,6 +37,13 @@ import type { AgentLifecycleFailed } from "../backend/agent-service";
 import { isHeldTargetError, writeFileAtomically } from "../backend/atomic-json-file";
 import { causeHelpers } from "../backend/effect-boundary";
 import { toArrayBuffer } from "./agent-marketplace-service";
+import {
+  type BundledSkillCatalog,
+  bundledSkillDetail,
+  bundledSkillPage,
+  loadBundledSkillCatalog,
+  readBundledSkillBundle,
+} from "./bundled-skill-catalog";
 import type { CentralAuthManager } from "./central-auth-manager";
 import type { GithubSkillSourceReader } from "./github-skill-source";
 import { type LocalSkillLibrary, quotedSkillMarkdown } from "./local-skill-library";
@@ -96,6 +103,9 @@ export class SkillMarketplaceService {
     }),
   );
 
+  /** The bundled v7 catalog, once read. `undefined` before the first read. */
+  #bundled: BundledSkillCatalog | null | undefined = undefined;
+
   constructor(
     private readonly auth: Pick<CentralAuthManager, "requestAuthorized" | "downloadAuthorized" | "resolveApiUrl">,
     private readonly listAgents: () => AgentSummary[],
@@ -103,7 +113,27 @@ export class SkillMarketplaceService {
       Effect.void,
     readonly localLibrary?: LocalSkillLibrary,
     private readonly github?: GithubSkillSourceReader,
+    private readonly bundledCatalogRoot?: string,
   ) {}
+
+  /**
+   * The bundled skill catalog, when the app reads the account service at OpenBot and the bundle
+   * ships in this install. A missing or damaged bundle reads as no bundle, so the account service
+   * answers as before. Any other account service reads its own catalog.
+   */
+  private bundledCatalog(): Effect.Effect<BundledSkillCatalog | null, SkillMarketplaceFailure> {
+    return Effect.gen({ self: this }, function* () {
+      if (this.#bundled !== undefined) return this.#bundled;
+      let catalog: BundledSkillCatalog | null = null;
+      const root = this.bundledCatalogRoot;
+      if (root) {
+        const origin = yield* skillSync(() => new URL(this.auth.resolveApiUrl("")).origin);
+        if (origin === "https://api.openbot.run") catalog = yield* loadBundledSkillCatalog(root);
+      }
+      this.#bundled = catalog;
+      return catalog;
+    });
+  }
 
   /** The skills under a link to a public GitHub repository, folder or `SKILL.md`, at one commit. */
   readGithub(link: string): Effect.Effect<GithubSkillSource, SkillMarketplaceFailure> {
@@ -115,6 +145,8 @@ export class SkillMarketplaceService {
 
   list(query: MarketplaceSkillQuery = {}): Effect.Effect<MarketplaceSkillPage, SkillMarketplaceFailure> {
     return Effect.gen({ self: this }, function* (): Effect.fn.Return<MarketplaceSkillPage, SkillMarketplaceFailure> {
+      const bundled = yield* this.bundledCatalog();
+      if (bundled) return bundledSkillPage(bundled, query);
       const params = marketplaceQueryParams(query);
       const page = yield* this.auth
         .requestAuthorized(`/v1/skills/?${params}`, { method: "GET" }, decodeMarketplaceSkillPage)
@@ -137,6 +169,11 @@ export class SkillMarketplaceService {
       /* The client keeps the detail of each GitHub skill from its read, and never asks for it here. */
       if (isGithubSkillId(skillId))
         return yield* new SkillMarketplaceFailure({ cause: new Error(sourceText("error.skill.notFound")) });
+      const bundled = yield* this.bundledCatalog();
+      if (bundled) {
+        const entry = bundled.byId.get(skillId);
+        if (entry) return bundledSkillDetail(entry);
+      }
       const detail = yield* this.auth
         .requestAuthorized(`/v1/skills/${encodeURIComponent(skillId)}`, { method: "GET" }, decodeMarketplaceSkillDetail)
         .pipe(toSkillMarketplaceFailure);
@@ -151,6 +188,11 @@ export class SkillMarketplaceService {
   /** The skill a shared link names, by its slug. Only a link reads this; it never adds the skill. */
   getBySlug(slug: string): Effect.Effect<MarketplaceSkillDetail, SkillMarketplaceFailure> {
     return Effect.gen({ self: this }, function* (): Effect.fn.Return<MarketplaceSkillDetail, SkillMarketplaceFailure> {
+      const bundled = yield* this.bundledCatalog();
+      if (bundled) {
+        const entry = bundled.bySlug.get(slug);
+        if (entry) return bundledSkillDetail(entry);
+      }
       const detail = yield* this.auth
         .requestAuthorized(
           `/v1/skills/slug/${encodeURIComponent(slug)}`,
@@ -312,13 +354,18 @@ export class SkillMarketplaceService {
       }
       const agent = yield* skillSync(() => this.requireAgent(input.agentId));
       const detail = yield* this.get(input.skillId);
+      const bundled = yield* this.bundledCatalog();
+      const bundledEntry = bundled?.byId.get(input.skillId) ?? null;
       const bundle = input.skillId.startsWith("local-skill-")
         ? yield* this.requireLocalLibrary().bundle(input.skillId, detail.version).pipe(toSkillMarketplaceFailure)
-        : yield* this.auth
-            .downloadAuthorized(`/v1/skills/${encodeURIComponent(input.skillId)}/content`)
-            .pipe(toSkillMarketplaceFailure);
+        : bundled && bundledEntry
+          ? yield* readBundledSkillBundle(bundled, bundledEntry).pipe(toSkillMarketplaceFailure)
+          : yield* this.auth
+              .downloadAuthorized(`/v1/skills/${encodeURIComponent(input.skillId)}/content`)
+              .pipe(toSkillMarketplaceFailure);
       // The install read the newest version, so the next list does not show an older one as newest.
-      if (!input.skillId.startsWith("local-skill-"))
+      // A bundled skill reads its version from the bundle itself, so it needs no cache entry.
+      if (!input.skillId.startsWith("local-skill-") && !bundledEntry)
         yield* Cache.set(this.#catalogVersions, input.skillId, detail.version);
       return yield* this.installResolved(agent, detail, bundle, input.replaceModified);
     });
@@ -331,6 +378,15 @@ export class SkillMarketplaceService {
     replaceModified?: boolean;
   }): Effect.Effect<InstalledSkill, SkillMarketplaceFailure> {
     return Effect.gen({ self: this }, function* (): Effect.fn.Return<InstalledSkill, SkillMarketplaceFailure> {
+      const bundled = yield* this.bundledCatalog();
+      if (bundled) {
+        const entry = bundled.byId.get(input.skillId);
+        if (entry && entry.versionId === input.versionId) {
+          const agent = yield* skillSync(() => this.requireAgent(input.agentId));
+          const bundle = yield* readBundledSkillBundle(bundled, entry).pipe(toSkillMarketplaceFailure);
+          return yield* this.installResolved(agent, bundledSkillDetail(entry), bundle, input.replaceModified);
+        }
+      }
       const agent = yield* skillSync(() => this.requireAgent(input.agentId));
       const detail = yield* this.auth
         .requestAuthorized(
@@ -593,15 +649,19 @@ export class SkillMarketplaceService {
       if (replacedId) delete lock.skills[replacedId];
       lock.skills[detail.id] = entry;
       yield* writeLock(agent.workspacePath, lock);
-      // Only a catalog skill has an install count.
-      if (!detail.id.startsWith("local-skill-") && !isGithubSkillId(detail.id))
-        yield* this.auth
-          .requestAuthorized(
-            `/v1/skills/${encodeURIComponent(detail.id)}/install`,
-            { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiptId }) },
-            decodeInstalledReceipt,
-          )
-          .pipe(Effect.catchTag("CentralAuthOperationError", () => Effect.void));
+      // Only a catalog skill has an install count, and a bundled skill counts nowhere: the OpenBot
+      // service does not know it, and the BINDER service is not reached for it.
+      if (!detail.id.startsWith("local-skill-") && !isGithubSkillId(detail.id)) {
+        const bundled = yield* this.bundledCatalog();
+        if (!bundled?.byId.has(detail.id))
+          yield* this.auth
+            .requestAuthorized(
+              `/v1/skills/${encodeURIComponent(detail.id)}/install`,
+              { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiptId }) },
+              decodeInstalledReceipt,
+            )
+            .pipe(Effect.catchTag("CentralAuthOperationError", () => Effect.void));
+      }
       yield* this.refreshAgentRuntime(agent.id).pipe(toSkillMarketplaceFailure);
       return toInstalledSkill(entry, detail.version, "installed", entry.description);
     });

@@ -50,6 +50,8 @@ extraResources:
     to: managed-skills
   - from: resources/plugin-catalog
     to: plugin-catalog
+  - from: resources/skill-catalog
+    to: skill-catalog
   # The MCP wrappers for the local video tools (ffmpeg, Remotion) and the GPL text the ffmpeg
   # installer puts next to its binaries.
   - from: resources/local-tools
