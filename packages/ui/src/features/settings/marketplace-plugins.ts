@@ -69,6 +69,11 @@ interface MarketplacePluginServerBase {
  * it. The address - or the command and its words - is compared as well, and nothing else: the
  * connect step adds the credential the user typed to the row that is saved, so headers, environment
  * and enabled state all differ legitimately from what the listing states.
+ *
+ * One exception: when the listing names a single bare word, a row that runs that word as its first
+ * word counts as the app's, even when the installer saved it by absolute path and added the flags
+ * the tool needs. The first word is the entry point, so such a row runs the tool itself, not a
+ * server that points somewhere else.
  */
 export function isPluginAppConfig(config: McpServerConfig, app: MarketplacePluginApp): boolean {
   const server = app.server;
@@ -86,11 +91,30 @@ export function isPluginAppConfig(config: McpServerConfig, app: MarketplacePlugi
     return (server.earlierUrls ?? []).some((earlier) => isListingUrl(url, earlier));
   }
   if (config.name !== server.name) return false;
+  if (config.command !== server.command) return false;
+  if (config.args.length === server.args.length && config.args.every((arg, index) => arg === server.args[index])) {
+    return true;
+  }
+  // A row the local-tool installer saved names the wrapper by absolute path and adds the flags
+  // the tool needs (ffmpeg: --ffmpeg/--ffprobe; remotion: --cli/--runtime), so it never matches
+  // the catalog word for word. The catalog names only the wrapper file; a row that runs that
+  // file is the tool's row.
+  const declared = server.args[0];
+  const installed = config.args[0];
   return (
-    config.command === server.command &&
-    config.args.length === server.args.length &&
-    config.args.every((arg, index) => arg === server.args[index])
+    server.args.length === 1 &&
+    declared !== undefined &&
+    !declared.includes("/") &&
+    !declared.includes("\\") &&
+    installed !== undefined &&
+    fileName(installed) === declared
   );
+}
+
+/** The file name at the end of a path, on either separator. */
+function fileName(path: string): string {
+  const parts = path.split(/[/\\]/);
+  return parts[parts.length - 1] ?? path;
 }
 
 /**
