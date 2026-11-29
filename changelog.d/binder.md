@@ -1,5 +1,6 @@
 ### Added
 
+- BINDER v0.1.2: the app version is now 0.1.2. This release ships the regenerated logo color icons described below.
 - BINDER v0.1.1: the app version is now 0.1.1. This release ships the new app icon and the bundled skill catalog v7 described below.
 - The app icon is now the BINDER mark: a white ribbon B on a blue tile, with the macOS 26 glass look (dark, clear and tinted versions from the new asset catalog). The macOS icon, the Windows icon and the Linux icon all use the same artwork, and the asset catalog that macOS 26 reads ships in the app again.
 - Marketplace skills now ship in the app: the 153-skill v7 catalog ships in `resources/skill-catalog`, so the Skills tab lists and installs them with no account service. The app reads the bundle while it points at the OpenBot account service; a custom account service address still reads its own catalog. Skill submissions, agent listings and sign-in still use the account service. A new catalog version ships with the next app release.
