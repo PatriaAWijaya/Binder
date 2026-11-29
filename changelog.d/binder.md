@@ -219,6 +219,8 @@
 
 ### Fixed
 
+- The Dock icon no longer reverts to a plain tile after launch when a logo color is chosen. The app applies the chosen color at startup from `build/logo-colors/`, but those files still showed the old artwork — flat tiles with no mark — because the generator that made them could not run: its recolor axis had zero length (the eye color and the lavender body color were the same). The eighteen files are now drawn from the new BINDER mark on a flat tile in each color, and the generator reads the mark from the release icon, so a rerun produces the same files. The white choice still shows a plain tile, because a white mark on a white tile has no contrast.
+
 - ffmpeg and Remotion no longer appear under "Your apps" in the Marketplace sidebar. They are tools that BINDER installs on this computer, not third-party accounts to connect, and they already appear in the main Apps list under Video, so the sidebar showed them twice. They stay installed and functional, and their pages still open from the main list.
 
 - ffmpeg and Remotion no longer appear under "Your apps" when their servers were installed by the local-tool installer. The installer saves each server by absolute wrapper path with the tool flags, so the sidebar claim never matched the catalog entry and the servers showed as custom rows. The claim now accepts a row that runs the catalog's single bare wrapper file, so the installed servers are claimed and their custom rows are gone. They stay in the main Apps list under Video, and other custom servers still show in the sidebar.
