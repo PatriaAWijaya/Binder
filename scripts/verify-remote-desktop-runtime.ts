@@ -9,7 +9,9 @@ import { runtimeTarget } from "./remote-desktop-runtime-release";
 const logger = createOpenBotLogger("verify-remote-desktop-runtime");
 
 const platform = process.argv.includes("--windows") ? "win32" : process.argv.includes("--linux") ? "linux" : "darwin";
-const architecture = platform === "win32" ? "x64" : process.arch;
+// The Windows and Linux runtimes are built for x64 only. On an arm64 host the host architecture
+// must not leak into the cross target: the prepare step installs linux-x64, so verify that.
+const architecture = platform === "darwin" ? process.arch : "x64";
 const distributionRoot = resolve("build/remote-desktop-runtime");
 const root = resolve("build/remote-desktop-runtime", platform, architecture);
 const lock = await loadNativeRuntimeLock();
