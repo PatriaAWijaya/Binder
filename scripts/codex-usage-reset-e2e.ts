@@ -41,6 +41,7 @@ const { AgentStore } = await import("../src/backend/agent-store");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+const { COMMENTARY_ROUTINE_ID } = await import("../src/backend/agent/routine-quiet-runs");
 
 /**
  * A Codex app-server with the methods that the service calls. A turn whose text has "limit" spends the
@@ -219,15 +220,39 @@ function turnModels(): string[] {
 
 /** The models of the turns from `from`, without the commentary turns. A commentary turn (V7) is a real provider turn on the run's model, but it is not a try of the message. Its input carries the commentary request after the last separator. */
 function triedModels(from: number): string[] {
-  const inputs = turnInputs().slice(from);
-  return turnModels()
-    .slice(from)
-    .filter((_, index) => {
-      const input: { text?: string }[] = JSON.parse(inputs[index] ?? "[]");
-      const text = input.at(-1)?.text ?? "";
-      const current = text.split("\n\n--- current message ---\n").at(-1) ?? text;
-      return !current.includes("Your last run");
-    });
+  // The fake Codex writes the turn input, then the model, from its own process, so the two logs can
+  // disagree for a moment: a line the model log already holds is complete in the input log, but the
+  // input log can hold a line the model log does not yet. Read the models first and pair only as far
+  // as they reach, so a half-written input line is never parsed.
+  const models = turnModels().slice(from);
+  const inputs = turnInputs().slice(from, from + models.length);
+  return models.filter((_, index) => {
+    const input: { text?: string }[] = JSON.parse(inputs[index] ?? "[]");
+    const text = input.at(-1)?.text ?? "";
+    const current = text.split("\n\n--- current message ---\n").at(-1) ?? text;
+    return !current.includes("Your last run");
+  });
+}
+
+/** Waits for the commentary turn of one finished run to end. A commentary turn runs on the agent's current model, so one that starts after the agent moves to a held model is refused there and moves the agent to its backup before the next message tries the held model. */
+async function waitForCommentary(agentId: string, runDeliveryId: string): Promise<void> {
+  await waitFor("the commentary turn of the finished run to end", () => {
+    const commentary = agents
+      .listQueue(agentId)
+      .deliveries.find(
+        (delivery) =>
+          delivery.sender.kind === "routine" &&
+          delivery.sender.routineId === COMMENTARY_ROUTINE_ID &&
+          delivery.sender.runId === runDeliveryId,
+      );
+    return commentary !== undefined &&
+      (commentary.status === "completed" ||
+        commentary.status === "failed" ||
+        commentary.status === "interrupted" ||
+        commentary.status === "cancelled")
+      ? true
+      : null;
+  });
 }
 
 function consumed(): { idempotencyKey: unknown; outcome: string }[] {
@@ -439,6 +464,11 @@ try {
   const done = () => chatDeliveries(backup.id).every((delivery) => delivery.status === "completed");
   const modelOf = () => agents.listAgents().find((candidate) => candidate.id === backup.id)?.model;
   await waitFor("the first message to run on GPT-6 Terra", done);
+  // The finished run starts a commentary turn (V7). Let it end while the agent is still on Terra: on
+  // Luna its refusal would move the agent to the backup before the next message tries the held model.
+  const firstDeliveryId = chatDeliveries(backup.id).at(-1)?.id;
+  assert.ok(firstDeliveryId, "The first message has a delivery.");
+  await waitForCommentary(backup.id, firstDeliveryId);
   await runCauseEffect(
     agents.updateAgent({
       agentId: backup.id,
@@ -451,6 +481,10 @@ try {
   await waitFor("the message to run on the backup", () => done() && modelOf() === "gpt-6-terra");
   const tried = triedModels(triesFrom);
   assert.deepEqual(tried, ["gpt-6-luna", "gpt-6-terra"], "The message tries the held model, then the backup.");
+  // The same wait before the agent goes back to Luna: the commentary of this run must end on Terra.
+  const backupDeliveryId = chatDeliveries(backup.id).at(-1)?.id;
+  assert.ok(backupDeliveryId, "The backup message has a delivery.");
+  await waitForCommentary(backup.id, backupDeliveryId);
   // The plan is reset outside BINDER, and the user puts the agent back on GPT-6 Luna. The next
   // message runs there, and the agent stays.
   writeFileSync(switchedFlag, "");
