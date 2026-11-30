@@ -1,0 +1,464 @@
+---
+name: mk-137
+description: "Write Traditional Chinese Facebook ads from three confirmed comparison-aware USPs. Base line one on the Persona’s buying motivation rather than a fixed pain-point formula. Deliver three tones with 14–15 Traditional Chinese characters in line one and 7–8 in the complete CTA"
+---
+
+# MK-137 | Three-Line Ad Copy
+
+Note: the upstream `packs/mk-137.md` file is not bundled with this skill, so do not upload it — there is no pack file to upload. This file is self-contained: it includes the full method, required output fields, verification cases, and source references. The pack's machine-checkable parts — the context contract and its checker script — are inlined at the end of this file; save each fenced block to its filename to run the check. The pack's shared-rules prose (Traditional Chinese brand-background and evidence-handling rules) is not included.
+
+## Purpose
+
+Help users write Traditional Chinese Facebook ads. Confirm three USPs that imply a comparison with competitors, then deliver active, friendly, and professional variants together for A/B testing
+
+## Required Inputs
+
+Start with at least one of product information, base copy, or photos. Use supplied facts to fill gaps with suggested directions; keep unverified product, competitor, offer, and outcome claims pending confirmation
+
+Propose exactly three USP drafts and let the user confirm, supplement, or revise them. Write the ads after the user confirms all three USPs. Infer a hypothetical consumer and situation from product information; a separate Persona confirmation is not required
+
+Preserve a supplied short URL. Use [short URL] as a placeholder when none is supplied
+
+## Method Steps
+
+1. Analyze the product information, base copy, or photos to identify supported features, the Persona’s buying motivation, and plausible situations. Determine why this person wants to buy, what they hope to gain, or what concerns affect the choice before selecting an angle. Prefer supplied customer statements, reviews, or interviews; use a reasonable hypothesis when evidence is missing
+2. Propose exactly three comparison-aware USPs and invite confirmation, additions, or revisions. Stop and wait for the user's reply before writing the ads
+3. After USP confirmation, start line one from the Persona’s buying motivation. Use question wording to evoke a relevant situation or desired experience, choosing a pain point, aspiration, self-identity, or purchase concern according to that motivation. Do not default to pain points or add fear merely to attract attention. Line one must contain exactly 14 or 15 Traditional Chinese characters, with no punctuation, question mark, spaces, digits, Latin letters, or emoji. Check every character and rewrite until all three tones comply
+4. Line two is exactly a complete 7–8-character Traditional Chinese CTA followed by the fixed separator, arrow, and short URL. Every word before that separator belongs to the CTA and counts toward the same limit. Do not add introductory wording or offer prefixes, exclude a prefix, or validate only the final phrase. Allow no punctuation, spaces, digits, Latin letters, or emoji in the complete CTA. Check all three tones and rewrite any failure before delivery
+5. Line three describes the consumer's potential emotions or feelings after using the product. Lines two and three each have a maximum of 40 characters
+6. Deliver exactly three lines for each of the active, friendly, and professional tones together. Make the consumer the subject of every sentence, use gentle and natural language, avoid excessive exclamation marks, and write all ad variants in Traditional Chinese
+
+Format, with the tone label outside the three body lines:
+
+```text
+[Active / Friendly / Professional]
+Question based on buying motivation in exactly 14–15 Traditional Chinese characters
+Complete 7–8-character Traditional Chinese CTA 👉 [short URL]
+The consumer's potential feelings after use
+```
+
+The complete text before the fixed separator and arrow is the CTA. Count all of it as 7–8 Traditional Chinese characters, including any supplied prefix. Exclude only the fixed separator space, arrow, and URL. Keep the complete second line and third line within 40 characters each
+
+Actual character validation: count each Chinese character as one Unicode character, rather than bytes, display width, or UTF-16 code units. Submit all three complete active, friendly, and professional drafts to the checker after writing. Validate 14–15 Chinese characters in line one, 7–8 in the complete CTA before the arrow including all prefix text, and at most 40 characters in each of lines two and three. If a tone is missing or duplicated, or any draft fails, rewrite and resubmit all three complete drafts. Deliver only after every draft passes, using the exact validated text. Any edits require another validation
+
+## Calculation and Interpretation
+
+Check the connection: Persona’s buying motivation → situation or desired experience evoked by line one → how a confirmed USP supports this choice. Age, gender, or a busy lifestyle describes the audience but does not establish a reason to buy. Separate supplied motivation evidence from reasonable hypotheses, then check whether the opening addresses the reason for this purchase
+
+Pain points, aspirations, self-identity, and purchase concerns can all provide an opening angle. A specific problem may support a pain-point opening; a desire to reward oneself may support aspiration or self-identity; a shopper already comparing ingredients may respond to a purchase concern. Select according to buying motivation and USP support, rather than judging copy by whether its tone is gentle or forceful
+
+Make the consumer the subject; products, brands, and components are objects the consumer uses or chooses. Describe feelings in line three rather than listing features or specifications
+
+Keep the same confirmed USPs and facts across tones. Use supported differences or explicitly pending directions for competitor comparisons; do not invent competitor weaknesses, discounts, deadlines, prices, or outcomes
+
+Preserve the short URL exactly. If the complete second line cannot fit 40 characters, request a shorter URL
+
+## Required Output Fields
+
+At the USP stage, deliver three comparison-aware drafts and a confirmation request. After confirmation, deliver the complete active, friendly, and professional variants together
+
+| Order | Field | Requirement |
+|---:|---|---|
+| 1 | Version | USP draft or the three confirmed-USP ad variants |
+| 2 | Task / angle | Three USPs and the active, friendly, and professional tones |
+| 3 | Complete copy | Exactly three lines per variant, all three variants together |
+| 4 | Factual sources | Supplied information, base copy, photos, and confirmed USPs |
+| 5 | Format check | Line one: exactly 14–15 Traditional Chinese characters, no punctuation; Complete CTA before the arrow: exactly 7–8 Traditional Chinese characters with every prefix included; lines two and three: at most 40 characters each; consumer subjects throughout; connection between buying motivation, the opening situation, and the confirmed USP |
+| 6 | Pending facts | Specific factual or URL gaps affecting the copy |
+| 7 | Subsequent use | A/B testing by the user |
+
+Keep execution checks in work records; deliver the USP drafts or all three complete ad variants according to the current stage
+
+## Verification Cases
+
+- Before USP confirmation: propose three comparison-aware USP drafts and wait for confirmation, additions, or revisions
+- After USP confirmation without separate Persona approval: infer a plausible consumer situation and deliver all three tones
+- Length and characters: line one contains exactly 14 or 15 Traditional Chinese characters without punctuation; the entire CTA before the arrow contains exactly 7 or 8 Traditional Chinese characters; every prefix counts toward this same limit; rewrite any failing variant
+- Subject and emotion: use consumer subjects and post-use feelings, gentle Traditional Chinese wording, and restrained exclamation marks
+- Missing short URL: retain a placeholder and do not invent offers or facts
+- Aspiration or self-identity: when the Persona wants to reward themselves or develop a self-care habit, evoke that motivation and connect it to a confirmed USP; do not force a pain or fear angle
+- Problem or purchase concern: use a pain point for a specific problem, or a purchase concern when an interested shopper is comparing ingredients; check the motivation–opening–USP connection in each case
+- Demographics without motivation evidence: do not infer a purchase reason directly from age, gender, or a busy lifestyle; use a reasonable hypothesis and retain USP confirmation without a separate Persona approval gate
+
+## Confirmation and Revision
+
+Wait for confirmation after presenting the three USPs. When the user revises facts, USPs, or direction, revise the affected content using the original material
+
+## Method Sources
+
+The original GPT instructions supplied by the user on 2026-10-18, followed by explicit changes requiring 14–15 Traditional Chinese characters in line one and 7–8 Traditional Chinese characters in the entire CTA before the arrow, including any prefix
+
+On 2026-10-21, the user clarified that line one starts with the Persona’s buying motivation, choosing pain points, aspirations, self-identity, or purchase concerns accordingly and checking the connection to the opening situation and confirmed USPs
+
+Supplementary course: Meta Advertising Course 101 — Let AI Help You Create Ads
+
+Course URL: https://docs.google.com/presentation/d/19GaScd4rGE8V4iqPfemeK8-QAwbSIeOKGpB5OwwTMlo/edit
+
+## check-context.py (inlined — save as check-context.py to run)
+
+Save the fenced block below as `check-context.py` and the `context-contract.json` block further below as `context-contract.json`, then run `python3 check-context.py --contract context-contract.json --method SKILL.md --snapshot context-snapshot.json`, where the snapshot is a JSON file with `input`, `context`, and optionally `task` (see the contract's stages). Version check to know before you run it: the checker refuses a `--method` file whose SHA-256 differs from `method_sha256` in the contract. That hash is the SHA-256 of the upstream-original SKILL.md, and this staged file differs from it — the `packs/` line above was rewritten and these two blocks were appended — so pointing `--method` at this staged file raises `CONTEXT_SKILL_VERSION_MISMATCH`. To run the check as upstream designed it, reconstruct the upstream-original method file (this file minus the two inlined sections below, with the original `packs/mk-137.md` line restored for mk methods; the original line is recorded in the staging manifest) and confirm its SHA-256 equals the contract's `method_sha256` first.
+
+```python
+#!/usr/bin/env python3
+"""Check a source-bound Skill contract against brand and task snapshots."""
+import argparse, hashlib, json, re, math
+from urllib.parse import urlparse
+from decimal import Decimal
+from pathlib import Path
+from datetime import datetime, timezone
+
+def json_stringify(value):
+    if value is None or isinstance(value,(str,bool)):return json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    if isinstance(value,(int,float)):
+        if not math.isfinite(value):raise ValueError('CONTEXT_NUMBER_NOT_FINITE')
+        if value==0:return '0'
+        if 1e-6<=abs(value)<1e21:
+            return str(int(value))if int(value)==value else format(Decimal(repr(value)),'f')
+        mantissa,exponent=format(float(value),'.16e').split('e')if isinstance(value,int)else repr(value).lower().split('e')
+        mantissa=mantissa.rstrip('0').rstrip('.')if '.'in mantissa else mantissa
+        return mantissa+'e'+('+'if int(exponent)>=0 else '-')+str(abs(int(exponent)))
+    if isinstance(value,list):return '['+','.join(json_stringify(v)for v in value)+']'
+    return '{'+','.join(json.dumps(k,ensure_ascii=False)+':'+json_stringify(v)for k,v in value.items())+'}'
+
+def digest(value):
+    raw=value if isinstance(value,str) else json_stringify(value)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def reviewed_evidence_digest(e):
+    def stable(v):
+        if isinstance(v,list):return [stable(x)for x in v]
+        if isinstance(v,dict):return {k:stable(v[k])for k in sorted(v)}
+        return v
+    return digest(stable(e))
+
+def check(contract, request, context, task=None, now=None):
+    now=now or datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+    stage=contract['stages'][request['stage']]
+    scope={**(task or {}).get('scope',{}),**request.get('scope',{})}
+    if request.get('brand_key'):scope['brand_key']=request['brand_key']
+    if task and (task['skill_id']!=contract['skill_id'] or task['stage']!=request['stage'] or any(scope.get(k)!=v for k,v in task['scope'].items())):raise ValueError('TASK_SCOPE_MISMATCH')
+    sources={e['id']:e for e in context.get('evidence',[])+(task or {}).get('evidence',[])}
+    for e in sources.values():
+        m=e.get('social')
+        if m:
+            kinds={'profile':'profile','post':'text','video_description':'metadata_only','transcript':'transcript','audiovisual_analysis':'audiovisual','comment':'text'}
+            if m.get('content_kind')not in kinds or m.get('coverage')!=kinds[m['content_kind']]:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m.get('platform')not in ['facebook','instagram','threads','x','linkedin','youtube']or not all(isinstance(m.get(k),str)and m[k].strip()for k in ['source_id','collection_id','platform_content_id'])or type(m.get('source_revision'))is not int or m['source_revision']<1:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']in ['transcript','audiovisual_analysis']:
+                start,end=m.get('start_seconds'),m.get('end_seconds')
+                if any(type(v)not in [int,float]or not math.isfinite(v)for v in [start,end])or start<0 or end<=start:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='transcript'and(not isinstance(m.get('language'),str)or not m['language'].strip()or m.get('transcript_origin')not in ['manual','automatic','translated']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='audiovisual_analysis':
+                a=m.get('analysis',{})
+                if not all(isinstance(a.get(k),str)and a[k].strip()for k in ['reader','receipt'])or not isinstance(a.get('modes'),list)or not 1<=len(a['modes'])<=2 or any(v not in ['audio','visual']for v in a['modes']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+        if digest(e['excerpt'])!=e['content_sha256']:raise ValueError('CONTEXT_EVIDENCE_HASH_MISMATCH')
+        if e['source_type']=='website'and re.fullmatch(r'(?:(?:www|m)\.)?(?:facebook\.com|fb\.com|instagram\.com|threads\.(?:com|net)|x\.com|twitter\.com|linkedin\.com|youtube\.com)',urlparse(e['source']).hostname or '')and not e.get('social'):raise ValueError('CONTEXT_SOCIAL_METADATA_REQUIRED')
+        if e['source'].split(':')[0].lower() in ['model','assistant','generated','hypothesis']:raise ValueError('CONTEXT_SOURCE_NOT_ORIGINAL')
+    for d in context.get('data',[])+(task or {}).get('data',[]):
+        linked=[sources.get(e) for e in d['evidence_ids']]
+        if not linked or any(e is None for e in linked):raise ValueError('CONTEXT_EVIDENCE_MISSING')
+        if any(any(d['scope'].get(k)!=v for k,v in e['scope'].items())for e in linked):raise ValueError('CONTEXT_EVIDENCE_SCOPE_MISMATCH')
+        if d['state']=='data_supported' and not any(e['source_type']=='report'for e in linked):raise ValueError('CONTEXT_REPORT_EVIDENCE_REQUIRED')
+        conf=d.get('confirmation',{})
+        if d['state']=='user_confirmed' and not any(e['source_type'] in ['conversation','approved_document'] and e['source']==conf.get('source') and conf.get('excerpt') and conf['excerpt'] in e['excerpt'] for e in linked):raise ValueError('CONTEXT_CONFIRMATION_EVIDENCE_REQUIRED')
+    for item in [context]+([task]if task else []):
+        for d in item.get('data',[]):
+            ds=d['scope'];v=d['value']
+            if ds.get('period_start')and ds.get('period_end')and ds['period_start']>ds['period_end']:raise ValueError('CONTEXT_PERIOD_INVALID')
+            if v['type']=='number'and(not math.isfinite(v['number'])or(re.fullmatch('[A-Z]{3}',v['unit'])and v['unit']!=ds.get('currency'))):raise ValueError('CONTEXT_NUMBER_INVALID')
+            if d['field']in ['offer.price','rule.target_cpa','task.spend','task.net_revenue','task.non_ad_cost','task.unaccounted_fixed_cost','task.variable_cost','task.fixed_cost']and(v['type']!='number'or not ds.get('currency')or v['unit']!=ds['currency']):raise ValueError('CONTEXT_AMOUNT_INVALID')
+    used={}
+    def valid_confirmation(e,key):
+        return isinstance(e,dict)and e.get('source_type')in ['conversation','approved_document']and not e.get('social')and not re.match(r'^(model|assistant|generated|hypothesis):',e.get('source',''),re.I)and bool(key)and e.get('scope',{}).get('brand_key')==key and bool(e.get('excerpt'))and digest(e['excerpt'])==e.get('content_sha256')
+    def social_usable(e):
+        m=e.get('social')
+        if not m:return True
+        a=next((a for a in context.get('source_accounts',[])if a['id']==m['source_id']),None)
+        r=next((r for r in context.get('source_reviews',[])if r['id']==m.get('review_id')and r['status']=='approved'),None)
+        if not a or a['status']!='confirmed' or a['revision']!=m['source_revision']or not valid_confirmation(a.get('confirmation'),e['scope'].get('brand_key'))or not r or not valid_confirmation(r.get('confirmation'),e['scope'].get('brand_key'))or r['source_revisions'].get(a['id'])!=a['revision']:return False
+        return a.get('confirmed_identity_sha256')==digest(dict(platform=a['platform'],identity=a.get('platform_id')or a['url']))and r.get('evidence_sha256',{}).get(e['id'])==reviewed_evidence_digest(e)
+    def active(d):
+        return d.get('status','active')=='active' and all((not x.get('valid_from') or x['valid_from']<=now)and(not x.get('valid_until')or x['valid_until']>=now)for x in [d]+[sources[i]for i in d['evidence_ids']]) and all(social_usable(sources[i])for i in d['evidence_ids'])
+    def evaluate(n):
+        if n.get('condition'):
+            decision=(task or {}).get('decisions',{}).get(n['condition']['id'])
+            if not decision:return [dict(field=n['condition']['id'],reason='branch_decision',location='task')]
+            if not decision['applies']:return []
+        if 'field' in n:
+            if n.get('task_property')=='original_question' and (task or {}).get('original_question','').strip():return []
+            pool=context.get('data',[]) if n['location']=='context' else (task or {}).get('data',[]) if n['location']=='task' else context.get('data',[])+(task or {}).get('data',[])
+            candidates=[d for d in pool if d['field']==n['field'] and(not n.get('kind')or d['kind']==n['kind'])]
+            keys=set(n['scope'])|(set(scope)if n['location']=='task'else set())
+            scoped=[d for d in candidates if all(k in scope and d['scope'].get(k)==scope[k]for k in keys)and all(k not in d['scope']or d['scope'][k]==v for k,v in scope.items())]
+            valid=[d for d in scoped if active(d)and d['state']in n['states']and d['value']['type']in n['value_types']and(n.get('quantity')!='amount'or(d['value']['type']=='number'and d['value']['unit']==d['scope'].get('currency')))and(n.get('quantity')!='ratio'or(d['value']['type']=='number'and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(n.get('quantity')!='count'or(d['value']['type']=='number'and d['value']['number']>=0 and int(d['value']['number'])==d['value']['number']and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(not n.get('evidence_roles')or any(sources[i].get('source_role')in n['evidence_roles']for i in d['evidence_ids']))]
+            coverage=next((r['minimum_coverage']for r in contract.get('social_evidence',{}).get('field_requirements',[])if r['field']==n['field']),None)
+            if coverage:valid=[d for d in valid if not any(sources[i].get('social')for i in d['evidence_ids'])or any((sources[i].get('social',{}).get('coverage')in ['transcript','audiovisual']if coverage=='video_body'else sources[i].get('social',{}).get('coverage')==coverage) for i in d['evidence_ids'])]
+            def proofs(d):
+                return [p for p in context.get('data',[])+(task or {}).get('data',[])if p['field']=='claim.proof'and p['state']in ['source_stated','user_confirmed','data_supported']and all(k in d['scope']and p['scope'].get(k)==d['scope'][k]for k in ['brand_key','product_id','product_version'])and all(k not in p['scope']or p['scope'][k]==v for k,v in d['scope'].items())and active(p)and any(r['relation']=='proof'and r['target_id']==p['id']for r in d.get('relations',[]))]
+            if n.get('requires_proof'):valid=[d for d in valid if proofs(d)]
+            usable=list({d['entity_id']:d for d in valid}.values())
+            def fail(reason):return [dict(field=n['field'],reason=reason,location=n['location'])]
+            if len(usable)<n['min_count']or('exact_count'in n and len(usable)!=n['exact_count']):
+                reason='conflicting'if any(d.get('status')=='conflicting'for d in scoped)else'stale_or_unread_evidence'if any(not active(d)for d in scoped)else'unconfirmed'if any(d['state']not in n['states']for d in scoped)else'scope_mismatch'if candidates and not scoped else'missing'
+                social=any(sources[i].get('social')for d in scoped for i in d['evidence_ids'])
+                if social and any(not active(d)for d in scoped):reason='unconfirmed_social_source'
+                elif social and coverage:reason='social_coverage_missing'
+                return fail(reason)
+            if any(d.get('status')=='conflicting'for d in scoped)or(n['field']in ['brand.identity','rule.target_cpa','rule.target_roas','rule.ranking','rule.adjustment','offer.price']and len({digest(d['value'])for d in valid})>1):return fail('conflicting')
+            used.update({d['id']:d for d in usable})
+            if n.get('requires_proof'):used.update({p['id']:p for d in usable for p in proofs(d)})
+            return []
+        if 'any'in n:
+            results=[]
+            for child in n['any']:
+                before=used.copy();result=evaluate(child);selected=used.copy();used.clear();used.update(before)
+                if not result:used.update(selected);return []
+                results+=result
+            return [{**r,'reason':'any_of:'+r['reason']}for r in results]
+        return [r for child in n.get('all',[])for r in evaluate(child)]
+    missing=evaluate(stage['requires'])
+    if contract['skill_id']=='MK-135'and request['stage']=='copy'and not missing:
+        proofs={d['id']for d in used.values()if d['field']=='claim.proof'}
+        for d in list(used.values()):
+            if d['field']=='claim.usp'and not any(x['relation']=='proof'and x['target_id']in proofs for x in d.get('relations',[])):missing.append(dict(field=d['id'],reason='missing_proof_link',location='context'))
+    if task and 'expected_task_revision'in request and task['revision']!=request['expected_task_revision']:missing.append(dict(field='task.revision',reason='revision_conflict',location='task'))
+    data={d['id']:d for d in context.get('data',[])}
+    for old in (task or {}).get('used_context',[]):
+        if old['id']not in data or digest(data[old['id']])!=old['sha256']:missing.append(dict(field=old['id'],reason='changed_dependency',location='context'))
+    if 'expected_context_revision'in request and request['expected_context_revision']!=context['revision']and not(task or {}).get('used_context'):missing.append(dict(field='context.revision',reason='revision_conflict',location='context'))
+    reasons=' '.join(r['reason']for r in missing)
+    needs_context=any(r['location']!='task'for r in missing)
+    status='conflicting_context'if any(r in reasons for r in ['conflicting','revision_conflict','changed_dependency'])else'needs_decision'if any(r in reasons for r in ['unconfirmed','branch_decision'])else'needs_create'if needs_context and not context['revision']else'needs_context'if needs_context else'needs_task_data'if missing else'ready'
+    available=[]
+    if status not in ['ready','conflicting_context']:
+        for name,candidate in contract['stages'].items():
+            if name==request['stage'] or not candidate['delivery']:continue
+            before=used.copy();problems=evaluate(candidate['requires']);used.clear();used.update(before)
+            if not problems:available.append(dict(stage=name,allowed_output=candidate['allowed_output']))
+    return dict(skill_id=contract['skill_id'],stage=request['stage'],status=status,available_stages=available,execution_allowed=status=='ready',delivery_allowed=status=='ready'and stage['delivery'],missing=missing,used_context=[dict(id=d['id'],sha256=digest(d))for d in used.values()if d['id']in data])
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--contract',type=Path,required=True);p.add_argument('--snapshot',type=Path,required=True);p.add_argument('--method',type=Path,required=True);p.add_argument('--purpose',choices=['start','delivery'],default='delivery');a=p.parse_args()
+    c=json.loads(a.contract.read_text());snapshot=json.loads(a.snapshot.read_text())
+    if hashlib.sha256(a.method.read_bytes()).hexdigest()!=c.get('method_sha256',c['source_sha256']):raise ValueError('CONTEXT_SKILL_VERSION_MISMATCH')
+    result=check(c,snapshot['input'],snapshot['context'],snapshot.get('task'),snapshot.get('now'))
+    print(json.dumps(result,ensure_ascii=False,indent=2));raise SystemExit(0 if result['delivery_allowed'if a.purpose=='delivery'else'execution_allowed']else 1)
+```
+
+## context-contract.json (inlined — save as context-contract.json)
+
+```json
+{
+  "skill_id": "MK-137",
+  "source_sha256": "2fe31b8dc2e3615957ad374398ff846090d534a5e61c36008cf36bbe7b0c65fd",
+  "role": "producer",
+  "stages": {
+    "prepare": {
+      "requires": {
+        "any": [
+          {
+            "field": "product.facts",
+            "label": "\u53ef\u8b80\u5546\u54c1\u8cc7\u6599",
+            "location": "context",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "product_version"
+            ],
+            "min_count": 1,
+            "source_line": 42,
+            "missing_action": "collect_website_or_source",
+            "preparation": "MK-001",
+            "condition": null,
+            "source_excerpt": "\u4f7f\u7528\u8005\u63d0\u4f9b\u7522\u54c1\u8cc7\u8a0a\u3001\u57fa\u790e\u6587\u6848\u6216\u7167\u7247\uff0c\u81f3\u5c11\u4e00\u9805\u5373\u53ef\u958b\u59cb\u5206\u6790\u3002\u512a\u5148\u904b\u7528\u5df2\u63d0\u4f9b\u5167\u5bb9\u88dc\u8db3\u5efa\u8b70\u65b9\u5411\uff1b\u7522\u54c1\u8207\u7af6\u54c1\u4e8b\u5be6\u3001\u512a\u60e0\u53ca\u6548\u679c\u9808\u6709\u4f9d\u64da\uff0c\u5047\u8a2d\u60c5\u5883\u4ee5\u5047\u8a2d\u8655\u7406"
+          },
+          {
+            "field": "task.product_material",
+            "label": "\u7522\u54c1\u8cc7\u8a0a\u3001\u5546\u54c1\u9801\u3001\u7167\u7247\u3001PDF \u6216\u57fa\u790e\u6587\u6848",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 42,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u4f7f\u7528\u8005\u63d0\u4f9b\u7522\u54c1\u8cc7\u8a0a\u3001\u57fa\u790e\u6587\u6848\u6216\u7167\u7247\uff0c\u81f3\u5c11\u4e00\u9805\u5373\u53ef\u958b\u59cb\u5206\u6790\u3002\u512a\u5148\u904b\u7528\u5df2\u63d0\u4f9b\u5167\u5bb9\u88dc\u8db3\u5efa\u8b70\u65b9\u5411\uff1b\u7522\u54c1\u8207\u7af6\u54c1\u4e8b\u5be6\u3001\u512a\u60e0\u53ca\u6548\u679c\u9808\u6709\u4f9d\u64da\uff0c\u5047\u8a2d\u60c5\u5883\u4ee5\u5047\u8a2d\u8655\u7406"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u5546\u54c1\u4e8b\u5be6\u3001\u6a19\u793a\u5047\u8aaa\u7684\u8cfc\u8cb7\u52d5\u6a5f\u5019\u9078\u3001\u6070\u597d\u4e09\u500b\u5f85\u78ba\u8a8d\u6bd4\u8f03\u5f0f USP \u8349\u6848\u53ca\u78ba\u8a8d\u9080\u8acb\uff1b\u78ba\u8a8d\u5f8c\u624d\u9032\u5165\u4e09\u7d44\u5be6\u7a3f"
+    },
+    "copy": {
+      "requires": {
+        "all": [
+          {
+            "field": "claim.usp",
+            "label": "\u76f8\u540c\u5546\u54c1\u7248\u672c\u7684\u4e09\u500b\u5df2\u78ba\u8a8d USP",
+            "location": "context",
+            "states": [
+              "user_confirmed"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "product_version"
+            ],
+            "min_count": 3,
+            "source_line": 44,
+            "missing_action": "collect_website_or_source",
+            "preparation": "MK-002",
+            "condition": null,
+            "exact_count": 3,
+            "source_excerpt": "\u5148\u63d0\u51fa\u4e09\u500b USP \u8349\u6848\uff0c\u8b93\u4f7f\u7528\u8005\u6838\u5c0d\u662f\u5426\u7b26\u5408\u7522\u54c1\u7279\u8272\u4e26\u88dc\u5145\u6216\u4fee\u6539\u3002\u4e09\u500b USP \u7d93\u4f7f\u7528\u8005\u78ba\u8a8d\u5f8c\u9032\u5165\u5beb\u7a3f\uff1b\u76ee\u6a19\u9867\u5ba2\u8207\u5834\u666f\u53ef\u4f9d\u7522\u54c1\u8cc7\u8a0a\u5408\u7406\u5047\u8a2d\uff0c\u7121\u9808\u53e6\u5916\u5b8c\u6210 Persona \u78ba\u8a8d"
+          },
+          {
+            "field": "persona.motivation",
+            "label": "Persona \u8cfc\u8cb7\u52d5\u6a5f\u6216\u660e\u793a\u60c5\u5883\u5047\u8a2d",
+            "location": "context",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported",
+              "hypothesis"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id"
+            ],
+            "min_count": 1,
+            "source_line": 20,
+            "missing_action": "collect_website_or_source",
+            "preparation": "MK-016",
+            "condition": null,
+            "source_excerpt": "\u4ea4\u4ed8\u524d\u5148\u6838\u5c0d Persona \u8cfc\u8cb7\u52d5\u6a5f\u3001\u7b2c\u4e00\u884c\u60c5\u5883\u8207\u5df2\u78ba\u8a8d USP \u7684\u9023\u7d50\uff0c\u518d\u9010\u7d44\u6838\u5c0d\u4e09\u884c\u7528\u9014\u3001\u7b2c\u4e00\u884c 14 \u81f3 15 \u500b\u7e41\u9ad4\u4e2d\u6587\u5b57\u4e14\u7121\u6a19\u9ede\u3001\u7b2c\u4e8c\u884c CTA \u8207\u7e2e\u7db2\u5740\u3001\u6d88\u8cbb\u8005\u4e3b\u8a5e\u53ca\u81ea\u7136\u8a9e\u6c23"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u7a4d\u6975\u3001\u53cb\u5584\u3001\u5c08\u696d\u4e09\u7d44\u5be6\u7a3f\uff0c\u4ecd\u9808\u901a\u904e\u65e2\u6709\u4e09\u884c\u5b57\u6578\u9a57\u8b49"
+    },
+    "teach": {
+      "requires": {
+        "all": []
+      },
+      "delivery": true,
+      "allowed_output": "\u65b9\u6cd5\u3001\u516c\u5f0f\u8207\u660e\u793a\u5047\u8a2d\u793a\u4f8b"
+    }
+  },
+  "writeback": [
+    "product.facts",
+    "persona.motivation",
+    "claim.usp",
+    "claim.proof"
+  ],
+  "invalidation": {
+    "fields": [
+      "claim.usp",
+      "persona.motivation",
+      "product.facts"
+    ],
+    "dependents": "\u4f9d datum ID\u3001\u4f86\u6e90\u7248\u672c\u8207\u5167\u5bb9\u6458\u8981\u91cd\u67e5\u884d\u751f\u8cc7\u6599\u53ca\u4efb\u52d9"
+  },
+  "social_evidence": {
+    "schema_version": 1,
+    "applies_to": "social_evidence_only",
+    "account_confirmation_required": true,
+    "content_review_required": true,
+    "source_revision_required": true,
+    "founder_and_brand_separate": true,
+    "provider_persona_inference_state": "hypothesis",
+    "company_identity_from_social": false,
+    "missing_action": "discover_confirm_collect_review_sources",
+    "raw_content": "read_selected_evidence_on_demand",
+    "workflow": [
+      "discover_accounts_and_preview",
+      "confirm_account_relationship_and_usage",
+      "collect_relevant_original_content",
+      "show_extracted_fields_with_sources",
+      "confirm_selected_facts_then_writeback"
+    ],
+    "snapshot_fields": {
+      "source_accounts": [
+        "id",
+        "platform",
+        "url",
+        "platform_id (optional)",
+        "revision",
+        "status=confirmed",
+        "relationship",
+        "usage",
+        "confirmation",
+        "confirmed_identity_sha256"
+      ],
+      "source_reviews": [
+        "id",
+        "status=approved",
+        "source_revisions",
+        "confirmation",
+        "evidence_sha256"
+      ],
+      "evidence.social": [
+        "source_id",
+        "collection_id",
+        "platform",
+        "platform_content_id",
+        "content_kind",
+        "source_revision",
+        "coverage",
+        "review_id"
+      ]
+    },
+    "identity_digest": "sha256 of canonical JSON {platform,identity:platform_id or url}",
+    "confirmation_evidence": "Original conversation or approved_document excerpt, source, retrieved_at, brand scope and sha256 of the excerpt",
+    "coverage_requirements": {
+      "metadata_only": "video_description",
+      "transcript": "transcript with language, origin and start/end timecodes",
+      "audiovisual": "audiovisual_analysis with reader, audio/visual modes, timecodes and receipt",
+      "video_body": [
+        "transcript",
+        "audiovisual"
+      ]
+    },
+    "search_candidates": "Host searches and reads original discovery evidence, then calls brand_sources_add; candidate still needs user confirmation",
+    "review_evidence_digest": "sha256 of the approved full evidence JSON with recursively sorted object keys; task evidence must match the approved digest",
+    "policy_sha256": "0d459af1d6903ed822d51764268ae42d85ce5c452b03093b7d84f4b42fe29a69",
+    "field_requirements": []
+  },
+  "schema_version": 1,
+  "method_sha256": "a1b66308ad5c745186271d67d0c25646a1a0095dd235cb303c10cdc5942c4735",
+  "method_path": "skills/mk-137/SKILL.md",
+  "source_language": "zh-TW",
+  "source_note": "Source excerpts preserve the reviewed method language; structured checks are shared across editions."
+}
+```

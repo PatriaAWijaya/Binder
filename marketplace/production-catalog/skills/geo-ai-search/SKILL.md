@@ -11,18 +11,17 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-- `references/engines.md`
 - `references/changelog_2026.md`
-- `templates/fan_out_prompt.md`
+- `references/engines.md`
+- `scripts/geo_audit.py`
+- `scripts/llms_txt_generator.py`
+- `scripts/schema_validator.py`
 - `templates/audit_report.md`
+- `templates/fan_out_prompt.md`
 
-## Note on excluded files (BINDER)
+## Note on previously excluded files (BINDER)
 
-The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
-
-- `scripts/geo_audit.py` — EXCLUDED by static audit: fetches arbitrary user-supplied URLs over the network (urllib.request.urlopen) by design. The staging rule allows inline only for stdlib-only scripts with no network access. The skill text still describes the audit steps; run the check from the upstream repo if you need this script.
-- `scripts/schema_validator.py` — EXCLUDED by static audit: fetches arbitrary user-supplied URLs over the network (urllib.request.urlopen) by design. The staging rule allows inline only for stdlib-only scripts with no network access. The skill text still describes the audit steps; run the check from the upstream repo if you need this script.
-- `scripts/llms_txt_generator.py` — EXCLUDED by static audit: fetches arbitrary user-supplied URLs over the network (urllib.request.urlopen) by design. The staging rule allows inline only for stdlib-only scripts with no network access. The skill text still describes the audit steps; run the check from the upstream repo if you need this script.
+The script(s) below were EXCLUDED in the v7 staging under the old rule (no network access at all / no subprocess at all). They were re-audited line by line on 28 Nov 2026 and inlined under Patria's verdict of 27 Nov 2026 16:49 WIB ("jika tidak berbahaya bagi user dan binder, maka pasang sebagai inline"): the network/subprocess use is the skill's documented function, it sends nothing out, touches no credentials, and writes only where the operator points it — see `audit-skrip-r5-r9.md` in the katalog-v8 log. References to them in the text below were rewritten to point at their inline sections.
 
 # GEO / AI Search Optimization
 
@@ -39,9 +38,9 @@ This skill will refuse to promise specific citation counts, refuse to recommend 
 This skill ships with executable scripts, runnable templates, and reference files. Load only what the task needs.
 
 **Scripts** (`scripts/`, all stdlib-only Python 3, no external deps):
-- the `scripts/geo_audit.py` script (NOT bundled — see the note on excluded files below) — fetches robots.txt + llms.txt + sitemap, parses against the 18-UA matrix, scores sample pages on BLUF / ski-ramp / paragraph length / schema / freshness / stats density. Run this FIRST in any audit.
-- the `scripts/llms_txt_generator.py` script (NOT bundled — see the note on excluded files below) — reads sitemap (URL or file, handles sitemap-index), categorizes URLs by path heuristic, emits llms.txt skeleton per llmstxt.org.
-- the `scripts/schema_validator.py` script (NOT bundled — see the note on excluded files below) — extracts JSON-LD from a page, validates Org/sameAs chain, flags missing Wikidata link, audits Article freshness, FAQPage question count, Product aggregateRating.
+- the `scripts/geo_audit.py` section below — fetches robots.txt + llms.txt + sitemap, parses against the 18-UA matrix, scores sample pages on BLUF / ski-ramp / paragraph length / schema / freshness / stats density. Run this FIRST in any audit.
+- the `scripts/llms_txt_generator.py` section below — reads sitemap (URL or file, handles sitemap-index), categorizes URLs by path heuristic, emits llms.txt skeleton per llmstxt.org.
+- the `scripts/schema_validator.py` section below — extracts JSON-LD from a page, validates Org/sameAs chain, flags missing Wikidata link, audits Article freshness, FAQPage question count, Product aggregateRating.
 
 **Templates** (`templates/`, runnable directly in Claude or fillable as markdown):
 - the `templates/fan_out_prompt.md` section below — Mike King's 9 synthetic query types (per Google's Search-with-Stateful-Chat patent). The only public alternative to Qforia. Run before any content audit so you know what queries to test against.
@@ -57,8 +56,8 @@ This skill ships with executable scripts, runnable templates, and reference file
 
 When the user asks for a GEO audit:
 1. Read the `templates/fan_out_prompt.md` section below and run the fan-out on their top 10 buyer queries (or ask for them). The fan-out becomes the coverage rubric.
-2. Run the `scripts/geo_audit.py` script (NOT bundled — see the note on excluded files below) for the retrievability + answer-shape pillars.
-3. Run the `scripts/schema_validator.py` script (NOT bundled — see the note on excluded files below) and the `scripts/schema_validator.py` script (NOT bundled — see the note on excluded files below) for the entity pillar.
+2. Run the `scripts/geo_audit.py` section below for the retrievability + answer-shape pillars.
+3. Run the `scripts/schema_validator.py` section below and the `scripts/schema_validator.py` section below for the entity pillar.
 4. Output the result using the `templates/audit_report.md` section below as the skeleton.
 5. If the user names a specific engine, also load the `references/engines.md` section below and quote the relevant per-engine playbook.
 
@@ -1139,3 +1138,922 @@ KPIs to track monthly:
 ---
 
 *Generated by `geo-ai-search` skill. Refresh the `references/changelog_2026.md` section below monthly.*
+
+## scripts/geo_audit.py (inlined — save as geo_audit.py to run)
+
+The script the commands above call is inlined here verbatim — upstream `geo-ai-search/scripts/geo_audit.py`, MIT, benjaminard/storyskills @ f97d643db5850eb5c4e4d17c4894274b3c120db6. Audited 28 Nov 2026 (see `audit-skrip-r5-r9.md` in the katalog-v8 log): standard library only; GET-only fetch of the operator's domain (robots.txt, llms.txt, sitemap.xml) plus operator-supplied sample pages, 15 s timeout, identifying User-Agent — the skill's documented audit function; no POST, no credentials, no subprocess, no eval/exec; it writes nothing (stdout only). BINDER ships skills as text only, so there is no separate `scripts/geo_audit.py` file: save the block below as `geo_audit.py` in this skill's folder first, then run the commands above against the saved file.
+
+```python
+#!/usr/bin/env python3
+"""
+geo_audit.py — diagnostic-first GEO audit.
+
+Fetches robots.txt and llms.txt, parses them against the 18-UA matrix
+(Q2 2026), and optionally scores sample pages on BLUF / ski-ramp /
+paragraph length / schema presence / freshness.
+
+Usage:
+    python3 geo_audit.py https://example.com
+    python3 geo_audit.py https://example.com --pages https://example.com/about https://example.com/pricing
+
+Stdlib-only. No external dependencies.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from typing import Iterable
+
+USER_AGENT = "geo-audit/1.0 (+https://llmstxt.org)"
+TIMEOUT = 15
+
+AI_UAS = [
+    ("GPTBot", "OpenAI training", "block"),
+    ("OAI-SearchBot", "OpenAI citation/search", "allow"),
+    ("ChatGPT-User", "OpenAI on-demand fetch", "allow"),
+    ("ClaudeBot", "Anthropic crawler (now most-blocked AI UA after CCBot)", "block"),
+    ("anthropic-ai", "Anthropic", "block"),
+    ("Claude-Web", "Anthropic web", "allow"),
+    ("PerplexityBot", "Perplexity citation", "allow"),
+    ("Perplexity-User", "Perplexity user-action", "allow"),
+    ("Google-Extended", "Gemini training opt-out", "block"),
+    ("Googlebot", "Google search + AIO", "allow"),
+    ("Bingbot", "Microsoft Copilot + Bing", "allow"),
+    ("Applebot", "Apple Intelligence", "allow"),
+    ("Applebot-Extended", "Apple training opt-out", "block"),
+    ("CCBot", "Common Crawl", "block"),
+    ("Bytespider", "ByteDance", "block"),
+    ("Meta-ExternalAgent", "Meta", "neutral"),
+    ("Amazonbot", "Amazon Rufus", "allow"),
+    ("Diffbot", "3rd-party crawler", "neutral"),
+]
+
+
+def fetch(url: str) -> tuple[int, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            return resp.status, body
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        return 0, f"__error__: {e}"
+
+
+def parse_robots(body: str) -> dict[str, dict[str, list[str]]]:
+    """Returns {ua: {"allow": [...], "disallow": [...]}}. Wildcards preserved."""
+    rules: dict[str, dict[str, list[str]]] = {}
+    current: list[str] = []
+    for raw in body.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            current = []
+            continue
+        if ":" not in line:
+            continue
+        key, _, val = line.partition(":")
+        key = key.strip().lower()
+        val = val.strip()
+        if key == "user-agent":
+            current = [val]
+            rules.setdefault(val, {"allow": [], "disallow": []})
+        elif key == "allow" and current:
+            for ua in current:
+                rules.setdefault(ua, {"allow": [], "disallow": []})
+                rules[ua]["allow"].append(val)
+        elif key == "disallow" and current:
+            for ua in current:
+                rules.setdefault(ua, {"allow": [], "disallow": []})
+                rules[ua]["disallow"].append(val)
+    return rules
+
+
+def ua_status(rules: dict[str, dict[str, list[str]]], ua: str) -> str:
+    """Returns 'allowed', 'blocked', 'partial', or 'no rule'."""
+    target = next((k for k in rules if k.lower() == ua.lower()), None)
+    if target is None:
+        wildcard = rules.get("*")
+        if wildcard and "/" in wildcard.get("disallow", []):
+            return "blocked (via *)"
+        return "no rule"
+    r = rules[target]
+    if "/" in r["disallow"] and not r["allow"]:
+        return "blocked"
+    if r["allow"] and not r["disallow"]:
+        return "allowed"
+    if r["disallow"] and r["allow"]:
+        return "partial"
+    if not r["disallow"]:
+        return "allowed (no disallow)"
+    return "partial"
+
+
+class TextExtractor(HTMLParser):
+    SKIP = {"script", "style", "noscript", "svg"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+        self.paragraphs: list[str] = []
+        self._buf: list[str] = []
+        self._skip = 0
+        self.jsonld_blocks: list[str] = []
+        self._in_jsonld = False
+        self._jsonld_buf: list[str] = []
+        self.title = ""
+        self._in_title = False
+        self.h1: list[str] = []
+        self._in_h1 = False
+        self.meta_dates: dict[str, str] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        if tag in self.SKIP:
+            if tag == "script" and a.get("type", "").lower() == "application/ld+json":
+                self._in_jsonld = True
+                self._jsonld_buf = []
+            else:
+                self._skip += 1
+        elif tag == "p":
+            self._buf = []
+        elif tag == "title":
+            self._in_title = True
+        elif tag == "h1":
+            self._in_h1 = True
+        elif tag == "meta":
+            name = (a.get("name") or a.get("property") or "").lower()
+            content = a.get("content") or ""
+            if name in {
+                "article:published_time", "article:modified_time",
+                "datepublished", "datemodified", "last-modified",
+                "og:updated_time", "publication_date",
+            }:
+                self.meta_dates[name] = content
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.SKIP:
+            if tag == "script" and self._in_jsonld:
+                self.jsonld_blocks.append("".join(self._jsonld_buf))
+                self._in_jsonld = False
+            else:
+                self._skip = max(0, self._skip - 1)
+        elif tag == "p":
+            text = " ".join("".join(self._buf).split())
+            if text:
+                self.paragraphs.append(text)
+                self.parts.append(text)
+            self._buf = []
+        elif tag == "title":
+            self._in_title = False
+        elif tag == "h1":
+            self._in_h1 = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_jsonld:
+            self._jsonld_buf.append(data)
+            return
+        if self._skip:
+            return
+        self._buf.append(data)
+        if self._in_title:
+            self.title += data
+        if self._in_h1:
+            self.h1.append(data)
+
+
+def score_page(url: str, html: str) -> dict:
+    ext = TextExtractor()
+    try:
+        ext.feed(html)
+    except Exception as e:
+        return {"url": url, "error": f"parse failed: {e}"}
+
+    paragraphs = ext.paragraphs
+    full_text = " ".join(ext.parts)
+    word_count = len(full_text.split())
+    first_third = full_text[: max(1, len(full_text) // 3)]
+    first_third_words = len(first_third.split())
+
+    bluf_lead = " ".join(paragraphs[:1]) if paragraphs else ""
+    bluf_words = len(bluf_lead.split())
+    bluf_score = 1 if 40 <= bluf_words <= 120 else 0
+
+    in_range = sum(1 for p in paragraphs if 40 <= len(p.split()) <= 120)
+    para_compliance = round(100 * in_range / len(paragraphs), 1) if paragraphs else 0.0
+
+    ski_ramp = 0
+    if word_count:
+        ratio = first_third_words / max(1, word_count)
+        if ratio >= 0.45:
+            ski_ramp = 3
+        elif ratio >= 0.35:
+            ski_ramp = 2
+        elif ratio >= 0.28:
+            ski_ramp = 1
+
+    schemas = []
+    has_org = has_faq = has_sameas = wikidata = False
+    for block in ext.jsonld_blocks:
+        try:
+            obj = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        candidates = obj if isinstance(obj, list) else [obj]
+        if isinstance(obj, dict) and "@graph" in obj:
+            candidates = obj["@graph"]
+        for c in candidates:
+            if not isinstance(c, dict):
+                continue
+            t = c.get("@type", "")
+            types = t if isinstance(t, list) else [t]
+            schemas.extend(types)
+            if "Organization" in types:
+                has_org = True
+                same = c.get("sameAs") or []
+                if same:
+                    has_sameas = True
+                    if any("wikidata.org" in s.lower() for s in same):
+                        wikidata = True
+            if "FAQPage" in types:
+                has_faq = True
+
+    fresh = "unknown"
+    for v in ext.meta_dates.values():
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+            age = (datetime.now(timezone.utc) - d).days
+            fresh = f"{age} days old"
+            break
+        except ValueError:
+            continue
+
+    stats_count = len(re.findall(r"\b\d+(?:\.\d+)?\s*(?:%|percent|million|billion|x)\b", full_text, re.I))
+    stats_density = round(1000 * stats_count / max(1, word_count), 2)
+
+    quote_count = len(re.findall(r"[\"“][^\"”]{20,}[\"”]", full_text))
+
+    return {
+        "url": url,
+        "word_count": word_count,
+        "paragraphs": len(paragraphs),
+        "bluf_present": bluf_score,
+        "bluf_lead_words": bluf_words,
+        "ski_ramp_0_3": ski_ramp,
+        "paragraph_40_120_pct": para_compliance,
+        "schemas_found": sorted(set(s for s in schemas if s)),
+        "org_schema": has_org,
+        "sameas_present": has_sameas,
+        "wikidata_linked": wikidata,
+        "faq_schema": has_faq,
+        "freshness": fresh,
+        "stats_per_1k_words": stats_density,
+        "quotes_count": quote_count,
+        "title": ext.title.strip(),
+    }
+
+
+def audit(domain: str, sample_pages: Iterable[str] = ()) -> dict:
+    parsed = urllib.parse.urlparse(domain if "://" in domain else f"https://{domain}")
+    base = f"{parsed.scheme}://{parsed.netloc}"
+
+    robots_status, robots_body = fetch(f"{base}/robots.txt")
+    llms_status, llms_body = fetch(f"{base}/llms.txt")
+    sitemap_status, _ = fetch(f"{base}/sitemap.xml")
+
+    rules = parse_robots(robots_body) if robots_status == 200 else {}
+    ua_table = []
+    for ua, purpose, default in AI_UAS:
+        status = ua_status(rules, ua) if rules else "no robots.txt"
+        deviates = (
+            (default == "block" and "block" not in status)
+            or (default == "allow" and "block" in status)
+        )
+        ua_table.append({
+            "ua": ua, "purpose": purpose,
+            "default_q2_2026": default, "current": status,
+            "deviates_from_default": deviates,
+        })
+
+    pages = []
+    for url in sample_pages:
+        code, html = fetch(url)
+        if code == 200 and not html.startswith("__error__"):
+            pages.append(score_page(url, html))
+        else:
+            pages.append({"url": url, "error": f"fetch failed (status={code})"})
+
+    return {
+        "audit_target": base,
+        "audited_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "robots_txt": {"status": robots_status, "found": robots_status == 200},
+        "llms_txt": {
+            "status": llms_status,
+            "found": llms_status == 200,
+            "byte_size": len(llms_body) if llms_status == 200 else 0,
+        },
+        "sitemap_xml": {"status": sitemap_status, "found": sitemap_status == 200},
+        "ua_matrix": ua_table,
+        "pages_sampled": pages,
+        "honesty_note": (
+            "AI search is probabilistic. The same prompt produces different answers "
+            "across sessions, users, temperatures, model versions, and days "
+            "(Pedro Dias). This audit reports observable retrieval-layer signals; "
+            "treat any lift implication as directional, not deterministic."
+        ),
+    }
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Diagnostic-first GEO audit.")
+    p.add_argument("domain", help="Site to audit, e.g. https://example.com")
+    p.add_argument("--pages", nargs="*", default=[], help="Sample page URLs to score")
+    p.add_argument("--json", action="store_true", help="Emit JSON only (no human summary)")
+    args = p.parse_args()
+
+    report = audit(args.domain, args.pages)
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    print(f"\nGEO audit — {report['audit_target']} ({report['audited_at_utc']})")
+    print("=" * 72)
+    r = report["robots_txt"]; l = report["llms_txt"]; s = report["sitemap_xml"]
+    print(f"  robots.txt  : {'found' if r['found'] else 'MISSING'} (status {r['status']})")
+    print(f"  llms.txt    : {'found' if l['found'] else 'absent'} (status {l['status']})")
+    print(f"  sitemap.xml : {'found' if s['found'] else 'MISSING'} (status {s['status']})")
+
+    print("\nAI crawler matrix (vs Q2 2026 default stance):")
+    print("-" * 72)
+    print(f"  {'UA':<22} {'default':<9} {'current':<28} {'deviates'}")
+    for row in report["ua_matrix"]:
+        flag = "!" if row["deviates_from_default"] else " "
+        print(f"  {row['ua']:<22} {row['default_q2_2026']:<9} {row['current']:<28} {flag}")
+
+    if report["pages_sampled"]:
+        print("\nSampled pages:")
+        print("-" * 72)
+        for p in report["pages_sampled"]:
+            if "error" in p:
+                print(f"  ! {p['url']}: {p['error']}")
+                continue
+            print(f"\n  {p['url']}")
+            print(f"    title           : {p['title'][:80]}")
+            print(f"    word_count      : {p['word_count']}")
+            print(f"    BLUF (lead 40-120 words) : {'yes' if p['bluf_present'] else 'NO'} ({p['bluf_lead_words']} words)")
+            print(f"    ski-ramp (0-3)  : {p['ski_ramp_0_3']}")
+            print(f"    paragraphs 40-120 words  : {p['paragraph_40_120_pct']}%")
+            print(f"    JSON-LD types   : {', '.join(p['schemas_found']) or 'none'}")
+            print(f"    Org/sameAs/Wikidata      : {p['org_schema']}/{p['sameas_present']}/{p['wikidata_linked']}")
+            print(f"    FAQPage schema  : {p['faq_schema']}")
+            print(f"    freshness       : {p['freshness']}")
+            print(f"    stats per 1k    : {p['stats_per_1k_words']}")
+            print(f"    inline quotes   : {p['quotes_count']}")
+
+    print(f"\nNote: {report['honesty_note']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+## scripts/schema_validator.py (inlined — save as schema_validator.py to run)
+
+The script the commands above call is inlined here verbatim — upstream `geo-ai-search/scripts/schema_validator.py`, MIT, benjaminard/storyskills @ f97d643db5850eb5c4e4d17c4894274b3c120db6. Audited 28 Nov 2026 (see `audit-skrip-r5-r9.md` in the katalog-v8 log): standard library only; GET-only fetch of one operator-supplied URL, 15 s timeout; it parses the page's JSON-LD locally with json.loads (no eval) and writes nothing (stdout only); no subprocess, no credentials. BINDER ships skills as text only, so there is no separate `scripts/schema_validator.py` file: save the block below as `schema_validator.py` in this skill's folder first, then run the commands above against the saved file.
+
+```python
+#!/usr/bin/env python3
+"""
+schema_validator.py — extract and validate JSON-LD on a page.
+
+Pulls every <script type="application/ld+json"> block from a URL,
+parses each, and audits Organization / Person / Product / Article /
+FAQPage / SoftwareApplication / WebSite types against GEO-relevant
+checks:
+
+  - Org has sameAs and the sameAs chain includes Wikidata
+  - sameAs chain length (target: >=4 high-authority destinations)
+  - Org has logo, url, description, foundingDate
+  - Article has datePublished AND dateModified, freshness within 13 weeks
+  - FAQPage has >=3 questions
+  - Product has aggregateRating + brand
+
+Usage:
+    python3 schema_validator.py https://example.com
+    python3 schema_validator.py https://example.com --json
+
+Stdlib-only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+
+USER_AGENT = "geo-schema-validator/1.0"
+TIMEOUT = 15
+
+HIGH_AUTH_HOSTS = {
+    "wikidata.org": "Wikidata",
+    "wikipedia.org": "Wikipedia",
+    "linkedin.com": "LinkedIn",
+    "crunchbase.com": "Crunchbase",
+    "github.com": "GitHub",
+    "g2.com": "G2",
+    "youtube.com": "YouTube",
+    "x.com": "X",
+    "twitter.com": "X (legacy)",
+    "facebook.com": "Facebook",
+    "instagram.com": "Instagram",
+    "producthunt.com": "Product Hunt",
+    "trustpilot.com": "Trustpilot",
+    "capterra.com": "Capterra (now G2)",
+    "softwareadvice.com": "Software Advice (now G2)",
+    "getapp.com": "GetApp (now G2)",
+}
+
+
+class JsonLdExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.blocks: list[str] = []
+        self._in_block = False
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script":
+            a = dict(attrs)
+            if (a.get("type") or "").lower() == "application/ld+json":
+                self._in_block = True
+                self._buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._in_block:
+            self.blocks.append("".join(self._buf))
+            self._in_block = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_block:
+            self._buf.append(data)
+
+
+def fetch(url: str) -> tuple[int, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        return 0, f"__error__: {e}"
+
+
+def extract_jsonld(html: str) -> list[dict | list]:
+    ext = JsonLdExtractor()
+    try:
+        ext.feed(html)
+    except Exception:
+        pass
+    out: list[dict | list] = []
+    for raw in ext.blocks:
+        cleaned = re.sub(r"^\s*<!\[CDATA\[", "", raw)
+        cleaned = re.sub(r"\]\]>\s*$", "", cleaned)
+        try:
+            out.append(json.loads(cleaned))
+        except json.JSONDecodeError as e:
+            out.append({"__parse_error__": str(e), "__raw__": raw[:200]})
+    return out
+
+
+def flatten(obj) -> list[dict]:
+    """Flatten arrays + @graph into list of typed dicts."""
+    items: list[dict] = []
+    if isinstance(obj, list):
+        for x in obj:
+            items.extend(flatten(x))
+    elif isinstance(obj, dict):
+        if "@graph" in obj and isinstance(obj["@graph"], list):
+            items.extend(flatten(obj["@graph"]))
+        else:
+            items.append(obj)
+    return items
+
+
+def types_of(item: dict) -> list[str]:
+    t = item.get("@type", "")
+    return t if isinstance(t, list) else [t] if t else []
+
+
+def host_of(url: str) -> str:
+    try:
+        from urllib.parse import urlparse
+        h = urlparse(url).netloc.lower()
+        return h[4:] if h.startswith("www.") else h
+    except Exception:
+        return ""
+
+
+def check_organization(item: dict) -> dict:
+    findings: list[str] = []
+    same_as = item.get("sameAs") or []
+    if isinstance(same_as, str):
+        same_as = [same_as]
+
+    matched_authority: dict[str, str] = {}
+    for url in same_as:
+        h = host_of(url)
+        for known, label in HIGH_AUTH_HOSTS.items():
+            if h.endswith(known):
+                matched_authority[label] = url
+                break
+
+    has_wikidata = "Wikidata" in matched_authority
+    has_wikipedia = "Wikipedia" in matched_authority
+
+    if not same_as:
+        findings.append("CRITICAL: no sameAs chain — entity is not linked to external authorities")
+    elif len(same_as) < 4:
+        findings.append(f"sameAs chain has {len(same_as)} entries; target >=4 high-authority destinations")
+
+    if not has_wikidata:
+        findings.append("CRITICAL: sameAs does not link to Wikidata (Knowledge Panel + entity grounding signal)")
+    if not has_wikipedia:
+        findings.append("sameAs does not link to Wikipedia (high citation-weight on Perplexity / Gemini)")
+
+    for required in ("name", "url", "logo", "description"):
+        if not item.get(required):
+            findings.append(f"missing recommended field: {required}")
+    if not item.get("foundingDate"):
+        findings.append("missing foundingDate (helps with entity disambiguation)")
+
+    return {
+        "type": "Organization",
+        "name": item.get("name"),
+        "sameAs_count": len(same_as),
+        "linked_authorities": sorted(matched_authority.keys()),
+        "has_wikidata": has_wikidata,
+        "has_wikipedia": has_wikipedia,
+        "findings": findings,
+    }
+
+
+def parse_iso(s: str) -> datetime | None:
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def check_article(item: dict) -> dict:
+    findings: list[str] = []
+    pub = parse_iso(item.get("datePublished") or "")
+    mod = parse_iso(item.get("dateModified") or "")
+    if not pub:
+        findings.append("CRITICAL: missing or unparseable datePublished")
+    if not mod:
+        findings.append("missing dateModified (freshness signal)")
+    if mod:
+        age_days = (datetime.now(timezone.utc) - mod).days
+        if age_days > 91:
+            findings.append(f"stale: dateModified is {age_days} days old (target: <91 days for the 13-week rule)")
+    if not item.get("author"):
+        findings.append("missing author (E-E-A-T signal)")
+    if not item.get("headline"):
+        findings.append("missing headline")
+    return {
+        "type": "Article",
+        "headline": item.get("headline"),
+        "datePublished": item.get("datePublished"),
+        "dateModified": item.get("dateModified"),
+        "findings": findings,
+    }
+
+
+def check_faqpage(item: dict) -> dict:
+    findings: list[str] = []
+    qs = item.get("mainEntity") or []
+    if isinstance(qs, dict):
+        qs = [qs]
+    if len(qs) < 3:
+        findings.append(f"FAQPage has {len(qs)} questions; target >=3 (and chunk-shaped 40-120 word answers)")
+    return {"type": "FAQPage", "questions": len(qs), "findings": findings}
+
+
+def check_product(item: dict) -> dict:
+    findings: list[str] = []
+    if not item.get("aggregateRating"):
+        findings.append("missing aggregateRating (review schema is a strong AI-search signal for ecom/SaaS)")
+    if not item.get("brand"):
+        findings.append("missing brand")
+    if not item.get("description"):
+        findings.append("missing description")
+    return {"type": "Product", "name": item.get("name"), "findings": findings}
+
+
+def validate(jsonld_objects: list) -> dict:
+    items = []
+    for obj in jsonld_objects:
+        items.extend(flatten(obj))
+
+    type_counts: dict[str, int] = {}
+    reports: list[dict] = []
+
+    for item in items:
+        if "__parse_error__" in item:
+            reports.append({"type": "PARSE_ERROR", "error": item["__parse_error__"]})
+            continue
+        ts = types_of(item)
+        for t in ts:
+            type_counts[t] = type_counts.get(t, 0) + 1
+        if "Organization" in ts or "Corporation" in ts or "LocalBusiness" in ts:
+            reports.append(check_organization(item))
+        elif any(t in ts for t in ("Article", "BlogPosting", "NewsArticle", "TechArticle")):
+            reports.append(check_article(item))
+        elif "FAQPage" in ts:
+            reports.append(check_faqpage(item))
+        elif any(t in ts for t in ("Product", "SoftwareApplication")):
+            reports.append(check_product(item))
+
+    overall_findings: list[str] = []
+    if not type_counts:
+        overall_findings.append("CRITICAL: no JSON-LD found on this page")
+    else:
+        if not any(t in type_counts for t in ("Organization", "Corporation", "LocalBusiness")):
+            overall_findings.append("no Organization-class schema (entity grounding gap)")
+        if "WebSite" not in type_counts:
+            overall_findings.append("no WebSite schema (missing search-action signal)")
+
+    return {
+        "schema_types_present": type_counts,
+        "per_item_reports": reports,
+        "overall_findings": overall_findings,
+    }
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Validate JSON-LD on a page.")
+    p.add_argument("url")
+    p.add_argument("--json", action="store_true")
+    args = p.parse_args()
+
+    code, html = fetch(args.url)
+    if code != 200:
+        print(f"error: fetch failed (status={code})", file=sys.stderr)
+        return 1
+
+    blocks = extract_jsonld(html)
+    report = {
+        "url": args.url,
+        "jsonld_blocks_found": len(blocks),
+        "validation": validate(blocks),
+    }
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    print(f"\nSchema audit — {args.url}")
+    print("=" * 72)
+    print(f"  JSON-LD blocks found: {report['jsonld_blocks_found']}")
+
+    v = report["validation"]
+    print(f"  Schema types present: {dict(v['schema_types_present']) or 'NONE'}")
+
+    if v["overall_findings"]:
+        print("\n  Overall findings:")
+        for f in v["overall_findings"]:
+            print(f"    - {f}")
+
+    for r in v["per_item_reports"]:
+        print(f"\n  [{r['type']}] {r.get('name') or r.get('headline') or ''}")
+        if "linked_authorities" in r:
+            print(f"    linked authorities: {', '.join(r['linked_authorities']) or 'none'}")
+            print(f"    Wikidata: {r['has_wikidata']}    Wikipedia: {r['has_wikipedia']}")
+        if "questions" in r:
+            print(f"    questions: {r['questions']}")
+        if "datePublished" in r:
+            print(f"    published: {r['datePublished']}    modified: {r['dateModified']}")
+        for f in r.get("findings", []):
+            print(f"    - {f}")
+
+    print("\nNote: schema fixes the retrieval-layer signals an audit can detect.")
+    print("      Citation outcomes remain probabilistic. Expect lift bands, not promises.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+## scripts/llms_txt_generator.py (inlined — save as llms_txt_generator.py to run)
+
+The script the commands above call is inlined here verbatim — upstream `geo-ai-search/scripts/llms_txt_generator.py`, MIT, benjaminard/storyskills @ f97d643db5850eb5c4e4d17c4894274b3c120db6. Audited 28 Nov 2026 (see `audit-skrip-r5-r9.md` in the katalog-v8 log): standard library only; GET-only fetch of the operator-supplied sitemap URL (or a local file read), recursing one level into sitemap-index entries from that sitemap; it writes only to the operator's --out path (stdout by default); no subprocess, no credentials, no eval/exec. BINDER ships skills as text only, so there is no separate `scripts/llms_txt_generator.py` file: save the block below as `llms_txt_generator.py` in this skill's folder first, then run the commands above against the saved file.
+
+```python
+#!/usr/bin/env python3
+"""
+llms_txt_generator.py — generate an llms.txt skeleton from a sitemap.
+
+Reads a sitemap (HTTP URL or local file), groups URLs by path heuristic,
+and emits an llms.txt skeleton per llmstxt.org spec.
+
+Honest caveat printed in output: ALLMO 2026 found no measurable
+correlation between llms.txt and AI citation rankings. Ship it because
+it's low-cost / low-risk, NOT because it lifts citations.
+
+Usage:
+    python3 llms_txt_generator.py https://example.com/sitemap.xml
+    python3 llms_txt_generator.py https://example.com/sitemap.xml --name "Acme Co" --tagline "B2B widget platform"
+    python3 llms_txt_generator.py path/to/sitemap.xml --max-per-section 25
+
+Stdlib-only. Handles sitemap-index files (recurses one level).
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+
+USER_AGENT = "geo-llms-txt-generator/1.0"
+TIMEOUT = 15
+NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+
+
+SECTION_RULES: list[tuple[str, list[str]]] = [
+    ("Documentation", ["/docs", "/documentation", "/guide", "/reference", "/api"]),
+    ("Product", ["/product", "/features", "/platform", "/solutions"]),
+    ("Pricing", ["/pricing", "/plans"]),
+    ("Comparisons", ["/vs/", "/compare", "/alternative", "/comparison"]),
+    ("Original research", ["/research", "/report", "/study", "/whitepaper", "/data"]),
+    ("Customers", ["/customers", "/case-stud", "/case_stud", "/stories"]),
+    ("Blog", ["/blog", "/posts", "/article", "/news"]),
+    ("Help", ["/help", "/support", "/faq"]),
+    ("Legal", ["/legal", "/privacy", "/terms", "/security"]),
+]
+
+
+def fetch(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def load(source: str) -> str:
+    if source.startswith(("http://", "https://")):
+        return fetch(source)
+    return Path(source).read_text(encoding="utf-8")
+
+
+def parse_sitemap(xml_text: str) -> tuple[list[str], list[str]]:
+    """Returns (urls, sub_sitemaps). Handles both <urlset> and <sitemapindex>."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return [], []
+    tag = root.tag.split("}", 1)[-1]
+    urls: list[str] = []
+    subs: list[str] = []
+    if tag == "urlset":
+        for u in root.findall("sm:url/sm:loc", NS):
+            if u.text:
+                urls.append(u.text.strip())
+    elif tag == "sitemapindex":
+        for s in root.findall("sm:sitemap/sm:loc", NS):
+            if s.text:
+                subs.append(s.text.strip())
+    return urls, subs
+
+
+def collect_urls(source: str, depth_limit: int = 1) -> list[str]:
+    seen: set[str] = set()
+    urls: list[str] = []
+    queue: list[tuple[str, int]] = [(source, 0)]
+    while queue:
+        src, depth = queue.pop(0)
+        if src in seen:
+            continue
+        seen.add(src)
+        try:
+            text = load(src)
+        except Exception as e:
+            print(f"# warning: failed to load {src}: {e}", file=sys.stderr)
+            continue
+        page_urls, sub_sitemaps = parse_sitemap(text)
+        urls.extend(page_urls)
+        if depth < depth_limit:
+            for s in sub_sitemaps:
+                queue.append((s, depth + 1))
+    return urls
+
+
+def categorize(url: str) -> str:
+    path = urllib.parse.urlparse(url).path.lower()
+    if path in ("", "/"):
+        return "_home"
+    for section, patterns in SECTION_RULES:
+        if any(pat in path for pat in patterns):
+            return section
+    return "Other"
+
+
+def slug_to_title(url: str) -> str:
+    path = urllib.parse.urlparse(url).path.rstrip("/")
+    if not path:
+        return "Home"
+    last = path.rsplit("/", 1)[-1]
+    return last.replace("-", " ").replace("_", " ").strip().title() or "Home"
+
+
+def render(
+    name: str, tagline: str, sections: dict[str, list[str]], max_per: int
+) -> str:
+    lines: list[str] = []
+    lines.append(f"# {name}")
+    lines.append("")
+    lines.append(f"> {tagline}")
+    lines.append("")
+    lines.append("<!--")
+    lines.append("  Generated by geo-ai-search skill.")
+    lines.append("  Honest caveat: ALLMO 2026 found no measurable correlation between")
+    lines.append("  llms.txt and AI citation rankings. This is low-cost / low-risk")
+    lines.append("  hygiene, not a primary lever. Replace section descriptions with")
+    lines.append("  60-80 word summaries before publishing.")
+    lines.append("-->")
+    lines.append("")
+
+    if "_home" in sections:
+        for u in sections["_home"][:1]:
+            lines.append("## Core")
+            lines.append(f"- [Home]({u}): [60-80 word definition of who you are]")
+            lines.append("")
+        del sections["_home"]
+
+    preferred_order = [s for s, _ in SECTION_RULES] + ["Other"]
+    for section in preferred_order:
+        if section not in sections:
+            continue
+        urls = sections[section][:max_per]
+        if not urls:
+            continue
+        lines.append(f"## {section}")
+        for u in urls:
+            title = slug_to_title(u)
+            lines.append(f"- [{title}]({u}): [short summary]")
+        if len(sections[section]) > max_per:
+            lines.append(f"  <!-- {len(sections[section]) - max_per} more URLs omitted -->")
+        lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Generate llms.txt from a sitemap.")
+    p.add_argument("sitemap", help="URL or path to sitemap.xml (sitemap-index ok)")
+    p.add_argument("--name", default="Your Site")
+    p.add_argument("--tagline", default="[CATEGORY] for [AUDIENCE] that [PURPOSE]. Founded YYYY.")
+    p.add_argument("--max-per-section", type=int, default=20)
+    p.add_argument("--out", default="-", help="Output file or '-' for stdout")
+    args = p.parse_args()
+
+    urls = collect_urls(args.sitemap)
+    if not urls:
+        print("# error: no URLs found in sitemap", file=sys.stderr)
+        return 1
+
+    sections: dict[str, list[str]] = defaultdict(list)
+    for u in urls:
+        sections[categorize(u)].append(u)
+
+    output = render(args.name, args.tagline, dict(sections), args.max_per_section)
+
+    if args.out == "-":
+        sys.stdout.write(output)
+    else:
+        Path(args.out).write_text(output, encoding="utf-8")
+        print(f"wrote {args.out} ({len(urls)} URLs across {len(sections)} sections)", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```

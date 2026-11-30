@@ -3053,7 +3053,7 @@ export async function createApplicationServices({
         .pipe(Effect.ensuring(Effect.sync(() => service.notifySkillsChanged(agentId)))),
     new LocalSkillLibrary(join(app.getPath("userData"), "local-skills"), () => service.listAgents()),
     githubSkillSource((url, init) => fetch(url, init)),
-    // The bundled v7 skill catalog ships in the app resources, as the plugin catalog does above.
+    // The bundled v8 skill catalog ships in the app resources, as the plugin catalog does above.
     app.isPackaged ? join(process.resourcesPath, "skill-catalog") : resolve(__dirname, "../../resources/skill-catalog"),
   );
   const marketplaceAgents = new AgentMarketplaceService(marketplaceAuth, service, skills);

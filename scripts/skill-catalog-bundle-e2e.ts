@@ -113,13 +113,13 @@ async function scenario(
   }
 }
 
-await scenario("A The bundle lists 153 skills with no network", BUNDLE_ROOT, async (context) => {
+await scenario("A The bundle lists 936 skills with no network", BUNDLE_ROOT, async (context) => {
   const page = await Effect.runPromise(context.service.list());
   assert.equal(page.skills.length, 24);
   assert.equal(page.nextCursor, "bundled:24");
   assert.ok(
-    page.skills.every((skill) => skill.version === 7),
-    "Every listed skill is version 7.",
+    page.skills.every((skill) => skill.version === 8),
+    "Every listed skill is version 8.",
   );
   const second = await Effect.runPromise(context.service.list({ limit: 50, cursor: page.nextCursor ?? undefined }));
   assert.equal(second.skills.length, 50);
@@ -130,10 +130,18 @@ await scenario("A The bundle lists 153 skills with no network", BUNDLE_ROOT, asy
   assert.ok(foundSkill, "The search finds the skill.");
   assert.equal(foundSkill.id, context.first.id);
   const categoryCount = context.catalog.filter((skill) => skill.category === context.first.category).length;
-  const category = await Effect.runPromise(context.service.list({ category: context.first.category, limit: 50 }));
-  assert.equal(category.skills.length, categoryCount);
-  assert.equal(category.nextCursor, null);
-  // Walk every page: the bundle holds 153 skills, each once.
+  // The category may hold more than one page: walk it and count every row.
+  let categoryCursor: string | undefined;
+  let categoryTotal = 0;
+  do {
+    const categoryPage = await Effect.runPromise(
+      context.service.list({ category: context.first.category, limit: 50, cursor: categoryCursor }),
+    );
+    categoryTotal += categoryPage.skills.length;
+    categoryCursor = categoryPage.nextCursor ?? undefined;
+  } while (categoryCursor);
+  assert.equal(categoryTotal, categoryCount);
+  // Walk every page: the bundle holds 936 skills, each once.
   const seen = new Set<string>();
   let cursor: string | undefined;
   let total = 0;
@@ -146,14 +154,14 @@ await scenario("A The bundle lists 153 skills with no network", BUNDLE_ROOT, asy
     }
     cursor = next.nextCursor ?? undefined;
   } while (cursor);
-  assert.equal(total, 153);
+  assert.equal(total, 936);
   assert.equal(context.calls.length, 0);
   return { total, firstPage: page.skills.length, secondPage: second.skills.length, categoryCount };
 });
 
 await scenario("B A bundled skill reads, installs, and uninstalls with no network", BUNDLE_ROOT, async (context) => {
   const detail = await Effect.runPromise(context.service.get(context.first.id));
-  assert.equal(detail.version, 7);
+  assert.equal(detail.version, 8);
   assert.equal(detail.slug, context.first.slug);
   assert.match(detail.bundleSha256, /^[0-9a-f]{64}$/);
   assert.ok(detail.iconUrl?.startsWith("data:image/svg+xml;base64,"), "The icon comes from the bundle file.");
@@ -162,10 +170,10 @@ await scenario("B A bundled skill reads, installs, and uninstalls with no networ
   const install = await failure(context.service.install({ agentId: AGENT_ID, skillId: context.first.id }));
   assert.equal(install, null);
   const revision = await Effect.runPromise(context.service.installedRevision(AGENT_ID, context.first.id));
-  assert.equal(revision, 7);
+  assert.equal(revision, 8);
   const [installed] = await Effect.runPromise(context.service.listInstalled(AGENT_ID));
   assert.ok(installed, "The agent has the skill.");
-  assert.equal(installed.installedVersion, 7);
+  assert.equal(installed.installedVersion, 8);
   assert.equal(installed.state, "installed");
   const uninstall = await failure(context.service.uninstall({ agentId: AGENT_ID, skillId: context.first.id }));
   assert.equal(uninstall, null);
