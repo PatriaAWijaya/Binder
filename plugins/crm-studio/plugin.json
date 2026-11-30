@@ -1,0 +1,70 @@
+{
+  "author": "BINDER",
+  "description": "Mesin persistent follow-up multi-channel (WhatsApp, Telegram, Messenger) sebagai plugin BINDER: scrape database, segmentasi, draf follow-up, kirim 1 klik, memori, dan Studio UI 3 kolom.",
+  "license": "PolyForm Noncommercial 1.0.0",
+  "name": "crm-studio",
+  "notes": [
+    "Paket disiapkan sampai 'siap push'. Lolos/tidaknya katalog marketplace BINDER BELUM bisa dibuktikan sebelum vonis Patria atas blocker katalog #4 (build katalog menolak SKILL.md berisi MCP/URL/perintah install; label source salah untuk konten upstream; jalur pack hanya terima provider openai/anthropic/cursor). Skill paket ditulis PROSA SAJA.",
+    "Target push DIPUTUSKAN 30 Nov 2026 (vonis Patria 14:48 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/. Bukan repo terpisah.",
+    "Biner gosom (70 MB) TIDAK ikut paket — GitHub API menolak blob sebesar itu (422, terverifikasi 30 Nov 2026); install.sh mengunduhnya dari rilis gosom v1.30.1 (MIT) saat instal.",
+    "Paket TIDAK berisi data lead nyata, kredensial (.env*), log, atau QR pairing. Instalasi di host bersih memakai database kosong + nomor pengirim sendiri.",
+    "Pengiriman media (gambar/dokumen) lewat WAHA masih backlog — runner saat ini mengirim teks saja.",
+    "Kirim nyata Telegram butuh token bot yang sah; Messenger butuh Page access token (Meta App + Page + pages_messaging). Keduanya TIDAK termasuk dalam paket."
+  ],
+  "plugins": [
+    {
+      "description": "Tarik database dari Google Maps + impor CSV",
+      "mcp": "mcp/mcp-crm-scrape.py",
+      "name": "crm-scrape",
+      "skill": "skills/crm-scrape/SKILL.md",
+      "tools": ["scrape_maps", "import_csv", "list_leads", "export_leads"]
+    },
+    {
+      "description": "Kelompokkan lead (aturan + embedding + skor)",
+      "mcp": "mcp/mcp-crm-segment.py",
+      "name": "crm-segment",
+      "skill": "skills/crm-segment/SKILL.md",
+      "tools": ["segment_leads", "tag_lead", "score_lead"]
+    },
+    {
+      "description": "Otak follow-up: draf RAG + state machine funnel",
+      "mcp": "mcp/mcp-crm-followup.py",
+      "name": "crm-followup",
+      "skill": "skills/crm-followup/SKILL.md",
+      "tools": ["draft_followup", "advance_stage", "summarize_thread"]
+    },
+    {
+      "description": "Kirim pesan WhatsApp / Telegram / Messenger + guard",
+      "mcp": "mcp/mcp-crm-channels.py",
+      "name": "crm-channels",
+      "skill": "skills/crm-channels/SKILL.md",
+      "tools": ["send_whatsapp", "send_telegram", "send_messenger", "inbox"]
+    },
+    {
+      "description": "Catat semua respons (nyambung DeepBrain)",
+      "mcp": "mcp/mcp-crm-memory.py",
+      "name": "crm-memory",
+      "skill": "skills/crm-memory/SKILL.md",
+      "tools": ["log_reply", "get_lead_history"]
+    },
+    {
+      "description": "Kendali 1 klik + statistik campaign",
+      "mcp": "mcp/mcp-crm-dashboard.py",
+      "name": "crm-dashboard",
+      "skill": "skills/crm-dashboard/SKILL.md",
+      "tools": ["start_campaign", "pause_campaign", "stop_campaign", "campaign_stats"]
+    }
+  ],
+  "requires": {
+    "pgvector": ">=0.6.0",
+    "postgres": ">=16",
+    "python": ">=3.12",
+    "waha": ">=2026.10.1"
+  },
+  "studio": {
+    "entry": "studio/studio_server.py",
+    "layout": "3 kolom (database | window chat | menu campaign)",
+    "port": 3300
+  },
+  "version": "0.5.0"
+}

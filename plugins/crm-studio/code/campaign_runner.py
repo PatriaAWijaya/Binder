@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Runner campaign multi-channel CRM Studio — Fase 3 + dipakai Studio UI Fase 4.
+
+DEFAULT: --dry-run (draf tercatat, 0 terkirim). --send baru memanggil API
+channel (dengan semua guard `channels.kirim`: jam aktif, campaign berjalan,
+lead tidak Blokir, anti identik beruntun, anti-duplikat, batas harian).
+
+Kill switch (R9): sebelum tiap kirim, status campaign dibaca ulang dari DB;
+bila `berhenti`, runner berhenti dalam <60 detik. Jalur darurat: file
+`code/data/stop-<campaign_id>.txt` (dibuat tombol Berhenti Studio UI).
+
+Penggunaan:
+  python3 code/campaign_runner.py --campaign "<nama>" [--dry-run | --send] [--max N]
+  python3 code/campaign_runner.py --campaign "<nama>" --stop   (hentikan campaign)
+"""
+import argparse
+import json
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import channels  # noqa: E402
+import crm_db as db  # noqa: E402
+import draft_followup as draft_mod  # noqa: E402
+
+WIB = ZoneInfo("Asia/Jakarta")
+BASE = Path(__file__).resolve().parent
+JEDA_DETIK = 120  # jeda antar kirim (sama seperti batch WA Fase 1)
+
+
+def log_path(campaign_nama: str) -> Path:
+    slug = "".join(c if c.isalnum() else "-" for c in campaign_nama.lower())
+    return BASE / "data" / f"kirim-{slug}.log.jsonl"
+
+
+def stop_path(campaign_id: str) -> Path:
+    return BASE / "data" / f"stop-{campaign_id}.txt"
+
+
+def minta_berhenti(campaign_id: str) -> None:
+    """Kill switch: set status + file stop (dipakai Studio UI + CLI --stop)."""
+    db.exec_sql("UPDATE campaigns SET status = 'berhenti' WHERE id = %s"
+                % db.esc(campaign_id))
+    stop_path(campaign_id).write_text(
+        datetime.now(WIB).isoformat() + " dihentikan operator\n")
+
+
+def harus_berhenti(campaign_id: str) -> bool:
+    if stop_path(campaign_id).exists():
+        return True
+    camp = db.query_one("SELECT status FROM campaigns WHERE id = %s"
+                        % db.esc(campaign_id))
+    return camp is None or camp["status"] != "berjalan"
+
+
+def _tidur(campaign_id: str, detik: int) -> bool:
+    """Tidur dalam potongan 5 detik; return False bila kill switch aktif
+    di tengah jeda (deteksi berhenti <60 detik, R9)."""
+    sisa = detik
+    while sisa > 0:
+        time.sleep(min(5, sisa))
+        sisa -= 5
+        if harus_berhenti(campaign_id):
+            return False
+    return True
+
+
+def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
+    camp = db.query_one("SELECT * FROM campaigns WHERE id = %s"
+                        % db.esc(campaign_id))
+    if camp is None:
+        raise ValueError(f"campaign {campaign_id} tidak ditemukan")
+    chans = channels.daftar_channel_campaign(campaign_id)
+    if not chans:
+        raise ValueError("campaign tidak punya channel yang dikenal")
+    if not dry_run and camp["status"] != "berjalan":
+        return {"campaign": camp["nama"], "status": "ditolak",
+                "alasan": f"campaign berstatus {camp['status']} (bukan berjalan)"}
+    segmen_id = camp.get("segment_id")
+    if segmen_id:
+        leads = db.query(
+            "SELECT l.* FROM leads l JOIN lead_segments ls "
+            "ON ls.lead_id = l.id WHERE ls.segment_id = %s "
+            "ORDER BY l.skor DESC" % db.esc(segmen_id))
+    else:
+        leads = db.query("SELECT * FROM leads ORDER BY skor DESC")
+    if maks:
+        leads = leads[:maks]
+    log = log_path(camp["nama"])
+    hasil = {"campaign": camp["nama"], "channels": chans, "mode":
+             "DRY-RUN" if dry_run else "KIRIM",
+             "terkirim": 0, "draf": 0, "gagal": 0, "ditolak": 0,
+             "dilewati": 0, "per_channel": {}}
+    for i, lead in enumerate(leads, 1):
+        if not dry_run and harus_berhenti(campaign_id):
+            hasil["dihentikan"] = (f"kill switch sesudah {i - 1} lead "
+                                   f"(status berhenti / file stop)")
+            break
+        ch = channels.channel_untuk_lead(lead, chans)
+        if ch is None:
+            hasil["dilewati"] += 1
+            continue
+        # Draf selalu disimpan (status 'draf', channel = channel yang dipilih,
+        # campaign = campaign yang sedang dijalankan).
+        draf = draft_mod.draft_followup(lead["id"], provider="template",
+                                        channel=ch, campaign_id=campaign_id)
+        isi = draf.get("draf") or ""
+        if not isi:
+            hasil["ditolak"] += 1
+            continue
+        hasil["per_channel"][ch] = hasil["per_channel"].get(ch, 0) + 1
+        if dry_run:
+            status, alasan = "draf", "dry-run (draf tercatat, tidak memanggil API)"
+            hasil["draf"] += 1
+        else:
+            r = channels.kirim(lead["id"], isi, ch, campaign_id=campaign_id,
+                               dry_run=False)
+            status = r["status"]
+            alasan = r.get("alasan") or r.get("info")
+            if status in hasil:
+                hasil[status] += 1
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"no": i, "lead": lead["nama"], "channel": ch,
+                                "status": status, "alasan": alasan,
+                                "waktu": datetime.now(WIB).isoformat()},
+                               ensure_ascii=False) + "\n")
+        if not dry_run and i < len(leads):
+            if not _tidur(campaign_id, JEDA_DETIK):
+                hasil["dihentikan"] = "kill switch saat jeda antar kirim"
+                break
+    if not dry_run and "dihentikan" not in hasil:
+        db.exec_sql("UPDATE campaigns SET status = 'selesai' WHERE id = %s"
+                    % db.esc(campaign_id))
+        hasil["status_akhir"] = "selesai"
+    return hasil
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--campaign", required=True)
+    ap.add_argument("--dry-run", action="store_true", default=True)
+    ap.add_argument("--send", action="store_true")
+    ap.add_argument("--max", type=int, default=None)
+    ap.add_argument("--stop", action="store_true")
+    args = ap.parse_args()
+    dry = not args.send
+    camp = db.query_one("SELECT id, nama, status FROM campaigns WHERE nama = %s"
+                        % db.esc(args.campaign))
+    if camp is None:
+        print(f"campaign tidak ditemukan: {args.campaign}")
+        return 2
+    if args.stop:
+        minta_berhenti(camp["id"])
+        print(f"campaign {camp['nama']}: dihentikan (status=berhenti + file stop)")
+        return 0
+    print(f"campaign: {camp['nama']} (status {camp['status']}) | "
+          f"mode: {'DRY-RUN' if dry else 'KIRIM'} | max: {args.max or 'semua'}")
+    hasil = jalankan(camp["id"], dry_run=dry, maks=args.max)
+    print(json.dumps(hasil, ensure_ascii=False, indent=2))
+    return 0 if hasil.get("gagal", 0) == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
