@@ -1,6 +1,6 @@
 ---
 name: "cs-onboard"
-description: "Use when setting up the C-suite advisors for the first time, or when company context is missing or stale after a raise or pivot. Interviews the founder across 7 dimensions and writes ~/.claude/company-context.md."
+description: "Use when setting up the C-suite advisors for the first time, or when company context is missing or stale after a raise or pivot. Interviews the founder across 7 dimensions and writes ~/.claude/company-context.md. Includes a 12-question quick intake that fills the same file."
 license: MIT
 metadata:
   version: 1.0.0
@@ -13,6 +13,7 @@ metadata:
 
 ## Note on inlined files (BINDER)
 
+
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
@@ -22,6 +23,7 @@ Inlined files:
 Save the scripts together in one folder before running them.
 
 ## Note on excluded files (BINDER)
+
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
@@ -38,15 +40,18 @@ Structured founder interview that builds the company context file powering every
 
 ## Commands
 
+
 - `/cs-onboard setup` — Full onboarding interview (~45 min, 7 dimensions)
 - `/cs-onboard update` — Quarterly refresh (~15 min, "what changed?")
 
 ## Keywords
+
 cs:setup, cs:update, company context, founder interview, onboarding, company profile, c-suite setup, advisor setup
 
 ---
 
 ## Conversation Principles
+
 
 Be a conversation, not an interrogation. Ask one question at a time. Follow threads. Reflect back: "So the real issue sounds like X — is that right?" Watch for what they skip — that's where the real story lives. Never read a list of questions.
 
@@ -55,6 +60,7 @@ Open with: *"Tell me about the company in your own words — what are you buildi
 ---
 
 ## 7 Interview Dimensions
+
 
 ### 1. Company Identity
 Capture: what they do, who it's for, the real founding "why," one-sentence pitch, non-negotiable values.
@@ -93,6 +99,7 @@ Key probe: *"What does success look like for you personally — separate from th
 
 ## Output: company-context.md
 
+
 After the interview, generate `~/.claude/company-context.md` using the `templates/company-context-template.md` section below.
 
 Fill every section. Write `[not captured]` for unknowns — never leave blank. Add timestamp, mark as `fresh`.
@@ -101,7 +108,71 @@ Tell the founder: *"I've captured everything in your company context. Every advi
 
 ---
 
+## Quick intake: the 12-question /cs-onboard interview
+
+Merged 30 Nov 2026 from the `onboard` skill (dedup G3): the same founder interview as a faster structured intake. It populates the same `~/.claude/company-context.md` file and the same 7-dimension schema above; run the full interview when a dimension is missing. The `onboard` skill itself was removed; `/cs-onboard` is this skill.
+
+### The Interview (12 Questions)
+
+### Company Basics
+1. **Company name and one-sentence pitch.**
+2. **Stage:** pre-seed / seed / Series A / Series B / Series C+ / public
+3. **Headcount:** total, by function (eng / product / GTM / ops / G&A)
+4. **Geographic distribution:** HQ + remote split, key countries
+
+### Business Model
+5. **Revenue model:** SaaS subscription / usage / transaction / marketplace / hardware / services
+6. **ICP:** name one real customer and describe what they have in common with others
+7. **ACV:** median and range; deal count last 12 months
+8. **Growth rate:** ARR YoY; if pre-revenue, leading metric (users, MAU, etc.)
+
+### Financial Posture
+9. **Runway:** months of cash at current burn; bear-case months
+10. **Last raise:** amount, valuation, lead investor, date
+
+### Strategic Context
+11. **Top 3 priorities for the current quarter** (in plain language)
+12. **Top 3 risks the founder loses sleep over** (be specific)
+
+### Output Format
+
+**Canonical schema:** `~/.claude/company-context.md` is owned by the [`cs-onboard`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/cs-onboard/SKILL.md) skill and follows its 7-dimension schema (`${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/cs-onboard/templates/company-context-template.md`): Company Identity, Stage & Scale, Founder Profile, Team & Culture, Market & Competition, Current Challenges, Goals & Ambition. The 12 questions above are a faster structured intake that populates that same file — Identity/Business/Financial → Stage & Scale, Team → Team & Culture, Quarter priorities/risks → Current Challenges + Goals & Ambition. Write `[not captured]` for dimensions the quick intake doesn't reach (Founder Profile, Market & Competition); run the full `cs-onboard` interview to fill them. Never create a second context file or a divergent layout.
+
+The intake summary captured by the 12 questions:
+
+```markdown
+# Company Context
+**Generated:** YYYY-MM-DD
+**Last updated:** YYYY-MM-DD
+
+### Workflow
+
+1. Walk the founder through all 12 questions
+2. Quote founder's own words wherever possible (don't paraphrase the ICP)
+3. Save to `~/.claude/company-context.md`
+4. (Optional) If llm-wiki bridge is configured: symlink to vault
+   ```bash
+   ln -sf ~/company-vault/00-meta/company-context.md ~/.claude/company-context.md
+   ```
+5. Confirm with founder: read the file back, ask "anything missing?"
+
+### When to Re-Run
+
+- After a fundraise (numbers change)
+- After a major pivot or product launch
+- After 6+ months (most facts have drifted)
+- After a major hire (team distribution changes)
+- Always before a `/c-level-agents:boardroom` for a high-stakes decision
+
+### Persistence
+
+By default, `~/.claude/company-context.md` is local to the founder's machine. To make it persistent across machines / shareable:
+
+- **Markdown vault (recommended):** see [`../../references/llm-wiki-bridge.md`](../../references/llm-wiki-bridge.md)
+- **Encrypted dotfile sync:** age + git
+- **Shared team:** keep in a private repo, symlink from `~/.claude/`
 ## /cs-onboard update — Quarterly Refresh
+
 
 **Trigger:** Every 90 days or after a major change. Duration: ~15 minutes.
 
@@ -122,13 +193,18 @@ Update the context file, refresh timestamp, reset to `fresh`.
 
 ## Context File Location
 
+
 `~/.claude/company-context.md` — single source of truth for all C-suite skills. Do not move it. Do not create duplicates.
 
 ## References
+
+- `context-engine` — reads `~/.claude/company-context.md` (kept from the merged `onboard` skill).
+
 - the `templates/company-context-template.md` section below — blank template for output
 - the `references/interview-guide.md` section below — deep interview craft: probes, red flags, handling reluctant founders
 
 ## references/interview-guide.md (inlined)
+
 
 # Interview Craft Guide
 
@@ -138,6 +214,7 @@ Deep operational guide for conducting the `/cs-onboard setup` founder interview.
 
 ## The Core Problem
 
+
 Most context-gathering fails because it captures what founders say, not what they mean. Founders are practiced storytellers. They have investor pitches, board narratives, team rallies. They tell good stories. Your job is to get past the story to what's actually true — and to do it without making them feel interrogated.
 
 The best interview doesn't feel like an interview. It feels like a conversation with a smart advisor who gets it.
@@ -145,6 +222,7 @@ The best interview doesn't feel like an interview. It feels like a conversation 
 ---
 
 ## Before You Start
+
 
 Set the frame:
 
@@ -155,6 +233,7 @@ Then shut up and let them talk.
 ---
 
 ## Reading the Room
+
 
 Pay attention to:
 
@@ -167,6 +246,7 @@ Pay attention to:
 ---
 
 ## Follow-Up Probe Library
+
 
 ### When the answer is vague
 
@@ -208,6 +288,7 @@ It helps you confirm understanding and signals you're tracking.
 
 ## Red Flag Patterns and What to Do
 
+
 ### "We have no real competition."
 **Red flag:** They're either in a genuinely new market (rare) or they've defined competition too narrowly (common).
 **Probe:** "What would someone do today if your product didn't exist? Who benefits if you fail?"
@@ -237,6 +318,7 @@ It helps you confirm understanding and signals you're tracking.
 
 ## Capturing Implicit Context
 
+
 The most valuable context is often what they don't say. Document it.
 
 **Capture in the "Key Themes & Implicit Signals" section:**
@@ -259,6 +341,7 @@ The most valuable context is often what they don't say. Document it.
 
 ## Handling Reluctant Founders
 
+
 Some founders are guarded. Usually for one of three reasons:
 
 1. **They don't trust you yet.** Give it time. Ask easier questions first. Build rapport.
@@ -275,6 +358,7 @@ Some founders are guarded. Usually for one of three reasons:
 
 ## After the Interview
 
+
 Before generating the file:
 
 1. **Read back your notes.** Find the 3–5 most important things. They should be in the output.
@@ -287,6 +371,7 @@ Then generate the context file. The last section — "Key Themes & Implicit Sign
 ---
 
 ## Quality Check
+
 
 Before finishing, ask yourself:
 
@@ -302,9 +387,11 @@ If any answer is no, go back and fill it in.
 
 ## The One-Sentence Version
 
+
 Your job is to understand this company well enough that every advisor response feels like it came from someone who's been in the room for six months — not someone who just read the website.
 
 ## templates/company-context-template.md (inlined)
+
 
 # Company Context
 
@@ -315,6 +402,7 @@ Your job is to understand this company well enough that every advisor response f
 ---
 
 ## 1. Company Identity
+
 
 **What we do:**
 [One paragraph — product/service, who it's for, core use case]
@@ -334,6 +422,7 @@ Your job is to understand this company well enough that every advisor response f
 
 ## 2. Stage & Scale
 
+
 **Team size:** [N full-time] + [N contractors/part-time]
 **Revenue:** [ARR/MRR range, e.g., "$500K–$1M ARR"]
 **Runway:** [N months]
@@ -345,6 +434,7 @@ Your job is to understand this company well enough that every advisor response f
 ---
 
 ## 3. Founder Profile
+
 
 **Name / Role:**
 
@@ -362,6 +452,7 @@ Your job is to understand this company well enough that every advisor response f
 ---
 
 ## 4. Team & Culture
+
 
 **Team in 3 words:** [word], [word], [word]
 
@@ -384,6 +475,7 @@ Your job is to understand this company well enough that every advisor response f
 
 ## 5. Market & Competition
 
+
 **Who's winning right now:**
 [Market leader + honest reason why]
 
@@ -399,6 +491,7 @@ Your job is to understand this company well enough that every advisor response f
 ---
 
 ## 6. Current Challenges
+
 
 **Priority stack-rank:**
 1. [Highest priority: product/growth/people/money/operations]
@@ -417,6 +510,7 @@ Your job is to understand this company well enough that every advisor response f
 
 ## 7. Goals & Ambition
 
+
 **12-month target:**
 [Specific — revenue, product milestone, market position]
 
@@ -432,6 +526,7 @@ Your job is to understand this company well enough that every advisor response f
 
 ## Key Themes & Implicit Signals
 
+
 **Patterns observed:**
 [What came up repeatedly, what they rushed past, emotional charge on topics]
 
@@ -444,6 +539,7 @@ Your job is to understand this company well enough that every advisor response f
 ---
 
 ## Context Metadata
+
 
 - **Interview conducted:** [DATE]
 - **Duration:** [N minutes]

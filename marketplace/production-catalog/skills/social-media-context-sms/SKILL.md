@@ -337,9 +337,9 @@ Common update triggers:
 
 ## Boundaries
 
-- Does not write posts, threads, or carousels — see **post-writer-sms**, **thread-writer-sms**, or **carousel-writer-sms** for content creation
+- Does not write posts, threads, or carousels — see **social-writer**, **social-writer**, or **social-writer** for content creation
 - Does not build a content strategy or define topic clusters — see **content-strategy-sms** for strategic planning
-- Does not analyze performance or metrics — see **performance-analyzer-sms** for analytics
+- Does not analyze performance or metrics — see **social-analyzer** for analytics
 - Does not schedule or plan a content calendar — see **content-calendar-sms** for scheduling
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not make strategic recommendations — this skill captures identity and preferences only
@@ -348,4 +348,4 @@ Common update triggers:
 
 **content-strategy-sms** — builds a content framework from your pillars and audience
 **platform-strategy-sms** — develops platform-specific tactics from your context
-**post-writer-sms** — writes individual posts using your voice profile
+**social-writer** — writes individual posts using your voice profile

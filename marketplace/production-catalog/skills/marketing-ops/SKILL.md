@@ -61,7 +61,7 @@ User wants to assess their marketing → you run a cross-functional audit touchi
 | "Edit this copy," "proofread," "polish this" | **copy-editing** | Not copywriting (that's for writing new) |
 | "Social media post," "LinkedIn post," "tweet" | **social-content** | Not social-media-manager (that's for strategy) |
 | "Marketing ideas," "brainstorm," "what else can I try" | **marketing-ideas** | |
-| "Write an article," "research and write," "SEO article" | **content-production** | Not content-creator (production has the full pipeline) |
+| "Write an article," "research and write," "SEO article" | **content-production** | |
 | "Sounds too robotic," "make it human," "AI watermarks" | **content-humanizer** | |
 
 ### SEO Pod
@@ -277,7 +277,7 @@ def analyze_campaign(campaign: dict) -> dict:
     skills_used = list(set(t["skill"] for t in tasks))
     pods_covered = set()
     pod_map = {
-        "content": ["content-strategy", "copywriting", "copy-editing", "social-content", "marketing-ideas", "content-production", "content-humanizer", "content-creator"],
+        "content": ["content-strategy", "copywriting", "copy-editing", "social-content", "marketing-ideas", "content-production", "content-humanizer"],
         "seo": ["seo-audit", "programmatic-seo", "aeo", "schema-markup", "site-architecture"],
         "cro": ["page-cro", "form-cro", "signup-flow-cro", "onboarding-cro", "popup-cro", "paywall-upgrade-cro"],
         "channels": ["email-sequence", "cold-email", "paid-ads", "ad-creative", "social-media-manager"],

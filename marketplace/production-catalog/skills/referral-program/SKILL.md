@@ -301,7 +301,7 @@ All output follows the structured communication standard:
 - **email-sequence**: Use when building the email flow that supports the referral program (trigger emails, reward notifications). NOT for the program design itself.
 - **marketing-demand-acquisition**: Use for multi-channel paid and organic acquisition strategy. NOT for referral-specific mechanics.
 - **ab-test-setup**: Use when A/B testing referral landing pages, reward structures, or trigger messaging. NOT for the program design.
-- **content-creator**: Use for creating affiliate partner content or referral-related blog posts. NOT for program mechanics.
+- **content-production**: Use for creating affiliate partner content or referral-related blog posts. NOT for program mechanics.
 
 ## references/measurement-framework.md (inlined)
 

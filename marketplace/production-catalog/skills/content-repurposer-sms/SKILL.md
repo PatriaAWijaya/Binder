@@ -1,6 +1,6 @@
 ---
 name: content-repurposer-sms
-description: 'When the user wants to turn one piece of content into multiple formats or adapt content across text-first and visual-first platforms (LinkedIn, Twitter/X, Threads, Bluesky, Facebook, Instagram, TikTok, Pinterest, YouTube). Also use when the user mentions ''repurpose,'' ''turn this into,'' ''adapt this for,'' ''cross-post,'' ''reformat,'' ''newsletter to posts,'' or ''video to posts.'' For original posts, see post-writer-sms; for threads, see thread-writer-sms; for carousels, see carousel-writer-sms.'
+description: 'When the user wants to turn one piece of content into multiple formats or adapt content across text-first and visual-first platforms (LinkedIn, Twitter/X, Threads, Bluesky, Facebook, Instagram, TikTok, Pinterest, YouTube). Also use when the user mentions ''repurpose,'' ''turn this into,'' ''adapt this for,'' ''cross-post,'' ''reformat,'' ''newsletter to posts,'' or ''video to posts.'' For original posts, see social-writer; for threads, see social-writer; for carousels, see social-writer.'
 metadata:
   version: 1.1.0
 ---
@@ -138,7 +138,7 @@ Apply these rules per platform:
 - **YouTube Shorts** — caption under 150 chars, include `#shorts`, soft CTA; treat the video hook as primary
 - **YouTube Community posts** — text-first, similar tone to Facebook; great for polls and audience warm-ups between video drops
 
-For deeper guidance on visual-first captions (Facebook, Instagram, TikTok, Pinterest, YouTube) use **caption-writer-sms**.
+For deeper guidance on visual-first captions (Facebook, Instagram, TikTok, Pinterest, YouTube) use **social-writer**.
 
 ### Step 5 — Adapt Tone Per Platform
 
@@ -262,8 +262,8 @@ Deliver repurposed content in this structure:
 
 ## Boundaries
 
-- Does not write original content from scratch — see **post-writer-sms** for original posts
-- Does not analyze post performance or metrics — see **performance-analyzer-sms** for analytics
+- Does not write original content from scratch — see **social-writer** for original posts
+- Does not analyze post performance or metrics — see **social-analyzer** for analytics
 - Does not define content strategy or pillars — see **content-strategy-sms** for strategic planning
 - Does not produce visual design or images — output is text-based derivatives only
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
@@ -273,8 +273,8 @@ Deliver repurposed content in this structure:
 
 - **social-media-context-sms** — establish voice, pillars, and platform mix before repurposing
 - **platform-strategy-sms** — decide which platforms to prioritize and why
-- **post-writer-sms** — write a single original post from scratch
-- **thread-writer-sms** — write a full multi-part thread or video series
-- **carousel-writer-sms** — write and structure a carousel for any platform
-- **caption-writer-sms** — write platform-native captions for visual-first derivatives (Facebook, Instagram, TikTok, Pinterest, YouTube)
-- **hook-writer-sms** — generate strong hooks for each derivative
+- **social-writer** — write a single original post from scratch
+- **social-writer** — write a full multi-part thread or video series
+- **social-writer** — write and structure a carousel for any platform
+- **social-writer** — write platform-native captions for visual-first derivatives (Facebook, Instagram, TikTok, Pinterest, YouTube)
+- **social-writer** — generate strong hooks for each derivative

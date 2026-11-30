@@ -11961,25 +11961,6 @@ an agent (`harness-runner`) that could in principle be handed a malicious plan.
       ]
     },
     {
-      "name": "content-creator",
-      "path": "marketing-skill/skills/content-creator",
-      "description": "Use when someone asks for 'content creator' by name. Deprecated alias: hands writing to content-production and planning to content-strategy.",
-      "tools": [],
-      "agentic_signals": {
-        "goal_intake": false,
-        "refusal_gate": false,
-        "verification": false,
-        "loop_discipline": false,
-        "close_out": false
-      },
-      "references": [
-        "analytics_guide.md",
-        "brand_guidelines.md",
-        "content_frameworks.md",
-        "social_media_optimization.md"
-      ]
-    },
-    {
       "name": "content-humanizer",
       "path": "marketing-skill/skills/content-humanizer",
       "description": "Use when a draft sounds like AI, generic or robotic, or needs the brand's voice, before editing it. Scores AI tells with humanizer_scorer.py and rewrites for rhythm, specifics and personality, then rescores.",

@@ -121,7 +121,7 @@ Walk these one at a time, with a recommended answer per question, citing the can
 3. **Is the design-system onboarded?**
    Recommended: yes, globally (`~/.config/markdown-html/design-system.json`). Canon: research-ops onboarding pattern (`research-ops/CLAUDE.md` §8); WCAG 2.2 §1.4.3 (text contrast 4.5:1).
 4. **Where does the output save, and will it overwrite anything?**
-   Recommended: the configured `default_output_dir` with `--on-collision suffix`. Canon: Matt Pocock `handoff` skill — never silently overwrite a working artifact.
+   Recommended: the configured `default_output_dir` with `--on-collision suffix`. Canon: Matt Pocock `session-handoff` skill — never silently overwrite a working artifact.
 5. **Document type confidence — silent-route or one question?**
    Recommended: silent-route only when the classifier's verdict is one of `document/review/slides` AND `silent_route_allowed: true`. Otherwise ask. Canon: research-ops two-signal threshold (`research-ops/skills/research-ops-skills/SKILL.md` §"Routing logic").
 

@@ -693,34 +693,22 @@
       "upstreamSkill": "pstack/skills/why"
     },
     {
-      "slug": "audience-growth-tracker-sms",
+      "slug": "social-analyzer",
       "category": "data-analytics",
       "source": "social-media-skills",
       "upstreamSkill": "skills/audience-growth-tracker-sms"
     },
     {
-      "slug": "caption-writer-sms",
+      "slug": "social-writer",
       "category": "documents",
       "source": "social-media-skills",
       "upstreamSkill": "skills/caption-writer-sms"
-    },
-    {
-      "slug": "carousel-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/carousel-writer-sms"
     },
     {
       "slug": "content-calendar-sms",
       "category": "productivity",
       "source": "social-media-skills",
       "upstreamSkill": "skills/content-calendar-sms"
-    },
-    {
-      "slug": "content-pattern-analyzer-sms",
-      "category": "data-analytics",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/content-pattern-analyzer-sms"
     },
     {
       "slug": "content-repurposer-sms",
@@ -735,22 +723,10 @@
       "upstreamSkill": "skills/content-strategy-sms"
     },
     {
-      "slug": "hook-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/hook-writer-sms"
-    },
-    {
       "slug": "optimization-advisor-sms",
       "category": "data-analytics",
       "source": "social-media-skills",
       "upstreamSkill": "skills/optimization-advisor-sms"
-    },
-    {
-      "slug": "performance-analyzer-sms",
-      "category": "data-analytics",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/performance-analyzer-sms"
     },
     {
       "slug": "platform-strategy-sms",
@@ -759,22 +735,10 @@
       "upstreamSkill": "skills/platform-strategy-sms"
     },
     {
-      "slug": "post-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/post-writer-sms"
-    },
-    {
       "slug": "social-media-context-sms",
       "category": "productivity",
       "source": "social-media-skills",
       "upstreamSkill": "skills/social-media-context-sms"
-    },
-    {
-      "slug": "thread-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/thread-writer-sms"
     },
     {
       "slug": "be-a-journalist",
@@ -1605,12 +1569,6 @@
       "upstreamSkill": "project-management/skills/confluence-expert"
     },
     {
-      "slug": "content-creator",
-      "category": "productivity",
-      "source": "claude-skills",
-      "upstreamSkill": "marketing-skill/skills/content-creator"
-    },
-    {
       "slug": "content-humanizer",
       "category": "productivity",
       "source": "claude-skills",
@@ -2065,12 +2023,6 @@
       "category": "productivity",
       "source": "claude-skills",
       "upstreamSkill": "engineering/grill-with-docs/skills/grill-with-docs"
-    },
-    {
-      "slug": "handoff",
-      "category": "documents",
-      "source": "claude-skills",
-      "upstreamSkill": "engineering/handoff/skills/handoff"
     },
     {
       "slug": "hard-call",
@@ -2539,12 +2491,6 @@
       "category": "productivity",
       "source": "claude-skills",
       "upstreamSkill": "c-level-agents/skills/office-hours"
-    },
-    {
-      "slug": "onboard",
-      "category": "productivity",
-      "source": "claude-skills",
-      "upstreamSkill": "c-level-agents/skills/onboard"
     },
     {
       "slug": "onboarding-cro",
@@ -3405,7 +3351,7 @@
       "upstreamSkill": "en/skills/mk-001"
     },
     {
-      "slug": "mk-002",
+      "slug": "value-proposition",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-002"
@@ -3435,46 +3381,10 @@
       "upstreamSkill": "en/skills/mk-006"
     },
     {
-      "slug": "mk-007",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-007"
-    },
-    {
-      "slug": "mk-008",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-008"
-    },
-    {
-      "slug": "mk-009",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-009"
-    },
-    {
-      "slug": "mk-010",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-010"
-    },
-    {
-      "slug": "mk-011",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-011"
-    },
-    {
       "slug": "mk-012",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-012"
-    },
-    {
-      "slug": "mk-013",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-013"
     },
     {
       "slug": "mk-014",
@@ -3483,7 +3393,7 @@
       "upstreamSkill": "en/skills/mk-014"
     },
     {
-      "slug": "mk-015",
+      "slug": "customer-understanding",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-015"
@@ -3501,58 +3411,16 @@
       "upstreamSkill": "en/skills/mk-017"
     },
     {
-      "slug": "mk-018",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-018"
-    },
-    {
-      "slug": "mk-019",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-019"
-    },
-    {
-      "slug": "mk-020",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-020"
-    },
-    {
       "slug": "mk-021",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-021"
     },
     {
-      "slug": "mk-022",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-022"
-    },
-    {
-      "slug": "mk-023",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-023"
-    },
-    {
       "slug": "mk-024",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-024"
-    },
-    {
-      "slug": "mk-025",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-025"
-    },
-    {
-      "slug": "mk-026",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-026"
     },
     {
       "slug": "mk-027",
@@ -3567,70 +3435,28 @@
       "upstreamSkill": "en/skills/mk-028"
     },
     {
-      "slug": "mk-029",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-029"
-    },
-    {
-      "slug": "mk-030",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-030"
-    },
-    {
-      "slug": "mk-031",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-031"
-    },
-    {
       "slug": "mk-032",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-032"
     },
     {
-      "slug": "mk-033",
+      "slug": "customer-search-needs",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-033"
     },
     {
-      "slug": "mk-034",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-034"
-    },
-    {
-      "slug": "mk-035",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-035"
-    },
-    {
-      "slug": "mk-036",
+      "slug": "search-intent",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-036"
-    },
-    {
-      "slug": "mk-037",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-037"
     },
     {
       "slug": "mk-038",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-038"
-    },
-    {
-      "slug": "mk-039",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-039"
     },
     {
       "slug": "mk-040",
@@ -3657,12 +3483,6 @@
       "upstreamSkill": "en/skills/mk-043"
     },
     {
-      "slug": "mk-044",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-044"
-    },
-    {
       "slug": "mk-046",
       "category": "productivity",
       "source": "thinkwithblack",
@@ -3675,22 +3495,10 @@
       "upstreamSkill": "en/skills/mk-047"
     },
     {
-      "slug": "mk-048",
+      "slug": "price-sensitivity",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-048"
-    },
-    {
-      "slug": "mk-049",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-049"
-    },
-    {
-      "slug": "mk-050",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-050"
     },
     {
       "slug": "mk-051",
@@ -3843,16 +3651,10 @@
       "upstreamSkill": "en/skills/mk-075"
     },
     {
-      "slug": "mk-076",
+      "slug": "product-line-mix",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-076"
-    },
-    {
-      "slug": "mk-077",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-077"
     },
     {
       "slug": "mk-078",
@@ -3865,12 +3667,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-079"
-    },
-    {
-      "slug": "mk-080",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-080"
     },
     {
       "slug": "mk-081",
@@ -3889,12 +3685,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-083"
-    },
-    {
-      "slug": "mk-084",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-084"
     },
     {
       "slug": "mk-085",
@@ -3931,12 +3721,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-090"
-    },
-    {
-      "slug": "mk-091",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-091"
     },
     {
       "slug": "mk-092",
@@ -4125,22 +3909,10 @@
       "upstreamSkill": "en/skills/mk-122"
     },
     {
-      "slug": "mk-123",
+      "slug": "landing-page-sections",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-123"
-    },
-    {
-      "slug": "mk-124",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-124"
-    },
-    {
-      "slug": "mk-125",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-125"
     },
     {
       "slug": "mk-126",
@@ -4153,12 +3925,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-127"
-    },
-    {
-      "slug": "mk-128",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-128"
     },
     {
       "slug": "mk-129",
@@ -4215,7 +3981,7 @@
       "upstreamSkill": "en/skills/mk-137"
     },
     {
-      "slug": "mk-138",
+      "slug": "creative-planning",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-138"
@@ -4225,18 +3991,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-139"
-    },
-    {
-      "slug": "mk-140",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-140"
-    },
-    {
-      "slug": "mk-141",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-141"
     },
     {
       "slug": "mk-142",
@@ -4251,16 +4005,10 @@
       "upstreamSkill": "en/skills/mk-143"
     },
     {
-      "slug": "mk-144",
+      "slug": "creative-adaptation",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-144"
-    },
-    {
-      "slug": "mk-145",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-145"
     },
     {
       "slug": "mk-146",
@@ -4431,16 +4179,10 @@
       "upstreamSkill": "en/skills/mk-183"
     },
     {
-      "slug": "mk-184",
+      "slug": "reminder-copy",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-184"
-    },
-    {
-      "slug": "mk-185",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-185"
     },
     {
       "slug": "mk-186",
@@ -4503,7 +4245,7 @@
       "upstreamSkill": "en/skills/mk-232"
     },
     {
-      "slug": "mk-233",
+      "slug": "search-term-management",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-233"
@@ -4515,34 +4257,10 @@
       "upstreamSkill": "en/skills/mk-234"
     },
     {
-      "slug": "mk-235",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-235"
-    },
-    {
-      "slug": "mk-236",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-236"
-    },
-    {
-      "slug": "mk-237",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-237"
-    },
-    {
       "slug": "mk-238",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-238"
-    },
-    {
-      "slug": "mk-239",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-239"
     },
     {
       "slug": "mk-240",
@@ -4569,16 +4287,10 @@
       "upstreamSkill": "en/skills/mk-243"
     },
     {
-      "slug": "mk-250",
+      "slug": "product-data-mapping",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-250"
-    },
-    {
-      "slug": "mk-251",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-251"
     },
     {
       "slug": "mk-252",
@@ -4609,12 +4321,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-256"
-    },
-    {
-      "slug": "mk-257",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-257"
     },
     {
       "slug": "mk-261",
@@ -4719,46 +4425,16 @@
       "upstreamSkill": "en/skills/mk-279"
     },
     {
-      "slug": "mk-280",
+      "slug": "video-diagnosis",
       "category": "video",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-280"
     },
     {
-      "slug": "mk-281",
-      "category": "video",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-281"
-    },
-    {
-      "slug": "mk-282",
-      "category": "video",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-282"
-    },
-    {
-      "slug": "mk-283",
-      "category": "video",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-283"
-    },
-    {
-      "slug": "mk-284",
+      "slug": "video-version-restructuring",
       "category": "video",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-284"
-    },
-    {
-      "slug": "mk-285",
-      "category": "video",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-285"
-    },
-    {
-      "slug": "mk-286",
-      "category": "video",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-286"
     },
     {
       "slug": "mk-287",
@@ -4809,16 +4485,10 @@
       "upstreamSkill": "en/skills/mk-309"
     },
     {
-      "slug": "mk-310",
+      "slug": "search-content-planning",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-310"
-    },
-    {
-      "slug": "mk-311",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-311"
     },
     {
       "slug": "mk-312",
@@ -4845,136 +4515,22 @@
       "upstreamSkill": "en/skills/mk-315"
     },
     {
-      "slug": "mk-316",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-316"
-    },
-    {
       "slug": "mk-317",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-317"
     },
     {
-      "slug": "mk-318",
+      "slug": "page-quality-checks",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-318"
     },
     {
-      "slug": "mk-319",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-319"
-    },
-    {
-      "slug": "mk-320",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-320"
-    },
-    {
-      "slug": "mk-321",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-321"
-    },
-    {
-      "slug": "mk-322",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-322"
-    },
-    {
-      "slug": "mk-324",
+      "slug": "article-quality-checks",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-324"
-    },
-    {
-      "slug": "mk-325",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-325"
-    },
-    {
-      "slug": "mk-326",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-326"
-    },
-    {
-      "slug": "mk-327",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-327"
-    },
-    {
-      "slug": "mk-328",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-328"
-    },
-    {
-      "slug": "mk-329",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-329"
-    },
-    {
-      "slug": "mk-330",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-330"
-    },
-    {
-      "slug": "mk-331",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-331"
-    },
-    {
-      "slug": "mk-332",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-332"
-    },
-    {
-      "slug": "mk-333",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-333"
-    },
-    {
-      "slug": "mk-334",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-334"
-    },
-    {
-      "slug": "mk-335",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-335"
-    },
-    {
-      "slug": "mk-336",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-336"
-    },
-    {
-      "slug": "mk-337",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-337"
-    },
-    {
-      "slug": "mk-338",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-338"
     },
     {
       "slug": "mk-339",
@@ -4983,88 +4539,16 @@
       "upstreamSkill": "en/skills/mk-339"
     },
     {
-      "slug": "mk-340",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-340"
-    },
-    {
-      "slug": "mk-341",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-341"
-    },
-    {
-      "slug": "mk-342",
+      "slug": "brand-identity-organization",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-342"
-    },
-    {
-      "slug": "mk-343",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-343"
-    },
-    {
-      "slug": "mk-344",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-344"
-    },
-    {
-      "slug": "mk-345",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-345"
-    },
-    {
-      "slug": "mk-346",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-346"
-    },
-    {
-      "slug": "mk-347",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-347"
-    },
-    {
-      "slug": "mk-348",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-348"
-    },
-    {
-      "slug": "mk-349",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-349"
-    },
-    {
-      "slug": "mk-350",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-350"
-    },
-    {
-      "slug": "mk-351",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-351"
     },
     {
       "slug": "mk-352",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-352"
-    },
-    {
-      "slug": "mk-353",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-353"
     },
     {
       "slug": "mk-354",
@@ -5077,18 +4561,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-355"
-    },
-    {
-      "slug": "mk-356",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-356"
-    },
-    {
-      "slug": "mk-357",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-357"
     },
     {
       "slug": "mk-358",
@@ -5157,7 +4629,7 @@
       "upstreamSkill": "en/skills/mk-374"
     },
     {
-      "slug": "mk-375",
+      "slug": "member-purchase-analysis",
       "category": "data-analytics",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-375"
@@ -5193,18 +4665,6 @@
       "upstreamSkill": "en/skills/mk-380"
     },
     {
-      "slug": "mk-381",
-      "category": "data-analytics",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-381"
-    },
-    {
-      "slug": "mk-382",
-      "category": "data-analytics",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-382"
-    },
-    {
       "slug": "mk-383",
       "category": "data-analytics",
       "source": "thinkwithblack",
@@ -5235,7 +4695,7 @@
       "upstreamSkill": "en/skills/mk-387"
     },
     {
-      "slug": "mk-388",
+      "slug": "member-nurturing",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-388"
@@ -5257,12 +4717,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-391"
-    },
-    {
-      "slug": "mk-392",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-392"
     },
     {
       "slug": "mk-393",
@@ -5301,7 +4755,7 @@
       "upstreamSkill": "en/skills/mk-398"
     },
     {
-      "slug": "mk-399",
+      "slug": "line-newsletter-messaging",
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-399"
@@ -5311,24 +4765,6 @@
       "category": "productivity",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-400"
-    },
-    {
-      "slug": "mk-401",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-401"
-    },
-    {
-      "slug": "mk-402",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-402"
-    },
-    {
-      "slug": "mk-403",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-403"
     },
     {
       "slug": "mk-404",
@@ -5349,18 +4785,6 @@
       "upstreamSkill": "en/skills/mk-406"
     },
     {
-      "slug": "mk-407",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-407"
-    },
-    {
-      "slug": "mk-408",
-      "category": "data-analytics",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-408"
-    },
-    {
       "slug": "mk-409",
       "category": "data-analytics",
       "source": "thinkwithblack",
@@ -5371,30 +4795,6 @@
       "category": "data-analytics",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-410"
-    },
-    {
-      "slug": "mk-411",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-411"
-    },
-    {
-      "slug": "mk-412",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-412"
-    },
-    {
-      "slug": "mk-413",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-413"
-    },
-    {
-      "slug": "mk-414",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-414"
     },
     {
       "slug": "mk-415",
@@ -5409,22 +4809,10 @@
       "upstreamSkill": "en/skills/mk-416"
     },
     {
-      "slug": "mk-417",
+      "slug": "social-content-planning",
       "category": "documents",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-417"
-    },
-    {
-      "slug": "mk-418",
-      "category": "documents",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-418"
-    },
-    {
-      "slug": "mk-419",
-      "category": "documents",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-419"
     },
     {
       "slug": "mk-420",
@@ -5433,28 +4821,10 @@
       "upstreamSkill": "en/skills/mk-420"
     },
     {
-      "slug": "mk-421",
-      "category": "productivity",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-421"
-    },
-    {
-      "slug": "mk-422",
-      "category": "documents",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-422"
-    },
-    {
       "slug": "mk-423",
       "category": "documents",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-423"
-    },
-    {
-      "slug": "mk-424",
-      "category": "documents",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-424"
     },
     {
       "slug": "mk-425",
@@ -5487,16 +4857,10 @@
       "upstreamSkill": "en/skills/mk-429"
     },
     {
-      "slug": "mk-430",
+      "slug": "traffic-definition-checks",
       "category": "data-analytics",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-430"
-    },
-    {
-      "slug": "mk-431",
-      "category": "data-analytics",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-431"
     },
     {
       "slug": "mk-432",
@@ -5527,12 +4891,6 @@
       "category": "data-analytics",
       "source": "thinkwithblack",
       "upstreamSkill": "en/skills/mk-436"
-    },
-    {
-      "slug": "mk-440",
-      "category": "data-analytics",
-      "source": "thinkwithblack",
-      "upstreamSkill": "en/skills/mk-440"
     },
     {
       "slug": "mk-441",

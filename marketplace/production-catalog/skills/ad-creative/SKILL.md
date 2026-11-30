@@ -285,7 +285,7 @@ Notes: Benefit-first formula, tested format for consideration stage
 - **paid-ads**: Use for campaign strategy, audience targeting, budget allocation, and platform selection. NOT for writing the actual copy (use ad-creative for that).
 - **copywriting**: Use for landing page and long-form web copy. NOT for platform-specific character-constrained ad copy.
 - **ab-test-setup**: Use when planning which ad variants to test and how to measure significance. NOT for generating the variants (use ad-creative for that).
-- **content-creator**: Use for organic social content and blog content. NOT for paid ad copy (different constraints, different voice).
+- **content-production**: Use for organic social content and blog content. NOT for paid ad copy (different constraints, different voice).
 - **copy-editing**: Use when polishing existing copy. NOT for bulk generation or platform-specific formatting.
 
 ## references/creative-frameworks.md (inlined)

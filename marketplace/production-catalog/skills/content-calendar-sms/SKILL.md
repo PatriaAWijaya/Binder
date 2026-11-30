@@ -1,6 +1,6 @@
 ---
 name: content-calendar-sms
-description: 'When the user wants to plan a posting schedule, create a content calendar, or organize when and what to post. Also use when the user mentions ''content calendar,'' ''posting schedule,'' ''when should I post,'' ''weekly plan,'' ''monthly plan,'' ''batch content,'' ''scheduling,'' ''how often should I post,'' or ''content cadence.'' For deciding what topics to cover, see content-strategy-sms. For writing the actual posts, see post-writer-sms.'
+description: 'When the user wants to plan a posting schedule, create a content calendar, or organize when and what to post. Also use when the user mentions ''content calendar,'' ''posting schedule,'' ''when should I post,'' ''weekly plan,'' ''monthly plan,'' ''batch content,'' ''scheduling,'' ''how often should I post,'' or ''content cadence.'' For deciding what topics to cover, see content-strategy-sms. For writing the actual posts, see social-writer.'
 metadata:
   version: 1.0.0
 ---
@@ -250,15 +250,15 @@ Present the final calendar in this format:
 [List of flexible slots and their purpose]
 ```
 
-After presenting: "Ready to start filling in post drafts? Use **post-writer-sms** to write content for any of these slots. Or connect BlackTwist to schedule directly."
+After presenting: "Ready to start filling in post drafts? Use **social-writer** to write content for any of these slots. Or connect BlackTwist to schedule directly."
 
 ---
 
 ## Boundaries
 
-- Does not write the actual post content — see **post-writer-sms** for drafting posts
+- Does not write the actual post content — see **social-writer** for drafting posts
 - Does not define content pillars or strategy from scratch — see **content-strategy-sms** for that
-- Does not analyze past post performance — see **performance-analyzer-sms** for analytics
+- Does not analyze past post performance — see **social-analyzer** for analytics
 - Does not provide platform-specific algorithm tactics — see **platform-strategy-sms** for platform guidance
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not manage cross-posting or content adaptation — see **content-repurposer-sms** for reformatting across platforms
@@ -267,5 +267,5 @@ After presenting: "Ready to start filling in post drafts? Use **post-writer-sms*
 
 **content-strategy-sms** — defines your pillars and content mix before building the calendar
 **social-media-context-sms** — foundational profile this skill reads from
-**post-writer-sms** — writes the actual posts for each calendar slot
+**social-writer** — writes the actual posts for each calendar slot
 **platform-strategy-sms** — informs platform-specific frequency and format decisions
