@@ -1,0 +1,66 @@
+---
+name: "c-level-skills"
+description: "Find which C-level advisor fits a question: 14 C-suite roles, board meetings, culture, M&A. Use whenever the user asks which advisor to use."
+disable-model-invocation: true
+license: MIT
+metadata:
+  version: 2.1.0
+  author: Alireza Rezvani
+  category: c-level
+  domain: executive-advisory
+  updated: 2026-06-11
+  skills_count: 32
+  scripts_count: 37
+  references_count: 68
+---
+
+## Note on inlined files (BINDER)
+
+This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
+
+Inlined files:
+none — the skill text names no supporting files.
+
+## Note on excluded files (BINDER)
+
+The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+
+- `hooks/hooks.json` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+- `hooks/skill_router.py` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+- `hooks/skill_routes.json` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+
+References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
+
+
+# C-Level Advisory Bundle — Index
+
+This is the bundle index, not an advisor. It tells you what exists and where to start; the skills below do the work.
+
+## Start Here
+
+1. **Onboard** — the founder context lives in `~/.claude/company-context.md` (7 dimensions); refresh it quarterly. This is the canonical context schema every advisor reads.
+2. **Ask** — the `chief-of-staff` skill routes any question to the right advisor(s). See its routing matrix for all 14 roles.
+3. **Big decisions** — the `board-meeting` skill runs a **6-phase** deliberation: (1) context gathering → (2) independent contributions (isolated) → (3) critic analysis → (4) synthesis → (5) founder review (full stop) → (6) decision extraction. Invoked via `/c-level-agents:boardroom` in the c-level-agents plugin.
+4. **Memory** — decisions land in the canonical two-layer layout `~/.claude/decisions/{raw,approved}/` (see `../agent-protocol/SKILL.md` → "Decision Memory (Canonical Layout)").
+
+## What's in the Bundle (32 skills)
+
+**14 C-suite roles + critic (15):** ceo-advisor, cfo-advisor, cto-advisor, coo-advisor, cpo-advisor, cmo-advisor, cro-advisor, ciso-advisor, chro-advisor, general-counsel-advisor, chief-data-officer-advisor, chief-ai-officer-advisor, chief-customer-officer-advisor, vpe-advisor — plus the executive-mentor critic (sibling plugin).
+
+**Orchestration (5):** chief-of-staff, board-meeting, decision-logger, agent-protocol, context-engine.
+
+**Cross-cutting (6):** board-deck-builder, scenario-war-room, competitive-intel, org-health-diagnostic, ma-playbook, intl-expansion.
+
+**Culture & collaboration (6):** culture-architect, company-os, founder-coach, strategic-alignment, change-management, internal-narrative.
+
+Plus this index (1). 37 stdlib-only Python tools and 68 reference docs across the bundle.
+
+## Routing Quick Reference
+
+Full matrix in `../chief-of-staff/SKILL.md` and `../chief-of-staff/references/routing-matrix.md`. Primary roles: CFO (capital/burn), CRO (pipeline/sales), CMO (positioning), CPO (roadmap/PMF), CTO (architecture), COO (ops/OKRs), CHRO (people), CISO (security), GC (contracts/term sheets), CDO (data strategy/training-data rights), CAIO (AI strategy/evals), CCO (retention/GRR), VPE (delivery/DORA), CEO (direction). Multi-domain or irreversible → board meeting.
+
+## Related Layers
+
+- `../../../c-level-agents/` — 13 cs-* persona agents + 21 `/cs-*` slash commands on top of these skills
+- `../../executive-mentor/` — adversarial `/executive-mentor:*` critic commands
+- `../../CLAUDE.md` — full architecture diagram and integration guide

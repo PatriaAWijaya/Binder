@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "v7",
+  "catalogVersion": "v8",
   "sources": {
     "openai": {
       "repository": "https://github.com/openai/skills",
@@ -61,6 +61,14 @@
     "claude-skills": {
       "repository": "https://github.com/alirezarezvani/claude-skills",
       "commit": "d3cc4c620288c571a95efc898edc91f522acaa7f"
+    },
+    "thinkwithblack": {
+      "repository": "https://github.com/backtrue/thinkwithblack-skill",
+      "commit": "6a43460e60b3cd3171f3deb6f9d8ef0d170ba184"
+    },
+    "closer-skill": {
+      "repository": "https://github.com/Jakeschincariol/closer-skill",
+      "commit": "0b0107690e202010710a59eb7d0b47d331255e59"
     }
   },
   "skills": [
@@ -266,6 +274,13 @@
       "featured": false
     },
     {
+      "slug": "multi-agent-designer",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/agent-designer",
+      "featured": false
+    },
+    {
       "slug": "eggbot-getting-started",
       "category": "automation",
       "source": "openbot",
@@ -311,12 +326,6 @@
       "slug": "video-skills-guide",
       "category": "design",
       "source": "openbot"
-    },
-    {
-      "slug": "video-shotcraft",
-      "category": "design",
-      "source": "video-shotcraft",
-      "upstreamSkill": ""
     },
     {
       "slug": "remotion-motion-graphics",
@@ -403,12 +412,6 @@
       "upstreamSkill": "pstack/skills/blast-radius"
     },
     {
-      "slug": "pstack-bro",
-      "category": "productivity",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/bro"
-    },
-    {
       "slug": "pstack-correct",
       "category": "coding",
       "source": "cursor",
@@ -469,12 +472,6 @@
       "upstreamSkill": "pstack/skills/poteto-help"
     },
     {
-      "slug": "pstack-poteto-mode",
-      "category": "productivity",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/poteto-mode"
-    },
-    {
       "slug": "pstack-principle-attack-the-premise",
       "category": "coding",
       "source": "cursor",
@@ -491,18 +488,6 @@
       "category": "coding",
       "source": "cursor",
       "upstreamSkill": "pstack/skills/principle-build-the-lever"
-    },
-    {
-      "slug": "pstack-principle-encode-lessons-in-structure",
-      "category": "coding",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/principle-encode-lessons-in-structure"
-    },
-    {
-      "slug": "pstack-principle-exhaust-the-design-space",
-      "category": "coding",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/principle-exhaust-the-design-space"
     },
     {
       "slug": "pstack-principle-experience-first",
@@ -527,18 +512,6 @@
       "category": "coding",
       "source": "cursor",
       "upstreamSkill": "pstack/skills/principle-foundational-thinking"
-    },
-    {
-      "slug": "pstack-principle-guard-the-context-window",
-      "category": "coding",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/principle-guard-the-context-window"
-    },
-    {
-      "slug": "pstack-principle-laziness-protocol",
-      "category": "coding",
-      "source": "cursor",
-      "upstreamSkill": "pstack/skills/principle-laziness-protocol"
     },
     {
       "slug": "pstack-principle-make-operations-idempotent",
@@ -685,34 +658,22 @@
       "upstreamSkill": "pstack/skills/why"
     },
     {
-      "slug": "audience-growth-tracker-sms",
+      "slug": "social-analyzer",
       "category": "data-analytics",
       "source": "social-media-skills",
       "upstreamSkill": "skills/audience-growth-tracker-sms"
     },
     {
-      "slug": "caption-writer-sms",
+      "slug": "social-writer",
       "category": "documents",
       "source": "social-media-skills",
       "upstreamSkill": "skills/caption-writer-sms"
-    },
-    {
-      "slug": "carousel-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/carousel-writer-sms"
     },
     {
       "slug": "content-calendar-sms",
       "category": "productivity",
       "source": "social-media-skills",
       "upstreamSkill": "skills/content-calendar-sms"
-    },
-    {
-      "slug": "content-pattern-analyzer-sms",
-      "category": "data-analytics",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/content-pattern-analyzer-sms"
     },
     {
       "slug": "content-repurposer-sms",
@@ -727,22 +688,10 @@
       "upstreamSkill": "skills/content-strategy-sms"
     },
     {
-      "slug": "hook-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/hook-writer-sms"
-    },
-    {
       "slug": "optimization-advisor-sms",
       "category": "data-analytics",
       "source": "social-media-skills",
       "upstreamSkill": "skills/optimization-advisor-sms"
-    },
-    {
-      "slug": "performance-analyzer-sms",
-      "category": "data-analytics",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/performance-analyzer-sms"
     },
     {
       "slug": "platform-strategy-sms",
@@ -751,22 +700,10 @@
       "upstreamSkill": "skills/platform-strategy-sms"
     },
     {
-      "slug": "post-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/post-writer-sms"
-    },
-    {
       "slug": "social-media-context-sms",
       "category": "productivity",
       "source": "social-media-skills",
       "upstreamSkill": "skills/social-media-context-sms"
-    },
-    {
-      "slug": "thread-writer-sms",
-      "category": "documents",
-      "source": "social-media-skills",
-      "upstreamSkill": "skills/thread-writer-sms"
     },
     {
       "slug": "be-a-journalist",
@@ -791,12 +728,6 @@
       "category": "documents",
       "source": "storyskills",
       "upstreamSkill": "story-grader"
-    },
-    {
-      "slug": "story-to-page",
-      "category": "design",
-      "source": "storyskills",
-      "upstreamSkill": "story-to-page"
     },
     {
       "slug": "teach-story",
@@ -937,12 +868,6 @@
       "upstreamSkill": "faq-hub"
     },
     {
-      "slug": "seo-optimization",
-      "category": "documents",
-      "source": "marketing-agent-skills",
-      "upstreamSkill": "seo-optimization"
-    },
-    {
       "slug": "video-animatic",
       "category": "design",
       "source": "claude-skills",
@@ -961,10 +886,3687 @@
       "upstreamSkill": "video/skills/video-conform"
     },
     {
-      "slug": "video-director",
+      "slug": "ab-test-setup",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/ab-test-setup"
+    },
+    {
+      "slug": "access-lifecycle",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/access-lifecycle/skills/access-lifecycle"
+    },
+    {
+      "slug": "ad-creative",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/ad-creative"
+    },
+    {
+      "slug": "adversarial-reviewer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/adversarial-reviewer"
+    },
+    {
+      "slug": "aeo",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/aeo"
+    },
+    {
+      "slug": "agent-decision-receipts",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/agent-decision-receipts"
+    },
+    {
+      "slug": "agent-harness",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/agent-harness/skills/agent-harness"
+    },
+    {
+      "slug": "agent-protocol",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/agent-protocol"
+    },
+    {
+      "slug": "agent-run-forensics",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/agent-run-forensics/skills/agent-run-forensics"
+    },
+    {
+      "slug": "agent-workflow-designer",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/agent-workflow-designer"
+    },
+    {
+      "slug": "agile-product-owner",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/agile-product-owner/skills/agile-product-owner"
+    },
+    {
+      "slug": "ai-decision-authority",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/ai-decision-authority"
+    },
+    {
+      "slug": "ai-security",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/ai-security"
+    },
+    {
+      "slug": "analytics-tracking",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/analytics-tracking"
+    },
+    {
+      "slug": "andreessen",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/andreessen/skills/andreessen"
+    },
+    {
+      "slug": "api-design-reviewer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/api-design-reviewer"
+    },
+    {
+      "slug": "api-test-suite-builder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/api-test-suite-builder"
+    },
+    {
+      "slug": "app-store-optimization",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/app-store-optimization"
+    },
+    {
+      "slug": "apple-hig-expert",
       "category": "design",
       "source": "claude-skills",
-      "upstreamSkill": "video/skills/video-director"
+      "upstreamSkill": "product-team/apple-hig-expert/skills/apple-hig-expert"
+    },
+    {
+      "slug": "ar-resume",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/autoresearch-agent/skills/ar-resume"
+    },
+    {
+      "slug": "ar-status",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/autoresearch-agent/skills/ar-status"
+    },
+    {
+      "slug": "arquiteto-de-empresa",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/arquiteto-de-empresa/skills/arquiteto-de-empresa"
+    },
+    {
+      "slug": "atlassian-templates",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/atlassian-templates"
+    },
+    {
+      "slug": "aws-solution-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/aws-solution-architect"
+    },
+    {
+      "slug": "azure-cloud-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/azure-cloud-architect"
+    },
+    {
+      "slug": "behuman",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/behuman/skills/behuman"
+    },
+    {
+      "slug": "board-deck-builder",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/board-deck-builder"
+    },
+    {
+      "slug": "board-meeting",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/board-meeting"
+    },
+    {
+      "slug": "board-prep",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/board-prep"
+    },
+    {
+      "slug": "boardroom",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/boardroom"
+    },
+    {
+      "slug": "boost-asio-pro",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/boost-asio-pro"
+    },
+    {
+      "slug": "brand-guidelines",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/brand-guidelines"
+    },
+    {
+      "slug": "browser-automation",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/browser-automation"
+    },
+    {
+      "slug": "browserstack",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/browserstack"
+    },
+    {
+      "slug": "business-growth-skills",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/skills/business-growth-skills"
+    },
+    {
+      "slug": "business-investment-advisor",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/business-investment-advisor/skills/business-investment-advisor"
+    },
+    {
+      "slug": "business-name-fit",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/business-name-fit"
+    },
+    {
+      "slug": "c-level-agents",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/c-level-agents"
+    },
+    {
+      "slug": "c-level-skills",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/c-level-skills"
+    },
+    {
+      "slug": "campaign-analytics",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/campaign-analytics"
+    },
+    {
+      "slug": "capa-officer",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/capa-officer"
+    },
+    {
+      "slug": "capacity-planner",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/capacity-planner"
+    },
+    {
+      "slug": "capture",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/capture/skills/capture"
+    },
+    {
+      "slug": "cco-review",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/cco-review"
+    },
+    {
+      "slug": "cdo-review",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/cdo-review"
+    },
+    {
+      "slug": "ceo-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/ceo-advisor"
+    },
+    {
+      "slug": "cfo-advisor",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/cfo-advisor"
+    },
+    {
+      "slug": "challenge",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/challenge"
+    },
+    {
+      "slug": "change-management",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/change-management"
+    },
+    {
+      "slug": "channel-economics",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/channel-economics"
+    },
+    {
+      "slug": "chaos-engineering",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/chaos-engineering/skills/chaos-engineering"
+    },
+    {
+      "slug": "chief-ai-officer-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/chief-ai-officer-advisor/skills/chief-ai-officer-advisor"
+    },
+    {
+      "slug": "chief-customer-officer-advisor",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/chief-customer-officer-advisor/skills/chief-customer-officer-advisor"
+    },
+    {
+      "slug": "chief-data-officer-advisor",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/chief-data-officer-advisor/skills/chief-data-officer-advisor"
+    },
+    {
+      "slug": "chief-of-staff",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/chief-of-staff"
+    },
+    {
+      "slug": "chro-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/chro-advisor"
+    },
+    {
+      "slug": "churn-prevention",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/churn-prevention"
+    },
+    {
+      "slug": "ci-cd-pipeline-builder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/ci-cd-pipeline-builder"
+    },
+    {
+      "slug": "cinematic-shot-prompting",
+      "category": "video",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/cinematic-shot-prompting"
+    },
+    {
+      "slug": "ciso-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/ciso-advisor"
+    },
+    {
+      "slug": "claude-coach",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/claude-coach/skills/claude-coach"
+    },
+    {
+      "slug": "clinical-research",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/clinical-research"
+    },
+    {
+      "slug": "cloud-finops",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/cloud-finops/skills/cloud-finops"
+    },
+    {
+      "slug": "cloud-security",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/cloud-security"
+    },
+    {
+      "slug": "cmmc-readiness",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/cmmc-readiness/skills/cmmc-readiness"
+    },
+    {
+      "slug": "cmo-advisor",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/cmo-advisor"
+    },
+    {
+      "slug": "code-reviewer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/code-reviewer"
+    },
+    {
+      "slug": "code-to-prd",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/code-to-prd/skills/code-to-prd"
+    },
+    {
+      "slug": "code-tour",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/code-tour/skills/code-tour"
+    },
+    {
+      "slug": "codebase-onboarding",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/codebase-onboarding"
+    },
+    {
+      "slug": "coding-agent-rollout",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/coding-agent-rollout/skills/coding-agent-rollout"
+    },
+    {
+      "slug": "cold-email",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/cold-email"
+    },
+    {
+      "slug": "collab-proof",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/collab-proof/skills/collab-proof"
+    },
+    {
+      "slug": "commercial-forecaster",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/commercial-forecaster"
+    },
+    {
+      "slug": "commercial-policy",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/commercial-policy"
+    },
+    {
+      "slug": "commit-craft",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/commit-craft/skills/commit-craft"
+    },
+    {
+      "slug": "company-os",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/company-os"
+    },
+    {
+      "slug": "competitive-intel",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/competitive-intel"
+    },
+    {
+      "slug": "competitive-teardown",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/competitive-teardown"
+    },
+    {
+      "slug": "competitor-alternatives",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/competitor-alternatives"
+    },
+    {
+      "slug": "compliance-os",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "compliance-os/skills/compliance-os"
+    },
+    {
+      "slug": "confluence-expert",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/confluence-expert"
+    },
+    {
+      "slug": "content-humanizer",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/content-humanizer"
+    },
+    {
+      "slug": "content-production",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/content-production"
+    },
+    {
+      "slug": "content-strategy",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/content-strategy"
+    },
+    {
+      "slug": "context-engine",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/context-engine"
+    },
+    {
+      "slug": "contract-and-proposal-writer",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/skills/contract-and-proposal-writer"
+    },
+    {
+      "slug": "coo-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/coo-advisor"
+    },
+    {
+      "slug": "copy-editing",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/copy-editing"
+    },
+    {
+      "slug": "coverage",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/coverage"
+    },
+    {
+      "slug": "cpo-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/cpo-advisor"
+    },
+    {
+      "slug": "cra-readiness",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/cra-readiness/skills/cra-readiness"
+    },
+    {
+      "slug": "cro-advisor",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/cro-advisor"
+    },
+    {
+      "slug": "cross-eval",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/cross-eval"
+    },
+    {
+      "slug": "cto-advisor",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/cto-advisor"
+    },
+    {
+      "slug": "cto-review",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/cto-review"
+    },
+    {
+      "slug": "culture-architect",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/culture-architect"
+    },
+    {
+      "slug": "customer-success-manager",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/skills/customer-success-manager"
+    },
+    {
+      "slug": "data-quality-auditor",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/data-quality-auditor/skills/data-quality-auditor"
+    },
+    {
+      "slug": "database-designer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/database-designer"
+    },
+    {
+      "slug": "database-schema-designer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/database-schema-designer"
+    },
+    {
+      "slug": "deal-desk",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/deal-desk"
+    },
+    {
+      "slug": "decide",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/decide"
+    },
+    {
+      "slug": "decision-logger",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/decision-logger"
+    },
+    {
+      "slug": "deep-learning-book",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/deep-learning-book/skills/deep-learning-book"
+    },
+    {
+      "slug": "deep-work",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/deep-work/skills/deep-work"
+    },
+    {
+      "slug": "deepread",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/deepread"
+    },
+    {
+      "slug": "demo-video",
+      "category": "video",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/demo-video/skills/demo-video"
+    },
+    {
+      "slug": "dependency-auditor",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/dependency-auditor"
+    },
+    {
+      "slug": "design-qa",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/design-qa/skills/design-qa"
+    },
+    {
+      "slug": "design-system",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "markdown-html/skills/design-system"
+    },
+    {
+      "slug": "dora-readiness",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/dora-readiness/skills/dora-readiness"
+    },
+    {
+      "slug": "dossier",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/dossier/skills/dossier"
+    },
+    {
+      "slug": "email-template-builder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/email-template-builder"
+    },
+    {
+      "slug": "embedded-iot-mentor",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/embedded-iot-mentor"
+    },
+    {
+      "slug": "engineering-advanced-skills",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/engineering-advanced-skills"
+    },
+    {
+      "slug": "epic-design",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/epic-design"
+    },
+    {
+      "slug": "eu-ai-act-specialist",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/compliance-team-eu-ai-act/skills/eu-ai-act-specialist"
+    },
+    {
+      "slug": "eval",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/agenthub/skills/eval"
+    },
+    {
+      "slug": "executive-mentor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/executive-mentor"
+    },
+    {
+      "slug": "experiment-designer",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/experiment-designer"
+    },
+    {
+      "slug": "extract",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/self-improving-agent/skills/extract"
+    },
+    {
+      "slug": "fable-goal",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/fable-goal/skills/fable-goal"
+    },
+    {
+      "slug": "fda-consultant-specialist",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/fda-consultant-specialist"
+    },
+    {
+      "slug": "finance-skills",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/skills/finance-skills"
+    },
+    {
+      "slug": "financial-analyst",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/skills/financial-analyst"
+    },
+    {
+      "slug": "fix",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/fix"
+    },
+    {
+      "slug": "focused-fix",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/focused-fix"
+    },
+    {
+      "slug": "form-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/form-cro"
+    },
+    {
+      "slug": "founder-coach",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/founder-coach"
+    },
+    {
+      "slug": "founder-mode",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/founder-mode"
+    },
+    {
+      "slug": "free-tool-strategy",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/free-tool-strategy"
+    },
+    {
+      "slug": "full-page-screenshot",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/full-page-screenshot"
+    },
+    {
+      "slug": "game-universe-studio",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/game-universe-studio"
+    },
+    {
+      "slug": "gc-review",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/gc-review"
+    },
+    {
+      "slug": "gcp-cloud-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/gcp-cloud-architect"
+    },
+    {
+      "slug": "gdpr-dsgvo-expert",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/gdpr-dsgvo-expert"
+    },
+    {
+      "slug": "general-counsel-advisor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/general-counsel-advisor/skills/general-counsel-advisor"
+    },
+    {
+      "slug": "generate",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/generate"
+    },
+    {
+      "slug": "git-worktree-manager",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/git-worktree-manager"
+    },
+    {
+      "slug": "google-workspace-cli",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/google-workspace-cli/skills/google-workspace-cli"
+    },
+    {
+      "slug": "grants",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/grants/skills/grants"
+    },
+    {
+      "slug": "grill-me",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/grill-me/skills/grill-me"
+    },
+    {
+      "slug": "hard-call",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/hard-call"
+    },
+    {
+      "slug": "hivemind",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/hivemind"
+    },
+    {
+      "slug": "hub-run",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/agenthub/skills/hub-run"
+    },
+    {
+      "slug": "hub-status",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/agenthub/skills/hub-status"
+    },
+    {
+      "slug": "human-gate",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/human-gate/skills/human-gate"
+    },
+    {
+      "slug": "i18n-localization",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/i18n-localization/skills/i18n-localization"
+    },
+    {
+      "slug": "inbox-setup",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/email/skills/inbox-setup"
+    },
+    {
+      "slug": "inbox-triage",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/email/skills/inbox-triage"
+    },
+    {
+      "slug": "incident-commander",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/incident-commander"
+    },
+    {
+      "slug": "incident-response",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/incident-response"
+    },
+    {
+      "slug": "information-security-manager-iso27001",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/information-security-manager-iso27001"
+    },
+    {
+      "slug": "internal-comms",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/internal-comms"
+    },
+    {
+      "slug": "internal-narrative",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/internal-narrative"
+    },
+    {
+      "slug": "interview-mapper",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/interview-mapper"
+    },
+    {
+      "slug": "interview-system-designer",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/interview-system-designer"
+    },
+    {
+      "slug": "intl-expansion",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/intl-expansion"
+    },
+    {
+      "slug": "isms-audit-expert",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/isms-audit-expert"
+    },
+    {
+      "slug": "iso42001-specialist",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/compliance-team-iso42001/skills/iso42001-specialist"
+    },
+    {
+      "slug": "karpathy-coder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/karpathy-coder/skills/karpathy-coder"
+    },
+    {
+      "slug": "knowledge-ops",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/knowledge-ops"
+    },
+    {
+      "slug": "kubernetes-operator",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/kubernetes-operator/skills/kubernetes-operator"
+    },
+    {
+      "slug": "landing",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/landing/skills/landing"
+    },
+    {
+      "slug": "landing-page-generator",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/landing-page-generator"
+    },
+    {
+      "slug": "launch-strategy",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/launch-strategy"
+    },
+    {
+      "slug": "linkedin-analytics",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-analytics"
+    },
+    {
+      "slug": "linkedin-content",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-content"
+    },
+    {
+      "slug": "linkedin-engagement",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-engagement"
+    },
+    {
+      "slug": "linkedin-profile",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-profile"
+    },
+    {
+      "slug": "linkedin-skills",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-skills"
+    },
+    {
+      "slug": "linkedin-strategy",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing/linkedin/skills/linkedin-strategy"
+    },
+    {
+      "slug": "litreview",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/litreview/skills/litreview"
+    },
+    {
+      "slug": "llm-cost-optimizer",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/llm-cost-optimizer/skills/llm-cost-optimizer"
+    },
+    {
+      "slug": "llm-wiki",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/llm-wiki/skills/llm-wiki"
+    },
+    {
+      "slug": "local-seo-manager",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/local-seo-manager"
+    },
+    {
+      "slug": "loop-library",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "loop-library"
+    },
+    {
+      "slug": "ma-playbook",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/ma-playbook"
+    },
+    {
+      "slug": "markdown-html-orchestrator",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "markdown-html/skills/markdown-html-orchestrator"
+    },
+    {
+      "slug": "market-research",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/market-research"
+    },
+    {
+      "slug": "marketing-context",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-context"
+    },
+    {
+      "slug": "marketing-demand-acquisition",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-demand-acquisition"
+    },
+    {
+      "slug": "marketing-ideas",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-ideas"
+    },
+    {
+      "slug": "marketing-ops",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-ops"
+    },
+    {
+      "slug": "marketing-psychology",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-psychology"
+    },
+    {
+      "slug": "marketing-skills",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-skills"
+    },
+    {
+      "slug": "marketing-strategy-pmm",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/marketing-strategy-pmm"
+    },
+    {
+      "slug": "mcp-oauth-triage",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/mcp-oauth-triage"
+    },
+    {
+      "slug": "mcp-server-builder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/mcp-server-builder"
+    },
+    {
+      "slug": "md-document",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "markdown-html/skills/md-document"
+    },
+    {
+      "slug": "md-review",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "markdown-html/skills/md-review"
+    },
+    {
+      "slug": "md-slides",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "markdown-html/skills/md-slides"
+    },
+    {
+      "slug": "mdr-745-specialist",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/mdr-745-specialist"
+    },
+    {
+      "slug": "medical-device-software",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/medical-device-software/skills/medical-device-software"
+    },
+    {
+      "slug": "meeting-analyzer",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/meeting-analyzer"
+    },
+    {
+      "slug": "meetings",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/meetings/skills/meetings"
+    },
+    {
+      "slug": "memory-engineering",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/memory-engineering/skills/memory-engineering"
+    },
+    {
+      "slug": "memory-review",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/self-improving-agent/skills/memory-review"
+    },
+    {
+      "slug": "memory-status",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/self-improving-agent/skills/memory-status"
+    },
+    {
+      "slug": "migrate",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/migrate"
+    },
+    {
+      "slug": "migration-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/migration-architect"
+    },
+    {
+      "slug": "minimalist",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/minimalist"
+    },
+    {
+      "slug": "mobile-release",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/mobile-release/skills/mobile-release"
+    },
+    {
+      "slug": "monetize",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/monetize"
+    },
+    {
+      "slug": "monorepo-navigator",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/monorepo-navigator"
+    },
+    {
+      "slug": "month-end-close",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/month-end-close/skills/month-end-close"
+    },
+    {
+      "slug": "ms365-tenant-manager",
+      "category": "automation",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/ms365-tenant-manager"
+    },
+    {
+      "slug": "named-persona-adversarial-review",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/named-persona-adversarial-review"
+    },
+    {
+      "slug": "nis2-readiness",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/nis2-readiness/skills/nis2-readiness"
+    },
+    {
+      "slug": "notebooklm",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "research/notebooklm/skills/notebooklm"
+    },
+    {
+      "slug": "observability-designer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/observability-designer"
+    },
+    {
+      "slug": "office-hours",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/office-hours"
+    },
+    {
+      "slug": "onboarding-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/onboarding-cro"
+    },
+    {
+      "slug": "org-health-diagnostic",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/org-health-diagnostic"
+    },
+    {
+      "slug": "page-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/page-cro"
+    },
+    {
+      "slug": "paid-ads",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/paid-ads"
+    },
+    {
+      "slug": "partnerships-architect",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/partnerships-architect"
+    },
+    {
+      "slug": "passive-deal-screener",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/skills/passive-deal-screener"
+    },
+    {
+      "slug": "patent",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/patent/skills/patent"
+    },
+    {
+      "slug": "paywall-upgrade-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/paywall-upgrade-cro"
+    },
+    {
+      "slug": "performance-profiler",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/performance-profiler"
+    },
+    {
+      "slug": "popup-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/popup-cro"
+    },
+    {
+      "slug": "post-mortem",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-agents/skills/post-mortem"
+    },
+    {
+      "slug": "postmortem",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/postmortem"
+    },
+    {
+      "slug": "pr-review-expert",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/pr-review-expert"
+    },
+    {
+      "slug": "pricing-strategist",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/pricing-strategist"
+    },
+    {
+      "slug": "pricing-strategy",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/pricing-strategy"
+    },
+    {
+      "slug": "process-mapper",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/process-mapper"
+    },
+    {
+      "slug": "procurement-optimizer",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/procurement-optimizer"
+    },
+    {
+      "slug": "product-analytics",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/product-analytics"
+    },
+    {
+      "slug": "product-discovery",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/product-discovery"
+    },
+    {
+      "slug": "product-manager-toolkit",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/product-manager-toolkit"
+    },
+    {
+      "slug": "product-research",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/product-research"
+    },
+    {
+      "slug": "product-skills",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/product-skills"
+    },
+    {
+      "slug": "product-strategist",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/product-strategist"
+    },
+    {
+      "slug": "programmatic-seo",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/programmatic-seo"
+    },
+    {
+      "slug": "promote",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/self-improving-agent/skills/promote"
+    },
+    {
+      "slug": "prompt-engineer-toolkit",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/prompt-engineer-toolkit"
+    },
+    {
+      "slug": "prompt-governance",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/prompt-governance/skills/prompt-governance"
+    },
+    {
+      "slug": "pulse",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/pulse/skills/pulse"
+    },
+    {
+      "slug": "pw",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/pw"
+    },
+    {
+      "slug": "pw-init",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/pw-init"
+    },
+    {
+      "slug": "pw-review",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/pw-review"
+    },
+    {
+      "slug": "qms-audit-expert",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/qms-audit-expert"
+    },
+    {
+      "slug": "quality-documentation-manager",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/quality-documentation-manager"
+    },
+    {
+      "slug": "quality-manager-qmr",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/quality-manager-qmr"
+    },
+    {
+      "slug": "quality-manager-qms-iso13485",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/quality-manager-qms-iso13485"
+    },
+    {
+      "slug": "rag-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/rag-architect"
+    },
+    {
+      "slug": "readme-polish",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/readme-polish"
+    },
+    {
+      "slug": "red-green-proof",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/red-green-proof"
+    },
+    {
+      "slug": "red-team",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/red-team"
+    },
+    {
+      "slug": "referral-program",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/referral-program"
+    },
+    {
+      "slug": "reflect",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/reflect/skills/reflect"
+    },
+    {
+      "slug": "regulatory-affairs-head",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/regulatory-affairs-head"
+    },
+    {
+      "slug": "remember",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/self-improving-agent/skills/remember"
+    },
+    {
+      "slug": "report",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/report"
+    },
+    {
+      "slug": "research",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/research/skills/research"
+    },
+    {
+      "slug": "research-finance",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/research-finance"
+    },
+    {
+      "slug": "research-ops-skills",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research-ops/skills/research-ops-skills"
+    },
+    {
+      "slug": "revenue-operations",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/skills/revenue-operations"
+    },
+    {
+      "slug": "rfp-responder",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "commercial/skills/rfp-responder"
+    },
+    {
+      "slug": "risk-management-specialist",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/risk-management-specialist"
+    },
+    {
+      "slug": "roadmap-communicator",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/roadmap-communicator"
+    },
+    {
+      "slug": "roast",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/roast/skills/roast"
+    },
+    {
+      "slug": "runbook-generator",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/runbook-generator"
+    },
+    {
+      "slug": "saas-metrics-coach",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/skills/saas-metrics-coach"
+    },
+    {
+      "slug": "saas-scaffolder",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/saas-scaffolder"
+    },
+    {
+      "slug": "sales-engineer",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/skills/sales-engineer"
+    },
+    {
+      "slug": "scenario-war-room",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/scenario-war-room"
+    },
+    {
+      "slug": "schema-markup",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/schema-markup"
+    },
+    {
+      "slug": "scrum-master",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/scrum-master"
+    },
+    {
+      "slug": "secrets-vault-manager",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/secrets-vault-manager"
+    },
+    {
+      "slug": "security-guidance",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/security-guidance/skills/security-guidance"
+    },
+    {
+      "slug": "security-pen-testing",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/security-pen-testing"
+    },
+    {
+      "slug": "self-eval",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/self-eval"
+    },
+    {
+      "slug": "senior-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-architect"
+    },
+    {
+      "slug": "senior-computer-vision",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-computer-vision"
+    },
+    {
+      "slug": "senior-data-engineer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-data-engineer"
+    },
+    {
+      "slug": "senior-data-scientist",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-data-scientist"
+    },
+    {
+      "slug": "senior-devops",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-devops"
+    },
+    {
+      "slug": "senior-ml-engineer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-ml-engineer"
+    },
+    {
+      "slug": "senior-pm",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/senior-pm"
+    },
+    {
+      "slug": "senior-prompt-engineer",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-prompt-engineer"
+    },
+    {
+      "slug": "senior-qa",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-qa"
+    },
+    {
+      "slug": "senior-security",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/senior-security"
+    },
+    {
+      "slug": "seo-audit",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/seo-audit"
+    },
+    {
+      "slug": "session-handoff",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/handoff/skills/session-handoff"
+    },
+    {
+      "slug": "setup",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/autoresearch-agent/skills/setup"
+    },
+    {
+      "slug": "ship-gate",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/ship-gate"
+    },
+    {
+      "slug": "signup-flow-cro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/signup-flow-cro"
+    },
+    {
+      "slug": "site-architecture",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/site-architecture"
+    },
+    {
+      "slug": "skill-retro",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skill-retro/skills/skill-retro"
+    },
+    {
+      "slug": "skill-security-auditor",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/skill-security-auditor"
+    },
+    {
+      "slug": "slo-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/slo-architect/skills/slo-architect"
+    },
+    {
+      "slug": "snowflake-development",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/snowflake-development/skills/snowflake-development"
+    },
+    {
+      "slug": "soc2-compliance",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "ra-qm-team/skills/soc2-compliance"
+    },
+    {
+      "slug": "social-content",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/social-content"
+    },
+    {
+      "slug": "social-media-analyzer",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/social-media-analyzer"
+    },
+    {
+      "slug": "social-media-manager",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/social-media-manager"
+    },
+    {
+      "slug": "source-audit",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/source-audit"
+    },
+    {
+      "slug": "spec-driven-workflow",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/spec-driven-workflow"
+    },
+    {
+      "slug": "spec-to-repo",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/spec-to-repo"
+    },
+    {
+      "slug": "spinning-up-deep-rl",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/spinning-up-deep-rl/skills/spinning-up-deep-rl"
+    },
+    {
+      "slug": "sql-database-assistant",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/skills/sql-database-assistant"
+    },
+    {
+      "slug": "stage-launch",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "agent-launcher/skills/stage-launch"
+    },
+    {
+      "slug": "statistical-analyst",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/statistical-analyst/skills/statistical-analyst"
+    },
+    {
+      "slug": "stock-analysis",
+      "category": "data-analytics",
+      "source": "claude-skills",
+      "upstreamSkill": "finance/skills/stock-analysis"
+    },
+    {
+      "slug": "strategic-alignment",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/skills/strategic-alignment"
+    },
+    {
+      "slug": "stress-test",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/executive-mentor/skills/stress-test"
+    },
+    {
+      "slug": "strict-api",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/strict-api"
+    },
+    {
+      "slug": "stripe-integration-expert",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/stripe-integration-expert"
+    },
+    {
+      "slug": "support-ops",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-growth/support-ops/skills/support-ops"
+    },
+    {
+      "slug": "swedish-mentor",
+      "category": "other",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/swedish-mentor"
+    },
+    {
+      "slug": "syllabus",
+      "category": "research",
+      "source": "claude-skills",
+      "upstreamSkill": "research/syllabus/skills/syllabus"
+    },
+    {
+      "slug": "tdd-guide",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/tdd-guide"
+    },
+    {
+      "slug": "team-communications",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "project-management/skills/team-communications"
+    },
+    {
+      "slug": "tech-stack-evaluator",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/tech-stack-evaluator"
+    },
+    {
+      "slug": "testrail",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/playwright-pro/skills/testrail"
+    },
+    {
+      "slug": "threat-detection",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering-team/skills/threat-detection"
+    },
+    {
+      "slug": "ui-design-system",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/ui-design-system"
+    },
+    {
+      "slug": "universal-scraping-architect",
+      "category": "coding",
+      "source": "claude-skills",
+      "upstreamSkill": "engineering/universal-scraping-architect/skills/universal-scraping-architect"
+    },
+    {
+      "slug": "ux-researcher-designer",
+      "category": "design",
+      "source": "claude-skills",
+      "upstreamSkill": "product-team/skills/ux-researcher-designer"
+    },
+    {
+      "slug": "vendor-management",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "business-operations/skills/vendor-management"
+    },
+    {
+      "slug": "video-content-strategist",
+      "category": "video",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/video-content-strategist/skills/video-content-strategist"
+    },
+    {
+      "slug": "vpe-advisor",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "c-level-advisor/vpe-advisor/skills/vpe-advisor"
+    },
+    {
+      "slug": "webinar-marketing",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/webinar-marketing"
+    },
+    {
+      "slug": "weekly-review",
+      "category": "productivity",
+      "source": "claude-skills",
+      "upstreamSkill": "productivity/weekly-review/skills/weekly-review"
+    },
+    {
+      "slug": "x-twitter-growth",
+      "category": "documents",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/x-twitter-growth"
+    },
+    {
+      "slug": "youtube-full",
+      "category": "video",
+      "source": "claude-skills",
+      "upstreamSkill": "marketing-skill/skills/youtube-full"
+    },
+    {
+      "slug": "article-to-social-posts",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/article-to-social-posts"
+    },
+    {
+      "slug": "black-meta-ad-setting",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/black-meta-ad-setting"
+    },
+    {
+      "slug": "forecast-event-profit",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/extensions/forecast-event-profit"
+    },
+    {
+      "slug": "inf-05-07",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/inf-05-07"
+    },
+    {
+      "slug": "mk-001",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-001"
+    },
+    {
+      "slug": "value-proposition",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-002"
+    },
+    {
+      "slug": "mk-003",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-003"
+    },
+    {
+      "slug": "mk-004",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-004"
+    },
+    {
+      "slug": "mk-005",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-005"
+    },
+    {
+      "slug": "mk-006",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-006"
+    },
+    {
+      "slug": "mk-012",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-012"
+    },
+    {
+      "slug": "mk-014",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-014"
+    },
+    {
+      "slug": "customer-understanding",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-015"
+    },
+    {
+      "slug": "mk-016",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-016"
+    },
+    {
+      "slug": "mk-017",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-017"
+    },
+    {
+      "slug": "mk-021",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-021"
+    },
+    {
+      "slug": "mk-024",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-024"
+    },
+    {
+      "slug": "mk-027",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-027"
+    },
+    {
+      "slug": "mk-028",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-028"
+    },
+    {
+      "slug": "mk-032",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-032"
+    },
+    {
+      "slug": "customer-search-needs",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-033"
+    },
+    {
+      "slug": "search-intent",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-036"
+    },
+    {
+      "slug": "mk-038",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-038"
+    },
+    {
+      "slug": "mk-040",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-040"
+    },
+    {
+      "slug": "mk-041",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-041"
+    },
+    {
+      "slug": "mk-042",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-042"
+    },
+    {
+      "slug": "mk-043",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-043"
+    },
+    {
+      "slug": "mk-046",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-046"
+    },
+    {
+      "slug": "mk-047",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-047"
+    },
+    {
+      "slug": "price-sensitivity",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-048"
+    },
+    {
+      "slug": "mk-051",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-051"
+    },
+    {
+      "slug": "mk-052",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-052"
+    },
+    {
+      "slug": "mk-053",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-053"
+    },
+    {
+      "slug": "mk-054",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-054"
+    },
+    {
+      "slug": "mk-055",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-055"
+    },
+    {
+      "slug": "mk-056",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-056"
+    },
+    {
+      "slug": "mk-057",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-057"
+    },
+    {
+      "slug": "mk-058",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-058"
+    },
+    {
+      "slug": "mk-059",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-059"
+    },
+    {
+      "slug": "mk-060",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-060"
+    },
+    {
+      "slug": "mk-061",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-061"
+    },
+    {
+      "slug": "mk-062",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-062"
+    },
+    {
+      "slug": "mk-063",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-063"
+    },
+    {
+      "slug": "mk-064",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-064"
+    },
+    {
+      "slug": "mk-065",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-065"
+    },
+    {
+      "slug": "mk-066",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-066"
+    },
+    {
+      "slug": "mk-067",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-067"
+    },
+    {
+      "slug": "mk-068",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-068"
+    },
+    {
+      "slug": "mk-069",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-069"
+    },
+    {
+      "slug": "mk-070",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-070"
+    },
+    {
+      "slug": "mk-071",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-071"
+    },
+    {
+      "slug": "mk-072",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-072"
+    },
+    {
+      "slug": "mk-074",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-074"
+    },
+    {
+      "slug": "mk-075",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-075"
+    },
+    {
+      "slug": "product-line-mix",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-076"
+    },
+    {
+      "slug": "mk-078",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-078"
+    },
+    {
+      "slug": "mk-079",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-079"
+    },
+    {
+      "slug": "mk-081",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-081"
+    },
+    {
+      "slug": "mk-082",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-082"
+    },
+    {
+      "slug": "mk-083",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-083"
+    },
+    {
+      "slug": "mk-085",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-085"
+    },
+    {
+      "slug": "mk-086",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-086"
+    },
+    {
+      "slug": "mk-087",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-087"
+    },
+    {
+      "slug": "mk-088",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-088"
+    },
+    {
+      "slug": "mk-089",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-089"
+    },
+    {
+      "slug": "mk-090",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-090"
+    },
+    {
+      "slug": "mk-092",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-092"
+    },
+    {
+      "slug": "mk-093",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-093"
+    },
+    {
+      "slug": "mk-094",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-094"
+    },
+    {
+      "slug": "mk-095",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-095"
+    },
+    {
+      "slug": "mk-096",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-096"
+    },
+    {
+      "slug": "mk-097",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-097"
+    },
+    {
+      "slug": "mk-098",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-098"
+    },
+    {
+      "slug": "mk-099",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-099"
+    },
+    {
+      "slug": "mk-100",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-100"
+    },
+    {
+      "slug": "mk-101",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-101"
+    },
+    {
+      "slug": "mk-102",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-102"
+    },
+    {
+      "slug": "mk-103",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-103"
+    },
+    {
+      "slug": "mk-104",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-104"
+    },
+    {
+      "slug": "mk-105",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-105"
+    },
+    {
+      "slug": "mk-106",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-106"
+    },
+    {
+      "slug": "mk-107",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-107"
+    },
+    {
+      "slug": "mk-108",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-108"
+    },
+    {
+      "slug": "mk-109",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-109"
+    },
+    {
+      "slug": "mk-110",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-110"
+    },
+    {
+      "slug": "mk-111",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-111"
+    },
+    {
+      "slug": "mk-112",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-112"
+    },
+    {
+      "slug": "mk-113",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-113"
+    },
+    {
+      "slug": "mk-114",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-114"
+    },
+    {
+      "slug": "mk-115",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-115"
+    },
+    {
+      "slug": "mk-116",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-116"
+    },
+    {
+      "slug": "mk-117",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-117"
+    },
+    {
+      "slug": "mk-118",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-118"
+    },
+    {
+      "slug": "mk-119",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-119"
+    },
+    {
+      "slug": "mk-120",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-120"
+    },
+    {
+      "slug": "mk-121",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-121"
+    },
+    {
+      "slug": "mk-122",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-122"
+    },
+    {
+      "slug": "landing-page-sections",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-123"
+    },
+    {
+      "slug": "mk-126",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-126"
+    },
+    {
+      "slug": "mk-127",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-127"
+    },
+    {
+      "slug": "mk-129",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-129"
+    },
+    {
+      "slug": "mk-130",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-130"
+    },
+    {
+      "slug": "mk-131",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-131"
+    },
+    {
+      "slug": "mk-132",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-132"
+    },
+    {
+      "slug": "mk-133",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-133"
+    },
+    {
+      "slug": "mk-134",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-134"
+    },
+    {
+      "slug": "mk-135",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-135"
+    },
+    {
+      "slug": "mk-136",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-136"
+    },
+    {
+      "slug": "mk-137",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-137"
+    },
+    {
+      "slug": "creative-planning",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-138"
+    },
+    {
+      "slug": "mk-139",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-139"
+    },
+    {
+      "slug": "mk-142",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-142"
+    },
+    {
+      "slug": "mk-143",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-143"
+    },
+    {
+      "slug": "creative-adaptation",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-144"
+    },
+    {
+      "slug": "mk-146",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-146"
+    },
+    {
+      "slug": "mk-147",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-147"
+    },
+    {
+      "slug": "mk-148",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-148"
+    },
+    {
+      "slug": "mk-149",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-149"
+    },
+    {
+      "slug": "mk-150",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-150"
+    },
+    {
+      "slug": "mk-151",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-151"
+    },
+    {
+      "slug": "mk-152",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-152"
+    },
+    {
+      "slug": "mk-153",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-153"
+    },
+    {
+      "slug": "mk-154",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-154"
+    },
+    {
+      "slug": "mk-155",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-155"
+    },
+    {
+      "slug": "mk-156",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-156"
+    },
+    {
+      "slug": "mk-157",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-157"
+    },
+    {
+      "slug": "mk-158",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-158"
+    },
+    {
+      "slug": "mk-159",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-159"
+    },
+    {
+      "slug": "mk-160",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-160"
+    },
+    {
+      "slug": "mk-161",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-161"
+    },
+    {
+      "slug": "mk-162",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-162"
+    },
+    {
+      "slug": "mk-163",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-163"
+    },
+    {
+      "slug": "mk-164",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-164"
+    },
+    {
+      "slug": "mk-165",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-165"
+    },
+    {
+      "slug": "mk-166",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-166"
+    },
+    {
+      "slug": "mk-167",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-167"
+    },
+    {
+      "slug": "mk-172",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-172"
+    },
+    {
+      "slug": "mk-173",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-173"
+    },
+    {
+      "slug": "mk-174",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-174"
+    },
+    {
+      "slug": "mk-181",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-181"
+    },
+    {
+      "slug": "mk-182",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-182"
+    },
+    {
+      "slug": "mk-183",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-183"
+    },
+    {
+      "slug": "reminder-copy",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-184"
+    },
+    {
+      "slug": "mk-186",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-186"
+    },
+    {
+      "slug": "mk-187",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-187"
+    },
+    {
+      "slug": "mk-204",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-204"
+    },
+    {
+      "slug": "mk-205",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-205"
+    },
+    {
+      "slug": "mk-206",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-206"
+    },
+    {
+      "slug": "mk-207",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-207"
+    },
+    {
+      "slug": "mk-208",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-208"
+    },
+    {
+      "slug": "mk-209",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-209"
+    },
+    {
+      "slug": "mk-211",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-211"
+    },
+    {
+      "slug": "mk-232",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-232"
+    },
+    {
+      "slug": "search-term-management",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-233"
+    },
+    {
+      "slug": "mk-234",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-234"
+    },
+    {
+      "slug": "mk-238",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-238"
+    },
+    {
+      "slug": "mk-240",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-240"
+    },
+    {
+      "slug": "mk-241",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-241"
+    },
+    {
+      "slug": "mk-242",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-242"
+    },
+    {
+      "slug": "mk-243",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-243"
+    },
+    {
+      "slug": "product-data-mapping",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-250"
+    },
+    {
+      "slug": "mk-252",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-252"
+    },
+    {
+      "slug": "mk-253",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-253"
+    },
+    {
+      "slug": "mk-254",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-254"
+    },
+    {
+      "slug": "mk-255",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-255"
+    },
+    {
+      "slug": "mk-256",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-256"
+    },
+    {
+      "slug": "mk-261",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-261"
+    },
+    {
+      "slug": "mk-262",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-262"
+    },
+    {
+      "slug": "mk-263",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-263"
+    },
+    {
+      "slug": "mk-264",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-264"
+    },
+    {
+      "slug": "mk-265",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-265"
+    },
+    {
+      "slug": "mk-267",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-267"
+    },
+    {
+      "slug": "mk-268",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-268"
+    },
+    {
+      "slug": "mk-269",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-269"
+    },
+    {
+      "slug": "mk-270",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-270"
+    },
+    {
+      "slug": "mk-271",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-271"
+    },
+    {
+      "slug": "mk-272",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-272"
+    },
+    {
+      "slug": "mk-273",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-273"
+    },
+    {
+      "slug": "mk-274",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-274"
+    },
+    {
+      "slug": "mk-275",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-275"
+    },
+    {
+      "slug": "mk-276",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-276"
+    },
+    {
+      "slug": "mk-277",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-277"
+    },
+    {
+      "slug": "mk-279",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-279"
+    },
+    {
+      "slug": "video-diagnosis",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-280"
+    },
+    {
+      "slug": "video-version-restructuring",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-284"
+    },
+    {
+      "slug": "mk-287",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-287"
+    },
+    {
+      "slug": "mk-288",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-288"
+    },
+    {
+      "slug": "mk-289",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-289"
+    },
+    {
+      "slug": "mk-290",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-290"
+    },
+    {
+      "slug": "mk-291",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-291"
+    },
+    {
+      "slug": "mk-292",
+      "category": "video",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-292"
+    },
+    {
+      "slug": "mk-308",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-308"
+    },
+    {
+      "slug": "mk-309",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-309"
+    },
+    {
+      "slug": "search-content-planning",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-310"
+    },
+    {
+      "slug": "mk-312",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-312"
+    },
+    {
+      "slug": "mk-313",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-313"
+    },
+    {
+      "slug": "mk-314",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-314"
+    },
+    {
+      "slug": "mk-315",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-315"
+    },
+    {
+      "slug": "mk-317",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-317"
+    },
+    {
+      "slug": "page-quality-checks",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-318"
+    },
+    {
+      "slug": "article-quality-checks",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-324"
+    },
+    {
+      "slug": "mk-339",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-339"
+    },
+    {
+      "slug": "brand-identity-organization",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-342"
+    },
+    {
+      "slug": "mk-352",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-352"
+    },
+    {
+      "slug": "mk-354",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-354"
+    },
+    {
+      "slug": "mk-355",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-355"
+    },
+    {
+      "slug": "mk-358",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-358"
+    },
+    {
+      "slug": "mk-359",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-359"
+    },
+    {
+      "slug": "mk-360",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-360"
+    },
+    {
+      "slug": "mk-361",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-361"
+    },
+    {
+      "slug": "mk-362",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-362"
+    },
+    {
+      "slug": "mk-363",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-363"
+    },
+    {
+      "slug": "mk-364",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-364"
+    },
+    {
+      "slug": "mk-365",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-365"
+    },
+    {
+      "slug": "mk-372",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-372"
+    },
+    {
+      "slug": "mk-373",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-373"
+    },
+    {
+      "slug": "mk-374",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-374"
+    },
+    {
+      "slug": "member-purchase-analysis",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-375"
+    },
+    {
+      "slug": "mk-376",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-376"
+    },
+    {
+      "slug": "mk-377",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-377"
+    },
+    {
+      "slug": "mk-378",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-378"
+    },
+    {
+      "slug": "mk-379",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-379"
+    },
+    {
+      "slug": "mk-380",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-380"
+    },
+    {
+      "slug": "mk-383",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-383"
+    },
+    {
+      "slug": "mk-384",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-384"
+    },
+    {
+      "slug": "mk-385",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-385"
+    },
+    {
+      "slug": "mk-386",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-386"
+    },
+    {
+      "slug": "mk-387",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-387"
+    },
+    {
+      "slug": "member-nurturing",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-388"
+    },
+    {
+      "slug": "mk-389",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-389"
+    },
+    {
+      "slug": "mk-390",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-390"
+    },
+    {
+      "slug": "mk-391",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-391"
+    },
+    {
+      "slug": "mk-393",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-393"
+    },
+    {
+      "slug": "mk-394",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-394"
+    },
+    {
+      "slug": "mk-395",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-395"
+    },
+    {
+      "slug": "mk-396",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-396"
+    },
+    {
+      "slug": "mk-397",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-397"
+    },
+    {
+      "slug": "mk-398",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-398"
+    },
+    {
+      "slug": "line-newsletter-messaging",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-399"
+    },
+    {
+      "slug": "mk-400",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-400"
+    },
+    {
+      "slug": "mk-404",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-404"
+    },
+    {
+      "slug": "mk-405",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-405"
+    },
+    {
+      "slug": "mk-406",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-406"
+    },
+    {
+      "slug": "mk-409",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-409"
+    },
+    {
+      "slug": "mk-410",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-410"
+    },
+    {
+      "slug": "mk-415",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-415"
+    },
+    {
+      "slug": "mk-416",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-416"
+    },
+    {
+      "slug": "social-content-planning",
+      "category": "documents",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-417"
+    },
+    {
+      "slug": "mk-420",
+      "category": "documents",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-420"
+    },
+    {
+      "slug": "mk-423",
+      "category": "documents",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-423"
+    },
+    {
+      "slug": "mk-425",
+      "category": "documents",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-425"
+    },
+    {
+      "slug": "mk-426",
+      "category": "documents",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-426"
+    },
+    {
+      "slug": "mk-427",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-427"
+    },
+    {
+      "slug": "mk-428",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-428"
+    },
+    {
+      "slug": "mk-429",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-429"
+    },
+    {
+      "slug": "traffic-definition-checks",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-430"
+    },
+    {
+      "slug": "mk-432",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-432"
+    },
+    {
+      "slug": "mk-433",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-433"
+    },
+    {
+      "slug": "mk-434",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-434"
+    },
+    {
+      "slug": "mk-435",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-435"
+    },
+    {
+      "slug": "mk-436",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-436"
+    },
+    {
+      "slug": "mk-441",
+      "category": "data-analytics",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-441"
+    },
+    {
+      "slug": "mk-444",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-444"
+    },
+    {
+      "slug": "mk-448",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-448"
+    },
+    {
+      "slug": "mk-450",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/skills/mk-450"
+    },
+    {
+      "slug": "resize-ad-creatives",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/resize-ad-creatives"
+    },
+    {
+      "slug": "simplify-member-rules",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/extensions/simplify-member-rules"
+    },
+    {
+      "slug": "speak-human-en",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/speak-human-en"
+    },
+    {
+      "slug": "speak-human-tw",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/speak-human-tw"
+    },
+    {
+      "slug": "understand-problem-to-action",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/supplements/understand-problem-to-action"
+    },
+    {
+      "slug": "write-marketing-rollout-plan",
+      "category": "productivity",
+      "source": "thinkwithblack",
+      "upstreamSkill": "en/extensions/write-marketing-rollout-plan"
+    },
+    {
+      "slug": "contract-writer",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "contract-writer"
+    },
+    {
+      "slug": "follow-up",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "follow-up"
+    },
+    {
+      "slug": "forecaster",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "forecaster"
+    },
+    {
+      "slug": "pipeline",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "pipeline"
+    },
+    {
+      "slug": "proposal-writer",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "proposal-writer"
+    },
+    {
+      "slug": "prospector",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "prospector"
+    },
+    {
+      "slug": "record-keeper",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "record-keeper"
+    },
+    {
+      "slug": "researcher",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "researcher"
+    },
+    {
+      "slug": "sales-coach",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "sales-coach"
+    },
+    {
+      "slug": "scheduler",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "scheduler"
+    },
+    {
+      "slug": "win-back",
+      "category": "productivity",
+      "source": "closer-skill",
+      "upstreamSkill": "win-back"
+    },
+    {
+      "slug": "google-ads-launch-framework",
+      "category": "productivity",
+      "source": "marketing-agent-skills",
+      "upstreamSkill": "google-ads-launch-framework"
+    },
+    {
+      "slug": "virtual-branch-operations",
+      "category": "automation",
+      "source": "openbot"
     }
   ],
   "packs": [],
@@ -1349,7 +4951,6 @@
         "pstack-automate-me",
         "pstack-benchmark-checklist",
         "pstack-blast-radius",
-        "pstack-bro",
         "pstack-correct",
         "pstack-create-verification-skill",
         "pstack-figure-it-out",
@@ -1360,18 +4961,13 @@
         "pstack-make-bot-ui",
         "pstack-no-comments",
         "pstack-poteto-help",
-        "pstack-poteto-mode",
         "pstack-principle-attack-the-premise",
         "pstack-principle-boundary-discipline",
         "pstack-principle-build-the-lever",
-        "pstack-principle-encode-lessons-in-structure",
-        "pstack-principle-exhaust-the-design-space",
         "pstack-principle-experience-first",
         "pstack-principle-explain-the-number",
         "pstack-principle-fix-root-causes",
         "pstack-principle-foundational-thinking",
-        "pstack-principle-guard-the-context-window",
-        "pstack-principle-laziness-protocol",
         "pstack-principle-make-operations-idempotent",
         "pstack-principle-migrate-callers-then-delete-legacy-apis",
         "pstack-principle-minimize-reader-load",

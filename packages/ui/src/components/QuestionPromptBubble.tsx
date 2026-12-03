@@ -209,7 +209,8 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
       const page = stage?.children[next];
       const target =
         next < total()
-          ? (page?.querySelector<HTMLElement>("input:checked") ?? page?.querySelector<HTMLElement>("input"))
+          ? (page?.querySelector<HTMLElement>("button.question-prompt-option[data-checked]") ??
+            page?.querySelector<HTMLElement>("button.question-prompt-option"))
           : null;
       (target ?? stage)?.focus({ preventScroll: true });
     });
@@ -334,9 +335,10 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
     if (busy() || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target;
     if (target instanceof HTMLTextAreaElement) return;
-    if (target instanceof HTMLInputElement && target.type !== "radio" && target.type !== "checkbox") return;
-    // A link in the question text keeps its own keys.
-    if (target instanceof Element && target.closest("a, button")) return;
+    if (target instanceof HTMLInputElement) return;
+    // A link in the question text keeps its own keys. An option button keeps its letter key: the
+    // key picks the option it names, so focus on a button does not block it.
+    if (target instanceof Element && target.closest("a, button:not(.question-prompt-option)")) return;
     const options = question.options ?? [];
     if (event.key === "Enter") {
       event.preventDefault();
@@ -398,19 +400,21 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
         </header>
         <Questionnaire.Choices
           class="question-prompt-options"
-          role={question().multiSelect ? "group" : "radiogroup"}
+          role="group"
           aria-label={markdownPlainText(question().question)}
         >
           <For each={question().options ?? []}>
             {(option, optionIndex) => (
-              <Questionnaire.Choice
+              <Button
+                type="button"
+                variant="ghost"
                 class="question-prompt-option"
-                name={question().id}
-                value={option.label}
-                multiple={question().multiSelect === true}
-                checked={isPicked(question(), option.label)}
+                data-checked={isPicked(question(), option.label) ? "" : undefined}
+                aria-pressed={
+                  question().multiSelect ? (isPicked(question(), option.label) ? "true" : "false") : undefined
+                }
                 disabled={busy()}
-                onChange={(value) => choose(question(), pageProps.page, value)}
+                onClick={() => choose(question(), pageProps.page, option.label)}
               >
                 <Kbd class="question-prompt-letter" aria-hidden="true">
                   {optionLetter(optionIndex())}
@@ -421,7 +425,7 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
                     <span class="question-prompt-option-description">{option.description}</span>
                   </Show>
                 </span>
-              </Questionnaire.Choice>
+              </Button>
             )}
           </For>
           <label

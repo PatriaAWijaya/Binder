@@ -10,7 +10,7 @@ description: "Find recurring charges, price changes, trials that convert, duplic
 - The user wants to know what they pay every month or year, and what renews soon.
 - A charge looks wrong: a new price, a second charge, a trial that turned paid.
 - A card has statement credits that expire if they are not used.
-- Not for business software spend. Spend Auditor does that.
+- Not for business software spend.
 
 ## Inputs
 

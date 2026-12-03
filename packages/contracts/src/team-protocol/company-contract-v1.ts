@@ -24,7 +24,9 @@
 // starts the CEO interview, reads the direction state, approves its summary, and decides one
 // proposal at a time. The interview itself runs on the host: the routes only start it and
 // read its state, so a remote client never sends an answer. The decide body is exact too:
-// `proposalId` and `decision` are required, `note` and `createTask` optional. The response
+// `proposalId` and `decision` are required, `note` and `createTask` optional, and
+// `modelProvider` and `modelModel` optional under `company-decide-model-v1` (§26): the
+// model an approved division is born with. The response
 // of the first three routes is the whole direction state; the decide route answers the
 // decided proposal row. No third capability: the direction belongs to the Contract the
 // route already carries, and the host re-checks the decision through the same service the
@@ -45,6 +47,13 @@ import {
 import { companyRowCodec, exact } from "./company-v1";
 
 export const COMPANY_CONTRACT_CAPABILITY = "company-contract-v1";
+/**
+ * A host that accepts the model of an approved division in the decide body (§26).
+ * A client sends `modelProvider`/`modelModel` only to a host that has it: an older
+ * host's decide codec is exact without them, so it would refuse the whole decision.
+ * Without it, the host decides from the proposal's own model, as before.
+ */
+export const COMPANY_DECIDE_MODEL_CAPABILITY = "company-decide-model-v1";
 export const COMPANY_CONTRACT_ROUTES = {
   contractCeo: "/v1/company/contract-ceo",
   setCeoFirstDirection: "/v1/company/set-ceo-first-direction",
@@ -98,17 +107,31 @@ const orgAnalysisRowCodec = fields({
   createdAt: string(64),
 });
 
-const orgAnalysisDivisionRowCodec = fields({
-  id: identifier,
-  analysisId: identifier,
-  proposalOrder: count,
-  divisionName: string(200),
-  description: nullableText(10_000),
-  activityCount: count,
-  activities: list(string(200), 100),
-  headJobdesk: nullableText(5_000),
-  proposalId: nullable(identifier),
-});
+// The CEO recommendations are optional on the wire: a host from before migration
+// 75 has no columns for them and omits them, so a peer reads the division with
+// no recommendations. The IPC guard accepts the absence for the same reason. The
+// recommended model is optional the same way: a host from before migration 76 has
+// no columns for it, and a peer reads the division with no recommended model.
+const orgAnalysisDivisionRowCodec = fields(
+  {
+    id: identifier,
+    analysisId: identifier,
+    proposalOrder: count,
+    divisionName: string(200),
+    description: nullableText(10_000),
+    activityCount: count,
+    activities: list(string(200), 100),
+    headJobdesk: nullableText(5_000),
+    proposalId: nullable(identifier),
+  },
+  {
+    recommendedSkills: list(string(200), 100),
+    recommendedApps: list(string(200), 100),
+    recommendedPlugins: list(string(200), 100),
+    recommendedProvider: nullable(string(64)),
+    recommendedModel: nullable(string(128)),
+  },
+);
 
 const orgProposalRowCodec = fields({
   id: identifier,
@@ -177,10 +200,18 @@ export const COMPANY_CONTRACT_CODECS: ReadonlyMap<string, OptionalRouteCodec> = 
     COMPANY_CONTRACT_ROUTES.decideOrgProposal,
     adminRoute(
       exact(
-        ["proposalId", "decision", "note", "createTask"],
+        ["proposalId", "decision", "note", "createTask", "modelProvider", "modelModel"],
         fields(
           { proposalId: identifier, decision: oneOf("approved", "changes_requested", "rejected") },
-          { note: nullable(string(2_000)), createTask: boolean },
+          {
+            note: nullable(string(2_000)),
+            createTask: boolean,
+            // The model an approved division is born with (§26): only a client that
+            // sees `company-decide-model-v1` on the host sends them; an older host
+            // decides from the proposal's own model.
+            modelProvider: nullable(string(64)),
+            modelModel: nullable(string(128)),
+          },
         ),
       ),
       orgProposalRowCodec,

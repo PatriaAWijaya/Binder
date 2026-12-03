@@ -21,13 +21,15 @@ Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and 
 (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local
 queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
 
-BINDER 0.1.2 is the latest release, the Community edition. See [Download](#download) to get it, or
+BINDER 0.1.3 is the latest release, the Community edition. See [Download](#download) to get it, or
 [Building from source](#building-from-source) to build it.
 
-**New in 0.1.2:** the Dock icon now keeps the new BINDER mark when a logo color is chosen. This
-release ships the regenerated logo color icons. See the [changelog](CHANGELOG.md) for what changed
-in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
-notes of each release.
+**New in 0.1.3:** divisions are now born with a model, the CEO recommends one and you confirm or
+change it on the approval card; the skill catalog is now 751 skills, each verified by direct
+reading, with the 106-skill CEO pack installing automatically when you contract a CEO; and the
+Windows installer builds again from the same tree as macOS and Linux. See the
+[changelog](CHANGELOG.md) for what changed in each version and the
+[Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the notes of each release.
 
 > [!WARNING]
 > Agents run with `danger-full-access` and `approvalPolicy: never`. They can read and modify files,
@@ -41,9 +43,9 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | `BINDER-0.1.2-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | `BINDER-0.1.2-x64.exe` | Open the installer and follow the steps. |
-| Linux (x64) | `BINDER-0.1.2-x64.AppImage` | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | `BINDER-0.1.3-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | `BINDER-0.1.3-x64.exe` | Open the installer and follow the steps. |
+| Linux (x64) | `BINDER-0.1.3-x64.AppImage` | `chmod +x` the AppImage and run it. |
 
 The Releases page also has the other builds (macOS Intel, Linux arm64, the ZIP update files, and
 the macOS Host package) and the SHA256 checksums.
@@ -54,6 +56,7 @@ from System Settings › Privacy & Security.
 
 ### Recent updates
 
+- **0.1.3** — Divisions are born with a model; catalog 751 skills with the 106-skill CEO pack; Windows installer builds again.
 - **0.1.2** — The Dock icon now keeps the new BINDER mark when a logo color is chosen; regenerated logo color icons.
 - **0.1.1** — The new app icon and the bundled skill catalog v7 (153 skills).
 - **0.1.0** — The first BINDER release: new name, new mark and wordmark, catalog v7, and the organisation direction flow.
@@ -69,9 +72,10 @@ See the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for th
   direction and divisions. Assign Model to Role controls which model each role uses. The CEO model
   must differ from every Head of Division model. Two divisions may share one model.
 - **Marketplace** — Install Skills, Agents, and Apps from the Marketplace. Skills are instruction
-  packs that teach an agent a reusable workflow. The bundled catalog holds 153 skills. Apps connect
-  tools and services that agents use, as MCP servers. Marketplace content is installed into the
-  local app. Your data stays on your computer.
+  packs that teach an agent a reusable workflow. The bundled catalog holds 751 skills, including
+  the 106-skill CEO pack that installs on the CEO agent at contract. Apps connect tools and
+  services that agents use, as MCP servers. Marketplace content is installed into the local app.
+  Your data stays on your computer.
 - **Agents** — Prompt-driven agent creation and editing on desktop and mobile, with editable
   instructions, avatar, and section review before saving. Persistent agents backed by independent
   Codex, Claude, Grok, Gemini, Cursor, Cline, Pi, Muse, Inception, DeepSeek, OpenRouter, Kimi,
@@ -316,7 +320,7 @@ Install it on Windows in PowerShell:
 iex "& {$(irm https://bun.com/install.ps1)} -Version 1.4.2"
 ```
 
-Active development happens on the `main` branch.
+Active development happens on the `binder` branch.
 
 ```bash
 git clone https://github.com/PatriaAWijaya/Binder.git
@@ -709,7 +713,7 @@ described above.
 Releases are tag-driven: `bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
 After review, commit, preflight, and tag the release; pushing the tag builds the release in GitHub
 Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md). The latest
-release is [0.1.2](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.2); see
+release is [0.1.3](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.3); see
 [Download](#download) to get it.
 
 > [!NOTE]

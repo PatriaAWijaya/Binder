@@ -11,7 +11,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 
@@ -41,7 +41,7 @@ Every role on the team works from one shared knowledge base. Before producing an
   - **OneDrive / SharePoint / Box** folder
   - **Notion** workspace / database
   - Local folder synced to any of the above
-- If none exists yet, propose creating one using the canonical structure (see the Executive Director skill for the full folder layout).
+- If none exists yet, propose creating one using the canonical structure.
 - **Primary subfolder for this role**: `11-web/`
 - **Bootstrap from a website using Firecrawl** — if the org has an existing website, extract: mission statement, program descriptions, team bios, donation levels, impact stats, brand assets, current site structure
 - Once connected, **always read from the Knowledge Base first**. Pull brand from `02-brand-and-voice/`, programs from `06-programs/`, donors from `04-donors-funders/`, financials from `07-finance-compliance/`. Never invent content.

@@ -47,7 +47,9 @@ type UpstreamProvider =
   | "storytelling-skills"
   | "nonprofit-team-skills"
   | "marketing-agent-skills"
-  | "claude-skills";
+  | "claude-skills"
+  | "thinkwithblack"
+  | "closer-skill";
 
 /**
  * A vendored plugin in `bundles/<slug>/`, published as one skill `<slug>`. Its archive holds an index
@@ -143,6 +145,8 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
     "utf8",
   );
   const mitClaudeSkills = await readFile(join(sourceRoot, "licenses", "MIT-claude-skills.txt"), "utf8");
+  const mitThinkwithblack = await readFile(join(sourceRoot, "licenses", "MIT-thinkwithblack.txt"), "utf8");
+  const mitCloserSkill = await readFile(join(sourceRoot, "licenses", "MIT-closer-skill.txt"), "utf8");
   const openbotLicense = await readFile(join(projectRoot, "LICENSE"), "utf8");
   const staging = await mkdtemp(join(tmpdir(), "openbot-production-catalog-"));
 
@@ -170,6 +174,8 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
                 mitNonprofitTeamSkills,
                 mitMarketingAgentSkills,
                 mitClaudeSkills,
+                mitThinkwithblack,
+                mitCloserSkill,
                 openbot: openbotLicense,
               }),
               spec.sources,
@@ -461,7 +467,9 @@ function skillLicense(source: SkillSpec["source"]): BuiltSkill["license"] {
     source === "storytelling-skills" ||
     source === "nonprofit-team-skills" ||
     source === "marketing-agent-skills" ||
-    source === "claude-skills"
+    source === "claude-skills" ||
+    source === "thinkwithblack" ||
+    source === "closer-skill"
   )
     return "MIT";
   return "Apache-2.0";
@@ -482,6 +490,8 @@ function promptLicenseText(
     mitNonprofitTeamSkills: string;
     mitMarketingAgentSkills: string;
     mitClaudeSkills: string;
+    mitThinkwithblack: string;
+    mitCloserSkill: string;
     openbot: string;
   },
 ): string {
@@ -496,6 +506,8 @@ function promptLicenseText(
   if (source === "nonprofit-team-skills") return texts.mitNonprofitTeamSkills;
   if (source === "marketing-agent-skills") return texts.mitMarketingAgentSkills;
   if (source === "claude-skills") return texts.mitClaudeSkills;
+  if (source === "thinkwithblack") return texts.mitThinkwithblack;
+  if (source === "closer-skill") return texts.mitCloserSkill;
   return texts.apache;
 }
 
@@ -630,7 +642,9 @@ function parsePackSpec(value: unknown): PackSpec {
       value.source !== "storytelling-skills" &&
       value.source !== "nonprofit-team-skills" &&
       value.source !== "marketing-agent-skills" &&
-      value.source !== "claude-skills") ||
+      value.source !== "claude-skills" &&
+      value.source !== "thinkwithblack" &&
+      value.source !== "closer-skill") ||
     !isString(value.upstreamPath) ||
     !Array.isArray(value.aliasPrefixes) ||
     !value.aliasPrefixes.every(isString) ||
@@ -686,6 +700,8 @@ function parseSources(value: unknown): CatalogSpec["sources"] {
     "nonprofit-team-skills": parseSource(value["nonprofit-team-skills"], "nonprofit-team-skills"),
     "marketing-agent-skills": parseSource(value["marketing-agent-skills"], "marketing-agent-skills"),
     "claude-skills": parseSource(value["claude-skills"], "claude-skills"),
+    thinkwithblack: parseSource(value.thinkwithblack, "thinkwithblack"),
+    "closer-skill": parseSource(value["closer-skill"], "closer-skill"),
   };
 }
 
@@ -721,7 +737,9 @@ function parseSkillSpec(value: unknown): SkillSpec {
       value.source !== "storytelling-skills" &&
       value.source !== "nonprofit-team-skills" &&
       value.source !== "marketing-agent-skills" &&
-      value.source !== "claude-skills") ||
+      value.source !== "claude-skills" &&
+      value.source !== "thinkwithblack" &&
+      value.source !== "closer-skill") ||
     (value.source !== "openbot" && !isString(value.upstreamSkill)) ||
     (value.featured !== undefined && typeof value.featured !== "boolean")
   ) {
@@ -797,7 +815,7 @@ function createUpstreamNotices(spec: CatalogSpec, skills: BuiltSkill[]): string 
     const repo = skill.source.repository.replace(/^https:\/\/github\.com\//u, "");
     return `- **${skill.slug}** — BINDER adaptation of [${skill.source.upstreamSkill || skill.slug}](${skill.source.url}) from ${repo} at commit \`${skill.source.commit}\`; ${skill.license}.`;
   });
-  return `# Upstream Notices\n\nThis catalog contains original BINDER team skills under PolyForm Noncommercial 1.0.0, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, BINDER adaptations of the pinned a2ui, rust-anything, reverse-engineer-anything, video-shotcraft, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills and claude-skills repositories (Apache License 2.0 for a2ui and video-shotcraft, MIT License for rust-anything, reverse-engineer-anything, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills and claude-skills), and the 60 skills of the pinned Elephant & Goldfish Model plugin and Cursor pstack plugin, each as its own entry with its name prefixed (egm- or pstack-), under Apache License 2.0 for egm and the MIT License for pstack. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
+  return `# Upstream Notices\n\nThis catalog contains original BINDER team skills under PolyForm Noncommercial 1.0.0, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, BINDER adaptations of the pinned a2ui, rust-anything, reverse-engineer-anything, video-shotcraft, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill repositories (Apache License 2.0 for a2ui and video-shotcraft, MIT License for rust-anything, reverse-engineer-anything, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill), and the 60 skills of the pinned Elephant & Goldfish Model plugin and Cursor pstack plugin, each as its own entry with its name prefixed (egm- or pstack-), under Apache License 2.0 for egm and the MIT License for pstack. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
 }
 
 function upstreamSkillUrl(skill: Extract<SkillSpec, { upstreamSkill: string }>, upstream: UpstreamSource): string {

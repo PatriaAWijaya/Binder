@@ -208,6 +208,8 @@ export interface WfnBoard {
   error: (id: string) => string | undefined;
   /** Runs a failed step again. Without it, a failed step shows no Retry. */
   retry?: ((id: string) => void) | undefined;
+  /** Opens the agent of an agent node in the organisation structure. Without it, the node shows no such action. */
+  openAgent?: ((agentId: string) => void) | undefined;
   /** The agents, models, places and files that the nodes offer. */
   catalogs: () => WorkflowCatalogs;
   /** The node kinds, triggers and outputs that the host runs. Without it, the nodes offer all of them. */
@@ -334,6 +336,10 @@ export interface BoardOptions {
   stretch?: (id: string) => WfnStretch;
   resetSize?: (id: string) => void;
   edgeTone?: (edge: WfnEdge) => WfnEdgeTone;
+  /** Opens the agent of an agent step in the organisation structure. Without it, the step offers no such action. */
+  openAgent?: (agentId: string) => void;
+  /** Whether the connection of an edge pulses as working. Without it, no edge pulses. */
+  workingEdge?: (edge: WfnEdge) => boolean;
   /** The results that the steps have before the story opens. */
   results?: Record<string, readonly WfnResult[]> | undefined;
   /**
@@ -971,6 +977,7 @@ export function createBoard(options: BoardOptions) {
       });
     },
     duplicate: options.duplicate,
+    openAgent: options.openAgent,
     catalogs: () => options.catalogs(),
     features: () => options.features?.(),
     github: () => options.github?.(),
@@ -1414,6 +1421,7 @@ export function createBoard(options: BoardOptions) {
                         }
                         data-motion={motion ? "" : undefined}
                         data-build={options.buildState?.(edge.id)}
+                        data-working={options.workingEdge?.(edge) ? "" : undefined}
                       >
                         <path class="wfn-edge-line" d={line().path} />
                         <Show when={tone(edge) === "run"}>

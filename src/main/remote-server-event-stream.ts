@@ -646,15 +646,13 @@ export class RemoteEventStream {
               this.#onMachineAlert(serverId, event);
             } else if (event.type === "live-voice") {
               this.#onLiveVoice(serverId, event);
-            } else if (
-              event.type === "company-changed" ||
-              event.type === "division-changed" ||
-              event.type === "team-changed"
-            ) {
-              // Organisation events carry no agent state, so this stream does not forward them
-              // to the agent layer. No consumer reads them here yet; a later change wires one,
-              // and until then the client reads the company again through the company routes.
             } else {
+              // Organisation events fall through here with the other agent events: they carry no
+              // agent state, so `forward` sends them straight to the renderer, where the company
+              // page reads the company again. The WebRTC path forwards them the same way. Before,
+              // this branch dropped them, so the organisation page of a joined server never
+              // reloaded after a division was born, and the new division stayed invisible until
+              // the page was opened again.
               if (!agentEventsReady) {
                 if (bufferedAgentEvents.length >= REMOTE_EVENT_INITIAL_BUFFER_LIMIT) {
                   socket.close(1000, "Initial agent event buffer is full");

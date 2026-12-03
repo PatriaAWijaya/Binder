@@ -50,12 +50,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#CDADEC",
+          "backgroundColor": "#0C78F2",
           "image": "./assets/splash/eyes.png",
           "imageWidth": 240,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#756183",
+            "backgroundColor": "#0C78F2",
             "image": "./assets/splash/eyes.png"
           },
           "android": {

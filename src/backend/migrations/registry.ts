@@ -65,6 +65,8 @@ import { migration as migration0071 } from "./0071-budget-policies";
 import { migration as migration0072 } from "./0072-agent-commentary";
 import { migration as migration0073 } from "./0073-default-avatar-squircle-flat-pastel";
 import { migration as migration0074 } from "./0074-org-direction";
+import { migration as migration0075 } from "./0075-division-model-recommendations";
+import { migration as migration0076 } from "./0076-division-model-recommendation";
 import type { OpenBotMigration } from "./migration";
 
 /** Every migration, in order. A new migration is a new file with the next version, added at the end. */
@@ -136,4 +138,6 @@ export const MIGRATIONS: readonly OpenBotMigration[] = [
   migration0072,
   migration0073,
   migration0074,
+  migration0075,
+  migration0076,
 ];

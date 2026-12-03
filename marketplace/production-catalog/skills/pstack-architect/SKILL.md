@@ -42,7 +42,7 @@ Run the **pstack-arena** skill with the design-sketch task and the Phase A groun
 
 Take the runners from the `architect runners` line in the `pstack-models.mdc` rule, in place of the `arena runners` line. If the rule or that line is missing, use `claude-opus-5-5-xhigh` and `grok-4.7-xhigh-fast`. Alias and rejected entries follow the runner rules in the **pstack-arena** skill's Phase A.
 
-Design it twice. Require at least two structurally distinct candidates before synthesis, even when the first looks sufficient. This is the **pstack-principle-exhaust-the-design-space** principle skill made concrete. Whole-shape alternatives, not point fixes inside one shape.
+Design it twice. Require at least two structurally distinct candidates before synthesis, even when the first looks sufficient. This is the exhaust-the-design-space principle made concrete. Whole-shape alternatives, not point fixes inside one shape.
 
 Screen every candidate against the `references/design-red-flags.md` section below before synthesis. Assume the next contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Prefer the design where a change that looks right from one file is right for the whole repo.
 
@@ -203,10 +203,10 @@ Apply the following discipline. The orchestrator compares candidates on these ax
 - Interface depth. Compare the capability hidden behind the public surface relative to the size of that surface. Prefer a simple interface that pulls complexity into the callee, even when the implementation becomes less simple. Do not put transport or wire types on the public API. Parse into domain types behind the interface.
 - Shared state: if two actors might both write, ask "what happens?" If the answer isn't "nothing," default to per-actor state with a merge at the read boundary, per the **pstack-principle-separate-before-serializing-shared-state** principle skill.
 - Make boundaries visible. `not implemented` errors for bodies, `// TODO` pseudocode for tricky logic, doc comments stating intent and invariants. A reader should trace data from input to output by reading types and signatures alone.
-- Encode invariants in types: hard-to-misuse types > runtime checks > prose comments, per the **pstack-principle-encode-lessons-in-structure** principle skill.
+- Encode invariants in types: hard-to-misuse types > runtime checks > prose comments.
 - Validate at boundaries, trust types inside, per the **pstack-principle-boundary-discipline** principle skill. Business logic as pure functions. The shell stays thin.
 - Single source of truth per invariant. Derive instead of sync.
 - Idempotent state transitions where applicable, per the **pstack-principle-make-operations-idempotent** principle skill. Ask what happens if the operation runs twice or crashes halfway.
-- Short call chains. If tracing the flow needs more than three files, flatten the hierarchy, per the **pstack-principle-laziness-protocol** and **pstack-principle-minimize-reader-load** principle skills.
+- Short call chains. If tracing the flow needs more than three files, flatten the hierarchy, per the **pstack-principle-minimize-reader-load** principle skill.
 
 You are one of the parallel runners, each on a different model. Produce the best design your model can make. Don't hedge against the others. Differences between candidates are the signal used to pick a base and graft. Converging on a safe-looking middle defeats the exploration.

@@ -4,7 +4,7 @@
 // `claimJoinRequest` have no Team API route in the frozen contracts, so on a joined server they
 // refuse with the reason written at the gate instead of a bare throw.
 
-import type { CompanyDeleteResult } from "@openbot/contracts/ipc";
+import type { CompanyDeleteResult, DecideOrgProposalInput } from "@openbot/contracts/ipc";
 import {
   parseAcceptCompanyInviteInput,
   parseArchiveCompanyMemberInput,
@@ -36,6 +36,7 @@ import { BUDGET_POLICY_ROUTES } from "@openbot/contracts/team-protocol/budget-po
 import {
   COMPANY_CONTRACT_CAPABILITY,
   COMPANY_CONTRACT_ROUTES,
+  COMPANY_DECIDE_MODEL_CAPABILITY,
 } from "@openbot/contracts/team-protocol/company-contract-v1";
 import { COMPANY_CAPABILITY, COMPANY_ROUTES } from "@openbot/contracts/team-protocol/company-v1";
 import type { TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
@@ -67,6 +68,8 @@ import { Effect } from "effect";
 import { CompanyFailed } from "../../backend/company/company-errors";
 import type { CompanyActor, CompanyServiceHandle } from "../../backend/company/company-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
+import type { CeoSkillPackSkills } from "../ceo-skill-pack";
+import { installCeoSkillPack } from "../ceo-skill-pack";
 import type { ResponseDecoder } from "../remote-host-decoding";
 import type { RemoteRequestInit } from "../remote-server-client";
 import { RemoteRequestError } from "../remote-server-errors";
@@ -96,6 +99,8 @@ interface CompanyLocalServers {
 
 interface CompanyIpcDependencies {
   company: CompanyServiceHandle;
+  /** The marketplace service that installs the CEO skill pack after a contract. */
+  skills: CeoSkillPackSkills;
   remoteServers: CompanyRemoteServers;
   /** The servers on this computer, or null where this process has none of its own. */
   localServers: CompanyLocalServers | null;
@@ -136,6 +141,7 @@ export async function deleteRemoteCompany(
 
 export function companyIpcHandlers({
   company,
+  skills,
   remoteServers,
   localServers,
   localOwnerId,
@@ -270,7 +276,14 @@ export function companyIpcHandlers({
       }),
       divisionCreate: scopedHandler(parseCreateCompanyDivisionInput, {
         local: (input) => local(company.createDivision(input)),
-        remote: (input, serverId) => remote(serverId, DIVISION_ROUTES.create, decodeRemoteCompanyDivision, input),
+        // The `division-v1` create codec is frozen exact(["name", "description"]) (§26
+        // D3): the model never rides to a remote host on create. The division is born
+        // without a model there, and the user links one with the update route.
+        remote: (input, serverId) =>
+          remote(serverId, DIVISION_ROUTES.create, decodeRemoteCompanyDivision, {
+            name: input.name,
+            description: input.description ?? null,
+          }),
       }),
       divisionRead: scopedHandler(parseReadCompanyDivisionInput, {
         local: (input) => local(company.readDivision(input.divisionId)),
@@ -347,7 +360,13 @@ export function companyIpcHandlers({
         },
       }),
       contractCeo: scopedHandler(parseContractCeoInput, {
-        local: (input) => local(company.contractCeo(input, localActor())),
+        // The CEO skill pack installs in the background after the contract
+        // succeeds. The install never fails the contract (V12).
+        local: async (input) => {
+          const contracted = await local(company.contractCeo(input, localActor()));
+          void installCeoSkillPack(skills, input.ceoAgentId);
+          return contracted;
+        },
         remote: (input, serverId) =>
           remoteContract(serverId, COMPANY_CONTRACT_ROUTES.contractCeo, decodeRemoteCompany, input),
       }),
@@ -375,8 +394,20 @@ export function companyIpcHandlers({
       }),
       decideOrgProposal: scopedHandler(parseDecideOrgProposalInput, {
         local: (input) => local(company.decideProposal(input, localActor())),
-        remote: (input, serverId) =>
-          remoteContract(serverId, COMPANY_CONTRACT_ROUTES.decideOrgProposal, decodeRemoteOrgProposal, input),
+        remote: (input, serverId) => {
+          // §26: an older host's decide codec is exact without the model pair, so it
+          // would refuse the whole decision. The pair rides only to a host that has
+          // `company-decide-model-v1`; an older host decides from the proposal's own
+          // model, and the division is born with it.
+          const body: DecideOrgProposalInput = { proposalId: input.proposalId, decision: input.decision };
+          if (input.note !== undefined) body.note = input.note;
+          if (input.createTask !== undefined) body.createTask = input.createTask;
+          if (remoteServers.supportsCapability(serverId, COMPANY_DECIDE_MODEL_CAPABILITY)) {
+            if (input.modelProvider !== undefined) body.modelProvider = input.modelProvider;
+            if (input.modelModel !== undefined) body.modelModel = input.modelModel;
+          }
+          return remoteContract(serverId, COMPANY_CONTRACT_ROUTES.decideOrgProposal, decodeRemoteOrgProposal, body);
+        },
       }),
       proposeNextOrgDirection: scopedHandler(parseStartOrgDirectionInput, {
         local: async () => {

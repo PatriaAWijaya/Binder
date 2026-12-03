@@ -4,6 +4,8 @@ All notable changes to OpenBot will be documented here. The project follows
 [Semantic Versioning](https://semver.org/). Notes for the next release are in
 [`changelog.d/`](changelog.d/README.md).
 
+BINDER is a local-first desktop workspace for teams of persistent AI teammates. Build companies, hire a CEO, divide the work into divisions, and let agents work together in one desktop app. It supports the local Codex App Server and Claude Code, plus Grok CLI, Gemini, Cursor CLI, Cline CLI, Kimi Code CLI, Devin CLI, GitHub Copilot CLI, and Mistral Vibe through ACP. It also connects to Pi, Muse, Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and local model servers (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
+
 ## [Unreleased]
 
 ## [0.72.0] - 2026-11-16

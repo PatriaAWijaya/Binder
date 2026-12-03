@@ -20,7 +20,7 @@ When the task matches no playbook, design one. The deliverable before any code i
 
 ## Start
 
-Open a todolist whose first item is to read the Principles section of the **pstack-poteto-mode** skill. Then add the phases below as todos.
+Open a todolist and add the phases below as todos.
 
 ## Phase A: Frame
 
@@ -37,7 +37,7 @@ Present the framing and tradeoffs before committing to a long run. Reversible wo
 Decompose into atomic, independently-landable units. Sequence riskiest-unknown-first. Scaffold and verification come before features (the **pstack-principle-foundational-thinking** principle skill).
 
 - Build the verification harness before the work, with the baseline captured from the pre-change state, so the check reads as "old value vs new value".
-- For one-way-door design decisions, run the **pstack-architect** skill (it runs **pstack-arena**). Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering (the **pstack-principle-laziness-protocol** principle skill).
+- For one-way-door design decisions, run the **pstack-architect** skill (it runs **pstack-arena**). Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering.
 - Decide what fans out. Parallelize only across seams, and give each worker its own worktree or branch (the **pstack-principle-separate-before-serializing-shared-state** principle skill). Don't over-fan.
 - Write the designed phase list down. That list is what the human reviews.
 
@@ -57,6 +57,6 @@ Log the run via the **pstack-show-me-your-work** skill. figure-it-out's work is 
 
 ## Phase E: Verify and hand back
 
-Check the whole against the Phase A predicate on the real product, not just the harness. Encode any recurring correction as a gate, a lint rule, a check, or a script (the **pstack-principle-encode-lessons-in-structure** principle skill).
+Check the whole against the Phase A predicate on the real product, not just the harness. Encode any recurring correction as a gate, a lint rule, a check, or a script.
 
 **Reply:** the playbook you designed, the rigor level and why, the decision-trail path, what's verified against the predicate, and what's still open.

@@ -26,6 +26,7 @@ import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import { markdownPlainText } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { ReplyReturnButton, ScrollToLatestButton } from "@openbot/ui/features/conversation/MessageNavigation";
+import { MessageOptionButtons } from "@openbot/ui/features/conversation/MessageOptionButtons";
 import {
   DeleteMessageDialog,
   MessageActions,
@@ -33,6 +34,7 @@ import {
   MessageMenuItems,
   type MessageMenuItemsProps,
 } from "@openbot/ui/features/conversation/MessageRendering";
+import { extractMessageOptions } from "@openbot/ui/features/conversation/message-options";
 import { countableTimelineMessage } from "@openbot/ui/features/conversation/new-message-tally";
 import { ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { PendingSendStatus } from "@openbot/ui/features/conversation/PendingSendStatus";
@@ -70,6 +72,7 @@ import { chatSearchCanOpen, chatSearchOpensMessage } from "./chat-search";
 import {
   ApprovalCard,
   CeoFirstDirectionCard,
+  CeoOrgProposalCard,
   preloadConversationCards,
   QuestionPromptBubble,
   UiBlockPrompt,
@@ -298,6 +301,40 @@ export function ConversationTimeline() {
   const branchPoints = createMemo(() =>
     channel ? new Set<string>() : branchPointIds(timelineMessages(), props.activeTurnId),
   );
+  /** The message whose option the reader picked. The buttons hide at once, before the sent copy arrives. */
+  const [answeredOptionsId, setAnsweredOptionsId] = createSignal<string | null>(null);
+  /** True while a picked option sends: the buttons take no second tap. */
+  const [sendingOption, setSendingOption] = createSignal(false);
+  /**
+   * The options of the last message, when the newest agent message offers a choice as plain text
+   * and nothing answers it yet. Only an agent chat, only a finished turn, only a message with no
+   * prompt of its own: a channel has no single reader to answer for, and a prompt draws its own
+   * buttons.
+   */
+  const latestMessageOptions = createMemo(() => {
+    if (channel || props.activeTurnId) return undefined;
+    const messages = timelineMessages();
+    const last = messages[messages.length - 1];
+    if (!last) return undefined;
+    if (
+      last.author !== "agent" ||
+      last.streaming ||
+      last.questionPrompt ||
+      last.uiBlock ||
+      last.actionMarker ||
+      answeredOptionsId() === last.id
+    )
+      return undefined;
+    const options = extractMessageOptions(last.body);
+    return options ? { messageId: last.id, options } : undefined;
+  });
+  /** Sends a picked option as the reader's message. */
+  const pickMessageOption = (messageId: string, option: string) => {
+    if (sendingOption()) return;
+    setSendingOption(true);
+    setAnsweredOptionsId(messageId);
+    void props.onSendMessage(option, [], null).finally(() => setSendingOption(false));
+  };
   /** Copies the agent's own chat through the answer into a new thread. A channel has no branch. */
   const branchAction = (message: AgentMessage) => {
     if (channel || !props.threads?.onBranch || !branchPoints().has(message.id)) return;
@@ -1755,6 +1792,17 @@ export function ConversationTimeline() {
                                 />
                               )}
                             </Show>
+                            <Show when={latestMessageOptions()}>
+                              {(entry) => (
+                                <Show when={entry().messageId === message()?.id}>
+                                  <MessageOptionButtons
+                                    options={entry().options}
+                                    disabled={sendingOption()}
+                                    onPick={(option) => pickMessageOption(entry().messageId, option)}
+                                  />
+                                </Show>
+                              )}
+                            </Show>
                           </ChatMessageRow>
                         }
                       >
@@ -1807,6 +1855,9 @@ export function ConversationTimeline() {
               {/* B6 (D17): the CEO first-direction card, above the question prompt, in the live
                   area. It renders nothing unless this is the contracted CEO's empty thread. */}
               <CeoFirstDirectionCard />
+              {/* T4: the CEO proposal card, in the same live area. It renders nothing unless
+                  an analysis is proposing in this CEO chat. */}
+              <CeoOrgProposalCard />
               {/* A channel shows agent faces, so the card starts after their column, as their bubbles do. */}
               <div class={{ "question-prompt-with-author": Boolean(channel) }}>
                 <ConversationQuestionPrompt

@@ -46,6 +46,7 @@ import {
   createApplicationServices,
 } from "./application-services";
 import { type BackgroundTray, createBackgroundTray } from "./background-tray";
+import { syncCeoSkillPacks } from "./ceo-skill-pack";
 import { removeClaudeCodeSessionEnvironment } from "./claude-session-environment";
 import { type DeepLink, findDeepLink, parseDeepLink } from "./deep-link-router";
 import { requestNotificationPermission, showRetainedNotification } from "./desktop-notifications";
@@ -1146,6 +1147,7 @@ function registerIpcHandlers({
     ...crmIpcHandlers({ crm, remoteServers }),
     ...companyIpcHandlers({
       company,
+      skills,
       remoteServers,
       localServers,
       localOwnerId: () => teamStore.getOwnerMemberId(),
@@ -1881,6 +1883,11 @@ if (!hasSingleInstanceLock) {
       // Before the renderer loads: the trust boundary and every protocol it fetches through have to
       // be in place before the first request can arrive.
       registerIpcHandlers(built);
+      // The CEO skill pack syncs to the active CEO at startup: a CEO contracted before this
+      // feature shipped never sees another contract event, so the start is the trigger that
+      // installs the missing pack skills. The sync runs in the background and never fails the
+      // start; a CEO with the full pack installs nothing twice.
+      void syncCeoSkillPacks(built.company, built.skills);
       // A Signal socket of the host can be dead after sleep without knowing it; devices then cannot connect.
       const renewHostSignal = () =>
         void runCauseEffect(built.teamWebRtcBridge.renewHostSignal()).catch((error) =>

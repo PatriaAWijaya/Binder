@@ -155,13 +155,16 @@ export const messages = defineMessages("error.team", {
   "error.team.companyChildServerDeleteFailed":
     "The company was deleted on the joined company, but its company on this computer could not be deleted. The company is still listed.",
   "error.team.companyCeoExists": "This company already has an active CEO.",
+  "error.team.companyCeoInDivision": "The CEO cannot be placed in a division.",
   "error.team.companyHeadModelSameAsCeo": "The Head model must differ from the CEO model.",
   "error.team.companyCeoModelUsedByHead": "This model is used by the Head of {division}.",
   "error.team.companyCeoContractedElsewhere": "This agent is already the contracted CEO of another company.",
   "error.team.companyDirectionNoSummary": "There is no direction summary waiting for approval.",
+  "error.team.companyDirectionHasSummary": "The direction already has a summary waiting for approval.",
   "error.team.companyProposalDecided": "This proposal was already decided.",
   "error.team.companyHeadNoDivision": "The division for this head does not exist yet.",
   "error.team.companyHeadNoAgent": "This division has no head agent yet.",
+  "error.team.companyDivisionNoModel": "Choose a model for this division first.",
   "error.team.customProviderKeyNotSynced":
     "The saved key cannot be sent to this company's server. Type the key again, then save.",
   "error.team.serverAuditUnsupported": "The audit log is not supported by this connection.",

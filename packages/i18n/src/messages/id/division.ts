@@ -12,6 +12,8 @@ export const messages = {
     "Arsipkan {name}? Tim dan anggotanya tetap ada; divisi tidak lagi tampil di penempatan baru.",
   "division.fieldName": "Nama",
   "division.fieldDescription": "Deskripsi",
+  "division.fieldModel": "Model",
+  "division.noModel": "Tanpa model",
   "division.headCreateAgentFirst": "Buat agen dulu dengan model lain.",
   "division.headLabel": "Head divisi",
   "division.headNeedAnotherModel": "Hubungkan model lain dulu.",

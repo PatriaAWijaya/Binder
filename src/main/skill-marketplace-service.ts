@@ -103,7 +103,7 @@ export class SkillMarketplaceService {
     }),
   );
 
-  /** The bundled v7 catalog, once read. `undefined` before the first read. */
+  /** The bundled v8 catalog, once read. `undefined` before the first read. */
   #bundled: BundledSkillCatalog | null | undefined = undefined;
 
   constructor(

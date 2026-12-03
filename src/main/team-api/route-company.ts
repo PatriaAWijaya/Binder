@@ -23,6 +23,7 @@ import { COMPANY_ROUTES } from "@openbot/contracts/team-protocol/company-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { CompanyFailed } from "../../backend/company/company-errors";
+import { installCeoSkillPack } from "../ceo-skill-pack";
 import type { TeamApiAdmin } from "./dependencies";
 import { HttpError } from "./http-error";
 import type { RouteOutcome, TeamApiRequestContext } from "./request-context";
@@ -168,7 +169,12 @@ export async function routeCompany(
         throw new HttpError(400, sourceText("error.team.companyUnsupported"));
       requireCompanyAdmin(member);
       const body = await readJson(request);
-      return json(200, await runCompany(company.contractCeo(parseCompany(parseContractCeoInput, body), actor)));
+      const input = parseCompany(parseContractCeoInput, body);
+      const contracted = await runCompany(company.contractCeo(input, actor));
+      // The CEO skill pack installs in the background after the contract
+      // succeeds. The install never fails the contract (V12).
+      if (admin?.skills) void installCeoSkillPack(admin.skills, input.ceoAgentId);
+      return json(200, contracted);
     }
     case COMPANY_CONTRACT_ROUTES.setCeoFirstDirection: {
       // B6 (`company-contract-v1`): the first-direction route, under the same capability and

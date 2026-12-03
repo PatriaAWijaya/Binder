@@ -1,0 +1,98 @@
+---
+name: "engineering-advanced-skills"
+description: "Pick the right advanced engineering skill: agents, RAG, MCP, CI/CD, databases, observability, release. Use whenever the user asks which skill fits a task."
+disable-model-invocation: true
+license: MIT
+metadata:
+  version: 2.9.0
+  author: Alireza Rezvani
+  tags:
+    - engineering
+    - architecture
+    - agents
+    - rag
+    - mcp
+    - ci-cd
+    - observability
+  agents:
+    - claude-code
+    - codex-cli
+    - openclaw
+---
+
+## Note on inlined files (BINDER)
+
+This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
+
+Inlined files:
+none — the skill text names no supporting files.
+
+## Note on excluded files (BINDER)
+
+The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+
+- `hooks/hooks.json` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+- `hooks/skill_router.py` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+- `hooks/skill_routes.json` — EXCLUDED: plugin/group hook harness (router manifest + shared router); BINDER has no Claude Code hook harness.
+
+References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
+
+
+# Engineering Advanced Skills (POWERFUL Tier)
+
+33 advanced engineering skills for complex architecture, automation, reliability, and platform operations.
+
+## Quick Start
+
+### Claude Code
+```
+/read engineering/skills/agent-designer/SKILL.md
+```
+
+### Codex CLI
+```bash
+npx agent-skills-cli add alirezarezvani/claude-skills/engineering
+```
+
+## Skills Overview
+
+| Skill | Folder | Focus |
+|-------|--------|-------|
+| Agent Designer | `agent-designer/` | Multi-agent architecture: plan, schema-generate, evaluate |
+| Agent Workflow Designer | `agent-workflow-designer/` | Workflow orchestration scaffolds |
+| API Design Reviewer | `api-design-reviewer/` | REST/GraphQL linting, breaking changes |
+| API Test Suite Builder | `api-test-suite-builder/` | API test generation |
+| Browser Automation | `browser-automation/` | Playwright/Selenium automation patterns |
+| Chaos Engineering | `chaos-engineering/` | Experiment design, blast-radius, postmortems |
+| CI/CD Pipeline Builder | `ci-cd-pipeline-builder/` | Pipeline generation |
+| Cloud FinOps | `cloud-finops/` | FOCUS cost allocation, commitments (utilization, coverage, ESR), anomalies |
+| Codebase Onboarding | `codebase-onboarding/` | New dev onboarding guides |
+| Database Designer | `database-designer/` | Schema analysis, index optimization, migrations |
+| Database Schema Designer | `database-schema-designer/` | ERD, normalization |
+| Dependency Auditor | `dependency-auditor/` | Dependency security scanning |
+| Focused Fix | `focused-fix/` | Systematic feature/module repair |
+| Full Page Screenshot | `full-page-screenshot/` | Full-page capture tooling |
+| Git Worktree Manager | `git-worktree-manager/` | Parallel branch workflows |
+| Interview System Designer | `interview-system-designer/` | Hiring pipeline design |
+| Kubernetes Operator | `kubernetes-operator/` | CRD validation, reconcile linting |
+| MCP Server Builder | `mcp-server-builder/` | MCP tool creation |
+| Mobile Release | `mobile-release/` | App Store / Play submission checks, staged-rollout gate |
+| Migration Architect | `migration-architect/` | System migration planning |
+| Monorepo Navigator | `monorepo-navigator/` | Monorepo tooling |
+| Observability Designer | `observability-designer/` | Dashboards, alert noise (SLOs → slo-architect) |
+| Performance Profiler | `performance-profiler/` | CPU, memory, load profiling |
+| PR Review Expert | `pr-review-expert/` | Pull request analysis |
+| RAG Architect | `rag-architect/` | RAG design, chunking, retrieval evaluation |
+| Runbook Generator | `runbook-generator/` | Operational runbooks |
+| Secrets Vault Manager | `secrets-vault-manager/` | Vault patterns, HCL |
+| Self-Eval | `self-eval/` | Honest work-quality scoring |
+| Ship Gate | `ship-gate/` | Pre-production audit (89 checks) |
+| Skill Security Auditor | `skill-security-auditor/` | Skill vulnerability scanning |
+| SLO Architect | `slo-architect/` | SLO/SLI design, error budgets, burn-rate alerts |
+| Spec-Driven Workflow | `spec-driven-workflow/` | Spec-first development gates |
+| SQL Database Assistant | `sql-database-assistant/` | Query optimization, 4 dialects |
+
+## Rules
+
+- Load only the specific skill SKILL.md you need
+- These are advanced skills — combine with engineering-team/ core skills as needed

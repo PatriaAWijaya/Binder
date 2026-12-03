@@ -11,6 +11,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — the skill text names no supporting files.
 
 
 ## Note on excluded files (BINDER)
@@ -39,7 +40,7 @@ Every role on the team works from one shared knowledge base. Before producing an
   - **OneDrive / SharePoint / Box** folder
   - **Notion** workspace / database
   - Local folder synced to any of the above
-- If none exists yet, create one using the canonical structure (see the Executive Director skill for the full folder layout).
+- If none exists yet, create one using the canonical structure.
 - **Primary subfolders for this role**: `07-finance-compliance/`, `01-org-brief/`
 - Once connected, **always read from the Knowledge Base first**.
 

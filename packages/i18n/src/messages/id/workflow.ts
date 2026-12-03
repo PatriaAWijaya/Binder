@@ -90,6 +90,7 @@ export const messages = {
   "workflow.agent.title": "Agen",
   "workflow.agent.name": "langkah agen",
   "workflow.agent.run": "Jalankan langkah",
+  "workflow.agent.viewAgent": "Lihat agen",
   "workflow.agent.task": "Tugas",
   "workflow.agent.taskPlaceholder": "Beri tahu agen apa yang harus dilakukan",
   "workflow.agent.pill": "Agen: {name}",
@@ -420,6 +421,7 @@ export const messages = {
 
   "workflow.canvas.label": "Kanvas alur kerja: {name}",
   "workflow.canvas.untitled": "Alur kerja tanpa judul",
+  "workflow.company.title": "Workflow {company}",
   "workflow.canvas.copyOf": "Salinan {name}",
   "workflow.canvas.step": "Langkah",
   "workflow.canvas.kind.note": "Catatan tempel",

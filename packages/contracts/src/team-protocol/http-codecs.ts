@@ -54,7 +54,7 @@ import {
   encodeTeamProtocolV8CurrentHttpRequest,
   encodeTeamProtocolV8CurrentHttpResponse,
 } from "./v8-adapter";
-import { decodeTeamProtocolSupportV9, TEAM_PROTOCOL_V9 } from "./v9";
+import { decodeTeamProtocolSupportV9, TEAM_PROTOCOL_V9, teamProtocolSupportV9WireForm } from "./v9";
 
 export interface TeamHttpCodecOptions {
   preserveSemanticTags?: boolean;
@@ -148,7 +148,9 @@ const V9_CODEC: TeamHttpCodec = {
   ...V8_CODEC,
   encodeResponse: (method, path, status, value, options) =>
     isCompatibilityRead(method, path, status)
-      ? JSON.stringify(decodeTeamProtocolSupportV9(value))
+      ? // The decoded view restores the capabilities protocol 9 implies; the wire carries the
+        // wire form, without them, so the list stays within 256.
+        JSON.stringify(teamProtocolSupportV9WireForm(decodeTeamProtocolSupportV9(value)))
       : V8_CODEC.encodeResponse(method, path, status, value, options),
   decodeResponse: (method, path, status, value) =>
     isCompatibilityRead(method, path, status)

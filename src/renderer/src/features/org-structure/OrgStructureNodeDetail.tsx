@@ -54,13 +54,23 @@ export interface OrgMemberDisplay {
   name: string;
   principalType: CompanyMemberRow["principalType"];
   orgRole: CompanyOrgRole | null;
+  /** The division-head job description (D24), or null when the member has none. */
+  jobdesk: string | null;
 }
 
-type DetailTab = "overview" | "identity" | "harness" | "permissions" | "advanced" | "audit";
+type DetailTab = "overview" | "agent" | "identity" | "harness" | "permissions" | "advanced" | "audit";
 
-const DETAIL_TABS: readonly DetailTab[] = ["overview", "identity", "harness", "permissions", "advanced", "audit"];
+const DETAIL_TABS: readonly DetailTab[] = [
+  "overview",
+  "agent",
+  "identity",
+  "harness",
+  "permissions",
+  "advanced",
+  "audit",
+];
 
-/** The detail tab a Tabs value names, or nothing when the value is not one of the six. */
+/** The detail tab a Tabs value names, or nothing when the value is not one of the seven. */
 function isDetailTab(value: string): value is DetailTab {
   return DETAIL_TABS.some((tab) => tab === value);
 }
@@ -87,6 +97,8 @@ export interface OrgStructureNodeDetailProps {
   divisionName: (divisionId: string | null) => string | null;
   membersOfDivision: (divisionId: string) => OrgMemberDisplay[];
   onOpenChat: (agentId: string) => void;
+  /** Opens an agent's chat with its settings panel (D5). */
+  onOpenAgentSettings: (agentId: string) => void;
   onOpenTasks: () => void;
   onOpenMembersSettings: () => void;
   onSelectNode: (node: OrgStructureNode) => void;
@@ -155,6 +167,28 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
     node().parentId === null ? null : (props.allNodes.find((entry) => entry.id === node().parentId) ?? null);
   const children = () => props.allNodes.filter((entry) => entry.parentId === node().id);
   const divisionMembers = () => (node().divisionId === null ? [] : props.membersOfDivision(node().divisionId ?? ""));
+  /** The agent members of a division, the rows the Agent tab lists. */
+  const divisionAgents = createMemo(() => divisionMembers().filter((member) => member.principalType === "agent"));
+  /** The model line of one division agent, from its node when it has one. */
+  const agentModelLine = (member: OrgMemberDisplay): string => {
+    const profile = props.agents.find((entry) => entry.id === member.id);
+    const memberNode = props.allNodes.find((entry) => entry.agentId === member.id);
+    if (memberNode) return modelLine(memberNode, profile);
+    if (!profile) return "—";
+    return `${providerDisplayName(profile.provider)} · ${modelIdWithoutProviderPrefix(profile.provider, profile.model)}`;
+  };
+  /**
+   * The short description of one division agent's task (D4): the head's jobdesk, any other
+   * agent's own description, then its jobdesk, and the "No description yet" line when the
+   * division has neither.
+   */
+  const agentDescription = (member: OrgMemberDisplay): string => {
+    const profile = props.agents.find((entry) => entry.id === member.id);
+    const jobdesk = member.jobdesk?.trim() ? member.jobdesk : null;
+    if (member.orgRole === "division_head") return jobdesk ?? t("orgStructure.agentNoDescription");
+    const description = profile?.description.trim() ? profile.description : null;
+    return description ?? jobdesk ?? t("orgStructure.agentNoDescription");
+  };
   const headNode = () =>
     node().headAgentId === null ? null : (props.allNodes.find((entry) => entry.agentId === node().headAgentId) ?? null);
   /**
@@ -254,10 +288,11 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
   }
 
   const tabs = (): { id: DetailTab; label: string }[] => {
-    const base: { id: DetailTab; label: string }[] = [
-      { id: "overview", label: t("orgStructure.tabOverview") },
-      { id: "identity", label: t("orgStructure.tabIdentity") },
-    ];
+    const base: { id: DetailTab; label: string }[] = [{ id: "overview", label: t("orgStructure.tabOverview") }];
+    if (isDivision()) {
+      base.push({ id: "agent", label: t("orgStructure.tabAgent") });
+    }
+    base.push({ id: "identity", label: t("orgStructure.tabIdentity") });
     if (!isDivision()) {
       base.push(
         { id: "harness", label: t("orgStructure.tabHarness") },
@@ -605,6 +640,61 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             </ul>
           </section>
         </Show>
+      </Tabs.Content>
+
+      <Tabs.Content value="agent">
+        <section class="org-structure-detail-section" aria-label={t("orgStructure.tabAgent")}>
+          <h3 class="org-structure-detail-section-title">{t("orgStructure.tabAgent")}</h3>
+          <Show
+            when={divisionAgents().length > 0}
+            fallback={<p class="org-structure-empty">{t("orgStructure.noMembers")}</p>}
+          >
+            <ul class="org-structure-task-list">
+              <For each={divisionAgents()}>
+                {(member) => (
+                  <li>
+                    <p dir="auto">
+                      <Show
+                        when={props.allNodes.find((entry) => entry.agentId === member.id)}
+                        fallback={<span dir="auto">{member.name}</span>}
+                      >
+                        {(memberNode) => (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => props.onSelectNode(memberNode())}
+                          >
+                            {member.name}
+                          </Button>
+                        )}
+                      </Show>
+                    </p>
+                    <p class="org-structure-agent-description" dir="auto">
+                      {agentDescription(member)}
+                    </p>
+                    <p class="org-structure-task-meta">
+                      {t(ROLE_LABELS[member.orgRole ?? "member"])}
+                      {" · "}
+                      {agentModelLine(member)}
+                    </p>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => props.onOpenChat(member.id)}>
+                      {t("orgStructure.openChat")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => props.onOpenAgentSettings(member.id)}
+                    >
+                      {t("orgStructure.agentDetail")}
+                    </Button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+        </section>
       </Tabs.Content>
 
       <Tabs.Content value="identity">

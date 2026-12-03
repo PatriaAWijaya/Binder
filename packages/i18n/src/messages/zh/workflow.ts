@@ -90,6 +90,7 @@ export const messages = {
   "workflow.agent.title": "助手",
   "workflow.agent.name": "助手步骤",
   "workflow.agent.run": "运行步骤",
+  "workflow.agent.viewAgent": "查看代理",
   "workflow.agent.task": "任务",
   "workflow.agent.taskPlaceholder": "告诉助手要做什么",
   "workflow.agent.pill": "助手：{name}",
@@ -420,6 +421,7 @@ export const messages = {
 
   "workflow.canvas.label": "工作流画布：{name}",
   "workflow.canvas.untitled": "未命名工作流",
+  "workflow.company.title": "{company} 工作流",
   "workflow.canvas.copyOf": "{name} 副本",
   "workflow.canvas.step": "步骤",
   "workflow.canvas.kind.note": "便签",

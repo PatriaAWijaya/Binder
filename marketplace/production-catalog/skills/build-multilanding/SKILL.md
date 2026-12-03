@@ -130,7 +130,7 @@ project's own installed skills:
 - audience pains and voice of customer -> the project's research/storytelling skill
 - offer shaping -> the project's offers work
 - campaign and measurement setup -> your project's paid-ads launch checklist
-- indexable-page SEO and schema -> `seo-optimization`
+- indexable-page SEO and schema -> `seo-audit`
 - image assets -> your project's image guidelines
 - FAQ blocks and objections -> `faq-hub`
 - post-conversion nurture -> your email automation, as an OPTIONAL downstream

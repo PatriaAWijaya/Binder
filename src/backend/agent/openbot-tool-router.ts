@@ -530,15 +530,17 @@ export interface BINDERToolRouterHooks {
    */
   directionStatus(agentId: string, companyId: string): OrgDirectionState | null;
   /**
-   * Records the user's answer to one interview question. Returns the answered row and the next
-   * unanswered question, or null when there is no running interview or the caller is not the CEO.
+   * Records the user's answer to one interview question. Returns the answered row, the next
+   * unanswered question, and whether the answer completed the brief and sent the direction
+   * at once (T4: `autoSent` — then the CEO skips the summary and the analysis starts).
+   * Returns null when there is no running interview or the caller is not the CEO.
    */
   directionAnswer(
     agentId: string,
     companyId: string,
     questionKey: OrgDirectionQuestionKey,
     answer: string,
-  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null } | null;
+  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null; autoSent: boolean } | null;
   /**
    * Submits the CEO summary of the nine answers. Returns the direction, or null when the
    * answers are not all in or the caller is not the CEO.
@@ -564,12 +566,19 @@ export interface BINDERToolRouterHooks {
         description: string | null;
         activities: readonly string[];
         headJobdesk: string | null;
+        recommendedSkills?: readonly string[];
+        recommendedApps?: readonly string[];
+        recommendedPlugins?: readonly string[];
+        /** The provider of the model the CEO recommends for this division (§26). */
+        recommendedProvider?: string | null;
+        /** The model the CEO recommends for this division (§26). */
+        recommendedModel?: string | null;
       }[];
     },
   ): OrgAnalysisRow | null;
   /**
    * Proposes one document, division, head or task. Returns the proposal, or null when the
-   * caller is not the CEO, the target is not due, or a head proposal names the CEO model.
+   * caller is not the CEO, the target is not due, or a head or division proposal names the CEO model.
    */
   orgPropose(
     agentId: string,
@@ -2507,7 +2516,14 @@ export class BINDERToolRouter {
         return openBotToolFailure(
           "That answer was not recorded: no interview runs for that company, or you are not its CEO.",
         );
-      return openBotToolResult({ status: "recorded", answered: recorded.answered, nextKey: recorded.nextKey });
+      return openBotToolResult({
+        status: "recorded",
+        answered: recorded.answered,
+        nextKey: recorded.nextKey,
+        // T4: true when this answer completed the eight fundamentals and sent the
+        // direction at once — then there is no summary to write; the analysis starts.
+        autoSent: recorded.autoSent,
+      });
     }
 
     if (params.tool === DIRECTION_SUMMARY_TOOL) {
@@ -2552,7 +2568,7 @@ export class BINDERToolRouter {
       });
       if (!created)
         return openBotToolFailure(
-          "That proposal was not stored: only the CEO proposes, one proposal waits for a decision at a time, and a head proposal must name a model that differs from the CEO model.",
+          "That proposal was not stored: only the CEO proposes, one proposal waits for a decision at a time, and a head or division proposal must name a model that differs from the CEO model.",
         );
       return openBotToolResult({ status: "proposed", proposal: created });
     }

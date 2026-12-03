@@ -1,11 +1,15 @@
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { useText } from "@openbot/ui/text";
-import { Show } from "solid-js";
+import { createMemo, onSettled, Show } from "solid-js";
 import { useAuth } from "../account/account-context";
+import { createAgentActivity } from "../agents/agent-activity";
 import { useAgents } from "../agents/agents-context";
+import { desktopCompanyOrgPort } from "../servers/company-org-port";
 import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 import { useUsage } from "../usage/usage-context";
+import { useWindowPage } from "../window/window-page-context";
+import { ensureCompanyWorkflow } from "./company-workflow";
 import { WorkflowsCanvas } from "./WorkflowsCanvas";
 import { desktopWorkflowHost, type WorkflowHost } from "./workflows-port";
 
@@ -51,9 +55,36 @@ export function WorkflowsPage(props: { serverId: string }) {
 
 /** The canvas with the agents, models and account of the desktop app. */
 function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; admin: boolean }) {
+  const { t } = useText();
   const { agentList, agentStatus, modelOptions } = useAgents();
   const { signedInAccount } = useAuth();
+  const { servers } = useServers();
   const usage = useUsage();
+  const windowPage = useWindowPage();
+  const { agentStates } = createAgentActivity();
+  /** The agents that work now: their canvas nodes and connections pulse (T1/T5). */
+  const workingAgentIds = createMemo(
+    () =>
+      new Set(
+        Object.entries(agentStates())
+          .filter(([, state]) => state.kind === "working")
+          .map(([id]) => id),
+      ),
+  );
+  // The company workflow (T1) exists before the person looks for it: the page
+  // makes and syncs it once per visit, in the background, and a failure leaves
+  // the page as it was.
+  onSettled(() => {
+    const server = () => servers().find((entry) => entry.id === props.serverId);
+    void ensureCompanyWorkflow({
+      listWorkflows: () => props.host.workflows.list(),
+      getWorkflow: (workflowId) => props.host.workflows.get(workflowId),
+      createWorkflow: (input) => props.host.workflows.create(input),
+      saveGraph: (input) => props.host.workflows.saveGraph(input),
+      readOrg: () => desktopCompanyOrgPort(props.serverId).org(),
+      title: t("workflow.company.title", { company: server()?.name ?? props.serverId }),
+    }).catch(() => undefined);
+  });
   /** The workflow that a notification asks this server's page to open. */
   const request = {
     workflowId: () => {
@@ -72,6 +103,10 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
       status={agentStatus()}
       self={signedInAccount()?.name ?? undefined}
       request={request}
+      workingAgentIds={workingAgentIds()}
+      onOpenAgent={(agentId) =>
+        windowPage.openOrgStructure(null, { serverId: props.serverId, nodeId: `agent:${agentId}` })
+      }
     />
   );
 }

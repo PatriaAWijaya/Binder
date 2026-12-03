@@ -1,6 +1,6 @@
 ---
 name: content-strategy-sms
-description: 'When the user wants to plan a social media content strategy, decide what to post, or figure out topic clusters and content mix. Also use when the user mentions ''content strategy,'' ''what should I post,'' ''content ideas,'' ''topic clusters,'' ''content pillars,'' ''content planning,'' or ''social media strategy.'' For writing actual posts, see post-writer-sms; for scheduling, see content-calendar-sms; for platform tactics, see platform-strategy-sms.'
+description: 'When the user wants to plan a social media content strategy, decide what to post, or figure out topic clusters and content mix. Also use when the user mentions ''content strategy,'' ''what should I post,'' ''content ideas,'' ''topic clusters,'' ''content pillars,'' ''content planning,'' or ''social media strategy.'' For writing actual posts, see social-writer; for scheduling, see content-calendar-sms; for platform tactics, see platform-strategy-sms.'
 metadata:
   version: 1.0.0
 ---
@@ -13,6 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — no supporting files were inlined with this skill.
 
 
 ## Note on excluded files (BINDER)
@@ -251,15 +252,15 @@ Compile everything into a structured document the user can save and reference. U
 
 After presenting the document, ask: "Does this match your direction? Any pillars to rename, ratios to adjust, or gaps you want to explore further?"
 
-Apply revisions, then confirm: "Strategy saved. Use **content-calendar-sms** to turn this into a posting schedule, or **post-writer-sms** to start creating content from these pillars."
+Apply revisions, then confirm: "Strategy saved. Use **content-calendar-sms** to turn this into a posting schedule, or **social-writer** to start creating content from these pillars."
 
 ---
 
 ## Boundaries
 
-- Does not write individual posts or threads — see **post-writer-sms** or **thread-writer-sms** for content creation
+- Does not write individual posts or threads — see **social-writer** for content creation
 - Does not build a posting schedule or calendar — see **content-calendar-sms** for scheduling
-- Does not analyze past post performance — see **performance-analyzer-sms** or **content-pattern-analyzer-sms** for analytics
+- Does not analyze past post performance — see **social-analyzer** for analytics
 - Does not provide platform-specific algorithm tactics — see **platform-strategy-sms** for platform guidance
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not set up the user's voice profile or identity — see **social-media-context-sms** for foundational setup

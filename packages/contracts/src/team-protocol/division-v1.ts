@@ -9,12 +9,14 @@
 //
 // Meaning of each field. `id` is the division row id. `name` is the display name. `description`
 // is free text or null. `status` is `active` or `archived`. `createdAt` and `updatedAt` are ISO 8601
-// text; `updatedAt` moves on every write, and the last writer wins. A member row is the same row
-// that `company-v1` returns: `principalType` is `user` or `agent`, `principalId` is the member id
-// from the server membership, `orgRole` is `ceo`, `division_head`, `team_lead`, `member`, or null,
-// `divisionId` and `teamId` are the one division and the one team of the member or null,
-// `jobTitle` and `jobLevel` are free text or null, `reportsToMemberId` is the `principalId` of the
-// human that the member reports to or null, and `status` is `active`, `suspended`, or `archived`.
+// text; `updatedAt` moves on every write, and the last writer wins. `modelProvider` and `modelModel`
+// are the model linked to the division (T4), or null when no model is linked; one model may serve
+// several divisions. A member row is the same row that `company-v1` returns: `principalType` is
+// `user` or `agent`, `principalId` is the member id from the server membership, `orgRole` is `ceo`,
+// `division_head`, `team_lead`, `member`, or null, `divisionId` and `teamId` are the one division and
+// the one team of the member or null, `jobTitle` and `jobLevel` are free text or null,
+// `reportsToMemberId` is the `principalId` of the human that the member reports to or null, and
+// `status` is `active`, `suspended`, or `archived`.
 //
 // Delete archives the division: the response holds the division with status `archived`. It deletes
 // no team and no member; teams and members keep their `divisionId`, and an archived division no
@@ -65,14 +67,25 @@ const timestamp = string(64);
 const name = string(100);
 const description = string(2_000);
 const principalType = oneOf("user", "agent");
-const division = fields({
-  id: identifier,
-  name,
-  description: nullable(description),
-  status: oneOf("active", "archived"),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-});
+const division = fields(
+  {
+    id: identifier,
+    name,
+    description: nullable(description),
+    status: oneOf("active", "archived"),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+  {
+    /**
+     * The model linked to this division (T4, migration 75). Optional: a peer from
+     * before migration 75 has no columns for it, and an unlinked division has none.
+     * One model may serve several divisions, so there is no uniqueness here.
+     */
+    modelProvider: nullable(string(64)),
+    modelModel: nullable(string(128)),
+  },
+);
 const member = fields(
   {
     principalType,
@@ -111,10 +124,16 @@ export const DIVISION_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map(
     DIVISION_ROUTES.update,
     adminRoute(
       exact(
-        ["divisionId", "name", "description", "status"],
+        ["divisionId", "name", "description", "status", "modelProvider", "modelModel"],
         fields(
           { divisionId: identifier },
-          { name, description: nullable(description), status: oneOf("active", "archived") },
+          {
+            name,
+            description: nullable(description),
+            status: oneOf("active", "archived"),
+            modelProvider: nullable(string(64)),
+            modelModel: nullable(string(128)),
+          },
         ),
       ),
       division,

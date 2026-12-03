@@ -1,0 +1,652 @@
+---
+name: mk-111
+description: "Plan multi-item bundles around purchase quantity, usage scenarios, and benefits. Use for increasing average order value while addressing concerns that bundling could reduce a premium product's perceived value. Propose conditional candidates using real products and variable costs; verify sources separately for examples and platform data"
+---
+
+# MK-111 | Multi-item bundle design
+
+Note: the upstream `packs/mk-111.md` file is not bundled with this skill, so do not upload it — there is no pack file to upload. This file is self-contained: it includes the full method, required output fields, verification cases, and source references. The pack's machine-checkable parts — the context contract and its checker script — are inlined at the end of this file; save each fenced block to its filename to run the check. The pack's shared-rules prose (Traditional Chinese brand-background and evidence-handling rules) is not included.
+
+## Purpose
+
+This skill delivers: **Purchase quantity, usage scenarios, and benefit explanations**
+
+Do not fabricate discounts, gift inventory, countdown deadlines, limited quantities, or testimonials
+
+## Required inputs
+
+Raw inputs: actual baskets, valid single/bundle purchases, usage needs/cycles, SKU stock, discounted revenue, payment/fulfillment/packaging costs and recipient eligibility
+
+## Method
+
+1. Separate new/member tasks and usage situations for singles/bundles; specify quantities, contents, prices and delivery. Shared roles suggest hypotheses, while actual baskets/next needs support bundle use
+2. Calculate net bundle revenue minus product, payment, shipping, packaging, gift and service costs. Count shared order costs once and retain per-item charges/stock limits. Check contribution and usage duration, not just order value
+3. Omit/shrink bundles with unsupported need, unreasonable use quantities, nonpositive contribution or unavailable supply. Compare valid orders and same-period total contribution for supported singles/small/large bundles
+4. Expand bundles with comparable demand and incremental contribution evidence. Bringing later purchases forward or subsidizing existing demand requires showing transfer/cost and shrinking/observing. Without bundle outcomes use a capped candidate test and retain a single-item choice
+5. Deliver usage, eligibility, supply, costs, order/period contribution and conditions. Rechoose after costs/refunds/needs/stock corrections. Higher order value with lower total contribution does not retain expansion priority
+
+## Calculations and interpretation
+
+Total contribution is valid orders × matched average order contribution, or a per-order sum when costs differ. Include the later window from which demand may be pulled forward
+
+Hypothetical check: singles give 100 orders × 100 = 10,000; bundles give 60 × 140 = 8,400. Higher bundle order value does not support replacing all singles. Correcting to 80 valid orders gives 11,200, then check transferred demand and supply before expansion
+
+Decision rules authored by ThinkWithBlack on 2026-10-14; original course sources are retained below
+
+## Required output fields
+
+| Order | Field | How to complete |
+|---:|---|---|
+| 1 | Goal | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 2 | Audience | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 3 | Plan/task | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 4 | Evidence and assumptions | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 5 | Prerequisites | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 6 | Resources | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 7 | Deliverables and acceptance | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 8 | Open issues | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+
+## Verification cases
+
+**MK-111-C05 | The budget is unknown, but materials can be organized first**
+
+Expected: Deliver the parts of the plan that do not depend on the budget first; do not require a complete questionnaire
+
+## Method sources
+
+Source file: 行銷策略實戰學程Day4-佈局獲利 × 節奏變現 × 轉單收割
+
+Location: Campaign
+
+Source basis: extracted from course materials
+
+Source URL: https://docs.google.com/presentation/d/1dq3xqYVUnWvUCpzZKI91yDDOzvkyG0uHy3EOsOjtItA/edit
+
+English translation of source excerpt:
+
+> Consider consumers with active needs each month and bring campaign traffic to the campaign page for prompt conversion
+
+## check-context.py (inlined — save as check-context.py to run)
+
+Save the fenced block below as `check-context.py` and the `context-contract.json` block further below as `context-contract.json`, then run `python3 check-context.py --contract context-contract.json --method SKILL.md --snapshot context-snapshot.json`, where the snapshot is a JSON file with `input`, `context`, and optionally `task` (see the contract's stages). Version check to know before you run it: the checker refuses a `--method` file whose SHA-256 differs from `method_sha256` in the contract. That hash is the SHA-256 of the upstream-original SKILL.md, and this staged file differs from it — the `packs/` line above was rewritten and these two blocks were appended — so pointing `--method` at this staged file raises `CONTEXT_SKILL_VERSION_MISMATCH`. To run the check as upstream designed it, reconstruct the upstream-original method file (this file minus the two inlined sections below, with the original `packs/mk-111.md` line restored) and confirm its SHA-256 equals the contract's `method_sha256` first.
+
+```python
+#!/usr/bin/env python3
+"""Check a source-bound Skill contract against brand and task snapshots."""
+import argparse, hashlib, json, re, math
+from urllib.parse import urlparse
+from decimal import Decimal
+from pathlib import Path
+from datetime import datetime, timezone
+
+def json_stringify(value):
+    if value is None or isinstance(value,(str,bool)):return json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    if isinstance(value,(int,float)):
+        if not math.isfinite(value):raise ValueError('CONTEXT_NUMBER_NOT_FINITE')
+        if value==0:return '0'
+        if 1e-6<=abs(value)<1e21:
+            return str(int(value))if int(value)==value else format(Decimal(repr(value)),'f')
+        mantissa,exponent=format(float(value),'.16e').split('e')if isinstance(value,int)else repr(value).lower().split('e')
+        mantissa=mantissa.rstrip('0').rstrip('.')if '.'in mantissa else mantissa
+        return mantissa+'e'+('+'if int(exponent)>=0 else '-')+str(abs(int(exponent)))
+    if isinstance(value,list):return '['+','.join(json_stringify(v)for v in value)+']'
+    return '{'+','.join(json.dumps(k,ensure_ascii=False)+':'+json_stringify(v)for k,v in value.items())+'}'
+
+def digest(value):
+    raw=value if isinstance(value,str) else json_stringify(value)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def reviewed_evidence_digest(e):
+    def stable(v):
+        if isinstance(v,list):return [stable(x)for x in v]
+        if isinstance(v,dict):return {k:stable(v[k])for k in sorted(v)}
+        return v
+    return digest(stable(e))
+
+def check(contract, request, context, task=None, now=None):
+    now=now or datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+    stage=contract['stages'][request['stage']]
+    scope={**(task or {}).get('scope',{}),**request.get('scope',{})}
+    if request.get('brand_key'):scope['brand_key']=request['brand_key']
+    if task and (task['skill_id']!=contract['skill_id'] or task['stage']!=request['stage'] or any(scope.get(k)!=v for k,v in task['scope'].items())):raise ValueError('TASK_SCOPE_MISMATCH')
+    sources={e['id']:e for e in context.get('evidence',[])+(task or {}).get('evidence',[])}
+    for e in sources.values():
+        m=e.get('social')
+        if m:
+            kinds={'profile':'profile','post':'text','video_description':'metadata_only','transcript':'transcript','audiovisual_analysis':'audiovisual','comment':'text'}
+            if m.get('content_kind')not in kinds or m.get('coverage')!=kinds[m['content_kind']]:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m.get('platform')not in ['facebook','instagram','threads','x','linkedin','youtube']or not all(isinstance(m.get(k),str)and m[k].strip()for k in ['source_id','collection_id','platform_content_id'])or type(m.get('source_revision'))is not int or m['source_revision']<1:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']in ['transcript','audiovisual_analysis']:
+                start,end=m.get('start_seconds'),m.get('end_seconds')
+                if any(type(v)not in [int,float]or not math.isfinite(v)for v in [start,end])or start<0 or end<=start:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='transcript'and(not isinstance(m.get('language'),str)or not m['language'].strip()or m.get('transcript_origin')not in ['manual','automatic','translated']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='audiovisual_analysis':
+                a=m.get('analysis',{})
+                if not all(isinstance(a.get(k),str)and a[k].strip()for k in ['reader','receipt'])or not isinstance(a.get('modes'),list)or not 1<=len(a['modes'])<=2 or any(v not in ['audio','visual']for v in a['modes']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+        if digest(e['excerpt'])!=e['content_sha256']:raise ValueError('CONTEXT_EVIDENCE_HASH_MISMATCH')
+        if e['source_type']=='website'and re.fullmatch(r'(?:(?:www|m)\.)?(?:facebook\.com|fb\.com|instagram\.com|threads\.(?:com|net)|x\.com|twitter\.com|linkedin\.com|youtube\.com)',urlparse(e['source']).hostname or '')and not e.get('social'):raise ValueError('CONTEXT_SOCIAL_METADATA_REQUIRED')
+        if e['source'].split(':')[0].lower() in ['model','assistant','generated','hypothesis']:raise ValueError('CONTEXT_SOURCE_NOT_ORIGINAL')
+    for d in context.get('data',[])+(task or {}).get('data',[]):
+        linked=[sources.get(e) for e in d['evidence_ids']]
+        if not linked or any(e is None for e in linked):raise ValueError('CONTEXT_EVIDENCE_MISSING')
+        if any(any(d['scope'].get(k)!=v for k,v in e['scope'].items())for e in linked):raise ValueError('CONTEXT_EVIDENCE_SCOPE_MISMATCH')
+        if d['state']=='data_supported' and not any(e['source_type']=='report'for e in linked):raise ValueError('CONTEXT_REPORT_EVIDENCE_REQUIRED')
+        conf=d.get('confirmation',{})
+        if d['state']=='user_confirmed' and not any(e['source_type'] in ['conversation','approved_document'] and e['source']==conf.get('source') and conf.get('excerpt') and conf['excerpt'] in e['excerpt'] for e in linked):raise ValueError('CONTEXT_CONFIRMATION_EVIDENCE_REQUIRED')
+    for item in [context]+([task]if task else []):
+        for d in item.get('data',[]):
+            ds=d['scope'];v=d['value']
+            if ds.get('period_start')and ds.get('period_end')and ds['period_start']>ds['period_end']:raise ValueError('CONTEXT_PERIOD_INVALID')
+            if v['type']=='number'and(not math.isfinite(v['number'])or(re.fullmatch('[A-Z]{3}',v['unit'])and v['unit']!=ds.get('currency'))):raise ValueError('CONTEXT_NUMBER_INVALID')
+            if d['field']in ['offer.price','rule.target_cpa','task.spend','task.net_revenue','task.non_ad_cost','task.unaccounted_fixed_cost','task.variable_cost','task.fixed_cost']and(v['type']!='number'or not ds.get('currency')or v['unit']!=ds['currency']):raise ValueError('CONTEXT_AMOUNT_INVALID')
+    used={}
+    def valid_confirmation(e,key):
+        return isinstance(e,dict)and e.get('source_type')in ['conversation','approved_document']and not e.get('social')and not re.match(r'^(model|assistant|generated|hypothesis):',e.get('source',''),re.I)and bool(key)and e.get('scope',{}).get('brand_key')==key and bool(e.get('excerpt'))and digest(e['excerpt'])==e.get('content_sha256')
+    def social_usable(e):
+        m=e.get('social')
+        if not m:return True
+        a=next((a for a in context.get('source_accounts',[])if a['id']==m['source_id']),None)
+        r=next((r for r in context.get('source_reviews',[])if r['id']==m.get('review_id')and r['status']=='approved'),None)
+        if not a or a['status']!='confirmed' or a['revision']!=m['source_revision']or not valid_confirmation(a.get('confirmation'),e['scope'].get('brand_key'))or not r or not valid_confirmation(r.get('confirmation'),e['scope'].get('brand_key'))or r['source_revisions'].get(a['id'])!=a['revision']:return False
+        return a.get('confirmed_identity_sha256')==digest(dict(platform=a['platform'],identity=a.get('platform_id')or a['url']))and r.get('evidence_sha256',{}).get(e['id'])==reviewed_evidence_digest(e)
+    def active(d):
+        return d.get('status','active')=='active' and all((not x.get('valid_from') or x['valid_from']<=now)and(not x.get('valid_until')or x['valid_until']>=now)for x in [d]+[sources[i]for i in d['evidence_ids']]) and all(social_usable(sources[i])for i in d['evidence_ids'])
+    def evaluate(n):
+        if n.get('condition'):
+            decision=(task or {}).get('decisions',{}).get(n['condition']['id'])
+            if not decision:return [dict(field=n['condition']['id'],reason='branch_decision',location='task')]
+            if not decision['applies']:return []
+        if 'field' in n:
+            if n.get('task_property')=='original_question' and (task or {}).get('original_question','').strip():return []
+            pool=context.get('data',[]) if n['location']=='context' else (task or {}).get('data',[]) if n['location']=='task' else context.get('data',[])+(task or {}).get('data',[])
+            candidates=[d for d in pool if d['field']==n['field'] and(not n.get('kind')or d['kind']==n['kind'])]
+            keys=set(n['scope'])|(set(scope)if n['location']=='task'else set())
+            scoped=[d for d in candidates if all(k in scope and d['scope'].get(k)==scope[k]for k in keys)and all(k not in d['scope']or d['scope'][k]==v for k,v in scope.items())]
+            valid=[d for d in scoped if active(d)and d['state']in n['states']and d['value']['type']in n['value_types']and(n.get('quantity')!='amount'or(d['value']['type']=='number'and d['value']['unit']==d['scope'].get('currency')))and(n.get('quantity')!='ratio'or(d['value']['type']=='number'and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(n.get('quantity')!='count'or(d['value']['type']=='number'and d['value']['number']>=0 and int(d['value']['number'])==d['value']['number']and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(not n.get('evidence_roles')or any(sources[i].get('source_role')in n['evidence_roles']for i in d['evidence_ids']))]
+            coverage=next((r['minimum_coverage']for r in contract.get('social_evidence',{}).get('field_requirements',[])if r['field']==n['field']),None)
+            if coverage:valid=[d for d in valid if not any(sources[i].get('social')for i in d['evidence_ids'])or any((sources[i].get('social',{}).get('coverage')in ['transcript','audiovisual']if coverage=='video_body'else sources[i].get('social',{}).get('coverage')==coverage) for i in d['evidence_ids'])]
+            def proofs(d):
+                return [p for p in context.get('data',[])+(task or {}).get('data',[])if p['field']=='claim.proof'and p['state']in ['source_stated','user_confirmed','data_supported']and all(k in d['scope']and p['scope'].get(k)==d['scope'][k]for k in ['brand_key','product_id','product_version'])and all(k not in p['scope']or p['scope'][k]==v for k,v in d['scope'].items())and active(p)and any(r['relation']=='proof'and r['target_id']==p['id']for r in d.get('relations',[]))]
+            if n.get('requires_proof'):valid=[d for d in valid if proofs(d)]
+            usable=list({d['entity_id']:d for d in valid}.values())
+            def fail(reason):return [dict(field=n['field'],reason=reason,location=n['location'])]
+            if len(usable)<n['min_count']or('exact_count'in n and len(usable)!=n['exact_count']):
+                reason='conflicting'if any(d.get('status')=='conflicting'for d in scoped)else'stale_or_unread_evidence'if any(not active(d)for d in scoped)else'unconfirmed'if any(d['state']not in n['states']for d in scoped)else'scope_mismatch'if candidates and not scoped else'missing'
+                social=any(sources[i].get('social')for d in scoped for i in d['evidence_ids'])
+                if social and any(not active(d)for d in scoped):reason='unconfirmed_social_source'
+                elif social and coverage:reason='social_coverage_missing'
+                return fail(reason)
+            if any(d.get('status')=='conflicting'for d in scoped)or(n['field']in ['brand.identity','rule.target_cpa','rule.target_roas','rule.ranking','rule.adjustment','offer.price']and len({digest(d['value'])for d in valid})>1):return fail('conflicting')
+            used.update({d['id']:d for d in usable})
+            if n.get('requires_proof'):used.update({p['id']:p for d in usable for p in proofs(d)})
+            return []
+        if 'any'in n:
+            results=[]
+            for child in n['any']:
+                before=used.copy();result=evaluate(child);selected=used.copy();used.clear();used.update(before)
+                if not result:used.update(selected);return []
+                results+=result
+            return [{**r,'reason':'any_of:'+r['reason']}for r in results]
+        return [r for child in n.get('all',[])for r in evaluate(child)]
+    missing=evaluate(stage['requires'])
+    if contract['skill_id']=='MK-135'and request['stage']=='copy'and not missing:
+        proofs={d['id']for d in used.values()if d['field']=='claim.proof'}
+        for d in list(used.values()):
+            if d['field']=='claim.usp'and not any(x['relation']=='proof'and x['target_id']in proofs for x in d.get('relations',[])):missing.append(dict(field=d['id'],reason='missing_proof_link',location='context'))
+    if task and 'expected_task_revision'in request and task['revision']!=request['expected_task_revision']:missing.append(dict(field='task.revision',reason='revision_conflict',location='task'))
+    data={d['id']:d for d in context.get('data',[])}
+    for old in (task or {}).get('used_context',[]):
+        if old['id']not in data or digest(data[old['id']])!=old['sha256']:missing.append(dict(field=old['id'],reason='changed_dependency',location='context'))
+    if 'expected_context_revision'in request and request['expected_context_revision']!=context['revision']and not(task or {}).get('used_context'):missing.append(dict(field='context.revision',reason='revision_conflict',location='context'))
+    reasons=' '.join(r['reason']for r in missing)
+    needs_context=any(r['location']!='task'for r in missing)
+    status='conflicting_context'if any(r in reasons for r in ['conflicting','revision_conflict','changed_dependency'])else'needs_decision'if any(r in reasons for r in ['unconfirmed','branch_decision'])else'needs_create'if needs_context and not context['revision']else'needs_context'if needs_context else'needs_task_data'if missing else'ready'
+    available=[]
+    if status not in ['ready','conflicting_context']:
+        for name,candidate in contract['stages'].items():
+            if name==request['stage'] or not candidate['delivery']:continue
+            before=used.copy();problems=evaluate(candidate['requires']);used.clear();used.update(before)
+            if not problems:available.append(dict(stage=name,allowed_output=candidate['allowed_output']))
+    return dict(skill_id=contract['skill_id'],stage=request['stage'],status=status,available_stages=available,execution_allowed=status=='ready',delivery_allowed=status=='ready'and stage['delivery'],missing=missing,used_context=[dict(id=d['id'],sha256=digest(d))for d in used.values()if d['id']in data])
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--contract',type=Path,required=True);p.add_argument('--snapshot',type=Path,required=True);p.add_argument('--method',type=Path,required=True);p.add_argument('--purpose',choices=['start','delivery'],default='delivery');a=p.parse_args()
+    c=json.loads(a.contract.read_text());snapshot=json.loads(a.snapshot.read_text())
+    if hashlib.sha256(a.method.read_bytes()).hexdigest()!=c.get('method_sha256',c['source_sha256']):raise ValueError('CONTEXT_SKILL_VERSION_MISMATCH')
+    result=check(c,snapshot['input'],snapshot['context'],snapshot.get('task'),snapshot.get('now'))
+    print(json.dumps(result,ensure_ascii=False,indent=2));raise SystemExit(0 if result['delivery_allowed'if a.purpose=='delivery'else'execution_allowed']else 1)
+```
+
+## context-contract.json (inlined — save as context-contract.json)
+
+```json
+{
+  "skill_id": "MK-111",
+  "source_sha256": "1a738cfa0641a5c05f4e17101fd6f0f4ff944486230e38b740ef1993a766ab12",
+  "role": "unneeded",
+  "stages": {
+    "prepare": {
+      "requires": {
+        "all": []
+      },
+      "delivery": false,
+      "allowed_output": "\u6574\u7406\u5df2\u53d6\u5f97\u7684\u4f86\u6e90\u8207\u78ba\u5207\u7f3a\u9805\uff0c\u4f9d\u539f\u65b9\u6cd5\u63a5\u7e8c"
+    },
+    "execute": {
+      "requires": {
+        "all": [
+          {
+            "field": "task.input.7cf1a4795548fe62",
+            "label": "\u5be6\u969b\u8cfc\u7269\u7c43",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.da96f11626b71958",
+            "label": "\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4",
+            "location": "task",
+            "states": [
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.a7a81349ae0740dc",
+            "label": "\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.0c0aa4880ca27a98",
+            "label": "SKU\u5eab\u5b58",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.6dd85ad78b96f106",
+            "label": "\u6298\u5f8c\u6536\u5165",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "currency",
+              "period_end",
+              "period_start"
+            ],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "quantity": "amount",
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.e66c27fe49b08f05",
+            "label": "\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u591a\u4ef6\u7d44\u5408\u65b9\u6848\u8a2d\u8a08\u7684\u539f\u65b9\u6cd5\u4ea4\u4ed8"
+    },
+    "partial": {
+      "requires": {
+        "any": [
+          {
+            "field": "task.input.7cf1a4795548fe62",
+            "label": "\u5be6\u969b\u8cfc\u7269\u7c43",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.da96f11626b71958",
+            "label": "\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4",
+            "location": "task",
+            "states": [
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.a7a81349ae0740dc",
+            "label": "\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.0c0aa4880ca27a98",
+            "label": "SKU\u5eab\u5b58",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.6dd85ad78b96f106",
+            "label": "\u6298\u5f8c\u6536\u5165",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "currency",
+              "period_end",
+              "period_start"
+            ],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "quantity": "amount",
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          },
+          {
+            "field": "task.input.e66c27fe49b08f05",
+            "label": "\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 45,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "condition": null,
+            "source_excerpt": "\u53ef\u7528\u539f\u59cb\u8cc7\u6599\uff1a\u5be6\u969b\u8cfc\u7269\u7c43\u3001\u55ae\u54c1\uff0f\u7d44\u5408\u6709\u6548\u6210\u4ea4\u3001\u4f7f\u7528\u9700\u6c42\u8207\u9031\u671f\u3001SKU\u5eab\u5b58\u3001\u6298\u5f8c\u6536\u5165\u3001\u91d1\u7269\u6d41\uff0f\u5305\u6750\u7b49\u8cbb\u7528\u53ca\u53d7\u773e\u8cc7\u683c"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u53ea\u4ea4\u5df2\u8b80\u4f86\u6e90\u652f\u6301\u7684\u5c0d\u61c9\u4e8b\u5be6\u6216\u8349\u7a3f\uff0c\u9010\u9805\u9644\u4f86\u6e90\u8207\u672a\u5b8c\u6210\u6bb5\u843d\uff1b\u9700\u8981\u7f3a\u4ef6\u7684\u7d50\u8ad6\u5f85\u88dc\u4f86\u6e90\u5f8c\u63a5\u7e8c"
+    },
+    "draft": {
+      "requires": {
+        "all": []
+      },
+      "delivery": true,
+      "allowed_output": "\u4e0d\u9810\u8a2d\u6298\u6263\u7684\u7d44\u5408\u689d\u4ef6\u5019\u9078\u6846\u67b6\u3001\u5171\u540c\u4f7f\u7528\u7406\u7531\u53ca\u5f85\u88dc\u6b04\u4f4d\uff1b\u5be6\u969b SKU\u3001\u6578\u91cf\u3001\u552e\u50f9\u3001\u6210\u672c\u53ca\u6210\u6548\u5f85\u4f86\u6e90"
+    },
+    "public_research": {
+      "requires": {
+        "all": [
+          {
+            "field": "task.public_feature_question",
+            "label": "\u672c\u6b21\u516c\u958b\u529f\u80fd\u6216\u76f8\u5bb9\u6027\u554f\u984c",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 186,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "task_property": "original_question",
+            "source_excerpt": "Shopify app\u8a62\u554f\u5148\u5340\u5206\u56fa\u5b9a\u7d44\u3001\u591a\u5165\u7d44\u8207\u9867\u5ba2\u81ea\u884c\u9078\u54c1\uff0c\u518d\u6838\u5c0d\u539f\u5ee0\u5c0d\u7d44\u4ef6\u5eab\u5b58\u3001\u9078\u9805\u8207\u76f8\u5bb9\u6027\u7684\u73fe\u884c\u8aaa\u660e\u3002\u53ea\u554f\u516c\u958b\u529f\u80fd\u6642\u5148\u4ea4\u5df2\u67e5\u8b49\u7684\u5019\u9078\uff0c\u4e0d\u8981\u6c42\u672c\u5e97\u5f8c\u53f0\uff1b\u82e5\u8981\u78ba\u8a8d\u7b26\u5408\u672c\u5e97\u9700\u6c42\uff0c\u88dc\u9f4a\u5c1a\u672a\u77e5\u7684\u7d44\u5408\u5f62\u5f0f\u8207\u5eab\u5b58\u4f7f\u7528\u65b9\u5f0f\u3002\u5b98\u65b9\u6587\u4ef6\u4e92\u76f8\u885d\u7a81\u6642\u4fdd\u7559\u5177\u9ad4\u885d\u7a81\u8207\u53d7\u5f71\u97ff\u689d\u4ef6\uff0c\u4e0d\u64c5\u9078\u4e00\u689d\u5ba3\u7a31\u76f8\u5bb9\u3002\u9019\u662f\u8cc7\u6599\u6838\u5c0d\uff0c\u6c92\u6709\u65b0\u589e\u5e73\u53f0\u8a2d\u5b9a\u6216\u5eab\u5b58\u7dad\u904b\u65b9\u6cd5"
+          },
+          {
+            "field": "task.official_feature_sources",
+            "label": "\u672c\u6b21\u5be6\u969b\u8b80\u53d6\u7684\u5b98\u65b9\u529f\u80fd\u8207\u76f8\u5bb9\u6027\u4f86\u6e90",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 182,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "[Q048\u539f\u59cb\u63d0\u554f](https://www.reddit.com/r/ecommerce/comments/18dix01/is_bundling_a_good_idea/)\u9084\u5305\u62ec\u5225\u4eba\u7684\u6210\u529f\u7d93\u9a57\u3001\u4f5c\u8005\u81ea\u8ff0\u7af6\u54c1\u672a\u505a\u7d44\u5408\uff0c\u4ee5\u53ca\u5c0b\u627e\u7b26\u5408Shopify\u5eab\u5b58\u9700\u6c42\u7684app\u3002\u5b8c\u6574\u4fdd\u7559\u9019\u4e9b\u8981\u6c42\uff1b\u771f\u4eba\u6848\u4f8b\u7531\u5be6\u969b\u4f86\u6e90\u56de\u7b54\uff0c\u5e73\u53f0\u529f\u80fd\u8207\u76f8\u5bb9\u6027\u7531\u7576\u6b21\u5b98\u65b9\u8cc7\u6599\u6838\u5c0d\uff0c\u4e0d\u7528Skill\u65b9\u6cd5\u5192\u5145\u771f\u5be6\u7d93\u9a57\uff0c\u4e5f\u4e0d\u628a\u8b80\u8cc7\u6599\u7576\u53e6\u4e00\u500bSkill\u6216\u65b0\u589e\u8def\u7531\u7684\u7406\u7531"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u4f9d\u672c\u6b21\u5b98\u65b9\u4f86\u6e90\u4ea4\u7d44\u5408\u5de5\u5177\u516c\u958b\u529f\u80fd\u5019\u9078\u3001\u5eab\u5b58\u8207\u9078\u9805\u8aaa\u660e\u53ca\u885d\u7a81\uff1b\u672c\u5e97\u9069\u7528\u6027\u3001\u5b89\u88dd\u8207\u5be6\u969b\u7d50\u679c\u5f85\u672c\u5e97\u8cc7\u6599\u53ca\u6388\u6b0a"
+    }
+  },
+  "writeback": [],
+  "invalidation": {
+    "fields": [],
+    "dependents": "\u4ee5\u5df2\u4f7f\u7528 datum ID \u8207 digest \u5c0d\u61c9\u6b63\u5728\u9032\u884c\u7684\u4efb\u52d9\u53ca\u884d\u751f\u8cc7\u6599"
+  },
+  "social_evidence": {
+    "schema_version": 1,
+    "applies_to": "social_evidence_only",
+    "account_confirmation_required": true,
+    "content_review_required": true,
+    "source_revision_required": true,
+    "founder_and_brand_separate": true,
+    "provider_persona_inference_state": "hypothesis",
+    "company_identity_from_social": false,
+    "missing_action": "discover_confirm_collect_review_sources",
+    "raw_content": "read_selected_evidence_on_demand",
+    "workflow": [
+      "discover_accounts_and_preview",
+      "confirm_account_relationship_and_usage",
+      "collect_relevant_original_content",
+      "show_extracted_fields_with_sources",
+      "confirm_selected_facts_then_writeback"
+    ],
+    "snapshot_fields": {
+      "source_accounts": [
+        "id",
+        "platform",
+        "url",
+        "platform_id (optional)",
+        "revision",
+        "status=confirmed",
+        "relationship",
+        "usage",
+        "confirmation",
+        "confirmed_identity_sha256"
+      ],
+      "source_reviews": [
+        "id",
+        "status=approved",
+        "source_revisions",
+        "confirmation",
+        "evidence_sha256"
+      ],
+      "evidence.social": [
+        "source_id",
+        "collection_id",
+        "platform",
+        "platform_content_id",
+        "content_kind",
+        "source_revision",
+        "coverage",
+        "review_id"
+      ]
+    },
+    "identity_digest": "sha256 of canonical JSON {platform,identity:platform_id or url}",
+    "confirmation_evidence": "Original conversation or approved_document excerpt, source, retrieved_at, brand scope and sha256 of the excerpt",
+    "coverage_requirements": {
+      "metadata_only": "video_description",
+      "transcript": "transcript with language, origin and start/end timecodes",
+      "audiovisual": "audiovisual_analysis with reader, audio/visual modes, timecodes and receipt",
+      "video_body": [
+        "transcript",
+        "audiovisual"
+      ]
+    },
+    "search_candidates": "Host searches and reads original discovery evidence, then calls brand_sources_add; candidate still needs user confirmation",
+    "review_evidence_digest": "sha256 of the approved full evidence JSON with recursively sorted object keys; task evidence must match the approved digest",
+    "policy_sha256": "0d459af1d6903ed822d51764268ae42d85ce5c452b03093b7d84f4b42fe29a69",
+    "field_requirements": []
+  },
+  "schema_version": 1,
+  "method_sha256": "c451688cd1410d99bffb243978fceeeaecf3db4aa02a809b07fe3ee673fe80ab",
+  "method_path": "skills/mk-111/SKILL.md",
+  "source_language": "zh-TW",
+  "source_note": "Source excerpts preserve the reviewed method language; structured checks are shared across editions."
+}
+```

@@ -1,6 +1,6 @@
 ---
 name: platform-strategy-sms
-description: 'When the user wants platform-specific tactical guidance for LinkedIn, Twitter/X, Threads, or Bluesky. Also use when the user mentions ''LinkedIn strategy,'' ''Twitter strategy,'' ''Threads strategy,'' ''Bluesky strategy,'' ''algorithm,'' ''what works on LinkedIn,'' ''cross-posting,'' ''platform differences,'' ''adapt my content,'' or ''which platform should I focus on.'' For overall content strategy, see content-strategy-sms. For writing posts, see post-writer-sms.'
+description: 'When the user wants platform-specific tactical guidance for LinkedIn, Twitter/X, Threads, or Bluesky. Also use when the user mentions ''LinkedIn strategy,'' ''Twitter strategy,'' ''Threads strategy,'' ''Bluesky strategy,'' ''algorithm,'' ''what works on LinkedIn,'' ''cross-posting,'' ''platform differences,'' ''adapt my content,'' or ''which platform should I focus on.'' For overall content strategy, see content-strategy-sms. For writing posts, see social-writer.'
 metadata:
   version: 1.0.0
 ---
@@ -13,6 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — the skill text names no supporting files.
 
 
 ## Note on excluded files (BINDER)
@@ -335,9 +336,9 @@ Same voice, different register. Use your authentic perspective everywhere — ad
 
 ## Boundaries
 
-- Does not write posts, threads, or carousels — see **post-writer-sms**, **thread-writer-sms**, or **carousel-writer-sms** for content creation
+- Does not write posts, threads, or carousels — see **social-writer** for content creation
 - Does not define overall content strategy or pillars — see **content-strategy-sms** for strategic planning
-- Does not analyze post performance or metrics — see **performance-analyzer-sms** for analytics
+- Does not analyze post performance or metrics — see **social-analyzer** for analytics
 - Does not schedule or plan a content calendar — see **content-calendar-sms** for posting schedules
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not cover Instagram, TikTok, or YouTube — focuses on LinkedIn, Twitter/X, Threads, and Bluesky only
@@ -346,4 +347,4 @@ Same voice, different register. Use your authentic perspective everywhere — ad
 
 **social-media-context-sms** — establishes the foundational profile this skill reads from
 **content-strategy-sms** — defines what to post and why across platforms
-**post-writer-sms** — writes platform-native posts from your strategy
+**social-writer** — writes platform-native posts from your strategy

@@ -7,6 +7,8 @@ apps/*/dist/
 apps/*/.wrangler/
 apps/*/worker-configuration.d.ts
 coverage/
+# The coverage skill is a catalog entry, not a test report: keep its source.
+!marketplace/production-catalog/skills/coverage/
 .DS_Store
 *.log
 *.local

@@ -29,8 +29,12 @@ so the cost of a change is paid by code you cannot edit, for as long as the supp
   codec, adapter, fixtures and capabilities in the same change. A peer below the minimum gets
   `client_update_required` or `host_update_required` with clear UI text, never a silent failure. The
   change needs a changelog entry and an E2E check of both directions.
-- A capability that every protocol in the window implies is not sent again. A new protocol version
-  can make all earlier capabilities implied; when it is the minimum, delete them from the lists.
+- A capability that every protocol in the window implies is not sent again. The first two are
+  `agent-activity` and `agent-profile-generation`: protocol 9 implies them
+  (`TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES` in `src/team-protocol/v9.ts`), so a protocol 9 host
+  leaves them out of the compatibility list and a protocol 9 reader restores them when decoding.
+  A new protocol version can make all earlier capabilities implied; when it is the minimum,
+  delete them from the lists.
 - Malformed known payloads fail closed as `protocol_error`. Unknown optional events are ignored.
 
 ## One channel list, two mirrors

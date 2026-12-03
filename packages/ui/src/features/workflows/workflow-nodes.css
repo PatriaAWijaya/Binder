@@ -1707,6 +1707,43 @@ fieldset.wfn-picker-group {
   }
 }
 
+/* The pulse of a working agent (T1/T5): one effect for the workflow canvas, the
+   org chart and the dashboard cards. The keyframes live here; the other two
+   surfaces only reference them. */
+@keyframes wfn-working-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--openbot-accent) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 var(--openbot-space-2) transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes wfn-working-edge {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.wfn-slot[data-working] .wfn-node .wfn-card {
+  animation: wfn-working-pulse 1.8s ease-out infinite;
+}
+
+.wfn-edge[data-working] {
+  color: var(--openbot-accent);
+}
+
+.wfn-edge[data-working] .wfn-edge-line {
+  animation: wfn-working-edge 1.8s ease-in-out infinite;
+}
+
 /* The comet carries the answer of a done step into the step that runs now. */
 .wfn-edge-comet {
   stroke: var(--openbot-text-primary);

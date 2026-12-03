@@ -289,6 +289,41 @@ export const orgAnalysisToolSchema = z.object({
           .max(5_000)
           .nullable()
           .describe("The job description of the division head, or null."),
+        recommendedSkills: z
+          .array(z.string().trim().min(1).max(128))
+          .max(20)
+          .optional()
+          .describe(
+            "The Marketplace catalogue slugs this division needs (T4): skills the head agent will use, such as grant-proposal-builder. Only slugs from the catalogue the user can install; never invent one.",
+          ),
+        recommendedApps: z
+          .array(z.string().trim().min(1).max(200))
+          .max(20)
+          .optional()
+          .describe("The applications this division needs (T4), by name, or omit when none."),
+        recommendedPlugins: z
+          .array(z.string().trim().min(1).max(200))
+          .max(20)
+          .optional()
+          .describe("The plugins this division needs (T4), by name, or omit when none."),
+        recommendedProvider: z
+          .string()
+          .trim()
+          .min(1)
+          .max(64)
+          .optional()
+          .describe(
+            "The provider of the model you recommend the head of this division uses (§26). It must differ from your own model.",
+          ),
+        recommendedModel: z
+          .string()
+          .trim()
+          .min(1)
+          .max(128)
+          .optional()
+          .describe(
+            "The model you recommend the head of this division uses (§26). It must differ from your own model; omit both halves when you recommend none.",
+          ),
       }),
     )
     .min(1)
@@ -328,14 +363,18 @@ export const orgProposeToolSchema = z.object({
     .min(1)
     .max(64)
     .optional()
-    .describe("For a head: the provider of the model you suggest."),
+    .describe(
+      "For a head: the provider of the model you suggest. For a division: the provider of the model the analysis recommended for it. It must differ from your own model.",
+    ),
   targetModel: z
     .string()
     .trim()
     .min(1)
     .max(128)
     .optional()
-    .describe("For a head: the model you suggest. It must differ from your own model."),
+    .describe(
+      "For a head: the model you suggest. For a division: the model the analysis recommended for it. It must differ from your own model.",
+    ),
   jobdesk: z.string().trim().min(1).max(5_000).optional().describe("For a head: the job description of the head."),
   analysisId: z
     .string()

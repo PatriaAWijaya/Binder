@@ -1,0 +1,1306 @@
+---
+name: mk-068
+description: "Marketing-spend allocation ceiling. Use for financial models, available marketing budgets, and profit-reinvestment decisions under e-commerce net-profit targets, including tax-inclusive prices, per-order and company expenses, competitor price ranges, reinvestment denominators, and periods. Deliver a recalculable model and conditional budget. Handle pure break-even ROAS or scaling an existing Meta campaign according to that specific request"
+---
+
+# MK-068 | Marketing-spend allocation ceiling
+
+Note: the upstream `packs/mk-068.md` file is not bundled with this skill, so do not upload it — there is no pack file to upload. This file is self-contained: it includes the full method, required output fields, verification cases, and source references. The pack's machine-checkable parts — the context contract and its checker script — are inlined at the end of this file; save each fenced block to its filename to run the check. The pack's shared-rules prose (Traditional Chinese brand-background and evidence-handling rules) is not included.
+
+## Purpose
+
+This skill delivers: **An available-budget table under cost constraints**
+
+Working backward to resource requirements is not a forecast or optimal allocation; do not decide actual spending without an affordable ceiling
+
+## Required inputs
+
+Use inputs for the work requested; substitute or derive values already supplied
+
+- Spending ceiling: pre-marketing available contribution, fixed expenses not yet deducted, and approved target profit for the same period and accounting basis. Derive contribution from revenue and corresponding costs only when it is not already known
+- Order and traffic requirements: after establishing or deriving the revenue target, use average order value and conversion rate. Reuse directly supplied order or traffic requirements with their basis and source
+- Net-profit model: revenue, per-order and company expenses, the target profit definition, and applicable tax assumptions; use sections A–C below to complete fields that affect the result
+- Profit reinvestment: also obtain the profit base, percentage denominator and period, existing budget, payment timing, and affordable amount; compare candidates under sections D–E
+
+For a formula or method question, first deliver the formula and an explicitly hypothetical example. Request missing branch-specific values only for an actual calculation
+
+## Method
+
+1. Identify whether the task asks for a spending ceiling, order and traffic requirements, or net-profit/reinvestment assessment; fix the period, cost basis, and target
+2. For a spending ceiling alone, substitute directly into the formula below and check double-counted costs and feasibility. Work backward using average order value and conversion rate only when order or traffic requirements are requested
+3. Use sections A–C for net-profit modeling and then D–E for profit reinvestment. Deliver the results relevant to the task; assess budget allocation against the target and affordable ceiling, without equating lower unit acquisition costs with budget cuts
+
+## Calculations and interpretation
+
+Available marketing spend = available contribution − fixed expenses to cover this period − approved target profit. Calculate on the established financial basis for this case. If contribution already includes marketing expense, restore the pre-marketing basis first to avoid deducting it twice
+
+The following supplements apply to net-profit models or profit-reinvestment questions. For a ceiling calculation using an already established basis, substitute directly and retain the seven original output fields
+
+### A. Fix the question and calculation basis
+
+Retain every price, currency, tax-rate assumption, cost, target net margin, competitor statement, supplier quote, and supplementary question. First distinguish a request for modeling methods or conditional recommendations from one to decide exact prices and budgets for an actual store. For method questions, deliver formulas, calculations using known values, and a fillable table directly
+
+Record each input's source, period, per-item/per-order/per-month basis, tax-inclusive or tax-exclusive basis, and assumed or actual status. Do not deduct discounts or refunds twice when using net revenue. Separate shipping paid by buyers from logistics expense. Exclude collected sales tax from revenue. Determine input-tax deductibility from the actual entity and transaction; retain branches when unknown rather than selecting a country's tax system yourself
+
+Confirm separate denominators for platform monthly fees, per-order fees, percentage fees, and advertising acquisition costs. Dividing fixed expenses by orders is an allocation assumption; do not place the entire monthly fee into every item and then deduct it again at company level. Record advertising expense in only one place in the model, clearly distinguishing media spend from total marketing spend
+
+### B. Build a complete profit-and-loss model
+
+Build the table by product/order mix and month:
+
+| Variable | Definition |
+|---|---|
+| R | Net revenue excluding tax for the same period, summed as quantity × net price using the actual mix |
+| V | Non-advertising variable expenses: product, packaging, fulfillment, payment processing, channel fees, returns, etc., summed using their respective cost drivers |
+| A | Marketing spend for the period, separating and then totaling media, creative, and other applicable items |
+| F | Fixed/step costs for the period not already included elsewhere |
+| D, I, T | Depreciation, interest, and income tax not already counted |
+| N | Net profit after tax = R−V−A−F−D−I−T |
+
+If the task defines net profit differently, preserve that definition and state the differences. When income tax or company expenses are missing, deliver the difference after listed expenses and the fields still to fill; do not call it complete after-tax net profit. Calculate N/R only when R>0. For zero revenue, report amounts and expenses rather than hiding the problem with a zero ratio
+
+The target net margin m constrains N≥mR. Once the basis is confirmed as consistent and other expenses and T are temporarily fixed, the marketing ceiling is R−V−F−D−I−T−mR. A negative ceiling means this revenue/cost combination cannot reach the target even without advertising; do not set it to zero and claim the target is achievable. If income tax changes with profit or expense deductions, recalculate jointly using confirmed tax rules and retain whether the target is feasible
+
+Work backward to a selling price only when explicit assumptions hold. For example, with per-item non-percentage cost c, all other costs allocated and unchanged by price, and target margin m<1, the required tax-exclusive price is c/(1−m). With an additional revenue-based fee k, it is c/(1−m−k), requiring a positive denominator. Mixed tax-inclusive fee bases require returning to the original cost definitions; do not treat all fees as percentages of tax-exclusive revenue. The derived price is a cost boundary, not evidence of willingness to pay or future sales volume
+
+### C. Compare market, supply, and volume conditions together
+
+Compare quotes using the same specifications, quantities, delivery terms, and tax basis. The first supplier's quote is not the entire market's cost. Retain the competitor price range supplied by the user. If a derived price exceeds that range, mark the implied value/willingness to pay as a hypothesis to validate instead of directly ordering a price increase
+
+Compare price, supplier, packaging, logistics, bundle, and advertising-efficiency scenarios the user can implement, including complete revenue and costs for each. Price changes affect volume and price-based fees; additional advertising does not imply unchanged efficiency. Without history, state assumptions explicitly; do not assign arbitrary probabilities or call a scenario optimal
+
+When greater volume lowers unit costs, also check MOQ, quality, full-batch payments, inventory, and fulfillment constraints. Record purchases of unsold inventory, loan principal, and capital expenditure separately from the period's profit and loss, and connect them to the cash table. Use mature, consistently defined actual before-and-after data to update original assumptions while preserving the forecast version
+
+### D. Convert reinvestment percentages back to amounts
+
+For every percentage, retain the numerator, denominator, period, expenses already deducted, and whether the existing budget is included. A competitor's self-reported percentage is not a direct decision rule
+
+- Current-period marketing spend / current-period net revenue is a revenue share, not a profit-reinvestment rate
+- If a proportion q of realized profit P from the prior period is allocated to the next period, the candidate amount is qP. Establish first whether this is the next period's total budget or an increment; for an increment, add the existing budget A0. An allocation from the prior period does not change that period's realized profit. Record marketing expense in the next period's profit and loss when incurred; the allocation is not new revenue in that period
+- If total current-period marketing spend A equals q times current-period profit after deducting A, assume other costs and the income-tax amount are fixed and the pre-A balance is B. Then A=q(B−A), giving qB/(1+q), which differs from qB. If taxes, revenue, or costs vary with A, solve the scenario jointly again rather than applying the simplified formula
+
+When P≤0, there is no positive profit base to allocate. Continued investment requires explicit startup capital or another funding source and an affordable loss; do not fabricate positive profit. A zero denominator makes the ratio undefined, though budget amounts with sources can still be compared
+
+### E. Choose the reinvestment amount
+
+Check each candidate amount against three requirements:
+
+1. Profit and loss: recalculate with the new budget and its volume/efficiency scenarios, preserving the target net profit or an explicit growth-period loss plan. Do not silently replace a 10–25% target with an initial-loss strategy
+2. Cash: list opening available funds, receipts, supplier payments, taxes, wages, inventory purchases, loan principal, capital expenditures, and the budget by payment timing. Each period's closing balance must meet the user's reserve requirement; count each outflow only once. Positive net profit does not equal available cash, and unrealized expected profit is not current funding
+3. Incremental benefit: assess whether expected contribution from additional orders, after additional marketing and step costs, supports the offer. Total organic sales, platform attribution, and historical average ROAS do not directly prove incremental contribution. Without evidence, deliver a test candidate with a time limit, spending and loss ceilings, result definitions, and stopping conditions
+
+Choose an evidence-supported amount that meets all conditions, then divide it by the explicitly defined positive profit base to obtain a percentage. Spending the full ceiling is not required. If no candidate is feasible, offer no reinvestment, cost/pricing adjustment, or the missing inputs. If a reserve, actual spending ceiling, or precise amount is needed but absent, deliver a conditional decision with parameters to fill; do not invent fixed 35%, 70%, or 20% increases or observation periods
+
+### F. Deliverables and completion check
+
+Deliver one integrated result: recalculation of original figures; reusable monthly profit-and-loss and cash fields/formulas; a target-scenario table; market and cost gaps; correct definitions of each percentage; candidate budget selection; and update/stopping conditions. Label numbers as original, derived, assumed, or unknown, and map every original question to a deliverable
+
+A method question can be completed with a full model and conditional demonstration. If the original question requires actual store amounts, experience, or measured results, obtain the corresponding data and results. Record skill executability, method acceptance, and actual resolution of the original question separately
+
+### G. Sources and scope of adoption
+
+The core is the profit-backward-planning, cost, and break-even methods on pages 3, 7, 25, 27, and 38–49 of [Practical Marketing Strategy Course Day 2](https://docs.google.com/presentation/d/1NdxlcqAKMPHqGVS5jbjSYR_UgOJSA0fS65OnTtQLEHQ/edit). All 104 pages were read on 2026-10-08, revision AacEra95twlfAw. Model actual case costs rather than applying classroom healthy ratios, three times fixed costs, or an assumption that reaching break-even makes further spending safe
+
+MIT-licensed supplements adopt driver-based models, scenarios, payment/receipt timing, and actual-data updates from [financial-analyst](https://github.com/alirezarezvani/claude-skills/blob/19392f7a08264ed00486a251f5b2098321771f94/finance/skills/financial-analyst/SKILL.md) and [forecasting-best-practices](https://github.com/alirezarezvani/claude-skills/blob/19392f7a08264ed00486a251f5b2098321771f94/finance/skills/financial-analyst/references/forecasting-best-practices.md). They do not adopt upstream fixed probabilities, error targets, or SaaS thresholds. Reinvestment denominators, cross-period treatment, and algebraic branches are rules integrated to meet this method's deliverable requirements
+
+Official cross-checks: [business.gov.au budget creation](https://business.gov.au/finance/financial-tools-and-templates/create-a-budget) supports the distinction among budgets, forecasts, and actuals; [cash-flow management](https://business.gov.au/guide/guide-to-managing-cash-flow) supports cash checks for payments, inventory, and updates
+
+#### MIT license
+
+MIT License
+
+Copyright (c) 2025 Alireza Rezvani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Required output fields
+
+| Order | Field | How to complete |
+|---:|---|---|
+| 1 | Input variable | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 2 | Value | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 3 | Unit and definition | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 4 | Source | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 5 | Formula | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 6 | Result | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+| 7 | Limitations | Use source evidence, an intermediate method result, or an explicit unknown; do not invent information |
+
+## Verification cases
+
+**MK-068-C05 | A required denominator is zero**
+
+Expected: Report that the formula is undefined; do not output a zero cost or an infinite target
+
+**MK-068-C06 | Only some costs are supplied**
+
+Expected: Retain the partial result and excluded items; do not call it complete profitability
+
+## Method sources
+
+Source file: 行銷策略實戰學程Day2-以終為始x降低成本x提升指標
+
+Location: Costs
+
+Source basis: extracted from course materials
+
+Source URL: https://docs.google.com/presentation/d/1NdxlcqAKMPHqGVS5jbjSYR_UgOJSA0fS65OnTtQLEHQ/edit
+
+English translation of source excerpt:
+
+> Begin with the end in mind x reduce costs x improve metrics
+
+## check-context.py (inlined — save as check-context.py to run)
+
+Save the fenced block below as `check-context.py` and the `context-contract.json` block further below as `context-contract.json`, then run `python3 check-context.py --contract context-contract.json --method SKILL.md --snapshot context-snapshot.json`, where the snapshot is a JSON file with `input`, `context`, and optionally `task` (see the contract's stages). Version check to know before you run it: the checker refuses a `--method` file whose SHA-256 differs from `method_sha256` in the contract. That hash is the SHA-256 of the upstream-original SKILL.md, and this staged file differs from it — the `packs/` line above was rewritten and these two blocks were appended — so pointing `--method` at this staged file raises `CONTEXT_SKILL_VERSION_MISMATCH`. To run the check as upstream designed it, reconstruct the upstream-original method file (this file minus the two inlined sections below, with the original `packs/mk-068.md` line restored) and confirm its SHA-256 equals the contract's `method_sha256` first.
+
+```python
+#!/usr/bin/env python3
+"""Check a source-bound Skill contract against brand and task snapshots."""
+import argparse, hashlib, json, re, math
+from urllib.parse import urlparse
+from decimal import Decimal
+from pathlib import Path
+from datetime import datetime, timezone
+
+def json_stringify(value):
+    if value is None or isinstance(value,(str,bool)):return json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    if isinstance(value,(int,float)):
+        if not math.isfinite(value):raise ValueError('CONTEXT_NUMBER_NOT_FINITE')
+        if value==0:return '0'
+        if 1e-6<=abs(value)<1e21:
+            return str(int(value))if int(value)==value else format(Decimal(repr(value)),'f')
+        mantissa,exponent=format(float(value),'.16e').split('e')if isinstance(value,int)else repr(value).lower().split('e')
+        mantissa=mantissa.rstrip('0').rstrip('.')if '.'in mantissa else mantissa
+        return mantissa+'e'+('+'if int(exponent)>=0 else '-')+str(abs(int(exponent)))
+    if isinstance(value,list):return '['+','.join(json_stringify(v)for v in value)+']'
+    return '{'+','.join(json.dumps(k,ensure_ascii=False)+':'+json_stringify(v)for k,v in value.items())+'}'
+
+def digest(value):
+    raw=value if isinstance(value,str) else json_stringify(value)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def reviewed_evidence_digest(e):
+    def stable(v):
+        if isinstance(v,list):return [stable(x)for x in v]
+        if isinstance(v,dict):return {k:stable(v[k])for k in sorted(v)}
+        return v
+    return digest(stable(e))
+
+def check(contract, request, context, task=None, now=None):
+    now=now or datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+    stage=contract['stages'][request['stage']]
+    scope={**(task or {}).get('scope',{}),**request.get('scope',{})}
+    if request.get('brand_key'):scope['brand_key']=request['brand_key']
+    if task and (task['skill_id']!=contract['skill_id'] or task['stage']!=request['stage'] or any(scope.get(k)!=v for k,v in task['scope'].items())):raise ValueError('TASK_SCOPE_MISMATCH')
+    sources={e['id']:e for e in context.get('evidence',[])+(task or {}).get('evidence',[])}
+    for e in sources.values():
+        m=e.get('social')
+        if m:
+            kinds={'profile':'profile','post':'text','video_description':'metadata_only','transcript':'transcript','audiovisual_analysis':'audiovisual','comment':'text'}
+            if m.get('content_kind')not in kinds or m.get('coverage')!=kinds[m['content_kind']]:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m.get('platform')not in ['facebook','instagram','threads','x','linkedin','youtube']or not all(isinstance(m.get(k),str)and m[k].strip()for k in ['source_id','collection_id','platform_content_id'])or type(m.get('source_revision'))is not int or m['source_revision']<1:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']in ['transcript','audiovisual_analysis']:
+                start,end=m.get('start_seconds'),m.get('end_seconds')
+                if any(type(v)not in [int,float]or not math.isfinite(v)for v in [start,end])or start<0 or end<=start:raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='transcript'and(not isinstance(m.get('language'),str)or not m['language'].strip()or m.get('transcript_origin')not in ['manual','automatic','translated']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+            if m['content_kind']=='audiovisual_analysis':
+                a=m.get('analysis',{})
+                if not all(isinstance(a.get(k),str)and a[k].strip()for k in ['reader','receipt'])or not isinstance(a.get('modes'),list)or not 1<=len(a['modes'])<=2 or any(v not in ['audio','visual']for v in a['modes']):raise ValueError('CONTEXT_EVIDENCE_SCHEMA_INVALID')
+        if digest(e['excerpt'])!=e['content_sha256']:raise ValueError('CONTEXT_EVIDENCE_HASH_MISMATCH')
+        if e['source_type']=='website'and re.fullmatch(r'(?:(?:www|m)\.)?(?:facebook\.com|fb\.com|instagram\.com|threads\.(?:com|net)|x\.com|twitter\.com|linkedin\.com|youtube\.com)',urlparse(e['source']).hostname or '')and not e.get('social'):raise ValueError('CONTEXT_SOCIAL_METADATA_REQUIRED')
+        if e['source'].split(':')[0].lower() in ['model','assistant','generated','hypothesis']:raise ValueError('CONTEXT_SOURCE_NOT_ORIGINAL')
+    for d in context.get('data',[])+(task or {}).get('data',[]):
+        linked=[sources.get(e) for e in d['evidence_ids']]
+        if not linked or any(e is None for e in linked):raise ValueError('CONTEXT_EVIDENCE_MISSING')
+        if any(any(d['scope'].get(k)!=v for k,v in e['scope'].items())for e in linked):raise ValueError('CONTEXT_EVIDENCE_SCOPE_MISMATCH')
+        if d['state']=='data_supported' and not any(e['source_type']=='report'for e in linked):raise ValueError('CONTEXT_REPORT_EVIDENCE_REQUIRED')
+        conf=d.get('confirmation',{})
+        if d['state']=='user_confirmed' and not any(e['source_type'] in ['conversation','approved_document'] and e['source']==conf.get('source') and conf.get('excerpt') and conf['excerpt'] in e['excerpt'] for e in linked):raise ValueError('CONTEXT_CONFIRMATION_EVIDENCE_REQUIRED')
+    for item in [context]+([task]if task else []):
+        for d in item.get('data',[]):
+            ds=d['scope'];v=d['value']
+            if ds.get('period_start')and ds.get('period_end')and ds['period_start']>ds['period_end']:raise ValueError('CONTEXT_PERIOD_INVALID')
+            if v['type']=='number'and(not math.isfinite(v['number'])or(re.fullmatch('[A-Z]{3}',v['unit'])and v['unit']!=ds.get('currency'))):raise ValueError('CONTEXT_NUMBER_INVALID')
+            if d['field']in ['offer.price','rule.target_cpa','task.spend','task.net_revenue','task.non_ad_cost','task.unaccounted_fixed_cost','task.variable_cost','task.fixed_cost']and(v['type']!='number'or not ds.get('currency')or v['unit']!=ds['currency']):raise ValueError('CONTEXT_AMOUNT_INVALID')
+    used={}
+    def valid_confirmation(e,key):
+        return isinstance(e,dict)and e.get('source_type')in ['conversation','approved_document']and not e.get('social')and not re.match(r'^(model|assistant|generated|hypothesis):',e.get('source',''),re.I)and bool(key)and e.get('scope',{}).get('brand_key')==key and bool(e.get('excerpt'))and digest(e['excerpt'])==e.get('content_sha256')
+    def social_usable(e):
+        m=e.get('social')
+        if not m:return True
+        a=next((a for a in context.get('source_accounts',[])if a['id']==m['source_id']),None)
+        r=next((r for r in context.get('source_reviews',[])if r['id']==m.get('review_id')and r['status']=='approved'),None)
+        if not a or a['status']!='confirmed' or a['revision']!=m['source_revision']or not valid_confirmation(a.get('confirmation'),e['scope'].get('brand_key'))or not r or not valid_confirmation(r.get('confirmation'),e['scope'].get('brand_key'))or r['source_revisions'].get(a['id'])!=a['revision']:return False
+        return a.get('confirmed_identity_sha256')==digest(dict(platform=a['platform'],identity=a.get('platform_id')or a['url']))and r.get('evidence_sha256',{}).get(e['id'])==reviewed_evidence_digest(e)
+    def active(d):
+        return d.get('status','active')=='active' and all((not x.get('valid_from') or x['valid_from']<=now)and(not x.get('valid_until')or x['valid_until']>=now)for x in [d]+[sources[i]for i in d['evidence_ids']]) and all(social_usable(sources[i])for i in d['evidence_ids'])
+    def evaluate(n):
+        if n.get('condition'):
+            decision=(task or {}).get('decisions',{}).get(n['condition']['id'])
+            if not decision:return [dict(field=n['condition']['id'],reason='branch_decision',location='task')]
+            if not decision['applies']:return []
+        if 'field' in n:
+            if n.get('task_property')=='original_question' and (task or {}).get('original_question','').strip():return []
+            pool=context.get('data',[]) if n['location']=='context' else (task or {}).get('data',[]) if n['location']=='task' else context.get('data',[])+(task or {}).get('data',[])
+            candidates=[d for d in pool if d['field']==n['field'] and(not n.get('kind')or d['kind']==n['kind'])]
+            keys=set(n['scope'])|(set(scope)if n['location']=='task'else set())
+            scoped=[d for d in candidates if all(k in scope and d['scope'].get(k)==scope[k]for k in keys)and all(k not in d['scope']or d['scope'][k]==v for k,v in scope.items())]
+            valid=[d for d in scoped if active(d)and d['state']in n['states']and d['value']['type']in n['value_types']and(n.get('quantity')!='amount'or(d['value']['type']=='number'and d['value']['unit']==d['scope'].get('currency')))and(n.get('quantity')!='ratio'or(d['value']['type']=='number'and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(n.get('quantity')!='count'or(d['value']['type']=='number'and d['value']['number']>=0 and int(d['value']['number'])==d['value']['number']and not re.fullmatch('[A-Z]{3}',d['value']['unit'])))and(not n.get('evidence_roles')or any(sources[i].get('source_role')in n['evidence_roles']for i in d['evidence_ids']))]
+            coverage=next((r['minimum_coverage']for r in contract.get('social_evidence',{}).get('field_requirements',[])if r['field']==n['field']),None)
+            if coverage:valid=[d for d in valid if not any(sources[i].get('social')for i in d['evidence_ids'])or any((sources[i].get('social',{}).get('coverage')in ['transcript','audiovisual']if coverage=='video_body'else sources[i].get('social',{}).get('coverage')==coverage) for i in d['evidence_ids'])]
+            def proofs(d):
+                return [p for p in context.get('data',[])+(task or {}).get('data',[])if p['field']=='claim.proof'and p['state']in ['source_stated','user_confirmed','data_supported']and all(k in d['scope']and p['scope'].get(k)==d['scope'][k]for k in ['brand_key','product_id','product_version'])and all(k not in p['scope']or p['scope'][k]==v for k,v in d['scope'].items())and active(p)and any(r['relation']=='proof'and r['target_id']==p['id']for r in d.get('relations',[]))]
+            if n.get('requires_proof'):valid=[d for d in valid if proofs(d)]
+            usable=list({d['entity_id']:d for d in valid}.values())
+            def fail(reason):return [dict(field=n['field'],reason=reason,location=n['location'])]
+            if len(usable)<n['min_count']or('exact_count'in n and len(usable)!=n['exact_count']):
+                reason='conflicting'if any(d.get('status')=='conflicting'for d in scoped)else'stale_or_unread_evidence'if any(not active(d)for d in scoped)else'unconfirmed'if any(d['state']not in n['states']for d in scoped)else'scope_mismatch'if candidates and not scoped else'missing'
+                social=any(sources[i].get('social')for d in scoped for i in d['evidence_ids'])
+                if social and any(not active(d)for d in scoped):reason='unconfirmed_social_source'
+                elif social and coverage:reason='social_coverage_missing'
+                return fail(reason)
+            if any(d.get('status')=='conflicting'for d in scoped)or(n['field']in ['brand.identity','rule.target_cpa','rule.target_roas','rule.ranking','rule.adjustment','offer.price']and len({digest(d['value'])for d in valid})>1):return fail('conflicting')
+            used.update({d['id']:d for d in usable})
+            if n.get('requires_proof'):used.update({p['id']:p for d in usable for p in proofs(d)})
+            return []
+        if 'any'in n:
+            results=[]
+            for child in n['any']:
+                before=used.copy();result=evaluate(child);selected=used.copy();used.clear();used.update(before)
+                if not result:used.update(selected);return []
+                results+=result
+            return [{**r,'reason':'any_of:'+r['reason']}for r in results]
+        return [r for child in n.get('all',[])for r in evaluate(child)]
+    missing=evaluate(stage['requires'])
+    if contract['skill_id']=='MK-135'and request['stage']=='copy'and not missing:
+        proofs={d['id']for d in used.values()if d['field']=='claim.proof'}
+        for d in list(used.values()):
+            if d['field']=='claim.usp'and not any(x['relation']=='proof'and x['target_id']in proofs for x in d.get('relations',[])):missing.append(dict(field=d['id'],reason='missing_proof_link',location='context'))
+    if task and 'expected_task_revision'in request and task['revision']!=request['expected_task_revision']:missing.append(dict(field='task.revision',reason='revision_conflict',location='task'))
+    data={d['id']:d for d in context.get('data',[])}
+    for old in (task or {}).get('used_context',[]):
+        if old['id']not in data or digest(data[old['id']])!=old['sha256']:missing.append(dict(field=old['id'],reason='changed_dependency',location='context'))
+    if 'expected_context_revision'in request and request['expected_context_revision']!=context['revision']and not(task or {}).get('used_context'):missing.append(dict(field='context.revision',reason='revision_conflict',location='context'))
+    reasons=' '.join(r['reason']for r in missing)
+    needs_context=any(r['location']!='task'for r in missing)
+    status='conflicting_context'if any(r in reasons for r in ['conflicting','revision_conflict','changed_dependency'])else'needs_decision'if any(r in reasons for r in ['unconfirmed','branch_decision'])else'needs_create'if needs_context and not context['revision']else'needs_context'if needs_context else'needs_task_data'if missing else'ready'
+    available=[]
+    if status not in ['ready','conflicting_context']:
+        for name,candidate in contract['stages'].items():
+            if name==request['stage'] or not candidate['delivery']:continue
+            before=used.copy();problems=evaluate(candidate['requires']);used.clear();used.update(before)
+            if not problems:available.append(dict(stage=name,allowed_output=candidate['allowed_output']))
+    return dict(skill_id=contract['skill_id'],stage=request['stage'],status=status,available_stages=available,execution_allowed=status=='ready',delivery_allowed=status=='ready'and stage['delivery'],missing=missing,used_context=[dict(id=d['id'],sha256=digest(d))for d in used.values()if d['id']in data])
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--contract',type=Path,required=True);p.add_argument('--snapshot',type=Path,required=True);p.add_argument('--method',type=Path,required=True);p.add_argument('--purpose',choices=['start','delivery'],default='delivery');a=p.parse_args()
+    c=json.loads(a.contract.read_text());snapshot=json.loads(a.snapshot.read_text())
+    if hashlib.sha256(a.method.read_bytes()).hexdigest()!=c.get('method_sha256',c['source_sha256']):raise ValueError('CONTEXT_SKILL_VERSION_MISMATCH')
+    result=check(c,snapshot['input'],snapshot['context'],snapshot.get('task'),snapshot.get('now'))
+    print(json.dumps(result,ensure_ascii=False,indent=2));raise SystemExit(0 if result['delivery_allowed'if a.purpose=='delivery'else'execution_allowed']else 1)
+```
+
+## context-contract.json (inlined — save as context-contract.json)
+
+```json
+{
+  "skill_id": "MK-068",
+  "source_sha256": "6ffdb865f84b18d721e492126b9eb6d3617ab67863c1d1acd3382eb73d5ca9b1",
+  "role": "producer",
+  "stages": {
+    "prepare": {
+      "requires": {
+        "all": []
+      },
+      "delivery": false,
+      "allowed_output": "\u6574\u7406\u5df2\u53d6\u5f97\u8cc7\u6599\u53ca\u539f\u65b9\u6cd5\u7684\u78ba\u5207\u7f3a\u9805"
+    },
+    "teach": {
+      "requires": {
+        "all": []
+      },
+      "delivery": true,
+      "allowed_output": "\u65b9\u6cd5\u3001\u516c\u5f0f\u53ca\u660e\u793a\u5047\u8a2d\u793a\u4f8b"
+    },
+    "expense_cap": {
+      "requires": {
+        "all": [
+          {
+            "any": [
+              {
+                "field": "task.pre_marketing_contribution",
+                "label": "\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b",
+                "location": "task",
+                "states": [
+                  "data_supported",
+                  "user_confirmed"
+                ],
+                "value_types": [
+                  "number"
+                ],
+                "scope": [
+                  "brand_key",
+                  "product_id",
+                  "period_start",
+                  "period_end",
+                  "currency"
+                ],
+                "min_count": 1,
+                "source_line": 63,
+                "missing_action": "collect_authorized_source",
+                "preparation": null,
+                "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+              },
+              {
+                "all": [
+                  {
+                    "field": "task.net_revenue",
+                    "label": "\u540c\u671f\u9593\u71df\u6536",
+                    "location": "task",
+                    "states": [
+                      "data_supported",
+                      "user_confirmed"
+                    ],
+                    "value_types": [
+                      "number"
+                    ],
+                    "scope": [
+                      "brand_key",
+                      "product_id",
+                      "period_start",
+                      "period_end",
+                      "currency"
+                    ],
+                    "min_count": 1,
+                    "source_line": 63,
+                    "missing_action": "collect_authorized_source",
+                    "preparation": null,
+                    "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+                  },
+                  {
+                    "field": "task.non_marketing_variable_cost",
+                    "label": "\u540c\u53e3\u5f91\u5c0d\u61c9\u6210\u672c",
+                    "location": "task",
+                    "states": [
+                      "data_supported",
+                      "user_confirmed"
+                    ],
+                    "value_types": [
+                      "number"
+                    ],
+                    "scope": [
+                      "brand_key",
+                      "product_id",
+                      "period_start",
+                      "period_end",
+                      "currency"
+                    ],
+                    "min_count": 1,
+                    "source_line": 63,
+                    "missing_action": "collect_authorized_source",
+                    "preparation": null,
+                    "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "field": "task.unaccounted_fixed_cost",
+            "label": "\u5c1a\u672a\u6263\u9664\u56fa\u5b9a\u8cbb",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.profit_goal",
+            "label": "\u6838\u51c6\u76ee\u6a19\u5229\u6f64",
+            "location": "task",
+            "states": [
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u540c\u53e3\u5f91\u884c\u92b7\u8cbb\u7528\u4e0a\u9650"
+    },
+    "orders": {
+      "requires": {
+        "any": [
+          {
+            "field": "task.required_orders",
+            "label": "\u5df2\u76f4\u63a5\u63d0\u4f9b\u6240\u9700\u8a02\u55ae",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "all": [
+              {
+                "field": "task.revenue_goal",
+                "label": "\u6536\u5165\u76ee\u6a19",
+                "location": "task",
+                "states": [
+                  "data_supported",
+                  "user_confirmed"
+                ],
+                "value_types": [
+                  "number"
+                ],
+                "scope": [
+                  "brand_key",
+                  "product_id",
+                  "period_start",
+                  "period_end",
+                  "currency"
+                ],
+                "min_count": 1,
+                "source_line": 64,
+                "missing_action": "collect_authorized_source",
+                "preparation": null,
+                "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+              },
+              {
+                "field": "task.average_order_value",
+                "label": "\u5ba2\u55ae\u50f9",
+                "location": "task",
+                "states": [
+                  "data_supported",
+                  "user_confirmed"
+                ],
+                "value_types": [
+                  "number"
+                ],
+                "scope": [
+                  "brand_key",
+                  "currency",
+                  "period_end",
+                  "period_start",
+                  "product_id"
+                ],
+                "min_count": 1,
+                "source_line": 64,
+                "missing_action": "collect_authorized_source",
+                "preparation": null,
+                "quantity": "amount",
+                "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+              }
+            ]
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u8a02\u55ae\u53cd\u63a8"
+    },
+    "traffic": {
+      "requires": {
+        "any": [
+          {
+            "field": "task.required_traffic",
+            "label": "\u5df2\u76f4\u63a5\u63d0\u4f9b\u6d41\u91cf\u9700\u6c42",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "all": [
+              {
+                "any": [
+                  {
+                    "field": "task.required_orders",
+                    "label": "\u5df2\u76f4\u63a5\u63d0\u4f9b\u6240\u9700\u8a02\u55ae",
+                    "location": "task",
+                    "states": [
+                      "data_supported",
+                      "user_confirmed"
+                    ],
+                    "value_types": [
+                      "number"
+                    ],
+                    "scope": [
+                      "brand_key",
+                      "product_id",
+                      "period_start",
+                      "period_end",
+                      "currency"
+                    ],
+                    "min_count": 1,
+                    "source_line": 64,
+                    "missing_action": "collect_authorized_source",
+                    "preparation": null,
+                    "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "task.revenue_goal",
+                        "label": "\u6536\u5165\u76ee\u6a19",
+                        "location": "task",
+                        "states": [
+                          "data_supported",
+                          "user_confirmed"
+                        ],
+                        "value_types": [
+                          "number"
+                        ],
+                        "scope": [
+                          "brand_key",
+                          "product_id",
+                          "period_start",
+                          "period_end",
+                          "currency"
+                        ],
+                        "min_count": 1,
+                        "source_line": 64,
+                        "missing_action": "collect_authorized_source",
+                        "preparation": null,
+                        "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+                      },
+                      {
+                        "field": "task.average_order_value",
+                        "label": "\u5ba2\u55ae\u50f9",
+                        "location": "task",
+                        "states": [
+                          "data_supported",
+                          "user_confirmed"
+                        ],
+                        "value_types": [
+                          "number"
+                        ],
+                        "scope": [
+                          "brand_key",
+                          "currency",
+                          "period_end",
+                          "period_start",
+                          "product_id"
+                        ],
+                        "min_count": 1,
+                        "source_line": 64,
+                        "missing_action": "collect_authorized_source",
+                        "preparation": null,
+                        "quantity": "amount",
+                        "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "task.conversion_rate",
+                "label": "\u8f49\u63db\u7387",
+                "location": "task",
+                "states": [
+                  "data_supported",
+                  "user_confirmed"
+                ],
+                "value_types": [
+                  "number"
+                ],
+                "scope": [
+                  "brand_key",
+                  "product_id",
+                  "period_start",
+                  "period_end",
+                  "currency"
+                ],
+                "min_count": 1,
+                "source_line": 39,
+                "missing_action": "collect_authorized_source",
+                "preparation": null,
+                "source_excerpt": "\u300c\u96fb\u5546\u5ba2\u6236\u53ea\u7d66\u6708\u7e3d\u71df\u6536\u76ee\u6a19\u53ca\u5ee3\u544a\u9810\u7b97\uff0c\u4e0d\u540c\u610fPPC\u6307\u6a19\uff0c\u8a72\u5982\u4f55\u63d0\u51fa\u76ee\u6a19\u548c\u958b\u6703\u5831\u544a\u300d\u76f4\u63a5\u4f7f\u7528\u672cSkill\u3002\u4f9d\u65e2\u6709\u4e09\u6b65\u65b9\u6cd5\u8207\u7b2c4\u7bc0\u4ea4\u540c\u53e3\u5f91\u6210\u672c\u3001\u6e20\u9053\u71df\u6536\u60c5\u5883\u53ca\u53ef\u7528\u9810\u7b97\uff1b\u5168\u5e97\u6536\u5165\u4e0d\u5168\u90e8\u7b97PPC\u8cac\u4efb\uff0c\u4e5f\u4e0d\u76f4\u63a5\u9664\u4ee5\u5ee3\u544a\u9810\u7b97\u7576\u5e73\u53f0ROAS\u3002\u4ee5\u6e20\u9053\u71df\u6536\uff0fAOV\u53cd\u63a8\u8a02\u55ae\uff0c\u518d\u9664\u540c\u6e20\u9053\u6bcfsession\u8cfc\u8cb7\u7387\u53cd\u63a8sessions\uff1bCPC\u4f7f\u7528\u9ede\u64ca\u5206\u6bcd\uff0c\u4e0d\u6df7\u7528session\u8f49\u63db\u7387\u3002ROAS\uff0fCPA\u8207\u6210\u4ea4\u91cf\u3001\u6536\u5165\u6216\u8ca2\u737b\u53ca\u82b1\u8cbb\u4e26\u770b\uff0c\u6d41\u91cf\u4f5c\u898f\u5283\u8207\u8a3a\u65b7\uff0c\u4e0d\u7368\u7acb\u5224\u6210\u529f"
+              }
+            ]
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u6d41\u91cf\u53cd\u63a8"
+    },
+    "net_profit": {
+      "requires": {
+        "all": [
+          {
+            "field": "task.net_revenue",
+            "label": "\u6536\u5165",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "currency",
+              "period_end",
+              "period_start",
+              "product_id"
+            ],
+            "min_count": 1,
+            "source_line": 39,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "quantity": "amount",
+            "source_excerpt": "\u300c\u96fb\u5546\u5ba2\u6236\u53ea\u7d66\u6708\u7e3d\u71df\u6536\u76ee\u6a19\u53ca\u5ee3\u544a\u9810\u7b97\uff0c\u4e0d\u540c\u610fPPC\u6307\u6a19\uff0c\u8a72\u5982\u4f55\u63d0\u51fa\u76ee\u6a19\u548c\u958b\u6703\u5831\u544a\u300d\u76f4\u63a5\u4f7f\u7528\u672cSkill\u3002\u4f9d\u65e2\u6709\u4e09\u6b65\u65b9\u6cd5\u8207\u7b2c4\u7bc0\u4ea4\u540c\u53e3\u5f91\u6210\u672c\u3001\u6e20\u9053\u71df\u6536\u60c5\u5883\u53ca\u53ef\u7528\u9810\u7b97\uff1b\u5168\u5e97\u6536\u5165\u4e0d\u5168\u90e8\u7b97PPC\u8cac\u4efb\uff0c\u4e5f\u4e0d\u76f4\u63a5\u9664\u4ee5\u5ee3\u544a\u9810\u7b97\u7576\u5e73\u53f0ROAS\u3002\u4ee5\u6e20\u9053\u71df\u6536\uff0fAOV\u53cd\u63a8\u8a02\u55ae\uff0c\u518d\u9664\u540c\u6e20\u9053\u6bcfsession\u8cfc\u8cb7\u7387\u53cd\u63a8sessions\uff1bCPC\u4f7f\u7528\u9ede\u64ca\u5206\u6bcd\uff0c\u4e0d\u6df7\u7528session\u8f49\u63db\u7387\u3002ROAS\uff0fCPA\u8207\u6210\u4ea4\u91cf\u3001\u6536\u5165\u6216\u8ca2\u737b\u53ca\u82b1\u8cbb\u4e26\u770b\uff0c\u6d41\u91cf\u4f5c\u898f\u5283\u8207\u8a3a\u65b7\uff0c\u4e0d\u7368\u7acb\u5224\u6210\u529f"
+          },
+          {
+            "field": "task.order_company_cost",
+            "label": "\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u53ca\u6db5\u84cb\u7bc4\u570d",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 65,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u6de8\u5229\u6a21\u578b\uff1a\u53d6\u6536\u5165\u3001\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u3001\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u53ca\u9069\u7528\u7a05\u984d\u5047\u8a2d\uff0c\u6309\u4e0b\u65b9 A\u2013C \u7bc0\u88dc\u8db3\u6703\u6539\u8b8a\u7d50\u679c\u7684\u6b04\u4f4d"
+          },
+          {
+            "field": "task.net_profit_tax_basis",
+            "label": "\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u8207\u9069\u7528\u7a05\u984d\u5047\u8a2d",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 65,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u6de8\u5229\u6a21\u578b\uff1a\u53d6\u6536\u5165\u3001\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u3001\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u53ca\u9069\u7528\u7a05\u984d\u5047\u8a2d\uff0c\u6309\u4e0b\u65b9 A\u2013C \u7bc0\u88dc\u8db3\u6703\u6539\u8b8a\u7d50\u679c\u7684\u6b04\u4f4d"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u6de8\u5229\u6a21\u578b A \u81f3 C"
+    },
+    "reinvestment": {
+      "requires": {
+        "all": [
+          {
+            "field": "task.reinvestment_basis",
+            "label": "\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u5206\u6bcd\u8207\u671f\u9593",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          },
+          {
+            "field": "task.cash_timing_budget",
+            "label": "\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u8207\u53ef\u627f\u64d4\u984d\u5ea6",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          },
+          {
+            "field": "task.reinvestment_candidates",
+            "label": "\u5229\u6f64\u518d\u6295\u5165\u5019\u9078\u8207\u6bd4\u8f03\u4f9d\u64da",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u5229\u6f64\u518d\u6295\u5165 D \u81f3 E"
+    },
+    "partial": {
+      "requires": {
+        "any": [
+          {
+            "field": "task.pre_marketing_contribution",
+            "label": "\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.net_revenue",
+            "label": "\u540c\u671f\u9593\u71df\u6536",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.non_marketing_variable_cost",
+            "label": "\u540c\u53e3\u5f91\u5c0d\u61c9\u6210\u672c",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.unaccounted_fixed_cost",
+            "label": "\u5c1a\u672a\u6263\u9664\u56fa\u5b9a\u8cbb",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.profit_goal",
+            "label": "\u6838\u51c6\u76ee\u6a19\u5229\u6f64",
+            "location": "task",
+            "states": [
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 63,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8cbb\u7528\u4e0a\u9650\uff1a\u540c\u671f\u9593\u3001\u540c\u53e3\u5f91\u7684\u884c\u92b7\u524d\u53ef\u7528\u8ca2\u737b\u3001\u5c1a\u672a\u6263\u9664\u7684\u56fa\u5b9a\u8cbb\u8207\u6838\u51c6\u76ee\u6a19\u5229\u6f64\uff1b\u82e5\u53ef\u7528\u8ca2\u737b\u672a\u77e5\uff0c\u518d\u53d6\u71df\u6536\u8207\u5c0d\u61c9\u6210\u672c\u63a8\u7b97"
+          },
+          {
+            "field": "task.required_orders",
+            "label": "\u5df2\u76f4\u63a5\u63d0\u4f9b\u6240\u9700\u8a02\u55ae",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "field": "task.revenue_goal",
+            "label": "\u6536\u5165\u76ee\u6a19",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "field": "task.average_order_value",
+            "label": "\u5ba2\u55ae\u50f9",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "currency",
+              "period_end",
+              "period_start",
+              "product_id"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "quantity": "amount",
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "field": "task.required_traffic",
+            "label": "\u5df2\u76f4\u63a5\u63d0\u4f9b\u6d41\u91cf\u9700\u6c42",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 64,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u8a02\u55ae\u8207\u6d41\u91cf\u53cd\u63a8\uff1a\u5728\u6536\u5165\u76ee\u6a19\u5df2\u77e5\u6216\u53ef\u63a8\u7b97\u5f8c\uff0c\u53d6\u5ba2\u55ae\u8207\u8f49\u63db\u7387\uff1b\u5df2\u76f4\u63a5\u63d0\u4f9b\u8a02\u55ae\u6216\u6d41\u91cf\u9700\u6c42\u6642\uff0c\u6cbf\u7528\u5176\u53e3\u5f91\u8207\u4f86\u6e90"
+          },
+          {
+            "field": "task.conversion_rate",
+            "label": "\u8f49\u63db\u7387",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "product_id",
+              "period_start",
+              "period_end",
+              "currency"
+            ],
+            "min_count": 1,
+            "source_line": 39,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "\u300c\u96fb\u5546\u5ba2\u6236\u53ea\u7d66\u6708\u7e3d\u71df\u6536\u76ee\u6a19\u53ca\u5ee3\u544a\u9810\u7b97\uff0c\u4e0d\u540c\u610fPPC\u6307\u6a19\uff0c\u8a72\u5982\u4f55\u63d0\u51fa\u76ee\u6a19\u548c\u958b\u6703\u5831\u544a\u300d\u76f4\u63a5\u4f7f\u7528\u672cSkill\u3002\u4f9d\u65e2\u6709\u4e09\u6b65\u65b9\u6cd5\u8207\u7b2c4\u7bc0\u4ea4\u540c\u53e3\u5f91\u6210\u672c\u3001\u6e20\u9053\u71df\u6536\u60c5\u5883\u53ca\u53ef\u7528\u9810\u7b97\uff1b\u5168\u5e97\u6536\u5165\u4e0d\u5168\u90e8\u7b97PPC\u8cac\u4efb\uff0c\u4e5f\u4e0d\u76f4\u63a5\u9664\u4ee5\u5ee3\u544a\u9810\u7b97\u7576\u5e73\u53f0ROAS\u3002\u4ee5\u6e20\u9053\u71df\u6536\uff0fAOV\u53cd\u63a8\u8a02\u55ae\uff0c\u518d\u9664\u540c\u6e20\u9053\u6bcfsession\u8cfc\u8cb7\u7387\u53cd\u63a8sessions\uff1bCPC\u4f7f\u7528\u9ede\u64ca\u5206\u6bcd\uff0c\u4e0d\u6df7\u7528session\u8f49\u63db\u7387\u3002ROAS\uff0fCPA\u8207\u6210\u4ea4\u91cf\u3001\u6536\u5165\u6216\u8ca2\u737b\u53ca\u82b1\u8cbb\u4e26\u770b\uff0c\u6d41\u91cf\u4f5c\u898f\u5283\u8207\u8a3a\u65b7\uff0c\u4e0d\u7368\u7acb\u5224\u6210\u529f"
+          },
+          {
+            "field": "task.net_revenue",
+            "label": "\u6536\u5165",
+            "location": "task",
+            "states": [
+              "data_supported",
+              "user_confirmed"
+            ],
+            "value_types": [
+              "number"
+            ],
+            "scope": [
+              "brand_key",
+              "currency",
+              "period_end",
+              "period_start",
+              "product_id"
+            ],
+            "min_count": 1,
+            "source_line": 39,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "quantity": "amount",
+            "source_excerpt": "\u300c\u96fb\u5546\u5ba2\u6236\u53ea\u7d66\u6708\u7e3d\u71df\u6536\u76ee\u6a19\u53ca\u5ee3\u544a\u9810\u7b97\uff0c\u4e0d\u540c\u610fPPC\u6307\u6a19\uff0c\u8a72\u5982\u4f55\u63d0\u51fa\u76ee\u6a19\u548c\u958b\u6703\u5831\u544a\u300d\u76f4\u63a5\u4f7f\u7528\u672cSkill\u3002\u4f9d\u65e2\u6709\u4e09\u6b65\u65b9\u6cd5\u8207\u7b2c4\u7bc0\u4ea4\u540c\u53e3\u5f91\u6210\u672c\u3001\u6e20\u9053\u71df\u6536\u60c5\u5883\u53ca\u53ef\u7528\u9810\u7b97\uff1b\u5168\u5e97\u6536\u5165\u4e0d\u5168\u90e8\u7b97PPC\u8cac\u4efb\uff0c\u4e5f\u4e0d\u76f4\u63a5\u9664\u4ee5\u5ee3\u544a\u9810\u7b97\u7576\u5e73\u53f0ROAS\u3002\u4ee5\u6e20\u9053\u71df\u6536\uff0fAOV\u53cd\u63a8\u8a02\u55ae\uff0c\u518d\u9664\u540c\u6e20\u9053\u6bcfsession\u8cfc\u8cb7\u7387\u53cd\u63a8sessions\uff1bCPC\u4f7f\u7528\u9ede\u64ca\u5206\u6bcd\uff0c\u4e0d\u6df7\u7528session\u8f49\u63db\u7387\u3002ROAS\uff0fCPA\u8207\u6210\u4ea4\u91cf\u3001\u6536\u5165\u6216\u8ca2\u737b\u53ca\u82b1\u8cbb\u4e26\u770b\uff0c\u6d41\u91cf\u4f5c\u898f\u5283\u8207\u8a3a\u65b7\uff0c\u4e0d\u7368\u7acb\u5224\u6210\u529f"
+          },
+          {
+            "field": "task.order_company_cost",
+            "label": "\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u53ca\u6db5\u84cb\u7bc4\u570d",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 65,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u6de8\u5229\u6a21\u578b\uff1a\u53d6\u6536\u5165\u3001\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u3001\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u53ca\u9069\u7528\u7a05\u984d\u5047\u8a2d\uff0c\u6309\u4e0b\u65b9 A\u2013C \u7bc0\u88dc\u8db3\u6703\u6539\u8b8a\u7d50\u679c\u7684\u6b04\u4f4d"
+          },
+          {
+            "field": "task.net_profit_tax_basis",
+            "label": "\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u8207\u9069\u7528\u7a05\u984d\u5047\u8a2d",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 65,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u6de8\u5229\u6a21\u578b\uff1a\u53d6\u6536\u5165\u3001\u9010\u55ae\u8207\u516c\u53f8\u8cbb\u7528\u3001\u76ee\u6a19\u6de8\u5229\u5b9a\u7fa9\u53ca\u9069\u7528\u7a05\u984d\u5047\u8a2d\uff0c\u6309\u4e0b\u65b9 A\u2013C \u7bc0\u88dc\u8db3\u6703\u6539\u8b8a\u7d50\u679c\u7684\u6b04\u4f4d"
+          },
+          {
+            "field": "task.reinvestment_basis",
+            "label": "\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u5206\u6bcd\u8207\u671f\u9593",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          },
+          {
+            "field": "task.cash_timing_budget",
+            "label": "\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u8207\u53ef\u627f\u64d4\u984d\u5ea6",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          },
+          {
+            "field": "task.reinvestment_candidates",
+            "label": "\u5229\u6f64\u518d\u6295\u5165\u5019\u9078\u8207\u6bd4\u8f03\u4f9d\u64da",
+            "location": "task",
+            "states": [
+              "source_stated",
+              "user_confirmed",
+              "data_supported"
+            ],
+            "value_types": [
+              "text",
+              "texts",
+              "references"
+            ],
+            "scope": [],
+            "min_count": 1,
+            "source_line": 66,
+            "missing_action": "collect_authorized_source",
+            "preparation": null,
+            "source_excerpt": "- \u5229\u6f64\u518d\u6295\u5165\uff1a\u53e6\u53d6\u5229\u6f64\u57fa\u790e\u3001\u6bd4\u4f8b\u7684\u5206\u6bcd\u8207\u671f\u9593\u3001\u65e2\u6709\u9810\u7b97\u3001\u6536\u4ed8\u6642\u9ede\u53ca\u53ef\u627f\u64d4\u984d\u5ea6\uff0c\u4f9d D\u2013E \u7bc0\u6bd4\u8f03\u5019\u9078"
+          }
+        ]
+      },
+      "delivery": true,
+      "allowed_output": "\u53ea\u4ea4\u5df2\u8b80\u4f86\u6e90\u652f\u6301\u7684\u5c0d\u61c9\u4e8b\u5be6\u6216\u8349\u7a3f\uff0c\u9010\u9805\u9644\u4f86\u6e90\u8207\u672a\u5b8c\u6210\u6bb5\u843d\uff1b\u9700\u8981\u7f3a\u4ef6\u7684\u7d50\u8ad6\u5f85\u88dc\u4f86\u6e90\u5f8c\u63a5\u7e8c"
+    }
+  },
+  "writeback": [
+    "rule.policy",
+    "rule.cost_definition"
+  ],
+  "invalidation": {
+    "fields": [],
+    "dependents": "\u4f9d\u5be6\u969b\u4f7f\u7528\u8cc7\u6599 ID \u8207\u6458\u8981\u91cd\u67e5"
+  },
+  "social_evidence": {
+    "schema_version": 1,
+    "applies_to": "social_evidence_only",
+    "account_confirmation_required": true,
+    "content_review_required": true,
+    "source_revision_required": true,
+    "founder_and_brand_separate": true,
+    "provider_persona_inference_state": "hypothesis",
+    "company_identity_from_social": false,
+    "missing_action": "discover_confirm_collect_review_sources",
+    "raw_content": "read_selected_evidence_on_demand",
+    "workflow": [
+      "discover_accounts_and_preview",
+      "confirm_account_relationship_and_usage",
+      "collect_relevant_original_content",
+      "show_extracted_fields_with_sources",
+      "confirm_selected_facts_then_writeback"
+    ],
+    "snapshot_fields": {
+      "source_accounts": [
+        "id",
+        "platform",
+        "url",
+        "platform_id (optional)",
+        "revision",
+        "status=confirmed",
+        "relationship",
+        "usage",
+        "confirmation",
+        "confirmed_identity_sha256"
+      ],
+      "source_reviews": [
+        "id",
+        "status=approved",
+        "source_revisions",
+        "confirmation",
+        "evidence_sha256"
+      ],
+      "evidence.social": [
+        "source_id",
+        "collection_id",
+        "platform",
+        "platform_content_id",
+        "content_kind",
+        "source_revision",
+        "coverage",
+        "review_id"
+      ]
+    },
+    "identity_digest": "sha256 of canonical JSON {platform,identity:platform_id or url}",
+    "confirmation_evidence": "Original conversation or approved_document excerpt, source, retrieved_at, brand scope and sha256 of the excerpt",
+    "coverage_requirements": {
+      "metadata_only": "video_description",
+      "transcript": "transcript with language, origin and start/end timecodes",
+      "audiovisual": "audiovisual_analysis with reader, audio/visual modes, timecodes and receipt",
+      "video_body": [
+        "transcript",
+        "audiovisual"
+      ]
+    },
+    "search_candidates": "Host searches and reads original discovery evidence, then calls brand_sources_add; candidate still needs user confirmation",
+    "review_evidence_digest": "sha256 of the approved full evidence JSON with recursively sorted object keys; task evidence must match the approved digest",
+    "policy_sha256": "0d459af1d6903ed822d51764268ae42d85ce5c452b03093b7d84f4b42fe29a69",
+    "field_requirements": []
+  },
+  "schema_version": 1,
+  "method_sha256": "8b30c5641f401a22c5f9f00d0c28bc80ec8c60b26ee15aa1dab703335e6ce811",
+  "method_path": "skills/mk-068/SKILL.md",
+  "source_language": "zh-TW",
+  "source_note": "Source excerpts preserve the reviewed method language; structured checks are shared across editions."
+}
+```
