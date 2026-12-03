@@ -34,6 +34,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Bun must be installed before any step calls it: the version step
+      # below reads package.json through bun.
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
       # The release workflow reads the version from its `validate` job. Here the
       # version comes from package.json, the same source that job read.
       - name: Set the release version from package.json
@@ -41,9 +46,6 @@ jobs:
         run: |
           $version = bun -p 'require("./package.json").version'
           "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Set up Bun
-        uses: ./.github/actions/setup-bun
 
       # The Linux job checks types with tsrs, as PR CI does. tsrs has no Windows binary, so a type check
       # here would use `tsc` from another TypeScript version and could stop a release that CI passed.
