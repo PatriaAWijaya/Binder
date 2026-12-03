@@ -1,6 +1,7 @@
 // Makes and checks `src/main/released-schema-versions.ts`: for each released desktop version, the
 // highest `openbot.db` schema version that it can open. The values come from the migration list of
-// `src/backend/openbot-database-schema.ts` at each `v<x.y.z>` tag.
+// `src/backend/openbot-database-schema.ts` at each `v<x.y.z>` tag. A source that imports the list
+// from `./migrations/registry` reads the registry at the same tag.
 //
 //   bun scripts/released-schema-versions.ts          checks the table against the tags
 //   bun scripts/released-schema-versions.ts --write  writes the table again from the tags
@@ -17,6 +18,7 @@ import { compareReleaseVersions, parseReleaseVersion } from "../packages/contrac
 const ROOT = resolve(import.meta.dirname, "..");
 const TABLE = join(ROOT, "src/main/released-schema-versions.ts");
 const SCHEMA_SOURCE = "src/backend/openbot-database-schema.ts";
+const REGISTRY_SOURCE = "src/backend/migrations/registry.ts";
 /** The last release that does not record its schema version. Later releases are not in the table. */
 const LAST_RELEASE = "0.72.0";
 
@@ -47,6 +49,26 @@ function highestSchemaVersion(source: string | null, tag: string): number {
       throw new Error(`${tag}: the migration list has no valid versions.`);
     }
     return Math.max(...versions);
+  }
+  // The fork releases v0.1.0-v0.1.2 import the migration list from the registry instead of
+  // listing it inline. Read the registry at the same tag: each import alias carries the
+  // migration version (`migration as migration0012`), and the highest alias is the highest
+  // schema version that release can open. An empty registry opens only the baseline, as the
+  // source itself does (`MIGRATIONS[last]?.version ?? BASELINE_SCHEMA_VERSION`).
+  if (/import\s*\{\s*MIGRATIONS\s*\}\s*from\s*"\.\/migrations\/registry"/.test(source)) {
+    let registry: string;
+    try {
+      registry = git(["show", `${tag}:${REGISTRY_SOURCE}`]);
+    } catch {
+      throw new Error(`${tag}: the migration registry is missing in ${REGISTRY_SOURCE}.`);
+    }
+    const versions = [...registry.matchAll(/import\s*\{\s*migration\s+as\s+migration(\d+)\s*\}\s*from\s*"/g)].map(
+      (match) => Number.parseInt(match[1] ?? "", 10),
+    );
+    if (versions.length > 0) return Math.max(...versions);
+    const baseline = /const BASELINE_SCHEMA_VERSION = (\d+);/.exec(source)?.[1];
+    if (baseline) return Number.parseInt(baseline, 10);
+    throw new Error(`${tag}: the migration registry has no versions.`);
   }
   // The first releases had one schema version and no migration list.
   const single = /const SCHEMA_VERSION = (\d+);/.exec(source)?.[1];
@@ -81,8 +103,13 @@ function tableFromTags(): Map<string, number> {
       source = null;
     }
     const schema = highestSchemaVersion(source, `v${version}`);
-    // A release never opens fewer schema versions than the release before it.
-    if (schema < previous) throw new Error(`v${version} has schema ${schema}, less than ${previous} before it.`);
+    // A release never opens fewer schema versions than the release before it. A tag with no
+    // database (schema 0) is not a release that opens fewer: v0.1.0-v0.1.2 are the fork releases
+    // of Nov 2026 (schema 74), while v0.1.3-v0.1.11 are upstream Aug 2026 tags with no schema
+    // file at this path. The version order mixes the two lines, so the drop to 0 at that seam
+    // is expected, and the check does not apply to a tag with no database.
+    if (schema > 0 && schema < previous)
+      throw new Error(`v${version} has schema ${schema}, less than ${previous} before it.`);
     previous = schema;
     table.set(version, schema);
   }

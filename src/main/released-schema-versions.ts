@@ -3,9 +3,9 @@
 // For each released desktop version up to 0.72.0, the highest `openbot.db` schema version that it
 // can open. Later versions record their own schema version in the start attempts file.
 export const RELEASED_SCHEMA_VERSIONS: Readonly<Record<string, number>> = {
-  "0.1.0": 0,
-  "0.1.1": 0,
-  "0.1.2": 0,
+  "0.1.0": 74,
+  "0.1.1": 74,
+  "0.1.2": 74,
   "0.1.3": 0,
   "0.1.4": 0,
   "0.1.5": 0,
