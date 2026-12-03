@@ -53,6 +53,14 @@ These builds are unsigned (ad-hoc). macOS shows a Gatekeeper warning on first op
 shows a SmartScreen warning. Both are expected for an unsigned build. On macOS, open the app anyway
 from System Settings › Privacy & Security.
 
+### Recent updates
+
+- **0.1.2** — The Dock icon now keeps the new BINDER mark when a logo color is chosen; regenerated logo color icons.
+- **0.1.1** — The new app icon and the bundled skill catalog v7 (153 skills).
+- **0.1.0** — The first BINDER release: new name, new mark and wordmark, catalog v7, and the organisation direction flow.
+
+See the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the full notes of each release. Each new release adds one line here.
+
 ## Features
 
 - **Companies and teams** — Create a company, hire a CEO agent, and divide the work into
