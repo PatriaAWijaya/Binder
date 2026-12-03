@@ -2,8 +2,13 @@
 
 # BINDER
 
+**A local-first desktop workspace for teams of persistent AI teammates.**
+
 [![CI](https://github.com/PatriaAWijaya/Binder/actions/workflows/ci.yml/badge.svg)](https://github.com/PatriaAWijaya/Binder/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/PatriaAWijaya/Binder?sort=semver)](https://github.com/PatriaAWijaya/Binder/releases)
+
+[Download](#download) · [Features](#features) · [Build](#building-from-source) · [Contribute](#contributing) · [Changelog](CHANGELOG.md) · [Support](#support-the-project)
 
 BINDER is a local-first desktop workspace for teams of persistent AI teammates. Build companies,
 hire a CEO, divide the work into divisions, and let agents work together in one desktop app. It
@@ -16,8 +21,14 @@ Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and 
 (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local
 queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
 
-BINDER is version 0.1.0, the Community edition. It is in active development on the `main` branch, and
-no public release is published yet. See [Install](#install) to build it from source.
+BINDER 0.1.2 is the latest release, the Community edition. The tree is at 0.1.3 in development on
+the `binder` branch. See [Download](#download) to get the latest release, or
+[Building from source](#building-from-source) to build it.
+
+**New in 0.1.2:** the Dock icon now keeps the new BINDER mark when a logo color is chosen. This
+release ships the regenerated logo color icons. See the [changelog](CHANGELOG.md) for what changed
+in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
+notes of each release.
 
 > [!WARNING]
 > Agents run with `danger-full-access` and `approvalPolicy: never`. They can read and modify files,
@@ -25,37 +36,54 @@ no public release is published yet. See [Install](#install) to build it from sou
 > after the explicit first-launch consent.
 > Run only agents and tasks you trust, keep backups, and review [Security](#security) before use.
 
-## Companies and teams
+## Download
 
-BINDER organizes agents into companies. Create a company, hire a CEO agent, and divide the work
-into divisions, each led by a Head agent. The CEO directs the company through a question-and-answer
-session that produces the company direction: Vision, Mission, Core Value, Articles of Association and Bylaws, Budget, Goals, KPI, and
-OKR. The organization chart composes itself from the approved direction and divisions.
+Get the latest version from the **[Releases page](https://github.com/PatriaAWijaya/Binder/releases)**:
 
-Assign Model to Role controls which model each role uses. The CEO's model must differ from every
-Head of Division's model. Two divisions may share one model.
+| System | Package | How to run |
+| --- | --- | --- |
+| macOS 13 or newer (Apple silicon) | `BINDER-0.1.2-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | `BINDER-0.1.2-x64.exe` | Open the installer and follow the steps. |
+| Linux (x64) | `BINDER-0.1.2-x64.AppImage` | `chmod +x` the AppImage and run it. |
 
-## Marketplace
+The Releases page also has the other builds (macOS Intel, Linux arm64, the ZIP update files, and
+the macOS Host package) and the SHA256 checksums.
 
-Install Skills, Agents, and Apps from the Marketplace. Skills are instruction packs that teach an
-agent a reusable workflow; the launch catalog is at version 6. Apps connect tools and services that
-agents use, as MCP servers. Marketplace content is installed into the local app; your data stays on
-your computer.
+These builds are unsigned (ad-hoc). macOS shows a Gatekeeper warning on first open and Windows
+shows a SmartScreen warning. Both are expected for an unsigned build. On macOS, open the app anyway
+from System Settings › Privacy & Security.
 
-## What works
+## Features
 
-- Prompt-driven agent creation and editing on desktop and mobile, with editable instructions, avatar, and section review before saving.
-- Persistent agents backed by independent Codex, Claude, Grok, Gemini, Cursor, Cline, Pi, Muse, Inception, DeepSeek, OpenRouter, Kimi, Devin, GitHub Copilot, Mistral, or custom-gateway sessions and local workspaces.
-- Custom OpenAI-compatible endpoints and custom ACP agents, with detection of local model servers (Ollama, LM Studio) and installed agents.
-- Per-agent context monitoring with automatic compaction before long threads exhaust the model window.
-- FIFO message queues with pause, resume, cancellation, and crash-safe persistence.
-- Agent-to-agent messages, replies, reactions, images, and managed file transfers.
-- Shared desktop channel chats with one task owner, explicit delegation, shared history, and Stop, Resume, Reassign, Archive, and Restore controls.
-- A persistent embedded browser that agents can open, inspect, and control.
-- Optional Computer Use on macOS, Windows and Linux through the `cua-driver` binary in the release, which BINDER starts as its own child process and gives to every provider.
-- Per-agent model, reasoning, profile, notification, browser, and panel state.
-- Local data and privacy-safe diagnostics exports from the account menu.
-- Optional BINDER accounts through one-time email codes. The account API runs on Cloudflare Workers and D1.
+- **Companies and teams** — Create a company, hire a CEO agent, and divide the work into
+  divisions, each led by a Head agent. The CEO directs the company through a question-and-answer
+  session that produces the company direction: Vision, Mission, Core Value, Articles of Association
+  and Bylaws, Budget, Goals, KPI, and OKR. The organization chart composes itself from the approved
+  direction and divisions. Assign Model to Role controls which model each role uses. The CEO model
+  must differ from every Head of Division model. Two divisions may share one model.
+- **Marketplace** — Install Skills, Agents, and Apps from the Marketplace. Skills are instruction
+  packs that teach an agent a reusable workflow. The bundled catalog holds 751 skills, including
+  the 106-skill CEO pack that installs on the CEO agent at contract. Apps connect tools and
+  services that agents use, as MCP servers. Marketplace content is installed into the local app.
+  Your data stays on your computer.
+- **Agents** — Prompt-driven agent creation and editing on desktop and mobile, with editable
+  instructions, avatar, and section review before saving. Persistent agents backed by independent
+  Codex, Claude, Grok, Gemini, Cursor, Cline, Pi, Muse, Inception, DeepSeek, OpenRouter, Kimi,
+  Devin, GitHub Copilot, Mistral, or custom-gateway sessions and local workspaces.
+- **Providers** — Custom OpenAI-compatible endpoints and custom ACP agents, with detection of
+  local model servers (Ollama, LM Studio) and installed agents.
+- **Context and queues** — Per-agent context monitoring with automatic compaction before long
+  threads exhaust the model window. FIFO message queues with pause, resume, cancellation, and
+  crash-safe persistence.
+- **Messaging and files** — Agent-to-agent messages, replies, reactions, images, and managed file
+  transfers. Shared desktop channel chats with one task owner, explicit delegation, shared history,
+  and Stop, Resume, Reassign, Archive, and Restore controls.
+- **Browser and Computer Use** — A persistent embedded browser that agents can open, inspect, and
+  control. Optional Computer Use on macOS, Windows and Linux through the `cua-driver` binary in
+  the release, which BINDER starts as its own child process and gives to every provider.
+- **Settings and privacy** — Per-agent model, reasoning, profile, notification, browser, and panel
+  state. Local data and privacy-safe diagnostics exports from the account menu. Optional BINDER
+  accounts through one-time email codes. The account API runs on Cloudflare Workers and D1.
 
 BINDER is local-first, not offline-only. Each provider connects to its own service: Codex to OpenAI,
 Claude to Anthropic, Grok to xAI, Gemini to Google, Cursor to Cursor, Cline to Cline, Kimi to
@@ -64,14 +92,9 @@ Inception, DeepSeek, and OpenRouter connect to their providers, custom gateways 
 endpoint you set, and local model servers (Ollama, LM Studio) stay on your computer. Visited pages
 use the network, and installed plugins may connect to their own services.
 
-## Install
+## Building from source
 
-BINDER supports macOS 13 or newer on Apple silicon or Intel, Windows 10 or newer on x64 systems, and x64
-or arm64 Linux as an AppImage.
-
-No public release is published yet. Releases will ship through
-[GitHub Releases](https://github.com/PatriaAWijaya/Binder/releases). Until the first release,
-build BINDER from source:
+Get the latest release from [Download](#download), or build BINDER from source:
 
 ```bash
 git clone https://github.com/PatriaAWijaya/Binder.git
@@ -287,7 +310,7 @@ Install it on Windows in PowerShell:
 iex "& {$(irm https://bun.com/install.ps1)} -Version 1.4.2"
 ```
 
-Active development happens on the `main` branch.
+Active development happens on the `binder` branch.
 
 ```bash
 git clone https://github.com/PatriaAWijaya/Binder.git
@@ -677,10 +700,11 @@ described above.
 
 ## Releases
 
-No public release is published yet. When the first release ships, it will be tag-driven:
-`bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
+Releases are tag-driven: `bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
 After review, commit, preflight, and tag the release; pushing the tag builds the release in GitHub
-Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md).
+Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md). The latest
+release is [0.1.2](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.2); see
+[Download](#download) to get it.
 
 > [!NOTE]
 > Release signing and notarization are not set up for BINDER yet, and no Docker image is
@@ -691,6 +715,10 @@ Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEAS
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). BINDER has no contributor license agreement. You keep the copyright in your contributions, and each contribution is under the PolyForm Noncommercial License 1.0.0. Community behavior is governed by the
 [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Support the project
+
+Found a bug or have an idea? Open an [issue](https://github.com/PatriaAWijaya/Binder/issues). For setup problems, see [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## License and attribution
 
