@@ -1,5 +1,6 @@
 ### Added
 
+- The README now follows the BananaV layout: a Download section with the latest release, its installers, and the list of recent updates, a Features section, and a short note on what is new in each release. The stale "no public release" text is gone.
 - BINDER v0.1.2: the app version is now 0.1.2. This release ships the regenerated logo color icons described below.
 - BINDER v0.1.1: the app version is now 0.1.1. This release ships the new app icon and the bundled skill catalog v7 described below.
 - The app icon is now the BINDER mark: a white ribbon B on a blue tile, with the macOS 26 glass look (dark, clear and tinted versions from the new asset catalog). The macOS icon, the Windows icon and the Linux icon all use the same artwork, and the asset catalog that macOS 26 reads ships in the app again.
