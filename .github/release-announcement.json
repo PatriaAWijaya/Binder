@@ -4,7 +4,7 @@
     "The skill catalog is now 751 skills, each one verified by direct reading, with the 106-skill CEO pack installing automatically when you contract a CEO.",
     "BINDER has its own identity now: the blue B mark on the app icon and favicon, costs in rupiah for the Indonesian interface, and page titles in 32 px bold.",
     "Give direction to the CEO end to end: a nine-question interview covering Vision, Mission, Core Values, AD/ART, Budget, Goals, KPI and OKR, then one proposal at a time, one decision each.",
-    "A child company on this computer loads again, and creating a local server no longer fails after the protocol fixes."
+    "The Windows installer builds again: the remote desktop runtime now ships from its published release, so the Windows, macOS and Linux installers come from the same tree."
   ],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }
