@@ -225,7 +225,6 @@ Structure all audit reports as:
 | `finance/financial-analyst` | Data involves financial statements or accounting figures |
 | `finance/saas-metrics-coach` | Data is subscription/event data feeding SaaS KPIs |
 | `engineering/database-designer` | Issues trace back to schema design or normalization |
-| `engineering/tech-debt-tracker` | Data quality issues are systemic and need to be tracked as tech debt |
 | `product-team/product-analytics` | Auditing product event data (funnels, sessions, retention) |
 
 **When NOT to use this skill:**

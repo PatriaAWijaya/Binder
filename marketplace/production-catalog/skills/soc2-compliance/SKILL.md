@@ -680,7 +680,7 @@ Auditors use sampling to test operating effectiveness. Understanding the methodo
 
 This reference answers exactly one decision: **how do we prepare for and operate the SOC 2 Type II examination cycle — the 6-12 month observation period that produces the bound SOC 2 report?**
 
-Pair with this skill's Python tools (`control_matrix_builder.py`, `evidence_tracker.py`, `gap_analyzer.py`) and `compliance-os/scripts/audit_simulator.py` for mock-audit preparation.
+Pair with this skill's Python tools (`control_matrix_builder.py`, `evidence_tracker.py`, `gap_analyzer.py`) for mock-audit preparation.
 
 ## Key Difference from ISO Audits
 
@@ -815,7 +815,7 @@ The highest-leverage cross-framework pair. ~75% of ISO 27001:2022 Annex A contro
 - If you have mature ISO 27001 → adding SOC 2 takes ~3 months incremental work
 - If you have mature SOC 2 → adding ISO 27001 takes ~3-6 months (ISO requires additional management-system formality: scope statement, internal audit programme, formal management review)
 
-Same controls; different formatting. See `compliance-os/references/cross_framework_overlap.md` for the merged-control catalogue.
+Same controls; different formatting.
 
 ## Privacy TSC + GDPR Overlap
 
@@ -840,8 +840,6 @@ SOC 2 audit work supports:
 - **PCI DSS** — overlap on access control, encryption, logging, vulnerability mgmt
 - **HITRUST** — overlap on security controls
 - **NIST CSF** — common control vocabulary
-
-Pair with `compliance-os/references/multi_framework_audit_playbook.md`.
 
 ## When This Reference Doesn't Help
 

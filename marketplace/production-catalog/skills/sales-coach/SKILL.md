@@ -73,7 +73,7 @@ On the Thursday call at 2:14 PM, after "So that's the site, with online booking 
 "It looks great, but honestly, it's too expensive for us right now." The card: Objection: price, "Totally
 fair. Most practices win the cost back with 2 new patients a month. Want to start on the $399 monthly plan
 instead, with no setup fee?" Then "How soon could we start?": Buying signal, agree the next step. The
-transcript is `call.example.txt` (illustrative: Dana and Harbor Lane Dental are fictional).
+example above is illustrative: Dana and Harbor Lane Dental are fictional.
 
 ## What it never does
 

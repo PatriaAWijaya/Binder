@@ -53,11 +53,11 @@ audit right or exit plan.
 
 ```bash
 # 1 - Scope: full regime, simplified (Art 16), excluded, or ICT provider?
-python3 the `scripts/dora_scope_check.py` section below --entities assets/entities.example.csv
+python3 scripts/dora_scope_check.py --entities assets/entities.example.csv
 # 2 - Incidents: which are major, which report is due, is any overdue?
-python3 the `scripts/dora_incident_classifier.py` section below --incidents assets/incidents.example.csv --entity credit-institution
+python3 scripts/dora_incident_classifier.py --incidents assets/incidents.example.csv --entity credit-institution
 # 3 - Third parties: does the register and every contract hold up?
-python3 the `scripts/register_of_information_check.py` section below --register assets/register.example.csv
+python3 scripts/register_of_information_check.py --register assets/register.example.csv
 ```
 
 Run step 2 first whenever an ICT incident is live. `--list-types`,

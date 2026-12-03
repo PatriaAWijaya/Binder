@@ -503,6 +503,7 @@ import { BitwardenConnectorStore } from "../src/main/bitwarden-connector-store";
 import { createBrowserProfileService } from "../src/main/browser-profile-service";
 import { BrowsingMemoryPreferenceStore } from "../src/main/browsing-memory-preference-store";
 import { BusyMessageModePreferenceStore } from "../src/main/busy-message-mode-preference-store";
+import { CEO_SKILL_PACK_SLUGS, ceoSkillPackSkillId } from "../src/main/ceo-skill-pack";
 import {
   claudeCompactWindowControl,
   createClaudeCompactWindowPreferenceStore,
@@ -4916,6 +4917,7 @@ try {
     );
     // B3 (D13, contract): contracting Pia records the contract columns, marks her org node
     // contracted with the model, and writes one audit entry.
+    const installsBeforePiaContract = callsOf("installSkill").length;
     const piaContracted = await call("POST", COMPANY_CONTRACT_ROUTES.contractCeo, {
       token: owner.sessionToken,
       json: { ceoAgentId: "agent-pi", provider: "codex", model: "gpt-6-luna" },
@@ -4948,6 +4950,23 @@ try {
         field(piaContractNode, "contractModel") === "gpt-6-luna" &&
         callsOf("auditContract").length === 1,
       [summary(piaContracted), summary(companyAfterPiaContract), summary(orgAfterPiaContract)],
+    );
+    // The contract also installs the CEO skill pack on Pia, in the background,
+    // so wait for the calls to land before the check.
+    const piaPackInstalls = CEO_SKILL_PACK_SLUGS.map((slug) => [
+      { agentId: "agent-pi", skillId: ceoSkillPackSkillId(slug) },
+    ]);
+    const piaPackDeadline = Date.now() + 10_000;
+    while (
+      callsOf("installSkill").length < installsBeforePiaContract + piaPackInstalls.length &&
+      Date.now() < piaPackDeadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    check(
+      "contracting the CEO installs the CEO skill pack on her, in the background",
+      isDeepStrictEqual(callsOf("installSkill").slice(installsBeforePiaContract), piaPackInstalls),
+      [callsOf("installSkill").slice(installsBeforePiaContract)],
     );
     // B3 (D13, replace): contracting Ada demotes Pia to a member who reports to Ada, moves the
     // contract columns to Ada, and records a second audit entry. The agent forest follows: Pia
@@ -5015,6 +5034,7 @@ try {
     );
     // Pia is contracted again, so the checks below see the company as before this block: Pia
     // the CEO, Ada an active member reporting to her.
+    const installsBeforePiaRecontract = callsOf("installSkill").length;
     const piaRecontracted = await call("POST", COMPANY_CONTRACT_ROUTES.contractCeo, {
       token: owner.sessionToken,
       json: { ceoAgentId: "agent-pi", provider: "codex", model: "gpt-6-luna" },
@@ -5041,6 +5061,19 @@ try {
         field(adaRestoreRow, "reportsToMemberId") === "agent-pi" &&
         callsOf("auditContract").length === 3,
       [summary(piaRecontracted), summary(membersAfterRestore)],
+    );
+    // Re-contracting Pia installs the pack on her again, in the background.
+    const piaRepackDeadline = Date.now() + 10_000;
+    while (
+      callsOf("installSkill").length < installsBeforePiaRecontract + piaPackInstalls.length &&
+      Date.now() < piaRepackDeadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    check(
+      "re-contracting the CEO installs the CEO skill pack on her again",
+      isDeepStrictEqual(callsOf("installSkill").slice(installsBeforePiaRecontract), piaPackInstalls),
+      [callsOf("installSkill").slice(installsBeforePiaRecontract)],
     );
     // G-U2-1 (R1e): the invite mark-sent route, the 34th company route.
     const emailInvite = await call("POST", COMPANY_ROUTES.inviteCreate, {

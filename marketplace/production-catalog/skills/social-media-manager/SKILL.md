@@ -216,7 +216,6 @@ All output passes quality verification:
 - **social-content**: For writing individual social posts. NOT for strategy (that's this skill).
 - **social-media-analyzer**: For analyzing social media performance data.
 - **content-strategy**: For planning broader content that feeds into social.
-- **copywriting**: For landing pages and web copy that social drives to.
 - **marketing-context**: Foundation — reads brand voice for consistent social tone.
 - **ad-creative**: For paid social ad copy, distinct from organic social content.
 

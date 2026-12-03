@@ -42,7 +42,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -148,7 +148,7 @@ python3 the `scripts/harness_manifest_builder.py` section below --domain enginee
 
 ## Verifiable success
 
-- `python3 the `scripts/harness_manifest_builder.py` section below --sample`, `scripts/goal_compiler.py --sample`,
+- python3 the `scripts/harness_manifest_builder.py` section below --sample`, `scripts/goal_compiler.py --sample`,
   and `scripts/loop_controller.py --sample` all exit 0.
 - A vague goal (`--goal "make it better"`) exits 3 and prints forcing questions.
 - the `scripts/loop_controller.py` section below close on a state with an unverified task exits 4.
@@ -157,14 +157,6 @@ python3 the `scripts/harness_manifest_builder.py` section below --domain enginee
 
 ## Related skills
 
-- **workflow-builder**: authoring deterministic `.js` scripts for Claude Code's Workflow
-  tool. NOT for goal-to-close loop state (this skill).
-- **agenthub**: N parallel agents competing on ONE task in git worktrees. Use it *inside* a
-  harness task that wants competing attempts.
-- **autoresearch-agent**: metric optimization of a single file against a locked evaluator.
-  Use it when a task's done_when is "metric improves".
-- **tc-tracker**: per-code-change lifecycle records. Use for change bookkeeping; the harness
-  state file is per-goal, not per-change.
 - **loop-library**: discover/audit published loop recipes conversationally. This skill is the
   executable enforcement of that vocabulary.
 - **ship-gate / self-eval / spec-driven-workflow**: plug in as close-time checks inside a
@@ -331,10 +323,6 @@ repo's `derive_counters.py --check` discipline.
 
 | Need | Reuse from this repo | The harness adds |
 |---|---|---|
-| Task/state persistence + handoff schema | `engineering/skills/tc-tracker` (atomic writes, append-only history, session handoff block) | A goal-scoped, domain-agnostic state file (`.agent-harness/`), not per-code-change records |
-| Anti-overfit locked evaluator | `engineering/autoresearch-agent` (never modify `evaluate.py`; KEEP/DISCARD/CRASH) | The same invariant generalized: `verify` re-runs gates itself |
-| N-agent tournament on one task | `engineering/agenthub` (worktrees, DAG, result ranker) | Nothing — route there when the task wants competing attempts |
-| Deterministic fan-out/pipeline topologies | `engineering/workflow-builder` (Workflow-tool .js + validator) | Nothing — route there when orchestrating Claude Code's Workflow tool |
 | Loop design/audit vocabulary | `loop-library/` (six-step cycle, stop-state taxonomy) | An executable enforcement of that vocabulary |
 | Severity-gated ship decision | `engineering/skills/ship-gate` (CRITICAL/HIGH/ADVISORY verdict) | Use as a close-time check inside a task's `verification[]` |
 | Honest self-scoring | `engineering/skills/self-eval` (matrix-locked composite) | Optional close-out step before the handoff |

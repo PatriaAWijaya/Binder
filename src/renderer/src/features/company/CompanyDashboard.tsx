@@ -1,10 +1,18 @@
 import { providerDisplayName } from "@openbot/contracts/agent-providers";
-import type { AgentTask, AgentTaskState, CompanyRow, HostAnalytics, ServerAuditEntry } from "@openbot/contracts/ipc";
+import type {
+  AgentTask,
+  AgentTaskState,
+  CompanyDivisionRow,
+  CompanyMemberRow,
+  CompanyRow,
+  HostAnalytics,
+  ServerAuditEntry,
+} from "@openbot/contracts/ipc";
 import { analyticsDate, analyticsRange } from "@openbot/contracts/ipc";
 import { AGENT_RUNS_MAX_LIMIT, type AgentRun, type AgentRunsPage } from "@openbot/contracts/ipc-agent-runs";
 import { SERVER_AUDIT_CAPABILITY } from "@openbot/contracts/team-protocol/server-audit-v1";
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
-import { Button } from "@openbot/ui";
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
 import type { SidebarAgentState } from "@openbot/ui/features/sidebar/sidebar-types";
 import { usageCost } from "@openbot/ui/features/usage/usage-format";
 import { PageHeader } from "@openbot/ui/features/window/PageHeader";
@@ -20,7 +28,15 @@ import { useServers } from "../servers/servers-context";
 import { usagePort } from "../usage/usage-port";
 import { createPageHeaderFrame } from "../window/page-header-frame";
 import { useWindowPage } from "../window/window-page-context";
+import { ensureCompanyWorkflow } from "../workflows/company-workflow";
 import { useCompany } from "./company-context";
+import {
+  buildDivisionModelChoices,
+  ceoModelPairOf,
+  divisionModelChoiceLabel,
+  divisionModelKey,
+  splitDivisionModelKey,
+} from "./division-model-choices";
 
 /** The 14 days the dashboard charts cover. */
 const CHART_DAYS = 14;
@@ -224,6 +240,31 @@ export function CompanyDashboard() {
     loaded: false,
   });
   const [loadError, setLoadError] = createSignal<string | null>(null);
+  /** True while the company workflow is being made or found. */
+  const [companyWorkflowBusy, setCompanyWorkflowBusy] = createSignal(false);
+
+  /** Opens the company workflow (T1): makes and syncs it first, then opens the Workflows page on it. */
+  async function openCompanyWorkflow(): Promise<void> {
+    const id = serverId();
+    if (!id || companyWorkflowBusy()) return;
+    setCompanyWorkflowBusy(true);
+    try {
+      const workflowId = await ensureCompanyWorkflow({
+        listWorkflows: () => window.openbot.workflows.list(id),
+        getWorkflow: (workflowId) => window.openbot.workflows.get(workflowId, id),
+        createWorkflow: (input) => window.openbot.workflows.create(input, id),
+        saveGraph: (input) => window.openbot.workflows.saveGraph(input, id),
+        readOrg: () => desktopCompanyOrgPort(id).org(),
+        title: t("workflow.company.title", { company: activeServer()?.name ?? id }),
+      });
+      windowPage.openWorkflows(null, { serverId: id, workflowId });
+    } catch {
+      // A failed ensure still opens the Workflows page: the person sees the library as it is.
+      windowPage.openWorkflows(null);
+    } finally {
+      setCompanyWorkflowBusy(false);
+    }
+  }
 
   const serverId = () => selectedCompany()?.id;
   const agentIds = () => agentList().map((agent) => agent.id);
@@ -585,6 +626,8 @@ export function CompanyDashboard() {
               </article>
             </div>
 
+            <DivisionModelSection />
+
             <section class="company-dashboard-section" aria-label={t("company.dashboard.agentsTitle")}>
               <h2 class="company-dashboard-section-title">{t("company.dashboard.agentsTitle")}</h2>
               <Show
@@ -597,7 +640,10 @@ export function CompanyDashboard() {
                       const task = () => lastTask(agent.id);
                       return (
                         <li>
-                          <article class="company-dashboard-agent">
+                          <article
+                            class="company-dashboard-agent"
+                            data-working={agentStates()[agent.id]?.kind === "working" ? "" : undefined}
+                          >
                             <header class="company-dashboard-agent-identity">
                               <h3 class="company-dashboard-agent-name" dir="auto">
                                 {agent.name}
@@ -647,6 +693,15 @@ export function CompanyDashboard() {
               </Show>
               <Button type="button" size="sm" variant="ghost" onClick={() => windowPage.openWorkflows(null)}>
                 {t("company.dashboard.viewAllRuns")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={companyWorkflowBusy()}
+                onClick={() => void openCompanyWorkflow()}
+              >
+                {t("company.dashboard.viewCompanyWorkflow")}
               </Button>
             </section>
 
@@ -946,5 +1001,229 @@ function FeedRow(props: { text: string; meta: string; taskId?: string | null; on
         </>
       )}
     </li>
+  );
+}
+
+/**
+ * The division models (T4): one model per division, linked on the dashboard the chat card
+ * navigates to after the last proposal. One model may serve several divisions, so the same
+ * model stays selectable for every row: the choice never filters out a model another
+ * division already uses. The options list the provider models and the models the agents
+ * already use, so a division can take its head agent's model even when no provider lists
+ * it. A division with no model yet shows the "No model yet" hint, with its head agent's
+ * model beside it when the head has one.
+ */
+function DivisionModelSection() {
+  const { t, errorMessage } = useText();
+  const { selectedCompany } = useCompany();
+  const { agentList, modelOptions } = useAgents();
+  const [models, setModels] = createStore<{
+    divisions: CompanyDivisionRow[];
+    members: CompanyMemberRow[];
+    company: CompanyRow | null;
+    loaded: boolean;
+    error: string | null;
+    savingId: string | null;
+  }>({
+    divisions: [],
+    members: [],
+    company: null,
+    loaded: false,
+    error: null,
+    savingId: null,
+  });
+
+  const serverId = () => selectedCompany()?.id ?? null;
+
+  async function refresh(id: string): Promise<void> {
+    try {
+      const [divisions, members, company] = await Promise.all([
+        desktopCompanyOrgPort(id).divisions(),
+        desktopCompanyOrgPort(id).members(),
+        desktopCompanyOrgPort(id).read(),
+      ]);
+      setModels((draft) => {
+        draft.divisions = divisions.divisions;
+        draft.members = members.members;
+        draft.company = company;
+        draft.loaded = true;
+        draft.error = null;
+      });
+    } catch (caught: unknown) {
+      setModels((draft) => {
+        draft.error = errorMessage(caught, t("company.dashboard.sectionUnavailable"));
+      });
+    }
+  }
+
+  createEffect(
+    () => serverId(),
+    (id) => {
+      if (id === null) return;
+      void refresh(id);
+    },
+  );
+  createEffect(
+    () => serverId(),
+    (id) => {
+      if (id === null) return;
+      const unsubscribe = desktopCompanyOrgPort(id).onChanged(() => {
+        void refresh(id);
+      });
+      return unsubscribe;
+    },
+  );
+
+  /** Every model a division can take: provider models, agent models, and the models the
+   * divisions already link, so a linked model never vanishes from its own row. The CEO
+   * model never offers (D29 §42). */
+  const modelChoices = createMemo(() =>
+    buildDivisionModelChoices({
+      modelOptions: modelOptions(),
+      agents: agentList(),
+      divisions: models.divisions,
+      ceoModel: ceoModelPairOf(models.company),
+    }),
+  );
+  const choiceLabel = (key: string): string => divisionModelChoiceLabel(modelChoices(), key);
+  const headModelOf = (division: CompanyDivisionRow): string | null => {
+    const head = models.members.find(
+      (member) =>
+        member.divisionId === division.id &&
+        member.orgRole === "division_head" &&
+        member.principalType === "agent" &&
+        member.status !== "archived",
+    );
+    if (!head) return null;
+    const agent = agentList().find((candidate) => candidate.id === head.principalId);
+    if (!agent) return null;
+    return `${providerDisplayName(agent.provider)} · ${agent.model}`;
+  };
+  const linkedKeyOf = (division: CompanyDivisionRow): string | null =>
+    division.modelProvider && division.modelModel
+      ? divisionModelKey(division.modelProvider, division.modelModel)
+      : null;
+
+  /** The divisions with no model linked yet (D3): the aggregate warning above the list. */
+  const missingModelCount = createMemo(
+    () => models.divisions.filter((division) => !division.modelProvider || !division.modelModel).length,
+  );
+
+  async function linkModel(division: CompanyDivisionRow, key: string | null): Promise<void> {
+    const id = serverId();
+    if (id === null || models.savingId !== null) return;
+    // A programmatic re-apply of the same value (the dashboard refresh after
+    // a division-changed event) is not a save: without this guard the Select
+    // onChange fires again and the save loops forever (#3).
+    if (key === linkedKeyOf(division)) return;
+    const { provider, model } = key === null ? { provider: null, model: null } : splitDivisionModelKey(key);
+    setModels((draft) => {
+      draft.savingId = division.id;
+      draft.error = null;
+    });
+    try {
+      const updated = await desktopCompanyOrgPort(id).divisionUpdate({
+        divisionId: division.id,
+        modelProvider: provider,
+        modelModel: model,
+      });
+      setModels((draft) => {
+        draft.divisions = draft.divisions.map((row) => (row.id === updated.id ? updated : row));
+      });
+    } catch (caught: unknown) {
+      setModels((draft) => {
+        draft.error = errorMessage(caught, t("company.divisionModel.updateFailed"));
+      });
+    } finally {
+      setModels((draft) => {
+        draft.savingId = null;
+      });
+    }
+  }
+
+  return (
+    <section class="company-dashboard-section" aria-label={t("company.divisionModel.title")}>
+      <h2 class="company-dashboard-section-title">{t("company.divisionModel.title")}</h2>
+      <p class="company-dashboard-section-intro">{t("company.divisionModel.intro")}</p>
+      <Show when={models.error !== null}>
+        <p class="companies-error" role="alert">
+          {models.error}
+        </p>
+      </Show>
+      <Show when={models.loaded} fallback={<p class="companies-empty">{t("common.loading")}</p>}>
+        <Show when={missingModelCount() > 0}>
+          <p class="company-dashboard-division-models-warning" role="status">
+            {t("company.divisionModel.missingCount", { count: missingModelCount() })}
+          </p>
+        </Show>
+        <Show
+          when={models.divisions.length > 0}
+          fallback={<p class="companies-empty">{t("company.divisionModel.noDivisions")}</p>}
+        >
+          <ul class="company-dashboard-division-models">
+            <For each={models.divisions}>
+              {(division) => {
+                const linkedKey = () => linkedKeyOf(division);
+                const headModel = () => headModelOf(division);
+                return (
+                  <li class="company-dashboard-division-model">
+                    <div class="company-dashboard-division-model-identity">
+                      <h3 class="company-dashboard-division-model-name" dir="auto">
+                        {division.name}
+                      </h3>
+                      <Show when={headModel() !== null}>
+                        <p class="company-dashboard-division-model-head">
+                          {t("company.divisionModel.headModel", { model: headModel() ?? "" })}
+                        </p>
+                      </Show>
+                    </div>
+                    <div class="company-dashboard-division-model-picker">
+                      <label
+                        class="company-dashboard-division-model-label"
+                        for={`company-division-model-${division.id}`}
+                      >
+                        {t("company.divisionModel.chooseModel", { division: division.name })}
+                      </label>
+                      <Select<string>
+                        options={modelChoices().map((choice) => choice.key)}
+                        value={linkedKey()}
+                        disabled={models.savingId === division.id}
+                        onChange={(key) => void linkModel(division, key ?? null)}
+                        itemComponent={(selectProps) => (
+                          <SelectItem item={selectProps.item}>{choiceLabel(selectProps.item.rawValue)}</SelectItem>
+                        )}
+                      >
+                        <SelectTrigger
+                          id={`company-division-model-${division.id}`}
+                          aria-label={t("company.divisionModel.chooseModel", { division: division.name })}
+                        >
+                          <SelectValue<string>>
+                            {(state) => {
+                              const value = state.selectedOption();
+                              return value ? choiceLabel(value) : t("company.divisionModel.noModel");
+                            }}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent />
+                      </Select>
+                      <Show when={linkedKey() !== null}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={models.savingId === division.id}
+                          onClick={() => void linkModel(division, null)}
+                        >
+                          {t("company.divisionModel.unlink")}
+                        </Button>
+                      </Show>
+                    </div>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
+        </Show>
+      </Show>
+    </section>
   );
 }

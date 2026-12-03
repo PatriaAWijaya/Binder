@@ -244,7 +244,6 @@ Generates a 2-week posting plan with:
 - `social-media-manager` — Overall social strategy
 - `social-media-analyzer` — Cross-platform analytics
 - `content-production` — Long-form content that feeds X threads
-- `copywriting` — Headline and hook writing techniques
 
 ## More in this skill
 

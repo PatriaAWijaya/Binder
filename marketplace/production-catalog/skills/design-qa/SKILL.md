@@ -6,7 +6,7 @@ license: MIT
 metadata:
   version: 1.0.0
   build_pattern: "Three deterministic stdlib scripts (source finish lint, interaction-state matrix, rendered snapshot audit) with blocking exit codes, plus a read-only browser collector and an optional Playwright keyboard pass; WCAG 2.2 AA thresholds for contrast, focus, reflow, names and target size; template traits from Anthropic's frontend-design skill as warnings only"
-  distinct_from: "a11y-audit (source-level WCAG scan: alt text, labels, ARIA, headings); ui-design-system (generates tokens and components); ux-researcher-designer (research); epic-design and frontend-design (make the design, this checks the build)"
+  distinct_from: "accessibility-audit (browser accessibility audit: keyboard, focus, names and roles, contrast, headings); ui-design-system (generates tokens and components); ux-researcher-designer (research); epic-design (makes the design, this checks the build)"
 ---
 
 ## Note on inlined files (BINDER)
@@ -32,6 +32,7 @@ Save the scripts together in one folder before running them.
 ## Note on excluded files (BINDER)
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+- None.
 
 
 
@@ -88,7 +89,7 @@ populated page. Fill the `assets/finish_signoff.md` section below from the three
 - **Never block on taste.** Template traits warn. Record in the sign-off whether the brief asks for the look.
 - **A waiver names the WCAG exception or a ticket.** The scripts reject a waiver or NA with no reason.
 - **Unverified is not pass.** Text on a gradient or focus from script focus is checked by hand or with the keyboard pass.
-- **Not an accessibility conformance claim.** The checks cover what can be measured. A screen-reader pass and `a11y-audit` cover the rest.
+- **Not an accessibility conformance claim.** The checks cover what can be measured. A screen-reader pass and `accessibility-audit` cover the rest.
 
 ## Scripts
 
@@ -377,7 +378,7 @@ Apple's HIG minimum for touch. 2.5.8 at AA is 24×24. Do not block on 44. 🟢
 ## What the rendered pass cannot see
 
 - Meaning: whether alt text is *right*, whether a label describes the field. Use
-  `a11y-audit` and a human.
+  `accessibility-audit` and a human.
 - Screen-reader announcements, live regions and the reading order inside complex widgets. Test those with a screen reader.
 - States the page was not in when you captured it. Capture each state from
   `state_matrix_checker.py` that matters (empty, error, long content) as its
@@ -683,7 +684,7 @@ verdict lines, not summaries. A BLOCKED line means the screen is not done.
 - [ ] Screen reader pass on the main flow (labels make sense, errors are announced)
 - [ ] Copy read aloud once: every button says what happens, every error says what to do
 - [ ] Real data: longest real name, largest real list, slowest real network
-- [ ] Source accessibility scan with `a11y-audit` (alt text, labels, ARIA, headings)
+- [ ] Source accessibility scan with `accessibility-audit` (alt text, labels, ARIA, headings)
 
 ## Decision
 
@@ -943,7 +944,7 @@ Findings
   TEMPLATE_DEFAULT    one finding per template trait found (see references/generic_ui_defaults.md) WARN
 
 Accessibility source checks (alt text, labels, ARIA, headings) belong to the
-a11y-audit skill; this linter does not repeat them.
+accessibility-audit skill; this linter does not repeat them.
 
 Suppress a line with a comment containing `design-qa: allow CODE`.
 Deterministic, stdlib only, no network.

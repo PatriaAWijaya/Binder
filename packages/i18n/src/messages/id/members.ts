@@ -15,6 +15,7 @@ export const messages = {
   "members.org.agentsDescription": "Agen-agen company ini beserta peran organisasinya.",
   "members.org.noAgents": "Company ini belum punya agen.",
   "members.org.ceoBadge": "CEO",
+  "members.org.ceoNoDivision": "CEO tidak termasuk dalam divisi mana pun.",
   "members.org.roleDivisionHead": "Kepala divisi",
   "members.org.roleTeamLead": "Ketua tim",
   "members.org.roleMember": "Anggota",

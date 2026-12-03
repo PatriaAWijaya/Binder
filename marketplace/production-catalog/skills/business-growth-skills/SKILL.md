@@ -22,9 +22,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — this skill ships no supporting files of its own; the script named below belongs to the `customer-success-manager` skill.
 
 ## Note on excluded files (BINDER)
 
@@ -39,11 +37,11 @@ References to other skills (paths starting with `../` or naming another skill) a
 
 # Business & Growth Skills — Router
 
-This plugin bundles **5 skills** (this router is the 6th folder under `business-growth/skills/`). Each skill is self-contained.
+This plugin bundles **5 skills** (this router is the 6th folder under `skills/`). Each skill is self-contained.
 
 ## Routing table
 
-Match the request, then load `business-growth/skills/<skill>/SKILL.md`. If multiple rows match, ask one clarifying question first.
+Match the request, then load `skills/<skill>/SKILL.md`. If multiple rows match, ask one clarifying question first.
 
 | Request signals | Skill | Path |
 |---|---|---|
@@ -57,8 +55,8 @@ Match the request, then load `business-growth/skills/<skill>/SKILL.md`. If multi
 
 ```bash
 # Example: route an account-health request
-cat business-growth/skills/customer-success-manager/SKILL.md
-python3 business-growth/skills/customer-success-manager/scripts/health_score_calculator.py --help
+cat skills/customer-success-manager/SKILL.md
+python3 skills/customer-success-manager/scripts/health_score_calculator.py --help
 ```
 
 ## Rules

@@ -70,7 +70,7 @@ Source control is always available through git and `gh`. For the other six, clas
 Spawn one investigator per category that has a matching MCP, all in a single message so they run concurrently, each owning exactly one tool or MCP. Don't ask one agent to cover multiple MCPs. `model`: the `why investigators` line, default `grok-4.7-xhigh-fast`.
 
 Each investigator's prompt is the `references/investigator-prompt.md` section below filled in, plus:
-- the category playbook the `references/sources/<source>.md` section below for the selected MCP, adapted from the examples in the `references/source-playbook.md` section below
+- the category playbook in the `references/sources/<source>.md` section below for the selected MCP, adapted from the examples in the `references/source-playbook.md` section below
 - the `references/sources/incident-postmortem.md` section below **if the target code looks defensive** (null checks, retry logic, timeout handling, rate limiting, feature flags, egress guards, OOM handlers)
 - the code anchor and the user's original question
 

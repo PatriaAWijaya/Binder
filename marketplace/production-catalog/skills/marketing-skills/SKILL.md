@@ -20,9 +20,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — no supporting files were inlined with this skill.
 
 ## Note on excluded files (BINDER)
 
@@ -67,7 +65,6 @@ All paths are relative to `marketing-skill/`.
 | Plan what content to create | `skills/content-strategy/` |
 | Edit copy (Seven Sweeps) | `skills/copy-editing/` |
 | Fix AI-sounding content | `skills/content-humanizer/` |
-| Landing/sales page copy | `skills/copywriting/` |
 | Headlines, hooks, idea generation | `skills/marketing-ideas/` |
 | Persuasion frameworks, mental models | `skills/marketing-psychology/` |
 
@@ -94,7 +91,6 @@ All paths are relative to `marketing-skill/`.
 ### Channels
 | Task | Skill |
 |---|---|
-| Email sequences/drips | `skills/email-sequence/` |
 | Cold outbound email | `skills/cold-email/` |
 | Paid ads (Google/Meta/LinkedIn) | `skills/paid-ads/` |
 | Ad creative + copy | `skills/ad-creative/` |

@@ -43,7 +43,7 @@ The retention-obsessed CCO pressure-tests any plan that touches customer experie
 **Not NRR. Gross.** NRR can hide a leaky bucket behind expansion.
 - GRR healthy ≥ 90% at growth stage, ≥ 95% at scale
 - If GRR < 85% but NRR > 100%, the product is failing for 15%+ of customers; expansion is masking the failure
-- Run `retention_decomposition_analyzer.py`
+- Run the `scripts/retention_decomposition_analyzer.py` section in the `chief-customer-officer-advisor` skill
 
 ### 2. What's the #1 reason customers leave?
 **If you can't name it, you don't understand churn.**
@@ -60,7 +60,7 @@ The retention-obsessed CCO pressure-tests any plan that touches customer experie
 ### 4. Which customer would you fire today?
 **If "none" — your segmentation is broken.**
 - Some accounts cost more than they earn (support cost > 50% of ARR + low ICP fit)
-- Run `customer_segmentation_designer.py` to surface kill list
+- Run the `scripts/customer_segmentation_designer.py` section in the `chief-customer-officer-advisor` skill to surface kill list
 - The 3 paths for kill candidates: non-renewal / downgrade-to-tech-touch / raise-price-to-cost-recover
 
 ### 5. What's the ARR-per-CSM ratio, and is the model pooled or named?
@@ -69,7 +69,7 @@ The retention-obsessed CCO pressure-tests any plan that touches customer experie
 - Enterprise: named, $500K-$2M
 - Mid-market: pooled, $2M-$5M
 - SMB: tech-touch, $5M+
-- Run `cs_coverage_calculator.py` to size the team
+- Run the `scripts/cs_coverage_calculator.py` section in the `chief-customer-officer-advisor` skill to size the team
 
 ### 6. Is CS in your comp plan, and how is it different from Sales comp?
 **Misalignment is the leading indicator of CS failure.**
@@ -82,13 +82,19 @@ The retention-obsessed CCO pressure-tests any plan that touches customer experie
 
 ```bash
 # 1. Retention decomposition (always start here)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-customer-officer-advisor/scripts/retention_decomposition_analyzer.py cohorts.json
+# Script: the `scripts/retention_decomposition_analyzer.py` section in the
+# `chief-customer-officer-advisor` skill — save it as retention_decomposition_analyzer.py first.
+python retention_decomposition_analyzer.py cohorts.json
 
 # 2. Segmentation audit
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-customer-officer-advisor/scripts/customer_segmentation_designer.py customers.json
+# Script: the `scripts/customer_segmentation_designer.py` section in the
+# `chief-customer-officer-advisor` skill — save it as customer_segmentation_designer.py first.
+python customer_segmentation_designer.py customers.json
 
 # 3. Coverage sizing (if making CS team changes)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-customer-officer-advisor/scripts/cs_coverage_calculator.py book.json
+# Script: the `scripts/cs_coverage_calculator.py` section in the
+# `chief-customer-officer-advisor` skill — save it as cs_coverage_calculator.py first.
+python cs_coverage_calculator.py book.json
 ```
 
 ## Output Format
@@ -139,9 +145,7 @@ python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-customer-officer-advis
 
 ## Related
 
-- Agent: [`cs-cco-advisor`](../../agents/cs-cco-advisor.md)
 - Skill: [`chief-customer-officer-advisor`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-customer-officer-advisor/SKILL.md)
-- Adjacent: `../../../business-growth/` (tactical CS execution)
 
 ---
 

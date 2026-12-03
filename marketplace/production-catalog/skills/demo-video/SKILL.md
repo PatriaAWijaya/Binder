@@ -16,7 +16,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 

@@ -28,7 +28,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -139,7 +139,7 @@ Forcing choice. **Re-asked** at the post-Phase-2 checkpoint after the user has s
 **One broad recon search** to map themes, terminology, methodological distinctions.
 
 - Run the lane check (Consensus available or not), then:
-  - Free lane: `python3 the `scripts/free_search.py` section below --query "<broad version of Q1>" --source both --max 20` (or the esearch/works URL templates above)
+  - Free lane: python3 the `scripts/free_search.py` section below --query "<broad version of Q1>" --source both --max 20` (or the esearch/works URL templates above)
   - **If Consensus is available, additionally** run one broad Consensus search and merge
 - Query: broad version of Q1 (terminology variants are okay; first search casts wide)
 - Record: the `scripts/citation_tracker.py` section below --action record_search --session NAME --query "..."
@@ -261,7 +261,7 @@ Document the key `docx` library patterns:
 - Tables: dual widths (`columnWidths` + cell `width`), `ShadingType.CLEAR`
 - Validation step after save (zip-integrity check: `python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).testzip()" output.docx` — no output = intact — then confirm the required sections are present)
 
-Reference the **docx skill** for setup patterns and best practices.
+See the `references/docx_8_sections.md` section below for setup patterns and best practices.
 
 ## Output
 
@@ -551,8 +551,6 @@ python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).testzip()" output.d
 ```
 
 If validation fails: unpack DOCX (it's a ZIP), fix the offending XML, repack.
-
-Reference the **docx skill** (`docx/SKILL.md` in this repo if installed) for full setup patterns.
 
 ## Anti-Patterns
 

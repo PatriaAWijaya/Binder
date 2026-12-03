@@ -56,9 +56,9 @@ User wants to assess their marketing → you run a cross-functional audit touchi
 ### Content Pod
 | Trigger | Route to | NOT this |
 |---------|----------|----------|
-| "Write a blog post," "content ideas," "what should I write" | **content-strategy** | Not copywriting (that's for page copy) |
-| "Write copy for my homepage," "landing page copy," "headline" | **copywriting** | Not content-strategy (that's for planning) |
-| "Edit this copy," "proofread," "polish this" | **copy-editing** | Not copywriting (that's for writing new) |
+| "Write a blog post," "content ideas," "what should I write" | **content-strategy** | |
+| "Write copy for my homepage," "landing page copy," "headline" | **content-production** | Not content-strategy (that's for planning) |
+| "Edit this copy," "proofread," "polish this" | **copy-editing** | Not content-production (that's for writing new) |
 | "Social media post," "LinkedIn post," "tweet" | **social-content** | Not social-media-manager (that's for strategy) |
 | "Marketing ideas," "brainstorm," "what else can I try" | **marketing-ideas** | |
 | "Write an article," "research and write," "SEO article" | **content-production** | |
@@ -87,8 +87,7 @@ User wants to assess their marketing → you run a cross-functional audit touchi
 ### Channels Pod
 | Trigger | Route to | NOT this |
 |---------|----------|----------|
-| "Email sequence," "drip campaign," "welcome sequence" | **email-sequence** | Not cold-email (that's for outbound) |
-| "Cold email," "outreach," "prospecting email" | **cold-email** | Not email-sequence (that's for lifecycle) |
+| "Cold email," "outreach," "prospecting email" | **cold-email** | |
 | "Paid ads," "Google Ads," "Meta ads," "ad campaign" | **paid-ads** | Not ad-creative (that's for copy generation) |
 | "Ad copy," "ad headlines," "ad variations," "RSA" | **ad-creative** | Not paid-ads (that's for strategy) |
 | "Social media strategy," "social calendar," "community" | **social-media-manager** | Not social-content (that's for individual posts) |
@@ -121,7 +120,7 @@ User wants to assess their marketing → you run a cross-functional audit touchi
 |---------|----------|----------|
 | "Product launch," "feature announcement," "Product Hunt" | **launch-strategy** | |
 | "Pricing," "how much to charge," "pricing tiers" | **pricing-strategy** | |
-| "Positioning," "ICP," "product marketing," "messaging framework" | **marketing-strategy-pmm** | Not copywriting (that's execution) |
+| "Positioning," "ICP," "product marketing," "messaging framework" | **marketing-strategy-pmm** | Not content-production (that's execution) |
 | "Demand gen," "lead gen program," "MQL/SQL funnel," "CRM campaigns" | **marketing-demand-acquisition** | Not paid-ads (that's one channel) |
 | "Brand guidelines," "brand consistency," "style guide audit" | **brand-guidelines** | Not marketing-context (that's the foundation doc) |
 
@@ -142,7 +141,7 @@ User wants to assess their marketing → you run a cross-functional audit touchi
 
 | Tool | Invocation | Output |
 |---|---|---|
-| Campaign tracker | `python3 the `scripts/campaign_tracker.py` section below campaign.json` (no arg = embedded sample; add `--json` for machine-readable) | Per-task status, owners, deadlines, overdue flags across the skills involved in a campaign |
+| Campaign tracker | python3 the `scripts/campaign_tracker.py` section below campaign.json` (no arg = embedded sample; add `--json` for machine-readable) | Per-task status, owners, deadlines, overdue flags across the skills involved in a campaign |
 
 Use it during orchestration: after laying out a campaign sequence (below), capture each step as a task in a campaign JSON and run the tracker at every check-in — the overdue/ownerless flags feed the Quality Gate ("actions have owners and deadlines").
 
@@ -155,8 +154,8 @@ For multi-skill campaigns, follow this sequence:
 1. marketing-context (ensure foundation exists)
 2. launch-strategy (plan the launch)
 3. content-strategy (plan content around launch)
-4. copywriting (write landing page)
-5. email-sequence (write launch emails)
+4. content-production (write landing page)
+5. email-hooks (write launch emails)
 6. social-content (write social posts)
 7. paid-ads + ad-creative (paid promotion)
 8. analytics-tracking (set up tracking)
@@ -171,13 +170,13 @@ For multi-skill campaigns, follow this sequence:
 4. content-humanizer (polish for natural voice)
 5. schema-markup (add structured data)
 6. social-content (promote on social)
-7. email-sequence (distribute via email)
+7. email-hooks (distribute via email)
 ```
 
 ### Conversion Optimization Sprint
 ```
 1. page-cro (audit current pages)
-2. copywriting (rewrite underperforming copy)
+2. content-production (rewrite underperforming copy)
 3. form-cro or signup-flow-cro (optimize forms)
 4. ab-test-setup (design tests)
 5. analytics-tracking (ensure tracking is right)
@@ -203,7 +202,7 @@ Before any marketing output reaches the user:
 - **Multiple skills needed** → Route to campaign orchestration mode, not just one skill.
 - **Cross-domain question disguised as marketing** → Route to correct domain (e.g., "help with pricing" → pricing-strategy, not CRO).
 - **Analytics not set up** → "Before optimizing, make sure tracking is in place — route to analytics-tracking first."
-- **Content without SEO** → "This content should be SEO-optimized. Run seo-audit or content-production, not just copywriting."
+- **Content without SEO** → "This content should be SEO-optimized. Run seo-audit or content-production."
 
 ## Output Artifacts
 
@@ -248,8 +247,8 @@ SAMPLE_CAMPAIGN = {
         {"skill": "marketing-context", "task": "Update context for new feature", "owner": "Marketing", "deadline": "2026-03-03", "status": "complete"},
         {"skill": "launch-strategy", "task": "Plan launch phases", "owner": "PMM", "deadline": "2026-03-05", "status": "complete"},
         {"skill": "content-strategy", "task": "Plan content calendar", "owner": "Content", "deadline": "2026-03-07", "status": "in_progress"},
-        {"skill": "copywriting", "task": "Write landing page copy", "owner": "Copywriter", "deadline": "2026-03-10", "status": "not_started"},
-        {"skill": "email-sequence", "task": "Write launch email sequence", "owner": "Email", "deadline": "2026-03-10", "status": "not_started"},
+        {"skill": "content-production", "task": "Write landing page copy", "owner": "Copywriter", "deadline": "2026-03-10", "status": "not_started"},
+        {"skill": "email-hooks", "task": "Write launch emails", "owner": "Email", "deadline": "2026-03-10", "status": "not_started"},
         {"skill": "social-content", "task": "Create social media posts", "owner": "Social", "deadline": "2026-03-12", "status": "not_started"},
         {"skill": "paid-ads", "task": "Set up ad campaigns", "owner": "Paid", "deadline": "2026-03-12", "status": "not_started"},
         {"skill": "ad-creative", "task": "Generate ad variations", "owner": "Creative", "deadline": "2026-03-11", "status": "not_started"},
@@ -277,10 +276,10 @@ def analyze_campaign(campaign: dict) -> dict:
     skills_used = list(set(t["skill"] for t in tasks))
     pods_covered = set()
     pod_map = {
-        "content": ["content-strategy", "copywriting", "copy-editing", "social-content", "marketing-ideas", "content-production", "content-humanizer"],
+        "content": ["content-strategy", "copy-editing", "social-content", "marketing-ideas", "content-production", "content-humanizer"],
         "seo": ["seo-audit", "programmatic-seo", "aeo", "schema-markup", "site-architecture"],
         "cro": ["page-cro", "form-cro", "signup-flow-cro", "onboarding-cro", "popup-cro", "paywall-upgrade-cro"],
-        "channels": ["email-sequence", "cold-email", "paid-ads", "ad-creative", "social-media-manager"],
+        "channels": ["email-hooks", "cold-email", "paid-ads", "ad-creative", "social-media-manager"],
         "growth": ["ab-test-setup", "referral-program", "free-tool-strategy", "churn-prevention"],
         "intelligence": ["campaign-analytics", "analytics-tracking", "competitor-alternatives", "marketing-psychology"],
         "gtm": ["launch-strategy", "pricing-strategy"]

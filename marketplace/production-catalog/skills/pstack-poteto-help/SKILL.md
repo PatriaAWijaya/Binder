@@ -93,7 +93,6 @@ The default answer is `$pstack-poteto-mode`, which runs most of the others when 
 | Strip comments before review, using a reviewer that didn't write them | `$pstack-no-comments` |
 | Clean AI tells out of prose | `$pstack-unslop` |
 | Write docs, an RFC, a README, a PR description, or a commit message to a standard | `$pstack-technical-writing` |
-| Hear the last reply again in plain words | `$pstack-bro` |
 | Give agents a scripted way to drive the app and prove behavior | `$pstack-create-verification-skill` |
 | Bring a verification skill and its feature map back in line with the app | `$pstack-maintain-verification-skill` |
 | Vet a performance number before reporting or acting on it | `$pstack-benchmark-checklist` |
@@ -270,7 +269,6 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 - `$pstack-poteto-mode full autopilot on this queue. each item is independent.`
 - `$pstack-poteto-mode autopilot these changes but stack them, don't ship. i'll land the stack.`
 - `$pstack-reflect capture what we learned so the next run doesn't repeat it.` Approve only edits that change a future decision.
-- `$pstack-bro` restates the last reply in plain words.
 
 ## agents/comment-sicko.md (inlined)
 

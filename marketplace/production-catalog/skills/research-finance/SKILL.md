@@ -90,20 +90,6 @@ Answers are saved to `~/.config/research-ops/research-finance.json` (global) or 
 
 **The five questions:** R&D area · F&A rate · runway threshold · accounting standard · finance owner.
 
-## Optimize with autoresearch (opt-in)
-
-This skill ships an **isolated, opt-in** bridge to `engineering/autoresearch-agent`. Only when you ask to "optimize" / "extend runway" / "run a loop" does an autoresearch experiment iteratively improve a program plan against this skill's runway metric. the `scripts/ar_evaluator.py` section below is the ground-truth evaluator; it prints `runway_months: <float>` (higher is better).
-
-```bash
-/autoresearch-agent:setup --domain custom --name extend-runway \
-  --target ledger.json \
-  --eval "python3 ar_evaluator.py --target ledger.json" \
-  --metric runway_months --direction higher
-/ar-loop custom/extend-runway
-```
-
-Isolated: no hard dependency — autoresearch runs only on demand, and the loop edits `ledger.json`, never the evaluator.
-
 ## References
 
 - the `references/rd_program_finance_canon.md` section below — IAS 38 (research vs development); ASC 730 + ASC 985-20; Uniform Guidance 2 CFR 200 (F&A); FASB/IFRS capitalization criteria; NICRA basics.
@@ -334,20 +320,15 @@ A budget number is only as trustworthy as its rate basis and escalation assumpti
 
 ```python
 #!/usr/bin/env python3
-"""ar_evaluator.py - Autoresearch evaluator for the research-finance skill (OPT-IN).
+"""ar_evaluator.py - Runway evaluator for the research-finance skill (OPT-IN).
 
-Stdlib-only. The ISOLATED bridge to engineering/autoresearch-agent. It does NOT call
-autoresearch; it is the ground-truth evaluator an autoresearch loop runs after editing
-the target ledger/budget. It reads a ledger JSON, computes runway via burn_runway_tracker,
+Stdlib-only. It is the ground-truth evaluator for the runway metric. It reads a ledger JSON, computes runway via burn_runway_tracker,
 and prints ONE metric line:
 
     runway_months: <float>   (higher is better)
 
 Optimize a program plan to maximize runway (e.g., resequencing spend) while the agent
-edits the target. The user opts in explicitly:
-    /autoresearch-agent:setup --domain custom --name extend-runway \\
-      --target ledger.json --eval "python3 ar_evaluator.py --target ledger.json" \\
-      --metric runway_months --direction higher
+edits the target.
 
 Direct use:
     python3 ar_evaluator.py --sample
@@ -370,7 +351,7 @@ METRIC = "runway_months"
 
 def main(argv: list[str] | None = None) -> int:
     c = cfg.load_config()
-    p = argparse.ArgumentParser(description="Autoresearch evaluator: R&D program runway in months.")
+    p = argparse.ArgumentParser(description="Runway evaluator: R&D program runway in months.")
     p.add_argument("--target", help="path to ledger JSON (or env AR_TARGET)")
     p.add_argument("--threshold-months", type=float, default=None)
     p.add_argument("--sample", action="store_true")

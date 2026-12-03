@@ -31,6 +31,10 @@ export function WorkflowsCanvas(props: {
   self?: WorkflowCatalogs["self"];
   /** The workflow to open, such as the one of a clicked notification. Without it, the first one opens. */
   request?: WorkflowRequest | undefined;
+  /** The agents that work now: their nodes and connections pulse. */
+  workingAgentIds?: ReadonlySet<string> | undefined;
+  /** Opens the agent of an agent step in the organisation structure. */
+  onOpenAgent?: ((agentId: string) => void) | undefined;
   /** The server of the host. The page shows the workflow of its last visit while it reads the host. */
   serverId?: string | undefined;
 }) {
@@ -214,6 +218,8 @@ export function WorkflowsCanvas(props: {
           github={workflows.github}
           frame="window"
           readOnly={workflows.readOnly()}
+          workingAgentIds={props.workingAgentIds}
+          onOpenAgent={props.onOpenAgent}
           {...workflows.props}
           onRotateWebhookSecret={props.admin ? workflows.props.onRotateWebhookSecret : undefined}
         />

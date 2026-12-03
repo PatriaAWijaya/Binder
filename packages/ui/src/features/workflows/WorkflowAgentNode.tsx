@@ -2,7 +2,17 @@
 
 import { ProviderLogo } from "@openbot/brand";
 import type { AgentModelId } from "@openbot/contracts/ipc";
-import { Bot, Button, buttonVariants, ChevronDown, DropdownMenu, Play, Textarea, TriangleAlert } from "@openbot/ui";
+import {
+  Bot,
+  Button,
+  buttonVariants,
+  ChevronDown,
+  DropdownMenu,
+  Eye,
+  Play,
+  Textarea,
+  TriangleAlert,
+} from "@openbot/ui";
 import { Show, untrack } from "solid-js";
 import type { AgentProfile } from "../../data";
 import { useText } from "../../text";
@@ -18,6 +28,7 @@ import {
   NodeShell,
   NodeToolbar,
   ResultField,
+  ToolAction,
   useField,
   useLocked,
   useStepRun,
@@ -153,7 +164,21 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
       kind="agent"
       inputs={["text", "image", "file"]}
       output="text"
-      toolbar={<NodeToolbar id={props.id} name={t("workflow.agent.name")} locked={locked()} onLock={setLocked} />}
+      toolbar={
+        <NodeToolbar id={props.id} name={t("workflow.agent.name")} locked={locked()} onLock={setLocked}>
+          <Show when={board.openAgent !== undefined}>
+            <ToolAction
+              text={t("workflow.agent.viewAgent")}
+              label={t("workflow.agent.viewAgent")}
+              icon={<Eye aria-hidden="true" />}
+              onClick={() => {
+                const id = agentId();
+                if (id !== "") board.openAgent?.(id);
+              }}
+            />
+          </Show>
+        </NodeToolbar>
+      }
     >
       <Field class="wfn-field-task">
         <Textarea
@@ -182,6 +207,21 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
             />
           </Show>
         </div>
+        {/* The agent opens in the organisation structure, where the user sees its place. */}
+        <Show when={agent() && board.openAgent !== undefined}>
+          <Button
+            class="wfn-view-agent"
+            variant="ghost"
+            fullWidth
+            onClick={() => {
+              const id = agentId();
+              if (id !== "") board.openAgent?.(id);
+            }}
+          >
+            {t("workflow.agent.viewAgent")}
+            <Eye aria-hidden="true" />
+          </Button>
+        </Show>
       </Field>
       <ResultField id={props.id} running={run.running()} />
     </NodeShell>

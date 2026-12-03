@@ -17,7 +17,7 @@ Inlined files:
 
 Note: the upstream `packs/simplify-member-rules.md` file is not bundled with this skill, so do not upload it — there is no pack file to upload. This file is self-contained: it includes the full method, required output fields, verification cases, and source references. The pack's machine-checkable parts — the context contract and its checker script — are inlined at the end of this file; save each fenced block to its filename to run the check. The pack's shared-rules prose (Traditional Chinese brand-background and evidence-handling rules) is not included.
 
-Organize the existing system into a verifiable rule table, then rewrite the customer explanation. Preserve eligibility, benefit value, deadlines, fees, and exceptions so customers can determine what they can do. See Sources and adopted scope (see the "references/sources.md (inlined)" section below) for method sources
+Organize the existing system into a verifiable rule table, then rewrite the customer explanation. Preserve eligibility, benefit value, deadlines, fees, and exceptions so customers can determine what they can do. See Sources and adopted scope (the "references/sources.md (inlined)" section below) for method sources
 
 ## Required inputs
 
@@ -77,7 +77,7 @@ Deliver the original rule table, rewrite comparison and equivalent scenarios, cu
 
 [Black Chiu social / member management course materials](https://docs.google.com/presentation/d/1ZYpstuVAXGk9KdZt1QZm2OQ7ozpYYtfrBf0Xsy7kRx8), pages 13–23, 34–35, provide the basis for member needs, segmentation, and differentiated member benefits
 
-[Corey Haines customer-research](https://github.com/coreyhaines31/marketingskills/blob/5e721d73ac85be8ba917d6a9ca9cb5bc98f02b80/skills/customer-research/SKILL.md) and [interviews-and-surveys](https://github.com/coreyhaines31/marketingskills/blob/5e721d73ac85be8ba917d6a9ca9cb5bc98f02b80/skills/customer-research/references/interviews-and-surveys.md), adopting verbatim records, segmentation, contradiction checks, and non-leading questions; see [Third-party notices](../THIRD_PARTY_NOTICES.md) for the MIT license
+[Corey Haines customer-research](https://github.com/coreyhaines31/marketingskills/blob/5e721d73ac85be8ba917d6a9ca9cb5bc98f02b80/skills/customer-research/SKILL.md) and [interviews-and-surveys](https://github.com/coreyhaines31/marketingskills/blob/5e721d73ac85be8ba917d6a9ca9cb5bc98f02b80/skills/customer-research/references/interviews-and-surveys.md), adopting verbatim records, segmentation, contradiction checks, and non-leading questions; see Third-party notices for the MIT license
 
 ThinkWithBlack organized the rule tables, equivalent scenarios, and comprehension tests from its existing “cross-product loyalty mechanisms and rule simplification” method into this individual task, adding source-text comparisons, threshold boundaries, and separately delivered question / answer sheets
 

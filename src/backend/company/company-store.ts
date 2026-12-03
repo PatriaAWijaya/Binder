@@ -146,6 +146,10 @@ function divisionRow(row: DynamicRecord): CompanyDivisionRow {
     name: requiredStringColumn(row, "name"),
     description: optionalStringColumn(row, "description"),
     status: checkedColumn(row, "status", ["active", "archived"] as const),
+    // The linked model (T4, migration 75): NULL on a row from before it, and on a
+    // division no model is linked to yet.
+    modelProvider: optionalStringColumn(row, "model_provider"),
+    modelModel: optionalStringColumn(row, "model_model"),
     createdAt: requiredStringColumn(row, "created_at"),
     updatedAt: requiredStringColumn(row, "updated_at"),
   };
@@ -568,7 +572,14 @@ export class CompanyStore {
     return divisionRow(row);
   }
 
-  createDivision(companyId: string, name: string, description: string | null): CompanyDivisionRow {
+  createDivision(
+    companyId: string,
+    name: string,
+    description: string | null,
+    // The model the division is born with (§26): absent means no model is linked yet,
+    // as for a division made before migration 75.
+    model?: { provider: string; model: string } | null,
+  ): CompanyDivisionRow {
     return this.transaction(() => {
       const now = this.timestamp();
       const row: CompanyDivisionRow = {
@@ -576,28 +587,50 @@ export class CompanyStore {
         name,
         description,
         status: "active",
+        modelProvider: model?.provider ?? null,
+        modelModel: model?.model ?? null,
         createdAt: now,
         updatedAt: now,
       };
       this.db
         .prepare(
-          "INSERT INTO division (id, company_id, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO division (id, company_id, name, description, status, model_provider, model_model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .run(row.id, companyId, row.name, row.description, row.status, row.createdAt, row.updatedAt);
+        .run(
+          row.id,
+          companyId,
+          row.name,
+          row.description,
+          row.status,
+          row.modelProvider ?? null,
+          row.modelModel ?? null,
+          row.createdAt,
+          row.updatedAt,
+        );
       return row;
     });
   }
 
   updateDivision(
     id: string,
-    patch: Partial<Pick<CompanyDivisionRow, "name" | "description" | "status">>,
+    patch: Partial<Pick<CompanyDivisionRow, "name" | "description" | "status" | "modelProvider" | "modelModel">>,
   ): CompanyDivisionRow {
     return this.transaction(() => {
       const current = this.division(id);
       const next: CompanyDivisionRow = { ...current, ...patch, updatedAt: this.timestamp() };
       this.db
-        .prepare("UPDATE division SET name = ?, description = ?, status = ?, updated_at = ? WHERE id = ?")
-        .run(next.name, next.description, next.status, next.updatedAt, next.id);
+        .prepare(
+          "UPDATE division SET name = ?, description = ?, status = ?, model_provider = ?, model_model = ?, updated_at = ? WHERE id = ?",
+        )
+        .run(
+          next.name,
+          next.description,
+          next.status,
+          next.modelProvider ?? null,
+          next.modelModel ?? null,
+          next.updatedAt,
+          next.id,
+        );
       return next;
     });
   }

@@ -13,7 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 

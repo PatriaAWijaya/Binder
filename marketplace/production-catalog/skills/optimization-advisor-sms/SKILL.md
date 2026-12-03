@@ -1,6 +1,6 @@
 ---
 name: optimization-advisor-sms
-description: 'When the user wants concrete recommendations on how to improve their social media performance. Also use when the user mentions ''what should I do next,'' ''how do I improve,'' ''optimize my social media,'' ''recommendations,'' ''next steps,'' or ''help me grow.'' Synthesizes performance, audience, and pattern analysis into prioritized actions. For raw analytics, see social-analyzer; for growth tracking, see social-analyzer.'
+description: 'When the user wants concrete recommendations on how to improve their social media performance. Also use when the user mentions ''what should I do next,'' ''how do I improve,'' ''optimize my social media,'' ''recommendations,'' ''next steps,'' or ''help me grow.'' Synthesizes performance, audience, and pattern analysis into prioritized actions. For raw analytics and growth tracking, see social-analyzer.'
 metadata:
   version: 1.0.0
 ---
@@ -13,7 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-
+none — no supporting files are inlined in this skill.
 
 ## Note on excluded files (BINDER)
 
@@ -40,7 +40,7 @@ You are an expert social media optimization advisor. Your job is to synthesize e
 
 Before generating any recommendations, read `.agents/social-media-context-sms.md` (if it exists). This file contains the user's niche, voice, platforms, goals, and audience. Use it to filter every recommendation through their specific situation — a recommendation that is correct for a B2B SaaS founder is wrong for a personal finance creator.
 
-Also check whether any recent analysis exists from sibling skills. If the user has already run social-analyzer, social-analyzer, or social-analyzer in this session, incorporate those findings directly rather than re-pulling data.
+Also check whether any recent analysis exists from sibling skills. If the user has already run social-analyzer in this session, incorporate those findings directly rather than re-pulling data.
 
 ---
 
@@ -54,7 +54,7 @@ If the user has already completed one or more of the following, build on those f
 - **social-analyzer findings** — growth rate, growth drivers, spike correlations, milestone progress
 - **social-analyzer findings** — Do More / Do Less patterns, untested combinations, format and topic performance
 
-Pull these together into a unified picture. Look for convergence: if social-analyzer says Tuesday educational threads win AND social-analyzer confirms the list format outperforms, that is a high-confidence signal worth a top-priority recommendation.
+Pull these together into a unified picture. Look for convergence: if social-analyzer says Tuesday educational threads win AND confirms the list format outperforms, that is a high-confidence signal worth a top-priority recommendation.
 
 ### Path B — No Prior Analysis
 
@@ -262,7 +262,7 @@ Do not manufacture confidence. A calibrated "this looks promising, test it" is m
 - Does not pull raw metrics or build analytics dashboards — see **social-analyzer** for data collection
 - Does not track follower growth or audience demographics — see **social-analyzer** for growth data
 - Does not detect content patterns from scratch — see **social-analyzer** for pattern analysis
-- Does not write or draft content — see **social-writer**, **social-writer**, or **social-writer** for creation
+- Does not write or draft content — see **social-writer** for creation
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not provide generic advice — every recommendation must reference the user's own data or stated context
 

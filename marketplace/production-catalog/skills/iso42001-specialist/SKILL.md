@@ -46,9 +46,9 @@ Internal-audit-grade operating skill for ISO/IEC 42001:2023. **Three decisions, 
 
 This skill is **NOT a chief-ai-officer-advisor replacement**. CAIO decides whether to build/buy a model and what business risk to accept. This skill operates the management-system discipline that captures those decisions in audit-ready evidence.
 
-This skill is **NOT an EU AI Act compliance skill**. ISO 42001 is a voluntary management-system standard; EU AI Act is binding product-safety regulation. They overlap (a high-risk AI system per Article 6(2) of the AI Act typically requires the QMS in Article 17, which ISO 42001 can satisfy in part) but the artefacts differ. See `compliance-team-eu-ai-act` for Article-level conformity assessment.
+This skill is **NOT an EU AI Act compliance skill**. ISO 42001 is a voluntary management-system standard; EU AI Act is binding product-safety regulation. They overlap (a high-risk AI system per Article 6(2) of the AI Act typically requires the QMS in Article 17, which ISO 42001 can satisfy in part) but the artefacts differ. See `eu-ai-act-specialist` for Article-level conformity assessment.
 
-This skill is **NOT a substitute for ISO 23894 + 38507**. 42001 is the management system; 23894 is the AI risk methodology that feeds Clause 6.1; 38507 is the governance lens. The the `scripts/ai_risk_register_builder.py` section below tool implements the 23894 process; treat the references as the methodology bridge.
+This skill is **NOT a substitute for ISO 23894 + 38507**. 42001 is the management system; 23894 is the AI risk methodology that feeds Clause 6.1; 38507 is the governance lens. The `scripts/ai_risk_register_builder.py` section below implements the 23894 process; treat the references as the methodology bridge.
 
 ## Keywords
 
@@ -149,7 +149,7 @@ python3 the `scripts/aims_gap_analyzer.py` section below aims_evidence.json
 # 2. Review gap matrix; group by clause
 # 3. For each gap, identify owner + due date (target: close before stage 1)
 # 4. Cross-check against ISO 27001 / 13485 existing artifacts — many can be reused
-# 5. Cross-check against EU AI Act obligations (use compliance-team-eu-ai-act)
+# 5. Cross-check against EU AI Act obligations (use eu-ai-act-specialist)
 # 6. Output: prioritized remediation plan with owners + dates
 ```
 
@@ -202,7 +202,7 @@ python3 the `scripts/aims_audit_scheduler.py` section below audit_scope.json
 - `ra-qm-team/skills/gdpr-dsgvo-expert/` — GDPR DPIA process (input to AIMS A.5 impact assessment for personal-data systems)
 - `ra-qm-team/skills/isms-audit-expert/` — ISO 27001 internal audit pattern (the audit scheduler mirrors this for AIMS)
 - `ra-qm-team/skills/soc2-compliance/` — SOC 2 trust services (reusable controls for AIMS A.10 third-party relationships)
-- `ra-qm-team/compliance-team-eu-ai-act/` — EU AI Act Article-level compliance (binding regulation companion to voluntary 42001)
+- `eu-ai-act-specialist` — EU AI Act Article-level compliance (binding regulation companion to voluntary 42001)
 - `compliance-os/` — Meta-orchestrator for multi-framework programs (run AIMS as one framework among 9)
 - `c-level-advisor/chief-ai-officer-advisor/` — Executive AI strategy (build-vs-buy, cost economics — different audience)
 
@@ -488,7 +488,7 @@ Certification body fees: ~$15k–$35k for initial certification audit (stage 1 +
 
 - **Specific Annex A control implementation.** See `aims_controls_annex_a.md`.
 - **Risk identification methodology.** See ISO/IEC 23894:2023.
-- **EU AI Act overlap.** See `cross_framework_mapping_ai.md` and `compliance-team-eu-ai-act/`.
+- **EU AI Act overlap.** See `cross_framework_mapping_ai.md` and `eu-ai-act-specialist`.
 
 ---
 
@@ -625,7 +625,7 @@ If you also operate ISO 13485 (medical device QMS):
 
 ## When This Reference Doesn't Help
 
-- **EU AI Act conformity assessment routing.** See `compliance-team-eu-ai-act/scripts/conformity_assessment_planner.py`.
+- **EU AI Act conformity assessment routing.** See `eu-ai-act-specialist`.
 - **NIST AI RMF deep-dive.** See NIST AI RMF Playbook (NIST.AI.100-1.pdf) and Generative AI Profile (NIST.AI.600-1).
 - **Multi-framework audit simulation.** See `compliance-os/scripts/audit_simulator.py`.
 
@@ -731,7 +731,7 @@ ISO/IEC 42001:2023 follows the Annex SL structure shared by ISO 9001, 14001, 270
 ## When This Reference Doesn't Help
 
 - **Specific AI risk identification.** See `aims_controls_annex_a.md` and ISO/IEC 23894:2023.
-- **EU AI Act conformity assessment.** Different standard. See `compliance-team-eu-ai-act`.
+- **EU AI Act conformity assessment.** Different standard. See `eu-ai-act-specialist`.
 - **Model cards, datasheets, evaluation methodology.** Tactical artefacts; reference NIST AI RMF playbook + papers like Mitchell et al. (2019).
 
 ---

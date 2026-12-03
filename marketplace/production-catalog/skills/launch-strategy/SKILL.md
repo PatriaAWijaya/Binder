@@ -61,7 +61,7 @@ A plan that covers only one channel type is incomplete — the quality bar is al
 
 | Tool | Invocation | Output |
 |---|---|---|
-| Readiness scorer | `python3 the `scripts/launch_readiness_scorer.py` section below --checklist launch.json` (no arg = embedded demo; `--export-template` writes a blank checklist; `--json` for pipelines) | 0-100 readiness score by category with the weakest categories called out |
+| Readiness scorer | python3 the `scripts/launch_readiness_scorer.py` section below --checklist launch.json` (no arg = embedded demo; `--export-template` writes a blank checklist; `--json` for pipelines) | 0-100 readiness score by category with the weakest categories called out |
 
 Gate the launch date on it: score the checklist when planning starts and again one week out — launching below a passing score in the "owned channels ready" or "assets ready" categories means slipping the date, not hoping.
 
@@ -108,7 +108,6 @@ Launch plans should be concrete, time-bound, and channel-specific — no vague "
 
 ## Related Skills
 
-- **email-sequence** — USE for building the launch announcement and post-launch onboarding email sequences; NOT as a substitute for the full channel strategy.
 - **social-content** — USE for drafting the specific social posts and threads for launch day; NOT for channel selection strategy.
 - **paid-ads** — USE when the launch plan includes a paid amplification component; NOT for organic launch-only strategies.
 - **content-strategy** — USE when the launch requires a sustained content program (blog posts, case studies) in the weeks after; NOT for single-day launch execution.

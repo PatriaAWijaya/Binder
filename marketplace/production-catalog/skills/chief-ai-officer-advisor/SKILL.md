@@ -708,7 +708,7 @@ For any organization with > 1 production AI use case, build a governance program
 
 ## When This Reference Doesn't Help
 
-- **Specific contract language for AI vendor agreements.** See `general-counsel-advisor/references/contracts_playbook.md`.
+- **Specific contract language for AI vendor agreements.** See the `references/contracts_playbook.md` section in the `general-counsel-advisor` skill.
 - **GDPR data subject rights for AI.** Overlaps; see GDPR Art. 22 specifically.
 - **Tactical bias audit implementation.** See `engineering/self-eval/`.
 - **Tactical AI safety techniques (red teaming, adversarial testing).** See `engineering/agent-designer/`.
@@ -957,8 +957,8 @@ Never hire the next role until the previous role:
 
 ## When This Reference Doesn't Help
 
-- **Comp benchmarking.** See `c-level-advisor/skills/chro-advisor/scripts/comp_benchmarker.py`.
-- **Leveling ladders.** See `c-level-advisor/skills/chro-advisor/references/leveling_ladders.md`.
+- **Comp benchmarking.** See the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill.
+- **Leveling ladders.** See the "Career Ladders" section in the `chro-advisor` skill.
 - **JD templates.** Many open-source examples; not covered here.
 - **Performance management.** Standard people management; not AI-specific.
 

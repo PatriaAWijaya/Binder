@@ -94,9 +94,7 @@ The second row is the common defect: not wrong, simply unsourced. Fix it by remo
 
 ## Related Skills
 
-- `research-summarizer`: starts from sources and summarises; not for auditing a finished draft.
-- `meta-research`: tests whether a hypothesis is true; not per-link verification.
-- `copywriting` / `md-review`: use after the audit for wording and structure.
+- `md-review`: use after the audit for wording and structure.
 
 ## references/verdict-examples.md (inlined)
 

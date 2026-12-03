@@ -381,7 +381,7 @@ Surface these without being asked:
 | "Set up GTM" | Tag/trigger/variable configuration for each event, container setup checklist |
 | "Debug missing events" | Structured debugging steps using GTM Preview + GA4 DebugView + Network tab |
 | "Set up conversion tracking" | Conversion action configuration for GA4 + Google Ads + Meta |
-| "Generate tracking plan" | Run `python3 the `scripts/tracking_plan_generator.py` section below [plan.json] [--json]` — event taxonomy + GA4/GTM checklist |
+| "Generate tracking plan" | Run python3 the `scripts/tracking_plan_generator.py` section below [plan.json] [--json]` — event taxonomy + GA4/GTM checklist |
 
 ---
 

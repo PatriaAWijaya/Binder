@@ -25,9 +25,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 
@@ -42,7 +40,7 @@ References to other skills (paths starting with `../` or naming another skill) a
 
 # Engineering Advanced Skills (POWERFUL Tier)
 
-37 advanced engineering skills for complex architecture, automation, reliability, and platform operations.
+33 advanced engineering skills for complex architecture, automation, reliability, and platform operations.
 
 ## Quick Start
 
@@ -65,7 +63,6 @@ npx agent-skills-cli add alirezarezvani/claude-skills/engineering
 | API Design Reviewer | `api-design-reviewer/` | REST/GraphQL linting, breaking changes |
 | API Test Suite Builder | `api-test-suite-builder/` | API test generation |
 | Browser Automation | `browser-automation/` | Playwright/Selenium automation patterns |
-| Changelog Generator | `changelog-generator/` | Changelogs, semantic version bumps, hotfix/rollback discipline |
 | Chaos Engineering | `chaos-engineering/` | Experiment design, blast-radius, postmortems |
 | CI/CD Pipeline Builder | `ci-cd-pipeline-builder/` | Pipeline generation |
 | Cloud FinOps | `cloud-finops/` | FOCUS cost allocation, commitments (utilization, coverage, ESR), anomalies |
@@ -73,8 +70,6 @@ npx agent-skills-cli add alirezarezvani/claude-skills/engineering
 | Database Designer | `database-designer/` | Schema analysis, index optimization, migrations |
 | Database Schema Designer | `database-schema-designer/` | ERD, normalization |
 | Dependency Auditor | `dependency-auditor/` | Dependency security scanning |
-| Env Secrets Manager | `env-secrets-manager/` | Secrets rotation, vault |
-| Feature Flags Architect | `feature-flags-architect/` | Flag debt, rollout plans, kill switches |
 | Focused Fix | `focused-fix/` | Systematic feature/module repair |
 | Full Page Screenshot | `full-page-screenshot/` | Full-page capture tooling |
 | Git Worktree Manager | `git-worktree-manager/` | Parallel branch workflows |
@@ -93,14 +88,9 @@ npx agent-skills-cli add alirezarezvani/claude-skills/engineering
 | Self-Eval | `self-eval/` | Honest work-quality scoring |
 | Ship Gate | `ship-gate/` | Pre-production audit (89 checks) |
 | Skill Security Auditor | `skill-security-auditor/` | Skill vulnerability scanning |
-| Skill Tester | `skill-tester/` | Skill quality evaluation |
 | SLO Architect | `slo-architect/` | SLO/SLI design, error budgets, burn-rate alerts |
 | Spec-Driven Workflow | `spec-driven-workflow/` | Spec-first development gates |
 | SQL Database Assistant | `sql-database-assistant/` | Query optimization, 4 dialects |
-| TC Tracker | `tc-tracker/` | Task context lifecycle + handoffs |
-| Tech Debt Tracker | `tech-debt-tracker/` | Debt scan → prioritize → dashboard |
-
-Note: release management merged into `changelog-generator/` (version bumper + hotfix/rollback procedures live there now).
 
 ## Rules
 

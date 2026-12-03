@@ -203,7 +203,7 @@ See the `references/platform-benchmarks.md` section below for complete benchmark
 ### Calculate Metrics
 
 ```bash
-python3 the `scripts/calculate_metrics.py` section below assets/sample_input.json
+python3 scripts/calculate_metrics.py assets/sample_input.json
 ```
 
 Calculates engagement rate, CTR, reach rate for each post and campaign totals.
@@ -211,7 +211,7 @@ Calculates engagement rate, CTR, reach rate for each post and campaign totals.
 ### Analyze Performance
 
 ```bash
-python3 the `scripts/analyze_performance.py` section below assets/sample_input.json
+python3 scripts/analyze_performance.py assets/sample_input.json
 ```
 
 Generates full performance analysis with ROI, benchmarks, and recommendations.

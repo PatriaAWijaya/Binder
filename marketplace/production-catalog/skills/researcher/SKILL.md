@@ -18,8 +18,8 @@ says about itself and gives the user three true things to talk about and the rig
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives). `brief.py` is inlined in this file (see "## brief.py (inlined — save as brief.py to run)" below): save that block as `brief.py` in this skill's folder first, then run the commands below against the saved file. The script reads and writes the pipeline file through the `pipeline` skill installed next to this one (`../pipeline/deals.py`).
 
 ```bash
-python3 the `brief.py` section below build --contact dana-harbor-lane
-python3 the `brief.py` section below facts --url https://harborlanedental.com
+python3 brief.py build --contact dana-harbor-lane
+python3 brief.py facts --url https://harborlanedental.com
 ```
 
 ## Steps

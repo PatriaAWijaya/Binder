@@ -97,7 +97,7 @@ python3 the `scripts/shot_manifest.py` section below --scene film/scene.json --k
 
 `shots.json` (shots.v1) holds per shot: prompt, exact duration, aspect, a
 camera-intent sentence, first/last keyframes and what stays as code overlay.
-It names no provider and calls nothing; `video-director` quotes and sends it.
+It names no provider and calls nothing; the video director quotes and sends it.
 A greybox placeholder is never sent as a keyframe, because it carries no framing.
 
 Render only pages you compiled yourself: the `scripts/frame_renderer.py` section below opens the HTML in

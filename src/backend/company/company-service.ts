@@ -1,12 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   AcceptCompanyInviteInput,
+  AgentProviderId,
   AgentSummary,
   AgentTask,
   ArchiveCompanyMemberInput,
   AssignDivisionMemberInput,
   AssignTeamMemberInput,
   BudgetPoliciesPage,
+  CeoFirstDirectionAnswers,
   ClaimCompanyJoinRequestInput,
   CompanyClaimResult,
   CompanyDeleteResult,
@@ -46,7 +48,12 @@ import type {
   UpdateCompanyMemberInput,
   UpdateCompanyTeamInput,
 } from "@openbot/contracts/ipc";
-import { ORG_DIRECTION_QUESTIONS, serverAuditName } from "@openbot/contracts/ipc";
+import {
+  firstDirectionBylawsText,
+  isAgentProvider,
+  ORG_DIRECTION_QUESTIONS,
+  serverAuditName,
+} from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import type { AgentLifecycleFailed } from "../agent-service";
@@ -120,6 +127,15 @@ export interface CompanyServiceDependencies {
   };
   /** Called once after each successful mutation, with the event the clients read again on. */
   changed: (event: CompanyEventType) => void;
+  /**
+   * Installs one Marketplace skill on one agent (T4): the head of an approved division
+   * gets the skills the CEO recommended for it. Optional: a caller without a skill
+   * service (a test double, an older wiring) simply installs nothing, and the approval
+   * still stands. A failure installs nothing and only warns, never fails the decision.
+   */
+  skills?: {
+    install(input: { agentId: string; skillId: string }): Effect.Effect<unknown, unknown>;
+  };
   now?: () => Date;
   /** Where org chart warnings go; the chart still answers when one is written. */
   warn?: (message: string) => void;
@@ -180,13 +196,19 @@ export interface CompanyServiceHandle {
    * Contract an agent as the CEO (B3): one operation that makes sure the CEO has a membership
    * row, demotes the previously contracted CEO to a member under the new CEO, asserts the new
    * CEO as the root, writes the five contract columns, and records one `ceo-contracted` audit
-   * entry. Contracting a second CEO replaces the first; the old CEO stays an agent.
+   * entry. Contracting a second CEO replaces the first; the old CEO stays an agent. The first
+   * contract also starts the direction interview (T3): the CEO greets the user and asks the
+   * nine direction questions before the user writes anything. That start never fails the
+   * contract.
    */
   contractCeo(input: ContractCeoInput, actor: CompanyActor): Effect.Effect<CompanyRow, CompanyFailed>;
   /**
    * Records the answer to the CEO first-direction question (B6, D17): `interview`, `task`, or
    * `dismissed`, with the time it was given. No audit entry: this is not a change of contract.
    * The write sends `company-changed`, so every reader of the company row reads it again.
+   * With `answers` (T3), the nine answers also land in the direction interview (D20): the
+   * eight fundamentals, with AD and ART joined into the one `bylaws` answer. The interview
+   * rows are made first, and no model turn is queued: the user just answered.
    */
   setCeoFirstDirection(input: SetCeoFirstDirectionInput, actor: CompanyActor): Effect.Effect<CompanyRow, CompanyFailed>;
   /**
@@ -338,6 +360,38 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
 
   function memberName(member: TeamMemberSummary): string {
     return member.name?.trim() || member.username || member.email || member.id;
+  }
+
+  /**
+   * D29 (§42): the central refusal for a model pair that is the contracted CEO model.
+   * A division, and the head agent of a division, must use a model that differs from the
+   * CEO model. A pair with a null half, or no contracted CEO model, never refuses, so
+   * unlinking a model stays allowed. Null when the pair may stand.
+   */
+  function ceoModelRefusal(
+    company: CompanyRow,
+    provider: string | null | undefined,
+    model: string | null | undefined,
+  ): CompanyFailed | null {
+    if (provider === null || provider === undefined || model === null || model === undefined) return null;
+    if (company.ceoProvider === null || company.ceoProvider === undefined) return null;
+    if (company.ceoModel === null || company.ceoModel === undefined) return null;
+    if (company.ceoProvider !== provider || company.ceoModel !== model) return null;
+    return new CompanyFailed({ cause: refused(sourceText("error.team.companyHeadModelSameAsCeo")) });
+  }
+
+  /** D29 (§42): refuses when the agent runs on the contracted CEO model. Null when it may stand. */
+  function headAgentCeoModelRefusal(company: CompanyRow, agentId: string): CompanyFailed | null {
+    const agent = dependencies.agents.listAgents().find((item) => item.id === agentId);
+    if (!agent) return null;
+    return ceoModelRefusal(company, agent.provider, agent.model);
+  }
+
+  /** D29 (§42): true when the principal is the agent contracted as CEO of this company. */
+  function isContractedCeo(company: CompanyRow, principalType: string, principalId: string): boolean {
+    if (principalType !== "agent") return false;
+    if (company.ceoAgentId === null || company.ceoAgentId === undefined) return false;
+    return company.ceoAgentId === principalId;
   }
 
   const seedCompany = Effect.fn("CompanyService.seedCompany")(function* () {
@@ -499,21 +553,32 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
           });
       }
     }
-    // D29 (Assign Model to Role): a new division head must use a model that differs
-    // from the contracted CEO model. Only a fresh assignment is checked: a head that
-    // already holds the CEO model (grandfathered, from before this rule) keeps
-    // working, and its other edits are not blocked by a rule it predates. A human
-    // head has no model, and an archived member is not an active head.
-    if (input.orgRole === "division_head" && current?.orgRole !== "division_head") {
+    // D29 (Assign Model to Role): a division head must use a model that differs
+    // from the contracted CEO model. A fresh assignment is checked, and so is an
+    // existing head moving to another division (§42): the move re-places the head,
+    // so a head that predates the rule cannot carry the CEO model into a new
+    // division. A head that already holds the CEO model (grandfathered, from before
+    // this rule) keeps working, and its other edits are not blocked by a rule it
+    // predates. A human head has no model, and an archived member is not an active head.
+    const nextOrgRole = input.orgRole ?? current?.orgRole ?? null;
+    const headAssignment =
+      nextOrgRole === "division_head" &&
+      (current?.orgRole !== "division_head" ||
+        (input.divisionId !== undefined && input.divisionId !== null && input.divisionId !== current?.divisionId));
+    if (headAssignment) {
       const nextStatus = input.status ?? current?.status ?? "active";
-      if (nextStatus === "active" && input.principalType === "agent" && company.ceoModel) {
-        const agent = dependencies.agents.listAgents().find((item) => item.id === input.principalId);
-        if (agent && agent.provider === company.ceoProvider && agent.model === company.ceoModel)
-          return yield* new CompanyFailed({
-            cause: refused(sourceText("error.team.companyHeadModelSameAsCeo")),
-          });
+      if (nextStatus === "active" && input.principalType === "agent") {
+        const refusal = headAgentCeoModelRefusal(company, input.principalId);
+        if (refusal) return yield* refusal;
       }
     }
+    // D29 (§42): the CEO takes no division. The CEO leads the company, never a
+    // division of it, so a division placement on a member whose role is CEO is
+    // refused whether the role is new in this write or already stored.
+    if (nextOrgRole === "ceo" && input.divisionId !== undefined && input.divisionId !== null)
+      return yield* new CompanyFailed({
+        cause: refused(sourceText("error.team.companyCeoInDivision")),
+      });
     if (input.divisionId !== undefined && input.divisionId !== null) {
       const divisionId = input.divisionId;
       const division = yield* attempt(() => store.division(divisionId));
@@ -641,6 +706,20 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
         });
       transferTo = other;
     }
+    // D29 (§42, L4): a division-head handover must not hand the division to an agent
+    // on the CEO model, nor to the CEO agent itself. The store writes below run no
+    // service validation, so the check runs here, before the write, and only when
+    // the handover would actually move a headship.
+    if (target.orgRole === "division_head" && target.divisionId && transferTo) {
+      if (isContractedCeo(company, transferTo.principalType, transferTo.principalId))
+        return yield* new CompanyFailed({
+          cause: refused(sourceText("error.team.companyCeoInDivision")),
+        });
+      if (transferTo.principalType === "agent") {
+        const refusal = headAgentCeoModelRefusal(company, transferTo.principalId);
+        if (refusal) return yield* refusal;
+      }
+    }
     // R11: the handover and the archive run in one transaction, and the old holder is archived
     // first, so the handover never meets the one-active-CEO validation in `updateMember`: that
     // validation lives in the service and does not run on the store writes below, and the archive
@@ -664,7 +743,12 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
               teamId: target.teamId,
             });
           } else if (target.orgRole === "ceo") {
-            store.updateMember(company.id, transferTo.principalType, transferTo.principalId, { orgRole: "ceo" });
+            // D29 (§42): the new CEO takes no division, so a headship the successor
+            // held ends with the promotion instead of leaving a CEO row on a division.
+            store.updateMember(company.id, transferTo.principalType, transferTo.principalId, {
+              orgRole: "ceo",
+              divisionId: null,
+            });
           }
         }
         return archivedMember;
@@ -751,8 +835,13 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
               reportsToMemberId: input.ceoAgentId,
             });
         }
-        // (c) The new CEO is the root.
-        store.updateMember(company.id, "agent", input.ceoAgentId, { orgRole: "ceo", reportsToMemberId: null });
+        // (c) The new CEO is the root. D29 (§42): contracting an agent as CEO lifts
+        // them out of any division they held, so no CEO row keeps a division.
+        store.updateMember(company.id, "agent", input.ceoAgentId, {
+          orgRole: "ceo",
+          divisionId: null,
+          reportsToMemberId: null,
+        });
         // (d) The five contract columns (migration 68).
         return store.setCeoContract(company.id, {
           ceoAgentId: input.ceoAgentId,
@@ -791,15 +880,92 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       ]),
       () => Effect.void,
     );
+    // (f) T3 (Temuan 3): the CEO greets first. The first contract starts the direction
+    // interview rows only (the nine D20 questions, all pending) and queues NO model
+    // turn: the greeting card shows only on an empty CEO thread, and an enqueued turn
+    // posts into the thread first and hides the card (lab 2128: the scripted model
+    // posted its first question before the user opened the chat). The model interview
+    // turn starts when the user opens it from the org page ("Mulai wawancara"), which
+    // asks the one question the nine do not name ("what shall we build now") and
+    // drives the summary. A later contract never restarts it: the interview already
+    // exists. The start never fails the contract: a CEO whose direction rows cannot
+    // start still contracts, and the user starts the interview from the org page.
+    yield* Effect.catchCause(
+      Effect.gen(function* () {
+        const existing = yield* attempt(() => orgDirection.latestDirection(company.id));
+        if (existing) return;
+        yield* attempt(() =>
+          orgDirection.startDirection(company.id, actor.principalId, new Map(Object.entries(ORG_DIRECTION_QUESTIONS))),
+        );
+      }),
+      (cause) => Effect.sync(() => warn(`The CEO greeting could not start the direction: ${String(cause)}`)),
+    );
     yield* Effect.sync(() => changed("company-changed"));
     return updated;
   });
 
+  /**
+   * The nine first-direction answers (T3) as the eight direction questions (D20): the
+   * fundamentals map one to one, and AD plus ART join into the one `bylaws` answer. The
+   * opening question, "what shall we build now", stays pending: Patria's nine do not name
+   * it, and the CEO still asks it in the chat. Refused when the direction is past draft, so
+   * a summary already waiting for review never desyncs from new answers.
+   */
+  function recordFirstDirectionAnswers(
+    companyId: string,
+    createdBy: string,
+    answers: CeoFirstDirectionAnswers,
+  ): { state: OrgDirectionState; autoSent: boolean } {
+    orgDirection.startDirection(companyId, createdBy, new Map(Object.entries(ORG_DIRECTION_QUESTIONS)));
+    const recorded = orgDirection.recordUserAnswers(
+      companyId,
+      new Map([
+        ["vision", answers.vision],
+        ["mission", answers.mission],
+        ["core_values", answers.coreValues],
+        ["bylaws", firstDirectionBylawsText(answers)],
+        ["budget", answers.budget],
+        ["goals", answers.goals],
+        ["kpi", answers.kpi],
+        ["okr", answers.okr],
+      ] as const),
+    );
+    if (!recorded) throw new CompanyError("refused", sourceText("error.team.companyDirectionHasSummary"));
+    return recorded;
+  }
+
+  /**
+   * Queues the analysis turn of a direction that just sent (T4): the CEO analyses at
+   * once, without waiting for a click on the org page. Best effort: a queue that fails
+   * here is picked up again by the org page recovery, so it never fails the send.
+   */
+  function enqueueAnalysis(companyId: string): Effect.Effect<void> {
+    return Effect.gen(function* () {
+      const target = yield* attempt(() => orgDirection.nextAction(companyId));
+      if (target.type !== "analyse") return;
+      yield* dependencies.enqueueOrgDirectionTurn(companyId, target);
+    }).pipe(
+      Effect.catchCause((cause) => Effect.sync(() => warn(`The CEO analysis could not start: ${String(cause)}`))),
+    );
+  }
+
   const setCeoFirstDirection = Effect.fn("CompanyService.setCeoFirstDirection")(function* (
     input: SetCeoFirstDirectionInput,
-    _actor: CompanyActor,
+    actor: CompanyActor,
   ) {
     const company = yield* requireCompany();
+    // T3: the nine answers ride on the first-direction answer. The interview rows are made
+    // first (a draft resumes, a sent one starts a new version), then the answers land in
+    // them; only then is the direction stamped, so a failed answer write records nothing.
+    // No model turn is queued here: the user just answered, and the CEO reads the answers
+    // through `directionState` when it writes the summary.
+    const answers = input.answers;
+    if (answers) {
+      const recorded = yield* attempt(() => recordFirstDirectionAnswers(company.id, actor.principalId, answers));
+      // T4: the nine answers complete the brief, so the direction sent itself at once
+      // and the CEO analysis starts now — no summary click on the org page waits.
+      if (recorded.autoSent) yield* enqueueAnalysis(company.id);
+    }
     const updated = yield* attempt(() => store.setCeoFirstDirection(company.id, input.direction));
     yield* Effect.sync(() => changed("company-changed"));
     return updated;
@@ -852,6 +1018,9 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       ]),
       () => Effect.void,
     );
+    // T4: an approved summary also starts the analysis at once, from any surface — the
+    // org page no longer has to queue it by hand after the approval.
+    yield* enqueueAnalysis(company.id);
     yield* Effect.sync(() => changed("company-changed"));
     return yield* attempt(() => orgDirection.state(company.id));
   });
@@ -893,6 +1062,49 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       });
     const note = input.note ?? null;
     const ceo = orgDirection.ceoContract(company.id);
+    /**
+     * D29 (§42, L1): the model the head agent is REALLY born with — the model of its
+     * division row when the division already exists, else the model the proposal
+     * carries. The division row wins, as in the creation below: a division row linked
+     * to the CEO model would birth a head on the CEO model even when the proposal
+     * itself names another model. A stored provider no release knows is not a model
+     * and falls through to the next source.
+     */
+    const headModelForProposal = (): { provider: AgentProviderId; model: string } | null => {
+      const divisionProposal = latestProposal(company.id, "division", proposal.analysisDivisionId);
+      const divisionRow =
+        divisionProposal?.targetId === undefined || divisionProposal?.targetId === null
+          ? null
+          : (() => {
+              try {
+                return store.division(divisionProposal.targetId);
+              } catch {
+                return null;
+              }
+            })();
+      const usablePair = (
+        provider: string | null | undefined,
+        model: string | null | undefined,
+      ): { provider: AgentProviderId; model: string } | null =>
+        provider !== undefined &&
+        provider !== null &&
+        isAgentProvider(provider) &&
+        model !== undefined &&
+        model !== null
+          ? { provider, model }
+          : null;
+      return (
+        usablePair(divisionRow?.modelProvider, divisionRow?.modelModel) ??
+        usablePair(proposal.targetProvider, proposal.targetModel)
+      );
+    };
+    if (input.decision === "approved" && proposal.kind === "head") {
+      const headModel = headModelForProposal();
+      if (headModel !== null && ceo !== null && ceo.provider === headModel.provider && ceo.model === headModel.model)
+        return yield* new CompanyFailed({
+          cause: refused(sourceText("error.team.companyHeadModelSameAsCeo")),
+        });
+    }
     // D29 at approval, against the model the CEO proposed: the head agent the approval creates
     // still carries the app default model, which Patria assigns himself, so the check does not
     // read the agent's model. The proposal-time check in the tool method reads the same pair.
@@ -908,6 +1120,31 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       return yield* new CompanyFailed({
         cause: refused(sourceText("error.team.companyHeadModelSameAsCeo")),
       });
+    // D29 at approval for a division (§26): the model the division is born with becomes
+    // its head model, so it must differ from the CEO model too — the user's pick on the
+    // approval card, or the proposal's own model when the card sent none. The input pair
+    // only counts when both halves are present; the parser already enforces the pair.
+    const divisionModel =
+      proposal.kind === "division"
+        ? input.modelProvider !== undefined &&
+          input.modelProvider !== null &&
+          input.modelModel !== undefined &&
+          input.modelModel !== null
+          ? { provider: input.modelProvider, model: input.modelModel }
+          : { provider: proposal.targetProvider, model: proposal.targetModel }
+        : null;
+    if (
+      input.decision === "approved" &&
+      divisionModel !== null &&
+      divisionModel.provider !== null &&
+      divisionModel.model !== null &&
+      ceo !== null &&
+      ceo.provider === divisionModel.provider &&
+      ceo.model === divisionModel.model
+    )
+      return yield* new CompanyFailed({
+        cause: refused(sourceText("error.team.companyHeadModelSameAsCeo")),
+      });
     // (1) The async side effects first, each id persisted at once, so a retry reuses the agent
     // or the task instead of making a second one. A failure here leaves the proposal pending.
     let headAgentId: string | null = proposal.targetId;
@@ -916,6 +1153,20 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       const existingNames = new Set(dependencies.agents.listAgents().map((agent) => agent.name));
       let name = baseName;
       for (let suffix = 2; existingNames.has(name); suffix += 1) name = `${baseName} ${suffix}`;
+      // D2 (§26): the head agent is born on the model of its division, not on the app
+      // default. The head proposal's own model is the fallback for a division approved
+      // before divisions carried a model. With neither, the approval is refused with a
+      // clear message instead of silently falling back to the default: the user links a
+      // model to the division first, then approves the head. `createAgentProfile`
+      // takes the pair (`CreateAgentInput.provider`/`model`) and fails loudly when the
+      // model is not listed, so a bad model never lands the agent on the default. The
+      // pair is the one the D29 check above already read, so the approval cannot pass
+      // the check on one model and birth the head on another.
+      const headModel = headModelForProposal();
+      if (headModel === null)
+        return yield* new CompanyFailed({
+          cause: refused(sourceText("error.team.companyDivisionNoModel")),
+        });
       const agent = yield* dependencies.agents.createAgentProfile({
         name,
         description: "",
@@ -924,6 +1175,8 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
           .digest("hex")
           .slice(0, 32),
         avatarHue: null,
+        provider: headModel.provider,
+        model: headModel.model,
       });
       headAgentId = agent.id;
       yield* attempt(() => orgDirection.setProposalTarget(proposal.id, agent.id));
@@ -963,10 +1216,18 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
     const decided = yield* attempt(() =>
       store.transaction(() => {
         if (input.decision === "approved" && proposal.kind === "division" && proposal.targetId === null) {
+          // D1 (§26): the division is born WITH its model — the user's pick on the
+          // approval card, or the proposal's own model. With neither, the approval is
+          // refused instead of making a model-less division: an analysis from before
+          // migration 76 recommends none, so the user must pick one on the card.
+          // The D29 check above already refused a model that is the CEO model.
+          if (divisionModel === null || divisionModel.provider === null || divisionModel.model === null)
+            throw new CompanyError("refused", sourceText("error.team.companyDivisionNoModel"));
           const division = store.createDivision(
             company.id,
             proposal.title.slice(0, 100),
             proposal.body ? proposal.body.slice(0, 2_000) : null,
+            { provider: divisionModel.provider, model: divisionModel.model },
           );
           orgDirection.setProposalTarget(proposal.id, division.id);
         }
@@ -1009,6 +1270,43 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
         return decidedRow;
       }),
     );
+    // (2b) T4, best effort, never fails the decision: an approved head gets the skills
+    // the CEO recommended for its division, and the division takes the head agent's model
+    // as its linked model when it has none yet. A failure only warns; the approval stands.
+    if (input.decision === "approved" && proposal.kind === "head" && headAgentId !== null) {
+      const analysisDivision = orgDirection
+        .state(company.id)
+        .analysisDivisions.find((row) => row.id === proposal.analysisDivisionId);
+      const skills = dependencies.skills;
+      if (skills && analysisDivision) {
+        for (const slug of analysisDivision.recommendedSkills) {
+          yield* skills
+            .install({ agentId: headAgentId, skillId: `openbot-curated-skill-${slug}` })
+            .pipe(
+              Effect.catchCause((cause) =>
+                Effect.sync(() =>
+                  warn(`The recommended skill ${slug} could not be installed on the head agent: ${String(cause)}`),
+                ),
+              ),
+            );
+        }
+      }
+      const divisionProposal = latestProposal(company.id, "division", proposal.analysisDivisionId);
+      const divisionId = divisionProposal?.targetId ?? null;
+      if (divisionId !== null) {
+        yield* Effect.sync(() => {
+          try {
+            const division = store.division(divisionId);
+            if (division.modelProvider !== null && division.modelProvider !== undefined) return;
+            const headAgent = dependencies.agents.listAgents().find((agent) => agent.id === headAgentId);
+            if (!headAgent) return;
+            store.updateDivision(divisionId, { modelProvider: headAgent.provider, modelModel: headAgent.model });
+          } catch {
+            warn(`The division model could not default to the head agent's model.`);
+          }
+        });
+      }
+    }
     // (3) One audit entry. The store never fails the change it records, and the catch below
     // keeps that promise even for a failure the store itself did not expect.
     const actorMember = serverMember(actor.principalId);
@@ -1111,7 +1409,25 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
       return yield* new CompanyFailed({
         cause: refused(sourceText("error.team.companyLimit", { limit: MAX_DIVISIONS, what: "divisions" })),
       });
-    const created = yield* attempt(() => store.createDivision(company.id, input.name, input.description ?? null));
+    // D29 (§42, L2): a manual division must not be born on the CEO model. No model
+    // stays allowed: the pair only counts when both halves are present.
+    const divisionRefusal = ceoModelRefusal(company, input.modelProvider, input.modelModel);
+    if (divisionRefusal) return yield* divisionRefusal;
+    const created = yield* attempt(() =>
+      store.createDivision(
+        company.id,
+        input.name,
+        input.description ?? null,
+        // D3 (§26): a manual division takes the model the user picked, or none when
+        // the picker sent none — the model stays optional on this path.
+        input.modelProvider !== undefined &&
+          input.modelProvider !== null &&
+          input.modelModel !== undefined &&
+          input.modelModel !== null
+          ? { provider: input.modelProvider, model: input.modelModel }
+          : null,
+      ),
+    );
     yield* Effect.sync(() => changed("division-changed"));
     return created;
   });
@@ -1122,14 +1438,39 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
   });
 
   const updateDivision = Effect.fn("CompanyService.updateDivision")(function* (input: UpdateCompanyDivisionInput) {
+    const company = yield* requireCompany();
+    const before = yield* attempt(() => store.division(input.divisionId));
+    // D29 (§42, L3): a division must not be re-linked to the CEO model. Only a write
+    // that touches the model is checked, against the pair the write leaves behind:
+    // a grandfathered division linked to the CEO model can still be renamed, and
+    // unlinking (null on both halves) stays allowed.
+    if (input.modelProvider !== undefined || input.modelModel !== undefined) {
+      const nextProvider = input.modelProvider !== undefined ? input.modelProvider : before.modelProvider;
+      const nextModel = input.modelModel !== undefined ? input.modelModel : before.modelModel;
+      const divisionRefusal = ceoModelRefusal(company, nextProvider, nextModel);
+      if (divisionRefusal) return yield* divisionRefusal;
+    }
     const updated = yield* attempt(() =>
       store.updateDivision(input.divisionId, {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
+        // T4: the linked model. Both halves travel together (the parser enforces it);
+        // null on both unlinks the division. One model may serve several divisions.
+        ...(input.modelProvider !== undefined ? { modelProvider: input.modelProvider } : {}),
+        ...(input.modelModel !== undefined ? { modelModel: input.modelModel } : {}),
       }),
     );
-    yield* Effect.sync(() => changed("division-changed"));
+    // A save that changes nothing emits no event. The dashboard refreshes on
+    // division-changed, and a refresh re-applies the picker values, which
+    // re-fires onChange and saves the same model again, forever (#3).
+    const changedFields =
+      before.name !== updated.name ||
+      before.description !== updated.description ||
+      before.status !== updated.status ||
+      (before.modelProvider ?? null) !== (updated.modelProvider ?? null) ||
+      (before.modelModel ?? null) !== (updated.modelModel ?? null);
+    if (changedFields) yield* Effect.sync(() => changed("division-changed"));
     return updated;
   });
 
@@ -1162,6 +1503,23 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
         return yield* new CompanyFailed({
           cause: refused(sourceText("error.team.companyLimit", { limit: MAX_MEMBERS, what: "members" })),
         });
+    }
+    // D29 (§42, L5): the CEO takes no division, and a division head placed in a
+    // division must not run on the CEO model. A re-placement in the division the
+    // head already holds is not a move, so a grandfathered head is not refused for
+    // standing where it already stands. An archived member is not an active head.
+    if (existing?.orgRole === "ceo" || isContractedCeo(company, input.principalType, input.principalId))
+      return yield* new CompanyFailed({
+        cause: refused(sourceText("error.team.companyCeoInDivision")),
+      });
+    if (
+      existing?.orgRole === "division_head" &&
+      existing.divisionId !== input.divisionId &&
+      (existing.status ?? "active") === "active" &&
+      input.principalType === "agent"
+    ) {
+      const refusal = headAgentCeoModelRefusal(company, input.principalId);
+      if (refusal) return yield* refusal;
     }
     const updated = yield* attempt(() =>
       store.upsertMember(company.id, {

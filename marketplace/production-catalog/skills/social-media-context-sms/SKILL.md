@@ -13,7 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-
+none — no supporting files are inlined in this skill.
 
 ## Note on excluded files (BINDER)
 
@@ -337,7 +337,7 @@ Common update triggers:
 
 ## Boundaries
 
-- Does not write posts, threads, or carousels — see **social-writer**, **social-writer**, or **social-writer** for content creation
+- Does not write posts, threads, or carousels — see **social-writer** for content creation
 - Does not build a content strategy or define topic clusters — see **content-strategy-sms** for strategic planning
 - Does not analyze performance or metrics — see **social-analyzer** for analytics
 - Does not schedule or plan a content calendar — see **content-calendar-sms** for scheduling

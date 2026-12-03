@@ -101,6 +101,7 @@ import {
 import {
   decodeTeamProtocolSupportV9,
   TEAM_LONG_CAPABILITY_LISTS_CAPABILITY,
+  teamProtocolSupportV9WireForm,
 } from "@openbot/contracts/team-protocol/v9";
 import { sourceText } from "@openbot/i18n/source";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, ManagedRuntime } from "effect";
@@ -845,11 +846,13 @@ export class TeamWebRtcHostPeer {
               sideRoute
                 ? sideRoute.response(input.path, response.status, body, responseOptions)
                 : // A protocol 9 peer reads more capabilities than the protocol 7 and 8 encoders allow.
+                  // The decoded view restores the capabilities protocol 9 implies; the frame
+                  // carries the wire form, without them, so the list stays within 256.
                   peerCapabilities.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY) &&
                     input.method === "GET" &&
                     input.path === TEAM_API_ROUTES.compatibility &&
                     response.status === 200
-                  ? { ...decodeTeamProtocolSupportV9(body) }
+                  ? { ...teamProtocolSupportV9WireForm(decodeTeamProtocolSupportV9(body)) }
                   : (peerCapabilities.has(TEAM_OPEN_PROVIDERS_CAPABILITY)
                       ? encodeTeamProtocolV8WebRtcHttpResponse
                       : peerCapabilities.has(TEAM_PI_MUSE_CAPABILITY)

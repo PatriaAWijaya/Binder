@@ -59,13 +59,13 @@ This skill provides the methodology and tooling for **red team engagement planni
 
 ### Authorization Requirement
 
-**All red team activities described here require written authorization.** This includes a signed Rules of Engagement (RoE) document, defined scope, and explicit executive approval. The the `scripts/engagement_planner.py` section below tool will not generate output without the `--authorized` flag. Unauthorized use of these techniques is illegal under the CFAA, Computer Misuse Act, and equivalent laws worldwide.
+**All red team activities described here require written authorization.** This includes a signed Rules of Engagement (RoE) document, defined scope, and explicit executive approval. The `scripts/engagement_planner.py` section below will not generate output without the `--authorized` flag. Unauthorized use of these techniques is illegal under the CFAA, Computer Misuse Act, and equivalent laws worldwide.
 
 ---
 
 ## Engagement Planner Tool
 
-The the `scripts/engagement_planner.py` section below tool builds a scored, kill-chain-ordered attack plan from technique selection, access level, and crown jewel targets.
+The `scripts/engagement_planner.py` section below builds a scored, kill-chain-ordered attack plan from technique selection, access level, and crown jewel targets.
 
 ```bash
 # Basic engagement plan — external access, specific techniques

@@ -6,7 +6,7 @@ license: MIT
 metadata:
   version: 1.0.0
   build_pattern: "Four-lens synthesis (Stanford / Microsoft / Anthropic / Nvidia) + 4 deterministic stdlib scripts, with a blocking forgetting gate"
-  distinct_from: "llm-wiki (maintains one specific markdown vault; this audits and prices any memory system); skillopt-sleep (runs a nightly consolidation loop; this decides whether that loop's output is worth keeping); agent-harness (bounds a task loop; this bounds a store)"
+  distinct_from: "llm-wiki (maintains one specific markdown vault; this audits and prices any memory system); agent-harness (bounds a task loop; this bounds a store)"
 ---
 
 ## Note on inlined files (BINDER)

@@ -415,7 +415,6 @@ Mutation testing modifies your production code (creates "mutants") and checks wh
 | `engineering-team/focused-fix` | Phase 5 (Verify) uses TDD to confirm the fix with a regression test |
 | `engineering-team/senior-qa` | Broader QA strategy; TDD is one layer in the test pyramid |
 | `engineering-team/code-reviewer` | Review generated tests for assertion quality and coverage completeness |
-| `engineering-team/senior-fullstack` | Project scaffolders include testing infrastructure compatible with TDD workflows |
 
 ---
 

@@ -57,7 +57,7 @@ import type {
   UpdateCompanyMemberInput,
   UpdateCompanyTeamInput,
 } from "@openbot/contracts/ipc";
-import { ORG_DIRECTION_QUESTION_KEYS, ORG_DIRECTION_QUESTIONS } from "@openbot/contracts/ipc";
+import { firstDirectionBylawsText, ORG_DIRECTION_QUESTION_KEYS, ORG_DIRECTION_QUESTIONS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 
 export interface MockCompanySeed {
@@ -745,6 +745,68 @@ export function mockCompany(
     setCeoFirstDirection: async (input: SetCeoFirstDirectionInput): Promise<CompanyRow> => {
       const company = requireCompany();
       // As in the service (B6): the direction and its timestamp are stamped together.
+      // With answers (T3), the nine answers also land in the direction interview, as the
+      // eight fundamentals: AD and ART join into the one `bylaws` answer.
+      if (input.answers) {
+        const current = direction.direction;
+        if (!current || current.status === "sent") {
+          // No round runs, or the last one was sent: a new version starts, with nine fresh
+          // pending questions. A draft or summary_review round resumes instead.
+          const version = current ? current.version + 1 : 1;
+          direction = {
+            direction: {
+              id: nextId("direction"),
+              companyId: company.id,
+              version,
+              buildWhat: null,
+              vision: null,
+              mission: null,
+              coreValues: null,
+              bylaws: null,
+              budget: null,
+              goals: null,
+              kpi: null,
+              okr: null,
+              summaryBody: null,
+              status: "draft",
+              createdBy: null,
+              createdAt: now(),
+            },
+            questions: ORG_DIRECTION_QUESTION_KEYS.map((questionKey) => ({
+              id: nextId("direction-qa"),
+              companyId: company.id,
+              directionVersion: version,
+              questionKey,
+              questionText: ORG_DIRECTION_QUESTIONS[questionKey],
+              answer: null,
+              status: "pending",
+              answeredAt: null,
+            })),
+            proposals: direction.proposals,
+            analysis: direction.analysis,
+            analysisDivisions: direction.analysisDivisions,
+          };
+        }
+        if (direction.direction?.status !== "draft")
+          throw new Error(sourceText("error.team.companyDirectionHasSummary"));
+        const byKey = new Map([
+          ["vision", input.answers.vision],
+          ["mission", input.answers.mission],
+          ["core_values", input.answers.coreValues],
+          ["bylaws", firstDirectionBylawsText(input.answers)],
+          ["budget", input.answers.budget],
+          ["goals", input.answers.goals],
+          ["kpi", input.answers.kpi],
+          ["okr", input.answers.okr],
+        ]);
+        for (const question of direction.questions) {
+          const answer = byKey.get(question.questionKey);
+          if (answer === undefined) continue;
+          question.answer = answer;
+          question.status = "answered";
+          question.answeredAt = now();
+        }
+      }
       company.ceoFirstDirection = input.direction;
       company.ceoFirstDirectionAt = now();
       emit("company-changed");

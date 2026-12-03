@@ -11,6 +11,8 @@ export const messages = defineMessages("division", {
     "Archive {name}? Its teams and members stay; the division stops appearing in new placements.",
   "division.fieldName": "Name",
   "division.fieldDescription": "Description",
+  "division.fieldModel": "Model",
+  "division.noModel": "No model",
   "division.headCreateAgentFirst": "Create an agent first, with another model.",
   "division.headLabel": "Division head",
   "division.headNeedAnotherModel": "Connect another model first.",

@@ -10,7 +10,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
+none — the skill text names no supporting files.
 
 Save the scripts together in one folder before running them.
 
@@ -87,7 +87,7 @@ If no `--eval` was provided, skip this step.
 
 Run `/agenthub:spawn` with the session ID.
 
-If `--template` was provided, use the template dispatch prompt from `../agenthub/references/agent-templates.md` instead of the default dispatch prompt. Pass the eval command, metric, and baseline to the template variables.
+If `--template` was provided, use the template dispatch prompt for the chosen template instead of the default dispatch prompt. Pass the eval command, metric, and baseline to the template variables.
 
 Launch all agents in a single message with multiple Agent tool calls (true parallelism).
 

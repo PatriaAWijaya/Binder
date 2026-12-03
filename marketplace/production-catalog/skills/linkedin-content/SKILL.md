@@ -117,7 +117,7 @@ python3 the `scripts/repurpose_splitter.py` section below --input talk.md --ledg
 - **`linkedin-strategy`** — decides what the posts are about. This writes them.
 - **`linkedin-engagement`** — comments and DMs. A comment is a different craft with a
   different budget; it lives there.
-- **`marketing-skill/copywriting` / `content-humanizer`** — general copy and de-AI passes.
+- **`content-humanizer`** — general copy and de-AI passes.
   Reach for those for tone; this one owns LinkedIn's mechanics and its accessibility floor.
 
 ---
@@ -709,7 +709,7 @@ in the comments" in the post.
 ## Run it yourself
 
 ```bash
-python3 ../scripts/post_linter.py --sample --output human
+python3 scripts/post_linter.py --sample --output human
 ```
 
 ## assets/post_templates.md (inlined)

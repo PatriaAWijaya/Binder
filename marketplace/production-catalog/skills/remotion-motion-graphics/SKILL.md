@@ -57,17 +57,17 @@ New project:
 npm install remotion @remotion/cli react react-dom
 # optional: @remotion/transitions @remotion/motion-blur @remotion/google-fonts
 ```
-Copy the `the `assets/theme.ts` section below` section below from this skill into `src/theme.ts` and adjust the palette to
+Copy the `assets/theme.ts` section below from this skill into `src/theme.ts` and adjust the palette to
 the user's brand. Structure: `src/index.ts` (registerRoot) → `src/Root.tsx`
 (Composition, duration/fps/size) → `src/scenes/*.tsx` → `src/components/*.tsx`.
 User assets go in `public/`, loaded via `staticFile()`.
 
 ### Step 3 — Build
-Read the `the `references/motion-patterns.md` section below` section below for the reusable component implementations
+Read the `references/motion-patterns.md` section below for the reusable component implementations
 (BgMesh, Grade, Grain, Vignette, KenBurns, WordReveal, Stagger, Counter, Spark,
 transitions, parallax). Compose scenes from those patterns. For pacing, rhythm,
 typography, color palettes, and sound design rules, read
-the `the `references/design-rules.md` section below` section below.
+the `references/design-rules.md` section below.
 
 Scene rhythm: HIT → hold (15–20 still frames) → build → HIT. Something must move
 in the first 15 frames. Never >90 frames without a new visual element.
@@ -111,7 +111,7 @@ Look for, and fix, in order of frequency:
   over the grade.
 - Layer order mistakes (grain/vignette must be on top, grade above content).
 Fix → re-render → re-extract → re-inspect. Only deliver after a clean pass.
-Then run the final checklist at the bottom of the `the `references/design-rules.md` section below` section below.
+Then run the final checklist at the bottom of the `references/design-rules.md` section below.
 
 ### Editing the user's existing footage
 To enhance an existing mp4 (captions, grade, intro/outro) rather than build from
@@ -119,16 +119,16 @@ scratch: put the file in `public/`, render it as the asset layer with
 `<OffthreadVideo src={staticFile("clip.mp4")} />`, set composition duration from the
 clip length, and stack graphics/grade/grain above it. Get the clip's duration and fps
 with `ffprobe` before setting up the composition. For word-synced captions over
-speech, see the captions section of the `the `references/motion-patterns.md` section below` section below.
+speech, see the captions section of the `references/motion-patterns.md` section below.
 
 ## Reference files
-- the `the `references/motion-patterns.md` section below` section below — copy-paste component library: backgrounds,
+- the `references/motion-patterns.md` section below — copy-paste component library: backgrounds,
   grade/grain/vignette, Ken Burns, text reveals, counters, transitions, parallax,
   audio sync, captions. Read before writing components.
-- the `the `references/design-rules.md` section below` section below — palettes, typography rules, scene architecture,
+- the `references/design-rules.md` section below — palettes, typography rules, scene architecture,
   sound design, pre-delivery checklist. Read before designing scenes and before
   final delivery.
-- the `the `assets/theme.ts` section below` section below — the theme template to copy into every project.
+- the `assets/theme.ts` section below — the theme template to copy into every project.
 
 ## Common failure modes to actively avoid
 - **Emoji as icons.** Emoji render as full-color platform glyphs (green ✳️,
@@ -138,8 +138,7 @@ speech, see the captions section of the `the `references/motion-patterns.md` sec
   emoji against the extracted frames.
 - **No SFX assets is not a reason to ship silent.** Synthesize a minimal kit as
   16-bit WAVs from a Node script (noise-burst whoosh, pitch-drop pop, sine-thump
-  kick/bass, detuned-sine pad) into `public/sfx/` — see `examples/scripts/` in
-  the repo. Zero downloads, fully deterministic.
+  kick/bass, detuned-sine pad) into `public/sfx/`. Zero downloads, fully deterministic.
 - Generating one giant component instead of themed, reusable pieces.
 - `durationInFrames` mismatch between Composition and scene content (dead air).
 - Forgetting `--overwrite` on re-renders, then inspecting the stale file.

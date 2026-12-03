@@ -28,7 +28,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -58,7 +58,7 @@ The skill emits **per-channel verdicts** (DOUBLE-DOWN / MAINTAIN / DEFUND / EXIT
 - Designing partner tiers, joint GTM motion, revshare splits → `partnerships-architect`
 - SDR-to-AE routing, lead scoring, MQL definitions → `business-growth/revenue-operations`
 - Strategic CRO decisions ("should we hire a VP Sales?", comp plan design) → `c-level-advisor/cro-advisor`
-- Quarterly close, GAAP revenue recognition, channel-level P&L for historical reporting → `finance/financial-analysis`
+- Quarterly close, GAAP revenue recognition, channel-level P&L for historical reporting → `month-end-close`
 - Per-deal discount approval → `deal-desk`
 - Pricing model design → `pricing-strategist`
 
@@ -142,7 +142,7 @@ cd commercial/skills/channel-economics && python3 the `scripts/cost_to_serve_cal
 - **commercial/partnerships-architect** — partner tier design, joint GTM motion, revshare splits, partner enablement. Partner program *structure*, not partner program *economics*. This skill consumes the program structure as input and emits the economic verdict.
 - **business-growth/revenue-operations** — lead routing, SDR motion, MQL definition, pipeline operations. RevOps owns the funnel mechanics; this skill loads the channel-level economic outcome.
 - **c-level-advisor/cro-advisor** — strategic CRO judgment: when to hire a VP Sales, comp plan philosophy, territory design, multi-year revenue strategy. CRO advisor consumes channel-economics output as one input among many.
-- **finance/financial-analysis** — close-and-report on historical channel P&L per GAAP. This skill is forward-looking decision support; finance is historical record. Different time horizon, different audience, different output.
+- **month-end-close** — close-and-report on historical channel P&L per GAAP. This skill is forward-looking decision support; month-end-close is historical record. Different time horizon, different audience, different output.
 - **commercial/deal-desk** — per-deal discount approval. Operates daily; this skill operates quarterly.
 - **commercial/pricing-strategist** — pricing model and tier design. Pricing is input; channel economics is what happens at that pricing across channels.
 

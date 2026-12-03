@@ -22,7 +22,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -716,7 +716,7 @@ Review DPIA when:
 
 This reference answers exactly one decision: **how do we audit GDPR compliance (the binding Regulation (EU) 2016/679) — including DPIA quality, lawful-basis discipline, data subject rights workflow, and supervisory authority readiness?**
 
-Pair with the per-area Python tools in this skill (`gdpr_compliance_checker.py`, `dpia_generator.py`, `data_subject_rights_tracker.py`) and `compliance-os/scripts/audit_simulator.py` for mock-audit preparation.
+Pair with the per-area Python tools in this skill (`gdpr_compliance_checker.py`, `dpia_generator.py`, `data_subject_rights_tracker.py`) for mock-audit preparation.
 
 ## Key Difference from ISO Audits
 
@@ -901,7 +901,6 @@ GDPR audit work supports:
 - **SOC 2** — Privacy criteria (PI series) overlap with GDPR
 - **Schrems II** — Transfer Impact Assessments cross-walk with cybersecurity / surveillance assessments
 
-Pair with `compliance-os/references/multi_framework_audit_playbook.md`.
 
 ## When This Reference Doesn't Help
 

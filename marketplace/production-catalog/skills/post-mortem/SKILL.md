@@ -118,12 +118,12 @@ The dissent column from `/c-level-agents:boardroom` is the single most useful pi
 
 - `/c-level-agents:brief` — if the post-mortem surfaces a new decision
 - `/c-level-agents:freeze` — if the post-mortem reveals a process gap that needs cooldown enforcement
-- Updates to company-context.md via `cs-onboard`
+- Updates to company-context.md
 
 ## Related
 
 - Skill: [`decision-logger`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/decision-logger/SKILL.md)
-- Agent: [`cs-chief-of-staff`](../../agents/cs-chief-of-staff.md)
+- Skill: `chief-of-staff` — routing layer
 - Sibling: [`/executive-mentor:postmortem`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/executive-mentor/postmortem/SKILL.md) — adversarial single-decision post-mortem
 
 ---

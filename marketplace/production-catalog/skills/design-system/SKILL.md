@@ -49,7 +49,7 @@ All three are stdlib-only and contain no LLM calls (deterministic per Path-B dis
 
 | Symptom | Action |
 |---|---|
-| User says "convert this markdown to HTML" for the first time in this workspace | Run `python3 the `scripts/onboard.py` section below` |
+| User says "convert this markdown to HTML" for the first time in this workspace | Run python3 the `scripts/onboard.py` section below |
 | `~/.config/markdown-html/design-system.json` doesn't exist OR `setup_completed_at` is null | Refuse conversion, surface onboarding |
 | User wants per-repo brand override | `python3 .../onboard.py --scope project` |
 | User wants to change a single field non-interactively | `python3 .../onboard.py --set brand.primary=#FF6B35` |

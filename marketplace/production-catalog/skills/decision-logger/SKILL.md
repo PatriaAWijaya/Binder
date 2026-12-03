@@ -67,7 +67,7 @@ python3 the `scripts/decision_tracker.py` section below --search "pricing" # Sea
 
 ## Two-Layer Architecture
 
-Storage follows the canonical two-layer decision memory (see `../agent-protocol/SKILL.md` → "Decision Memory (Canonical Layout)") — the same layout `/c-level-agents:decide` writes.
+Storage follows the canonical two-layer decision memory (see `../agent-protocol/SKILL.md` → "Decision Memory (Canonical Layout)").
 
 ### Layer 1 — Raw Transcripts
 **Location:** `~/.claude/decisions/raw/YYYY-MM-DD-<slug>.md`

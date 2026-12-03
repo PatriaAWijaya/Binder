@@ -204,6 +204,10 @@ export interface WorkflowCanvasProps {
   library: readonly WorkflowSummary[];
   /** The canvas shows the graph and the runs; nothing on it changes. */
   readOnly?: boolean | undefined;
+  /** Opens the agent of an agent step in the organisation structure, such as the one of a tapped node. Without it, the node offers no such action. */
+  onOpenAgent?: ((agentId: string) => void) | undefined;
+  /** The agents that work now: their nodes and connections pulse. */
+  workingAgentIds?: ReadonlySet<string> | undefined;
   /** The other people on this canvas. It shows only when `features.presence` is on. */
   presence?: WorkflowPresence | undefined;
   /**
@@ -630,6 +634,13 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   /** The trigger whose schedule the open undo step changes. */
   let scheduleEdit: string | undefined;
   const [dropHeight, setDropHeight] = createSignal(0);
+  /** The agent of a canvas node, from the graph: the canvas items carry no fields. */
+  const agentOf = (id: string) => props.workflow.graph.nodes.find((node) => node.id === id)?.fields.agentId;
+  /** True while the agent of a canvas node works now. */
+  const slotWorking = (id: string): boolean => {
+    const agentId = agentOf(id);
+    return typeof agentId === "string" && (props.workingAgentIds?.has(agentId) ?? false);
+  };
 
   const canvas = createBoard({
     catalogs: () => props.catalogs,
@@ -724,6 +735,14 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
       if (to === "running" && (from === "done" || !running())) return "run";
       if (from === "done" && to === "done") return "done";
       return "idle";
+    },
+    openAgent: props.onOpenAgent,
+    workingEdge: (edge) => {
+      const working = props.workingAgentIds;
+      if (!working) return false;
+      const from = agentOf(edge.from);
+      const to = agentOf(edge.to);
+      return (typeof from === "string" && working.has(from)) || (typeof to === "string" && working.has(to));
     },
   });
   const board = canvas.board;
@@ -3013,6 +3032,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
                       data-kind={node().kind}
                       data-peer={ringOn(node().id) ? "" : undefined}
                       data-build={buildState(node().id)}
+                      data-working={node().kind === "agent" && slotWorking(node().id) ? "" : undefined}
                       style={{
                         left: `${positions[node().id]?.x ?? 0}px`,
                         top: `${positions[node().id]?.y ?? 0}px`,

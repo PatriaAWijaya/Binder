@@ -59,13 +59,13 @@ Systematic performance profiling for Node.js, Python, and Go applications. Ident
 
 ```bash
 # Analyze a project for performance risk indicators
-python3 the `scripts/performance_profiler.py` section below /path/to/project
+python3 scripts/performance_profiler.py /path/to/project
 
 # JSON output for CI integration
-python3 the `scripts/performance_profiler.py` section below /path/to/project --json
+python3 scripts/performance_profiler.py /path/to/project --json
 
 # Custom large-file threshold
-python3 the `scripts/performance_profiler.py` section below /path/to/project --large-file-threshold-kb 256
+python3 scripts/performance_profiler.py /path/to/project --large-file-threshold-kb 256
 ```
 
 ---

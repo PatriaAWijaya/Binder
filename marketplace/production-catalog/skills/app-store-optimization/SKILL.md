@@ -451,14 +451,14 @@ Trusted by 500,000+ professionals.
 
 | Script | Purpose | Usage |
 |--------|---------|-------|
-| the `scripts/keyword_analyzer.py` section below | Analyze keywords for volume and competition | `python3 the `scripts/keyword_analyzer.py` section below --keywords "todo,task,planner"` |
-| the `scripts/metadata_optimizer.py` section below | Validate metadata character limits and density | `python3 the `scripts/metadata_optimizer.py` section below --platform ios --title "App Title"` |
-| the `scripts/competitor_analyzer.py` section below | Extract and compare competitor keywords | `python3 the `scripts/competitor_analyzer.py` section below --competitors "App1,App2,App3"` |
-| the `scripts/aso_scorer.py` section below | Calculate overall ASO health score | `python3 the `scripts/aso_scorer.py` section below --app-id com.example.app` |
-| the `scripts/ab_test_planner.py` section below | Plan tests and calculate sample sizes | `python3 the `scripts/ab_test_planner.py` section below --cvr 0.05 --lift 0.10` |
-| the `scripts/review_analyzer.py` section below | Analyze review sentiment and themes | `python3 the `scripts/review_analyzer.py` section below --app-id com.example.app` |
-| the `scripts/launch_checklist.py` section below | Generate platform-specific launch checklists | `python3 the `scripts/launch_checklist.py` section below --platform ios` |
-| the `scripts/localization_helper.py` section below | Manage multi-language metadata | `python3 the `scripts/localization_helper.py` section below --locales "en,es,de,ja"` |
+| the `scripts/keyword_analyzer.py` section below | Analyze keywords for volume and competition | python3 the `scripts/keyword_analyzer.py` section below --keywords "todo,task,planner"` |
+| the `scripts/metadata_optimizer.py` section below | Validate metadata character limits and density | python3 the `scripts/metadata_optimizer.py` section below --platform ios --title "App Title"` |
+| the `scripts/competitor_analyzer.py` section below | Extract and compare competitor keywords | python3 the `scripts/competitor_analyzer.py` section below --competitors "App1,App2,App3"` |
+| the `scripts/aso_scorer.py` section below | Calculate overall ASO health score | python3 the `scripts/aso_scorer.py` section below --app-id com.example.app` |
+| the `scripts/ab_test_planner.py` section below | Plan tests and calculate sample sizes | python3 the `scripts/ab_test_planner.py` section below --cvr 0.05 --lift 0.10` |
+| the `scripts/review_analyzer.py` section below | Analyze review sentiment and themes | python3 the `scripts/review_analyzer.py` section below --app-id com.example.app` |
+| the `scripts/launch_checklist.py` section below | Generate platform-specific launch checklists | python3 the `scripts/launch_checklist.py` section below --platform ios` |
+| the `scripts/localization_helper.py` section below | Manage multi-language metadata | python3 the `scripts/localization_helper.py` section below --locales "en,es,de,ja"` |
 
 ### References
 

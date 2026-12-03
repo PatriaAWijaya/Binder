@@ -24,12 +24,6 @@ Inlined files:
 
 Save the scripts together in one folder before running them.
 
-## Note on excluded files (BINDER)
-
-The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
-
-
-
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
 
@@ -110,7 +104,7 @@ Collision handling defaults to `-2 / -3 / ...` suffix; `--on-collision timestamp
 
 The routed converter sub-skill's renderer (`md-document/scripts/`, `md-review/scripts/`, or `md-slides/scripts/`) takes the input markdown, the design-system config, and the resolved output path, and writes a single self-contained HTML file. The orchestrator returns a ≤ 100-word digest: input lines, output path, design style applied, top 3 features used (TOC, search, code-copy, etc.), and one forcing question for the user. Never render HTML by hand — the converter scripts own the rendering.
 
-## Forcing-question library (Matt Pocock grill-with-docs pattern)
+## Forcing-question library (Matt Pocock pattern)
 
 Walk these one at a time, with a recommended answer per question, citing the canon. Lift this list into `/cs-grill-markdown-html` for plan-stage interrogation.
 
@@ -249,29 +243,15 @@ Filename hint counts double (2 points each) because filename is high-signal user
 ## Sources
 
 ### 1. research-ops/skills/research-ops-skills/SKILL.md §"Routing logic (deterministic)"
-The two-signal threshold pattern formalized: "Same two-signal threshold pattern as `commercial-skills`. Single-signal → clarifying question. Mixed signals → highest-confidence first, chain second in a follow-up turn. Never silently chain."
+The two-signal threshold pattern formalized: "Single-signal → clarifying question. Mixed signals → highest-confidence first, chain second in a follow-up turn. Never silently chain."
 
-### 2. commercial/skills/commercial-skills/SKILL.md
-First domain to ship the explicit "never silently chain" rule, with named signal classes (PRICING / DEAL / PARTNERSHIPS / RFP / FORECAST). The discipline is independent of subject matter — same shape for research, for commercial deals, for markdown docs.
-
-### 3. business-operations/skills/business-operations-skills/SKILL.md
-The "explore the workspace first" pattern: filenames like `vendor-list.csv` or `sla-tracker.xlsx` resolve the lane without asking. Filename hint = 2 points is calibrated here.
-
-### 4. Matt Pocock — *grill-with-docs* (engineering/grill-with-docs/SKILL.md, MIT)
-Five rules formalized:
-1. One question per turn — never bundle.
-2. Always recommend an answer with citation-backed rationale.
-3. Explore before asking.
-4. Walk the decision tree depth-first.
-5. Track dependencies (don't ask Q3 before Q1's answer determines whether Q3 applies).
-
-### 5. Anthropic — `context: fork` (SKILL.md frontmatter)
+### 2. Anthropic — `context: fork` (SKILL.md frontmatter)
 The mechanism that makes orchestrator routing efficient: forked sub-skills run in isolated context, so the parent thread doesn't bloat with the full markdown body, the diff hunks, or the slide bodies. Documented in research-ops, commercial, and business-operations orchestrators.
 
-### 6. The "never silently chain" hard rule
+### 3. The "never silently chain" hard rule
 Originates from research-ops Sprint 1 design (`documentation/implementation/research-ops-expansion-plan.md`). The rule prevents the worst orchestrator failure mode: routing to two sub-skills in sequence without explicit user acknowledgment of the chain. Markdown-html applies it: "convert this markdown to HTML and also make slides from it" is two operations, asked explicitly.
 
-### 7. NN/g — *Defaults Are the Best Friend of UX* (Jakob Nielsen, 2007)
+### 4. NN/g — *Defaults Are the Best Friend of UX* (Jakob Nielsen, 2007)
 Recommended answers in clarifying questions reduce decision fatigue. The orchestrator never asks an open question — every clarification ships with "Recommended: <answer>, because <rationale>" so the user can just say "yes."
 
 ## Applied to markdown-html

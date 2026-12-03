@@ -64,7 +64,7 @@ Read access to SIEM/EDR telemetry, endpoint logs, and network flow data. IOC fee
 
 ## Threat Signal Analyzer
 
-The the `scripts/threat_signal_analyzer.py` section below tool supports three modes: `hunt` (hypothesis scoring), `ioc` (sweep generation), and `anomaly` (statistical detection).
+The `scripts/threat_signal_analyzer.py` section below supports three modes: `hunt` (hypothesis scoring), `ioc` (sweep generation), and `anomaly` (statistical detection).
 
 ```bash
 # Hunt mode: score a hypothesis against MITRE ATT&CK coverage

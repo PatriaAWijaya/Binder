@@ -16,6 +16,7 @@ export const messages = defineMessages("members", {
   "members.org.agentsDescription": "The agents of this company and their organisation roles.",
   "members.org.noAgents": "This company has no agents yet.",
   "members.org.ceoBadge": "CEO",
+  "members.org.ceoNoDivision": "The CEO does not belong to a division.",
   "members.org.roleDivisionHead": "Division head",
   "members.org.roleTeamLead": "Team lead",
   "members.org.roleMember": "Member",

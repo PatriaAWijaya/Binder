@@ -31,7 +31,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -152,7 +152,7 @@ python3 the `scripts/conformity_assessment_planner.py` section below system.json
 # 4. Identify org roles played (provider / deployer / both)
 python3 the `scripts/ai_act_obligation_tracker.py` section below roles.json
 # 5. Cross-check with GDPR DPIA (gdpr-dsgvo-expert) if personal data
-# 6. Cross-check with ISO 42001 AIMS evidence (compliance-team-iso42001)
+# 6. Cross-check with ISO 42001 AIMS evidence (iso42001-specialist)
 # 7. Output: classification memo + conformity plan + obligation list
 ```
 
@@ -208,7 +208,7 @@ python3 the `scripts/conformity_assessment_planner.py` section below system.json
 ## Adjacent Skills
 
 - `ra-qm-team/skills/gdpr-dsgvo-expert/` — GDPR DPIA + lawful basis (most AI systems also trigger GDPR)
-- `ra-qm-team/compliance-team-iso42001/` — ISO 42001 AIMS (voluntary management system that satisfies parts of Article 17 QMS for providers)
+- `iso42001-specialist` — ISO 42001 AIMS (voluntary management system that satisfies parts of Article 17 QMS for providers)
 - `ra-qm-team/skills/information-security-manager-iso27001/` — ISO 27001 for cybersecurity requirements (Article 15)
 - `ra-qm-team/skills/risk-management-specialist/` — ISO 14971 risk management (referenced for safety-component AI under Article 6(1))
 - `ra-qm-team/skills/mdr-745-specialist/` — MDR 2017/745 (medical-device AI overlap)
@@ -405,7 +405,7 @@ The two regulations interact heavily. Recital 10 + Article 10 of the AI Act + ED
 
 ## When This Reference Doesn't Help
 
-- **ISO 42001 deep-dive.** See `compliance-team-iso42001/`.
+- **ISO 42001 deep-dive.** See `iso42001-specialist`.
 - **Single-framework audit simulation.** See `compliance-os/scripts/audit_simulator.py`.
 - **Specific NIST AI RMF Playbook entries.** Refer to NIST AI 100-1 directly.
 

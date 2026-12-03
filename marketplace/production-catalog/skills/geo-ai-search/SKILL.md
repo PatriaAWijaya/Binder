@@ -57,7 +57,7 @@ This skill ships with executable scripts, runnable templates, and reference file
 When the user asks for a GEO audit:
 1. Read the `templates/fan_out_prompt.md` section below and run the fan-out on their top 10 buyer queries (or ask for them). The fan-out becomes the coverage rubric.
 2. Run the `scripts/geo_audit.py` section below for the retrievability + answer-shape pillars.
-3. Run the `scripts/schema_validator.py` section below and the `scripts/schema_validator.py` section below for the entity pillar.
+3. Run the `scripts/schema_validator.py` section below for the entity pillar.
 4. Output the result using the `templates/audit_report.md` section below as the skeleton.
 5. If the user names a specific engine, also load the `references/engines.md` section below and quote the relevant per-engine playbook.
 

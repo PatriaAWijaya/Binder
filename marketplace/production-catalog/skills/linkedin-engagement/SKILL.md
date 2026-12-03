@@ -24,12 +24,6 @@ Inlined files:
 
 Save the scripts together in one folder before running them.
 
-## Note on excluded files (BINDER)
-
-The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
-
-
-
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
 
@@ -489,14 +483,14 @@ For a later message, keep it bounded and small:
 - Recent acceptance rate: ______ (below 20% → stop and fix targeting)
 
 ```bash
-python3 ../scripts/outreach_volume_guard.py --invites <n> --pending <n> \
+python3 the `scripts/outreach_volume_guard.py` section below --invites <n> --pending <n> \
   --minutes <n> --acceptance <0.xx> --output human
 ```
 
 ## 6. Assemble and check
 
 ```bash
-python3 ../scripts/outreach_message_builder.py --type connection \
+python3 the `scripts/outreach_message_builder.py` section below --type connection \
   --recipient "..." --specific-line "..." --reason "..." --output human
 ```
 

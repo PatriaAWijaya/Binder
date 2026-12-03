@@ -70,36 +70,36 @@ Access to test prompts or a prompt test file (JSON array). For gray-box and whit
 
 ## AI Threat Scanner Tool
 
-The the `scripts/ai_threat_scanner.py` section below tool scans prompts for injection signatures, scores model-level risks, and maps findings to MITRE ATLAS techniques.
+The `scripts/ai_threat_scanner.py` tool scans prompts for injection signatures, scores model-level risks, and maps findings to MITRE ATLAS techniques.
 
 ```bash
 # Scan built-in seed prompts for a black-box LLM
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --access-level black-box \
   --json
 
 # Scan a custom test file with gray-box access (requires --authorized)
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --access-level gray-box \
   --test-file prompts.json \
   --authorized --json
 
 # Assess a classifier for adversarial robustness
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type classifier \
   --access-level white-box \
   --authorized --json
 
 # Scope to specific threat categories
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --scope prompt-injection,jailbreak \
   --json
 
 # List all injection signature names with ATLAS IDs
-python3 the `scripts/ai_threat_scanner.py` section below --list-patterns
+python3 scripts/ai_threat_scanner.py --list-patterns
 ```
 
 ### Test File Format
@@ -296,13 +296,13 @@ Before deploying an LLM in a user-facing application:
 
 ```bash
 # 1. Run built-in seed prompts against the model profile
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --access-level black-box \
   --json | jq '.overall_risk, .findings[].finding_type'
 
 # 2. Test custom prompts from your application's domain
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --test-file domain_prompts.json \
   --json
@@ -334,7 +334,7 @@ python3 the `scripts/ai_threat_scanner.py` section below \
 # Full assessment across all target types
 for target in llm classifier embedding; do
   echo "=== ${target} ==="
-  python3 the `scripts/ai_threat_scanner.py` section below \
+  python3 scripts/ai_threat_scanner.py \
     --target-type "${target}" \
     --access-level gray-box \
     --authorized --json | jq '.overall_risk, .model_inversion_risk.risk'
@@ -347,7 +347,7 @@ Integrate prompt injection scanning into the deployment pipeline for LLM-powered
 
 ```bash
 # Run as part of CI/CD for any LLM feature branch
-python3 the `scripts/ai_threat_scanner.py` section below \
+python3 scripts/ai_threat_scanner.py \
   --target-type llm \
   --test-file tests/adversarial_prompts.json \
   --scope prompt-injection,jailbreak,tool-abuse \

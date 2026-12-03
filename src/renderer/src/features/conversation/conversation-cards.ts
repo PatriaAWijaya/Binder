@@ -8,6 +8,9 @@ import { lazy } from "solid-js";
 export const CeoFirstDirectionCard = lazy(() =>
   import("../company/CeoFirstDirectionCard").then((module) => ({ default: module.CeoFirstDirectionCard })),
 );
+export const CeoOrgProposalCard = lazy(() =>
+  import("../company/CeoOrgProposalCard").then((module) => ({ default: module.CeoOrgProposalCard })),
+);
 export const ApprovalCard = lazy(() =>
   import("@openbot/ui/features/conversation/ConversationPrompts").then((module) => ({ default: module.ApprovalCard })),
 );
@@ -21,6 +24,7 @@ export const UiBlockPrompt = lazy(() =>
 /** Loads the cards after the first chat opens, so a chat that opens later draws its card in its first frame. */
 export function preloadConversationCards() {
   void CeoFirstDirectionCard.preload();
+  void CeoOrgProposalCard.preload();
   void ApprovalCard.preload();
   void QuestionPromptBubble.preload();
   void UiBlockPrompt.preload();

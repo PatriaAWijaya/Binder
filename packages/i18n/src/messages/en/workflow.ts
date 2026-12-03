@@ -89,6 +89,7 @@ export const messages = defineMessages("workflow", {
   "workflow.agent.title": "Agent",
   "workflow.agent.name": "agent step",
   "workflow.agent.run": "Run step",
+  "workflow.agent.viewAgent": "View agent",
   "workflow.agent.task": "Task",
   "workflow.agent.taskPlaceholder": "Tell the agent what to do",
   "workflow.agent.pill": "Agent: {name}",
@@ -422,6 +423,7 @@ export const messages = defineMessages("workflow", {
 
   "workflow.canvas.label": "Workflow canvas: {name}",
   "workflow.canvas.untitled": "Untitled workflow",
+  "workflow.company.title": "Workflow {company}",
   "workflow.canvas.copyOf": "{name} copy",
   "workflow.canvas.step": "Step",
   "workflow.canvas.kind.note": "Sticky note",

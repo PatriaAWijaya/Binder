@@ -53,7 +53,7 @@ One `Task` call, `subagent_type: generalPurpose`, `model` from the `reflect judg
 
 ## 4. Structural enforcement check
 
-Move any Accepted item that a lint rule, script, metadata flag, or runtime check would enforce more reliably to Backlog. See the **pstack-principle-encode-lessons-in-structure** principle skill.
+Move any Accepted item that a lint rule, script, metadata flag, or runtime check would enforce more reliably to Backlog.
 
 ## 5. Apply
 

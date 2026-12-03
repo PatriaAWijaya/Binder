@@ -29,6 +29,13 @@ const context = createSimpleContext({
      */
     const [workflowRequest, setWorkflowRequest] = createSignal<{ serverId: string; workflowId: string }>();
     /**
+     * The node the organisation structure page opens selected, such as the agent
+     * of a tapped node on the company workflow. The page takes it once, so a
+     * later visit opens with no node selected. The request waits until the org
+     * loads.
+     */
+    const [orgNodeRequest, setOrgNodeRequest] = createSignal<{ serverId: string; nodeId: string }>();
+    /**
      * The task the Tasks page opens in its side panel (Tahap 1, Perintah 2): a tap on the last
      * task of an agent card asks for this task. The page takes it once, so a later visit
      * opens with no task selected. The request waits until the task list loads.
@@ -80,7 +87,8 @@ const context = createSimpleContext({
     }
 
     /** Opens the organisation structure of one company (O1): the same host pane as workflows. */
-    function openOrgStructure(serverId: string, source: HTMLElement | null) {
+    function openOrgStructure(serverId: string, source: HTMLElement | null, nodeId?: string) {
+      setOrgNodeRequest(nodeId === undefined ? undefined : { serverId, nodeId });
       open("org-structure", serverId, source);
     }
 
@@ -136,6 +144,8 @@ const context = createSimpleContext({
       openOrgStructure,
       workflowRequest,
       takeWorkflowRequest: () => setWorkflowRequest(undefined),
+      orgNodeRequest,
+      takeOrgNodeRequest: () => setOrgNodeRequest(undefined),
       taskSelectRequest,
       takeTaskSelectRequest: () => setTaskSelectRequest(undefined),
       openLibrary,

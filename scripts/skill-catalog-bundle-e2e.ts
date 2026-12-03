@@ -113,7 +113,7 @@ async function scenario(
   }
 }
 
-await scenario("A The bundle lists 830 skills with no network", BUNDLE_ROOT, async (context) => {
+await scenario("A The bundle lists 751 skills with no network", BUNDLE_ROOT, async (context) => {
   const page = await Effect.runPromise(context.service.list());
   assert.equal(page.skills.length, 24);
   assert.equal(page.nextCursor, "bundled:24");
@@ -141,7 +141,7 @@ await scenario("A The bundle lists 830 skills with no network", BUNDLE_ROOT, asy
     categoryCursor = categoryPage.nextCursor ?? undefined;
   } while (categoryCursor);
   assert.equal(categoryTotal, categoryCount);
-  // Walk every page: the bundle holds 830 skills, each once.
+  // Walk every page: the bundle holds 751 skills, each once.
   const seen = new Set<string>();
   let cursor: string | undefined;
   let total = 0;
@@ -154,7 +154,7 @@ await scenario("A The bundle lists 830 skills with no network", BUNDLE_ROOT, asy
     }
     cursor = next.nextCursor ?? undefined;
   } while (cursor);
-  assert.equal(total, 830);
+  assert.equal(total, 751);
   assert.equal(context.calls.length, 0);
   return { total, firstPage: page.skills.length, secondPage: second.skills.length, categoryCount };
 });

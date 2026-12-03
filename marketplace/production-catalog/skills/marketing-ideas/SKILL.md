@@ -223,7 +223,7 @@ Never dump all 139 ideas. Curate ruthlessly for context. If stage or budget is u
 
 - **marketing-context**: USE as foundation before brainstorming — loads product, audience, and competitive context. NOT a substitute for this skill's idea library.
 - **content-strategy**: USE when the chosen channel is content/SEO and a full topic plan is needed. NOT for channel selection itself.
-- **copywriting**: USE when the chosen tactic requires page or ad copy. NOT for deciding which tactics to pursue.
+- **landing-page-generator**: USE when the chosen tactic requires page copy. For ad copy, use **paid-ads**. NOT for deciding which tactics to pursue.
 - **social-content**: USE when the chosen idea involves social media execution. NOT for channel strategy decisions.
 - **copy-editing**: USE to polish any marketing copy produced from these ideas. NOT for idea generation.
 - **content-production**: USE when scaling content-based ideas to high volume. NOT for the initial brainstorm.

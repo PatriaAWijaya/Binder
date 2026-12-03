@@ -36,13 +36,13 @@ This skill provides three core capabilities through automated scripts:
 
 ```bash
 # Script 1: Pipeline Generator — scaffolds CI/CD pipelines for GitHub Actions or CircleCI
-python3 the `scripts/pipeline_generator.py` section below ./app --platform=github --stages=build,test,deploy
+python3 scripts/pipeline_generator.py ./app --platform=github --stages=build,test,deploy
 
 # Script 2: Terraform Scaffolder — generates and validates IaC modules for AWS/GCP/Azure
-python3 the `scripts/terraform_scaffolder.py` section below ./infra --provider=aws --module=ecs-service --verbose
+python3 scripts/terraform_scaffolder.py ./infra --provider=aws --module=ecs-service --verbose
 
 # Script 3: Deployment Manager — generates deployment manifests + runbooks with rollback support
-python3 the `scripts/deployment_manager.py` section below deploy --env=staging --image=app:1.2.3 --strategy=blue-green --verbose --json
+python3 scripts/deployment_manager.py deploy --env=staging --image=app:1.2.3 --strategy=blue-green --verbose --json
 ```
 
 ## Core Capabilities
@@ -103,7 +103,7 @@ jobs:
 
 **Usage:**
 ```bash
-python3 the `scripts/pipeline_generator.py` section below <project-path> --platform=github|circleci --stages=build,test,deploy
+python3 scripts/pipeline_generator.py <project-path> --platform=github|circleci --stages=build,test,deploy
 ```
 
 ### 2. Terraform Scaffolder
@@ -163,7 +163,7 @@ resource "aws_ecs_service" "app" {
 
 **Usage:**
 ```bash
-python3 the `scripts/terraform_scaffolder.py` section below <target-path> --provider=aws|gcp|azure --module=ecs-service|gke-deployment|aks-service [--verbose]
+python3 scripts/terraform_scaffolder.py <target-path> --provider=aws|gcp|azure --module=ecs-service|gke-deployment|aks-service [--verbose]
 ```
 
 ### 3. Deployment Manager
@@ -212,14 +212,14 @@ spec:
 
 **Usage:**
 ```bash
-python3 the `scripts/deployment_manager.py` section below deploy \
+python3 scripts/deployment_manager.py deploy \
   --env=staging|production \
   --image=app:1.2.3 \
   --strategy=blue-green|rolling \
   --health-check-url=https://app.example.com/healthz
 
-python3 the `scripts/deployment_manager.py` section below rollback --env=production --to-version=1.2.2
-python3 the `scripts/deployment_manager.py` section below --analyze --env=production   # audit current state
+python3 scripts/deployment_manager.py rollback --env=production --to-version=1.2.2
+python3 scripts/deployment_manager.py --analyze --env=production   # audit current state
 ```
 
 ## Resources
@@ -235,7 +235,7 @@ python3 the `scripts/deployment_manager.py` section below --analyze --env=produc
 
 ```bash
 # Scaffold or update module
-python3 the `scripts/terraform_scaffolder.py` section below ./infra --provider=aws --module=ecs-service --verbose
+python3 scripts/terraform_scaffolder.py ./infra --provider=aws --module=ecs-service --verbose
 
 # Validate and plan — review diff before applying
 terraform -chdir=infra init
@@ -254,14 +254,14 @@ aws ecs describe-services --cluster production --services app-service \
 
 ```bash
 # Generate or update pipeline config
-python3 the `scripts/pipeline_generator.py` section below . --platform=github --stages=build,test,security,deploy
+python3 scripts/pipeline_generator.py . --platform=github --stages=build,test,security,deploy
 
 # Build and tag image
 docker build -t ghcr.io/org/app:$(git rev-parse --short HEAD) .
 docker push ghcr.io/org/app:$(git rev-parse --short HEAD)
 
 # Deploy with health-check gate
-python3 the `scripts/deployment_manager.py` section below deploy \
+python3 scripts/deployment_manager.py deploy \
   --env=production \
   --image=app:$(git rev-parse --short HEAD) \
   --strategy=blue-green \
@@ -280,7 +280,7 @@ kubectl patch service app-svc -n production \
 
 ```bash
 # Immediate rollback via deployment manager
-python3 the `scripts/deployment_manager.py` section below rollback --env=production --to-version=1.2.2
+python3 scripts/deployment_manager.py rollback --env=production --to-version=1.2.2
 
 # Or via kubectl
 kubectl rollout undo deployment/app -n production
@@ -318,7 +318,6 @@ Terraform (or its open-source fork OpenTofu) is the recommended IaC tool for mos
 - Single language (HCL) across AWS, Azure, GCP, and 3,000+ providers
 - State management with remote backends (S3, GCS, Azure Blob)
 - Plan-before-apply workflow prevents drift surprises
-- Cross-reference **terraform-patterns** for module structure, state isolation, and CI/CD integration
 
 ### Pulumi (Programming Language IaC)
 

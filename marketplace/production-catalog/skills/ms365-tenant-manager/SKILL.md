@@ -100,7 +100,7 @@ python3 the `scripts/powershell_generator.py` section below --tenant-domain acme
 
 **Step 1: Generate Setup Checklist**
 
-Run `python3 the `scripts/tenant_setup.py` section below --config tenant.json --format json` and work through `setup_checklist` phase by phase; `dns_records` feeds Step 2 and `license_recommendations` feeds the licensing workflow.
+Run python3 the `scripts/tenant_setup.py` section below --config tenant.json --format json` and work through `setup_checklist` phase by phase; `dns_records` feeds Step 2 and `license_recommendations` feeds the licensing workflow.
 
 Confirm prerequisites before provisioning:
 - Global Admin account created and secured with MFA

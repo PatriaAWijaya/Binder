@@ -48,7 +48,7 @@ The decision-driven CDO pressure-tests any plan that touches data strategy. Six 
 **For each data source: origin, consent flow, data class, intended use.**
 - 1st-party-TOS-only is weaker than 1st-party-explicit-opt-in.
 - Bundled TOS doesn't cover material new purposes (training on PII for foundation models).
-- Run `ai_training_data_audit.py` if there's any AI use case in scope.
+- Run the `scripts/ai_training_data_audit.py` section in the `chief-data-officer-advisor` skill if there's any AI use case in scope.
 
 ### 3. Who consumes this internally — and how many distinct functional domains?
 **Drives the centralize-vs-embed and warehouse-vs-mesh decisions.**
@@ -62,7 +62,7 @@ The decision-driven CDO pressure-tests any plan that touches data strategy. Six 
 - Is there a documented anonymization process?
 - What % of customers have MSA carve-outs?
 - Are training-data provenance logs current?
-- Run `data_asset_valuator.py` quarterly.
+- Run the `scripts/data_asset_valuator.py` section in the `chief-data-officer-advisor` skill quarterly.
 
 ### 5. Can the model / decision / report be retrained / re-run / re-published without this source?
 **Tests how much you depend on a specific data source.**
@@ -78,13 +78,19 @@ The decision-driven CDO pressure-tests any plan that touches data strategy. Six 
 
 ```bash
 # 1. AI training audit (if any ML / AI use case)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-data-officer-advisor/scripts/ai_training_data_audit.py sources.json
+# Script: the `scripts/ai_training_data_audit.py` section in the
+# `chief-data-officer-advisor` skill — save it as ai_training_data_audit.py first.
+python ai_training_data_audit.py sources.json
 
 # 2. Architecture decision (if changing the stack)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-data-officer-advisor/scripts/data_product_strategy_picker.py profile.json
+# Script: the `scripts/data_product_strategy_picker.py` section in the
+# `chief-data-officer-advisor` skill — save it as data_product_strategy_picker.py first.
+python data_product_strategy_picker.py profile.json
 
 # 3. Data asset valuation (if productizing or pre-M&A)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-data-officer-advisor/scripts/data_asset_valuator.py corpus.json
+# Script: the `scripts/data_asset_valuator.py` section in the
+# `chief-data-officer-advisor` skill — save it as data_asset_valuator.py first.
+python data_asset_valuator.py corpus.json
 ```
 
 ## Output Format
@@ -135,7 +141,6 @@ python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-data-officer-advisor/s
 
 ## Related
 
-- Agent: [`cs-cdo-advisor`](../../agents/cs-cdo-advisor.md)
 - Skill: [`chief-data-officer-advisor`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/chief-data-officer-advisor/SKILL.md)
 - Adjacent: `${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/general-counsel-advisor/` (contractual constraints), `${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/cto-advisor/` (architecture capacity)
 

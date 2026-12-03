@@ -13,6 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — the skill text names no supporting files.
 
 
 ## Note on excluded files (BINDER)
@@ -335,7 +336,7 @@ Same voice, different register. Use your authentic perspective everywhere — ad
 
 ## Boundaries
 
-- Does not write posts, threads, or carousels — see **social-writer**, **social-writer**, or **social-writer** for content creation
+- Does not write posts, threads, or carousels — see **social-writer** for content creation
 - Does not define overall content strategy or pillars — see **content-strategy-sms** for strategic planning
 - Does not analyze post performance or metrics — see **social-analyzer** for analytics
 - Does not schedule or plan a content calendar — see **content-calendar-sms** for posting schedules

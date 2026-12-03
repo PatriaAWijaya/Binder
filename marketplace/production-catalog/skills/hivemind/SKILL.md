@@ -246,8 +246,6 @@ worktree isolation whenever any worker writes.
 
 - `engineering/llm-cost-optimizer` — decide *whether* a task is worth delegating before Hivemind decides *how*
 - `engineering/agent-harness` — harness patterns for the orchestrator side of the loop
-- `engineering/workflow-builder` — for deterministic pipelines that do not need independent worker judgment
-- `engineering/skills` and `engineering/write-a-skill` — authoring conventions used by the worker agent definitions in the `assets/agents/` section below
 
 ## assets/agents/coder.md (inlined)
 

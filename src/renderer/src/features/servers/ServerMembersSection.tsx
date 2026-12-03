@@ -86,6 +86,12 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createStore, For, onCleanup, Show, untrack } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { useAgents } from "../agents/agents-context";
+import {
+  buildDivisionModelChoices,
+  ceoModelPairOf,
+  divisionModelKey,
+  splitDivisionModelKey,
+} from "../company/division-model-choices";
 import { type CompanyOrgPort, desktopCompanyOrgPort } from "./company-org-port";
 import { ServerInvitesEmpty } from "./ServerInvitesEmpty";
 import type { ServerRolesSection } from "./ServerRolesSection";
@@ -296,13 +302,9 @@ export function createServerMembersSection(
     company: null,
     chart: null,
   });
-  const { agentList } = useAgents();
+  const { agentList, modelOptions } = useAgents();
   /** The contracted CEO model (D29): a division head must use another model. */
-  const ceoModelPair = () => {
-    const company = org.company;
-    if (!company?.ceoModel) return null;
-    return { provider: company.ceoProvider, model: company.ceoModel };
-  };
+  const ceoModelPair = () => ceoModelPairOf(org.company);
   interface HeadCandidate {
     id: string;
     name: string;
@@ -329,6 +331,16 @@ export function createServerMembersSection(
     const base = `${candidate.name} · ${candidate.model} (${providerDisplayName(candidate.provider)})`;
     return candidate.usedByCeo ? `${base} · ${t("division.headUsedByCeo")}` : base;
   }
+  /** The models a division can take (D3): the same list the dashboard offers. The CEO
+   * model never offers (D29 §42). */
+  const divisionModelChoices = createMemo(() =>
+    buildDivisionModelChoices({
+      modelOptions: modelOptions(),
+      agents: agentList(),
+      divisions: org.divisions,
+      ceoModel: ceoModelPair(),
+    }),
+  );
   /** The company port of the server the panel shows. Set when the panel mounts. */
   let orgPort: CompanyOrgPort | undefined;
   /** The edit dialog's draft, or null while it is closed. */
@@ -361,6 +373,10 @@ export function createServerMembersSection(
     headAgentId: string | null;
     /** The agent Head the dialog opened with, to demote only when it changes. */
     initialHeadAgentId: string | null;
+    /** The model picked for the division, or null for no model (D3). */
+    modelKey: string | null;
+    /** The model the dialog opened with, to link only when it changes. */
+    initialModelKey: string | null;
     error: string | null;
   }
   const [divisionEdit, setDivisionEdit] = createSignal<DivisionDraft | null>(null);
@@ -1668,6 +1684,10 @@ export function createServerMembersSection(
       description: fresh?.description ?? "",
       headAgentId: currentHead?.principalId ?? null,
       initialHeadAgentId: currentHead?.principalId ?? null,
+      modelKey:
+        fresh?.modelProvider && fresh?.modelModel ? divisionModelKey(fresh.modelProvider, fresh.modelModel) : null,
+      initialModelKey:
+        fresh?.modelProvider && fresh?.modelModel ? divisionModelKey(fresh.modelProvider, fresh.modelModel) : null,
       error: null,
     });
   }
@@ -1688,13 +1708,27 @@ export function createServerMembersSection(
     const saved = await run(`org-division:${draft.divisionId ?? "new"}`, async () => {
       try {
         let divisionId = draft.divisionId;
+        const model = draft.modelKey === null ? null : splitDivisionModelKey(draft.modelKey);
         if (divisionId) {
-          await port.divisionUpdate({ divisionId, name, description });
+          await port.divisionUpdate({
+            divisionId,
+            name,
+            description,
+            // The model links only when the pick changed: an unchanged pick is not a save.
+            ...(draft.modelKey !== draft.initialModelKey
+              ? { modelProvider: model?.provider ?? null, modelModel: model?.model ?? null }
+              : {}),
+          });
         } else {
           const created = await port.divisionCreate({ name, description });
           divisionId = created.id;
         }
         savedDivisionId = divisionId;
+        // `divisionCreate` carries no model (D3): a picked model links right after the
+        // create, once the retry id is kept, so a failed link never creates it twice.
+        if (!draft.divisionId && model !== null) {
+          await port.divisionUpdate({ divisionId, modelProvider: model.provider, modelModel: model.model });
+        }
         // The Head changes only when the pick differs from the open state: the old
         // Head is demoted first, so a division never has two, and the new Head is
         // assigned after. A refused assignment (D29) leaves the division headless,
@@ -3349,6 +3383,12 @@ export function createServerMembersSection(
       <Show when={orgEdit()}>
         {(draft) => {
           const teams = () => teamsOfDivision(draft().divisionId ?? "");
+          // D29 (§42): the contracted CEO leads the company, never a division of it,
+          // so the division picker stays disabled for the CEO, with the reason shown.
+          const contractedCeo =
+            org.company?.ceoAgentId !== null &&
+            org.company?.ceoAgentId !== undefined &&
+            org.company.ceoAgentId === draft().memberId;
           return (
             <ConfirmDialog
               open
@@ -3415,6 +3455,7 @@ export function createServerMembersSection(
                     ]}
                     value={draft().divisionId ?? ""}
                     placement="bottom-end"
+                    disabled={contractedCeo}
                     onChange={(value) => {
                       if (value === undefined) return;
                       const next = { ...draft(), divisionId: value === "" ? null : value };
@@ -3434,6 +3475,11 @@ export function createServerMembersSection(
                     </SelectTrigger>
                     <SelectContent class="ui-select-content--in-dialog" />
                   </Select>
+                  <Show when={contractedCeo}>
+                    <Text variant="caption" tone="muted">
+                      {t("members.org.ceoNoDivision")}
+                    </Text>
+                  </Show>
                 </Field>
                 <Field label={t("members.org.team")}>
                   <Select<string>
@@ -3826,6 +3872,31 @@ export function createServerMembersSection(
                     setDivisionEdit({ ...draft(), description: value });
                   }}
                 />
+              </Field>
+              <Field label={t("division.fieldModel")}>
+                <Select<string | "">
+                  options={["", ...divisionModelChoices().map((choice) => choice.key)]}
+                  value={draft().modelKey ?? ""}
+                  placement="bottom-end"
+                  onChange={(value) => {
+                    if (value === undefined) return;
+                    setDivisionEdit({ ...draft(), modelKey: value === "" ? null : value });
+                  }}
+                  itemComponent={(item) => {
+                    const choice = divisionModelChoices().find((entry) => entry.key === item.item.rawValue);
+                    return <SelectItem item={item.item}>{choice ? choice.label : t("division.noModel")}</SelectItem>;
+                  }}
+                >
+                  <SelectTrigger size="sm" aria-label={t("division.fieldModel")}>
+                    <SelectValue<string | "">>
+                      {(state) => {
+                        const selected = divisionModelChoices().find((entry) => entry.key === state.selectedOption());
+                        return selected ? selected.label : t("division.noModel");
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent class="ui-select-content--in-dialog" />
+                </Select>
               </Field>
               <Field
                 label={t("division.headLabel")}

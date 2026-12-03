@@ -99,10 +99,10 @@ python3 the `scripts/pipeline_generator.py` section below --repo . --platform gi
 
 ## Script Interfaces
 
-- `python3 the `scripts/stack_detector.py` section below --help`
+- python3 the `scripts/stack_detector.py` section below --help`
   - Detects stack signals from repository files
   - Reads optional JSON input from stdin/`--input`
-- `python3 the `scripts/pipeline_generator.py` section below --help`
+- python3 the `scripts/pipeline_generator.py` section below --help`
   - Generates GitHub/GitLab YAML from detection payload
   - Writes to stdout or `--output`
 

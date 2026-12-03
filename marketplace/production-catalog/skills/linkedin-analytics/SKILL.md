@@ -54,13 +54,13 @@ makes a mean describe a distribution none of your posts belong to — plus Tukey
 bands and a 1.5×IQR breakout threshold, so "this did well" has a number behind it.
 
 ```bash
-python3 the `scripts/post_performance_analyzer.py` section below --input posts.csv --csv --output human
+python3 scripts/post_performance_analyzer.py --input posts.csv --csv --output human
 ```
 
 **3. Test the pattern they think they see.**
 
 ```bash
-python3 the `scripts/pattern_miner.py` section below --input posts.json --output human
+python3 scripts/pattern_miner.py --input posts.json --output human
 ```
 
 Exit 0 something survived / 2 nothing survived / 3 under 10 posts. Four gates: 5 posts in and
@@ -73,7 +73,7 @@ as one. Do not soften it into a hedge that reads like a conclusion.
 **4. Turn a survivor into a test.**
 
 ```bash
-python3 the `scripts/experiment_planner.py` section below --hypothesis "..." --variable "..." \
+python3 scripts/experiment_planner.py --hypothesis "..." --variable "..." \
   --cv 0.45 --effect 0.30 --posts-per-week 2 --max-weeks 12 --output human
 ```
 

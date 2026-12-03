@@ -87,7 +87,7 @@ See the `references/template-design-patterns.md` section below for template desi
 
 ### Complete Example: Meeting Notes Template
 
-> **Format warning**: The example below is **legacy wiki markup** (`{panel}`, `h2.`, `{tasks}`), shown for human readability. Wiki markup is NOT Confluence storage format and **will be rejected** by `mcp__atlassian__createConfluencePage` / `updateConfluencePage`, which expect storage format (XHTML, `<ac:structured-macro>` elements) or ADF. To get the deployment-ready storage-format equivalent, run the scaffolder: `python3 the `scripts/template_scaffolder.py` section below meeting-notes` (see [Template scaffolder](#template-scaffolder-generate-storage-format-markup)).
+> **Format warning**: The example below is **legacy wiki markup** (`{panel}`, `h2.`, `{tasks}`), shown for human readability. Wiki markup is NOT Confluence storage format and **will be rejected** by `mcp__atlassian__createConfluencePage` / `updateConfluencePage`, which expect storage format (XHTML, `<ac:structured-macro>` elements) or ADF. To get the deployment-ready storage-format equivalent, run the scaffolder: python3 the `scripts/template_scaffolder.py` section below meeting-notes` (see [Template scaffolder](#template-scaffolder-generate-storage-format-markup)).
 
 ```
 {panel:title=Meeting Metadata|borderColor=#0052CC|titleBGColor=#0052CC|titleColor=#FFFFFF}
@@ -124,7 +124,7 @@ h2. Next Steps & Related Links
 * Related Jira issues: {jira:key=PROJ-123}
 ```
 
-> Storage-format examples for the other built-in types (decision-log, runbook, project-kickoff) come from `python3 the `scripts/template_scaffolder.py` section below --list`; design patterns for the remaining types (Project Charter, Sprint Retrospective, PRD) are in the `references/template-design-patterns.md` section below.
+> Storage-format examples for the other built-in types (decision-log, runbook, project-kickoff) come from python3 the `scripts/template_scaffolder.py` section below --list`; design patterns for the remaining types (Project Charter, Sprint Retrospective, PRD) are in the `references/template-design-patterns.md` section below.
 
 ---
 
@@ -173,7 +173,7 @@ Consume the output: take the `CONFLUENCE STORAGE FORMAT MARKUP` block (text mode
 
 ## Atlassian MCP Integration
 
-**Primary Tool**: Atlassian Remote MCP server (bundled `.mcp.json`, server key `atlassian`). Tools surface as `mcp__atlassian__<toolName>` (camelCase). **Canonical tool list**: `project-management/references/atlassian-mcp-tools.md`. Never invent tool names — if a capability isn't in that list, it is not available via MCP; route to the web UI or REST API.
+**Primary Tool**: Atlassian Remote MCP server (server key `atlassian`). Tools surface as `mcp__atlassian__<toolName>` (camelCase). Never invent tool names — use only the MCP tools listed in this section; if a capability isn't there, it is not available via MCP; route to the web UI or REST API.
 
 ### Template Operations via MCP
 

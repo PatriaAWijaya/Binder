@@ -44,7 +44,7 @@ Expert guidance and automation for Google Workspace administration using the ope
 
 ```bash
 # Verify gws is installed and authenticated
-python3 the `scripts/gws_doctor.py` section below
+python3 scripts/gws_doctor.py
 ```
 
 ### Send an Email
@@ -57,7 +57,7 @@ gws gmail +send --to "team@company.com" \
 ### List Drive Files
 
 ```bash
-gws drive files list --params '{"pageSize": 20}' | python3 the `scripts/output_analyzer.py` section below --select "name,mimeType,modifiedTime" --format table
+gws drive files list --params '{"pageSize": 20}' | python3 scripts/output_analyzer.py --select "name,mimeType,modifiedTime" --format table
 ```
 
 ---
@@ -91,7 +91,7 @@ Download from [github.com/googleworkspace/cli/releases](https://github.com/googl
 ### Verify Installation
 
 ```bash
-python3 the `scripts/gws_doctor.py` section below
+python3 scripts/gws_doctor.py
 # Checks: PATH, version, auth status, service connectivity
 ```
 
@@ -103,7 +103,7 @@ python3 the `scripts/gws_doctor.py` section below
 
 ```bash
 # Step 1: Create Google Cloud project and OAuth credentials
-python3 the `scripts/auth_setup_guide.py` section below --guide oauth
+python3 scripts/auth_setup_guide.py --guide oauth
 
 # Step 2: Run interactive auth setup (uses gcloud if available)
 gws auth setup
@@ -116,7 +116,7 @@ gws auth login -s drive,gmail,sheets
 
 ```bash
 # Generate setup instructions
-python3 the `scripts/auth_setup_guide.py` section below --guide service-account
+python3 scripts/auth_setup_guide.py --guide service-account
 
 # Export credentials from an interactive machine, then point the CLI at them
 gws auth export --unmasked > credentials.json
@@ -127,7 +127,7 @@ export GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE=/path/to/credentials.json
 
 ```bash
 # Generate .env template
-python3 the `scripts/auth_setup_guide.py` section below --generate-env
+python3 scripts/auth_setup_guide.py --generate-env
 ```
 
 | Variable | Purpose |
@@ -142,7 +142,7 @@ python3 the `scripts/auth_setup_guide.py` section below --generate-env
 ### Validate Authentication
 
 ```bash
-python3 the `scripts/auth_setup_guide.py` section below --validate --json
+python3 scripts/auth_setup_guide.py --validate --json
 # Tests each service endpoint
 ```
 
@@ -181,7 +181,7 @@ gws schema gmail.users.messages.list
 
 # Search emails (verify against the schema above)
 gws gmail users messages list --params '{"userId": "me", "q": "from:client@example.com after:2025/01/01"}' \
-  | python3 the `scripts/output_analyzer.py` section below --count
+  | python3 scripts/output_analyzer.py --count
 
 # List labels (verify)
 gws gmail users labels list --params '{"userId": "me"}'
@@ -194,7 +194,7 @@ Use `--dry-run` first, and `--page-all` to paginate (one JSON line per page):
 ```bash
 # Preview, then archive read emails older than 30 days (verify method schema first)
 gws gmail users messages list --params '{"userId": "me", "q": "is:read older_than:30d"}' --page-all \
-  | python3 the `scripts/output_analyzer.py` section below --select "id" --format json
+  | python3 scripts/output_analyzer.py --select "id" --format json
 # Then feed ids to gmail users messages modify (see: gws schema gmail.users.messages.modify)
 ```
 
@@ -209,7 +209,7 @@ gws gmail users messages list --params '{"userId": "me", "q": "is:read older_tha
 ```bash
 # List files
 gws drive files list --params '{"pageSize": 50}' \
-  | python3 the `scripts/output_analyzer.py` section below --select "name,mimeType,size" --format table
+  | python3 scripts/output_analyzer.py --select "name,mimeType,size" --format table
 
 # Upload a file (helper)
 gws drive +upload ./report.pdf --name "Q1 Report"
@@ -282,7 +282,7 @@ gws calendar freebusy query --json '{"timeMin": "...", "timeMax": "...", "items"
 ```bash
 # Today's meetings + tasks
 gws workflow +standup-report \
-  | python3 the `scripts/output_analyzer.py` section below --format table
+  | python3 scripts/output_analyzer.py --format table
 
 # Next meeting prep; check exact flags with: gws workflow +meeting-prep --help
 gws workflow +meeting-prep
@@ -298,13 +298,13 @@ gws workflow +meeting-prep
 
 ```bash
 # Full audit across all services
-python3 the `scripts/workspace_audit.py` section below --json
+python3 scripts/workspace_audit.py --json
 
 # Audit specific services
-python3 the `scripts/workspace_audit.py` section below --services gmail,drive,calendar
+python3 scripts/workspace_audit.py --services gmail,drive,calendar
 
 # Demo mode (no gws required)
-python3 the `scripts/workspace_audit.py` section below --demo
+python3 scripts/workspace_audit.py --demo
 ```
 
 ### Audit Checks
@@ -323,7 +323,7 @@ python3 the `scripts/workspace_audit.py` section below --demo
 
 ```bash
 # Review findings
-python3 the `scripts/workspace_audit.py` section below --json | python3 scripts/output_analyzer.py \
+python3 scripts/workspace_audit.py --json | python3 scripts/output_analyzer.py \
   --filter "status=FAIL" --select "area,check,remediation"
 
 # Execute remediation (example: check current Drive settings first; verify)
@@ -337,11 +337,11 @@ gws drive about get --params '{"fields": "*"}'
 
 | Script | Purpose | Usage |
 |--------|---------|-------|
-| the `scripts/gws_doctor.py` section below | Pre-flight diagnostics | `python3 the `scripts/gws_doctor.py` section below [--json] [--services gmail,drive]` |
-| the `scripts/auth_setup_guide.py` section below | Guided auth setup | `python3 the `scripts/auth_setup_guide.py` section below --guide oauth` |
-| the `scripts/gws_recipe_runner.py` section below | Recipe catalog & runner | `python3 the `scripts/gws_recipe_runner.py` section below --list [--persona pm]` |
-| the `scripts/workspace_audit.py` section below | Security/config audit | `python3 the `scripts/workspace_audit.py` section below [--json] [--demo]` |
-| the `scripts/output_analyzer.py` section below | JSON/NDJSON analysis | `gws ... --json \| python3 the `scripts/output_analyzer.py` section below --count` |
+| the `scripts/gws_doctor.py` section below | Pre-flight diagnostics | `python3 scripts/gws_doctor.py [--json] [--services gmail,drive]` |
+| the `scripts/auth_setup_guide.py` section below | Guided auth setup | `python3 scripts/auth_setup_guide.py --guide oauth` |
+| the `scripts/gws_recipe_runner.py` section below | Recipe catalog & runner | `python3 scripts/gws_recipe_runner.py --list [--persona pm]` |
+| the `scripts/workspace_audit.py` section below | Security/config audit | `python3 scripts/workspace_audit.py [--json] [--demo]` |
+| the `scripts/output_analyzer.py` section below | JSON/NDJSON analysis | `gws ... --json \| python3 scripts/output_analyzer.py --count` |
 
 All scripts are stdlib-only, support `--json` output, and include demo mode with embedded sample data.
 
@@ -390,7 +390,7 @@ All scripts are stdlib-only, support `--json` output, and include demo mode with
 
 ```bash
 # List scopes for specific services
-python3 the `scripts/auth_setup_guide.py` section below --scopes gmail,drive,calendar,sheets
+python3 scripts/auth_setup_guide.py --scopes gmail,drive,calendar,sheets
 ```
 
 | Service | Key Scopes |

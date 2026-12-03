@@ -212,7 +212,7 @@ Track these weekly, review monthly:
 Use the churn impact calculator to model what improving each metric is worth:
 
 ```bash
-python3 the `scripts/churn_impact_calculator.py` section below
+python3 scripts/churn_impact_calculator.py
 ```
 
 ---
@@ -256,7 +256,6 @@ All output follows the structured communication standard:
 ## Related Skills
 
 - **customer-success-manager**: Use for health scoring, QBRs, and expansion revenue. NOT for cancel flow or dunning.
-- **email-sequence**: Use for lifecycle nurture and onboarding emails. NOT for dunning (use this skill for dunning).
 - **pricing-strategy**: Use when churn root cause is pricing or packaging mismatch. NOT for save offer design (use this skill).
 - **campaign-analytics**: Use for analyzing which acquisition channels produce high-churn customers. NOT for setting up retention tracking.
 - **signup-flow-cro**: Use for reducing drop-off at signup. NOT for post-signup retention.

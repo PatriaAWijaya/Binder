@@ -9,7 +9,7 @@ metadata:
   category: c-level
   domain: executive-advisory
   updated: 2026-06-11
-  skills_count: 33
+  skills_count: 32
   scripts_count: 37
   references_count: 68
 ---
@@ -19,9 +19,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 
@@ -40,16 +38,16 @@ This is the bundle index, not an advisor. It tells you what exists and where to 
 
 ## Start Here
 
-1. **Onboard** — the `cs-onboard` skill runs the founder interview (`/cs-onboard setup`, 7 dimensions, ~45 min) and writes `~/.claude/company-context.md`. Refresh quarterly with `/cs-onboard update`. This is the canonical context schema every advisor reads.
+1. **Onboard** — the founder context lives in `~/.claude/company-context.md` (7 dimensions); refresh it quarterly. This is the canonical context schema every advisor reads.
 2. **Ask** — the `chief-of-staff` skill routes any question to the right advisor(s). See its routing matrix for all 14 roles.
 3. **Big decisions** — the `board-meeting` skill runs a **6-phase** deliberation: (1) context gathering → (2) independent contributions (isolated) → (3) critic analysis → (4) synthesis → (5) founder review (full stop) → (6) decision extraction. Invoked via `/c-level-agents:boardroom` in the c-level-agents plugin.
 4. **Memory** — decisions land in the canonical two-layer layout `~/.claude/decisions/{raw,approved}/` (see `../agent-protocol/SKILL.md` → "Decision Memory (Canonical Layout)").
 
-## What's in the Bundle (33 skills)
+## What's in the Bundle (32 skills)
 
 **14 C-suite roles + critic (15):** ceo-advisor, cfo-advisor, cto-advisor, coo-advisor, cpo-advisor, cmo-advisor, cro-advisor, ciso-advisor, chro-advisor, general-counsel-advisor, chief-data-officer-advisor, chief-ai-officer-advisor, chief-customer-officer-advisor, vpe-advisor — plus the executive-mentor critic (sibling plugin).
 
-**Orchestration (6):** cs-onboard, chief-of-staff, board-meeting, decision-logger, agent-protocol, context-engine.
+**Orchestration (5):** chief-of-staff, board-meeting, decision-logger, agent-protocol, context-engine.
 
 **Cross-cutting (6):** board-deck-builder, scenario-war-room, competitive-intel, org-health-diagnostic, ma-playbook, intl-expansion.
 

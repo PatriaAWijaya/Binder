@@ -505,6 +505,191 @@
   margin: 0;
 }
 
+/* The nine-question interview form (T3): one labelled field per question, the label above
+   its input, and a save button of at least 44px, as Patria's rules require. */
+.ceo-first-direction-intro {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ceo-first-direction-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+}
+
+.ceo-first-direction-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+}
+
+.ceo-first-direction-field-label {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-medium);
+  line-height: 1.4;
+}
+
+.ceo-first-direction-field textarea {
+  width: 100%;
+}
+
+.ceo-first-direction-save {
+  min-height: 44px;
+}
+
+/* The CEO proposal card (T4): one proposal at a time in the CEO chat, with approval buttons
+   of at least 44px. It sits in the live area under the greeting card, as a surface card. */
+.ceo-org-proposal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.ceo-org-proposal-card h3 {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-lg);
+  font-weight: var(--openbot-weight-semibold);
+  margin: 0;
+}
+
+.ceo-org-proposal-card > p {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ceo-org-proposal-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+}
+
+.ceo-org-proposal-title {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-lg);
+  font-weight: var(--openbot-weight-semibold);
+  margin: 0;
+}
+
+.ceo-org-proposal-progress {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ceo-org-proposal-waiting {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ceo-org-proposal-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  margin: 0;
+}
+
+.ceo-org-proposal-detail-list > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+}
+
+.ceo-org-proposal-detail-list dt {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  font-weight: var(--openbot-weight-medium);
+}
+
+.ceo-org-proposal-detail-list dd {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1);
+  margin: 0;
+}
+
+.ceo-org-proposal-detail-list dd span {
+  background: var(--openbot-bg-canvas);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-sm);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+}
+
+.ceo-org-proposal-warning {
+  color: var(--openbot-warning-text);
+  font-size: var(--openbot-text-sm);
+  margin: 0;
+}
+
+/* The division model picker (§26): the label above the picker, full width in the card. */
+.ceo-org-proposal-model-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+}
+
+.ceo-org-proposal-model-label {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-medium);
+}
+
+.ceo-org-proposal-note-label {
+  color: var(--openbot-text-primary);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-medium);
+  gap: var(--openbot-space-1);
+}
+
+.ceo-org-proposal-note-label textarea {
+  width: 100%;
+}
+
+.ceo-org-proposal-checkbox {
+  align-items: center;
+  color: var(--openbot-text-primary);
+  display: flex;
+  font-size: var(--openbot-text-md);
+  gap: var(--openbot-space-2);
+}
+
+.ceo-org-proposal-decision-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+}
+
+/* Decision buttons need the 44px minimum Patria's rules require: the shared
+ * Button default is 36px, so the container alone does not make them tall
+ * enough (lab run 0221 measured 36px). Same override as the T3 save button. */
+.ceo-org-proposal-decision-buttons > button {
+  min-height: 44px;
+}
+
+.ceo-org-proposal-error {
+  color: var(--openbot-danger-text);
+  font-size: var(--openbot-text-sm);
+  margin: 0;
+}
+
 /* The company dashboard (B7, D18): the active company only. It fills the pane and scrolls
  * inside it, as the Companies page does. */
 .company-dashboard {
@@ -677,6 +862,83 @@
   margin: 0 0 var(--openbot-space-3);
 }
 
+.company-dashboard-section-intro {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0 0 var(--openbot-space-3);
+}
+
+/* The division models (T4): one row per division, the label above its model picker, and the
+   head agent's model as a hint. The picker is full width on a narrow pane. */
+.company-dashboard-division-models-warning {
+  color: var(--openbot-warning-text);
+  font-size: var(--openbot-text-md);
+  line-height: 1.5;
+  margin: 0 0 var(--openbot-space-3);
+}
+
+.company-dashboard-division-models {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.company-dashboard-division-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+
+.company-dashboard-division-model-identity {
+  min-width: 0;
+}
+
+.company-dashboard-division-model-name {
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-division-model-head {
+  color: var(--openbot-text-secondary);
+  margin: var(--openbot-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.company-dashboard-division-model-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--openbot-space-2);
+  min-width: min(320px, 100%);
+  flex: 1 1 320px;
+}
+
+.company-dashboard-division-model-picker .ui-select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.company-dashboard-division-model-label {
+  color: var(--openbot-text-primary);
+  display: block;
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-medium);
+  margin-bottom: var(--openbot-space-1);
+  width: 100%;
+}
+
 .company-dashboard-agents {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -695,6 +957,17 @@
   border: 1px solid var(--openbot-border);
   border-radius: var(--openbot-radius-card);
   padding: var(--openbot-space-4);
+}
+
+/* A working agent pulses (T5): the same effect as the workflow canvas. */
+.company-dashboard-agent[data-working] {
+  animation: wfn-working-pulse 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .company-dashboard-agent[data-working] {
+    animation: none;
+  }
 }
 
 .company-dashboard-agent-identity {

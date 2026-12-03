@@ -13,6 +13,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — no supporting files were inlined with this skill.
 
 
 ## Note on excluded files (BINDER)
@@ -257,9 +258,9 @@ Apply revisions, then confirm: "Strategy saved. Use **content-calendar-sms** to 
 
 ## Boundaries
 
-- Does not write individual posts or threads — see **social-writer** or **social-writer** for content creation
+- Does not write individual posts or threads — see **social-writer** for content creation
 - Does not build a posting schedule or calendar — see **content-calendar-sms** for scheduling
-- Does not analyze past post performance — see **social-analyzer** or **social-analyzer** for analytics
+- Does not analyze past post performance — see **social-analyzer** for analytics
 - Does not provide platform-specific algorithm tactics — see **platform-strategy-sms** for platform guidance
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not set up the user's voice profile or identity — see **social-media-context-sms** for foundational setup

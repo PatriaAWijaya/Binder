@@ -183,7 +183,7 @@ Signup → Step 1 → Step 2 → Activation → Retention
 Run the bundled analyzer on your step counts instead of eyeballing:
 
 ```bash
-python3 the `scripts/activation_funnel_analyzer.py` section below funnel.json --json   # no arg = embedded demo
+python3 scripts/activation_funnel_analyzer.py funnel.json --json   # no arg = embedded demo
 ```
 
 It computes per-step drop-off, an activation score 0-100, and names the biggest-loss step. That step is where the audit focuses first.

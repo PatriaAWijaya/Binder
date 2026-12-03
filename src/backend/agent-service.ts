@@ -2509,7 +2509,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     companyId: string,
     questionKey: OrgDirectionQuestionKey,
     answer: string,
-  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null } | null {
+  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null; autoSent: boolean } | null {
     if (!this.#orgDirectionCeo(companyId, agentId)) return null;
     return this.#store.database.orgDirection.recordAnswer(companyId, agentId, questionKey, answer);
   }
@@ -2535,6 +2535,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         description: string | null;
         activities: readonly string[];
         headJobdesk: string | null;
+        recommendedSkills?: readonly string[];
+        recommendedApps?: readonly string[];
+        recommendedPlugins?: readonly string[];
+        /** The provider of the model the CEO recommends for this division (§26). */
+        recommendedProvider?: string | null;
+        /** The model the CEO recommends for this division (§26). */
+        recommendedModel?: string | null;
       }[];
     },
   ): OrgAnalysisRow | null {
@@ -2544,8 +2551,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Records one proposal from the CEO. The guards keep the queue honest: a head proposal whose
-   * model is the CEO model is refused (D29, at proposal time); one target waits for a decision
-   * at a time, so a second proposal for the same target is refused while the first is pending
+   * model is the CEO model is refused (D29, at proposal time); a division proposal whose model
+   * is the CEO model is refused the same way (§26: the division model becomes its head model);
+   * one target waits for a decision at a time, so a second proposal for the same target is refused while the first is pending
    * or already approved; a revision names a proposal that asked for changes and has no newer
    * version, and keeps its kind and target. A division proposal also links its analysis
    * division, so the diagram can show it while it waits.
@@ -2561,6 +2569,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       targetProvider?: string | null;
       targetModel?: string | null;
       jobdesk?: string | null;
+      analysisId?: string | null;
       previousProposalId?: string | null;
     },
   ): OrgProposalRow | null {
@@ -2568,7 +2577,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const ceo = this.#orgDirectionCeo(companyId, agentId);
     if (!ceo) return null;
     if (
-      input.kind === "head" &&
+      (input.kind === "head" || input.kind === "division") &&
       input.targetProvider !== undefined &&
       input.targetProvider !== null &&
       input.targetModel !== undefined &&
@@ -2597,7 +2606,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
       if (existing && (existing.status === "pending" || existing.status === "approved")) return null;
     }
-    const created = orgDirection.createProposal(companyId, agentId, input);
+    // A proposal filed without an analysis id belongs to the analysis it revises,
+    // or to the analysis that still proposes for this company. Without the link,
+    // `nextTarget` cannot see the decided proposal, and the queue stalls after the
+    // first document.
+    const state = orgDirection.state(companyId);
+    const current = state.analysis;
+    const currentId =
+      current !== null && current.status === "proposing" && current.directionVersion === state.direction?.version
+        ? current.id
+        : null;
+    let analysisId = input.analysisId ?? null;
+    if (analysisId === null && input.previousProposalId !== undefined && input.previousProposalId !== null)
+      analysisId = orgDirection.proposal(input.previousProposalId)?.analysisId ?? null;
+    if (analysisId === null) analysisId = currentId;
+    const created = orgDirection.createProposal(companyId, agentId, { ...input, analysisId });
     if (input.kind === "division" && input.analysisDivisionId !== undefined && input.analysisDivisionId !== null)
       orgDirection.setAnalysisDivisionProposal(input.analysisDivisionId, created.id);
     return created;
@@ -2671,7 +2694,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * Moves the organisation-direction queue on when one of its turns ends. An interview turn
-   * waits for the user's answers in the chat, so nothing follows it. A turn that recorded
+   * waits for the user's answers in the chat, so nothing follows it — except when its last
+   * answer completed the eight fundamentals and sent the direction at once (T4 auto-send):
+   * then the next target is the analysis, and it starts now. A turn that recorded
    * nothing leaves its idempotency key forgotten, so the org page can start the same target
    * again — recovery is conversational or via the org page, not a timer. A turn that did
    * record its effect starts the next target, which for an analysis turn is the first
@@ -2688,9 +2713,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!entry) return;
     const { companyId, target } = entry;
     const orgDirection = this.#store.database.orgDirection;
-    if (target.type === "interview") return;
+    // T4: an interview turn whose last answer auto-sent the direction has nothing left to
+    // ask — the analysis is the next target, and it starts now. Any other interview turn
+    // waits for the user's next answer in the chat.
+    const interviewSent = target.type === "interview" && orgDirection.state(companyId).direction?.status === "sent";
+    if (target.type === "interview" && !interviewSent) return;
     const key = orgDirectionIdempotencyKey(companyId, target);
-    if (!this.#orgDirectionTargetEffected(companyId, target)) {
+    if (!interviewSent && !this.#orgDirectionTargetEffected(companyId, target)) {
       this.#mailbox.forgetIdempotencyKey(key);
       if (terminal !== "completed")
         logger.warn("An organisation direction turn ended without recording its effect.", {

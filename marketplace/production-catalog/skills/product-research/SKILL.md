@@ -90,20 +90,6 @@ Answers are saved to `~/.config/research-ops/product-research.json` (global) or 
 
 **The four questions:** product profile · insight source-threshold · saturation method · high-stakes flag.
 
-## Optimize with autoresearch (opt-in)
-
-This skill ships an **isolated, opt-in** bridge to `engineering/autoresearch-agent`. Only when you ask to "optimize the synthesis" / "run a loop" does an autoresearch experiment iteratively refine the coding/clustering of a fixed evidence set so more cross-participant patterns surface. the `scripts/ar_evaluator.py` section below is the ground-truth evaluator; it prints `validated_insights: <int>` (higher is better). It optimizes the **coding**, never fabricates evidence.
-
-```bash
-/autoresearch-agent:setup --domain custom --name insight-synthesis \
-  --target observations.json \
-  --eval "python3 ar_evaluator.py --target observations.json" \
-  --metric validated_insights --direction higher
-/ar-loop custom/insight-synthesis
-```
-
-Isolated: no hard dependency — autoresearch runs only on demand, and the loop edits `observations.json`, never the evaluator.
-
 ## References
 
 - the `references/research_methods_canon.md` section below — Portigal *Interviewing Users*; Christensen/Ulwick JTBD; Rohrer's UX-research methods landscape (NN/g); Sauro & Lewis *Quantifying the User Experience*; Goodman/Kuniavsky.

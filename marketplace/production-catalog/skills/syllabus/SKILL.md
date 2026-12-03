@@ -774,7 +774,7 @@ Cross-skill dependencies break the per-skill self-contained discipline (per CLAU
 
 ## Citations (7 sources)
 
-1. **Karpathy-coder discipline + write-a-skill conventions** (this repo's `engineering/write-a-skill/`). Source for the "stdlib-only Python tools, bundled non-Python scripts allowed for mechanical jobs" pattern.
+1. **Karpathy-coder discipline.** Source for the "stdlib-only Python tools, bundled non-Python scripts allowed for mechanical jobs" pattern.
 
 2. **CLAUDE.md anti-pattern: "Don't add features beyond what the task requires."** The bundled script honors this — it does ONE thing (DOCX layout) and does it mechanically.
 

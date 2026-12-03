@@ -21,7 +21,7 @@ Note: the upstream `packs/forecast-event-profit.md` file is not bundled with thi
 
 Upload impressions, ad spend, outbound clicks, sessions, paid orders, net revenue, and costs for historical campaigns, their pre-campaign baselines, and a recent baseline, including periods, products / offers, and currency. Also provide candidate budgets, target profit, inventory / fulfillment capacity, and an affordable ceiling; teaching questions may start with tables using explicit assumptions
 
-Use the course materials' costs, break-even, and traffic × conversion rate × average order value as the core, adding historical comparisons, drivers, backtesting, and updates from actual results. See sources.md (see the "references/sources.md (inlined)" section below) for sources and how this method derives from them
+Use the course materials' costs, break-even, and traffic × conversion rate × average order value as the core, adding historical comparisons, drivers, backtesting, and updates from actual results. See the "references/sources.md (inlined)" section below for sources and how this method derives from them
 
 ## Deliver an outcome that fits the question first
 

@@ -418,17 +418,18 @@ const context = createSimpleContext({
       /**
        * Opens the organisation structure of the active company (O1), following `openWorkflows`
        * line by line. Without an active company it opens the Companies page instead, as the
-       * rail Company button does.
+       * rail Company button does. `node` selects one node there, such as the agent of a
+       * tapped node on the company workflow.
        */
-      openOrgStructure(source: HTMLElement | null) {
+      openOrgStructure(source: HTMLElement | null, node?: { serverId: string; nodeId: string }) {
         leavePricing();
         setCompaniesOpen(false);
         setDashboardOpen(false);
         setApprovalsOpen(false);
         closeCompanySettings();
-        const serverId = activeServerId();
+        const serverId = node?.serverId ?? activeServerId();
         if (serverId) {
-          usage.openOrgStructure(serverId, source);
+          usage.openOrgStructure(serverId, source, node?.nodeId);
         } else {
           setDashboardOpen(false);
           setApprovalsOpen(false);

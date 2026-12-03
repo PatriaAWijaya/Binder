@@ -109,11 +109,11 @@ Full hardening guidance: the `references/production-hardening-guide.md` section 
 
 ## Script Interfaces
 
-- `python3 the `scripts/openapi_to_mcp.py` section below --help`
+- python3 the `scripts/openapi_to_mcp.py` section below --help`
   - Reads OpenAPI from stdin or `--input`
   - Produces manifest + server scaffold
   - Emits JSON summary or text report
-- `python3 the `scripts/mcp_validator.py` section below --help`
+- python3 the `scripts/mcp_validator.py` section below --help`
   - Validates manifests and optional runtime config
   - Returns non-zero exit in strict mode when errors exist
 

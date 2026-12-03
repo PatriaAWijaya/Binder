@@ -3082,6 +3082,8 @@ export async function createApplicationServices({
     agents: service,
     enqueueOrgDirectionTurn: (companyId, target) => service.enqueueOrgDirectionDelivery(companyId, target),
     audit: serverAudit,
+    // T4: an approved division head gets the skills the CEO recommended for it.
+    skills,
     changed: (event) => {
       if (event === "company-changed") service.notifyCompanyChanged();
       else if (event === "division-changed") service.notifyDivisionChanged();

@@ -30,8 +30,7 @@ read. Write the beats; let the tool do the clock.
 
 ## Workflow
 
-1. Get a READY brief from `video-director` (the `scripts/brief_gate.py` section of the video-director skill (staged alongside this skill)). It carries
-   `duration_s`, `aspect`, `lane` and `vo_word_budget`.
+1. Get a READY brief (`brief.json`) carrying `duration_s`, `aspect`, `lane` and `vo_word_budget`.
 2. Write `beats.json`: one object per beat.
 
    ```json

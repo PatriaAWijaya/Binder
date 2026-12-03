@@ -24,12 +24,6 @@ Inlined files:
 
 Some scripts import sibling modules from this skill (decision_tree_extractor, question_generator) — save the scripts together in one folder before running them.
 
-## Note on excluded files (BINDER)
-
-The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
-
-
-
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
 
@@ -116,13 +110,13 @@ All three:
 
 ## cs-grill-master Persona Agent
 
-Lives at `../agents/cs-grill-master.md`. Voice: relentless, one-question-at-a-time, codebase-exploration-first.
+Voice: relentless, one-question-at-a-time, codebase-exploration-first.
 
 The persona's hard rule: **never bundle questions**. Even when there are 10 obvious follow-ups, ask one, wait for answer, then ask the next.
 
 ## `/cs-grill-me` Slash Command
 
-Lives at `../commands/cs-grill-me.md`. Activation pattern:
+Activation pattern:
 
 1. `/cs-grill-me <path-to-plan>` — start grill session on plan doc
 2. Persona asks Q1 with recommended answer

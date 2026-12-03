@@ -155,13 +155,16 @@ export const messages = {
   "error.team.companyChildServerDeleteFailed":
     "Company sudah dihapus di company gabungan, tetapi companynya di komputer ini tidak bisa dihapus. Company masih tercantum.",
   "error.team.companyCeoExists": "Company ini sudah punya CEO aktif.",
+  "error.team.companyCeoInDivision": "CEO tidak bisa ditempatkan di divisi.",
   "error.team.companyHeadModelSameAsCeo": "Model Head harus beda dari model CEO.",
   "error.team.companyCeoModelUsedByHead": "Model ini dipakai Head divisi {division}.",
   "error.team.companyCeoContractedElsewhere": "Agen ini sudah menjadi CEO terkontrak di company lain.",
   "error.team.companyDirectionNoSummary": "Belum ada ringkasan arahan yang menunggu persetujuan.",
+  "error.team.companyDirectionHasSummary": "Arahannya sudah punya ringkasan yang menunggu persetujuan.",
   "error.team.companyProposalDecided": "Usulan ini sudah diputuskan.",
   "error.team.companyHeadNoDivision": "Divisi untuk head ini belum ada.",
   "error.team.companyHeadNoAgent": "Divisi ini belum punya agen head.",
+  "error.team.companyDivisionNoModel": "Pilih dulu model untuk divisi ini.",
   "error.team.customProviderKeyNotSynced":
     "Kunci yang tersimpan tidak bisa dikirim ke server company ini. Ketik ulang kuncinya, lalu simpan.",
   "error.team.serverAuditUnsupported": "Log audit tidak didukung koneksi ini.",

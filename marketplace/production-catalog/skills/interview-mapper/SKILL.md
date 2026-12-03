@@ -110,6 +110,7 @@ Save the scripts together in one folder before running them.
 ## Note on excluded files (BINDER)
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+- None.
 
 
 
@@ -134,18 +135,18 @@ verified, triangulated evidence to `product-research`'s synthesis step (or works
 
 ## Workflow
 
-1. **Route the intake.** `python3 the `scripts/route.py` section below --goal <goal> --respondent <who>` picks the lens
+1. **Route the intake.** python3 the `scripts/route.py` section below --goal <goal> --respondent <who>` picks the lens
    (which of 16 templates) and output, and returns the applicable pipeline steps.
-2. **Number and verify.** `python3 the `scripts/number_lines.py` section below transcript.(txt|docx|srt|vtt)` numbers
+2. **Number and verify.** python3 the `scripts/number_lines.py` section below transcript.(txt|docx|srt|vtt)` numbers
    lines for traceability (from subtitles it also writes timecodes and speakers to a sidecar, and
    flags lines that read as instructions to the model — a transcript is untrusted input);
-   `python3 the `scripts/verify_quotes.py` section below --transcript t_nl.txt --claims claims.json`
+   python3 the `scripts/verify_quotes.py` section below --transcript t_nl.txt --claims claims.json`
    checks every quote is actually in the source (verbatim ≠ support — see the `references/reliability.md` section below).
-3. **Check reliability, then synthesize.** `python3 the `scripts/consensus.py` section below run1.json run2.json run3.json`
+3. **Check reliability, then synthesize.** python3 the `scripts/consensus.py` section below run1.json run2.json run3.json`
    flags cells where independent runs disagree — and flags the opposite failure too: total agreement
    (`council_degenerate`) usually means the runs were not independent, and agreement across weakly
    grounded runs (`unanimous_but_ungrounded`) may be identical bias rather than correctness.
-   `python3 the `scripts/score_insights.py` section below nuggets.json --k 3` only promotes a cross-interview pattern to
+   python3 the `scripts/score_insights.py` section below nuggets.json --k 3` only promotes a cross-interview pattern to
    `insight` once ≥k distinct interviews carry a verified quote.
 
 ```bash

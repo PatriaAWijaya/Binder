@@ -223,16 +223,16 @@ Verify operational readiness:
 
 | Script | Purpose | Usage |
 |--------|---------|-------|
-| the `scripts/isms_audit_scheduler.py` section below | Generate risk-based audit plans | `python3 the `scripts/isms_audit_scheduler.py` section below --year 2025 --format markdown` |
+| the `scripts/isms_audit_scheduler.py` section below | Generate risk-based audit plans | `python3 scripts/isms_audit_scheduler.py --year 2025 --format markdown` |
 
 ### Audit Planning Example
 
 ```bash
 # Generate annual audit plan
-python3 the `scripts/isms_audit_scheduler.py` section below --year 2025 --output audit_plan.json
+python3 scripts/isms_audit_scheduler.py --year 2025 --output audit_plan.json
 
 # With custom control risk ratings
-python3 the `scripts/isms_audit_scheduler.py` section below --controls controls.csv --format markdown
+python3 scripts/isms_audit_scheduler.py --controls controls.csv --format markdown
 ```
 
 ---

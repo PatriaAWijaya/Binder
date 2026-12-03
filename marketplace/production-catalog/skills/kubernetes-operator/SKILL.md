@@ -51,7 +51,6 @@ Build operators that reconcile correctly. Most operator bugs are not Kubernetes 
 
 ## When NOT to use
 
-- Plain Helm chart packaging → use `helm-chart-builder`
 - Standard kubectl operations / blue-green deploys → use `senior-devops`
 - General k8s security posture → use `cloud-security`
 - "I want to run a workload" — that's a Deployment / Job, not an operator

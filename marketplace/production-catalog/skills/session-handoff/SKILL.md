@@ -1525,7 +1525,6 @@ _<!-- What must the next agent decide before continuing? -->_
 - handoff
 - security-scan
 - update-docs
-- skill-tester
 - review
 - something-else
 
@@ -2805,8 +2804,6 @@ The recommender matches handoff content keywords to skills. Full mapping:
 
 | Handoff signal | Recommended skill | Why |
 |---|---|---|
-| "write a skill", "new skill", "author" | `write-a-skill` | Matt's skill-author workflow + 6-item checklist |
-| "less tokens", "be brief", "caveman", "compress" | `caveman` | Token-compressed responses |
 | "grill", "stress-test", "interrogate", "decision tree" | `grill-me` | Plan interrogation |
 | "TDD", "unit test", "test driven" | `tdd-guide` | Test-first discipline |
 | "RICE", "prioritize", "feature score" | `rice-prioritizer` | Feature prioritization formula |
@@ -2815,10 +2812,8 @@ The recommender matches handoff content keywords to skills. Full mapping:
 | "ship gate", "pre-flight", "production ready" | `ship-gate` | 89-check pre-production audit |
 | "ISO", "GDPR", "HIPAA", "MDR", "FDA", "compliance" | `compliance-os` | 12 regulatory frameworks |
 | "SLO", "error budget", "burn rate" | `slo-architect` | Google SRE Workbook discipline |
-| "feature flag", "kill switch", "canary" | `feature-flags-architect` | Flag debt + rollout patterns |
 | "incident", "postmortem", "outage" | `incident-response` | Incident templates + analysis |
 | "AI security", "prompt inject", "OWASP" | `ai-security`, `threat-detection` | AI threat work |
-| "research", "citation", "deep research" | `autoresearch-agent` | Citation-backed research |
 | "handoff", "next session", "continue" | `handoff` | Continuity for the next-next session |
 
 ## Why Pattern-Match (Not LLM)
@@ -2876,8 +2871,6 @@ Output format the recommender produces (matches the handoff template):
 ## Skills to use (next session)
 
 - `karpathy-coder` (3 matches: complexity, refactor, karpathy) — code-quality validation before PR
-- `write-a-skill` (2 matches: skill, author) — SKILL.md validation against 6-item checklist
-- `caveman` (1 match: brief) — token-compressed responses
 ```
 
 Each line: skill name, match count + keywords, rationale.
@@ -3389,8 +3382,6 @@ skills in this repo. Output: ranked recommendations with rationale.
 
 Signal-to-skill mapping (a representative subset; see references for full taxonomy):
 
-  - "write a skill" / "new skill" / "skill author"   -> write-a-skill
-  - "less tokens" / "be brief" / "caveman"           -> caveman
   - "grill" / "stress-test" / "decision tree"        -> grill-me
   - "test" / "TDD" / "unit test"                     -> tdd-guide
   - "RICE" / "prioritize" / "feature score"          -> rice-prioritizer
@@ -3399,10 +3390,8 @@ Signal-to-skill mapping (a representative subset; see references for full taxono
   - "CI" / "ship gate" / "pre-flight"                -> ship-gate
   - "audit" / "compliance" / "ISO" / "GDPR"          -> compliance-os
   - "SLO" / "error budget" / "burn rate"             -> slo-architect
-  - "feature flag" / "kill switch" / "rollout"       -> feature-flags-architect
   - "incident" / "postmortem"                        -> incident-response
   - "security" / "OWASP" / "threat"                  -> ai-security / threat-detection
-  - "research" / "citations" / "sources"             -> autoresearch-agent
 
 NO LLM CALLS. Pattern-match recommender.
 
@@ -3421,12 +3410,6 @@ from typing import Any, Dict, List, Tuple
 
 # (keyword pattern, skill name, rationale template)
 SKILL_SIGNALS: List[Tuple[re.Pattern, str, str]] = [
-    (re.compile(r"\b(write|create|author|build)\s+(a\s+)?skill\b", re.IGNORECASE),
-     "write-a-skill",
-     "Next session involves authoring a new skill; the write-a-skill skill applies Matt Pocock's 3-phase workflow + validates against the 6-item checklist."),
-    (re.compile(r"\b(caveman|less\s+tokens|be\s+brief|compress)\b", re.IGNORECASE),
-     "caveman",
-     "Next session benefits from token-compressed responses; caveman applies Matt's compression rules deterministically."),
     (re.compile(r"\b(grill|stress[-\s]?test|interrog|decision\s+tree)\b", re.IGNORECASE),
      "grill-me",
      "Next session involves stress-testing a plan; grill-me walks decision branches one-at-a-time with forcing questions."),
@@ -3451,18 +3434,12 @@ SKILL_SIGNALS: List[Tuple[re.Pattern, str, str]] = [
     (re.compile(r"\b(SLO|error\s+budget|burn\s+rate)\b", re.IGNORECASE),
      "slo-architect",
      "Next session involves SLO/SLI/error-budget work; slo-architect applies Google SRE Workbook discipline."),
-    (re.compile(r"\b(feature\s+flag|kill\s+switch|gradual\s+rollout|canary)\b", re.IGNORECASE),
-     "feature-flags-architect",
-     "Next session involves feature-flag work; feature-flags-architect scans flag debt + rollout plans."),
     (re.compile(r"\b(incident|postmortem|outage|root\s+cause)\b", re.IGNORECASE),
      "incident-response",
      "Next session involves incident response or postmortem; incident-response provides templates + analysis tools."),
     (re.compile(r"\b(AI\s+security|prompt\s+inject|threat\s+model|OWASP)\b", re.IGNORECASE),
      "ai-security",
      "Next session involves AI security or threat work; ai-security covers prompt injection + model threats."),
-    (re.compile(r"\b(research|citation|authoritative\s+source|deep\s+research)\b", re.IGNORECASE),
-     "autoresearch-agent",
-     "Next session needs citation-backed research; autoresearch-agent produces deep-research reports."),
     (re.compile(r"\b(handoff|next\s+session|continue\s+the\s+work)\b", re.IGNORECASE),
      "handoff",
      "Next session may need to be handed off again; handoff produces continuity docs."),
@@ -3472,17 +3449,15 @@ SKILL_SIGNALS: List[Tuple[re.Pattern, str, str]] = [
 SAMPLE_HANDOFF = """# Handoff — ship Matt Pocock skills batch
 
 ## Goal of next session
-Open PR for caveman + grill-me + handoff skills. Validate against the karpathy-coder
-gate (complexity checker + assumption linter) and the write-a-skill 6-item checklist.
+Open PR for grill-me + handoff skills. Validate against the karpathy-coder
+gate (complexity checker + assumption linter).
 Investigate any CI failures.
 
 ## State of play
-Done: write-a-skill plugin shipped + merged.
 In progress: 3 sibling skills built locally, need PR.
 Blocking: nothing.
 
 ## Open decisions
-- Should we caveman the PR description?
 - Re-grill the plan before opening PR?
 
 ## Artifacts
@@ -3604,7 +3579,7 @@ Prompts to answer:
 ```
 
 Bad: "Continue the work."
-Good: "Open PR for the 3-skill batch (caveman, grill-me, handoff). Validate against karpathy-coder gate. Address any CI failures or review comments. Aim for green merge by EOD."
+Good: "Open PR for the 2-skill batch (grill-me, handoff). Validate against karpathy-coder gate. Address any CI failures or review comments. Aim for green merge by EOD."
 
 ### 2. State of play
 
@@ -3649,7 +3624,6 @@ Pattern:
 ## Skills to use (next session)
 
 - `karpathy-coder` — for code-quality validation before PR
-- `write-a-skill` — to validate any new SKILL.md against the 6-item checklist
 - `ship-gate` — pre-production audit before merge
 ```
 

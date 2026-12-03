@@ -513,7 +513,7 @@ The core anti-pattern is **verification theater**: an agent that reports success
 narrating success. The defence is that the thing which *decides* done must be different
 from the thing which *does* the work.
 
-`engineering/agent-harness`'s `loop_controller.py` implements this for machine checks —
+The `scripts/loop_controller.py` section in the `agent-harness` skill implements this for machine checks —
 it runs verification commands itself via subprocess rather than trusting an agent's
 claim that they passed. `human_gate.py` applies the identical principle to the human
 lane: the gate reads recorded state on disk, not the agent's assertion.
@@ -606,7 +606,7 @@ had to decide whether its own work was good enough — which is the entire point
 6. Yang, P. *human-review* SKILL.md — the blocking-poll contract this design
    deliberately inverts. https://github.com/petergyang/human-review
 7. This repository. `audit/engineering-agentic-2026-07/` — AR5 loop-discipline finding.
-8. This repository. `engineering/agent-harness/skills/agent-harness/scripts/loop_controller.py`
+8. The `agent-harness` skill, `scripts/loop_controller.py` section (inlined)
    — machine-verification counterpart to this gate.
 
 ## assets/batch.v1.schema.json (inlined)

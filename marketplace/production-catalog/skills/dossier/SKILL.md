@@ -275,7 +275,7 @@ Via Node.js + `docx` library.
 
 ### Styling
 
-Arial 12pt body, navy headings (#1a3a5c), light blue table headers (#e8f0f8), red red-flag callout, green conversation-hook callout.
+Arial 12pt body, navy headings (#1a3a5c), light blue table headers (#e8f0f8), red-flag callout, green conversation-hook callout.
 
 ### Hyperlink patterns
 

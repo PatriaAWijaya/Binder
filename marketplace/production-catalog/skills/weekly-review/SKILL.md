@@ -889,7 +889,7 @@ SAMPLE_RESULT: Dict[str, Any] = {
         "todo_fixme": {
             "count": 2,
             "items": [
-                {"file": "scripts/backup.sh", "line": 22, "marker": "TODO",
+                {"file": "scripts/rotate-archives.sh", "line": 22, "marker": "TODO",
                  "text": "rotate old archives after 90 days"},
                 {"file": "notes/tax-prep.md", "line": 8, "marker": "FIXME",
                  "text": "the mileage total is wrong, recount Q2"},

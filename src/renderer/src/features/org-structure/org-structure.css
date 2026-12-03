@@ -176,6 +176,23 @@
   box-shadow: 0 0 0 1px var(--openbot-accent);
 }
 
+/* A working agent pulses (T5): the same effect as the workflow canvas. */
+.org-structure-node[data-working] {
+  animation: wfn-working-pulse 1.8s ease-out infinite;
+}
+
+.org-structure-edge[data-working] {
+  stroke: var(--openbot-accent);
+  animation: wfn-working-edge 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-structure-node[data-working],
+  .org-structure-edge[data-working] {
+    animation: none;
+  }
+}
+
 .org-structure-node-body {
   display: flex;
   flex-direction: column;
@@ -562,6 +579,26 @@
 .org-structure-task-meta {
   font-size: var(--openbot-text-sm);
   color: var(--openbot-text-muted);
+}
+
+/* The short task description of one division agent (D4): the same size as the meta line,
+   in the primary colour so it reads as the row's own text. */
+.org-structure-agent-description {
+  font-size: var(--openbot-text-md);
+  color: var(--openbot-text-primary);
+}
+
+/* The division model picker (§26): the label above the picker, full width in the card. */
+.org-structure-proposal-model-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+}
+
+.org-structure-proposal-model-label {
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  font-weight: 600;
 }
 
 .org-structure-grants {

@@ -176,7 +176,7 @@ python3 the `scripts/unit_economics_simulator.py` section below --mrr 50000 --gr
 ## Related Skills
 
 - **financial-analyst**: Use for DCF valuation, budget variance analysis, and traditional financial modeling. NOT for SaaS-specific metrics like CAC, LTV, or churn.
-- **business-growth/customer-success**: Use for retention strategies and customer health scoring. Complements this skill when churn is flagged as CRITICAL.
+- **customer-success-manager**: Use for retention strategies and customer health scoring. Complements this skill when churn is flagged as CRITICAL.
 
 ## references/benchmarks.md (inlined)
 

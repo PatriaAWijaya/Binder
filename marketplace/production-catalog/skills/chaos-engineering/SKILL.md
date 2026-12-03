@@ -30,6 +30,7 @@ Save the scripts together in one folder before running them.
 ## Note on excluded files (BINDER)
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+- None.
 
 
 
@@ -73,13 +74,13 @@ Add a fifth: **Define abort criteria up front.** A chaos experiment with no abor
 SKILL=engineering/chaos-engineering/skills/chaos-engineering
 
 # 1. Design an experiment
-python3 the `scripts/experiment_designer.py` section below" --target "checkout-svc" --hypothesis "p99 latency stays <500ms" --attack latency --duration-min 15
+python3 the `scripts/experiment_designer.py` section below --target "checkout-svc" --hypothesis "p99 latency stays <500ms" --attack latency --duration-min 15
 
 # 2. Calculate blast radius
-python3 the `scripts/blast_radius_calculator.py` section below" --traffic-share 0.05 --user-pop 1000000 --duration-min 15
+python3 the `scripts/blast_radius_calculator.py` section below --traffic-share 0.05 --user-pop 1000000 --duration-min 15
 
 # 3. Generate postmortem after the experiment
-python3 the `scripts/experiment_postmortem.py` section below" --plan experiment.json --result-log results.txt
+python3 the `scripts/experiment_postmortem.py` section below --plan experiment.json --result-log results.txt
 ```
 
 ## The 3 Python tools
@@ -215,7 +216,6 @@ This skill explicitly composes with two others in this library:
 
 | Skill | Composition |
 |---|---|
-| `feature-flags-architect` | Kill switches defined there are the abort triggers here |
 | `kubernetes-operator` | Operators are common chaos targets (test reconcile under fault) |
 | `incident-response` | Chaos experiments that escalate become incidents |
 

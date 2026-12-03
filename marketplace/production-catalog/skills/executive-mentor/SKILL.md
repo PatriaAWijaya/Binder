@@ -109,7 +109,7 @@ Lost deal. Failed feature. Missed quarter. No blame sessions, no whitewash. 5 Wh
 
 ## Agents & References
 
-- `agents/devils-advocate.md` — Always finds 3 concerns, rates severity, never gives clean approval
+- Devil's advocate: the `cross-eval` skill (devil's advocate pass must find 3 critical concerns) and the `roast` skill (mandatory Critic seat) — rates severity, never gives clean approval
 - the `references/hard_things.md` section below — Firing, layoffs, pivoting, co-founder conflicts, killing products
 - the `references/board_dynamics.md` section below — Board types, difficult directors, when they lose confidence
 - the `references/crisis_playbook.md` section below — Cash crisis, key departure, PR disaster, legal threat, failed fundraise

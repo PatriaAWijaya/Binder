@@ -332,7 +332,7 @@ Always include a hook as the first element. Never deliver body copy without it. 
 ## Related Skills
 
 - **marketing-context**: USE as foundation before creating any content — loads brand voice, ICP, and tone guidelines. NOT a substitute for platform-specific adaptation.
-- **copywriting**: USE when long-form page or landing page copy is needed. NOT for short-form social posts.
+- **content-production**: USE when long-form page or landing page copy is needed. NOT for short-form social posts.
 - **content-strategy**: USE when deciding what topics to cover before creating social posts. NOT for writing the posts themselves.
 - **copy-editing**: USE to polish social copy drafts, especially for high-stakes campaigns. NOT for casual post creation.
 - **marketing-ideas**: USE when brainstorming which social tactics or growth channels to pursue. NOT for writing specific posts.

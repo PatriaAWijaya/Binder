@@ -263,7 +263,7 @@ See the `references/attribution-guide.md` section below for detailed setup.
 
 | Script | Purpose | Usage |
 |--------|---------|-------|
-| the `scripts/calculate_cac.py` section below | Calculate blended and channel CAC | `python3 the `scripts/calculate_cac.py` section below` (no args — edit the `example_data` channel table in `main()` with your spend/customer numbers first) |
+| the `scripts/calculate_cac.py` section below | Calculate blended and channel CAC | python3 the `scripts/calculate_cac.py` section below (no args — edit the `example_data` channel table in `main()` with your spend/customer numbers first) |
 
 ### HubSpot Integration
 
@@ -332,7 +332,6 @@ Required:
 
 - **paid-ads**: For executing paid acquisition campaigns.
 - **content-strategy**: For content-driven demand generation.
-- **email-sequence**: For nurture sequences in the demand funnel.
 - **campaign-analytics**: For measuring demand gen effectiveness.
 
 ## references/attribution-guide.md (inlined)

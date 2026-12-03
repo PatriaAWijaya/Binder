@@ -79,7 +79,7 @@ import { CLAUDE_API_KEY_CAPABILITY } from "./claude-api-key-v1";
 import { CLAUDE_COMPACT_WINDOW_CAPABILITY } from "./claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CAPABILITY } from "./claude-user-setup-v1";
 import { CODEX_API_KEY_CAPABILITY } from "./codex-api-key-v1";
-import { COMPANY_CONTRACT_CAPABILITY } from "./company-contract-v1";
+import { COMPANY_CONTRACT_CAPABILITY, COMPANY_DECIDE_MODEL_CAPABILITY } from "./company-contract-v1";
 import { COMPANY_CAPABILITY } from "./company-v1";
 import { COMPUTER_ACTIVITY_CAPABILITY } from "./computer-activity-v1";
 import { CONNECTORS_CAPABILITY } from "./connectors-v1";
@@ -200,7 +200,12 @@ import { TEAM_USAGE_TERTIARY_CAPABILITY } from "./usage-tertiary-v1";
 import { highestCommonTeamProtocol, type TeamProtocolSupportV1, teamProtocolUpdateDirection } from "./v1";
 import { TEAM_PROTOCOL_V3 } from "./v3";
 import { TEAM_OPEN_PROVIDERS_CAPABILITY } from "./v8";
-import { TEAM_LONG_CAPABILITY_LISTS_CAPABILITY, TEAM_PROTOCOL_V9, TEAM_PROTOCOL_V9_CAPABILITIES } from "./v9";
+import {
+  TEAM_LONG_CAPABILITY_LISTS_CAPABILITY,
+  TEAM_PROTOCOL_V9,
+  TEAM_PROTOCOL_V9_CAPABILITIES,
+  TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES,
+} from "./v9";
 import { VAULT_IMPORT_CAPABILITY } from "./vault-import-v1";
 import { VAULT_CAPABILITY } from "./vault-v1";
 import { VAULT_V2_CAPABILITY } from "./vault-v2";
@@ -227,6 +232,11 @@ import { WORKSPACE_DIRECTORY_CAPABILITY } from "./workspace-directory-v1";
 import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "./workspace-only-process-limit-v1";
 
 export const TEAM_SEMANTIC_TAGS_CAPABILITY = "installed-skills";
+/**
+ * The turn-progress event stream. Protocol 9 implies it (`TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES`
+ * in `v9.ts`), so a protocol 9 host does not advertise it — but a client still sends it, because
+ * the host gates those events on the capabilities the client sends.
+ */
 export const TEAM_AGENT_ACTIVITY_CAPABILITY = "agent-activity";
 export const TEAM_CONVERSATION_UNREAD_CAPABILITY = "conversation-unread";
 export const TEAM_MODEL_SCOPED_USAGE_CAPABILITY = "model-scoped-usage";
@@ -500,6 +510,9 @@ export const TEAM_CURRENT_CAPABILITIES = [
   TEAM_BROWSER_VIEW_CLIPBOARD_CAPABILITY,
   TEAM_BROWSER_VIEW_VIEWPORT_CAPABILITY,
   TEAM_BROWSER_VIEW_CONTEXT_MENU_CAPABILITY,
+  // Protocol 9 implies it (`TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES` in `v9.ts`), so a protocol 9
+  // host does not advertise it — but a client still sends it, because the host gates the
+  // generate and save profile routes (`route-agents.ts`) on the capabilities the client sends.
   "agent-profile-generation",
   AGENT_PROFILE_CREATE_CAPABILITY,
   "agent-analytics",
@@ -733,6 +746,7 @@ export const TEAM_CURRENT_CAPABILITIES = [
   AGENT_ACTIVE_QUEUES_CAPABILITY,
   COMPANY_CAPABILITY,
   COMPANY_CONTRACT_CAPABILITY,
+  COMPANY_DECIDE_MODEL_CAPABILITY,
 ] as const;
 
 export type TeamCurrentCapability = (typeof TEAM_CURRENT_CAPABILITIES)[number];
@@ -1017,6 +1031,7 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== AGENT_ACTIVE_QUEUES_CAPABILITY &&
     capability !== COMPANY_CAPABILITY &&
     capability !== COMPANY_CONTRACT_CAPABILITY &&
+    capability !== COMPANY_DECIDE_MODEL_CAPABILITY &&
     capability !== AGENT_PROFILE_CREATE_CAPABILITY,
 );
 /**
@@ -1154,6 +1169,7 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   AGENT_ACTIVE_QUEUES_CAPABILITY,
   COMPANY_CAPABILITY,
   COMPANY_CONTRACT_CAPABILITY,
+  COMPANY_DECIDE_MODEL_CAPABILITY,
   AGENT_PROFILE_CREATE_CAPABILITY,
   AGENT_RUNS_CAPABILITY,
 ]);
@@ -1188,11 +1204,12 @@ export function teamWebRtcClientProtocol(
 
 /**
  * The capabilities that a client sends to a peer of `protocol`. A protocol 9 peer reads at most
- * 256 capabilities, and the current list has 259 entries, so the client does not send the three
- * host properties: the Mac-apps limit, the workspace-only process limit, and the remote desktop
- * setup. Each is a property of the host, not a capability the client offers. The host advertises
- * each from its own platform, and no route reads any of them from a client request. Without this,
- * the host reads the header as no capabilities at all, and every capability-gated route answers 400.
+ * 256 capabilities, and the current list has 260 entries, so the client does not send the four
+ * host properties: the Mac-apps limit, the workspace-only process limit, the remote desktop
+ * setup, and the member leave. Each is a property of the host, not a capability the client
+ * offers. The host advertises each from its own platform, and no route reads any of them from a
+ * client request. Without this, the host reads the header as no capabilities at all, and every
+ * capability-gated route answers 400.
  */
 export function teamCapabilitiesForProtocol(protocol: number | null | undefined): readonly TeamCurrentCapability[] {
   if (protocol === null || protocol === undefined || protocol < 7) return TEAM_BOOTSTRAP_CAPABILITIES;
@@ -1201,14 +1218,20 @@ export function teamCapabilitiesForProtocol(protocol: number | null | undefined)
       (capability) =>
         capability !== MAC_APPS_LIMIT_CAPABILITY &&
         capability !== WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY &&
-        capability !== "remote-desktop-setup",
+        capability !== "remote-desktop-setup" &&
+        capability !== TEAM_MEMBER_LEAVE_CAPABILITY,
     );
   return protocol === 8 ? TEAM_PROTOCOL_V8_CURRENT_CAPABILITIES : TEAM_PROTOCOL_V7_CURRENT_CAPABILITIES;
 }
-/** The capabilities that a peer of `protocol` reads: below protocol 9, without the protocol 9 ones. */
+/**
+ * The capabilities that a peer of `protocol` reads: below protocol 9, without the protocol 9
+ * ones; at protocol 9, without the ones protocol 9 implies
+ * (`TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES`). A protocol 9 reader restores each implied
+ * capability when it decodes the list.
+ */
 export function teamCapabilitiesVisibleToProtocol<T extends string>(capabilities: readonly T[], protocol: number): T[] {
   return protocol >= 9
-    ? [...capabilities]
+    ? capabilities.filter((capability) => !TEAM_PROTOCOL_V9_IMPLIED_CAPABILITIES.has(capability))
     : capabilities.filter((capability) => !TEAM_PROTOCOL_V9_ONLY_CAPABILITIES.has(capability));
 }
 export function legacyTeamCapabilities(capabilities: readonly string[]): string[] {
@@ -1406,6 +1429,7 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== AGENT_ACTIVE_QUEUES_CAPABILITY &&
       capability !== COMPANY_CAPABILITY &&
       capability !== COMPANY_CONTRACT_CAPABILITY &&
+      capability !== COMPANY_DECIDE_MODEL_CAPABILITY &&
       capability !== AGENT_PROFILE_CREATE_CAPABILITY,
   );
 }

@@ -8,9 +8,7 @@ description: "Founder advice after six YC-style questions. Use whenever a founde
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 
@@ -106,7 +104,7 @@ After the founder answers all six, this command produces a one-page brief:
 
 After the brief is GREEN, route to:
 - Single-role question → corresponding `/cs-{role}-review`
-- Multi-role question → `/c-level-agents:brief` then `/c-level-agents:boardroom`
+- Multi-role question → `/c-level-agents:boardroom`
 
 ## Why This Works
 
@@ -116,7 +114,6 @@ This is the YC `office hours` pattern adapted for Claude Code: the interrogation
 
 ## Related Commands
 
-- `/c-level-agents:brief` — turn the answers into a one-page strategy brief
 - `/c-level-agents:boardroom` — multi-role deliberation
 - `/c-level-agents:founder-mode` — let the system pick the next step
 

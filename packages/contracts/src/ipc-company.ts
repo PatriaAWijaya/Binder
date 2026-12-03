@@ -49,6 +49,54 @@ export type CompanyDivisionStatus = "active" | "archived";
 /** The answer to the CEO first-direction question (D17, B6): interview, task, or dismissed. */
 export type CeoFirstDirection = "interview" | "task" | "dismissed";
 
+/**
+ * The nine answers the CEO asks for right after the contract (T3, Temuan 3 Patria 30 Nov
+ * 2026, verbatim: "ketika kita selesai meng hire CEO yang baru, CEO harus menyapa kita dulu,
+ * lalu bertanya tentang visi, misi, core values, AD, ART, budget, goals, KPI, dan OKR
+ * perusahaan, agar CEO bisa menjalankan tugasnya dengan benar"). AD is the Articles of
+ * Association (Anggaran Dasar), ART the House Rules (Anggaran Rumah Tangga): two fields, not
+ * one, because Patria names them separately. The direction interview (D20) stores them as one
+ * `bylaws` answer instead (see `firstDirectionBylawsText`): if Patria confirms AD/ART is one
+ * item, the fix is small, join the two fields into one `bylaws` field here.
+ */
+export interface CeoFirstDirectionAnswers {
+  vision: string;
+  mission: string;
+  coreValues: string;
+  articlesOfAssociation: string;
+  houseRules: string;
+  budget: string;
+  goals: string;
+  kpi: string;
+  okr: string;
+}
+
+/** The nine answer fields, in the order Patria lists them (T3). */
+export const FIRST_DIRECTION_ANSWER_KEYS: readonly (keyof CeoFirstDirectionAnswers)[] = [
+  "vision",
+  "mission",
+  "coreValues",
+  "articlesOfAssociation",
+  "houseRules",
+  "budget",
+  "goals",
+  "kpi",
+  "okr",
+] as const;
+
+/** One answer is at most the direction answer limit (D20): 10,000 characters. */
+export const FIRST_DIRECTION_ANSWER_LIMIT = 10_000;
+
+/**
+ * The one `bylaws` answer the direction interview stores (D20) for the two AD/ART fields:
+ * both texts, each under its own heading, so the CEO summary and the AD/ART document proposal
+ * read them as one section. The headings are Indonesian legal terms, not interface text: they
+ * are part of the stored answer, in the user's words.
+ */
+export function firstDirectionBylawsText(answers: CeoFirstDirectionAnswers): string {
+  return `Anggaran Dasar (AD): ${answers.articlesOfAssociation}\n\nAnggaran Rumah Tangga (ART): ${answers.houseRules}`;
+}
+
 export interface CompanyRow {
   id: string;
   serverId: string;
@@ -107,6 +155,13 @@ export interface CompanyDivisionRow {
   name: string;
   description: string | null;
   status: CompanyDivisionStatus;
+  /**
+   * The model linked to this division (T4, migration 75): its provider and model, or
+   * null when no model is linked yet. Optional on the wire: a host from before
+   * migration 75 has no columns for it. One model may serve several divisions.
+   */
+  modelProvider?: string | null;
+  modelModel?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -278,9 +333,17 @@ export interface ContractCeoInput {
   model: AgentModelId;
 }
 
-/** Records the answer to the CEO first-direction question (B6, D17). */
+/**
+ * Records the answer to the CEO first-direction question (B6, D17). `answers` carries the nine
+ * answers of the first-direction interview (T3): they land in the direction interview (D20) on
+ * the same call. The field is optional, so a caller that only records the choice sends the
+ * shape every released build speaks. A joined server cannot take it yet: the frozen
+ * `company-contract-v1` codec accepts only `direction` for this route, so the card sends
+ * answers on the local host only (see `CeoFirstDirectionCard`).
+ */
 export interface SetCeoFirstDirectionInput {
   direction: CeoFirstDirection;
+  answers?: CeoFirstDirectionAnswers | null;
 }
 
 export interface CreateCompanyInviteInput {
@@ -313,6 +376,10 @@ export interface SetCompanyGrantsInput extends CompanyPrincipalRef {
 export interface CreateCompanyDivisionInput {
   name: string;
   description?: string | null;
+  /** The provider of the model to link to this division (§26), or null to leave it unlinked. */
+  modelProvider?: string | null;
+  /** The model to link to this division (§26), or null to leave it unlinked. */
+  modelModel?: string | null;
 }
 
 export interface ReadCompanyDivisionInput {
@@ -323,6 +390,10 @@ export interface UpdateCompanyDivisionInput extends ReadCompanyDivisionInput {
   name?: string;
   description?: string | null;
   status?: CompanyDivisionStatus;
+  /** The provider of the model to link to this division (T4), or null to unlink it. */
+  modelProvider?: string | null;
+  /** The model to link to this division (T4), or null to unlink it. */
+  modelModel?: string | null;
 }
 
 export interface DeleteCompanyDivisionInput extends ReadCompanyDivisionInput {}
@@ -468,6 +539,8 @@ export function isCompanyDivisionRow(value: unknown): value is CompanyDivisionRo
     isBoundedString(value.name, 100) &&
     isNullableBoundedString(value.description, 2_000) &&
     isOneOf(["active", "archived"], value.status) &&
+    (value.modelProvider === undefined || isNullableBoundedString(value.modelProvider, 64)) &&
+    (value.modelModel === undefined || isNullableBoundedString(value.modelModel, 128)) &&
     isTimestamp(value.createdAt) &&
     isTimestamp(value.updatedAt)
   );
@@ -774,6 +847,23 @@ export function parseCreateCompanyDivisionInput(value: unknown): CreateCompanyDi
   const input: CreateCompanyDivisionInput = { name: value.name };
   const description = optionalString(value, "description", 2_000);
   if (description !== undefined) input.description = description;
+  // The linked model (§26): both halves travel together, as in the update parser — a
+  // provider without a model, or a model without a provider, is not a link.
+  const modelProvider = optionalString(value, "modelProvider", 64);
+  const modelModel = optionalString(value, "modelModel", 128);
+  if (modelProvider !== undefined || modelModel !== undefined) {
+    const provider = modelProvider ?? null;
+    const model = modelModel ?? null;
+    if (provider === null && model === null) {
+      input.modelProvider = null;
+      input.modelModel = null;
+    } else if (typeof provider === "string" && provider.length > 0 && typeof model === "string" && model.length > 0) {
+      input.modelProvider = provider;
+      input.modelModel = model;
+    } else {
+      throw invalid("Invalid division model.");
+    }
+  }
   return input;
 }
 
@@ -794,6 +884,23 @@ export function parseUpdateCompanyDivisionInput(value: unknown): UpdateCompanyDi
   if (value.status !== undefined) {
     if (!isOneOf(["active", "archived"], value.status)) throw invalid("Invalid division status.");
     input.status = value.status;
+  }
+  // The linked model (T4): both halves travel together — a provider without a model, or
+  // a model without a provider, is not a link. Null on both halves unlinks the division.
+  const modelProvider = optionalString(value, "modelProvider", 64);
+  const modelModel = optionalString(value, "modelModel", 128);
+  if (modelProvider !== undefined || modelModel !== undefined) {
+    const provider = modelProvider ?? null;
+    const model = modelModel ?? null;
+    if (provider === null && model === null) {
+      input.modelProvider = null;
+      input.modelModel = null;
+    } else if (typeof provider === "string" && provider.length > 0 && typeof model === "string" && model.length > 0) {
+      input.modelProvider = provider;
+      input.modelModel = model;
+    } else {
+      throw invalid("Invalid division model.");
+    }
   }
   return input;
 }
@@ -890,7 +997,29 @@ export function parseContractCeoInput(value: unknown): ContractCeoInput {
 export function parseSetCeoFirstDirectionInput(value: unknown): SetCeoFirstDirectionInput {
   if (!isDynamicRecord(value) || !isOneOf(["interview", "task", "dismissed"], value.direction))
     throw invalid("Invalid company first direction.");
-  return { direction: value.direction };
+  if (value.answers === undefined || value.answers === null) return { direction: value.direction };
+  if (!isDynamicRecord(value.answers)) throw invalid("Invalid company first direction answers.");
+  const raw = value.answers;
+  const readAnswer = (key: keyof CeoFirstDirectionAnswers): string => {
+    const answer = raw[key];
+    if (!isBoundedString(answer, FIRST_DIRECTION_ANSWER_LIMIT) || answer.trim().length === 0)
+      throw invalid("Invalid company first direction answers.");
+    return answer;
+  };
+  return {
+    direction: value.direction,
+    answers: {
+      vision: readAnswer("vision"),
+      mission: readAnswer("mission"),
+      coreValues: readAnswer("coreValues"),
+      articlesOfAssociation: readAnswer("articlesOfAssociation"),
+      houseRules: readAnswer("houseRules"),
+      budget: readAnswer("budget"),
+      goals: readAnswer("goals"),
+      kpi: readAnswer("kpi"),
+      okr: readAnswer("okr"),
+    },
+  };
 }
 
 export function parseCompanyMemberRef(value: unknown): CompanyPrincipalRef {

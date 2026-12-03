@@ -568,7 +568,7 @@ The legal feasibility of productization is necessary but not sufficient. Custome
 - **Tactical anonymization implementation.** See engineering / privacy-engineering resources.
 - **Specific DPA template language.** See `c-level-advisor/skills/general-counsel-advisor/`.
 - **M&A negotiation strategy.** See `c-level-advisor/skills/ma-playbook/`.
-- **GDPR compliance program.** See `ra-qm-team/`.
+- **GDPR compliance program.** See the `gdpr-dsgvo-expert` skill.
 
 This reference is about strategic valuation and productization decisions. Tactical execution lives elsewhere.
 
@@ -928,8 +928,8 @@ The decision is not "centralize or embed" — it's "when do you transition from 
 
 ## When This Reference Doesn't Help
 
-- **Comp benchmarking.** See `c-level-advisor/skills/chro-advisor/scripts/comp_benchmarker.py`.
-- **Leveling ladders.** See `c-level-advisor/skills/chro-advisor/references/leveling_ladders.md`.
+- **Comp benchmarking.** See the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill.
+- **Leveling ladders.** See the "Career Ladders" section in the `chro-advisor` skill.
 - **Specific JD templates.** Not covered here; many open-source examples exist.
 - **Performance management.** Standard people management; not data-specific.
 

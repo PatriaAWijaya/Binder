@@ -8,9 +8,7 @@ description: "Challenge an architecture bet, 10x scaling plan or rebuild vs buy.
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — no supporting files are inlined in this skill.
 
 ## Note on excluded files (BINDER)
 
@@ -119,9 +117,6 @@ python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/cto-advisor/scripts/team_sca
 
 ## Routing
 
-- `/c-level-agents:ciso-review` — mandatory if data surface changes
-- `/c-level-agents:cfo-review` — for build-vs-buy > $100K
-- `/c-level-agents:execute` — quarterly plan
 - `/c-level-agents:boardroom` — for architecture pivots
 
 ## Related

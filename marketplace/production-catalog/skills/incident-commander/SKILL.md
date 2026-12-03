@@ -420,26 +420,26 @@ Status page: {link}
 
 ```bash
 # Classify the incident
-echo '{"description": "Users reporting 500 errors, database connections timing out", "affected_users": "80%", "business_impact": "high"}' | python3 the `scripts/incident_classifier.py` section below
+echo '{"description": "Users reporting 500 errors, database connections timing out", "affected_users": "80%", "business_impact": "high"}' | python3 scripts/incident_classifier.py
 
 # Reconstruct timeline from logs
-python3 the `scripts/timeline_reconstructor.py` section below --input assets/sample_timeline_events.json --output timeline.md
+python3 scripts/timeline_reconstructor.py --input assets/sample_timeline_events.json --output timeline.md
 
 # Generate PIR after resolution
-python3 the `scripts/pir_generator.py` section below --incident assets/sample_incident_data.json --timeline timeline.md --output pir.md
+python3 scripts/pir_generator.py --incident assets/sample_incident_data.json --timeline timeline.md --output pir.md
 ```
 
 ### Example 2: API Rate Limiting Incident
 
 ```bash
 # Quick classification from stdin
-echo "API rate limits causing customer API calls to fail" | python3 the `scripts/incident_classifier.py` section below --format text
+echo "API rate limits causing customer API calls to fail" | python3 scripts/incident_classifier.py --format text
 
 # Build timeline from multiple sources
-python3 the `scripts/timeline_reconstructor.py` section below --input assets/simple_timeline_events.json --detect-phases --gap-analysis
+python3 scripts/timeline_reconstructor.py --input assets/simple_timeline_events.json --detect-phases --gap-analysis
 
 # Generate comprehensive PIR
-python3 the `scripts/pir_generator.py` section below --incident assets/sample_incident_pir_data.json --rca-method fishbone --action-items
+python3 scripts/pir_generator.py --incident assets/sample_incident_pir_data.json --rca-method fishbone --action-items
 ```
 
 ## Best Practices

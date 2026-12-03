@@ -123,12 +123,12 @@ See the `references/port-allocation-strategy.md` section below for the full stra
 
 ## Script Interfaces
 
-- `python3 the `scripts/worktree_manager.py` section below --help`
+- python3 the `scripts/worktree_manager.py` section below --help`
   - Create/list worktrees
   - Allocate/persist ports
   - Copy `.env*` files
   - Optional dependency installation
-- `python3 the `scripts/worktree_cleanup.py` section below --help`
+- python3 the `scripts/worktree_cleanup.py` section below --help`
   - Stale detection by age
   - Dirty-state detection
   - Merged-branch detection

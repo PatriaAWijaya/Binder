@@ -130,10 +130,14 @@ Since v2.5.1, this command is backed by a full skill at `${CLAUDE_PLUGIN_ROOT}/v
 
 ```bash
 # Automated contract scan (12 founder-killer patterns)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/general-counsel-advisor/scripts/contract_risk_scanner.py path/to/contract.txt
+# Script: the `scripts/contract_risk_scanner.py` section in the
+# `general-counsel-advisor` skill — save it as contract_risk_scanner.py first.
+python contract_risk_scanner.py path/to/contract.txt
 
 # Term sheet scoring (0-100 founder-friendliness)
-python ${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/general-counsel-advisor/scripts/term_sheet_analyzer.py path/to/term_sheet.json
+# Script: the `scripts/term_sheet_analyzer.py` section in the
+# `general-counsel-advisor` skill — save it as term_sheet_analyzer.py first.
+python term_sheet_analyzer.py path/to/term_sheet.json
 ```
 
 The `cs-general-counsel-advisor` agent orchestrates both tools plus 3 references (contracts playbook, IP + regulatory, term sheet decoder).
@@ -141,8 +145,6 @@ The `cs-general-counsel-advisor` agent orchestrates both tools plus 3 references
 ## Related
 
 - Skill: [`general-counsel-advisor`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/general-counsel-advisor/SKILL.md) — full skill with Python tools + references
-- Agent: [`cs-general-counsel-advisor`](../../agents/cs-general-counsel-advisor.md)
-- Compliance execution: `../../../ra-qm-team/`
 - Adjacent: `${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/ma-playbook/`
 
 ---

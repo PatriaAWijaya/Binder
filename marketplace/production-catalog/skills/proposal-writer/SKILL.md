@@ -19,7 +19,7 @@ recommended option, gets signed. One that arrives next week with five options do
 
 ```bash
 python3 the `proposal.py` section below draft --deal bluebird-ads \
-    --options "${CLAUDE_SKILL_DIR}/options.example.json" --today 2026-10-29
+    --options options.json --today 2026-10-29
 python3 the `proposal.py` section below record --deal bluebird-ads --approval "yes" --at 2026-10-29T16:00
 ```
 

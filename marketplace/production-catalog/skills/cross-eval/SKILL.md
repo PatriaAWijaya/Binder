@@ -8,15 +8,13 @@ description: "Use for /c-level-agents:cross-eval, or when a high-stakes memo nee
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -120,12 +118,11 @@ This is weaker than true multi-model. Treat the result as suggestive, not conclu
 ## Routing
 
 - `/c-level-agents:decide` — if consensus is GO
-- `/c-level-agents:freeze` — if consensus is PAUSE
 - `/c-level-agents:boardroom` (re-run) — if consensus is STOP
 
 ## Related
 
-- Skills: [`board-meeting`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/board-meeting/SKILL.md), [`executive-mentor`](${CLAUDE_PLUGIN_ROOT}/vendor/c-level-advisor/executive-mentor/executive-mentor/SKILL.md)
+- Skills: [`board-meeting`](../board-meeting/SKILL.md), [`executive-mentor`](../executive-mentor/SKILL.md)
 - Inspiration: gstack's `/codex` cross-review pattern (adapted to business memos)
 
 ---

@@ -137,7 +137,6 @@ All output passes quality verification:
 ## Related Skills
 
 - **page-cro**: For full page optimization. Psychology provides the behavioral layer.
-- **copywriting**: For writing copy. Psychology informs the persuasion techniques.
 - **pricing-strategy**: For pricing decisions. Psychology provides the buyer behavior lens.
 - **marketing-context**: Foundation — understanding audience makes psychology more precise.
 - **ab-test-setup**: For testing which psychological approach works. Data beats theory.

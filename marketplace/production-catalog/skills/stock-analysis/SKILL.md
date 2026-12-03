@@ -266,7 +266,7 @@ Read the `references/09-risk-and-macro.md` section below. Write a genuine bear c
 
 ### Stage 8 — Score and write
 
-Score using the `references/11-scoring-rubric.md` section below (run the `scripts/score.py` section below for the arithmetic), then write the report using the template in the `references/12-report-template.md` section below. Before writing, read the worked exemplars in `examples/` to calibrate the target quality: the `examples/standard-analysis-example.md` section below (a full Standard-mode report that passes the linter and embeds real the `scripts/valuation.py` section below output) and the `examples/forensic-analysis-example.md` section below (a Forensic-mode review following the F0–F5 template). They are fictional by design — models of *how*, never sources of figures.
+Score using the `references/11-scoring-rubric.md` section below (run the `scripts/score.py` section below for the arithmetic), then write the report using the template in the `references/12-report-template.md` section below. Before writing, read the worked exemplars in `examples/` to calibrate the target quality: the `examples/standard-analysis-example.md` section below (a full Standard-mode report that passes the linter and embeds real output from the `scripts/valuation.py` section below) and the `examples/forensic-analysis-example.md` section below (a Forensic-mode review following the F0–F5 template). They are fictional by design — models of *how*, never sources of figures.
 
 ### Stage 9 — Challenge the draft before delivering it
 

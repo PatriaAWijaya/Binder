@@ -28,7 +28,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -55,7 +55,7 @@ The skill recommends **three forecast numbers + an explicit assumption block**. 
 - You're being asked for a "single number" and you need the structured answer that surfaces the assumption
 
 **Do not use for:**
-- Backward-looking financial close + reporting → `finance/financial-analysis`
+- Backward-looking financial close + reporting → `month-end-close`
 - Strategic financial planning (multi-year, scenario, fundraise) → `c-level-advisor/cfo-advisor`
 - "Should we hire a VP Sales?" / territory design / comp plan → `c-level-advisor/cro-advisor`
 - Setting prices → sibling `pricing-strategist` (projects revenue *at* prices already set)
@@ -135,7 +135,7 @@ All scripts: stdlib only. `--help` and `--sample` work on all three.
 
 ## Distinct from
 
-- **`finance/financial-analysis`** — backward-looking financial close, GAAP/IFRS reporting, variance vs. budget. commercial-forecaster is forward-looking pipeline math.
+- **`month-end-close`** — backward-looking financial close, GAAP/IFRS reporting, variance vs. budget. commercial-forecaster is forward-looking pipeline math.
 - **`c-level-advisor/cfo-advisor`** — strategic multi-year financial planning, fundraise scenarios, runway. commercial-forecaster is one input to the CFO, not the strategy.
 - **`c-level-advisor/cro-advisor`** — strategic CRO judgment: "do we hire a VP Sales?", territory design, comp plan, when to add a sales engineer. commercial-forecaster is the math the CRO uses; cro-advisor is the judgment the CRO applies.
 - **sibling `pricing-strategist`** — sets the price (model + range). commercial-forecaster *projects revenue at those prices*. Pricing comes first; forecast comes after.

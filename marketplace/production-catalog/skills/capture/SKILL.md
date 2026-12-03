@@ -207,7 +207,7 @@ After the four (or compressed) sections are delivered:
 
 | Script | Role |
 |---|---|
-| the `scripts/workspace_inventory.py` section below | Glob+Grep helper for Section 3. `python3 the `scripts/workspace_inventory.py` section below --root . --keywords "k1,k2"` returns matches by keyword + folder structure. |
+| the `scripts/workspace_inventory.py` section below | Glob+Grep helper for Section 3. python3 the `scripts/workspace_inventory.py` section below --root . --keywords "k1,k2"` returns matches by keyword + folder structure. |
 | the `scripts/dump_classifier.py` section below | Regex-classifies each dump line into `task` / `decision` / `question` / `idea` / `project-component`. Heuristic — override with judgment. |
 | the `scripts/complexity_estimator.py` section below | Counts items, detects clustering signal, recommends `format=full` or `format=compressed`. |
 

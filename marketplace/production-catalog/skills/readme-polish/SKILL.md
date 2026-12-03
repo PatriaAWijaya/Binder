@@ -96,7 +96,6 @@ proactive triggers: the `references/checklist.md` section below.
 
 ## Related skills
 
-- `write-a-skill`: authoring a new skill, not polishing docs.
 - `code-tour`: a guided walkthrough of code, not install docs.
 - `commit-craft`: turning the change into a clean commit or PR.
 

@@ -289,7 +289,7 @@ Proactively offer competitor page creation when:
 
 | Tool | Invocation | Output |
 |---|---|---|
-| Comparison matrix builder | `python3 the `scripts/comparison_matrix_builder.py` section below --input competitors.json --markdown` (no input = embedded demo; `--json` for pipelines) | Feature-by-feature comparison matrix ready to paste into the vs-page comparison table |
+| Comparison matrix builder | python3 the `scripts/comparison_matrix_builder.py` section below --input competitors.json --markdown` (no input = embedded demo; `--json` for pipelines) | Feature-by-feature comparison matrix ready to paste into the vs-page comparison table |
 
 Feed it the Competitor Intelligence File data (features + pricing per competitor); its markdown output is the canonical comparison table for every Vs Page below — don't hand-build the table.
 
@@ -316,7 +316,6 @@ All competitor page outputs should be factually accurate, legally safe (no false
 ## Related Skills
 
 - **seo-audit** — USE to validate that competitor pages meet on-page SEO requirements before publishing; NOT as a replacement for the keyword strategy built here.
-- **copywriting** — USE for writing the narrative sections and CTAs on comparison pages; NOT when the task is purely competitor research and architecture.
 - **content-strategy** — USE when planning a full competitive content program across multiple pages; NOT for single-page execution.
 - **competitive-intel** — USE when C-level strategic competitive analysis is needed beyond page creation; NOT for tactical page writing.
 - **marketing-context** — USE as foundation before any competitor page work to align positioning; always load first.

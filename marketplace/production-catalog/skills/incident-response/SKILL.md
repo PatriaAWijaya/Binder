@@ -26,7 +26,7 @@ References to other skills (paths starting with `../` or naming another skill) a
 
 # Incident Response
 
-Incident response skill for the full lifecycle from initial triage through forensic collection, severity declaration, and escalation routing. This is NOT threat hunting (see threat-detection) or post-incident compliance mapping (see governance/compliance-mapping) — this is about classifying, triaging, and managing declared security incidents.
+Incident response skill for the full lifecycle from initial triage through forensic collection, severity declaration, and escalation routing. This is NOT threat hunting (see threat-detection) or post-incident compliance mapping — this is about classifying, triaging, and managing declared security incidents.
 
 ---
 
@@ -69,7 +69,7 @@ A security event must be ingested before triage. Events can come from SIEM alert
 
 ## Incident Triage Tool
 
-The the `scripts/incident_triage.py` section below tool classifies events, checks false positives, scores severity, determines escalation, and performs forensic pre-analysis.
+The `scripts/incident_triage.py` section below classifies events, checks false positives, scores severity, determines escalation, and performs forensic pre-analysis.
 
 ```bash
 # Classify an event from JSON file

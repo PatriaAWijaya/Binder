@@ -82,7 +82,6 @@ Surface these issues WITHOUT being asked when you notice them in context:
 - **No Validation:** Never blindly write scraped data to a file without checking if the array is empty or missing critical keys.
 
 ## Related Skills
-- **data-cleaning**: Use when the scraped data requires complex statistical normalization or deduplication.
 - **browser-automation**: Use for highly interactive scraping requiring user emulation (clicks, logins) where Firecrawl is insufficient.
 
 ## More in this skill

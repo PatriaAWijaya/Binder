@@ -66,8 +66,7 @@ their own key. **No script here touches the network or the key** — the user ru
    export ANTHROPIC_API_KEY=...      # in their shell, not in chat
    ./my-agent/launch.sh
    ```
-   Mark checkpoints with Console deep links. Then `goal_state.py set --phase
-   grade-iterate` and advance.
+   Mark checkpoints with Console deep links.
 
 ## Hard rules (API-key safety)
 
@@ -81,12 +80,10 @@ their own key. **No script here touches the network or the key** — the user ru
 
 1. "Is the key in your shell env already?" *Recommend:* check `$ANTHROPIC_API_KEY`
    before anything. *Cite:* this SKILL, key-safety rules.
-2. "Cloud or self-hosted environment?" *Recommend:* cloud for v0. *Cite:*
-   cma-primitives.md (environment).
-3. "Any MCP server in the payload?" *Recommend:* keep it `always_ask`. *Cite:*
-   cma-primitives.md (permissions).
+2. "Cloud or self-hosted environment?" *Recommend:* cloud for v0.
+3. "Any MCP server in the payload?" *Recommend:* keep it `always_ask`.
 4. "Did the first poll return idle/running cleanly?" *Recommend:* watch it
-   foreground before moving on. *Cite:* cma-primitives.md (session lifecycle).
+   foreground before moving on.
 
 ## Tools
 

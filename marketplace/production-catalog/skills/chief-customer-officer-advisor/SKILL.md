@@ -45,7 +45,7 @@ Strategic customer leadership for startup CCOs and founders without one. **Four 
 3. **What's the CS team's coverage model — and when do we go pooled vs named?** — coverage ratio calculator + transition thresholds
 4. **What CS role do we hire next?** — stage-to-role map (CS ≠ Support ≠ AM ≠ Implementation)
 
-This skill does **not** cover tactical CS implementation. For health-score tooling, CRM workflows, NPS survey infrastructure, or onboarding automation, see `business-growth/customer-success-management/` and adjacent tactical skills.
+This skill does **not** cover tactical CS implementation. For health-score tooling, CRM workflows, NPS survey infrastructure, or onboarding automation, see adjacent tactical skills.
 
 ## Keywords
 
@@ -218,7 +218,6 @@ python3 the `scripts/cs_coverage_calculator.py` section below book.json
 - `c-level-advisor/skills/cmo-advisor/` — Customer marketing, advocacy, references
 - `c-level-advisor/skills/cfo-advisor/` — CS team cost, retention-impact-on-revenue math
 - `c-level-advisor/skills/chro-advisor/` — CS team hiring + leveling
-- `business-growth/` — Tactical CS execution: health scores, CRM workflows, onboarding tooling
 
 ## References
 
@@ -600,8 +599,8 @@ Never hire the next CS role until:
 
 ## When This Reference Doesn't Help
 
-- **Comp benchmarking for specific roles.** See `c-level-advisor/skills/chro-advisor/scripts/comp_benchmarker.py`.
-- **Leveling ladders.** See `c-level-advisor/skills/chro-advisor/references/leveling_ladders.md`.
+- **Comp benchmarking for specific roles.** See the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill.
+- **Leveling ladders.** See the "Career Ladders" section in the `chro-advisor` skill.
 - **CS Ops tooling selection (Gainsight, ChurnZero, Vitally, etc.).** Tactical; not strategic.
 - **Performance management.** Standard people management.
 
@@ -906,7 +905,7 @@ NOT useful for:
 
 ## When This Reference Doesn't Help
 
-- **Implementing health scores in your CRM.** Tactical; see business-growth/ skills.
+- **Implementing health scores in your CRM.** Tactical; not covered here.
 - **Setting up NPS survey infrastructure.** Use Delighted, Wootric, Pendo, etc.
 - **CS comp design.** See `c-level-advisor/skills/chro-advisor/`.
 - **Pricing strategy.** See `c-level-advisor/skills/cmo-advisor/` and consider Patrick Campbell's "Monetizing Innovation" framework.

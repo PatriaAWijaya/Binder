@@ -63,9 +63,9 @@ Invoke this skill when:
 ## Workflow
 
 1. **Intake the deal** — Sales/AE fills the `assets/deal_intake_template.md` section below with ARR, term, discount, payment terms, customer tier, strategic flags, and any customer-flagged term redlines (20-min fill-out).
-2. **Score margin + risk** — Run the `scripts/deal_scorer.py` section below --input deal.json --profile {saas|enterprise-software|services|marketplace}. Read the composite + per-dimension breakdown + verdict.
-3. **Route the discount** — Run the `scripts/discount_approval_router.py` section below --input deal.json --profile <same>. Get the named approver chain + estimated cycle days. Modifiers (enterprise floor, SMB fast-lane) are surfaced explicitly.
-4. **Flag the redlines** — Run the `scripts/terms_redliner.py` section below --input deal_terms.json. Get ranked CRITICAL/HIGH/MEDIUM/LOW findings with the counter-language and the approver who must sign each.
+2. **Score margin + risk** — Run `python3 scripts/deal_scorer.py --input deal.json --profile {saas|enterprise-software|services|marketplace}`. Read the composite + per-dimension breakdown + verdict.
+3. **Route the discount** — Run `python3 scripts/discount_approval_router.py --input deal.json --profile <same>`. Get the named approver chain + estimated cycle days. Modifiers (enterprise floor, SMB fast-lane) are surfaced explicitly.
+4. **Flag the redlines** — Run `python3 scripts/terms_redliner.py --input deal_terms.json`. Get ranked CRITICAL/HIGH/MEDIUM/LOW findings with the counter-language and the approver who must sign each.
 5. **Assemble the packet** — Combine the three outputs into a deal-desk review packet. Always include the named approver chain. The packet is **a recommendation**, not an approval.
 
 ## Scripts
@@ -114,23 +114,23 @@ All three: stdlib-only, `--help`, `--sample`, `--input <json>`, `--output {human
 
 ```bash
 # Score a deal
-python3 the `scripts/deal_scorer.py` section below --sample
-python3 the `scripts/deal_scorer.py` section below --input my_deal.json --profile enterprise-software
+python3 scripts/deal_scorer.py --sample
+python3 scripts/deal_scorer.py --input my_deal.json --profile enterprise-software
 
 # Route the discount
-python3 the `scripts/discount_approval_router.py` section below --sample
-python3 the `scripts/discount_approval_router.py` section below --input my_deal.json --profile saas
+python3 scripts/discount_approval_router.py --sample
+python3 scripts/discount_approval_router.py --input my_deal.json --profile saas
 
 # Flag the redlines
-python3 the `scripts/terms_redliner.py` section below --sample
-python3 the `scripts/terms_redliner.py` section below --input my_deal_terms.json --output json
+python3 scripts/terms_redliner.py --sample
+python3 scripts/terms_redliner.py --input my_deal_terms.json --output json
 ```
 
 The sample (a 28%-discount enterprise SaaS deal with uncapped indemnity + MFN) correctly DECLINEs at 52.7 / 100 composite — the 28% discount destroys 35.9% of the deal's margin dollars under fixed COGS — and routes to AE → Deal Desk → VP Sales → CFO → CRO → General Counsel.
 
 ## Forcing-question library (Matt Pocock grill discipline)
 
-Walked one at a time by `/cs-grill-commercial` or the Commercial orchestrator. Recommended answer + canon citation per question. Never bundled.
+Walked one at a time by the Commercial orchestrator. Recommended answer + canon citation per question. Never bundled.
 
 1. **"What's the gross margin at full discount, AND what does next quarter's pipeline look like at the same terms?"**
    Recommended: model both. Refuse to approve until the AE can articulate the precedent risk.

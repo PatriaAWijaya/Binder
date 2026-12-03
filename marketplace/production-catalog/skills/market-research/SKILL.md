@@ -92,20 +92,6 @@ Answers are saved to `~/.config/research-ops/market-research.json` (global) or `
 
 **The four questions:** market profile · survey confidence · margin of error · sizing method.
 
-## Optimize with autoresearch (opt-in)
-
-This skill ships an **isolated, opt-in** bridge to `engineering/autoresearch-agent`. Only when you ask to "optimize" / "reconcile the sizing" / "run a loop" does an autoresearch experiment iteratively reconcile your market model so top-down and bottoms-up triangulate. the `scripts/ar_evaluator.py` section below is the ground-truth evaluator; it prints `tam_divergence: <fraction>` (**lower** is better).
-
-```bash
-/autoresearch-agent:setup --domain custom --name tam-triangulation \
-  --target market.json \
-  --eval "python3 the `scripts/ar_evaluator.py` section below --target market.json" \
-  --metric tam_divergence --direction lower
-/ar-loop custom/tam-triangulation
-```
-
-Isolated: no hard dependency — autoresearch runs only on demand, and the loop edits `market.json`, never the evaluator.
-
 ## References
 
 - the `references/market_sizing_canon.md` section below — TAM/SAM/SOM frameworks (Bessemer, a16z); top-down vs bottoms-up; Fermi estimation; market-model conventions; common sizing fallacies.
@@ -343,20 +329,14 @@ AAPOR (American Association for Public Opinion Research) publishes disclosure st
 
 ```python
 #!/usr/bin/env python3
-"""ar_evaluator.py - Autoresearch evaluator for the market-research skill (OPT-IN).
+"""ar_evaluator.py - Market-model triangulation evaluator for the market-research skill.
 
-Stdlib-only. The ISOLATED bridge to engineering/autoresearch-agent. It does NOT call
-autoresearch; it is the ground-truth evaluator an autoresearch loop runs after editing
-the target market model. It reads a market-model JSON, runs market_sizer in "both" mode,
+Stdlib-only. It reads a market-model JSON, runs market_sizer in "both" mode,
 and prints ONE metric line:
 
     tam_divergence: <fraction>   (LOWER is better — top-down and bottoms-up should agree)
 
-Optimize a market model so the two sizing methods triangulate (reconcile assumptions),
-while the agent edits the target. The user opts in explicitly:
-    /autoresearch-agent:setup --domain custom --name tam-triangulation \\
-      --target market.json --eval "python3 ar_evaluator.py --target market.json" \\
-      --metric tam_divergence --direction lower
+It checks whether the two sizing methods triangulate, so assumptions can be reconciled when they do not.
 
 Direct use:
     python3 ar_evaluator.py --sample
@@ -379,7 +359,7 @@ METRIC = "tam_divergence"
 
 def main(argv: list[str] | None = None) -> int:
     c = cfg.load_config()
-    p = argparse.ArgumentParser(description="Autoresearch evaluator: TAM triangulation divergence.")
+    p = argparse.ArgumentParser(description="Market-model triangulation evaluator: TAM triangulation divergence.")
     p.add_argument("--target", help="path to market-model JSON (or env AR_TARGET)")
     p.add_argument("--profile", default=None, help="overrides onboarding default_profile")
     p.add_argument("--sample", action="store_true")

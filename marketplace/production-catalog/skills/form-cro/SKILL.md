@@ -77,7 +77,7 @@ The thresholds that drive every form audit (full treatment in references/form-cr
 
 | Tool | Invocation | Output |
 |---|---|---|
-| Field analyzer | `python3 the `scripts/form_field_analyzer.py` section below forms.json` (no arg = embedded demo; `--json` for pipelines) | Per-form field count, required-field ratio, high-friction field flags, CTA assessment |
+| Field analyzer | python3 the `scripts/form_field_analyzer.py` section below forms.json (no arg = embedded demo; `--json` for pipelines) | Per-form field count, required-field ratio, high-friction field flags, CTA assessment |
 
 Run it on the form definition first; its flags become the seed list for the Form Audit below — each flag gets an Issue/Impact/Fix/Priority entry.
 
@@ -222,7 +222,7 @@ All form CRO output follows this quality standard:
 Automatically surface form-cro when:
 
 1. **"Our lead form isn't converting"** — Any complaint about form completion rates immediately triggers the field audit and core principles review.
-2. **Demo request or contact page being built** — When frontend-design or copywriting skills are active and a form is part of the page, proactively offer form-cro review.
+2. **Demo request or contact page being built** — When a form is part of the page, proactively offer form-cro review.
 3. **"We're getting leads but bad quality"** — Poor lead quality often signals wrong fields or missing qualification questions; proactively recommend field audit.
 4. **Mobile conversion gap detected** — If page-cro or analytics review shows a desktop vs. mobile completion gap on a form, surface form-cro mobile optimization checklist.
 5. **Long form identified** — When user describes or shares a form with 7+ fields, immediately flag the field-cost framework and multi-step recommendation.

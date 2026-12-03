@@ -8,7 +8,7 @@ description: "Write the least code: no over-engineering, fewer dependencies. Use
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
+none — the skill text names no supporting files.
 
 Save the scripts together in one folder before running them.
 
@@ -16,7 +16,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -74,5 +74,4 @@ When asked to implement something:
 ## Cross-References
 
 - Related: `engineering/strict-api` — prevents hallucinated APIs when writing minimal code; use together.
-- Related: `engineering/zero-hallucination-coder` — enforces verified-only API usage.
 - Related: `engineering/karpathy-coder` — Karpathy-inspired behavioral guidelines for LLM-assisted coding.

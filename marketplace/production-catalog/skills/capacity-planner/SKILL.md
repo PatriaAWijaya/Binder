@@ -27,6 +27,7 @@ Save the scripts together in one folder before running them.
 ## Note on excluded files (BINDER)
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
+- None.
 
 
 

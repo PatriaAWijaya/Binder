@@ -27,7 +27,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -76,7 +76,7 @@ If any core required file is missing → **halt**, direct user to run `inbox-set
 
 This is the safety property that makes the skill safe to run automatically. Stated multiple times in this skill body. Non-negotiable.
 
-The the `scripts/draft_safety_validator.py` section below enforces it post-run. Any send-shaped tool call in the action log fails validation. See the `references/drafts_only_safety.md` section below for the full discipline canon.
+The `scripts/draft_safety_validator.py` section below enforces it post-run. Any send-shaped tool call in the action log fails validation. See the `references/drafts_only_safety.md` section below for the full discipline canon.
 
 ## Step 0: Grill-Me Intake (Light — 0–2 Optional Override Questions)
 
@@ -590,7 +590,7 @@ grep -A 0 'email-taxonomy\|email-patterns\|evaluation-framework\|rate-card\|bloc
   megaprompts/06-inbox-setup-megaprompt.md megaprompts/07-inbox-triage-megaprompt.md
 ```
 
-Any divergence is a bug. Re-grill with `/cs-grill-with-docs` against both megaprompts to surface and fix.
+Any divergence is a bug. Re-check both megaprompts against the contract to surface and fix it.
 
 ## Why This Contract Is Strict
 

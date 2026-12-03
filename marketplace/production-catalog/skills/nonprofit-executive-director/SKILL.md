@@ -11,7 +11,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
-
+none — no supporting files are inlined in this skill.
 
 ## Note on excluded files (BINDER)
 

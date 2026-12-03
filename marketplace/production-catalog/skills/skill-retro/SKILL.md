@@ -6,7 +6,7 @@ license: MIT
 metadata:
   version: 1.0.0
   build_pattern: "Rebuild of warpdotdev/common-skills skill-doctor (MIT): harvest → LLM-judges-with-rubrics → deterministic aggregation gate → self-contained HTML report"
-  distinct_from: "skillopt-sleep (nightly automated replay loop with adopt gate; this is one interactive graded pass); write-a-skill (authors a skill from expertise; this improves skills from observed session evidence); self-eval (grades this session's own work; this grades a window of past sessions)"
+  distinct_from: "self-eval (grades this session's own work; this grades a window of past sessions)"
 ---
 
 ## Note on inlined files (BINDER)
@@ -270,11 +270,7 @@ is a success.
 
 A proposed edit to a skill in *this* repository must also survive the house
 checklist — trigger phrase in the description, SKILL.md ≤ 100 lines, concrete
-example, references one level deep. Run it before presenting the diff:
-
-```bash
-python engineering/write-a-skill/skills/write-a-skill/scripts/skill_review_checklist_runner.py "$RUN/proposed/<skill>/"
-```
+example, references one level deep.
 
 A suggestion whose proposed file fails the checklist is not ready to file
 (source 7). For repos without the checklist, the six items still work as a manual

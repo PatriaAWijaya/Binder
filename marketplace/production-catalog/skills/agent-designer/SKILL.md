@@ -1,6 +1,6 @@
 ---
 name: "Agent Designer"
-description: "Design and create a new BINDER agent. Ask a few preference questions, write a tight profile, call create_agent, then verify it with read_agent. Coding agents use pstack poteto-mode as the quality bar. On a fresh install, run Eggbot Getting Started first."
+description: "Design and create a new BINDER agent. Ask a few preference questions, write a tight profile, call create_agent, then verify it with read_agent. Coding agents use pstack as the quality bar. On a fresh install, run Eggbot Getting Started first."
 ---
 
 # Agent Designer
@@ -41,7 +41,7 @@ If the open point is a reversible detail (color, a nickname), pick it and say wh
 
 ## Coding agents
 
-The bar is pstack. Read `$pstack-poteto-mode` when you write the persona. pstack is the coding workflow pack: one job, unslopped prose, verified work.
+The bar is pstack. pstack is the coding workflow pack: one job, unslopped prose, verified work.
 
 Put into the description:
 
@@ -49,7 +49,7 @@ Put into the description:
 - unslopped, short replies
 - `$pstack-<name>` skills are installed skill files, not app commands (only when the new agent has pstack)
 - copy the model choice from an existing coding agent unless the user names one (`list_models`, `read_agent`)
-- pstack and poteto-mode are situational, not standing
+- pstack skills are situational, not standing
 
 Do not paste the full pstack playbook into the description. `install_local_skill` installs only the user's local skills. No tool installs a Marketplace skill such as pstack on another agent: ask the user to add pstack in the new agent's Skills settings with "Add from marketplace", then confirm it with `read_agent`.
 

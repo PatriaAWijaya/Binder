@@ -185,7 +185,7 @@ This skill explicitly composes with three others:
 | `chaos-engineering` | Blast-radius calculator already takes monthly error budget as input — define it here |
 | `kubernetes-operator` | Operator capability L4 (Deep Insights) requires SLOs + Prometheus rules |
 
-The the `scripts/error_budget_calculator.py` section below output is in the same shape `engineering/skills/chaos-engineering/scripts/blast_radius_calculator.py` expects on stdin.
+The `scripts/error_budget_calculator.py` section below output is in the same shape `engineering/skills/chaos-engineering/scripts/blast_radius_calculator.py` expects on stdin.
 
 ## Workflows
 

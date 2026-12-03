@@ -284,13 +284,13 @@ the `references/nonconformity-classification.md` section below contains:
 
 ```bash
 # Generate optimized audit schedule
-python3 the `scripts/audit_schedule_optimizer.py` section below --processes processes.json
+python3 scripts/audit_schedule_optimizer.py --processes processes.json
 
 # Interactive mode
-python3 the `scripts/audit_schedule_optimizer.py` section below --interactive
+python3 scripts/audit_schedule_optimizer.py --interactive
 
 # JSON output for integration
-python3 the `scripts/audit_schedule_optimizer.py` section below --processes processes.json --output json
+python3 scripts/audit_schedule_optimizer.py --processes processes.json --output json
 ```
 
 Generates risk-based audit schedule considering:

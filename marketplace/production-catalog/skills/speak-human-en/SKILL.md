@@ -13,6 +13,8 @@ rewritten to point at the sections.
 Inlined files:
 - `references/editing-examples.md`
 - `references/sources.md`
+- `check-context.py`
+- `context-contract.json`
 
 
 # Speak human in English
@@ -81,7 +83,6 @@ Return the finished English copy in the requested format. Add a short note only 
 
 Judge success by clarity, fidelity, and a recognizable author. Do not add errors or optimize for an AI-detector score
 
-Attribution and upstream MIT terms: [third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## references/editing-examples.md (inlined)
 

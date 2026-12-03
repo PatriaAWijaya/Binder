@@ -9,7 +9,7 @@ description: "Score inbound event, sponsorship, speaking and partnership request
 
 - Requests for events, sponsorships, talks, podcasts or partnerships arrive faster than the user can read them.
 - The user wants the same rule for every request, and a reply draft for each.
-- Not for sales leads or support tickets. Prospect Researcher and Support Reply Desk do those.
+- Not for sales leads or support tickets.
 
 ## Inputs
 

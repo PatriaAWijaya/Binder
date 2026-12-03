@@ -34,7 +34,6 @@ This skill does exactly one job itself — **STRIDE/DREAD threat modeling** (plu
 | Vulnerability assessment, pen-test methodology, OWASP Top 10 testing | `../security-pen-testing/` | Ships `vulnerability_scanner.py` + `dependency_auditor.py` with exit-code contracts |
 | Incident triage, SEV classification, forensics, containment | `../incident-response/` | SEV1–SEV4 taxonomy, NIST SP 800-61 phases, `incident_triage.py` |
 | Production outage command (non-security incidents) | `../incident-commander/` | Severity classifier + timeline + postmortem tools |
-| Security monitoring, CVE triage SLAs, compliance checks (SOC 2 etc.), security headers | `../senior-secops/` | `security_scanner.py` + `compliance_checker.py`, CVE SLA table |
 | Hostile/adversarial code review | `../adversarial-reviewer/` | 3-persona review with BLOCK/CONCERNS/CLEAN verdict |
 | Secure code review as part of general review | `../code-reviewer/` | Language dispatch + regression fixtures |
 | Cloud IAM escalation paths, S3 exposure, security groups | `../cloud-security/` | `cloud_posture_check.py` with per-check exit codes |
@@ -81,7 +80,7 @@ If the request spans lanes (e.g., "secure this new architecture"), do the threat
 | the `references/security-architecture-patterns.md` section below | Zero Trust, defense-in-depth, authentication patterns, API security |
 | the `references/cryptography-implementation.md` section below | AES-GCM, Ed25519, password hashing (Argon2id), key management |
 
-The architecture and crypto references are kept because no sibling ships them; for *operating* those controls (scanning, compliance, monitoring) still route to `senior-secops`.
+The architecture and crypto references are kept because no sibling ships them.
 
 ## references/cryptography-implementation.md (inlined)
 

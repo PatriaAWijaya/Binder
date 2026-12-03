@@ -61,7 +61,6 @@ the `scripts/ost_linter.py` section below) and goal-scale runs through the repo-
 | "User stories, sprint capacity" | `agile-product-owner` (standalone) |
 | "Apple HIG audit" | `apple-hig-expert` (standalone) |
 | "PRD from an existing codebase" | `code-to-prd` (standalone) |
-| "Summarize papers/articles" | `research-summarizer` (standalone) |
 
 ## Routing logic (deterministic)
 
@@ -112,9 +111,9 @@ python3 engineering/agent-harness/skills/agent-harness/scripts/goal_compiler.py 
   --out .agent-harness/plan.json
 ```
 
-The domain's three strongest close-out gates plug in as task verifications:
-`../spec-to-repo/scripts/validate_project.py` (exit 0), `code-to-prd`'s golden
-`expected_outputs/`, and `research-summarizer`'s citation-count check.
+The domain's two strongest close-out gates plug in as task verifications:
+`../spec-to-repo/scripts/validate_project.py` (exit 0) and `code-to-prd`'s golden
+`expected_outputs/`.
 
 ## Hard rules
 
@@ -134,7 +133,7 @@ The domain's three strongest close-out gates plug in as task verifications:
 6. **Never modify a gate you are judged by**; exhausted budgets escalate to a named human,
    never report as success.
 
-## Forcing-question library (grill-with-docs pattern)
+## Forcing-question library
 
 One per turn, recommended answer, canon citation. Never run a sub-skill or start a loop
 until the lane-defining decision is locked:
@@ -171,7 +170,7 @@ until the lane-defining decision is locked:
 
 ## Non-goals
 
-- Not the delivery loop — sprint/flow/Jira work routes to `project-management`.
+- Not the delivery loop — sprint/flow/Jira work routes to `scrum-master`.
 - Not the generic loop engine — that is `engineering/agent-harness`; this orchestrator is
   the product-domain adapter (router + discovery gates).
 - Not campaign marketing — `marketing/landing` builds from-scratch marketing pages;
@@ -270,8 +269,6 @@ evaluation criteria and iterative refinement provides measurable value." Practic
    https://www.anthropic.com/research/building-effective-agents
 6. Jacob Cohen, "A Coefficient of Agreement for Nominal Scales" (1960) — kappa as the
    inter-rater agreement statistic
-7. This repo: `engineering/autoresearch-agent` (locked evaluator), `engineering/self-eval`
-   (anti-inflation scoring)
 
 ## references/continuous_discovery_canon.md (inlined)
 
@@ -945,12 +942,6 @@ SIGNALS = {
         "path": "product-team/code-to-prd/skills/code-to-prd",
         "keywords": ["reverse engineer", "code to prd", "prd from code",
                       "document this codebase as a prd", "existing app into a prd"],
-    },
-    "SUMMARIZE": {
-        "skill": "research-summarizer",
-        "path": "product-team/research-summarizer/skills/research-summarizer",
-        "keywords": ["summarize this paper", "summarize research", "citation extraction",
-                      "compare these papers", "article summary"],
     },
 }
 

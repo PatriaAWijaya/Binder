@@ -11,6 +11,11 @@
 //   refuses them.
 // - Capability limits: each list that a client can send, and each client fixture, fits the limit of its
 //   protocol. A protocol 6 request with the bootstrap list keeps its capabilities; one over 64 keeps none.
+// - Host capability limits: every host shape's protocol 9 compatibility answer fits 256; the
+//   implied `agent-activity` and `agent-profile-generation` are not on the wire and the v9
+//   decoder restores them (§28). The child-like host filters three capabilities, so it alone
+//   cannot catch a host that filters only two — a Linux desktop, a server-mode host, or a
+//   hosted server — and the guard starts one of each.
 // - v8 over WebRTC: a browser tab opened from an agent's panel keeps its owner agent, and a secure
 //   authentication answer and an agent profile save keep their agent (#3949).
 // - context-usage-v1: a v8 client that asks for it gets the context of each agent it can see; any other
@@ -74,6 +79,8 @@ import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-pr
 import { teamProtocolCapabilityLimit } from "@openbot/contracts/team-protocol/capability-limits";
 import {
   BROWSER_VAULT_SKIP_CAPABILITY,
+  TEAM_AGENT_ACTIVITY_CAPABILITY,
+  TEAM_MEMBER_LEAVE_CAPABILITY,
   TEAM_USAGE_TERTIARY_CAPABILITY,
   TEAM_WEBRTC_CLIENT_PROTOCOL,
   teamWebRtcClientProtocol,
@@ -99,12 +106,23 @@ import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
+import { ChannelImages } from "../src/backend/channel-images";
+import { ChannelService } from "../src/backend/channel-service";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { SidebarLayoutStore } from "../src/backend/sidebar-layout-store";
-import type { TeamApiBrowser } from "../src/main/team-api/dependencies";
+import { BrowsingMemoryPreferenceStore } from "../src/main/browsing-memory-preference-store";
+import { InstanceTransferChunks } from "../src/main/instance-transfer-chunks";
+import { LiveActivityPushService } from "../src/main/live-activity-push";
+import { MemoryReviewPreferenceStore } from "../src/main/memory-review-preference-store";
+import type { SecretCipher } from "../src/main/provider-credential-store";
+import { PushNotificationService } from "../src/main/push-notifications";
+import { SkillLearningPreferenceStore } from "../src/main/skill-learning-preference-store";
+import type { TeamApiBrowser, TeamApiOptions } from "../src/main/team-api/dependencies";
 import type { TeamWebRtcChannel } from "../src/main/team-webrtc-bridge";
+import { VaultService } from "../src/main/vault-service";
+import { VaultStore } from "../src/main/vault-store";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/team-api-legacy-clients-e2e");
 const FIXTURES = resolve(import.meta.dirname, "../packages/contracts/src/team-protocol/fixtures");
@@ -114,6 +132,9 @@ const STEP_DEADLINE_MS = 30_000;
 const CLIENT_VERSION = "0.3.5";
 const OWNER = { username: "owner-user", password: "owner-password-123" };
 const MEMBER = { username: "member-user", password: "member-password-123" };
+/** `agent-profile-generation`, the second capability protocol 9 implies (§28). No constant
+ * names it: the route gate in `route-agents.ts` uses the literal too. */
+const TEAM_AGENT_PROFILE_GENERATION_CAPABILITY = "agent-profile-generation";
 
 // The main process imports Electron for its windows and IPC. No check here opens a window, so each
 // name is inert, and a call to one shows as a missing feature in the failing step.
@@ -401,8 +422,34 @@ const team = new TeamStore(join(userData, "openbot-team-server-v2.json"));
 const access = new AgentAccessStore(join(userData, AGENT_ACCESS_FILE));
 let agents: AgentService | null = null;
 let server: InstanceType<typeof TeamApiServer> | null = null;
+let childServer: InstanceType<typeof TeamApiServer> | null = null;
+let linuxDesktopServer: InstanceType<typeof TeamApiServer> | null = null;
+let serverModeServer: InstanceType<typeof TeamApiServer> | null = null;
+let hostedServer: InstanceType<typeof TeamApiServer> | null = null;
 let socket: WebSocket | undefined;
 const peers: InstanceType<typeof TeamWebRtcHostPeer>[] = [];
+
+/**
+ * A method the server never calls. Its body never runs, so it only has to type-check: `never`
+ * fits every return type, and a function with no parameters fits every method. The only methods
+ * with a real body are the subscribe and stop ones below, which the server calls during start
+ * and stop.
+ */
+const neverCalled = (): never => {
+  throw new Error("Not used by this check.");
+};
+
+/**
+ * An object with one never-called method per name, for a service the server only has to see as
+ * present. Each method only has to type-check, so `neverCalled` fits them all. The names are the
+ * whole contract: a service the app gains later needs its names added here, or the guard host
+ * silently advertises less than a real child and stops catching a list over 256.
+ */
+const methods = <T extends readonly string[]>(...names: T): Record<T[number], () => never> => {
+  const out: Record<string, () => never> = {};
+  for (const name of names) out[name] = neverCalled;
+  return out;
+};
 
 try {
   await runCauseEffect(sidebar.initialize());
@@ -431,6 +478,428 @@ try {
   });
   const port = await Effect.runPromise(server.start());
   report.host.port = port;
+
+  // A second host shaped like a local server (a child): every service present except `focusUse`,
+  // `admin.restart` and `admin.localServers`. Before the implied capability (§28) it answered
+  // protocol 9 with 257 capabilities and the read failed with 500. The minimal host above
+  // cannot catch that: it advertises only 102.
+  const childOptions: TeamApiOptions = {
+    store: team,
+    agents,
+    mailbox,
+    browser: teamBrowser,
+    sidebarLayout: sidebar,
+    agentAccess: access,
+    appVersion: HOST_VERSION,
+    events: methods(
+      "getStatus",
+      "listRoutines",
+      "saveRoutine",
+      "deleteRoutine",
+      "testRoutine",
+      "rotateSecret",
+      "setSecret",
+      "sendTestEvent",
+      "listActivity",
+      "listRoutineRuns",
+    ),
+    channels: new ChannelService(database, mailbox, new ChannelImages(join(userData, "channel-images")), {
+      agents: neverCalled,
+      generate: neverCalled,
+      schedule: neverCalled,
+      interrupt: neverCalled,
+      busy: neverCalled,
+      changed: neverCalled,
+      error: neverCalled,
+    }),
+    mcpServers: methods("listMcpServers", "saveMcpServer", "removeMcpServer", "setMcpServerEnabled", "testMcpServer"),
+    mcpServerOwners: methods("addedBy", "add", "remove", "level"),
+    mcpAccess: methods("revision", "get", "set", "remove"),
+    mcpSignIns: methods("start", "status", "cancel", "signOut", "list", "saveApp", "removeApp", "app"),
+    signInRelay: methods(
+      "startMcp",
+      "startProvider",
+      "startProviderAccount",
+      "startLink",
+      "complete",
+      "status",
+      "cancel",
+    ),
+    connectors: {
+      github: methods("status", "pages", "connect", "cancel", "disconnect", "repositories"),
+      messaging: methods(
+        "slackOverview",
+        "discordOverview",
+        "telegramOverview",
+        "connectSlackWorkspace",
+        "connectDiscordGuild",
+        "connectTelegramChat",
+        "completeSlackWorkspace",
+        "completeDiscordGuild",
+        "disconnectSlackWorkspace",
+        "disconnectDiscordGuild",
+        "disconnectTelegramChat",
+        "reconnect",
+        "setEnabled",
+        "addOrchestrator",
+        "addTelegramOrchestrator",
+        "discordAccess",
+        "listDiscordRoles",
+        "setDiscordAccess",
+        "whatsappOverview",
+        "whatsappLinkState",
+        "startWhatsAppLink",
+        "cancelWhatsAppLink",
+        "disconnectWhatsAppNumber",
+        "addWhatsAppOrchestrator",
+        "listWhatsAppGroups",
+        "addWhatsAppSender",
+        "removeWhatsAppSender",
+        "answerWhatsAppRequest",
+        "setWhatsAppOwnNumber",
+        "setWhatsAppWorkingMessage",
+        "setWhatsAppStatusReactions",
+      ),
+    },
+    onePasswordConnector: methods("status", "refreshLogins", "connectWithToken", "disconnect"),
+    bitwardenConnector: methods("status", "connectWithApiKey", "disconnect"),
+    passwordManagers: methods("list", "refusal", "connect", "cancel", "disconnect"),
+    vault: new VaultService({
+      store: new VaultStore(join(userData, "vault.json"), {
+        encrypt: (value) => Buffer.from(value, "utf8"),
+        decrypt: (value) => value.toString("utf8"),
+      } satisfies SecretCipher),
+      canPersist: () => false,
+    }),
+    providerHostSignIns: methods("start", "status", "cancel"),
+    providerAccounts: methods(
+      "list",
+      "models",
+      "pools",
+      "setPool",
+      "usage",
+      "startSignIn",
+      "signInStatus",
+      "cancelSignIn",
+      "connectKey",
+      "startCodeSignIn",
+      "submitCodeSignIn",
+      "codeSignInStatus",
+      "cancelCodeSignIn",
+      "setAgentAccount",
+      "rename",
+      "remove",
+    ),
+    providerUsageResets: methods("providerUsageResets", "resetProviderUsage"),
+    providerSignOut: methods("signOutProvider"),
+    storage: methods("usage", "deleteFile", "clear", "disk", "diskUse"),
+    libraryFolders: methods("snapshot", "change", "removeAgent", "removeFiles"),
+    machine: {
+      metrics: neverCalled,
+      alerts: neverCalled,
+      setAlerts: neverCalled,
+      canBeResponsible: neverCalled,
+      pending: neverCalled,
+      subscribe: () => () => undefined,
+    },
+    backgroundProcesses: methods("list", "stop"),
+    liveVoice: {
+      startLiveVoice: neverCalled,
+      stopLiveVoice: neverCalled,
+      subscribe: () => () => undefined,
+    },
+    hostedSites: methods("listServerSites", "deleteServerSite"),
+    agentImport: methods("stageUpload", "openUpload", "writeUpload", "stageParts", "apply", "discard"),
+    instanceTransfer: {
+      ...methods("summary", "exportForMember", "stageUpload", "apply", "discard"),
+      chunks: new InstanceTransferChunks(methods("directory", "stage", "exportTo")),
+    },
+    routineFlows: methods(
+      "canvas",
+      "savePosition",
+      "removePosition",
+      "connect",
+      "disconnect",
+      "updateLink",
+      "agentsOf",
+      "stopRun",
+    ),
+    workflows: {
+      ...methods(
+        "list",
+        "listWithGraphs",
+        "get",
+        "create",
+        "rename",
+        "remove",
+        "saveGraph",
+        "versions",
+        "restoreVersion",
+        "versionGraph",
+        "startRun",
+        "runStep",
+        "stopStep",
+        "stopRun",
+        "retryStep",
+        "decide",
+        "runs",
+        "run",
+        "workflowOf",
+        "githubHistory",
+        "githubLastEvent",
+        "keepPicture",
+        "mediaProviders",
+        "mediaCredits",
+        "mediaCatalog",
+        "mediaPrice",
+        "rotateWorkflowSecret",
+      ),
+      github: methods("catalog", "options"),
+    },
+    crm: methods(
+      "overview",
+      "customers",
+      "payments",
+      "activity",
+      "apply",
+      "sourceConnect",
+      "sourceDisconnect",
+      "sourceSync",
+      "settings",
+      "setSettings",
+    ),
+    hiddenAgents: methods("listHiddenAgents", "setAgentHidden"),
+    routineRunPlaces: methods("list", "get", "save"),
+    agentNotificationLevels: {
+      snapshot: neverCalled,
+      set: neverCalled,
+      setServer: neverCalled,
+      subscribe: () => () => undefined,
+    },
+    sidebarPins: {
+      snapshot: neverCalled,
+      set: neverCalled,
+      seed: neverCalled,
+      subscribe: () => () => undefined,
+    },
+    serverAudit: methods("read"),
+    agentTasks: methods(
+      "listAgents",
+      "listTasks",
+      "readTask",
+      "readTaskPage",
+      "readTaskAround",
+      "startTask",
+      "sendMessage",
+      "stopTask",
+      "closeTask",
+      "reopenTask",
+      "renameTask",
+      "deleteTask",
+      "listTaskReads",
+      "markTaskRead",
+      "branchTask",
+      "runQueuedMessageAsTask",
+    ),
+    browserProfiles: methods(
+      "list",
+      "create",
+      "update",
+      "clear",
+      "delete",
+      "readAgent",
+      "updateAgent",
+      "tabProfiles",
+      "listProxies",
+      "saveOwnComputer",
+      "saveProxy",
+      "deleteProxy",
+      "setProfileProxy",
+    ),
+    skills: methods("listInstalledForChatTags"),
+    liveActivityPush: new LiveActivityPushService({
+      agents,
+      send: neverCalled,
+      randomBytes: (size) => new Uint8Array(randomBytes(size)),
+      memberActive: (memberId) => {
+        const member = team.getMember(memberId);
+        return member !== null && !member.disabled;
+      },
+    }),
+    pushNotifications: new PushNotificationService({
+      agents,
+      store: methods("list", "replace"),
+      send: neverCalled,
+      hiddenAgentIds: () => new Set<string>(),
+      memberActive: (memberId) => {
+        const member = team.getMember(memberId);
+        return member !== null && !member.disabled;
+      },
+      lastUseElsewhere: () => null,
+      atHostComputer: () => false,
+      liveActivityShows: () => false,
+      randomBytes: (size) => new Uint8Array(randomBytes(size)),
+    }),
+    focusUse: false,
+    remoteScreen: {
+      checkSetup: neverCalled,
+      test: neverCalled,
+      stop: () => Effect.void,
+      capabilities: neverCalled,
+      createSession: neverCalled,
+      selectDisplay: neverCalled,
+      handlesHttp: neverCalled,
+      handleHttp: neverCalled,
+      handlesUpgrade: neverCalled,
+      handleUpgrade: neverCalled,
+      closeMemberSession: neverCalled,
+      revokeTeamSession: neverCalled,
+      revokeMember: neverCalled,
+    },
+    admin: {
+      agents: methods("read", "update"),
+      company: methods(
+        "seedCompany",
+        "readCompany",
+        "updateCompany",
+        "archiveCompany",
+        "unarchiveCompany",
+        "deleteCompany",
+        "readOrg",
+        "listMembers",
+        "updateMember",
+        "archiveMember",
+        "listDivisions",
+        "createDivision",
+        "readDivision",
+        "updateDivision",
+        "deleteDivision",
+        "divisionMembers",
+        "assignDivisionMember",
+        "removeDivisionMember",
+        "listTeams",
+        "createTeam",
+        "readTeam",
+        "updateTeam",
+        "deleteTeam",
+        "teamMembers",
+        "assignTeamMember",
+        "removeTeamMember",
+        "listInvites",
+        "createInvite",
+        "revokeInvite",
+        "markInviteSent",
+        "acceptInvite",
+        "listJoinRequests",
+        "approveJoinRequest",
+        "rejectJoinRequest",
+        "grantsOf",
+        "setGrants",
+        "claimJoinRequest",
+        "contractCeo",
+        "setCeoFirstDirection",
+        "startDirection",
+        "directionState",
+        "approveDirection",
+        "decideProposal",
+        "proposeNext",
+        "listBudgetPolicies",
+        "saveBudgetPolicies",
+        "membershipOf",
+      ),
+      agentHost: methods(
+        "read",
+        "update",
+        "readBackupModels",
+        "updateBackupModels",
+        "readTaskLimit",
+        "updateTaskLimit",
+        "readNewChat",
+        "updateNewChat",
+        "readPlanCard",
+        "updatePlanCard",
+        "readFastMode",
+        "updateFastMode",
+        "listFastModels",
+        "readSpeed",
+        "updateSpeed",
+        "listSpeedModels",
+        "listSteeringModels",
+      ),
+      agentDefaults: methods("read", "update", "setChoice"),
+      folders: methods("listAgents", "list", "add", "remove", "exclude", "include", "browse"),
+      instructions: methods("listAgents", "read", "save"),
+      sessionSettings: methods("readAgentSessionSettings", "setAgentSessionSetting", "resetAgentSessionSetting"),
+      acpRegistry: methods("cancel", "install", "listInstalled", "search", "status", "uninstall"),
+      customAgents: methods("list", "save", "remove"),
+      skills: methods("listInstalled", "install", "uninstall", "setEnabled", "readGithub"),
+      sharedTables: methods("listTables", "deleteTable"),
+      marketplaceAgents: methods("install"),
+      agentTemplates: methods("install", "preview", "publish", "unpublish"),
+      providers: {
+        service: methods(
+          "startProviderCodeLogin",
+          "submitProviderCodeLogin",
+          "cancelProviderCodeLogin",
+          "changeProviderCredential",
+          "clearProviderCredential",
+          "signInCodexWithApiKey",
+          "getStatus",
+          "setProviderOn",
+        ),
+        credentials: methods("status", "set", "setAccountKey", "accountKey", "accountIds", "clear"),
+        runtimes: methods("getStatus", "download", "cancel", "checkForUpdates", "startKeyProviderCli"),
+        customProviders: methods("list", "save", "peerUpdate", "peerHarnessUpdate", "peerV2Update", "remove"),
+        pasteSignIn: true,
+      },
+      release: methods("snapshot", "check"),
+      update: methods("snapshot", "check", "start", "requestWhenIdle", "cancel", "changeSettings"),
+      timezone: methods("get", "set"),
+      turnLimits: methods("get", "set"),
+      personality: methods("get", "set"),
+      memoryLimit: methods("get", "set", "subscribe"),
+      memoryReview: new MemoryReviewPreferenceStore(join(userData, "openbot-memory-review-v1.json")),
+      skillLearning: new SkillLearningPreferenceStore(join(userData, "openbot-skill-learning-v1.json")),
+      browsingMemory: new BrowsingMemoryPreferenceStore(join(userData, "openbot-browsing-memory-v1.json")),
+      promptCacheTtl: methods("get", "set"),
+      claudeUserSetup: methods("get", "set"),
+      claudeCompactWindow: methods("get", "set"),
+      providerEnvironment: methods("get", "set"),
+      providerDetection: {
+        detection: methods("scanModelServers", "scanAgents", "discoverModels"),
+        settings: methods("get", "set"),
+      },
+      modelVisibility: methods("settings", "set", "picker", "listings"),
+      defaultProvider: methods("get", "set"),
+      routineResults: methods("options", "destination", "setDestination"),
+      routineRunCommand: methods("listAgents", "automationRunCommand"),
+      hostKey: methods("rotate"),
+      identity: methods("updateIdentity"),
+    },
+  };
+  childServer = new TeamApiServer(childOptions);
+  const childPort = await Effect.runPromise(childServer.start());
+
+  // Three more hosts shaped like the hosts with the fewest filters (two each): a Linux
+  // desktop (a child plus `admin.localServers`), a server-mode host (a child plus
+  // `admin.restart`), and a hosted server (a child with `focusUse: true`). Before the second
+  // implied capability (§28) each answered protocol 9 with 257, one over the limit, while
+  // the child-like host above answered 256 — so only these catch a list over 256 on a
+  // two-filter host. A macOS host filters three more on top of its Linux shape
+  // (`mac-apps-limit-v1`, `workspace-only-process-limit-v1`, `providers-v3`), so it answers
+  // fewer still; no separate macOS host is started here.
+  linuxDesktopServer = new TeamApiServer({
+    ...childOptions,
+    admin: { ...childOptions.admin, localServers: methods("list", "create", "delete") },
+  });
+  const linuxDesktopPort = await Effect.runPromise(linuxDesktopServer.start());
+  serverModeServer = new TeamApiServer({
+    ...childOptions,
+    admin: { ...childOptions.admin, restart: { request: neverCalled } },
+  });
+  const serverModePort = await Effect.runPromise(serverModeServer.start());
+  hostedServer = new TeamApiServer({ ...childOptions, focusUse: true });
+  const hostedPort = await Effect.runPromise(hostedServer.start());
 
   // --- v1 over HTTP ---
 
@@ -695,14 +1164,103 @@ try {
     const bootstrap = new Set<string>(TEAM_BOOTSTRAP_CAPABILITIES);
     assert.ok(bootstrap.has(TEAM_PI_MUSE_CAPABILITY), "The bootstrap list lost the protocol 7 marker.");
     assert.ok(bootstrap.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY), "The bootstrap list lost the protocol 9 marker.");
-    // `custom-provider-edit-v2` rides on protocol 9, and `remote-desktop-setup` left the sent
-    // list so protocol 9 still fits its 256: the host advertises it from its own platform.
+    // `custom-provider-edit-v2` rides on protocol 9, and `remote-desktop-setup` and
+    // `member-leave-v1` left the sent list so protocol 9 still fits its 256: the host
+    // advertises each from its own platform.
     const sentP9 = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9);
     assert.ok(
       sentP9.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
       "The protocol 9 list has no custom-provider-edit-v2.",
     );
     assert.ok(!sentP9.includes("remote-desktop-setup"), "The protocol 9 list still sends remote-desktop-setup.");
+    assert.ok(!sentP9.includes(TEAM_MEMBER_LEAVE_CAPABILITY), "The protocol 9 list still sends member-leave-v1.");
+    return sizes;
+  });
+
+  await step("host capability limits: every host shape answers protocol 9 within 256", async () => {
+    const read = async (port: number, protocol: number, capabilities: readonly string[]) => {
+      const response = await fetch(`http://127.0.0.1:${port}/v1/compatibility`, {
+        headers: {
+          Accept: "application/json",
+          [TEAM_PROTOCOL_VERSION_HEADER]: String(protocol),
+          [TEAM_APP_VERSION_HEADER]: CLIENT_VERSION,
+          [TEAM_CAPABILITIES_HEADER]: capabilities.join(","),
+        },
+      });
+      const body = await response.text();
+      return { status: response.status, body: body ? JSON.parse(body) : null };
+    };
+    const capabilitiesOf = (body: unknown, label: string): string[] => {
+      const list = record(body, label).capabilities;
+      assert.ok(Array.isArray(list), `${label} has no capability list.`);
+      return list.map((capability) => text(capability, `${label} capability`));
+    };
+    // A child server carries every service except focus-use, host-restart and local-servers, so
+    // before the implied capabilities (§28) it answered protocol 9 with 257 and the read failed
+    // with 500. The minimal host above cannot catch that: it advertises only 102. The three
+    // hosts below filter only two capabilities each, so before the second implied capability
+    // they answered 257 while the child-like host answered 256.
+    const hosts = [
+      { label: "child-like", port: childPort },
+      { label: "linux-desktop", port: linuxDesktopPort },
+      { label: "server-mode", port: serverModePort },
+      { label: "hosted", port: hostedPort },
+    ] as const;
+    const sizes: Record<string, { protocol9: number; protocol7: number }> = {};
+    for (const host of hosts) {
+      const ninth = await read(host.port, TEAM_PROTOCOL_V9, teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9));
+      assert.equal(ninth.status, 200, `A ${host.label} host answered protocol 9 with ${ninth.status}.`);
+      const wire = capabilitiesOf(ninth.body, `${host.label} protocol 9 answer`);
+      assert.ok(
+        wire.length <= TEAM_PROTOCOL_V9_CAPABILITY_LIMIT,
+        `A ${host.label} host answered protocol 9 with ${wire.length} capabilities. Its peer reads at most ${TEAM_PROTOCOL_V9_CAPABILITY_LIMIT}.`,
+      );
+      assert.ok(
+        !wire.includes(TEAM_AGENT_ACTIVITY_CAPABILITY),
+        `The ${host.label} protocol 9 answer still sends the implied capability.`,
+      );
+      assert.ok(
+        !wire.includes(TEAM_AGENT_PROFILE_GENERATION_CAPABILITY),
+        `The ${host.label} protocol 9 answer still sends the second implied capability.`,
+      );
+      const decoded = decodeTeamProtocolSupportV9(ninth.body);
+      assert.ok(
+        decoded.capabilities.includes(TEAM_AGENT_ACTIVITY_CAPABILITY),
+        `The ${host.label} protocol 9 decoder lost the implied capability.`,
+      );
+      assert.ok(
+        decoded.capabilities.includes(TEAM_AGENT_PROFILE_GENERATION_CAPABILITY),
+        `The ${host.label} protocol 9 decoder lost the second implied capability.`,
+      );
+      assert.equal(
+        decoded.capabilities.length,
+        wire.length + 2,
+        `The ${host.label} decoder restored more than the two implied ones.`,
+      );
+      // §33: `requestJson` decodes a compatibility response twice — once through the
+      // codec, once through the caller-supplied decoder — so decoding an
+      // already-decoded view must return the same view instead of rejecting it.
+      const decodedAgain = decodeTeamProtocolSupportV9(decoded);
+      assert.deepEqual(
+        [...decodedAgain.capabilities].sort(),
+        [...decoded.capabilities].sort(),
+        `Decoding the ${host.label} protocol 9 view a second time changed it.`,
+      );
+      // Protocol 7 still advertises them: only protocol 9 implies them.
+      const seventh = await read(host.port, TEAM_PROTOCOL_V7, TEAM_BOOTSTRAP_CAPABILITIES);
+      assert.equal(seventh.status, 200, `A ${host.label} host answered protocol 7 with ${seventh.status}.`);
+      const older = capabilitiesOf(seventh.body, `${host.label} protocol 7 answer`);
+      assert.ok(older.length <= 128, `A ${host.label} host answered protocol 7 with ${older.length} capabilities.`);
+      assert.ok(
+        older.includes(TEAM_AGENT_ACTIVITY_CAPABILITY),
+        `The ${host.label} protocol 7 answer lost agent-activity.`,
+      );
+      assert.ok(
+        older.includes(TEAM_AGENT_PROFILE_GENERATION_CAPABILITY),
+        `The ${host.label} protocol 7 answer lost agent-profile-generation.`,
+      );
+      sizes[host.label] = { protocol9: wire.length, protocol7: older.length };
+    }
     return sizes;
   });
 
@@ -1760,6 +2318,10 @@ try {
   socket?.close();
   for (const peer of peers) await Effect.runPromise(peer.dispose()).catch(() => undefined);
   if (server) await Effect.runPromise(server.stop()).catch(() => undefined);
+  if (childServer) await Effect.runPromise(childServer.stop()).catch(() => undefined);
+  if (linuxDesktopServer) await Effect.runPromise(linuxDesktopServer.stop()).catch(() => undefined);
+  if (serverModeServer) await Effect.runPromise(serverModeServer.stop()).catch(() => undefined);
+  if (hostedServer) await Effect.runPromise(hostedServer.stop()).catch(() => undefined);
   if (agents) await runCauseEffect(agents.stop()).catch(() => undefined);
   database.close();
   mkdirSync(OUT, { recursive: true });

@@ -109,6 +109,17 @@ function analysisDivisionRow(row: DynamicRecord): OrgAnalysisDivisionRow {
   } catch {
     activities = [];
   }
+  // The CEO recommendations (T4, migration 75): JSON arrays in the row, or empty lists
+  // when the column is NULL — an analysis from before migration 75 recommends nothing.
+  const stringList = (column: string): string[] => {
+    try {
+      const parsed = JSON.parse(optionalStringColumn(row, column) ?? "[]");
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string");
+    } catch {
+      // A hand-edited row never breaks the read: it recommends nothing.
+    }
+    return [];
+  };
   return {
     id: requiredStringColumn(row, "id"),
     analysisId: requiredStringColumn(row, "analysis_id"),
@@ -119,6 +130,13 @@ function analysisDivisionRow(row: DynamicRecord): OrgAnalysisDivisionRow {
     activities,
     headJobdesk: optionalStringColumn(row, "head_jobdesk"),
     proposalId: optionalStringColumn(row, "proposal_id"),
+    recommendedSkills: stringList("recommended_skills"),
+    recommendedApps: stringList("recommended_apps"),
+    recommendedPlugins: stringList("recommended_plugins"),
+    // The model the CEO recommends for this division (§26, migration 76): NULL when
+    // the analysis predates it or the CEO recommended none.
+    recommendedProvider: optionalStringColumn(row, "recommended_provider"),
+    recommendedModel: optionalStringColumn(row, "recommended_model"),
   };
 }
 
@@ -268,13 +286,17 @@ export class OrgDirectionStore {
    * next unanswered question, or null when there is no running interview or the caller is not
    * the CEO. An answer to an already answered question overwrites it: the user corrected
    * themselves, and the latest answer is the one that counts.
+   *
+   * T4: when the eighth fundamental answer lands, the brief is complete (vonis T4 — the
+   * eight Patria fundamentals, not `build_what`), so the direction sends itself at once
+   * and `autoSent` tells the caller to start the analysis instead of a summary.
    */
   recordAnswer(
     companyId: string,
     agentId: string,
     questionKey: OrgDirectionQuestionKey,
     answer: string,
-  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null } | null {
+  ): { answered: DirectionQaRow; nextKey: OrgDirectionQuestionKey | null; autoSent: boolean } | null {
     const ceo = this.ceoContract(companyId);
     if (!ceo || ceo.agentId !== agentId) return null;
     const direction = this.latestDirection(companyId);
@@ -292,7 +314,99 @@ export class OrgDirectionStore {
     const answered = rows.find((row) => row.questionKey === questionKey);
     if (!answered) return null;
     const next = rows.find((row) => row.status === "pending") ?? null;
-    return { answered, nextKey: next?.questionKey ?? null };
+    const autoSent = this.autoSendIfComplete(companyId);
+    return { answered, nextKey: next?.questionKey ?? null, autoSent };
+  }
+
+  /**
+   * The eight fundamental questions of the brief (T4): every D20 key except the opening
+   * `build_what`, which is not a fundamental — the T3 form never asks it, and the CEO
+   * still asks it in the chat interview.
+   */
+  #fundamentalsComplete(rows: DirectionQaRow[]): boolean {
+    return ORG_DIRECTION_QUESTION_KEYS.filter((key) => key !== "build_what").every(
+      (key) => rows.find((row) => row.questionKey === key)?.status === "answered",
+    );
+  }
+
+  /**
+   * Sends a draft direction the moment its brief is complete (T4): all eight fundamentals
+   * answered. The eight sections come from the user's own answers, word for word, and the
+   * summary body joins them in Patria's order — no model writes it, so nothing is invented.
+   * `build_what` stays as it is (NULL when the form answered the brief). A direction that
+   * is not a draft, or whose brief is not complete, is left alone. Returns true when this
+   * call sent it.
+   */
+  autoSendIfComplete(companyId: string): boolean {
+    const direction = this.latestDirection(companyId);
+    if (direction?.status !== "draft") return false;
+    const rows = this.questions(companyId, direction.version);
+    const answerOf = (key: OrgDirectionQuestionKey): string | null =>
+      rows.find((row) => row.questionKey === key)?.answer ?? null;
+    if (!this.#fundamentalsComplete(rows)) return false;
+    const sections: [OrgDirectionQuestionKey, string][] = [
+      ["vision", "Visi"],
+      ["mission", "Misi"],
+      ["core_values", "Core Values"],
+      ["bylaws", "AD/ART"],
+      ["budget", "Budget"],
+      ["goals", "Goals"],
+      ["kpi", "KPI"],
+      ["okr", "OKR"],
+    ];
+    const summaryBody = sections.map(([key, heading]) => `${heading}\n${answerOf(key) ?? ""}`).join("\n\n");
+    this.#core.connection
+      .prepare(
+        `UPDATE company_direction SET vision = ?, mission = ?, core_values = ?, bylaws = ?,
+         budget = ?, goals = ?, kpi = ?, okr = ?, summary_body = ?, status = 'sent' WHERE id = ?`,
+      )
+      .run(
+        answerOf("vision"),
+        answerOf("mission"),
+        answerOf("core_values"),
+        answerOf("bylaws"),
+        answerOf("budget"),
+        answerOf("goals"),
+        answerOf("kpi"),
+        answerOf("okr"),
+        redactText(summaryBody).slice(0, SUMMARY_LIMIT),
+        direction.id,
+      );
+    logger.info("Direction auto-sent: the eight fundamentals are answered.", {
+      companyId,
+      version: direction.version,
+    });
+    return true;
+  }
+
+  /**
+   * Records the user's own answers to the running interview, from the first-direction card
+   * (T3): the owner answers in the chat, not through the CEO model, so no CEO agent check
+   * applies here the way `recordAnswer` applies one to the model. The caller starts the
+   * direction first, so a draft always runs; a direction past draft (a summary already waits
+   * for review) refuses, so new answers cannot desync the summary. An answer to an already
+   * answered question overwrites it, as `recordAnswer` does. Returns null when no draft runs.
+   * T4: when the answers complete the eight fundamentals, the direction sends itself at
+   * once (`autoSent`), so the caller starts the analysis instead of waiting for a summary.
+   */
+  recordUserAnswers(
+    companyId: string,
+    answers: ReadonlyMap<OrgDirectionQuestionKey, string>,
+  ): { state: OrgDirectionState; autoSent: boolean } | null {
+    const direction = this.latestDirection(companyId);
+    if (direction?.status !== "draft") return null;
+    const now = new Date().toISOString();
+    for (const [questionKey, answer] of answers) {
+      const clean = redactText(answer).slice(0, ANSWER_LIMIT);
+      this.#core.connection
+        .prepare(
+          `UPDATE direction_qa SET answer = ?, status = 'answered', answered_at = ?
+           WHERE company_id = ? AND direction_version = ? AND question_key = ?`,
+        )
+        .run(clean, now, companyId, direction.version, questionKey);
+    }
+    const autoSent = this.autoSendIfComplete(companyId);
+    return { state: this.state(companyId), autoSent };
   }
 
   /**
@@ -363,6 +477,19 @@ export class OrgDirectionStore {
         description: string | null;
         activities: readonly string[];
         headJobdesk: string | null;
+        /** The Marketplace skill slugs the CEO recommends for this division (T4). */
+        recommendedSkills?: readonly string[];
+        /** The applications the CEO recommends for this division (T4), by name. */
+        recommendedApps?: readonly string[];
+        /** The plugins the CEO recommends for this division (T4), by name. */
+        recommendedPlugins?: readonly string[];
+        /**
+         * The provider of the model the CEO recommends for this division (§26): it must
+         * differ from the CEO model (D29), checked at proposal and decision time.
+         */
+        recommendedProvider?: string | null;
+        /** The model the CEO recommends for this division (§26). */
+        recommendedModel?: string | null;
       }[];
     },
   ): OrgAnalysisRow | null {
@@ -381,11 +508,19 @@ export class OrgDirectionStore {
          VALUES (?, ?, ?, ?, ?, 'proposing', ?, ?)`,
       )
       .run(id, companyId, input.directionVersion, input.totalActivities, input.divisions.length, agentId, now);
+    // A recommendation list is at most twenty short names; anything longer is trimmed, never stored whole.
+    const cleanList = (items: readonly string[] | undefined, limit: number): string =>
+      JSON.stringify(
+        (items ?? [])
+          .slice(0, 20)
+          .map((item) => redactText(item).slice(0, limit))
+          .filter((item) => item.length > 0),
+      );
     input.divisions.forEach((division, index) => {
       this.#core.connection
         .prepare(
-          `INSERT INTO org_analysis_division (id, analysis_id, proposal_order, division_name, description, activity_count, activities, head_jobdesk)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO org_analysis_division (id, analysis_id, proposal_order, division_name, description, activity_count, activities, head_jobdesk, recommended_skills, recommended_apps, recommended_plugins, recommended_provider, recommended_model)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           randomUUID(),
@@ -396,6 +531,15 @@ export class OrgDirectionStore {
           division.activities.length,
           JSON.stringify(division.activities.map((activity) => redactText(activity).slice(0, PROPOSAL_TITLE_LIMIT))),
           division.headJobdesk === null ? null : redactText(division.headJobdesk).slice(0, JOBDESK_LIMIT),
+          cleanList(division.recommendedSkills, 128),
+          cleanList(division.recommendedApps, 200),
+          cleanList(division.recommendedPlugins, 200),
+          division.recommendedProvider === undefined || division.recommendedProvider === null
+            ? null
+            : redactText(division.recommendedProvider).slice(0, 64),
+          division.recommendedModel === undefined || division.recommendedModel === null
+            ? null
+            : redactText(division.recommendedModel).slice(0, 128),
         );
     });
     logger.info("Organisation analysis recorded.", { companyId, analysisId: id });

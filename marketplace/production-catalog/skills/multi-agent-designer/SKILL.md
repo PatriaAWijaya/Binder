@@ -1,6 +1,6 @@
 ---
 name: "multi-agent-designer"
-description: "Design multi-agent systems (supervisor, swarm, pipeline) and tool schemas; find bottlenecks in run logs. Use whenever agents split work or a run is slow or costly. Not for Claude Code workflow files (workflow-builder)."
+description: "Design multi-agent systems (supervisor, swarm, pipeline) and tool schemas; find bottlenecks in run logs. Use whenever agents split work or a run is slow or costly. Not for Claude Code workflow files."
 ---
 
 ## Note on inlined files (BINDER)
@@ -45,7 +45,7 @@ Design, schema-generate, and evaluate multi-agent systems with three determinist
 - Generating provider-ready tool schemas (Anthropic + OpenAI formats) from plain tool descriptions
 - Evaluating execution logs: success rate, latency distribution, cost, bottlenecks
 
-**When NOT to use:** Claude Code Workflow-tool automations → `workflow-builder`; single-agent workflow scaffolds → `agent-workflow-designer`; multi-agent fan-out at runtime → `agenthub`.
+**When NOT to use:** single-agent workflow scaffolds → `agent-workflow-designer`; multi-agent fan-out at runtime → `pstack-swarm`.
 
 ## Pattern decision table
 

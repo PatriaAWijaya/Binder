@@ -8787,7 +8787,7 @@ STAKEHOLDERS
         "rollback_actions": [
           "Revert validate changes",
           "Restore pre-validate state",
-          "Validate validate rollback success"
+          "Validate rollback success"
         ],
         "validation_criteria": [
           "System restored to pre-validate state",
@@ -8991,7 +8991,7 @@ Rollback Phases:
   VALIDATE:
     - Revert validate changes
     - Restore pre-validate state
-    - Validate validate rollback success
+    - Validate rollback success
     Estimated Time: 1500 minutes
 
   REDIRECT:

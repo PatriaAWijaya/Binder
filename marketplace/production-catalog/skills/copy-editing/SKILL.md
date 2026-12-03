@@ -203,7 +203,6 @@ This iterative process ensures each edit doesn't create new problems while respe
 
 | Task | Skill to Use |
 |------|--------------|
-| Writing new page copy from scratch | copywriting |
 | Reviewing and improving existing copy | copy-editing (this skill) |
 | Editing copy you just wrote | copy-editing (this skill) |
 | Structural or strategic page changes | page-cro |
@@ -250,7 +249,6 @@ Deliver findings sweep-by-sweep. Don't dump all issues at once. Prioritize by co
 ## Related Skills
 
 - **marketing-context**: USE as foundation before editing — provides brand voice, ICP, and tone benchmarks. NOT a substitute for reading the copy itself.
-- **copywriting**: USE when the copy needs to be rewritten from scratch rather than edited. NOT for polishing existing drafts.
 - **content-strategy**: USE when the problem is what to say, not how to say it. NOT for line-level improvements.
 - **social-content**: USE when edited copy needs to be adapted for social platforms. NOT for page-level editing.
 - **marketing-ideas**: USE when the client needs a new marketing angle entirely. NOT for editorial improvement.

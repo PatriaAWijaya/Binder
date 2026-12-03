@@ -15,9 +15,7 @@ metadata:
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
-
-
-Save the scripts together in one folder before running them.
+none — this skill ships no supporting files of its own; the scripts named below belong to the sub-skills.
 
 ## Note on excluded files (BINDER)
 
@@ -43,7 +41,7 @@ This is the enterprise counterpart to the academic `research/` domain. If your q
 
 ## Routing logic (deterministic)
 
-Same two-signal threshold pattern as `commercial-skills`. Single-signal → clarifying question. Mixed signals → highest-confidence first, chain second in a follow-up turn. Never silently chain.
+Apply a two-signal threshold pattern. Single-signal → clarifying question. Mixed signals → highest-confidence first, chain second in a follow-up turn. Never silently chain.
 
 ### Signal table
 
@@ -122,10 +120,6 @@ python3 skills/<sub-skill>/scripts/onboard.py --show    # questions + current co
 
 Each sub-skill has its **own** question set (clinical: area/alpha/power/dropout/owners · finance: area/F&A/runway/standard/owner · market: profile/confidence/MoE/method · product: profile/insight-threshold/method/stakes). Answers persist to `~/.config/research-ops/<sub-skill>.json` (or `./.research-ops/<sub-skill>.json` with `--scope project`) and are consumed automatically by every tool in that skill. Customization is mandatory discipline here, not decoration — surface the onboarding step when a user starts a fresh research workstream.
 
-## Autoresearch handoff (isolated, opt-in)
-
-Each sub-skill ships its own `skills/<sub-skill>/scripts/ar_evaluator.py` — an **isolated** bridge to `engineering/autoresearch-agent`. Invoke autoresearch **only when the user explicitly asks** to "optimize", "improve", or "run a loop". The handoff is per-skill (no shared coupling): the loop edits the skill's input file and the evaluator scores it (clinical → `feasibility_composite` higher; finance → `runway_months` higher; market → `tam_divergence` lower; product → `validated_insights` higher). Never auto-start a loop; never let the loop edit the evaluator.
-
 ## Assumptions
 
 1. User has research authority OR is preparing analysis for someone who does.
@@ -170,4 +164,3 @@ Each sub-skill ships its own `skills/<sub-skill>/scripts/ar_evaluator.py` — an
 - R&D finance canon: IAS 38, ASC 730, 2 CFR 200, Cooper stage-gate
 - Market canon: Cochran, Dillman, Kotler, Bessemer market-sizing
 - Product canon: Nielsen, Guest et al., Christensen JTBD, ResearchOps/Polaris
-- Path-B build pattern: `documentation/implementation/research-ops-expansion-plan.md`

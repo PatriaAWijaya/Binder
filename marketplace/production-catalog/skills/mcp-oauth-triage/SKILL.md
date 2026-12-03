@@ -89,16 +89,16 @@ rather than "proven working".
 
 ```bash
 # Classify from a record and a log
-python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --log ./connector.jsonl
+python3 scripts/oauth_triage.py --token-file ./token.json --log ./connector.jsonl
 
 # Machine-readable verdict for a ticket or CI
-python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --log ./connector.jsonl --json
+python3 scripts/oauth_triage.py --token-file ./token.json --log ./connector.jsonl --json
 
 # Redact a record before it goes into a ticket or a chat
-python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --redact
+python3 scripts/oauth_triage.py --token-file ./token.json --redact
 
 # Assert the reader's expectations explicitly
-python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --expect-flat --expect-absolute-expiry
+python3 scripts/oauth_triage.py --token-file ./token.json --expect-flat --expect-absolute-expiry
 ```
 
 | Exit | Meaning |
@@ -125,7 +125,7 @@ Redact secrets. The classifier needs key names, value types, and timestamps, nev
 ### Step 2: Run the classifier
 
 ```bash
-python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --log ./connector.jsonl --json
+python3 scripts/oauth_triage.py --token-file ./token.json --log ./connector.jsonl --json
 ```
 
 ### Step 3: Match the class to its fix
@@ -189,7 +189,7 @@ Two of three is not a fix.
 day at roughly the same hour, and re-authenticating fixes it until the next day.
 
 ```bash
-$ python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --log ./connector.jsonl
+$ python3 scripts/oauth_triage.py --token-file ./token.json --log ./connector.jsonl
 primary_class: rotation_clobber
 confidence:    high
   - [high] rotation_clobber: 2 exchange(s) within 60s of the previous one; concurrent refreshers rotate each other's token
@@ -207,7 +207,7 @@ broke on a library upgrade that changed the serialiser. The stored file still he
 only change was a wrapper key.
 
 ```bash
-$ python3 the `scripts/oauth_triage.py` section below --token-file ./token.json --expect-flat
+$ python3 scripts/oauth_triage.py --token-file ./token.json --expect-flat
 primary_class: envelope_mismatch
 confidence:    high
   - [high] envelope_mismatch: token sits under nested key 'tokens'; a flat reader sees no access_token
@@ -314,7 +314,7 @@ Before calling a connector fixed, all of the following must be true:
 The detector matrix is a shipped artifact, not a suggestion:
 
 ```bash
-python3 the `scripts/run_fixtures.py` section below --verbose   # expect 6/6
+python3 scripts/run_fixtures.py --verbose   # expect 6/6
 ```
 
 A new detector without a fixture in the `assets/fixtures/` section below and an expected verdict in

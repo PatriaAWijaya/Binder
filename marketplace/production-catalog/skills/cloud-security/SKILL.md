@@ -68,7 +68,7 @@ Read access to IAM policy documents, S3 bucket configurations, and security grou
 
 ## Cloud Posture Check Tool
 
-The the `scripts/cloud_posture_check.py` section below tool runs three types of checks: `iam` (privilege escalation), `s3` (public access), and `sg` (network exposure). It auto-detects the check type from the config file structure or accepts explicit `--check` flags.
+The `scripts/cloud_posture_check.py` section below runs three types of checks: `iam` (privilege escalation), `s3` (public access), and `sg` (network exposure). It auto-detects the check type from the config file structure or accepts explicit `--check` flags.
 
 ```bash
 # Analyze an IAM policy for privilege escalation paths

@@ -8,6 +8,7 @@ description: "Use when the user says 'no hallucinations', 'verify APIs' or 'don'
 This skill ships as a single file. Every file the text below names is inlined further down as a section with the same name — read that section when the text says to read the file. Nothing was removed; only the file references were rewritten to point at the sections. To run a command that names an inlined file, save that section to the same relative path first.
 
 Inlined files:
+none — the skill text names no supporting files.
 
 
 Save the scripts together in one folder before running them.
@@ -83,5 +84,4 @@ If the uncertainty is too high to write correct code without guessing, say:
 ## Cross-References
 
 - Related: `engineering/minimalist` — use together: minimalist reduces code volume; strict-api ensures what is written is correct.
-- Related: `engineering/zero-hallucination-coder` — similar goal; broader hallucination prevention beyond APIs.
 - Related: `engineering/karpathy-coder` — Karpathy-inspired behavioral guardrails for LLM-assisted coding.

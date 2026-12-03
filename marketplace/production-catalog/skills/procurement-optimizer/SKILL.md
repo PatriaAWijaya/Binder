@@ -126,7 +126,7 @@ All three accept `--input` (JSON), `--output` (markdown path), `--sample` (run w
 
 ```bash
 # Emits a UNSPSC-aligned spend categorization with Pareto breakdown for the built-in sample spend file
-cd business-operations/skills/procurement-optimizer && python3 the `scripts/spend_categorizer.py` section below --sample
+python3 scripts/spend_categorizer.py --sample
 ```
 
 ## References
@@ -157,14 +157,13 @@ cd business-operations/skills/procurement-optimizer && python3 the `scripts/spen
 ## Distinct from
 
 - **Sibling `vendor-management`** — that's performance scoring (uptime, SLA, third-party risk) for vendors you've already decided to keep paying. This is **spend rationalization + supplier consolidation** — deciding WHICH vendors to keep.
-- **`finance/financial-analysis`** — that's financial close, P&L, reporting, DCF. This is operational procurement: category strategy and supplier rationalization, not financial reporting.
+- **`financial-analyst`** — that's financial close, P&L, reporting, DCF. This is operational procurement: category strategy and supplier rationalization, not financial reporting.
 - **`c-level-advisor/general-counsel-advisor`** — that's contract law (indemnity, IP, liquidated damages). This is category-level spend strategy. Once you've decided which 3 monitoring tools to consolidate to 1, GC reviews the contract terms of the survivor.
 - **`business-growth/contract-and-proposal-writer`** — that's outbound proposals to win customers. This is inbound supplier rationalization.
-- **`finance/budgeting`** — that's annual budget planning. This is the inside view: where the budget is actually leaking.
 
 ## Forcing-question library (Matt Pocock grill discipline)
 
-Walked one at a time by `/cs-grill-bizops` or the BizOps orchestrator. Recommended answer + canon citation per question. Never bundled.
+Walked one at a time by the BizOps orchestrator. Recommended answer + canon citation per question. Never bundled.
 
 1. **"Before we categorize, do you have a UNSPSC-aligned taxonomy or are you categorizing by vendor name?"**
    Recommended: categorize by what's purchased (line-item description + category_hint), not by supplier. A single supplier can span multiple categories.

@@ -106,7 +106,7 @@ export function orgDirectionRequestText(input: {
           ? `Answered so far (${answered.length} of 9): ${answered.map((row) => row.questionKey).join(", ")}.`
           : `Nothing is answered yet.`,
         `Ask this question now (${nextKey}): "${ORG_DIRECTION_QUESTIONS[nextKey]}" — translate it into the user's language when you ask.`,
-        `When openbot.${DIRECTION_ANSWER_TOOL} returns no next question, all nine are answered: call openbot.${DIRECTION_SUMMARY_TOOL} with the nine sections in the user's own words and a full summary body, then tell the user the summary waits for their review on the Organisation page.`,
+        `When openbot.${DIRECTION_ANSWER_TOOL} returns no next question, all nine are answered. Read its result: when it says the direction was sent automatically (autoSent is true), the brief is complete and the direction is already sent — do NOT call openbot.${DIRECTION_SUMMARY_TOOL}; tell the user the analysis of the company starts now. Only when autoSent is false, call openbot.${DIRECTION_SUMMARY_TOOL} with the nine sections in the user's own words and a full summary body, then tell the user the summary waits for their review on the Organisation page.`,
         visibleLine,
       ];
       return lines.join("\n");
@@ -127,10 +127,12 @@ export function orgDirectionRequestText(input: {
           ]
         : [];
       const lines = [
-        `The user approved the direction summary of version ${target.directionVersion}. Analyse it ONCE with openbot.${ORG_ANALYSIS_TOOL}: companyId, directionVersion ${target.directionVersion}, totalActivities (the count of ALL activities of ALL divisions), and divisions.`,
+        `The direction of version ${target.directionVersion} is sent — the user gave the full brief and it was approved or sent automatically. Analyse it ONCE with openbot.${ORG_ANALYSIS_TOOL}: companyId, directionVersion ${target.directionVersion}, totalActivities (the count of ALL activities of ALL divisions), and divisions.`,
         companyLine,
         ...sections,
         `Each division needs a name, a short description, its activities in order, and the job description of its head. The divisions together must cover all the work the direction describes, and nothing else.`,
+        `For each division, also recommend what it needs to do the work (T4): recommendedSkills is the list of Marketplace catalogue skill slugs the head agent will use — only slugs from the catalogue, never invent one; recommendedApps is the list of applications it needs, by name; recommendedPlugins is the list of plugins it needs, by name. Leave a list out when the division needs nothing of that kind.`,
+        `For each division, also recommend the model its head agent will use (§26): recommendedProvider and recommendedModel. The recommended model MUST differ from your own model (${input.ceoModel ?? "none"}). Never recommend your own model. Omit both halves when you recommend none.`,
         visibleLine,
       ];
       return lines.join("\n");
@@ -147,10 +149,15 @@ export function orgDirectionRequestText(input: {
       return lines.join("\n");
     }
     case "division": {
+      const recommended =
+        target.division.recommendedProvider !== null && target.division.recommendedModel !== null
+          ? `Use the model the analysis recommended for this division: targetProvider "${target.division.recommendedProvider}", targetModel "${target.division.recommendedModel}".`
+          : `The analysis recommended no model for this division: pick one that differs from your own model (${input.ceoModel ?? "none"}) and pass it as targetProvider and targetModel. Never propose your own model.`;
       const lines = [
         `Propose the division "${target.division.divisionName}" with openbot.${ORG_PROPOSE_TOOL}: companyId, kind "division", title "${target.division.divisionName}", body set to the description below, analysisDivisionId "${target.division.id}".`,
         companyLine,
         `Description: ${target.division.description ?? "-"}`,
+        recommended,
         `This division has ${target.division.activityCount} activities. The user decides on the Organisation page: approve, ask for changes, or reject.`,
         visibleLine,
       ];

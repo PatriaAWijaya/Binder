@@ -31,7 +31,7 @@ Some scripts import sibling modules from this skill (config_loader, phase_gate_s
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -91,20 +91,6 @@ python3 the `scripts/onboard.py` section below --show     # see the questions + 
 Answers are saved to `~/.config/research-ops/clinical-research.json` (global) or `./.research-ops/clinical-research.json` (`--scope project`) and are read automatically by the `scripts/config_loader.py` section below. They set the default development-area **profile**, default **alpha / power / dropout**, and the named **biostatistician / medical monitor / regulatory owner** printed on outputs. CLI flags always override saved config; `RESEARCH_OPS_NO_CONFIG=1` ignores it entirely.
 
 **The seven questions:** development area · alpha · power · dropout · biostatistician · medical monitor · regulatory owner.
-
-## Optimize with autoresearch (opt-in)
-
-This skill ships an **isolated, opt-in** bridge to `engineering/autoresearch-agent`. Only when you ask to "optimize" / "run a loop" does an autoresearch experiment iteratively improve a study plan against this skill's own feasibility score. the `scripts/ar_evaluator.py` section below is the ground-truth evaluator; it prints `feasibility_composite: <0-100>` (higher is better).
-
-```bash
-/autoresearch-agent:setup --domain custom --name trial-feasibility \
-  --target study.json \
-  --eval "python3 the `scripts/ar_evaluator.py` section below --target study.json" \
-  --metric feasibility_composite --direction higher
-/ar-loop custom/trial-feasibility
-```
-
-Isolated: no hard dependency — autoresearch runs only on demand, and the loop edits `study.json`, never the evaluator (locked ground truth).
 
 ## References
 

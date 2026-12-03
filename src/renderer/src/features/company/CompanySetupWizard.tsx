@@ -713,6 +713,9 @@ export function CompanySetupWizard(props: CompanySetupWizardProps) {
         state.contractAgentId = agent.id;
         state.contractModel = model;
       });
+      // The first-agent sheet opened when the roster was empty; the CEO now exists, so
+      // it must not cover the dashboard after the contract (T3 follow-up 1).
+      agents.setAgentSetupOpen(false);
       setStep("contract");
     } catch (caught) {
       // A failed creation still leaves a CEO in the company when another run created one

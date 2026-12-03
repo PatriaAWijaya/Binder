@@ -31,7 +31,7 @@ Master-level expertise in Confluence space management, documentation architectur
 
 ## Atlassian MCP Integration
 
-**Primary Tool**: Atlassian Remote MCP server (bundled `.mcp.json`, server key `atlassian`). Tools are camelCase and surface as `mcp__atlassian__<toolName>`. **Canonical tool list**: `project-management/references/atlassian-mcp-tools.md`. Never invent tool names — if a capability isn't in that list, it is not available via MCP.
+**Primary Tool**: Atlassian Remote MCP server (server key `atlassian`). Tools are camelCase and surface as `mcp__atlassian__<toolName>`. Never invent tool names — use only the MCP tools listed under Key Operations below; if a capability isn't there, it is not available via MCP.
 
 **Key Operations** (obtain `cloudId` once via `mcp__atlassian__getAccessibleAtlassianResources`):
 
@@ -414,7 +414,6 @@ const example = "code here";
 
 ## Related Skills
 
-- **Jira Expert** (`project-management/jira-expert/`) — Jira issue macros and linking complement Confluence docs
 - **Atlassian Templates** (`project-management/atlassian-templates/`) — Template patterns for Confluence content creation
 
 ## references/macro-cheat-sheet.md (inlined)

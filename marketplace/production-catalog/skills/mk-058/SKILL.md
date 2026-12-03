@@ -41,7 +41,7 @@ Classify fixed, variable or mixed costs according to how they vary with sales in
 
 ## Verification cases
 
-**MK-058-A1 | Monthly rent10000, payment fee2% of orders**
+**MK-058-A1 | Monthly rent 10000, payment fee 2% of orders**
 
 Expected: Classify fixed and variable with charging basis
 

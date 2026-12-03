@@ -68,7 +68,7 @@ function contents(db: DatabaseSync): Contents {
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 74 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 76 });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -178,6 +178,13 @@ function expectedAfterMigration(before: Contents): Contents {
       human_role: null,
       jobdesk: null,
     })),
+    // Migration 75 adds `model_provider` and `model_model`, NULL on every division: no
+    // division had a linked model before it.
+    division: (before.division ?? []).map((row) => ({
+      ...row,
+      model_provider: null,
+      model_model: null,
+    })),
   };
 }
 
@@ -231,6 +238,33 @@ describe("Org direction migration", () => {
     expectHealthy(db);
   });
 
+  it("adds the recommended model columns of migration 76, NULL on an old analysis division", () => {
+    const db = databaseAt(75);
+    seed(db);
+    insertCompanyMembership(db);
+    insertDirection(db);
+    migrateOpenBotDatabase(db);
+    expect(
+      db
+        .prepare("SELECT recommended_provider, recommended_model FROM org_analysis_division WHERE id = ?")
+        .get("division-1"),
+    ).toEqual({ recommended_provider: null, recommended_model: null });
+    db.prepare("UPDATE org_analysis_division SET recommended_provider = ?, recommended_model = ? WHERE id = ?").run(
+      "opencode",
+      "beam-free",
+      "division-1",
+    );
+    const before = contents(db);
+    migrateOpenBotDatabase(db);
+    expect(contents(db)).toEqual(before);
+    expect(
+      db
+        .prepare("SELECT recommended_provider, recommended_model FROM org_analysis_division WHERE id = ?")
+        .get("division-1"),
+    ).toEqual({ recommended_provider: "opencode", recommended_model: "beam-free" });
+    expectHealthy(db);
+  });
+
   it("rolls back the tables and the marker after a late failure, then retries", () => {
     const db = databaseAt(73);
     seed(db);
@@ -255,19 +289,19 @@ describe("Org direction migration", () => {
     seed(db);
     insertCompanyMembership(db);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(75,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(77,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=75; DELETE FROM schema_migrations WHERE version=20");
+    db.exec("DELETE FROM schema_migrations WHERE version=77; DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
     expect(contents(db)).toEqual(before);
     expect(hasOrgDirectionTables(db)).toBe(false);
   });
 
-  it("refuses to open a version 74 database in an older application", () => {
+  it("refuses to open a version 76 database in an older application", () => {
     const db = migrated();
     insertCompanyMembership(db);
     const after = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(75,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(77,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
     expect(contents(db)).toEqual(after);
   });

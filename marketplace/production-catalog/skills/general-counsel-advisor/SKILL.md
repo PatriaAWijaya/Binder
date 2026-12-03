@@ -29,7 +29,7 @@ Save the scripts together in one folder before running them.
 
 The following files from the upstream skill were NOT bundled, for the reasons given. References to them in the text below were rewritten to point here.
 
-
+- None. Every file in the upstream skill directory other than SKILL.md is inlined above.
 
 References to other skills (paths starting with `../` or naming another skill) are left as written; they resolve to that skill's own staged file in the catalog.
 
@@ -132,7 +132,7 @@ See the `references/ip_and_regulatory.md` section below for sequencing.
 
 ### Workflow 2: Term Sheet Response
 1. Save the term sheet as a JSON file matching the schema in the `scripts/term_sheet_analyzer.py` section below --help
-2. Run `python3 the `scripts/term_sheet_analyzer.py` section below path/to/term_sheet.json`
+2. Run python3 the `scripts/term_sheet_analyzer.py` section below path/to/term_sheet.json`
 3. Review the founder-friendliness score and per-clause flags
 4. Negotiate the worst 3 clauses (don't try to win all 20)
 5. Always have a securities/venture attorney review before signing
@@ -167,7 +167,6 @@ See the `references/ip_and_regulatory.md` section below for sequencing.
 - `c-level-advisor/skills/ciso-advisor/` — Compliance overlap (SOC 2, ISO 27001, HIPAA technical safeguards)
 - `c-level-advisor/skills/cfo-advisor/` — Term sheet → dilution math
 - `c-level-advisor/skills/ma-playbook/` — Acquisition agreements, integration playbooks
-- `ra-qm-team/` — ISO 13485, MDR, FDA 510(k), GDPR execution
 - `c-level-agents/skills/gc-review/SKILL.md` — `/c-level-agents:gc-review` slash command
 
 ## References

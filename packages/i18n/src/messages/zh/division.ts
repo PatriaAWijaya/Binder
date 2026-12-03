@@ -11,6 +11,8 @@ export const messages = {
   "division.deleteConfirm": "归档{name}？其团队和成员将保留；该部门将不再出现在新的归属中。",
   "division.fieldName": "名称",
   "division.fieldDescription": "描述",
+  "division.fieldModel": "模型",
+  "division.noModel": "不关联模型",
   "division.headCreateAgentFirst": "请先用其他模型创建一个助手。",
   "division.headLabel": "部门负责人",
   "division.headNeedAnotherModel": "请先连接另一个模型。",

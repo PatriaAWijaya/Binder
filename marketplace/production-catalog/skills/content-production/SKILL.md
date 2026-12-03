@@ -192,7 +192,7 @@ Fix what it flags, then verify manually:
 
 ### Readability Pass
 
-Run `python3 the `scripts/content_scorer.py` section below draft.md --json` on the draft (emits a 0-100 score). Target score: 70+.
+Run python3 the `scripts/content_scorer.py` section below draft.md --json` on the draft (emits a 0-100 score). Target score: 70+.
 
 Manual checks:
 - Average sentence length: aim for 15-20 words, mix it up
@@ -293,7 +293,7 @@ When reviewing drafts: flag issues → explain impact → give specific fix. Don
 - **content-strategy**: Use when deciding *what* to write — topics, calendar, pillar structure. NOT for writing the actual piece (that's this skill).
 - **content-humanizer**: Use after drafting when the piece sounds robotic or AI-generated. Run this before the optimization pass.
 - **aeo**: Use when optimizing specifically for AI search citation (ChatGPT, Perplexity, AI Overviews) in addition to traditional SEO.
-- **copywriting**: Use for landing pages, CTAs, and conversion copy. NOT for long-form content (that's this skill).
+- **landing-page-generator**: Use for landing pages, CTAs, and conversion copy. NOT for long-form content (that's this skill).
 - **seo-audit**: Use when auditing an existing content library for SEO gaps. NOT for single-piece production.
 
 ## More in this skill

@@ -36,7 +36,7 @@ The following files from the upstream skill were NOT bundled, for the reasons gi
 
 Production secret infrastructure management for teams running HashiCorp Vault, cloud-native secret stores, or hybrid architectures. This skill covers policy authoring, auth method configuration, automated rotation, dynamic secrets, audit logging, and incident response.
 
-**Distinct from env-secrets-manager** which handles local `.env` file hygiene and leak detection. This skill operates at the infrastructure layer — Vault clusters, cloud KMS, certificate authorities, and CI/CD secret injection.
+This skill operates at the infrastructure layer — Vault clusters, cloud KMS, certificate authorities, and CI/CD secret injection — distinct from local `.env` file hygiene and leak detection.
 
 ### When to Use
 
@@ -417,11 +417,7 @@ Eliminate long-lived secrets in CI by using OIDC federation:
 
 ## Cross-References
 
-- **env-secrets-manager** — Local `.env` file hygiene, leak detection, drift awareness
-- **senior-secops** — Security operations, incident response, threat modeling
 - **ci-cd-pipeline-builder** — Pipeline design where secrets are consumed
-- **docker-development** — Container secret injection patterns
-- **helm-chart-builder** — Kubernetes secret management in Helm charts
 
 ## More in this skill
 

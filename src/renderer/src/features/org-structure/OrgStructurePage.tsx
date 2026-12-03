@@ -13,15 +13,39 @@ import type {
 import { analyticsRange } from "@openbot/contracts/ipc";
 import { SERVER_AUDIT_CAPABILITY } from "@openbot/contracts/team-protocol/server-audit-v1";
 import type { AppTextKey } from "@openbot/i18n";
-import { Button, Check, Checkbox, Crown, Input, LoaderCircle, Minus, NativeSelect, Textarea, X } from "@openbot/ui";
+import {
+  Button,
+  Check,
+  Checkbox,
+  Crown,
+  Input,
+  LoaderCircle,
+  Minus,
+  NativeSelect,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  X,
+} from "@openbot/ui";
 import { PageHeader } from "@openbot/ui/features/window/PageHeader";
 import { WorkflowZoomMenu } from "@openbot/ui/features/workflows/WorkflowZoomMenu";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, createStore, For, Show } from "solid-js";
+import { useNavigation } from "../../navigation";
 import { agentTasksPort } from "../agent-tasks/agent-tasks-port";
 import { createAgentActivity } from "../agents/agent-activity";
 import { useAgents } from "../agents/agents-context";
 import { useCompany } from "../company/company-context";
+import {
+  buildDivisionModelChoices,
+  ceoModelPairOf,
+  divisionModelChoiceLabel,
+  divisionModelKey,
+  splitDivisionModelKey,
+} from "../company/division-model-choices";
 import { desktopCompanyOrgPort } from "../servers/company-org-port";
 import { serverCanAdminister } from "../servers/server-capabilities";
 import {
@@ -33,6 +57,7 @@ import {
   orgChartEdgePath,
 } from "../servers/server-org-chart";
 import { useServers } from "../servers/servers-context";
+import { useUsage } from "../usage/usage-context";
 import { usagePort } from "../usage/usage-port";
 import { createPageHeaderFrame } from "../window/page-header-frame";
 import { useWindowPage } from "../window/window-page-context";
@@ -93,11 +118,13 @@ export function OrgStructurePage(props: { serverId: string }) {
   const text = useText();
   const { t, errorMessage } = text;
   const windowPage = useWindowPage();
+  const usage = useUsage();
   const { selectedCompany } = useCompany();
   const { activeServer, localServerHidden } = useServers();
   /** The host hides by default (D30-D34): the page title must not name it. */
   const hostHidden = () => localServerHidden() && selectedCompany()?.kind === "local";
-  const { agentList, setActiveAgentId } = useAgents();
+  const { agentList, modelOptions, setActiveAgentId, setAgentSetupOpen, setSettingsRequest } = useAgents();
+  const { selectAgent } = useNavigation();
   const { agentStates } = createAgentActivity();
   const headerFrame = createPageHeaderFrame();
 
@@ -288,6 +315,18 @@ export function OrgStructurePage(props: { serverId: string }) {
     if (!built) return [];
     return visibleOrgNodes(built.nodes, { query: filters.query, type: filters.type, status: filters.status });
   });
+  // A tap on a node of the company workflow opens this page with that node
+  // selected (T1). The request waits until the org loads, then it is taken
+  // once, whether or not the node is still there.
+  createEffect(
+    () => ({ request: usage.orgNodeRequest(), loaded: model() !== null, nodes: model()?.nodes ?? [] }),
+    ({ request, loaded, nodes }) => {
+      if (!request || request.serverId !== serverId() || !loaded) return;
+      usage.takeOrgNodeRequest();
+      const node = nodes.find((candidate) => candidate.id === request.nodeId);
+      if (node) selectNode(node);
+    },
+  );
   const forest = createMemo(() =>
     buildOrgForest(
       visibleNodes(),
@@ -384,10 +423,13 @@ export function OrgStructurePage(props: { serverId: string }) {
   /**
    * Decides one proposal (D21: one proposal, one decision), then queues the next one.
    * A task proposal creates a real task only when the user checked "Create a task" (D22).
+   * A division approval carries the picked model (§26), so the division is born with it;
+   * without a model the approval stays disabled, so the backend never has to refuse it.
    */
   async function decideProposal(
     proposal: OrgProposalRow,
     decisionChoice: "approved" | "changes_requested" | "rejected",
+    model?: { provider: string; model: string } | null,
   ): Promise<void> {
     if (decision.busy) return;
     setDecision((draft) => {
@@ -400,6 +442,9 @@ export function OrgStructurePage(props: { serverId: string }) {
         decision: decisionChoice,
         note: decision.note.trim() === "" ? null : decision.note.trim(),
         ...(proposal.kind === "task" ? { createTask: decision.createTask } : {}),
+        ...(proposal.kind === "division" && decisionChoice === "approved" && model
+          ? { modelProvider: model.provider, modelModel: model.model }
+          : {}),
       });
       setDecision((draft) => {
         draft.note = "";
@@ -603,16 +648,35 @@ export function OrgStructurePage(props: { serverId: string }) {
     });
   }
 
+  // Opening a chat leaves the first-agent sheet behind: the sheet is the form for
+  // creating the first agent, not the chat, so it closes here (T3 follow-up 1).
   function openCeoChat(): void {
     const ceo = model()?.ceo;
     if (!ceo?.agentId) return;
     setActiveAgentId(ceo.agentId);
+    setAgentSetupOpen(false);
     windowPage.showAgents();
   }
 
   function openChat(agentId: string): void {
     setActiveAgentId(agentId);
+    setAgentSetupOpen(false);
     windowPage.showAgents();
+  }
+
+  /**
+   * Opens an agent's chat with its settings panel (D5): the panel only opens for the
+   * agent whose chat is active, so the agent is selected first. False when the chat opens
+   * in another window, where the panel cannot follow.
+   */
+  function openAgentSettings(agentId: string): void {
+    if (!selectAgent(agentId)) return;
+    setSettingsRequest({ agentId, nonce: Date.now() });
+  }
+
+  /** True while the agent of an org node works now (T5). */
+  function nodeWorking(node: OrgStructureNode): boolean {
+    return node.kind === "agent" && node.agentId !== null && agentStates()[node.agentId]?.kind === "working";
   }
 
   function selectNode(node: OrgStructureNode): void {
@@ -623,17 +687,22 @@ export function OrgStructurePage(props: { serverId: string }) {
   }
 
   function membersOfDivision(divisionId: string): OrgMemberDisplay[] {
-    return load.members
-      .filter((row) => row.divisionId === divisionId && row.status !== "archived")
-      .map((row) => ({
-        id: row.principalId,
-        name:
-          row.principalType === "agent"
-            ? (agentList().find((agent) => agent.id === row.principalId)?.name ?? row.principalId)
-            : (humanNameById().get(row.principalId) ?? row.principalId),
-        principalType: row.principalType,
-        orgRole: row.orgRole,
-      }));
+    return (
+      load.members
+        // D29 (§42): the CEO leads the company, never a division of it, so a CEO row
+        // never lists under a division tab even when the row carries a division.
+        .filter((row) => row.divisionId === divisionId && row.status !== "archived" && row.orgRole !== "ceo")
+        .map((row) => ({
+          id: row.principalId,
+          name:
+            row.principalType === "agent"
+              ? (agentList().find((agent) => agent.id === row.principalId)?.name ?? row.principalId)
+              : (humanNameById().get(row.principalId) ?? row.principalId),
+          principalType: row.principalType,
+          orgRole: row.orgRole,
+          jobdesk: row.jobdesk,
+        }))
+    );
   }
 
   /** The label of a decided proposal: approved, changes requested, or rejected. */
@@ -648,15 +717,63 @@ export function OrgStructurePage(props: { serverId: string }) {
    * One proposal with its decision form (D21: one proposal, one decision). A head proposal
    * shows its model and jobdesk, and warns when its model is the CEO model (D29). A task
    * proposal shows the "Create a task" checkbox (D22): only a checked approval makes a task.
+   * A division proposal shows a model picker whose default is the model the CEO recommended
+   * for it (§26): the approval carries the picked model, so the division is born with one.
    */
   function ProposalCard(props: { proposal: OrgProposalRow; company: CompanyRow | null }) {
     const proposal = () => props.proposal;
+    /** The model the CEO recommended for a division proposal, or null when it has none. */
+    const recommendedModelKey = (candidate: OrgProposalRow | null): string | null => {
+      if (candidate === null || candidate.kind !== "division") return null;
+      if (candidate.targetProvider === null || candidate.targetModel === null) return null;
+      return divisionModelKey(candidate.targetProvider, candidate.targetModel);
+    };
+    /**
+     * The model the user picked for this proposal, keyed by proposal id so a refresh never
+     * resets a pick already made; a proposal with no pick uses its recommendation.
+     */
+    const [proposalModel, setProposalModel] = createSignal<{ proposalId: string; key: string | null }>({
+      proposalId: "",
+      key: null,
+    });
+    const selectedModelKey = (): string | null => {
+      const current = proposal();
+      if (current.kind !== "division") return null;
+      const saved = proposalModel();
+      return saved.proposalId === current.id ? saved.key : recommendedModelKey(current);
+    };
+    const selectedModel = (): { provider: string; model: string } | null => {
+      const key = selectedModelKey();
+      return key === null ? null : splitDivisionModelKey(key);
+    };
+    /** The models a division can take: the same list the dashboard offers. The CEO
+     * model never offers (D29 §42). */
+    const modelChoices = createMemo(() =>
+      buildDivisionModelChoices({
+        modelOptions: modelOptions(),
+        agents: agentList(),
+        divisions: load.divisions,
+        ceoModel: ceoModelPairOf(props.company),
+      }),
+    );
     const sameModelAsCeo = () =>
       proposal().kind === "head" &&
       proposal().targetProvider !== null &&
       props.company !== null &&
       proposal().targetProvider === props.company.ceoProvider &&
       proposal().targetModel === props.company.ceoModel;
+    /** True when the model picked for a division proposal is the CEO model (D29 §42):
+     * the recommendation can still name it, since the picker only filters the list. */
+    const selectedDivisionModelSameAsCeo = () => {
+      const selected = selectedModel();
+      return (
+        proposal().kind === "division" &&
+        selected !== null &&
+        props.company !== null &&
+        selected.provider === props.company.ceoProvider &&
+        selected.model === props.company.ceoModel
+      );
+    };
     return (
       <div class="org-structure-proposal">
         <h3 dir="auto">{proposal().title}</h3>
@@ -681,6 +798,44 @@ export function OrgStructurePage(props: { serverId: string }) {
           <Show when={sameModelAsCeo()}>
             <p class="org-structure-warning">{t("orgStructure.headModelSameAsCeo")}</p>
           </Show>
+        </Show>
+        <Show when={proposal().kind === "division"}>
+          <div class="org-structure-proposal-model-picker">
+            <span class="org-structure-proposal-model-label">{t("orgStructure.proposalModelLabel")}</span>
+            <Select<string>
+              options={modelChoices().map((choice) => choice.key)}
+              value={selectedModelKey()}
+              disabled={decision.busy}
+              onChange={(key) => {
+                setProposalModel({ proposalId: proposal().id, key: key ?? null });
+              }}
+              itemComponent={(selectProps) => (
+                <SelectItem item={selectProps.item}>
+                  {divisionModelChoiceLabel(modelChoices(), selectProps.item.rawValue)}
+                </SelectItem>
+              )}
+            >
+              <SelectTrigger aria-label={t("orgStructure.proposalModelLabel")}>
+                <SelectValue<string>>
+                  {(state) => {
+                    const value = state.selectedOption();
+                    return value ? divisionModelChoiceLabel(modelChoices(), value) : t("company.divisionModel.noModel");
+                  }}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent />
+            </Select>
+            <Show when={selectedModelKey() === null}>
+              <p class="org-structure-warning" role="status">
+                {t("orgStructure.proposalModelRequired")}
+              </p>
+            </Show>
+            <Show when={selectedDivisionModelSameAsCeo()}>
+              <p class="org-structure-warning" role="status">
+                {t("orgStructure.headModelSameAsCeo")}
+              </p>
+            </Show>
+          </div>
         </Show>
         <label class="org-structure-note-label">
           {t("orgStructure.proposalNote")}
@@ -712,8 +867,11 @@ export function OrgStructurePage(props: { serverId: string }) {
           <Button
             type="button"
             size="sm"
-            disabled={decision.busy}
-            onClick={() => void decideProposal(proposal(), "approved")}
+            disabled={
+              decision.busy ||
+              (proposal().kind === "division" && (selectedModelKey() === null || selectedDivisionModelSameAsCeo()))
+            }
+            onClick={() => void decideProposal(proposal(), "approved", selectedModel())}
           >
             {t("orgStructure.proposalApprove")}
           </Button>
@@ -910,6 +1068,7 @@ export function OrgStructurePage(props: { serverId: string }) {
                               <OrgNodeCard
                                 node={row.node}
                                 selected={panel.selectedId === row.node.id}
+                                working={nodeWorking(row.node)}
                                 onSelect={() => selectNode(row.node)}
                               />
                             </li>
@@ -952,7 +1111,19 @@ export function OrgStructurePage(props: { serverId: string }) {
                             {([childId, parentId]) => {
                               const child = layout().positions.get(childId);
                               const parent = layout().positions.get(parentId);
-                              return child && parent ? <path d={orgChartEdgePath(parent, child)} /> : null;
+                              // A connection pulses while the agent at either end works (T5).
+                              const working = [childId, parentId].some(
+                                (id) =>
+                                  id.startsWith("agent:") &&
+                                  agentStates()[id.slice("agent:".length)]?.kind === "working",
+                              );
+                              return child && parent ? (
+                                <path
+                                  class="org-structure-edge"
+                                  d={orgChartEdgePath(parent, child)}
+                                  data-working={working ? "" : undefined}
+                                />
+                              ) : null;
                             }}
                           </For>
                         </svg>
@@ -967,6 +1138,7 @@ export function OrgStructurePage(props: { serverId: string }) {
                                 <OrgNodeCard
                                   node={node}
                                   selected={panel.selectedId === node.id}
+                                  working={nodeWorking(node)}
                                   onSelect={() => selectNode(node)}
                                 />
                               </div>
@@ -1209,6 +1381,7 @@ export function OrgStructurePage(props: { serverId: string }) {
                                 }
                                 membersOfDivision={membersOfDivision}
                                 onOpenChat={openChat}
+                                onOpenAgentSettings={openAgentSettings}
                                 onOpenTasks={() => windowPage.openTasks(null)}
                                 onOpenMembersSettings={() => windowPage.openCompanySettings(serverId(), "members")}
                                 onSelectNode={selectNode}
@@ -1259,7 +1432,7 @@ export function OrgStructurePage(props: { serverId: string }) {
 }
 
 /** One node card (§4.3): a round avatar, a bold name, the role, the model, and the task counts. */
-function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; onSelect: () => void }) {
+function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; working: boolean; onSelect: () => void }) {
   const { t, format } = useText();
   const node = () => props.node;
   const tone = () => taskSummaryTone(node().tasks);
@@ -1279,6 +1452,7 @@ function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; onSelec
       data-kind={node().kind}
       data-pending={node().pendingApproval ? "" : undefined}
       data-selected={props.selected ? "" : undefined}
+      data-working={props.working ? "" : undefined}
       aria-current={props.selected ? "true" : undefined}
       onClick={() => props.onSelect()}
     >

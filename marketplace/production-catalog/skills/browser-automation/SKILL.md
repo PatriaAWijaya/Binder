@@ -288,7 +288,7 @@ All scripts are stdlib-only. Run `python3 <script> --help` for full usage.
 - **playwright-pro** — Browser testing skill. Use for E2E tests, test assertions, test fixtures. Browser Automation is for data extraction and workflow automation, not testing.
 - **api-test-suite-builder** — When the website has a public API, hit the API directly instead of scraping the rendered page. Faster, more reliable, less detectable.
 - **performance-profiler** — If your automation scripts are slow, profile the bottlenecks before adding concurrency.
-- **env-secrets-manager** — For securely managing credentials used in authenticated automation workflows.
+- **secrets-vault-manager** — For securely managing credentials used in authenticated automation workflows.
 
 ## references/anti_detection_patterns.md (inlined)
 

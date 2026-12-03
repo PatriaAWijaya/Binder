@@ -235,7 +235,6 @@ python3 the `scripts/eng_team_structure_designer.py` section below team.json
 - `c-level-advisor/skills/coo-advisor/` — Operating cadence company-wide; VPE owns eng-specific cadence
 - `engineering/skills/slo-architect/` — SLO design (tactical; VPE owns the policy that SLOs are required)
 - `engineering/skills/chaos-engineering/` — Chaos experiment design (tactical resilience)
-- `engineering/skills/feature-flags-architect/` — Progressive delivery (tactical deployment)
 - `engineering/skills/kubernetes-operator/` — K8s operator pattern (tactical infra)
 - `cs-engineering-lead` agent — Day-to-day incident + on-call coordination (VPE owns the operating model that engineering-lead executes)
 
@@ -673,7 +672,7 @@ Diagnose specifically; don't recruit a different recruiter.
 **Diagnosis:** comp is below market, close discipline is weak, or offer letter is too slow.
 
 **Fixes:**
-- Run `cs-chro-advisor`'s `comp_benchmarker.py` to check competitiveness
+- Run the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill to check competitiveness
 - VPE / hiring manager personally calls candidates to close (within 24h of offer)
 - Same-day or next-day offer letter delivery
 
@@ -738,8 +737,8 @@ Includes recruiter time, hiring manager time, agency fees, signing bonuses, and 
 
 ## When This Reference Doesn't Help
 
-- **Comp benchmarking specifics.** See `c-level-advisor/skills/chro-advisor/scripts/comp_benchmarker.py`.
-- **Leveling ladders.** See `c-level-advisor/skills/chro-advisor/references/leveling_ladders.md`.
+- **Comp benchmarking specifics.** See the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill.
+- **Leveling ladders.** See the "Career Ladders" section in the `chro-advisor` skill.
 - **ATS tooling selection (Greenhouse / Lever / Ashby / etc.).** Tactical.
 - **Diversity + inclusion in hiring.** Important; not covered here; standard HR best practice.
 - **Visa / immigration logistics.** Specialist legal territory.
@@ -858,7 +857,6 @@ Instead of all-or-nothing deploys, use:
 - **Feature flags:** decouple deploy from release; ramp features independently
 - **Blue-green:** deploy to a parallel environment; cut over atomically
 
-Pair with `engineering/feature-flags-architect/`.
 
 **Anti-pattern: scheduled deploys + manual ceremony.**
 
@@ -924,7 +922,6 @@ Annually:
 - **Specific incident management tooling (PagerDuty / Opsgenie / FireHydrant).** Tactical.
 - **Specific chaos engineering implementation.** See `engineering/chaos-engineering/`.
 - **SLO design specifics.** See `engineering/slo-architect/`.
-- **Feature flag implementation.** See `engineering/feature-flags-architect/`.
 
 This reference is about the operating-model discipline that holds production together, not about specific tools.
 
@@ -1331,7 +1328,7 @@ STAGE_FIXES = {
         "Hire debrief facilitator if no one is owning the calibration",
     ],
     "offer_extended_to_offer_accepted": [
-        "Comp is below market — run cs-chro-advisor's comp_benchmarker",
+        "Comp is below market — run the `scripts/comp_benchmarker.py` section in the `chro-advisor` skill",
         "Close discipline is weak — VPE / hiring manager should close personally",
         "Offer letter too slow; candidates accept competing offers in the gap",
     ],

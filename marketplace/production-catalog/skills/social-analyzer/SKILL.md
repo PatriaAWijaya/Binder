@@ -7,7 +7,7 @@ metadata:
 
 # Social Analyzer
 
-Note: this skill merges 3 upstream social-media-skills skills (`content-pattern-analyzer-sms`, `performance-analyzer-sms`, `audience-growth-tracker-sms`) into one skill. The shared template is kept once; the format-specific guidance of each member is kept below under Formats. Upstream sources: `skills/content-pattern-analyzer-sms`, `skills/performance-analyzer-sms`, `skills/audience-growth-tracker-sms`.
+Note: this skill merges 3 upstream skills from `social-media-skills` (`content-pattern-analyzer-sms`, `performance-analyzer-sms`, `audience-growth-tracker-sms`) into one skill. The shared template is kept once; the format-specific guidance of each member is kept below under Formats. Upstream sources: `skills/content-pattern-analyzer-sms`, `skills/performance-analyzer-sms`, `skills/audience-growth-tracker-sms`.
 
 ## Note on inlined files (BINDER)
 
@@ -19,6 +19,7 @@ says to read the file. Nothing was removed; only the file references were
 rewritten to point at the sections.
 
 Inlined files:
+none — the skill text names no supporting files.
 
 ## Note on excluded files (BINDER)
 

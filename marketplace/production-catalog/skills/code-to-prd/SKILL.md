@@ -63,8 +63,8 @@ Reverse-engineer any frontend, backend, or fullstack codebase into a complete Pr
 
 ```bash
 # Analyze a project and generate PRD skeleton
-python3 the `scripts/codebase_analyzer.py` section below /path/to/project -o analysis.json
-python3 the `scripts/prd_scaffolder.py` section below analysis.json -o prd/ -n "My App"
+python3 scripts/codebase_analyzer.py /path/to/project -o analysis.json
+python3 scripts/prd_scaffolder.py analysis.json -o prd/ -n "My App"
 
 # Or use the slash command
 /code-to-prd /path/to/project
@@ -489,19 +489,19 @@ Each page's Markdown should be **standalone** — reading just that file gives c
 
 | Script | Purpose | Usage |
 |--------|---------|-------|
-| the `scripts/codebase_analyzer.py` section below | Scan codebase → extract routes, APIs, models, enums, structure | `python3 the `scripts/codebase_analyzer.py` section below /path/to/project` |
-| the `scripts/prd_scaffolder.py` section below | Generate PRD directory skeleton from analysis JSON | `python3 the `scripts/prd_scaffolder.py` section below analysis.json` |
+| the `scripts/codebase_analyzer.py` section below | Scan codebase → extract routes, APIs, models, enums, structure | `python3 scripts/codebase_analyzer.py /path/to/project` |
+| the `scripts/prd_scaffolder.py` section below | Generate PRD directory skeleton from analysis JSON | `python3 scripts/prd_scaffolder.py analysis.json` |
 
 **Recommended workflow:**
 ```bash
 # 1. Analyze the project (JSON output — works for frontend, backend, or fullstack)
-python3 the `scripts/codebase_analyzer.py` section below /path/to/project -o analysis.json
+python3 scripts/codebase_analyzer.py /path/to/project -o analysis.json
 
 # 2. Review the analysis (markdown summary)
-python3 the `scripts/codebase_analyzer.py` section below /path/to/project -f markdown
+python3 scripts/codebase_analyzer.py /path/to/project -f markdown
 
 # 3. Scaffold the PRD directory with stubs
-python3 the `scripts/prd_scaffolder.py` section below analysis.json -o prd/ -n "My App"
+python3 scripts/prd_scaffolder.py analysis.json -o prd/ -n "My App"
 
 # 4. Fill in TODO sections page-by-page using the SKILL.md workflow
 ```

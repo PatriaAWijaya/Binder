@@ -156,8 +156,8 @@ ORDER BY t.name, c.column_id;
 Use the `scripts/schema_explorer.py` section below to produce markdown or JSON documentation:
 
 ```bash
-python3 the `scripts/schema_explorer.py` section below --dialect postgres --tables all --format md
-python3 the `scripts/schema_explorer.py` section below --dialect mysql --tables users,orders --format json --json
+python3 scripts/schema_explorer.py --dialect postgres --tables all --format md
+python3 scripts/schema_explorer.py --dialect mysql --tables users,orders --format json --json
 ```
 
 ---
@@ -208,8 +208,8 @@ python3 the `scripts/schema_explorer.py` section below --dialect mysql --tables 
 ### Static Analysis Tool
 
 ```bash
-python3 the `scripts/query_optimizer.py` section below --query "SELECT * FROM orders WHERE status = 'pending'" --dialect postgres
-python3 the `scripts/query_optimizer.py` section below --query queries.sql --dialect mysql --json
+python3 scripts/query_optimizer.py --query "SELECT * FROM orders WHERE status = 'pending'" --dialect postgres
+python3 scripts/query_optimizer.py --query queries.sql --dialect mysql --json
 ```
 
 > See references/optimization_guide.md for EXPLAIN plan reading, index types, and connection pooling.
@@ -275,8 +275,8 @@ Every migration must have a reversible down script. For irreversible changes:
 ### Migration Generator Tool
 
 ```bash
-python3 the `scripts/migration_generator.py` section below --change "add email_verified boolean to users" --dialect postgres --format sql
-python3 the `scripts/migration_generator.py` section below --change "rename column name to full_name in customers" --dialect mysql --format alembic --json
+python3 scripts/migration_generator.py --change "add email_verified boolean to users" --dialect postgres --format sql
+python3 scripts/migration_generator.py --change "rename column name to full_name in customers" --dialect mysql --format alembic --json
 ```
 
 ---
@@ -475,7 +475,7 @@ sqlite3 dbname ".backup backup.db"
 | **database-schema-designer** | Visual ERD modeling, relationship mapping |
 | **migration-architect** | Complex multi-step migration orchestration |
 | **api-design-reviewer** | Ensuring API endpoints align with query patterns |
-| **observability-platform** | Query performance monitoring, slow query alerts |
+| **observability-designer** | Query performance monitoring, slow query alerts |
 
 ## references/optimization_guide.md (inlined)
 

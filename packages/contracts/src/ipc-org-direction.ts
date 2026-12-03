@@ -128,6 +128,23 @@ export interface OrgAnalysisDivisionRow {
   headJobdesk: string | null;
   /** The division proposal row, once the CEO made it. */
   proposalId: string | null;
+  /**
+   * The skills the CEO recommends for this division (T4): Marketplace catalogue slugs,
+   * in the order the CEO lists them. Empty when the CEO recommends none.
+   */
+  recommendedSkills: string[];
+  /** The applications the CEO recommends for this division (T4), by name. */
+  recommendedApps: string[];
+  /** The plugins the CEO recommends for this division (T4), by name. */
+  recommendedPlugins: string[];
+  /**
+   * The provider of the model the CEO recommends for this division (§26, migration 76),
+   * or null when the analysis predates it or the CEO recommended none. It must differ
+   * from the CEO model (D29).
+   */
+  recommendedProvider: string | null;
+  /** The model the CEO recommends for this division (§26, migration 76), or null. */
+  recommendedModel: string | null;
 }
 
 // --- Proposals --------------------------------------------------------------------------------
@@ -183,9 +200,9 @@ export interface OrgProposalRow {
   targetId: string | null;
   /** The division or agent name, or the document name for a document proposal. */
   targetName: string | null;
-  /** The provider of a new head agent, or null when the head already exists. */
+  /** The provider of a new head agent, or of a new division (§26), or null when the target already exists. */
   targetProvider: string | null;
-  /** The model of a new head agent, or null when the head already exists. */
+  /** The model of a new head agent, or of a new division (§26), or null when the target already exists. */
   targetModel: string | null;
   /** The jobdesk of a head proposal, or null for any other kind. */
   jobdesk: string | null;
@@ -238,6 +255,14 @@ export interface DecideOrgProposalInput {
   note?: string | null;
   /** An approved activity becomes a real BINDER task only when this is true (D22). */
   createTask?: boolean;
+  /**
+   * The provider of the model an approved division is born with (§26): the user's pick
+   * on the approval card, or the proposal's own model when absent. Only a division
+   * approval reads it; any other kind ignores it.
+   */
+  modelProvider?: string | null;
+  /** The model an approved division is born with (§26). Only a division approval reads it. */
+  modelModel?: string | null;
 }
 
 /**
@@ -280,6 +305,24 @@ export function parseDecideOrgProposalInput(value: unknown): DecideOrgProposalIn
   if (note !== undefined) input.note = note;
   const createTask = optionalBoolean(value.createTask);
   if (createTask !== undefined) input.createTask = createTask;
+  // The model an approved division is born with (§26): both halves travel together —
+  // a provider without a model, or a model without a provider, is not a model. Null on
+  // both halves means no pick, and the proposal's own model is used instead.
+  const modelProvider = optionalText(value.modelProvider, "model provider", 64);
+  const modelModel = optionalText(value.modelModel, "model", 128);
+  if (modelProvider !== undefined || modelModel !== undefined) {
+    const provider = modelProvider ?? null;
+    const model = modelModel ?? null;
+    if (provider === null && model === null) {
+      input.modelProvider = null;
+      input.modelModel = null;
+    } else if (typeof provider === "string" && provider.length > 0 && typeof model === "string" && model.length > 0) {
+      input.modelProvider = provider;
+      input.modelModel = model;
+    } else {
+      throw new OrgDirectionInputError("Invalid proposal model.");
+    }
+  }
   return input;
 }
 
@@ -338,6 +381,14 @@ export function isOrgAnalysisRow(value: unknown): value is OrgAnalysisRow {
 
 export function isOrgAnalysisDivisionRow(value: unknown): value is OrgAnalysisDivisionRow {
   if (!isDynamicRecord(value)) return false;
+  // The recommendation lists are optional on the wire: a host from before migration 75
+  // has no columns for them, and the store reads them as empty lists. The recommended
+  // model is optional the same way: a host from before migration 76 has no columns for
+  // it, and the store reads it as null.
+  const stringList = (field: unknown): field is string[] | undefined =>
+    field === undefined || (Array.isArray(field) && field.every((item) => isString(item)));
+  const optionalModel = (field: unknown): field is string | null | undefined =>
+    field === undefined || field === null || isString(field);
   return (
     isString(value.id) &&
     isString(value.analysisId) &&
@@ -348,7 +399,12 @@ export function isOrgAnalysisDivisionRow(value: unknown): value is OrgAnalysisDi
     Array.isArray(value.activities) &&
     value.activities.every((activity) => isString(activity)) &&
     (value.headJobdesk === null || isString(value.headJobdesk)) &&
-    (value.proposalId === null || isString(value.proposalId))
+    (value.proposalId === null || isString(value.proposalId)) &&
+    stringList(value.recommendedSkills) &&
+    stringList(value.recommendedApps) &&
+    stringList(value.recommendedPlugins) &&
+    optionalModel(value.recommendedProvider) &&
+    optionalModel(value.recommendedModel)
   );
 }
 

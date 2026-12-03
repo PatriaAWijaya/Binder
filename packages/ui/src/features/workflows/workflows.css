@@ -1035,7 +1035,9 @@
   .wfn-edge-line,
   .wfn-edge-comet,
   .wfn-hud-progress,
-  .wfn-stage .wfn-hud-stop {
+  .wfn-stage .wfn-hud-stop,
+  .wfn-slot[data-working] .wfn-node .wfn-card,
+  .wfn-edge[data-working] .wfn-edge-line {
     animation: none;
   }
 
