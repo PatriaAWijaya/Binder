@@ -1,10 +1,10 @@
 {
-  "version": "0.72.0",
   "highlights": [
-    "Update your joined servers to this version too, so that the CRM, Add account with code and agent backdrops work there.",
-    "Play an animated backdrop behind the whole window, or ask an agent to make one for you.",
-    "Try the experimental CRM in Server settings > Experimental, with a Stripe import and agent proposals that you approve.",
-    "Answer an agent in the agent dock chat without the main window.",
-    "A chat that loses its saved session recovers by itself, and more agents move to their backup model at a usage limit."
-  ]
+    "Divisions are now born with a model: the CEO recommends one, you confirm or change it on the approval card, and a division Head always uses a different model than the CEO.",
+    "The skill catalog is now 751 skills, each one verified by direct reading, with the 106-skill CEO pack installing automatically when you contract a CEO.",
+    "BINDER has its own identity now: the blue B mark on the app icon and favicon, costs in rupiah for the Indonesian interface, and page titles in 32 px bold.",
+    "Give direction to the CEO end to end: a nine-question interview covering Vision, Mission, Core Values, AD/ART, Budget, Goals, KPI and OKR, then one proposal at a time, one decision each.",
+    "A child company on this computer loads again, and creating a local server no longer fails after the protocol fixes."
+  ],
+  "version": "0.1.2"
 }
