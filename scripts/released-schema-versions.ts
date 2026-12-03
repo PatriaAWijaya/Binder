@@ -34,6 +34,11 @@ function compareVersions(left: string, right: string): number {
   return compareReleaseVersions(a, b);
 }
 
+/** A source that imports the migration list from the registry is a fork release. */
+function importsRegistry(source: string): boolean {
+  return /import\s*\{\s*MIGRATIONS\s*\}\s*from\s*"\.\/migrations\/registry"/.test(source);
+}
+
 /** The highest schema version that the source of one release can open. 0 when it has no database. */
 function highestSchemaVersion(source: string | null, tag: string): number {
   if (source === null) return 0;
@@ -55,7 +60,7 @@ function highestSchemaVersion(source: string | null, tag: string): number {
   // migration version (`migration as migration0012`), and the highest alias is the highest
   // schema version that release can open. An empty registry opens only the baseline, as the
   // source itself does (`MIGRATIONS[last]?.version ?? BASELINE_SCHEMA_VERSION`).
-  if (/import\s*\{\s*MIGRATIONS\s*\}\s*from\s*"\.\/migrations\/registry"/.test(source)) {
+  if (importsRegistry(source)) {
     let registry: string;
     try {
       registry = git(["show", `${tag}:${REGISTRY_SOURCE}`]);
@@ -95,6 +100,7 @@ function tableFromTags(): Map<string, number> {
   if (!tags.includes(LAST_RELEASE)) throw new Error(`Tag v${LAST_RELEASE} is missing. Run git fetch --tags.`);
   const table = new Map<string, number>();
   let previous = 0;
+  let previousWasFork = false;
   for (const version of tags) {
     let source: string | null;
     try {
@@ -103,14 +109,21 @@ function tableFromTags(): Map<string, number> {
       source = null;
     }
     const schema = highestSchemaVersion(source, `v${version}`);
+    const isFork = source !== null && importsRegistry(source);
     // A release never opens fewer schema versions than the release before it. A tag with no
     // database (schema 0) is not a release that opens fewer: v0.1.0-v0.1.2 are the fork releases
     // of Nov 2026 (schema 74), while v0.1.3-v0.1.11 are upstream Aug 2026 tags with no schema
     // file at this path. The version order mixes the two lines, so the drop to 0 at that seam
-    // is expected, and the check does not apply to a tag with no database.
+    // is expected, and the check does not apply to a tag with no database. The same seam also
+    // drops from 74 to a lower upstream schema when the zero tags are absent: a checkout
+    // without v0.1.3-v0.1.11 reads v0.1.12 (schema 3) right after v0.1.2. Monotonicity holds
+    // inside one line only, so the check resets its baseline when it crosses from a fork
+    // release to an upstream release.
+    if (previousWasFork && !isFork) previous = 0;
     if (schema > 0 && schema < previous)
       throw new Error(`v${version} has schema ${schema}, less than ${previous} before it.`);
     previous = schema;
+    previousWasFork = isFork;
     table.set(version, schema);
   }
   return table;
