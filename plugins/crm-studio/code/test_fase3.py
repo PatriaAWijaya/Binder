@@ -24,6 +24,11 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test"
 
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
+
 import campaign_runner as runner_mod  # noqa: E402
 import channels  # noqa: E402
 import crm_db as db  # noqa: E402

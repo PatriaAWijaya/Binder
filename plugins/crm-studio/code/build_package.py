@@ -43,6 +43,15 @@ DIKECUALIKAN = {"draft_batch.py"}
 # LOKASI berkas kredensial (code/.env, code/.env.waha, ...) tanpa nilai;
 # yang dicek adalah tidak adanya BERKAS .env* (di bawah) dan nilai.
 POLA_TELEPON = re.compile(r"62[89](?!000000)\d{7,}")
+# PENGECUALIAN TUNGGAL pola telepon: nomor WA Patria sendiri
+# (6285743232808) — nomor publiknya di formulir lamaran, BUKAN data lead;
+# dipakai di halaman aktivasi lisensi (studio_server.py KONTAK_WA_LISENSI)
+# supaya klien bisa konfirmasi pembayaran. Nomor lead TIDAK PERNAH diizinkan.
+NOMOR_DIIZINKAN = {"6285743232808"}
+# Berkas lisensi yang TIDAK BOLEH muncul di paket apa pun alasannya:
+# kunci privat + kode universal + berkas kode lisensi instalasi.
+BERKAS_LISENSI_TERLARANG = {".lisensi_kunci_privat", ".lisensi_universal",
+                            ".env.licence"}
 POLA_NILAI_KREDENSIAL = re.compile(
     r"(CRM_DB_PASSWORD|WAHA_API_KEY|STUDIO_TOKEN)\s*=\s*"
     r"['\"]?([A-Za-z0-9_\-+/=]{8,})")
@@ -167,6 +176,9 @@ def verifikasi() -> list[str]:
         if p.is_file():
             if p.name.startswith(".env") or p.suffix == ".env":
                 temuan.append(f"berkas .env di paket: {p.relative_to(PKG)}")
+            if p.name in BERKAS_LISENSI_TERLARANG:
+                temuan.append(f"berkas lisensi rahasia di paket: "
+                              f"{p.relative_to(PKG)}")
             if "__pycache__" in p.parts or p.suffix in (".log",):
                 temuan.append(f"berkas tidak boleh ikut: {p.relative_to(PKG)}")
     if (PKG / "code" / "data").exists():
@@ -179,9 +191,11 @@ def verifikasi() -> list[str]:
         if not p.is_file() or p.suffix not in (".py", ".md", ".sh", ".json", ".sql"):
             continue  # biner (gosom) tidak diperiksa teks
         teks = p.read_text(encoding="utf-8", errors="replace")
-        if POLA_TELEPON.search(teks):
-            temuan.append(
-                f"nomor telepon nyata di {p.relative_to(PKG)}")
+        for m in POLA_TELEPON.finditer(teks):
+            if m.group(0) not in NOMOR_DIIZINKAN:
+                temuan.append(
+                    f"nomor telepon nyata di {p.relative_to(PKG)}")
+                break
         for m in POLA_NILAI_KREDENSIAL.finditer(teks):
             nilai = m.group(2)
             if nilai.startswith(PLACEHOLDER) or "$(" in nilai:

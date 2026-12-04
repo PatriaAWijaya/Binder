@@ -17,6 +17,13 @@ Jalankan: python3 code/mcp_server.py [--plugin <nama-plugin>]
   --plugin memfilter tools hanya untuk plugin itu (dipakai 6 entry point
   di package/mcp/). Tanpa --plugin: semua 20 tools.
   (DB via env CRM_DB_NAME)
+
+Lisensi (R19, v0.7.0): SEMUA tools/call dijaga gerbang lisensi.
+Tanpa kode / palsu / dicabut / kedaluwarsa -> tools/call ditolak
+dengan pesan bahasa biasa; initialize + tools/list tetap terbuka
+(supaya BINDER bisa menampilkan layar aktivasi). Akun owner lolos
+lewat kode universal di .env.licence (bukan lewat sesi — MCP stdio
+tidak punya sesi login).
 """
 import argparse
 import json
@@ -33,6 +40,7 @@ import enrich as enrich_mod  # noqa: E402
 import flows as flows_mod  # noqa: E402
 import funnel  # noqa: E402
 import inbox as inbox_mod  # noqa: E402
+import lisensi  # noqa: E402
 import memory  # noqa: E402
 import scrape as scrape_mod  # noqa: E402
 import scrape_jobs as jobs_mod  # noqa: E402
@@ -248,6 +256,29 @@ TOOLS = [
 ]
 
 
+def _pesan_lisensi(st: dict) -> str:
+    """Pesan penolakan gerbang lisensi, bahasa biasa (R19)."""
+    alasan = st["alasan"]
+    if alasan == "kedaluwarsa":
+        return ("Lisensi CRM Studio (tier %s) kedaluwarsa pada %s. "
+                "Perpanjang lisensinya untuk memakai tool lagi — "
+                "dashboard tetap bisa dibaca." %
+                (st["tier"], st["kedaluwarsa"].isoformat()))
+    if alasan == "dicabut":
+        return ("Kode lisensi ini sudah dicabut. Hubungi Patria untuk "
+                "kode pengganti.")
+    if alasan in ("format", "palsu"):
+        return ("Kode lisensi tidak valid (tanda tangan tidak cocok). "
+                "Periksa tempelan kodenya, atau minta kode baru.")
+    if alasan == "kunci":
+        return ("Kunci publik lisensi belum dikonfigurasi di paket ini — "
+                "hubungi Patria.")
+    return ("Lisensi CRM Studio belum diaktifkan. Buka Studio → "
+            "Pengaturan → Lisensi, pilih tier (C Rp600.000, B Rp1.000.000, "
+            "A Rp1.500.000 per tahun), bayar, lalu tempel kode lisensinya. "
+            "Akun owner BINDER tidak butuh lisensi.")
+
+
 def _panggil(nama: str, args: dict):
     if nama == "scrape_maps":
         return scrape_mod.scrape_maps(
@@ -424,7 +455,7 @@ def main() -> int:
             _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "crm-studio-fase5", "version": "0.5.0"}}})
+                "serverInfo": {"name": "crm-studio", "version": "0.7.0"}}})
         elif method in ("notifications/initialized", "notifications/cancelled"):
             continue
         elif method == "ping":
@@ -441,6 +472,16 @@ def main() -> int:
                     "isError": True}})
                 continue
             try:
+                # R19 — gerbang lisensi: SEMUA tools/call dijaga. Tanpa
+                # lisensi aktif, tolak dengan pesan bahasa biasa (bukan
+                # traceback). initialize + tools/list tetap terbuka.
+                st = lisensi.status_lisensi()
+                if not st["aktif"]:
+                    _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
+                        "content": [{"type": "text",
+                                     "text": "ERROR: " + _pesan_lisensi(st)}],
+                        "isError": True}})
+                    continue
                 hasil = _panggil(params.get("name"), params.get("arguments") or {})
                 _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
                     "content": [{"type": "text",

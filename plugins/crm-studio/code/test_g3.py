@@ -23,6 +23,11 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test"
+
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
 os.environ["STUDIO_TOKEN"] = "TOKEN-UJI-G3"
 os.environ["STUDIO_ONBOARDING_PATH"] = "/tmp/g3-onboarding.json"
 os.environ["STUDIO_SESI_PATH"] = "/tmp/g3-sesi.json"
@@ -342,7 +347,11 @@ class TestG3(unittest.TestCase):
         self.assertIn("Suci Insan Mandiri", body)
         self.assertIn("DM Instagram", body)
         self.assertIn("Segera hadir", body)
-        self.assertIn("Tautkan akun", body)
+        # R19 L2: saat test ini jalan, DB uji memuat tepat 10 akun tertaut
+        # (5 seed + 3 WA + 1 TikTok + 1 LinkedIn) = batas tier A (10),
+        # jadi form "Tautkan akun" disembunyikan dan diganti teks cap.
+        self.assertIn("Tier A mengizinkan 10 akun operator", body)
+        self.assertNotIn("Tautkan akun", body)
         self.assertIn("Caps hari ini", body)
         self.assertNotIn("Pengaturan · segera hadir", body)
         # Sidebar kini menautkan Pengaturan (bukan "segera hadir").

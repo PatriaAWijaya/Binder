@@ -239,7 +239,44 @@ SCAN_QR_CODE, minta Patria scan QR baru.
   simpan tokennya di sini sebagai `TELEGRAM_BOT_TOKEN`)
 - `code/.env.messenger` — Page access token Messenger (**BELUM ADA** — butuh Meta App + Page + `pages_messaging` dari Patria)
 
-## 10. Troubleshooting
+## 10. Lisensi tahunan (R19)
+
+- Mekanisme: `code/lisensi.py` (verifikasi tanda tangan Ed25519 offline,
+  stdlib saja); kunci publik tertanam di modul; kode tersimpan di
+  `code/.env.licence` mode 600. Desain lengkap: `docs/lisensi-mcp.md`.
+- Tier + harga: C Rp 600.000 (1 akun), B Rp 1.000.000 (5 akun),
+  A Rp 1.500.000 (10 akun). UNIVERSAL khusus Patria (tanpa batas,
+  tanpa kedaluwarsa).
+- Gerbang Studio: tanpa lisensi, semua halaman menampilkan layar
+  Aktivasi Lisensi (`/lisensi` — pilih tier, transfer, tempel kode,
+  atau "Saya sudah bayar" + nomor referensi; permintaan bayar tercatat
+  di `code/data/permintaan_lisensi.json`). Kedaluwarsa: dashboard tetap
+  bisa dibaca + banner; tool kirim dijeda (runner mengembalikan
+  `dijeda-lisensi`, campaign jadi `berhenti`). Pengingat tampil sejak
+  H-30.
+- Cap tier: `channels.tautkan_akun` menolak akun baru melebihi batas
+  tier; kartu channel menyembunyikan form tautkan bila cap penuh.
+  Owner (akun BINDER Patria) lolos tanpa lisensi.
+- Menerbitkan kode (HANYA di mesin Patria — kunci privat tidak pernah
+  masuk VM/repo/paket):
+
+  ```bash
+  python3 code/terbitkan_lisensi.py --tier B --client klien-xyz --kunci ~/.lisensi_kunci_privat
+  ```
+
+  Kirim kode yang tercetak ke klien (WA/email). Perpanjangan:
+  `--perpanjang-dari CRM-B-...` (masa baru dihitung dari tanggal habis
+  lama bila diperpanjang sebelum habis, bila sudah habis dari hari
+  ini; tanpa prorata saat naik tier). Kode universal:
+  `--universal --client patria-owner`.
+- Pencabutan: tambah nonce kode ke `code/lisensi_blocklist.py`
+  (`NONCE_DICABUT`) + bangun ulang paket supaya daftar blokir baru
+  ikut terkirim.
+- Uji: `code/test_lisensi.py` (modul + guard MCP) dan
+  `code/test_lisensi_ui.py` (layar aktivasi + gerbang + cap + jeda
+  runner) — keduanya atas DB scratch `crm_studio_test`.
+
+## 11. Troubleshooting
 
 | Gejala | Cek dulu | Perintah |
 |---|---|---|
@@ -251,7 +288,7 @@ SCAN_QR_CODE, minta Patria scan QR baru.
 | Uji gagal log kosong | /tmp penuh? | `df -h /tmp` (tmpfs 512M) — bersihkan, jangan simpan kerja di /tmp |
 | `psql -v` / `:'var'` error syntax | pola ini TIDAK jalan di psql 16.15 VM ini | alirkan SQL lewat stdin / baca dari file |
 
-## 11. Batasan jujur (jangan diklaim sudah jalan)
+## 12. Batasan jujur (jangan diklaim sudah jalan)
 
 - Kirim nyata Telegram/Messenger: menunggu kredensial (lihat §9).
 - Server Chatwoot TIDAK BISA jalan di VM (butuh Rails + Redis + Sidekiq /

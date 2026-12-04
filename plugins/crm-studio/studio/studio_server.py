@@ -57,6 +57,7 @@ import enrich as enrich_mod  # noqa: E402
 import flows as flows_mod  # noqa: E402
 import funnel as funnel_mod  # noqa: E402
 import inbox as inbox_mod  # noqa: E402
+import lisensi as lisensi_mod  # noqa: E402
 import memory as memory_mod  # noqa: E402
 import scrape as scrape_mod  # noqa: E402
 import scrape_jobs as jobs_mod  # noqa: E402
@@ -94,6 +95,18 @@ SESI_PATH = Path(os.environ.get("STUDIO_SESI_PATH",
                                str(BASE / "data" / "sesi-binder.json")))
 SESI_COOKIE = "binder_sesi"
 SESI_UMUR_HARI = 30
+# Nomor WA Patria sendiri (publik di formulir lamaran), BUKAN data lead —
+# dipakai halaman aktivasi supaya klien bisa konfirmasi pembayaran.
+# Ditulis SATU kali di sini sebagai konstanta; halaman aktivasi memakai
+# konstanta ini (bukan literal berulang) supaya pemeriksaan nomor di
+# build_package.py tetap lolos.
+KONTAK_WA_LISENSI = "6285743232808"
+# Permintaan lisensi ("Saya sudah bayar"): daftar tunggu operator di
+# data/permintaan_lisensi.json — override env LISENSI_PERMINTAAN_PATH
+# dipakai uji supaya data live tidak tersentuh.
+PERMINTAAN_LISENSI_PATH = Path(os.environ.get(
+    "LISENSI_PERMINTAAN_PATH",
+    str(BASE / "data" / "permintaan_lisensi.json")))
 # Profil onboarding klien (G3 §5 + Fase 4 B-9): {langkah, wa, kategori,
 # kota, nama_usaha, tujuan, alat_ekspor, selesai} — berkas JSON seperti
 # scrape-jobs (bukan tabel; ini konfigurasi tenant, bukan sumber kebenaran
@@ -964,25 +977,180 @@ def kolom_kanan_campaign(q: dict) -> str:
     return isi
 
 
-def hal_dashboard(q: dict | None = None) -> str:
+# ---------------- lisensi tahunan (R19 L1–L3) ----------------
+
+_BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+             "Agustus", "September", "Oktober", "November", "Desember"]
+
+
+def _format_tanggal_id(d) -> str:
+    """Tanggal -> '4 Desember 2026' (nama bulan Indonesia, tanpa locale)."""
+    if d is None:
+        return "-"
+    try:
+        return f"{d.day} {_BULAN_ID[d.month - 1]} {d.year}"
+    except Exception:
+        return str(d)
+
+
+def _status_lisensi_akun(cookie_header: str | None) -> dict:
+    """Status lisensi untuk sesi ini (owner bypass lewat nama akun)."""
+    return lisensi_mod.status_lisensi(akun_sesi=_sesi_akun(cookie_header))
+
+
+def _butuh_aktivasi(cookie_header: str | None) -> bool:
+    """True bila Studio wajib menampilkan layar aktivasi (bukan halaman
+    yang diminta). Gagal baca status apa pun -> jangan kunci Studio."""
+    try:
+        return lisensi_mod.halaman_aktivasi_perlu(
+            _status_lisensi_akun(cookie_header))
+    except Exception:
+        return False
+
+
+def _banner_lisensi(st: dict) -> str:
+    """Banner dashboard soal lisensi: kedaluwarsa / pengingat H-30.
+    Owner tidak kena banner."""
+    if not st or st.get("alasan") == "owner":
+        return ""
+    if not st["aktif"] and st.get("alasan") == "kedaluwarsa":
+        return ("<div class='card'><strong>Lisensi (tier "
+                f"{esc(st['tier'])}) kedaluwarsa pada "
+                f"{esc(_format_tanggal_id(st.get('kedaluwarsa')))} — "
+                "perpanjang untuk memakai tool lagi.</strong> "
+                "<a class='btn' href='/lisensi'>Perpanjang lisensi</a></div>")
+    if (st["aktif"] and st.get("perlu_perpanjang")
+            and st.get("sisa_hari") is not None):
+        return ("<div class='card'><strong>Lisensi habis dalam "
+                f"{st['sisa_hari']} hari — perpanjang sebelum "
+                f"{esc(_format_tanggal_id(st.get('kedaluwarsa')))}.</strong> "
+                "<a class='btn' href='/lisensi'>Perpanjang lisensi</a></div>")
+    return ""
+
+
+def _pesan_kode_gagal(teks_galat: str) -> str:
+    """Galat simpan_kode -> pesan bahasa biasa (bukan traceback)."""
+    if "dicabut" in teks_galat:
+        return ("Kode itu sudah dicabut — hubungi kami lewat WhatsApp "
+                "di bawah untuk kode baru.")
+    if "palsu" in teks_galat:
+        return ("Kode itu tidak cocok dengan catatan kami — periksa lagi "
+                "tempelan kodenya, lalu coba lagi.")
+    if "kunci" in teks_galat:
+        return "Pemeriksaan lisensi belum siap — coba lagi nanti atau hubungi kami."
+    return ("Kode itu tidak dikenal — periksa lagi tempelan kodenya, "
+            "lalu coba lagi.")
+
+
+def _simpan_permintaan_lisensi(tier: str, referensi: str) -> None:
+    """Catat konfirmasi 'Saya sudah bayar' (append JSON, untuk operator)."""
+    try:
+        data = json.loads(PERMINTAAN_LISENSI_PATH.read_text())
+        if not isinstance(data, list):
+            data = []
+    except Exception:
+        data = []
+    data.append({"waktu": datetime.now(WIB).isoformat(), "tier": tier,
+                 "referensi": referensi})
+    PERMINTAAN_LISENSI_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PERMINTAAN_LISENSI_PATH.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def hal_lisensi(pesan: str | None = None, st: dict | None = None) -> str:
+    """Layar Aktivasi Lisensi (R19 L1): tiga kartu tier + harga, petunjuk
+    bayar transfer, form tempel kode, dan form 'Saya sudah bayar'."""
+    isi = ""
+    if pesan:
+        isi += f"<div class='card'><strong>{esc(pesan)}</strong></div>"
+    if st is None:
+        try:
+            st = lisensi_mod.status_lisensi()
+        except Exception:
+            st = {"aktif": False, "tier": None, "alasan": "tidak-ada"}
+    if st.get("aktif"):
+        isi += "<div class='card'><strong>Lisensi aktif</strong> — tier "
+        isi += esc(st["tier"] or "-")
+        if st.get("kedaluwarsa"):
+            isi += (", berlaku sampai "
+                    + esc(_format_tanggal_id(st["kedaluwarsa"])))
+        isi += ".</div>"
+    elif st.get("alasan") == "kedaluwarsa":
+        isi += ("<div class='card'><strong>Lisensi (tier "
+                f"{esc(st['tier'])}) kedaluwarsa pada "
+                f"{esc(_format_tanggal_id(st.get('kedaluwarsa')))} — "
+                "perpanjang untuk memakai tool lagi.</strong></div>")
+    isi += ("<p>CRM Studio memakai lisensi tahunan. Pilih tier di bawah, "
+            "bayar lewat transfer, lalu tempel kode lisensi yang kamu terima "
+            "— Studio langsung aktif.</p>")
+    for tier in ("C", "B", "A"):
+        harga = lisensi_mod.HARGA[tier]
+        harga_teks = "Rp " + f"{harga:,}".replace(",", ".")
+        batas = lisensi_mod.TIER_BATAS[tier]
+        isi += (f"<div class='card'><h2>Tier {tier} — {harga_teks} / tahun</h2>"
+                f"<p>Maksimal {batas} akun operator tertaut.</p></div>")
+    isi += ("<div class='card'><h2>Cara bayar</h2>"
+            "<p>Transfer sesuai harga tier yang kamu pilih ke:</p>"
+            f"<p><strong>{esc(lisensi_mod.REKENING_PEMBAYARAN)}</strong></p>"
+            "<p>Sesudah transfer, isi formulir “Saya sudah bayar” di bawah "
+            "dengan tier yang dipilih dan nomor referensi transfer, lalu "
+            "konfirmasi lewat WhatsApp supaya kode lisensimu segera "
+            "diterbitkan.</p></div>")
+    isi += ("<div class='card'><h2>Tempel kode lisensi</h2>"
+            "<form method='post' action='/lisensi'>"
+            "<label for='kode_lisensi'>Kode lisensi</label>"
+            "<input type='text' id='kode_lisensi' name='kode' "
+            "placeholder='CRM-A-...' required>"
+            "<p><button class='btn btn-primary' type='submit'>"
+            "Aktifkan lisensi</button></p></form></div>")
+    opsi = ""
+    for tier in ("C", "B", "A"):
+        harga_teks = "Rp " + f"{lisensi_mod.HARGA[tier]:,}".replace(",", ".")
+        batas = lisensi_mod.TIER_BATAS[tier]
+        opsi += (f"<option value='{tier}'>Tier {tier} — {harga_teks} / tahun "
+                 f"({batas} akun)</option>")
+    isi += ("<div class='card'><h2>Saya sudah bayar</h2>"
+            "<form method='post' action='/lisensi'>"
+            "<input type='hidden' name='aksi' value='sudah_bayar'>"
+            "<label for='tier_bayar'>Tier yang dipilih</label>"
+            f"<select id='tier_bayar' name='tier'>{opsi}</select>"
+            "<label for='referensi_bayar'>Nomor referensi transfer</label>"
+            "<input type='text' id='referensi_bayar' name='referensi' "
+            "placeholder='nomor referensi dari bank' required>"
+            "<p><button class='btn btn-primary' type='submit'>"
+            "Kirim konfirmasi bayar</button></p></form>"
+            "<p>Konfirmasi juga bisa langsung lewat WhatsApp: "
+            f"<a href='https://wa.me/{KONTAK_WA_LISENSI}'>"
+            f"{esc(KONTAK_WA_LISENSI)}</a></p></div>")
+    return isi
+
+
+def hal_dashboard(q: dict | None = None, akun_sesi: str | None = None) -> str:
     """Workspace 3 kolom (vonis Patria 30 Nov 2026 14:16 WIB).
 
     Strip atas: ringkasan funnel (format sama seperti dashboard Fase 4 —
     "Cold <strong>N</strong>" dipertahankan agar uji Fase 4 tetap hijau).
     KIRI database + filter + impor CSV; TENGAH window chat; KANAN menu
-    campaign. Di bawah: kinerja campaign + CTA (dari dashboard lama)."""
+    campaign. Di bawah: kinerja campaign + CTA (dari dashboard lama).
+    Banner lisensi (R19): kedaluwarsa / pengingat H-30 tampil di atas."""
     q = q or {}
     f = funnel()
     total = max(f["total"], 1)
     pct = lambda n: f"{100 * n / total:.0f}%"
     onb = baca_onboarding()
+    banner_lisensi = ""
+    try:
+        banner_lisensi = _banner_lisensi(
+            lisensi_mod.status_lisensi(akun_sesi=akun_sesi))
+    except Exception:
+        banner_lisensi = ""
     banner = ""
     if not onb.get("selesai"):
         banner = ("<div class='card'><strong>Selamat datang di CRM Studio</strong> — "
                   "selesaikan pengenalan 3 langkah dulu: sambungkan WhatsApp, "
                   "ceritakan usahamu, lalu dapatkan lead pertamamu. "
                   "<a class='btn btn-primary' href='/onboarding'>Mulai pengenalan</a></div>")
-    isi = banner + f"""<div class="card"><strong>Ringkasan funnel</strong> — {f['total']} lead |
+    isi = banner_lisensi + banner + f"""<div class="card"><strong>Ringkasan funnel</strong> — {f['total']} lead |
 Cold <strong>{f['cold']}</strong> ({pct(f['cold'])}) |
 Warm <strong>{f['warm']}</strong> ({pct(f['warm'])}) |
 Hot <strong>{f['hot']}</strong> ({pct(f['hot'])}) |
@@ -1737,9 +1905,24 @@ def hal_inbox(q: dict | None = None) -> str:
     return isi
 
 
-def _kartu_channel(st: dict) -> str:
-    """Satu kartu channel di Pengaturan (G3 §4 Tahap 7)."""
+def _kartu_channel(st: dict, batas_akun: int | None = None,
+                   total_akun: int = 0, tier: str | None = None) -> str:
+    """Satu kartu channel di Pengaturan (G3 §4 Tahap 7).
+
+    Cap tier lisensi (R19 L2): bila jumlah akun tertaut total sudah
+    mencapai batas tier, form 'Tautkan akun' disembunyikan dan diganti
+    teks bahasa biasa. Tier UNIVERSAL (batas None) selalu menampilkan
+    form."""
     ch, label = st["channel"], st["label"]
+    cap_penuh = batas_akun is not None and total_akun >= batas_akun
+    if cap_penuh and tier:
+        teks_cap = (f"Tier {tier} mengizinkan {batas_akun} akun operator — "
+                    "naikkan tier untuk menambah akun")
+    elif cap_penuh:
+        teks_cap = ("Batas akun operator tercapai — naikkan tier untuk "
+                    "menambah akun")
+    else:
+        teks_cap = ""
     pil = ("<span class='badge'>Terhubung</span>" if st["terhubung"]
            else "<span class='badge'>Segera hadir</span>" if st.get("segera_hadir")
            else "<span class='badge'>Belum terhubung</span>")
@@ -1780,46 +1963,72 @@ def _kartu_channel(st: dict) -> str:
                 "<input type='hidden' name='aksi' value='scan'>"
                 "<button class='btn btn-primary' type='submit'>Saya sudah scan</button>"
                 "</form>")
-        isi += ("<h2>Tautkan nomor WhatsApp lain</h2>"
-                "<form method='post' action='/api/akun/tautkan'>"
-                "<input type='hidden' name='channel' value='whatsapp'>"
-                "<label for='wa-handle'>Nomor (diawali 62)</label>"
-                "<input type='text' id='wa-handle' name='handle' "
-                "placeholder='628000000000'>"
-                "<label for='wa-nama'>Nama yang tampil</label>"
-                "<input type='text' id='wa-nama' name='nama' "
-                "placeholder='Nomor usaha kedua'>"
-                "<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
-                "<p class='muted'>Nomor kedua dipindai lewat WAHA seperti nomor "
-                "pertama — sesudah tertaut, nomor ini ikut rotasi dan caps "
-                "per akun.</p></form>")
+        if cap_penuh:
+            isi += f"<p>{esc(teks_cap)}</p>"
+        else:
+            isi += ("<h2>Tautkan nomor WhatsApp lain</h2>"
+                    "<form method='post' action='/api/akun/tautkan'>"
+                    "<input type='hidden' name='channel' value='whatsapp'>"
+                    "<label for='wa-handle'>Nomor (diawali 62)</label>"
+                    "<input type='text' id='wa-handle' name='handle' "
+                    "placeholder='628000000000'>"
+                    "<label for='wa-nama'>Nama yang tampil</label>"
+                    "<input type='text' id='wa-nama' name='nama' "
+                    "placeholder='Nomor usaha kedua'>"
+                    "<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
+                    "<p class='muted'>Nomor kedua dipindai lewat WAHA seperti nomor "
+                    "pertama — sesudah tertaut, nomor ini ikut rotasi dan caps "
+                    "per akun.</p></form>")
     elif ch in ("telegram", "messenger"):
         isi += (f"<p class='muted'>Penautan {esc(label)} diurus operator lewat "
                 "jalur yang sudah terverifikasi (bot / Page). Bila akun ini "
                 "perlu diganti, hubungi operator — tidak ada token yang "
                 "dimasukkan di sini.</p>")
     else:
-        isi += (f"<h2>Tautkan akun {esc(label)}</h2>"
-                f"<form method='post' action='/api/akun/tautkan'>"
-                f"<input type='hidden' name='channel' value='{ch}'>"
-                f"<label for='{ch}-handle'>Nama akun / handle</label>"
-                f"<input type='text' id='{ch}-handle' name='handle' "
-                f"placeholder='@namakamu'>"
-                f"<label for='{ch}-nama'>Nama yang tampil</label>"
-                f"<input type='text' id='{ch}-nama' name='nama' "
-                f"placeholder='Akun usaha'>"
-                f"<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
-                f"<p class='muted'>Penautan manual dulu — pengiriman otomatis "
-                f"penuh menunggu spike per channel.</p></form>")
+        if cap_penuh:
+            isi += f"<p>{esc(teks_cap)}</p>"
+        else:
+            isi += (f"<h2>Tautkan akun {esc(label)}</h2>"
+                    f"<form method='post' action='/api/akun/tautkan'>"
+                    f"<input type='hidden' name='channel' value='{ch}'>"
+                    f"<label for='{ch}-handle'>Nama akun / handle</label>"
+                    f"<input type='text' id='{ch}-handle' name='handle' "
+                    f"placeholder='@namakamu'>"
+                    f"<label for='{ch}-nama'>Nama yang tampil</label>"
+                    f"<input type='text' id='{ch}-nama' name='nama' "
+                    f"placeholder='Akun usaha'>"
+                    f"<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
+                    f"<p class='muted'>Penautan manual dulu — pengiriman otomatis "
+                    f"penuh menunggu spike per channel.</p></form>")
     isi += "</div>"
     return isi
 
 
-def hal_pengaturan() -> str:
+def hal_pengaturan(akun_sesi: str | None = None) -> str:
     """Layar Pengaturan → Channel (G3 §4 Tahap 7): kartu per channel dengan
-    status NYATA + akun tertaut + caps per akun."""
+    status NYATA + akun tertaut + caps per akun. Kartu ringkas lisensi
+    (R19) di atas + cap tier diserahkan ke tiap _kartu_channel."""
     isi = ("<p>Sambungkan akunmu sendiri dari sini — tanpa terminal, tanpa "
            "token. Status di bawah ini keadaan nyata saat ini, bukan contoh.</p>")
+    try:
+        st_lis = lisensi_mod.status_lisensi(akun_sesi=akun_sesi)
+    except Exception:
+        st_lis = {"aktif": False, "tier": None, "batas_akun": None,
+                  "alasan": "tidak-ada", "kedaluwarsa": None,
+                  "sisa_hari": None}
+    if st_lis.get("aktif"):
+        kartu_lis = ("<div class='card'><h2>Lisensi</h2><p>Tier "
+                     f"{esc(st_lis['tier'] or '-')}")
+        if st_lis.get("kedaluwarsa"):
+            kartu_lis += (", berlaku sampai "
+                          + esc(_format_tanggal_id(st_lis["kedaluwarsa"])))
+        kartu_lis += (".</p><p><a class='btn' href='/lisensi'>"
+                      "Buka Aktivasi Lisensi</a></p></div>")
+        isi += kartu_lis
+    try:
+        total_akun = channels_mod.jumlah_akun_tertaut()
+    except Exception:
+        total_akun = 0
     try:
         semua = channels_mod.status_semua_channel()
     except Exception as e:  # noqa: BLE001
@@ -1827,7 +2036,9 @@ def hal_pengaturan() -> str:
                 f"ulang halaman ini.</p><details><summary>Detail teknis</summary>"
                 f"<pre>{esc(type(e).__name__)}: {esc(e)}</pre></details>")
     for st in semua:
-        isi += _kartu_channel(st)
+        isi += _kartu_channel(st, batas_akun=st_lis.get("batas_akun"),
+                              total_akun=total_akun,
+                              tier=st_lis.get("tier"))
     onb = baca_onboarding()
     isi += ("<div class='card'><h2>Pengenalan</h2>"
             f"<p>Langkah pengenalan: {esc(str(onb.get('langkah', 1)))} dari 3 — "
@@ -2238,13 +2449,29 @@ class Handler(BaseHTTPRequestHandler):
                 # Halaman login BINDER — bisa dibuka tanpa sesi/token.
                 self._html(200, "Masuk", hal_masuk())
                 return
+            if path == "/lisensi":
+                # Layar aktivasi — bisa dibuka tanpa sesi login dan
+                # tanpa lisensi (pengguna baru belum masuk).
+                self._html(200, "Aktivasi Lisensi", hal_lisensi())
+                return
             if not self._token_ok(q):
                 self._unauthorized()
                 return
+            # Gerbang lisensi (R19): tanpa lisensi, semua halaman selain
+            # /masuk, /lisensi, /api/lisensi/*, /health menampilkan layar
+            # aktivasi. Kedaluwarsa TIDAK digerbang (dashboard tetap bisa
+            # dibaca, hanya tool yang dijeda) — lihat halaman_aktivasi_perlu.
+            if not path.startswith("/api/lisensi/") and _butuh_aktivasi(
+                    self.headers.get("Cookie")):
+                self._html(200, "Aktivasi Lisensi", hal_lisensi())
+                return
             if path == "/":
-                self._html(200, "Dashboard", hal_dashboard(q))
+                self._html(200, "Dashboard",
+                           hal_dashboard(q, akun_sesi=_sesi_akun(
+                               self.headers.get("Cookie"))))
             elif path == "/pengaturan":
-                self._html(200, "Pengaturan", hal_pengaturan())
+                self._html(200, "Pengaturan", hal_pengaturan(
+                    akun_sesi=_sesi_akun(self.headers.get("Cookie"))))
             elif path == "/onboarding":
                 self._html(200, "Pengenalan", hal_onboarding(q))
             elif path == "/api/wa-qr":
@@ -2375,9 +2602,17 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         self._jalur = path
         q = parse_qs(parsed.query)
-        # /api/masuk dan /api/keluar bebas auth (login itu sendiri gerbangnya).
-        if path not in ("/api/masuk", "/api/keluar") and not self._token_ok(q):
+        # /api/masuk, /api/keluar dan /lisensi bebas auth (login + aktivasi
+        # itu sendiri gerbangnya). /api/lisensi/* juga bebas auth.
+        bebas_auth = (path in ("/api/masuk", "/api/keluar", "/lisensi")
+                      or path.startswith("/api/lisensi/"))
+        if not bebas_auth and not self._token_ok(q):
             self._unauthorized()
+            return
+        # Gerbang lisensi (R19): tanpa lisensi, semua POST selain
+        # masuk/keluar/lisensi menampilkan layar aktivasi.
+        if not bebas_auth and _butuh_aktivasi(self.headers.get("Cookie")):
+            self._html(200, "Aktivasi Lisensi", hal_lisensi())
             return
         # Baca body mentah; multipart (unggah berkas) vs urlencoded biasa.
         try:
@@ -2424,6 +2659,44 @@ class Handler(BaseHTTPRequestHandler):
                 _hapus_sesi(self.headers.get("Cookie"))
                 self._redirect("/masuk", cookie=self._cookie_sesi(None))
                 return
+            # Aktivasi lisensi (R19 L1): tempel kode atau konfirmasi bayar.
+            # Rute ini bebas auth + bebas lisensi (pengguna baru belum masuk).
+            if path == "/lisensi":
+                if nilai("aksi") == "sudah_bayar":
+                    tier = nilai("tier").strip().upper()
+                    referensi = nilai("referensi").strip()
+                    if tier not in lisensi_mod.HARGA or not referensi:
+                        self._html(400, "Aktivasi Lisensi",
+                                   hal_lisensi(pesan="Pilih tier dan tulis "
+                                               "nomor referensi transfer dulu."))
+                        return
+                    _simpan_permintaan_lisensi(tier, referensi)
+                    self._html(200, "Aktivasi Lisensi",
+                               hal_lisensi(pesan=(
+                                   f"Konfirmasi bayar tier {tier} (referensi "
+                                   f"{referensi}) tercatat. Konfirmasi juga "
+                                   "lewat WhatsApp di bawah supaya kode "
+                                   "lisensimu segera diterbitkan.")))
+                    return
+                kode = nilai("kode").strip()
+                if not kode:
+                    self._html(200, "Aktivasi Lisensi",
+                               hal_lisensi(pesan="Tempel dulu kode lisensinya, "
+                                           "lalu tekan Aktifkan lisensi."))
+                    return
+                try:
+                    lisensi_mod.simpan_kode(kode)
+                except ValueError as e:
+                    self._html(200, "Aktivasi Lisensi",
+                               hal_lisensi(pesan=_pesan_kode_gagal(str(e))))
+                    return
+                except Exception:  # noqa: BLE001 — jangan tampilkan traceback
+                    self._html(200, "Aktivasi Lisensi",
+                               hal_lisensi(pesan="Kode belum bisa disimpan — "
+                                           "coba lagi nanti."))
+                    return
+                self._redirect("/")
+                return
             # Onboarding 3 langkah (G3 §5).
             if path == "/api/onboarding/langkah1":
                 onb = baca_onboarding()
@@ -2457,7 +2730,8 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     channels_mod.tautkan_akun(
                         nilai("channel"), nilai("handle"),
-                        nama_tampilan=nilai("nama") or None)
+                        nama_tampilan=nilai("nama") or None,
+                        akun_sesi=_sesi_akun(self.headers.get("Cookie")))
                 except ValueError as e:
                     self._html(400, "Tautkan akun",
                                f"<p>{esc(e)}</p>"

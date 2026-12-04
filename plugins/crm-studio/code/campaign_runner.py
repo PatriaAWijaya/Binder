@@ -26,10 +26,66 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import channels  # noqa: E402
 import crm_db as db  # noqa: E402
 import draft_followup as draft_mod  # noqa: E402
+import lisensi as lisensi_mod  # noqa: E402
 
 WIB = ZoneInfo("Asia/Jakarta")
 BASE = Path(__file__).resolve().parent
 JEDA_DETIK = 120  # jeda antar kirim (sama seperti batch WA Fase 1)
+_LISENSI_CACHE_DETIK = 300  # status lisensi di-refresh paling cepat tiap 300 detik
+_lisensi_cache = {"waktu": 0.0, "status": None}
+
+
+def _alasan_lisensi(st: dict) -> str:
+    """Pesan bahasa biasa untuk satu status lisensi (dipakai hasil jeda)."""
+    alasan = st.get("alasan") or "tidak-ada"
+    tier = st.get("tier")
+    kedaluwarsa = st.get("kedaluwarsa")
+    if alasan == "kedaluwarsa":
+        teks = (f"lisensi (tier {tier}) kedaluwarsa pada {kedaluwarsa} — "
+                "perpanjang untuk memakai tool lagi")
+        return teks
+    peta = {
+        "tidak-ada": "lisensi belum diaktifkan — aktifkan dulu di "
+                     "Pengaturan → Lisensi",
+        "format": "kode lisensi tidak dikenal — periksa lagi kode yang "
+                  "ditempel di Pengaturan → Lisensi",
+        "palsu": "kode lisensi tidak valid — periksa lagi kode yang "
+                 "ditempel di Pengaturan → Lisensi",
+        "dicabut": "kode lisensi sudah dicabut — hubungi Patria untuk "
+                   "kode baru",
+        "kunci": "pemeriksaan lisensi belum siap — coba lagi nanti atau "
+                 "hubungi operator",
+    }
+    return peta.get(alasan, "lisensi tidak aktif — aktifkan dulu di "
+                             "Pengaturan → Lisensi")
+
+
+def _status_lisensi() -> dict:
+    """Status lisensi dengan cache (refresh paling cepat tiap 300 detik).
+
+    Cek awal jalankan() memakai status_lisensi() segar langsung dan TIDAK
+    mengisi cache ini, supaya cek ulang pertama sebelum kirim benar-benar
+    membaca ulang keadaan lisensi."""
+    sekarang = time.monotonic()
+    if (_lisensi_cache["status"] is None
+            or sekarang - _lisensi_cache["waktu"] >= _LISENSI_CACHE_DETIK):
+        _lisensi_cache["status"] = lisensi_mod.status_lisensi()
+        _lisensi_cache["waktu"] = time.monotonic()
+    return _lisensi_cache["status"]
+
+
+def _jeda_lisensi(camp: dict, alasan: str) -> dict:
+    """Hentikan campaign karena lisensi: status DB 'berhenti' + 1 baris
+    log runner + hasil dijeda-lisensi. Tanpa menyentuh lead."""
+    db.exec_sql("UPDATE campaigns SET status = 'berhenti' WHERE id = %s"
+                % db.esc(camp["id"]))
+    with open(log_path(camp["nama"]), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"campaign": camp["nama"], "status": "dijeda-lisensi",
+                            "alasan": alasan,
+                            "waktu": datetime.now(WIB).isoformat()},
+                           ensure_ascii=False) + "\n")
+    return {"campaign": camp["nama"], "status": "dijeda-lisensi",
+            "alasan": alasan}
 
 
 def log_path(campaign_nama: str) -> Path:
@@ -74,6 +130,11 @@ def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
                         % db.esc(campaign_id))
     if camp is None:
         raise ValueError(f"campaign {campaign_id} tidak ditemukan")
+    # R19 L2 — jeda runner: tanpa lisensi aktif, campaign TIDAK jalan
+    # (dry-run maupun send): 0 pesan dibuat, status jadi 'berhenti'.
+    st_awal = lisensi_mod.status_lisensi()
+    if not st_awal["aktif"]:
+        return _jeda_lisensi(camp, _alasan_lisensi(st_awal))
     chans = channels.daftar_channel_campaign(campaign_id)
     if not chans:
         raise ValueError("campaign tidak punya channel yang dikenal")
@@ -107,6 +168,16 @@ def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
             hasil["dihentikan"] = (f"kill switch sesudah {i - 1} lead "
                                    f"(status berhenti / file stop)")
             break
+        # R19 L2 — cek ulang lisensi sebelum tiap kirim non-dry-run
+        # (cache, refresh paling cepat tiap 300 detik): lisensi yang mati
+        # di tengah jalan menghentikan campaign, bukan meneruskannya.
+        if not dry_run:
+            st_jalan = _status_lisensi()
+            if not st_jalan["aktif"]:
+                alasan = _alasan_lisensi(st_jalan)
+                _jeda_lisensi(camp, alasan)
+                hasil["dihentikan"] = f"dihentikan: {alasan}"
+                break
         if tahap_lead.get(lead["id"]) == "tunda":
             hasil["dilewati"] += 1
             with open(log, "a", encoding="utf-8") as f:

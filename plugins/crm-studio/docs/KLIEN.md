@@ -7,8 +7,8 @@ Messenger) senatural mungkin — dan mencatat setiap balasan sebagai bahan
 follow-up berikutnya, sampai closing. Semua dikendalikan dari satu
 layar Studio, dengan 1 klik.
 
-> Harga paket dan perawatan **belum diputuskan** — dokumen ini tidak
-> menulis harga apa pun.
+> Harga paket dan perawatan **belum diputuskan** — bagian itu tidak
+> menulis harga apa pun. Harga lisensi tahunan ada di §2.
 
 ## 1. Aktivasi dari Marketplace
 
@@ -18,7 +18,7 @@ layar Studio, dengan 1 klik.
 3. Syarat: server dengan Postgres 16 (+ pgvector), WAHA (gateway
    WhatsApp), Python 3.12, dan **nomor WhatsApp khusus untuk pengiriman**
    (jangan pakai nomor pribadi utama — nomor baru perlu masa pemanasan,
-   lihat §6).
+   lihat §7).
 4. Masuk ke Studio dengan **akun BINDER Anda** (tidak ada akun Studio
    terpisah, tidak ada token yang perlu disalin).
 5. Ikuti **onboarding 3 langkah** saat pertama masuk: (1) sambungkan
@@ -29,7 +29,42 @@ layar Studio, dengan 1 klik.
    impor CSV — lalu sistem mengusulkan segmen + campaign pertama Anda
    dengan satu tombol **Buat campaign**.
 
-## 2. Layar Studio — tiga kolom
+## 2. Lisensi tahunan (aktivasi)
+
+CRM Studio memakai lisensi tahunan — satu lisensi berlaku 1 tahun
+untuk satu instalasi Studio.
+
+| Tier | Akun operator | Harga / tahun |
+|------|---------------|---------------|
+| C | 1 | Rp 600.000 |
+| B | maks 5 | Rp 1.000.000 |
+| A | maks 10 | Rp 1.500.000 |
+
+Cara aktivasi:
+
+1. Buka Studio — bila belum ada lisensi, layar **Aktivasi Lisensi**
+   tampil sendiri (bukan dashboard). Pilih tier yang kamu butuhkan.
+2. Bayar lewat transfer sesuai harga tier. Nomor rekening + nama bank
+   + atas nama tampil di layar aktivasi.
+3. Sesudah transfer, isi formulir **"Saya sudah bayar"** (tier +
+   nomor referensi transfer) dan konfirmasi lewat WhatsApp yang
+   tertera di layar yang sama.
+4. Kamu menerima **kode lisensi** (lewat WhatsApp/email). Tempel kode
+   itu di layar aktivasi → Studio langsung aktif.
+
+Yang perlu diketahui:
+
+- Tanpa kode yang valid, dashboard tidak bisa dibuka — tempel kode dulu.
+- Bila lisensi kedaluwarsa, dashboard tetap bisa dibaca, tapi
+  pengiriman (tool kirim, campaign) berhenti sampai lisensi
+  diperpanjang. Studio mengingatkan sejak 30 hari sebelum habis.
+- Tier menentukan berapa akun operator yang bisa ditautkan (mis. tier C
+  hanya 1 akun — tidak multi-akun). Naik tier berarti kode baru.
+- Kode lisensi jangan dibagikan — satu kode untuk satu pembelian.
+  Pindah instalasi = aktivasi ulang dengan kode yang sama selama
+  masih berlaku.
+
+## 3. Layar Studio — tiga kolom
 
 Satu layar, tiga kolom (seperti laporan):
 
@@ -58,7 +93,7 @@ WhatsApp, Telegram, Messenger, DM Instagram, Threads, LinkedIn,
 TikTok — status Terhubung/Belum terhubung + tombol Hubungkan; tiap
 channel bisa menautkan beberapa akun).
 
-## 3. Campaign pertama Anda
+## 4. Campaign pertama Anda
 
 1. **Masukkan database.** Tiga cara: cari lead baru dari Google Maps
    (menu Database → Cari lead baru — tulis kata kunci + kota, centang
@@ -80,7 +115,7 @@ channel bisa menautkan beberapa akun).
    media otomatis masih dalam pengembangan — saat ini pesan yang
    terkirim adalah teks; media tersimpan dan ditampilkan di campaign.
 
-## 4. Arti funnel (status prospek)
+## 5. Arti funnel (status prospek)
 
 | Status | Artinya |
 |---|---|
@@ -94,7 +129,7 @@ Setiap perubahan status tercatat: kapan, campaign apa, dan CTA
 (call-to-action) apa yang memengaruhinya. Semua ini terlihat di
 kolom tengah (thread) dan di ringkasan funnel di atas layar.
 
-## 5. Membaca panel pengiriman
+## 6. Membaca panel pengiriman
 
 - **"Pengiriman Pesan selesai"** — broadcast sudah selesai diproses.
 - **"5 Kontak Berhasil / 0 Kontak Gagal"** — dari 5 kontak, 5 berhasil
@@ -104,7 +139,7 @@ kolom tengah (thread) dan di ringkasan funnel di atas layar.
 - **"Mulai broadcast baru"** — memulai pengiriman untuk campaign yang
   dipilih.
 
-## 6. Aturan main (melindungi nomor Anda)
+## 7. Aturan main (melindungi nomor Anda)
 
 - **Nomor baru butuh pemanasan (warm-up):** hari 1–3 maks 5 pesan/hari,
   lalu naik bertahap (10, 20, 50) sampai 100/hari sesudah hari ke-31.
@@ -115,14 +150,14 @@ kolom tengah (thread) dan di ringkasan funnel di atas layar.
   masuk Daftar Blokir dan tidak dihubungi lagi.
 - Pesan tidak pernah identik beruntun — setiap pesan ditulis bervariasi.
 
-## 7. Ekspor data Anda
+## 8. Ekspor data Anda
 
 Menu **Unduh CSV** (kolom kiri bawah, atau `/api/export`) mengunduh
 database Anda: nama, telepon, kota, kategori, funnel, campaign
 terakhir, dan CTA. Data Anda milik Anda — kapan saja bisa diunduh
 penuh.
 
-## 8. Yang perlu Anda tahu (jujur)
+## 9. Yang perlu Anda tahu (jujur)
 
 - Follow-up berjalan lewat **WhatsApp** (utama), Telegram, dan
   Messenger — DM Instagram belum tersedia di versi ini (kartunya

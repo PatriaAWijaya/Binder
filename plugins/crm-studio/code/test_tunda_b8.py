@@ -28,6 +28,11 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test_b8"
+
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
 os.environ["STUDIO_TOKEN"] = "TOKEN-UJI-B8"
 os.environ["STUDIO_ONBOARDING_PATH"] = "/tmp/b8-onboarding.json"
 os.environ["STUDIO_SESI_PATH"] = "/tmp/b8-sesi.json"

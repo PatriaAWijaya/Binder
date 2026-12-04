@@ -8683,10 +8683,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "CRM Studio",
     tagline: "Persistent follow-up for WhatsApp, Telegram, and Messenger",
     description:
-      "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing — with multi-account rotation, daily caps, and one-click control from the Studio UI. Install the package first: download plugins/crm-studio from the BINDER repository and run install.sh. Then connect: BINDER starts the local MCP server that the installer placed at ~/.crm-studio/bin/crm-studio-mcp.",
+      "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing — with multi-account rotation, daily caps, and one-click control from the Studio UI. Install the package first: download plugins/crm-studio from the BINDER repository and run install.sh. Then connect: BINDER starts the local MCP server that the installer placed at ~/.crm-studio/bin/crm-studio-mcp. Requires an annual licence (Tier C Rp600.000/yr for 1 operator account, B Rp1.000.000/yr for up to 5, A Rp1.500.000/yr for up to 10); the BINDER owner account is exempt. Activate in Studio → Settings → Licence.",
     category: "productivity",
     creatorName: "BINDER",
-    version: "0.6.0",
+    version: "0.7.0",
     prompts: [
       { id: "prompt-find-leads", text: "Find 10 restaurants in Surabaya and add them as leads." },
       { id: "prompt-segment", text: "Group the new leads by interest and city." },

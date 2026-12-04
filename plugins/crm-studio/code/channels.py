@@ -44,6 +44,7 @@ from zoneinfo import ZoneInfo
 
 import crm_db as db
 import funnel
+import lisensi as lisensi_mod
 
 WIB = ZoneInfo("Asia/Jakarta")
 BASE = Path(__file__).resolve().parent
@@ -97,11 +98,30 @@ def akun_by_id(akun_id: str) -> dict | None:
         "SELECT * FROM akun_operator WHERE id = %s" % db.esc(akun_id))
 
 
+def jumlah_akun_tertaut() -> int:
+    """Jumlah akun operator tertaut TOTAL (semua channel, status != 'putus').
+
+    DB lama tanpa migrasi 006 -> 0 (bukan galat), supaya penautan tetap
+    jalan sampai migrasi diterapkan."""
+    try:
+        return int(db.query_scalar(
+            "SELECT count(*) FROM akun_operator WHERE status <> 'putus'"))
+    except SystemExit:
+        return 0
+
+
 def tautkan_akun(channel: str, handle: str, nama_tampilan: str | None = None,
                  status: str = "warm-up", cap_maks: int = 100,
-                 mulai: str | None = None) -> dict:
+                 mulai: str | None = None,
+                 akun_sesi: str | None = None) -> dict:
     """Tautkan satu akun ke channel. Akun pertama channel jadi default.
     Handle dibersihkan (tanpa spasi); tanpa vonis V5, ini akun klien sendiri.
+
+    Cap tier lisensi (R19 L2): menautkan akun BARU butuh lisensi aktif,
+    dan jumlah akun tertaut total tidak boleh melewati batas tier
+    (C: 1, B: 5, A: 10, UNIVERSAL: tanpa batas). Menautkan ulang
+    (channel, handle) yang SUDAH ada adalah update (nama/status/cap) —
+    cek cap dilewati, tapi lisensi aktif tetap wajib.
     """
     if channel not in CHANNELS_ALL:
         raise ValueError(f"channel tidak dikenal: {channel}")
@@ -110,6 +130,25 @@ def tautkan_akun(channel: str, handle: str, nama_tampilan: str | None = None,
         raise ValueError("nama/nomor akun wajib diisi")
     if status not in ("aktif", "warm-up", "terbatas", "putus"):
         raise ValueError(f"status tidak dikenal: {status}")
+    try:
+        sudah_ada = db.query_one(
+            "SELECT id FROM akun_operator WHERE channel = %s AND handle = %s"
+            % (db.esc(channel), db.esc(handle)))
+    except SystemExit:
+        sudah_ada = None
+    st = lisensi_mod.status_lisensi(akun_sesi=akun_sesi)
+    if not st["aktif"]:
+        raise ValueError("tautkan akun butuh lisensi aktif — aktifkan dulu "
+                         "di Pengaturan → Lisensi")
+    if sudah_ada is None:
+        batas = st["batas_akun"]
+        if batas is not None:
+            total = jumlah_akun_tertaut()
+            if total >= batas:
+                raise ValueError(
+                    f"Tier {st['tier']} mengizinkan {batas} akun operator "
+                    f"— sudah ada {total} akun tertaut, naikkan tier untuk "
+                    "menambah akun")
     ada_default = akun_default(channel) is not None
     mulai_sql = ("CURRENT_DATE" if mulai is None
                  else "date %s" % db.esc(mulai))

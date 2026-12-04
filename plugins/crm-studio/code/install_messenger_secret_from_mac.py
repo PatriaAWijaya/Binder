@@ -5,7 +5,7 @@ Pola aman (lihat ~/AGENTS.md, pelajaran 17 Nov 2026): nilai secret TIDAK
 pernah lewat chat, argumen, env, atau log. Patria menyimpan secret ke file
 mode 600 di MacBook, lalu installer ini membaca lewat stdin:
 
-  python3 ~/workspace/mac_ssh.py "cat ~/.messenger_app_secret" \\
+  python3 ~/workspace/mac_ssh_auth.py "cat ~/.messenger_app_secret" \\
       | python3 code/install_messenger_secret_from_mac.py
 
 Installer memvalidasi (tidak kosong, 32 karakter hex seperti App Secret

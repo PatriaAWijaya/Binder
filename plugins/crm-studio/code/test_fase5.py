@@ -31,6 +31,11 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test"
 
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
+
 import crm_db as db  # noqa: E402
 import caps as caps_mod  # noqa: E402
 import monitor as monitor_mod  # noqa: E402
@@ -291,7 +296,7 @@ class TestFase5Paket(unittest.TestCase):
         self.assertTrue((pkg / "plugin.json").exists())
         manifest = json.loads((pkg / "plugin.json").read_text())
         self.assertEqual(manifest["name"], "crm-studio")
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], "0.7.0")
         self.assertEqual(len(manifest["plugins"]), 6)
         self.assertEqual(len(manifest["plugins"][0]["tools"]), 20)
         for wajib in ("README.md", "RELEASE_CHECKLIST.md", "install.sh"):
