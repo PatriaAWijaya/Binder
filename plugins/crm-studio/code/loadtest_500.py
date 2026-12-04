@@ -59,7 +59,8 @@ def siapkan_db() -> None:
     _sebagai_postgres(f"CREATE DATABASE {SCRATCH_DB} OWNER {ROLE};")
     _sebagai_postgres(f"\\c {SCRATCH_DB}\nCREATE EXTENSION IF NOT EXISTS vector;")
     for mig in ("001_schema_fase1.sql", "002_fase2.sql", "003_fase3.sql",
-                "004_fase5.sql"):
+                "004_fase5.sql", "005_media.sql", "006_multiakun.sql",
+                "007_fase4.sql", "008_b5.sql", "009_tunda.sql"):
         db.exec_file(BASE / "sql" / mig, db=SCRATCH_DB)
 
 

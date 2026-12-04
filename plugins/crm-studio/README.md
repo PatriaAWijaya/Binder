@@ -1,9 +1,10 @@
 # CRM Studio — plugin BINDER (paket marketplace terpisah)
 
 Mesin **persistent follow-up** multi-channel sebagai plugin BINDER:
-menarik database (Google Maps + impor CSV), mengelompokkannya
+menarik database (Google Maps + sosial + impor CSV), mengelompokkannya
 berdasarkan interest, lalu melakukan follow-up senatural mungkin via
-**WhatsApp, Telegram, dan Messenger** — semua respons dicatat dan
+**WhatsApp, Telegram, dan Messenger** (kartu channel + multi-akun juga
+untuk DM Instagram, Threads, LinkedIn, TikTok) — semua respons dicatat dan
 dijadikan bahan follow-up berikutnya, sampai closing — dikendalikan
 dengan **1 klik** dari Studio UI.
 
@@ -19,9 +20,11 @@ dengan **1 klik** dari Studio UI.
 | `install.sh` | Instalasi 1 klik (idempotent; `--check` hanya periksa syarat) |
 
 Enam plugin: `crm-scrape`, `crm-segment`, `crm-followup`,
-`crm-channels`, `crm-memory`, `crm-dashboard` — total 20 tools MCP.
+`crm-channels`, `crm-memory`, `crm-dashboard` — total 36 tools MCP
+(`crm-scrape` 20, `crm-segment` 3, `crm-followup` 3, `crm-channels` 4,
+`crm-memory` 2, `crm-dashboard` 4).
 
-## Studio UI — tiga kolom
+## Studio UI — tiga kolom + layar baru (G1–G4)
 
 - **KIRI — Database:** lead + filter (interest, tier, kategori, kota,
   asal grup, funnel) + **impor CSV** (tambah database sendiri).
@@ -29,6 +32,11 @@ Enam plugin: `crm-scrape`, `crm-segment`, `crm-followup`,
 - **KANAN — Menu campaign:** materi campaign + media yang akan
   disebarkan + panel pengiriman ala Broadcast ("Kontak Berhasil /
   Kontak Gagal", "Pesan terkirim", tombol "Mulai broadcast baru").
+- **Layar baru:** Cari lead baru (job scrape + katalog flow + kesiapan
+  kirim), Segmen (buat segmen dari dropdown), Enrichment (preset +
+  pratinjau), Funnel (tiga tabel + Daftar Blokir), Pengaturan →
+  Channel (7 kartu channel + multi-akun + caps per akun + rotasi),
+  Onboarding 3 langkah, masuk dengan akun BINDER (tanpa token URL).
 
 ## Instalasi 1 klik
 

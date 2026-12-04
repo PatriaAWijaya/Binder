@@ -1,5 +1,6 @@
 ### Added
 
+- CRM Studio is now a Marketplace plugin (v0.6.0): the package ships in `plugins/crm-studio/` with six MCP plugins and 36 tools for scraping, segmenting, drafting, sending, inbox, and campaigns, plus the Studio UI server. Install the package with `install.sh`, then connect from the Marketplace: BINDER starts the local MCP server at `~/.crm-studio/bin/crm-studio-mcp`. The package includes operator-account rotation for scraping and the new `tunda` funnel state for out-of-office replies.
 - The README now follows the BananaV layout: a Download section with the latest release and its installers, a Features section, and a short note on what is new in each release. The stale "no public release" text is gone.
 - BINDER v0.1.3: the app version is now 0.1.3. This release ships the finalized 751-skill catalog, the division-model rule, and the rebuilt Windows installer described below.
 - The Windows installer builds again: the remote desktop runtime now comes from its published release, so the Windows, macOS, and Linux installers ship from the same tree.

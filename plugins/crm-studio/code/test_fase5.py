@@ -291,9 +291,9 @@ class TestFase5Paket(unittest.TestCase):
         self.assertTrue((pkg / "plugin.json").exists())
         manifest = json.loads((pkg / "plugin.json").read_text())
         self.assertEqual(manifest["name"], "crm-studio")
-        self.assertEqual(manifest["version"], "0.5.0")
+        self.assertEqual(manifest["version"], "0.6.0")
         self.assertEqual(len(manifest["plugins"]), 6)
-        self.assertEqual(len(manifest["plugins"][0]["tools"]), 4)
+        self.assertEqual(len(manifest["plugins"][0]["tools"]), 20)
         for wajib in ("README.md", "RELEASE_CHECKLIST.md", "install.sh"):
             self.assertTrue((pkg / wajib).exists(), wajib)
         for plugin in ("crm-scrape", "crm-segment", "crm-followup",

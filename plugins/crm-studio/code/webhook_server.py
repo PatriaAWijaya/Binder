@@ -75,6 +75,19 @@ def log(baris: str) -> None:
         f.write(f"[{ts} WIB] {baris}\n")
 
 
+def _akun_penerima(channel: str) -> str | None:
+    """Akun penerima balasan masuk (G3): akun default channel itu.
+    Balasan tercatat beserta akun penerimanya di messages.akun_operator_id.
+    None bila channel belum punya akun terdaftar (perilaku lama)."""
+    try:
+        row = db.query_one(
+            "SELECT id FROM akun_operator WHERE channel = %s AND default_akun "
+            "ORDER BY dibuat LIMIT 1" % db.esc(channel))
+    except SystemExit:
+        return None  # DB lama tanpa migrasi 006
+    return row["id"] if row else None
+
+
 def tangani_pesan(payload: dict) -> dict:
     """Proses satu event message WAHA. Return ringkasan (untuk log/respons)."""
     dari = payload.get("from") or ""
@@ -92,7 +105,8 @@ def tangani_pesan(payload: dict) -> dict:
         "SELECT id, nama FROM leads WHERE telepon = %s" % db.esc(telepon))
     if lead is None:
         return {"aksi": "abaikan", "alasan": f"lead tidak dikenal: {telepon}"}
-    hasil = memory.log_reply(lead["id"], isi, channel="whatsapp")
+    hasil = memory.log_reply(lead["id"], isi, channel="whatsapp",
+                             akun_operator_id=_akun_penerima("whatsapp"))
     hasil["nama"] = lead["nama"]
     hasil["aksi"] = "diproses"
     return hasil
@@ -117,7 +131,8 @@ def tangani_telegram(update: dict) -> dict:
     if lead is None:
         return {"aksi": "abaikan",
                 "alasan": f"lead tidak dikenal (telegram_chat_id {chat_id})"}
-    hasil = memory.log_reply(lead["id"], isi, channel="telegram")
+    hasil = memory.log_reply(lead["id"], isi, channel="telegram",
+                             akun_operator_id=_akun_penerima("telegram"))
     hasil["nama"] = lead["nama"]
     hasil["aksi"] = "diproses"
     return hasil
@@ -141,7 +156,8 @@ def tangani_messenger(data: dict) -> dict:
                 diabaikan += 1
                 log(f"messenger: lead tidak dikenal (psid {psid})")
                 continue
-            memory.log_reply(lead["id"], isi, channel="messenger")
+            memory.log_reply(lead["id"], isi, channel="messenger",
+                             akun_operator_id=_akun_penerima("messenger"))
             diproses += 1
     return {"aksi": "diproses", "diproses": diproses, "diabaikan": diabaikan}
 

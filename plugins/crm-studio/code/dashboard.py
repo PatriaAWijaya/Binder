@@ -64,6 +64,14 @@ def start_campaign(campaign_id: str, mode: str = "dry-run") -> dict:
                     "alasan": "mode send butuh approval batch pertama "
                               "(aturan.batch_disetujui) — belum disetujui",
                     "mode": mode}
+        # Fase 4 B-10: mode send ditolak dengan kalimat biasa bila tidak
+        # ada pengirim siap (bukan galat). Dry-run TIDAK dicek — simulasi
+        # tetap boleh jalan tanpa pengirim.
+        import channels as channels_mod  # noqa: PLC0415 — lazy, hindari siklus
+        siap, alasan = channels_mod.pengirim_siap_untuk_campaign(campaign_id)
+        if not siap:
+            return {"campaign": camp["nama"], "status": "ditolak",
+                    "alasan": alasan, "mode": mode}
         db.exec_sql("UPDATE campaigns SET status = 'berjalan' WHERE id = %s"
                     % db.esc(campaign_id))
         runner_mod.stop_path(campaign_id).unlink(missing_ok=True)

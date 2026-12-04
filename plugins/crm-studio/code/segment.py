@@ -209,6 +209,54 @@ def import_embeddings(npz_path: str | None = None,
             "noise_tanpa_segmen": len(leads) - sum(len(v) for v in anggota_cluster.values())}
 
 
+def label_skor(skor) -> str:
+    """Skor mentah -> label biasa (ui-design.md §4.3: bukan angka 48–78)."""
+    if skor is None:
+        return "Belum dinilai"
+    if skor >= 65:
+        return "Tinggi"
+    if skor >= 50:
+        return "Sedang"
+    return "Rendah"
+
+
+def buat_segmen_dropdown(jenis_usaha_pilih: str, kota: str | None = None,
+                         minat: str | None = None) -> dict:
+    """Buat segmen dari pilihan dropdown klien (G2 Tahap 3).
+
+    jenis_usaha_pilih: salah satu kunci JENIS_KEYWORDS atau 'restoran-umum'.
+    Anggota = lead yang jenis usahanya (dari nama) cocok + kota cocok (bila
+    diisi) + punya tag minat itu (bila diisi). Nama segmen diturunkan dari
+    pilihan (bila sudah ada segmen bernama sama, dipakai ulang — anggota
+    ditambah idempotent). Return {segment_id, nama, jumlah}."""
+    jenis_valid = [j for j, _ in JENIS_KEYWORDS] + ["restoran-umum"]
+    if jenis_usaha_pilih not in jenis_valid:
+        raise ValueError(f"jenis usaha tidak dikenal: {jenis_usaha_pilih}")
+    label_jenis = jenis_usaha_pilih.replace("-", " ").title()
+    nama = f"{label_jenis} — {kota or 'Semua kota'}"
+    if minat:
+        nama += f" · {minat}"
+    leads = db.query("SELECT id, nama, kota, minat FROM leads ORDER BY nama")
+    anggota = []
+    for l in leads:
+        utama, _ = jenis_usaha(l["nama"])
+        if utama != jenis_usaha_pilih:
+            continue
+        if kota and (l.get("kota") or "") != kota:
+            continue
+        if minat and minat not in (l.get("minat") or []):
+            continue
+        anggota.append(l["id"])
+    sid = _segment_terdaftar(
+        nama, {"lapis": "g2-dropdown", "jenis_usaha": jenis_usaha_pilih,
+               "kota": kota, "minat": minat})
+    _tambah_anggota(sid, anggota)
+    jumlah = int(db.query_scalar(
+        "SELECT count(*) FROM lead_segments WHERE segment_id = %s"
+        % db.esc(sid)))
+    return {"segment_id": sid, "nama": nama, "jumlah": jumlah}
+
+
 def cari_mirip(lead_id: str, k: int = 5) -> list[dict]:
     """Lead paling mirip (cosine, pgvector) — yang punya embedding saja."""
     return db.query(

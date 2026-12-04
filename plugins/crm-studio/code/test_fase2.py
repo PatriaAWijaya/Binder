@@ -45,7 +45,10 @@ def buat_db_test() -> None:
     su_psql(f"DROP DATABASE IF EXISTS {TEST_DB};")
     su_psql(f"CREATE DATABASE {TEST_DB} OWNER crm_studio;")
     su_psql("CREATE EXTENSION IF NOT EXISTS vector;", dbname=TEST_DB)
-    for f in [BASE / "sql" / "001_schema_fase1.sql", BASE / "sql" / "002_fase2.sql"]:
+    for f in [BASE / "sql" / "001_schema_fase1.sql", BASE / "sql" / "002_fase2.sql",
+              BASE / "sql" / "003_fase3.sql", BASE / "sql" / "004_fase5.sql",
+              BASE / "sql" / "005_media.sql", BASE / "sql" / "006_multiakun.sql",
+              BASE / "sql" / "007_fase4.sql", BASE / "sql" / "009_tunda.sql"]:
         env = dict(os.environ, PGPASSWORD=db.read_password())
         r = subprocess.run(["psql", "-h", "127.0.0.1", "-U", "crm_studio",
                             "-d", TEST_DB, "-v", "ON_ERROR_STOP=1", "-f", str(f)],
@@ -287,9 +290,10 @@ class Fase2Test(unittest.TestCase):
             r = kirim({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
             nama_tools = [t["name"] for t in r["result"]["tools"]]
             # Server tumbuh dari 8 tool (Fase 2) menjadi 20 (Fase 3: +4
-            # channels; Fase 5: +4 scrape +4 dashboard). Uji Fase 2
-            # memeriksa 8 tool Fase 2-nya ADA, bukan jumlah total.
-            self.assertEqual(len(nama_tools), 20)
+            # channels; Fase 5: +4 scrape +4 dashboard) lalu 36 (Fase 4
+            # build scrape: +16 tool job/enrichment/flow/mutu/sosial).
+            # Uji Fase 2 memeriksa 8 tool Fase 2-nya ADA, bukan jumlah total.
+            self.assertEqual(len(nama_tools), 36)
             for wajib in ("segment_leads", "tag_lead", "score_lead",
                           "draft_followup", "advance_stage",
                           "summarize_thread", "log_reply",

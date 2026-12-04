@@ -33,12 +33,12 @@ if [ "$GAGAL" = 0 ]; then
     fi
 fi
 if [ "$GAGAL" = 0 ]; then
-    for mig in sql/002_fase2.sql sql/003_fase3.sql sql/004_fase5.sql sql/005_media.sql; do
+    for mig in sql/002_fase2.sql sql/003_fase3.sql sql/004_fase5.sql sql/005_media.sql sql/006_multiakun.sql sql/007_fase4.sql sql/008_b5.sql sql/009_tunda.sql; do
         PGPASSWORD=$(grep '^CRM_DB_PASSWORD=' .env | cut -d= -f2-) \
             psql -h 127.0.0.1 -U crm_studio -d crm_studio -v ON_ERROR_STOP=1 -q -f "$mig" \
             >/dev/null 2>&1 || { LOG "Migrasi $mig: GAGAL"; GAGAL=1; }
     done
-    LOG "Migrasi 002/003/004/005: diterapkan"
+    LOG "Migrasi 002/003/004/005/006: diterapkan"
 fi
 
 # 3. WAHA (port 3000) ---------------------------------------------------------

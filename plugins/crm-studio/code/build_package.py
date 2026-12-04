@@ -102,6 +102,22 @@ def rakit() -> dict:
     if n != 1:
         raise SystemExit("sanitasi 004_fase5.sql gagal (pola seed tidak cocok)")
     sql004.write_text(teks_baru, encoding="utf-8")
+    # Sanitasi 006_multiakun.sql: seed tiga akun nyata (termasuk nomor WA
+    # pilot) diganti blok komentar — operator menautkan akun sendiri dari
+    # Pengaturan sesudah instalasi. Pola generik (tanpa menulis nomor
+    # nyatanya di skrip ini); greedy sampai ON CONFLICT terakhir.
+    sql006 = dst_code / "sql" / "006_multiakun.sql"
+    teks = sql006.read_text(encoding="utf-8")
+    teks_baru, n = re.subn(
+        r"-- Seed: tiga akun NYATA[\s\S]*"
+        r"ON CONFLICT \(channel, handle\) DO NOTHING;\n",
+        "-- Seed akun: TIDAK disertakan di paket (akun nyata adalah data\n"
+        "-- pribadi operator). Sesudah instalasi, tautkan akun sendiri dari\n"
+        "-- Studio: Pengaturan -> Channel -> Tautkan akun (tanpa token).\n",
+        teks)
+    if n != 1:
+        raise SystemExit("sanitasi 006_multiakun.sql gagal (pola seed tidak cocok)")
+    sql006.write_text(teks_baru, encoding="utf-8")
     ringkasan["code"] = len(list(dst_code.rglob("*")))
     # skills/ (6 SKILL.md).
     dst_skills = PKG / "skills"

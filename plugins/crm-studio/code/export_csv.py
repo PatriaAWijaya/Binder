@@ -42,7 +42,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--segment")
-    g.add_argument("--kategori", choices=["cold", "warm", "hot", "blokir"])
+    g.add_argument("--kategori", choices=["cold", "warm", "hot", "tunda",
+                                           "blokir"])
     g.add_argument("--semua", action="store_true")
     ap.add_argument("--out")
     args = ap.parse_args()

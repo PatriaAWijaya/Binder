@@ -1,10 +1,10 @@
-# RELEASE_CHECKLIST — CRM Studio v0.5.0 (paket marketplace terpisah)
+# RELEASE_CHECKLIST — CRM Studio v0.6.0 (paket marketplace terpisah)
 
-**Status: PUSH 30 Nov 2026 — target DIPUTUSKAN Patria 14:48 WIB: tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/ (bukan repo terpisah).**
+**Status: PUSH 4 Des 2026 (V12 — vonis Patria ~13:52 WIB + konfirmasi kedua ~14:09 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/ + entri katalog marketplace/plugin-catalog/plugins/crm-studio/.**
 
-## Siap (terverifikasi 30 Nov 2026)
+## Siap (terverifikasi 4 Des 2026 — rakit ulang dari code/ saat ini)
 
-- [x] 6 plugin MCP (20 tools; `tools/list` per plugin terverifikasi)
+- [x] 6 plugin MCP (36 tools; `tools/list` per plugin terverifikasi)
 - [x] 6 skill SKILL.md (prosa saja, patuh blocker katalog)
 - [x] Studio UI 3 kolom (vonis Patria 30 Nov 2026 14:16 WIB) — semua
       halaman 200, impor CSV + media terverifikasi, kill switch ~2 detik
@@ -27,18 +27,15 @@
       mengunduhnya dari rilis gosom v1.30.1 saat instal; uji paket
       menegaskan provisioning, bukan keberadaan biner.
 - [x] `docs/OPERATOR.md` + `docs/KLIEN.md` lengkap
-- [x] `plugin.json` (manifest v0.5.0) + `README.md` paket
+- [x] `plugin.json` (manifest v0.6.0) + `README.md` paket
+- [x] B-5 rotasi akun operator + B-8 status funnel `tunda` (4 Des 2026, terverifikasi: test_fase4_scrape 25/25, test_tunda_b8 8/8)
+- [x] Entri katalog Marketplace: `marketplace/plugin-catalog/plugins/crm-studio/plugin.json` — 1 app stdio (`~/.crm-studio/bin/crm-studio-mcp`, semua 36 tool) + skills `[]`; `bun run marketplace:build:plugins -- --check` lolos; 257 plugin di katalog
 
 ## Masih butuh (keputusan Patria — BUKAN dikerjakan sendiri)
 
 - [x] **Target repo push: DIPUTUSKAN 30 Nov 2026 14:48 WIB — tetap di repo `PatriaAWijaya/Binder`, section `plugins/crm-studio/`** (vonis Patria; bukan repo terpisah).
-- [ ] **Vonis blocker katalog #4** (chat BINDER): build katalog menolak
-      SKILL.md berisi MCP/URL/perintah install; label `source` salah
-      untuk konten upstream; jalur pack hanya terima provider
-      openai/anthropic/cursor. Paket disiapkan sampai "siap push",
-      tetapi **lolos/tidaknya katalog BELUM bisa dibuktikan** sebelum
-      vonis ini.
-- [ ] Harga paket + perawatan (dokumen klien sengaja tanpa harga).
+- [x] **Vonis blocker katalog #4 (V12, DIPUTUSKAN 4 Des 2026 ~13:52 WIB):** format katalog dipenuhi — 1 app per plugin (stdio ke peluncur `~/.crm-studio/bin/crm-studio-mcp`, dibuat install.sh), skills `[]` sampai versi skill dipin, skill paket prosa saja (tanpa MCP/URL/perintah install). Build katalog lolos 4 Des 2026.
+- [ ] Harga paket + perawatan (dokumen klien sengaja tanpa harga; lisensi tahunan dirancang terpisah di `docs/lisensi-mcp.md`, R19 — belum diimplementasikan di paket ini).
 
 ## Batasan yang dicatat jujur (bukan blocker rilis paket)
 
@@ -58,7 +55,11 @@
 3. Commit + push (pola `push_rebased.py` bila perlu) — selesai
    30 Nov 2026.
 4. Daftarkan di katalog marketplace BINDER; uji instal 1 klik dari
-   Marketplace di host bersih — BELUM: butuh vonis blocker katalog #4
-   + pekerjaan format (katalog plugin hanya terima 1 app per plugin
-   dan skill yang sudah terbit; CRM Studio punya 6 app + 6 skill
-   yang belum terbit).
+   Marketplace di host bersih — SELESAI 4 Des 2026 (V12): entri katalog
+   `marketplace/plugin-catalog/plugins/crm-studio/plugin.json` (1 app
+   stdio + skills `[]`) + `crm-studio` di `order` catalog.json; build
+   katalog lolos (`--check` + build, 257 plugin); output generated
+   (renderer/worker/mobile/snapshot) memuat CRM Studio v0.6.0. Uji
+   instal 1 klik di host bersih BELUM dilakukan — `install.sh --check`
+   di scratch adalah verifikasi yang dilakukan; instal penuh butuh
+   Postgres + WAHA di host bersih.

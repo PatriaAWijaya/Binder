@@ -90,41 +90,84 @@ def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
         leads = db.query("SELECT * FROM leads ORDER BY skor DESC")
     if maks:
         leads = leads[:maks]
+    # Fase 4 B-8: lead Tunda TIDAK dikirimi follow-up (sedang tidak di
+    # tempat) — dilewati tanpa draf, dicatat di log. Peta stage dibaca
+    # sekali di awal, bukan per lead.
+    tahap_lead = {r["lead_id"]: r["kategori"] for r in db.query(
+        "SELECT lead_id, kategori FROM lead_stages")}
     log = log_path(camp["nama"])
+    rotasi = bool(camp.get("rotasi_akun"))
+    beban_tambahan: dict[str, int] = {}  # akun_id -> kiriman putaran ini (rotasi)
     hasil = {"campaign": camp["nama"], "channels": chans, "mode":
              "DRY-RUN" if dry_run else "KIRIM",
              "terkirim": 0, "draf": 0, "gagal": 0, "ditolak": 0,
-             "dilewati": 0, "per_channel": {}}
+             "dilewati": 0, "per_channel": {}, "per_akun": {}}
     for i, lead in enumerate(leads, 1):
         if not dry_run and harus_berhenti(campaign_id):
             hasil["dihentikan"] = (f"kill switch sesudah {i - 1} lead "
                                    f"(status berhenti / file stop)")
             break
+        if tahap_lead.get(lead["id"]) == "tunda":
+            hasil["dilewati"] += 1
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"no": i, "lead": lead["nama"],
+                                    "status": "dilewati",
+                                    "alasan": "tunda — lead sedang tidak di "
+                                    "tempat, tidak dikirimi follow-up",
+                                    "waktu": datetime.now(WIB).isoformat()},
+                                   ensure_ascii=False) + "\n")
+            continue
         ch = channels.channel_untuk_lead(lead, chans)
         if ch is None:
             hasil["dilewati"] += 1
             continue
+        # G3 — pilih akun pengirim: rotasi otomatis (round-robin beban
+        # paling ringan, lewati akun yang cap/putus) atau akun campaign /
+        # default channel itu. Akun dicatat di draf + pesan terkirim.
+        akun = None
+        if rotasi:
+            akun = channels.pilih_akun(ch, beban_tambahan)
+            if akun is None:
+                hasil["ditolak"] += 1
+                with open(log, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"no": i, "lead": lead["nama"],
+                                        "channel": ch, "status": "ditolak",
+                                        "alasan": "tidak ada akun yang bisa "
+                                        "kirim (semua cap/putus)",
+                                        "waktu": datetime.now(WIB).isoformat()},
+                                       ensure_ascii=False) + "\n")
+                continue
+        else:
+            akun = channels.akun_pengirim_campaign(campaign_id)
+        akun_id = akun["id"] if akun else None
+        if akun_id:
+            beban_tambahan[akun_id] = beban_tambahan.get(akun_id, 0) + 1
         # Draf selalu disimpan (status 'draf', channel = channel yang dipilih,
         # campaign = campaign yang sedang dijalankan).
         draf = draft_mod.draft_followup(lead["id"], provider="template",
-                                        channel=ch, campaign_id=campaign_id)
+                                        channel=ch, campaign_id=campaign_id,
+                                        akun_operator_id=akun_id)
         isi = draf.get("draf") or ""
         if not isi:
             hasil["ditolak"] += 1
             continue
         hasil["per_channel"][ch] = hasil["per_channel"].get(ch, 0) + 1
+        if akun:
+            kunci_akun = akun.get("handle") or akun_id
+            hasil["per_akun"][kunci_akun] = hasil["per_akun"].get(kunci_akun, 0) + 1
         if dry_run:
             status, alasan = "draf", "dry-run (draf tercatat, tidak memanggil API)"
             hasil["draf"] += 1
         else:
             r = channels.kirim(lead["id"], isi, ch, campaign_id=campaign_id,
-                               dry_run=False)
+                               dry_run=False, akun_operator_id=akun_id)
             status = r["status"]
             alasan = r.get("alasan") or r.get("info")
             if status in hasil:
                 hasil[status] += 1
         with open(log, "a", encoding="utf-8") as f:
             f.write(json.dumps({"no": i, "lead": lead["nama"], "channel": ch,
+                                "akun": (akun.get("handle") if akun else None),
                                 "status": status, "alasan": alasan,
                                 "waktu": datetime.now(WIB).isoformat()},
                                ensure_ascii=False) + "\n")

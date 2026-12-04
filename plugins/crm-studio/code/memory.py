@@ -21,8 +21,10 @@ BASE = Path(__file__).resolve().parent
 
 
 def log_reply(lead_id: str, isi: str, channel: str = "whatsapp",
-              campaign_id: str | None = None, waktu=None) -> dict:
-    """Catat satu balasan masuk + jalankan intent + funnel. Return ringkasan hasil."""
+              campaign_id: str | None = None, waktu=None,
+              akun_operator_id: str | None = None) -> dict:
+    """Catat satu balasan masuk + jalankan intent + funnel. Return ringkasan hasil.
+    G3: balasan tercatat beserta akun penerimanya (akun_operator_id)."""
     intent, conf, cocok = intent_mod.classify(isi)
     stage_sebelum = funnel.get_stage(lead_id)
     if stage_sebelum is None:
@@ -31,10 +33,11 @@ def log_reply(lead_id: str, isi: str, channel: str = "whatsapp",
         campaign_id = stage_sebelum.get("campaign_id")
     cta = cocok[0] if cocok else None
     db.exec_sql(
-        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, intent, waktu) "
-        "VALUES (%s, %s, 'masuk', %s, %s, 'dibalas', %s, %s)"
+        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, intent, akun_operator_id, waktu) "
+        "VALUES (%s, %s, 'masuk', %s, %s, 'dibalas', %s, %s, %s)"
         % (db.esc(lead_id), db.esc(campaign_id) if campaign_id else "NULL",
            db.esc(isi), db.esc(channel), db.esc(intent),
+           db.esc(akun_operator_id) if akun_operator_id else "NULL",
            db.esc(waktu) if waktu else "now()"))
     try:
         transisi = funnel.advance_stage(

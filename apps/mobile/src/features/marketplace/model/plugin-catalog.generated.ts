@@ -8678,4 +8678,35 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
       },
     ],
   },
+  {
+    slug: "crm-studio",
+    name: "CRM Studio",
+    tagline: "Persistent follow-up for WhatsApp, Telegram, and Messenger",
+    description:
+      "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing — with multi-account rotation, daily caps, and one-click control from the Studio UI. Install the package first: download plugins/crm-studio from the BINDER repository and run install.sh. Then connect: BINDER starts the local MCP server that the installer placed at ~/.crm-studio/bin/crm-studio-mcp.",
+    category: "productivity",
+    creatorName: "BINDER",
+    version: "0.6.0",
+    prompts: [
+      { id: "prompt-find-leads", text: "Find 10 restaurants in Surabaya and add them as leads." },
+      { id: "prompt-segment", text: "Group the new leads by interest and city." },
+      {
+        id: "prompt-draft",
+        text: "Draft a follow-up for the cold leads, in Bahasa Indonesia, one short message each.",
+      },
+    ],
+    websiteUrl: null,
+    privacyPolicyUrl: null,
+    termsUrl: null,
+    featured: false,
+    apps: [
+      {
+        id: "app-crm-studio-mcp",
+        name: "CRM Studio",
+        description:
+          "Scrape, segment, draft, send, inbox, and campaign tools over the local CRM Studio MCP server. Needs the CRM Studio package installed (install.sh) with Postgres, WAHA, and the Studio stack running.",
+        server: { name: "crm-studio", transport: "stdio", command: "~/.crm-studio/bin/crm-studio-mcp", args: [] },
+      },
+    ],
+  },
 ];

@@ -19,6 +19,15 @@ layar Studio, dengan 1 klik.
    WhatsApp), Python 3.12, dan **nomor WhatsApp khusus untuk pengiriman**
    (jangan pakai nomor pribadi utama — nomor baru perlu masa pemanasan,
    lihat §6).
+4. Masuk ke Studio dengan **akun BINDER Anda** (tidak ada akun Studio
+   terpisah, tidak ada token yang perlu disalin).
+5. Ikuti **onboarding 3 langkah** saat pertama masuk: (1) sambungkan
+   WhatsApp dengan scan kode QR di layar (bisa dilewati dulu dengan
+   "Nanti saja"), (2) ceritakan usaha Anda (kategori + kota + nama
+   usaha + tujuan: cari pelanggan baru / follow-up pelanggan lama /
+   isi database), (3) masukkan lead pertama — cari di Google Maps atau
+   impor CSV — lalu sistem mengusulkan segmen + campaign pertama Anda
+   dengan satu tombol **Buat campaign**.
 
 ## 2. Layar Studio — tiga kolom
 
@@ -34,11 +43,26 @@ Satu layar, tiga kolom (seperti laporan):
 - **KANAN — Menu campaign.** Materi campaign (arahan/brief), media
   yang akan disebarkan (gambar/video/dokumen), dan panel pengiriman:
   berapa kontak berhasil, berapa gagal, daftar per kontak, dan tombol
-  **"Mulai broadcast baru"** + **Berhenti**.
+  **"Mulai broadcast baru"** + **Berhenti**. Pengirim campaign bisa
+  dipilih dari daftar akun Anda (bila Anda menautkan lebih dari satu
+  nomor/akun per channel); sistem bisa merotasi pengiriman antar akun
+  Anda secara otomatis supaya satu nomor tidak bekerja terlalu keras.
+
+Layar lain di menu kiri: **Cari lead baru** (cari prospek dari Google
+Maps/Threads/TikTok atau impor CSV, lalu simpan yang dipilih ke
+database), **Segmen** (kelompok prospek + buat segmen baru dengan
+memilih jenis usaha + kota + minat dari dropdown — sistem yang
+menghitung anggotanya), **Funnel** (tiga tabel Cold/Warm/Hot + Daftar
+Blokir + angka konversi), **Pengaturan → Channel** (kartu per channel:
+WhatsApp, Telegram, Messenger, DM Instagram, Threads, LinkedIn,
+TikTok — status Terhubung/Belum terhubung + tombol Hubungkan; tiap
+channel bisa menautkan beberapa akun).
 
 ## 3. Campaign pertama Anda
 
-1. **Masukkan database.** Dua cara: impor CSV sendiri (kolom kiri →
+1. **Masukkan database.** Tiga cara: cari lead baru dari Google Maps
+   (menu Database → Cari lead baru — tulis kata kunci + kota, centang
+   hasil yang cocok, Simpan ke database), impor CSV sendiri (kolom kiri →
    "Tambah database sendiri" — unggah berkas CSV berisi nama, nomor
    telepon, kota, dan lain-lain; baris tanpa nomor telepon dilewati)
    atau minta operator menarik database dari Google Maps.
@@ -101,7 +125,9 @@ penuh.
 ## 8. Yang perlu Anda tahu (jujur)
 
 - Follow-up berjalan lewat **WhatsApp** (utama), Telegram, dan
-  Messenger — Instagram DM belum tersedia di versi ini.
+  Messenger — DM Instagram belum tersedia di versi ini (kartunya
+  tertulis "Segera hadir"); LinkedIn dan TikTok bisa ditautkan, tapi
+  pengiriman lewat keduanya masih manual dulu.
 - Balasan prospek masuk ke satu inbox terpadu di Studio; balasan
   dipakai otomatis sebagai bahan follow-up berikutnya.
 - Peta sebaran prospek tersedia bila data Anda punya koordinat

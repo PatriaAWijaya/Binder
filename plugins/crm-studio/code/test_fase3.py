@@ -52,7 +52,11 @@ def buat_db_test() -> None:
     su_psql("CREATE EXTENSION IF NOT EXISTS vector;", dbname=TEST_DB)
     for f in [BASE / "sql" / "001_schema_fase1.sql",
               BASE / "sql" / "002_fase2.sql", BASE / "sql" / "003_fase3.sql",
-              BASE / "sql" / "004_fase5.sql", BASE / "sql" / "005_media.sql"]:
+              BASE / "sql" / "004_fase5.sql", BASE / "sql" / "005_media.sql",
+              BASE / "sql" / "006_multiakun.sql",
+              BASE / "sql" / "007_fase4.sql",
+              BASE / "sql" / "008_b5.sql",
+              BASE / "sql" / "009_tunda.sql"]:
         env = dict(os.environ, PGPASSWORD=db.read_password())
         r = subprocess.run(["psql", "-h", "127.0.0.1", "-U", "crm_studio",
                             "-d", TEST_DB, "-v", "ON_ERROR_STOP=1", "-f", str(f)],
@@ -81,6 +85,16 @@ class StubHandler(BaseHTTPRequestHandler):
             self._kirim(404, resp)
             return
         self._kirim(200, resp)
+
+    def do_GET(self):
+        # Fase 4 B-10: kesiapan kirim memanggil getMe sebelum start
+        # campaign mode send — stub menjawab seperti API asli.
+        if self.path.startswith("/bot") and self.path.endswith("/getMe"):
+            self._kirim(200, {"ok": True,
+                              "result": {"id": 1, "username": "mybinder_bot",
+                                         "first_name": "MyBinder"}})
+            return
+        self._kirim(404, {"error": "tidak dikenal"})
 
     def _kirim(self, kode, obj):
         data = json.dumps(obj).encode()

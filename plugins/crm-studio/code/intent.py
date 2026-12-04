@@ -32,6 +32,11 @@ _RULES: list[tuple[str, list[str], float]] = [
                    "sudah kirim uang", "sudah tf", "bukti bayar", "sudah lunas"], 0.9),
     ("tanya_harga", ["harga", "biaya", "tarif", "berapa", "paket", "pricelist",
                      "price list", "harganya", "biayanya", "ongkos"], 0.7),
+    # Fase 4 B-8: out_of_office — lead sedang tidak di tempat. Dipetakan ke
+    # keadaan funnel baru `tunda` (V11 diputuskan 4 Des 2026), bukan Cold.
+    ("out_of_office", ["sedang cuti", "lagi cuti", "di luar kota",
+                       "sedang di luar negeri", "out of office",
+                       "lagi di luar kota", "balik bulan depan"], 0.7),
     ("tertarik", ["tertarik", "boleh", "kirum demo", "kirim demo", "kirim contoh",
                   "lanjut", "boleh coba", "mau coba", "ok kirim", "oke kirim",
                   "silakan kirim", "silahkan kirim", "menarik", "coba dulu",
@@ -64,6 +69,29 @@ def classify(teks: str) -> tuple[str, float, list[str]]:
         if cocok:
             return intent, conf, cocok
     return "tidak_jelas", 0.5, []
+
+
+# ---------------- Fase 4 B-8: label intent -> laporan mutu sumber ----------------
+# Pemetaan intent internal -> label ala MailerFind (§12.1.6), dipakai
+# laporan_mutu_sumber di scrape.py. Bukan klasifikasi baru — hanya nama
+# label untuk agregat per sumber+mode.
+_LABEL_MAILERFIND = {
+    "tertarik": "interested",
+    "tanya_join": "interested",
+    "tanya_rekening": "interested",
+    "transaksi": "interested",
+    "tanya_harga": "pricing",
+    "tolak": "not_interested",
+    "negatif": "not_interested",
+    "stop": "do_not_contact",
+    "out_of_office": "out_of_office",
+    "tidak_jelas": "tidak_jelas",
+}
+
+
+def label_mailerfind(intent: str | None) -> str:
+    """Intent internal -> label laporan mutu sumber (B-8)."""
+    return _LABEL_MAILERFIND.get(intent or "", "tidak_jelas")
 
 
 if __name__ == "__main__":

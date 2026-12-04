@@ -49,6 +49,18 @@ sediakan_gosom() {
   echo "gosom siap: code/bin/google_maps_scraper"
 }
 
+pasang_peluncur() {
+  # Peluncur MCP untuk entri katalog Marketplace (1 app stdio, semua tool).
+  # Jalur tetap: ~/.crm-studio/bin/crm-studio-mcp (pola Paper: ~/.paper/bin/paper).
+  # BINDER menjalankan perintah ini saat user menghubungkan CRM Studio.
+  local dir="$HOME/.crm-studio/bin"
+  mkdir -p "$dir" || fail "tidak bisa buat $dir"
+  printf '#!/usr/bin/env bash\n# Peluncur MCP CRM Studio (36 tool) — dibuat install.sh.\nexec python3 "%s/code/mcp_server.py" "$@"\n' "$(pwd)" > "$dir/crm-studio-mcp" \
+    || fail "tidak bisa tulis $dir/crm-studio-mcp"
+  chmod +x "$dir/crm-studio-mcp"
+  echo "peluncur MCP: $dir/crm-studio-mcp"
+}
+
 cek_syarat() {
   echo "== cek syarat CRM Studio =="
   command -v python3 >/dev/null || fail "python3 tidak ditemukan"
@@ -92,20 +104,24 @@ if [ ! -f code/.env ]; then
   chmod 600 code/.env
   fail "code/.env baru dibuat (contoh). Isi CRM_DB_PASSWORD, lalu jalankan lagi."
 fi
-# Skema: 001-005 (idempotent, IF NOT EXISTS) — dijalankan sebagai role crm_studio.
+# Skema: 001 (recover_db.py) + 002-009 (di bawah, idempotent).
 # recover_db.py --tanpa-data-pilot membangun role + DB + pgvector + skema 001
 # TANPA impor 71 lead pilot (data pilot TIDAK ikut paket; host bersih mulai kosong).
 # Perintah ini memakai PGPASSWORD dari code/.env via crm_db.py (recover_db.py).
 python3 code/recover_db.py --tanpa-data-pilot || fail "recover_db.py gagal (cek code/.env + Postgres jalan)"
-echo "== terapkan migrasi 002-005 =="
+echo "== terapkan migrasi 002-009 =="
 PGPASSWORD="$(grep '^CRM_DB_PASSWORD=' code/.env | cut -d= -f2-)" \
   psql -h 127.0.0.1 -U crm_studio -d crm_studio -v ON_ERROR_STOP=1 -q \
   -f code/sql/002_fase2.sql -f code/sql/003_fase3.sql \
   -f code/sql/004_fase5.sql -f code/sql/005_media.sql \
-  || fail "migrasi 002-005 gagal"
+  -f code/sql/006_multiakun.sql -f code/sql/007_fase4.sql \
+  -f code/sql/008_b5.sql -f code/sql/009_tunda.sql \
+  || fail "migrasi 002-009 gagal"
+pasang_peluncur
 echo "== instalasi selesai =="
 echo "Langkah berikut:"
 echo "  1. Isi kredensial: code/.env.waha, code/.env.webhook, code/.env.studio"
 echo "     (lihat docs/OPERATOR.md bagian 9 — nilai TIDAK pernah ditulis di dokumen)"
 echo "  2. Nyalakan WAHA (engine NOWEB) + jalankan: cd code && ./start-crm-studio.sh"
 echo "  3. Buka Studio UI di http://127.0.0.1:3300"
+echo "  4. Di BINDER: Marketplace -> CRM Studio -> Connect (peluncur MCP ada di ~/.crm-studio/bin/crm-studio-mcp)"

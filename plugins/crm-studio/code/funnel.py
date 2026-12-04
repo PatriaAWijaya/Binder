@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""State machine funnel CRM Studio — Cold / Warm / Hot / Blokir (Fase 1b + 2).
+"""State machine funnel CRM Studio — Cold / Warm / Hot / Tunda / Blokir
+(Fase 1b + 2; Fase 4 B-8: keadaan `tunda` untuk `out_of_office`, V11).
 
 Aturan mengikuti `followup-pipeline.md` §2 + penajaman di `fase2-design.md` §4:
 `tanya_join` / `tanya_rekening` / `transaksi` dari Cold LANGSUNG ke Hot
@@ -15,21 +16,27 @@ import crm_db as db
 WIB = ZoneInfo("Asia/Jakarta")
 
 # intent -> (dari_yang_boleh, ke, butuh_flag_atensi)
+# Fase 4 B-8 (V11 diputuskan 4 Des 2026): `out_of_office` masuk keadaan
+# funnel baru `tunda`, bukan dipaksakan ke Cold. Dari `tunda`, balasan
+# baru yang menandakan kembali aktif memindahkan lead lagi (Warm/Hot
+# bila tertarik, Cold bila negatif, Blokir bila menolak/stop) — jadi
+# lead tunda tidak macet; `kembali` (trigger) + `sweep_tunda` di bawah
+# yang mengembalikan ke Cold sesudah jeda.
 _TRANSISI_BALASAN = {
-    "tertarik": ({"cold", "warm"}, "warm", False),
-    "tanya_harga": ({"cold", "warm"}, "warm", False),
-    "tanya_join": ({"cold", "warm"}, "hot", False),
-    "tanya_rekening": ({"cold", "warm"}, "hot", False),
-    "transaksi": ({"cold", "warm"}, "hot", False),
-    "negatif": ({"cold", "warm"}, "cold", True),
-    "tolak": ({"cold", "warm", "hot"}, "blokir", False),
-    "stop": ({"cold", "warm", "hot"}, "blokir", False),
-    "tidak_jelas": ({"cold", "warm"}, "warm", False),  # merespon tapi tak jelas = tetap Warm
+    "tertarik": ({"cold", "warm", "tunda"}, "warm", False),
+    "tanya_harga": ({"cold", "warm", "tunda"}, "warm", False),
+    "tanya_join": ({"cold", "warm", "tunda"}, "hot", False),
+    "tanya_rekening": ({"cold", "warm", "tunda"}, "hot", False),
+    "transaksi": ({"cold", "warm", "tunda"}, "hot", False),
+    "negatif": ({"cold", "warm", "tunda"}, "cold", True),
+    "out_of_office": ({"cold", "warm", "hot"}, "tunda", True),
+    "tolak": ({"cold", "warm", "hot", "tunda"}, "blokir", False),
+    "stop": ({"cold", "warm", "hot", "tunda"}, "blokir", False),
+    "tidak_jelas": ({"cold", "warm", "tunda"}, "warm", False),  # merespon tapi tak jelas = tetap Warm
 }
 
 
-def get_stage(lead_id: str) -> dict | None:
-    return db.query_one(
+def get_stage(lead_id: str) -> dict | None:    return db.query_one(
         "SELECT lead_id, kategori, alasan, flag_atensi, interest_dicoba, "
         "campaign_id, cta, tahap_percakapan, durasi_detik, jam, updated_at "
         "FROM lead_stages WHERE lead_id = %s" % db.esc(lead_id))
@@ -61,8 +68,8 @@ def _audit_memori(lead_id: str, teks: str) -> None:
 def advance_stage(lead_id: str, trigger: str, intent: str | None = None,
                   campaign_id: str | None = None, cta: str | None = None,
                   alasan: str | None = None) -> dict:
-    """Pindahkan stage satu lead. trigger: 'reply' | 'timeout' | 'recontact'.
-    Return dict {lead_id, dari, ke, intent, alasan}."""
+    """Pindahkan stage satu lead. trigger: 'reply' | 'timeout' | 'kembali' |
+    'recontact'. Return dict {lead_id, dari, ke, intent, alasan}."""
     stage = get_stage(lead_id)
     if stage is None:
         raise ValueError(f"lead {lead_id} belum punya baris lead_stages")
@@ -82,6 +89,13 @@ def advance_stage(lead_id: str, trigger: str, intent: str | None = None,
     elif trigger == "timeout":
         if dari != "warm":
             raise ValueError(f"timeout hanya berlaku dari warm (sekarang {dari})")
+        ke, flag = "cold", True
+    elif trigger == "kembali":
+        # Fase 4 B-8: kembalikan lead Tunda ke Cold sesudah jeda (dipakai
+        # sweep_tunda + pengembalian manual). Flag atensi: follow-up
+        # berikutnya pakai interest berbeda (pola timeout Warm -> Cold).
+        if dari != "tunda":
+            raise ValueError(f"kembali hanya berlaku dari tunda (sekarang {dari})")
         ke, flag = "cold", True
     elif trigger == "recontact":
         raise ValueError("recontact memakai recontact_blocked(), bukan advance_stage()")
@@ -112,6 +126,41 @@ def advance_stage(lead_id: str, trigger: str, intent: str | None = None,
             "alasan": alasan_txt, "flag_atensi": flag, "tahap": tahap}
 
 
+# ---------------- Fase 4 B-8: label intent -> funnel ----------------
+# Pemetaan label (§12.1.6) ke intent internal. `wrong_person` dan
+# `unsubscribe` tidak punya intent sendiri: keduanya dipetakan ke intent
+# yang menghasilkan funnel yang sama (tolak -> Blokir; wrong_person ->
+# Cold + flag "data salah" via alasan). `out_of_office` -> keadaan
+# funnel baru `tunda` (V11 diputuskan 4 Des 2026; bukan lagi fallback
+# Cold + flag atensi).
+LABEL_KE_INTENT = {
+    "interested": "tertarik",
+    "pricing": "tanya_harga",
+    # not_interested = kurang tertarik -> Cold + flag atensi (bukan Blokir:
+    # Blokir hanya untuk penolakan tegas / stop, sesuai followup-pipeline).
+    "not_interested": "negatif",
+    "wrong_person": "negatif",
+    "do_not_contact": "stop",
+    "unsubscribe": "stop",
+    "out_of_office": "out_of_office",
+}
+
+
+def advance_dari_label(lead_id: str, label: str, campaign_id: str | None = None,
+                       cta: str | None = None) -> dict:
+    """Terima satu label intent (B-8) -> pindahkan stage lead.
+
+    `wrong_person` sengaja dipetakan ke Cold + flag atensi + alasan
+    "data salah" (bukan ke Blokir): lead-nya salah orang, bukan menolak.
+    Return hasil advance_stage + label yang dipakai."""
+    if label not in LABEL_KE_INTENT:
+        raise ValueError(f"label tidak dikenal: {label}")
+    intent = LABEL_KE_INTENT[label]
+    alasan = f"label:{label}" if label != "wrong_person" else "label:wrong_person (data salah)"
+    return advance_stage(lead_id, "reply", intent=intent,
+                         campaign_id=campaign_id, cta=cta, alasan=alasan)
+
+
 def sweep_timeout(jeda_hari: int = 2) -> list[dict]:
     """Pindahkan Warm tanpa balasan melewati jeda kembali ke Cold (flag atensi).
     Kriteria: balasan masuk terakhir (atau pesan keluar pertama) lebih lama
@@ -133,6 +182,33 @@ def sweep_timeout(jeda_hari: int = 2) -> list[dict]:
             hasil.append(advance_stage(
                 r["lead_id"], "timeout", campaign_id=r["campaign_id"],
                 alasan=f"timeout: tidak ada balasan >= {jeda_hari} hari"))
+    return hasil
+
+
+def sweep_tunda(jeda_hari: int = 14) -> list[dict]:
+    """Kembalikan lead Tunda yang sudah melewati jeda ke Cold (flag atensi).
+
+    Jeda dihitung sejak lead masuk keadaan Tunda (lead_stages.updated_at),
+    bukan sejak balasan terakhir — balasan `out_of_office` sendiri yang
+    membuatnya tunda, jadi patokannya kapan ia ditunda. Default 14 hari:
+    cuti / di luar kota biasanya mingguan; lead yang kembali lebih cepat
+    tidak menunggu sweep — balasannya sendiri memindahkannya (Warm/Hot).
+    Return daftar hasil transisi."""
+    rows = db.query(
+        "SELECT lead_id, campaign_id, updated_at FROM lead_stages "
+        "WHERE kategori = 'tunda'")
+    hasil = []
+    now = datetime.now(timezone.utc)
+    for r in rows:
+        t = r["updated_at"]
+        if t is None:
+            continue
+        if isinstance(t, str):
+            t = datetime.fromisoformat(t)
+        if (now - t).days >= jeda_hari:
+            hasil.append(advance_stage(
+                r["lead_id"], "kembali", campaign_id=r["campaign_id"],
+                alasan=f"kembali: tunda >= {jeda_hari} hari"))
     return hasil
 
 
