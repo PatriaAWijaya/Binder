@@ -237,8 +237,9 @@ class TestStatus(unittest.TestCase):
     def test_harga_dan_batas_tier_final(self):
         self.assertEqual(lisensi.HARGA, {"C": 600000, "B": 1000000,
                                          "A": 1500000})
+        # Vonis 5 Des 2026: batas PER CHANNEL; UNIVERSAL setara Tier A.
         self.assertEqual(lisensi.TIER_BATAS, {"C": 1, "B": 5, "A": 10,
-                                              "UNIVERSAL": None})
+                                              "UNIVERSAL": 10})
 
 
 class TestGuardMCP(unittest.TestCase):
@@ -274,7 +275,7 @@ class TestGuardMCP(unittest.TestCase):
                                                           "version": "0"}}})
                 self.assertIn("result", r)
                 self.assertEqual(r["result"]["serverInfo"]["name"], "crm-studio")
-                self.assertEqual(r["result"]["serverInfo"]["version"], "0.7.0")
+                self.assertEqual(r["result"]["serverInfo"]["version"], "0.7.1")
                 r = self._kirim(proc, {"jsonrpc": "2.0", "id": 2,
                                        "method": "tools/list"})
                 self.assertEqual(len(r["result"]["tools"]), 36)

@@ -455,7 +455,7 @@ def main() -> int:
             _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "crm-studio", "version": "0.7.0"}}})
+                "serverInfo": {"name": "crm-studio", "version": "0.7.1"}}})
         elif method in ("notifications/initialized", "notifications/cancelled"):
             continue
         elif method == "ping":
@@ -486,7 +486,10 @@ def main() -> int:
                 _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
                     "content": [{"type": "text",
                                  "text": json.dumps(hasil, ensure_ascii=False)}]}})
-            except (ValueError, SystemExit) as e:
+            except (ValueError, SystemExit, OSError) as e:
+                # v0.7.1: OSError (mis. FileNotFoundError code/.env yang
+                # hilang) jadi isError bersih — proses MCP tidak boleh mati
+                # dengan traceback saat .env tidak ada.
                 _kirim({"jsonrpc": "2.0", "id": req_id, "result": {
                     "content": [{"type": "text", "text": f"ERROR: {e}"}],
                     "isError": True}})

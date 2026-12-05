@@ -110,6 +110,20 @@ def jumlah_akun_tertaut() -> int:
         return 0
 
 
+def jumlah_akun_channel(channel: str) -> int:
+    """Jumlah akun operator tertaut pada SATU channel (status != 'putus').
+
+    Inilah yang dipakai cap tier lisensi (R19 L2, vonis 5 Des 2026):
+    batas tier berlaku PER CHANNEL, bukan total semua channel.
+    DB lama tanpa migrasi 006 -> 0 (bukan galat)."""
+    try:
+        return int(db.query_scalar(
+            "SELECT count(*) FROM akun_operator WHERE channel = %s "
+            "AND status <> 'putus'" % db.esc(channel)))
+    except SystemExit:
+        return 0
+
+
 def tautkan_akun(channel: str, handle: str, nama_tampilan: str | None = None,
                  status: str = "warm-up", cap_maks: int = 100,
                  mulai: str | None = None,
@@ -117,11 +131,12 @@ def tautkan_akun(channel: str, handle: str, nama_tampilan: str | None = None,
     """Tautkan satu akun ke channel. Akun pertama channel jadi default.
     Handle dibersihkan (tanpa spasi); tanpa vonis V5, ini akun klien sendiri.
 
-    Cap tier lisensi (R19 L2): menautkan akun BARU butuh lisensi aktif,
-    dan jumlah akun tertaut total tidak boleh melewati batas tier
-    (C: 1, B: 5, A: 10, UNIVERSAL: tanpa batas). Menautkan ulang
-    (channel, handle) yang SUDAH ada adalah update (nama/status/cap) —
-    cek cap dilewati, tapi lisensi aktif tetap wajib.
+    Cap tier lisensi (R19 L2, vonis 5 Des 2026): menautkan akun BARU butuh
+    lisensi aktif, dan jumlah akun tertaut PADA CHANNEL INI tidak boleh
+    melewati batas tier PER CHANNEL (C: 1, B: 5, A: 10, UNIVERSAL setara
+    A: 10 per channel). Menautkan ulang (channel, handle) yang SUDAH ada
+    adalah update (nama/status/cap) — cek cap dilewati, tapi lisensi
+    aktif tetap wajib.
     """
     if channel not in CHANNELS_ALL:
         raise ValueError(f"channel tidak dikenal: {channel}")
@@ -143,11 +158,13 @@ def tautkan_akun(channel: str, handle: str, nama_tampilan: str | None = None,
     if sudah_ada is None:
         batas = st["batas_akun"]
         if batas is not None:
-            total = jumlah_akun_tertaut()
-            if total >= batas:
+            jumlah = jumlah_akun_channel(channel)
+            if jumlah >= batas:
                 raise ValueError(
-                    f"Tier {st['tier']} mengizinkan {batas} akun operator "
-                    f"— sudah ada {total} akun tertaut, naikkan tier untuk "
+                    f"{lisensi_mod.nama_lisensi(st['tier'])} mengizinkan "
+                    f"{batas} akun operator per channel — channel "
+                    f"{CHANNEL_LABELS.get(channel, channel)} sudah ada "
+                    f"{jumlah} akun tertaut, naikkan lisensi untuk "
                     "menambah akun")
     ada_default = akun_default(channel) is not None
     mulai_sql = ("CURRENT_DATE" if mulai is None

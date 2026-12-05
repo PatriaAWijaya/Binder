@@ -340,20 +340,31 @@ class TestG3(unittest.TestCase):
 
     # -- Butir 1: halaman Pengaturan --
     def test_10_pengaturan_page(self):
+        # Vonis 5 Des 2026: 7 channel sebagai tab bergantian — satu
+        # channel tampil per waktu. Tab default = channel pertama yang
+        # punya akun default (WhatsApp, Akun Uji A).
         code, body = http_get("/pengaturan")
         self.assertEqual(code, 200)
         self.assertIn("WhatsApp", body)
         self.assertIn("Terhubung", body)
         self.assertIn("Suci Insan Mandiri", body)
-        self.assertIn("DM Instagram", body)
-        self.assertIn("Segera hadir", body)
-        # R19 L2: saat test ini jalan, DB uji memuat tepat 10 akun tertaut
-        # (5 seed + 3 WA + 1 TikTok + 1 LinkedIn) = batas tier A (10),
-        # jadi form "Tautkan akun" disembunyikan dan diganti teks cap.
-        self.assertIn("Tier A mengizinkan 10 akun operator", body)
-        self.assertNotIn("Tautkan akun", body)
         self.assertIn("Caps hari ini", body)
         self.assertNotIn("Pengaturan · segera hadir", body)
+        # Cap lisensi kini PER CHANNEL: total 10 akun di semua channel
+        # (5 seed + 3 WA + 1 TikTok + 1 LinkedIn) TIDAK lagi memblokir
+        # tambah akun — WhatsApp baru 4 dari batas Lisensi Premium (10).
+        self.assertIn("Tambah akun WhatsApp", body)
+        self.assertNotIn("Lisensi Premium mengizinkan 10 akun operator", body)
+        # Menu tab memuat ketujuh channel.
+        for label in ("WhatsApp", "Telegram", "Messenger", "DM Instagram",
+                      "Threads", "LinkedIn", "TikTok"):
+            self.assertIn(label, body)
+        # Tab DM Instagram: belum terhubung -> lencana "Segera hadir".
+        code, body = http_get("/pengaturan?channel=instagram")
+        self.assertEqual(code, 200)
+        self.assertIn("DM Instagram", body)
+        self.assertIn("Segera hadir", body)
+        self.assertIn("@patriabicara", body)
         # Sidebar kini menautkan Pengaturan (bukan "segera hadir").
         code, body = http_get("/")
         self.assertEqual(code, 200)

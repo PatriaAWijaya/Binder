@@ -156,15 +156,26 @@ border-bottom:1px solid var(--openbot-border-strong)}
 header .logo{font-weight:800;font-size:17px;letter-spacing:.02em}
 header .app-nama{font-weight:700;font-size:15px}
 header .spacer{flex:1}
-.app{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:calc(100vh - 56px)}
-aside.sidebar{background:var(--openbot-bg-sidebar);padding:16px 12px;
+.app{display:grid;grid-template-columns:64px minmax(0,1fr);min-height:calc(100vh - 56px)}
+/* Rail ikon (vonis Patria 5 Des 2026, aturan yang sama dengan BINDER
+27 Nov 2026 11:24 WIB): hanya ikon yang tampil, label muncul HANYA saat
+hover (tooltip). State aktif tetap terlihat lewat warna aksen. */
+aside.sidebar{background:var(--openbot-bg-sidebar);padding:12px 8px;
 border-right:1px solid var(--openbot-border-strong)}
-aside.sidebar a{display:block;padding:10px 12px;border-radius:8px;
-color:var(--openbot-text-secondary);font-size:15px;margin-bottom:2px}
+aside.sidebar a{display:flex;align-items:center;justify-content:center;
+height:48px;border-radius:12px;position:relative;
+color:var(--openbot-text-secondary);margin-bottom:4px}
+aside.sidebar a svg{width:24px;height:24px;flex:none}
 aside.sidebar a:hover{background:var(--openbot-bg-control-hover);
 color:var(--openbot-text-primary);text-decoration:none}
 aside.sidebar a.aktif{background:var(--openbot-accent-soft);
 color:var(--openbot-accent-text);font-weight:600}
+aside.sidebar a .rail-label{position:absolute;left:56px;top:50%;
+transform:translateY(-50%);background:var(--openbot-bg-surface-raised);
+border:1px solid var(--openbot-border-strong);color:var(--openbot-text-primary);
+padding:6px 10px;border-radius:8px;white-space:nowrap;font-size:14px;
+opacity:0;pointer-events:none;transition:opacity .12s;z-index:20}
+aside.sidebar a:hover .rail-label,aside.sidebar a:focus-visible .rail-label{opacity:1}
 aside.sidebar .segera{display:block;padding:10px 12px;border-radius:8px;
 color:var(--openbot-text-muted);font-size:15px;margin-bottom:2px}
 main{padding:24px;min-width:0;max-width:1240px}
@@ -252,6 +263,8 @@ border-radius:var(--openbot-radius-grouped);padding:12px;margin:12px 0}
 aside.sidebar{position:fixed;left:0;right:0;bottom:0;z-index:10;
 display:flex;gap:4px;overflow-x:auto;padding:8px 12px;
 border-right:none;border-top:1px solid var(--openbot-border-strong)}
+aside.sidebar a{flex:1}
+aside.sidebar a .rail-label{display:none}
 aside.sidebar a,aside.sidebar .segera{white-space:nowrap;margin-bottom:0}
 main{padding:16px 16px 84px}}
 """
@@ -266,9 +279,49 @@ SHELL = """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 BADGE = {"whatsapp": "badge-wa", "telegram": "badge-tg", "messenger": "badge-ms"}
 
 
+def _svg_ikon(isi: str) -> str:
+    return (f"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' "
+            f"stroke-width='1.8' stroke-linecap='round' "
+            f"stroke-linejoin='round' aria-hidden='true'>{isi}</svg>")
+
+
+# Ikon rail per entri menu (inline SVG, bukan emoji — aturan UI).
+IKON_RAIL = {
+    "Dashboard": _svg_ikon(
+        "<rect x='3' y='3' width='7' height='7' rx='1.5'/>"
+        "<rect x='14' y='3' width='7' height='7' rx='1.5'/>"
+        "<rect x='3' y='14' width='7' height='7' rx='1.5'/>"
+        "<rect x='14' y='14' width='7' height='7' rx='1.5'/>"),
+    "Database": _svg_ikon(
+        "<ellipse cx='12' cy='5' rx='8' ry='3'/>"
+        "<path d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/>"
+        "<path d='M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/>"),
+    "Inbox": _svg_ikon(
+        "<rect x='3' y='5' width='18' height='14' rx='2'/>"
+        "<path d='M3 7l9 6 9-6'/>"),
+    "Campaign": _svg_ikon(
+        "<path d='m3 11 18-5v12L3 14v-3z'/>"
+        "<path d='M11.6 16.8a3 3 0 1 1-5.8-1.6'/>"),
+    "Peta": _svg_ikon(
+        "<path d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z'/>"
+        "<circle cx='12' cy='10' r='3'/>"),
+    "Monitor": _svg_ikon(
+        "<path d='M3 3v16a2 2 0 0 0 2 2h16'/>"
+        "<path d='M7 16v-5'/><path d='M12 16V8'/><path d='M17 16v-3'/>"),
+    "Pengaturan": _svg_ikon(
+        "<path d='M4 21v-7'/><path d='M4 10V3'/>"
+        "<path d='M12 21v-9'/><path d='M12 8V3'/>"
+        "<path d='M20 21v-5'/><path d='M20 12V3'/>"
+        "<path d='M1 14h6'/><path d='M9 8h6'/><path d='M17 16h6'/>"),
+}
+
+
 def sidebar_html(jalur: str) -> str:
-    """Sidebar 7 entri (ui-design.md §3). Database menunjuk kolom database
-    di workspace (/); Pengaturan hadir sejak G3 (/pengaturan)."""
+    """Rail ikon 7 entri (ui-design.md §3; vonis Patria 5 Des 2026 —
+    aturan yang sama dengan BINDER 27 Nov 2026 11:24 WIB): hanya ikon
+    yang tampil, nama entri muncul HANYA saat hover (tooltip CSS +
+    title). Database menunjuk kolom database di workspace (/);
+    Pengaturan hadir sejak G3 (/pengaturan)."""
     aktif = {
         "/": jalur == "/",
         "/leads": jalur.startswith("/leads"),
@@ -290,7 +343,8 @@ def sidebar_html(jalur: str) -> str:
     out = ""
     for nama, href, on in entri:
         kelas = " class='aktif'" if on else ""
-        out += f"<a href='{href}'{kelas}>{nama}</a>"
+        out += (f"<a href='{href}'{kelas} title='{nama}'>"
+                f"{IKON_RAIL[nama]}<span class='rail-label'>{nama}</span></a>")
     return out
 
 
@@ -1014,8 +1068,9 @@ def _banner_lisensi(st: dict) -> str:
     if not st or st.get("alasan") == "owner":
         return ""
     if not st["aktif"] and st.get("alasan") == "kedaluwarsa":
-        return ("<div class='card'><strong>Lisensi (tier "
-                f"{esc(st['tier'])}) kedaluwarsa pada "
+        return ("<div class='card'><strong>"
+                f"{esc(lisensi_mod.nama_lisensi(st.get('tier')))} kedaluwarsa "
+                f"pada "
                 f"{esc(_format_tanggal_id(st.get('kedaluwarsa')))} — "
                 "perpanjang untuk memakai tool lagi.</strong> "
                 "<a class='btn' href='/lisensi'>Perpanjang lisensi</a></div>")
@@ -1069,31 +1124,33 @@ def hal_lisensi(pesan: str | None = None, st: dict | None = None) -> str:
         except Exception:
             st = {"aktif": False, "tier": None, "alasan": "tidak-ada"}
     if st.get("aktif"):
-        isi += "<div class='card'><strong>Lisensi aktif</strong> — tier "
-        isi += esc(st["tier"] or "-")
+        isi += "<div class='card'><strong>Lisensi aktif</strong> — "
+        isi += esc(lisensi_mod.nama_lisensi(st.get("tier")))
         if st.get("kedaluwarsa"):
             isi += (", berlaku sampai "
                     + esc(_format_tanggal_id(st["kedaluwarsa"])))
         isi += ".</div>"
     elif st.get("alasan") == "kedaluwarsa":
-        isi += ("<div class='card'><strong>Lisensi (tier "
-                f"{esc(st['tier'])}) kedaluwarsa pada "
+        isi += ("<div class='card'><strong>"
+                f"{esc(lisensi_mod.nama_lisensi(st.get('tier')))} kedaluwarsa "
+                f"pada "
                 f"{esc(_format_tanggal_id(st.get('kedaluwarsa')))} — "
                 "perpanjang untuk memakai tool lagi.</strong></div>")
-    isi += ("<p>CRM Studio memakai lisensi tahunan. Pilih tier di bawah, "
+    isi += ("<p>CRM Studio memakai lisensi tahunan. Pilih lisensi di bawah, "
             "bayar lewat transfer, lalu tempel kode lisensi yang kamu terima "
             "— Studio langsung aktif.</p>")
     for tier in ("C", "B", "A"):
         harga = lisensi_mod.HARGA[tier]
         harga_teks = "Rp " + f"{harga:,}".replace(",", ".")
         batas = lisensi_mod.TIER_BATAS[tier]
-        isi += (f"<div class='card'><h2>Tier {tier} — {harga_teks} / tahun</h2>"
-                f"<p>Maksimal {batas} akun operator tertaut.</p></div>")
+        nama = lisensi_mod.nama_lisensi(tier)
+        isi += (f"<div class='card'><h2>{esc(nama)} — {harga_teks} / tahun</h2>"
+                f"<p>Maksimal {batas} akun operator tertaut per channel.</p></div>")
     isi += ("<div class='card'><h2>Cara bayar</h2>"
-            "<p>Transfer sesuai harga tier yang kamu pilih ke:</p>"
+            "<p>Transfer sesuai harga lisensi yang kamu pilih ke:</p>"
             f"<p><strong>{esc(lisensi_mod.REKENING_PEMBAYARAN)}</strong></p>"
             "<p>Sesudah transfer, isi formulir “Saya sudah bayar” di bawah "
-            "dengan tier yang dipilih dan nomor referensi transfer, lalu "
+            "dengan lisensi yang dipilih dan nomor referensi transfer, lalu "
             "konfirmasi lewat WhatsApp supaya kode lisensimu segera "
             "diterbitkan.</p></div>")
     isi += ("<div class='card'><h2>Tempel kode lisensi</h2>"
@@ -1107,12 +1164,13 @@ def hal_lisensi(pesan: str | None = None, st: dict | None = None) -> str:
     for tier in ("C", "B", "A"):
         harga_teks = "Rp " + f"{lisensi_mod.HARGA[tier]:,}".replace(",", ".")
         batas = lisensi_mod.TIER_BATAS[tier]
-        opsi += (f"<option value='{tier}'>Tier {tier} — {harga_teks} / tahun "
-                 f"({batas} akun)</option>")
+        nama = lisensi_mod.nama_lisensi(tier)
+        opsi += (f"<option value='{tier}'>{esc(nama)} — {harga_teks} / tahun "
+                 f"({batas} akun per channel)</option>")
     isi += ("<div class='card'><h2>Saya sudah bayar</h2>"
             "<form method='post' action='/lisensi'>"
             "<input type='hidden' name='aksi' value='sudah_bayar'>"
-            "<label for='tier_bayar'>Tier yang dipilih</label>"
+            "<label for='tier_bayar'>Lisensi yang dipilih</label>"
             f"<select id='tier_bayar' name='tier'>{opsi}</select>"
             "<label for='referensi_bayar'>Nomor referensi transfer</label>"
             "<input type='text' id='referensi_bayar' name='referensi' "
@@ -1147,9 +1205,9 @@ def hal_dashboard(q: dict | None = None, akun_sesi: str | None = None) -> str:
     banner = ""
     if not onb.get("selesai"):
         banner = ("<div class='card'><strong>Selamat datang di CRM Studio</strong> — "
-                  "selesaikan pengenalan 3 langkah dulu: sambungkan WhatsApp, "
+                  "selesaikan Pengaturan Profile 3 langkah dulu: sambungkan WhatsApp, "
                   "ceritakan usahamu, lalu dapatkan lead pertamamu. "
-                  "<a class='btn btn-primary' href='/onboarding'>Mulai pengenalan</a></div>")
+                  "<a class='btn btn-primary' href='/onboarding'>Mulai Pengaturan Profile</a></div>")
     isi = banner_lisensi + banner + f"""<div class="card"><strong>Ringkasan funnel</strong> — {f['total']} lead |
 Cold <strong>{f['cold']}</strong> ({pct(f['cold'])}) |
 Warm <strong>{f['warm']}</strong> ({pct(f['warm'])}) |
@@ -1906,29 +1964,47 @@ def hal_inbox(q: dict | None = None) -> str:
 
 
 def _kartu_channel(st: dict, batas_akun: int | None = None,
-                   total_akun: int = 0, tier: str | None = None) -> str:
+                   jumlah_channel: int = 0, tier: str | None = None) -> str:
     """Satu kartu channel di Pengaturan (G3 §4 Tahap 7).
 
-    Cap tier lisensi (R19 L2): bila jumlah akun tertaut total sudah
-    mencapai batas tier, form 'Tautkan akun' disembunyikan dan diganti
-    teks bahasa biasa. Tier UNIVERSAL (batas None) selalu menampilkan
-    form."""
+    Cap lisensi (R19 L2, vonis 5 Des 2026): batas berlaku PER CHANNEL —
+    bila jumlah akun tertaut channel ini sudah mencapai batas lisensi,
+    form 'Tambah akun' disembunyikan dan diganti teks bahasa biasa.
+    Kode universal tampil sebagai Lisensi Premium (setara Tier A,
+    batas 10 per channel). Bagian 'Tambah akun' SERAGAM di semua tab
+    channel (vonis 5 Des 2026): tampil selama jumlah akun channel itu
+    di bawah batas lisensinya — termasuk Telegram/Messenger (penautan
+    tetap diurus operator) dan channel 'segera hadir'."""
     ch, label = st["channel"], st["label"]
-    cap_penuh = batas_akun is not None and total_akun >= batas_akun
+    cap_penuh = batas_akun is not None and jumlah_channel >= batas_akun
     if cap_penuh and tier:
-        teks_cap = (f"Tier {tier} mengizinkan {batas_akun} akun operator — "
-                    "naikkan tier untuk menambah akun")
+        teks_cap = (f"{lisensi_mod.nama_lisensi(tier)} mengizinkan "
+                    f"{batas_akun} akun operator per channel — channel ini "
+                    f"sudah ada {jumlah_channel} akun tertaut, naikkan "
+                    "lisensi untuk menambah akun")
     elif cap_penuh:
-        teks_cap = ("Batas akun operator tercapai — naikkan tier untuk "
-                    "menambah akun")
+        teks_cap = ("Batas akun operator channel ini tercapai — naikkan "
+                    "lisensi untuk menambah akun")
     else:
         teks_cap = ""
     pil = ("<span class='badge'>Terhubung</span>" if st["terhubung"]
            else "<span class='badge'>Segera hadir</span>" if st.get("segera_hadir")
            else "<span class='badge'>Belum terhubung</span>")
-    isi = (f"<div class='card'><h2>{esc(label)} {pil}</h2>"
-           f"<p>{esc(st['detail'])}</p>")
+    isi = f"<div class='card'><h2>{esc(label)} {pil}</h2>"
     akun = st.get("akun") or []
+    # Detail tidak ditampilkan bila sudah terwakili baris akun di tabel
+    # (vonis 5 Des 2026): "Terhubung sebagai X (nomor)" + baris tabel yang
+    # sama membuat satu akun tampil dua kali. Detail yang tidak menyebut
+    # akun (mis. 'segera hadir', WAHA tidak menjawab) tetap tampil.
+    detail = st.get("detail") or ""
+    for a in akun:
+        h = a.get("handle") or ""
+        n = a.get("nama_tampilan") or ""
+        if (h and h in detail) or (n and n in detail):
+            detail = ""
+            break
+    if detail:
+        isi += f"<p>{esc(detail)}</p>"
     caps = {a["id"]: a for a in caps_mod.caps_per_akun(ch)}
     if akun:
         isi += "<table><tr><th>Akun</th><th>Status</th><th>Caps hari ini</th><th></th></tr>"
@@ -1952,7 +2028,7 @@ def _kartu_channel(st: dict, batas_akun: int | None = None,
     if st.get("segera_hadir"):
         isi += ("<p><button class='btn' type='button' disabled>"
                 "Beri tahu saya bila tersedia</button></p>")
-    elif ch == "whatsapp":
+    if ch == "whatsapp":
         sesi = channels_mod._waha_sesi()
         status = ((sesi or {}).get("status") or "").upper()
         if status == "SCAN_QR_CODE":
@@ -1963,10 +2039,18 @@ def _kartu_channel(st: dict, batas_akun: int | None = None,
                 "<input type='hidden' name='aksi' value='scan'>"
                 "<button class='btn btn-primary' type='submit'>Saya sudah scan</button>"
                 "</form>")
-        if cap_penuh:
-            isi += f"<p>{esc(teks_cap)}</p>"
-        else:
-            isi += ("<h2>Tautkan nomor WhatsApp lain</h2>"
+    elif ch in ("telegram", "messenger"):
+        isi += (f"<p class='muted'>Penautan {esc(label)} diurus operator lewat "
+                "jalur yang sudah terverifikasi (bot / Page). Bila akun ini "
+                "perlu diganti, hubungi operator — tidak ada token yang "
+                "dimasukkan di sini.</p>")
+    # Bagian tambah akun SERAGAM di semua tab channel (vonis 5 Des 2026):
+    # tampil selama jumlah akun channel itu < batas per channel.
+    if cap_penuh:
+        isi += f"<p>{esc(teks_cap)}</p>"
+    else:
+        if ch == "whatsapp":
+            isi += ("<h2>Tambah akun WhatsApp</h2>"
                     "<form method='post' action='/api/akun/tautkan'>"
                     "<input type='hidden' name='channel' value='whatsapp'>"
                     "<label for='wa-handle'>Nomor (diawali 62)</label>"
@@ -1976,19 +2060,9 @@ def _kartu_channel(st: dict, batas_akun: int | None = None,
                     "<input type='text' id='wa-nama' name='nama' "
                     "placeholder='Nomor usaha kedua'>"
                     "<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
-                    "<p class='muted'>Nomor kedua dipindai lewat WAHA seperti nomor "
-                    "pertama — sesudah tertaut, nomor ini ikut rotasi dan caps "
-                    "per akun.</p></form>")
-    elif ch in ("telegram", "messenger"):
-        isi += (f"<p class='muted'>Penautan {esc(label)} diurus operator lewat "
-                "jalur yang sudah terverifikasi (bot / Page). Bila akun ini "
-                "perlu diganti, hubungi operator — tidak ada token yang "
-                "dimasukkan di sini.</p>")
-    else:
-        if cap_penuh:
-            isi += f"<p>{esc(teks_cap)}</p>"
+                    "</form>")
         else:
-            isi += (f"<h2>Tautkan akun {esc(label)}</h2>"
+            isi += (f"<h2>Tambah akun {esc(label)}</h2>"
                     f"<form method='post' action='/api/akun/tautkan'>"
                     f"<input type='hidden' name='channel' value='{ch}'>"
                     f"<label for='{ch}-handle'>Nama akun / handle</label>"
@@ -1998,16 +2072,23 @@ def _kartu_channel(st: dict, batas_akun: int | None = None,
                     f"<input type='text' id='{ch}-nama' name='nama' "
                     f"placeholder='Akun usaha'>"
                     f"<p><button class='btn btn-primary' type='submit'>Tautkan akun</button></p>"
-                    f"<p class='muted'>Penautan manual dulu — pengiriman otomatis "
-                    f"penuh menunggu spike per channel.</p></form>")
+                    "</form>")
+            if ch in ("instagram", "threads", "linkedin", "tiktok"):
+                isi += ("<p class='muted'>Penautan manual dulu — pengiriman "
+                        "otomatis penuh menunggu spike per channel.</p>")
     isi += "</div>"
     return isi
 
 
-def hal_pengaturan(akun_sesi: str | None = None) -> str:
-    """Layar Pengaturan → Channel (G3 §4 Tahap 7): kartu per channel dengan
-    status NYATA + akun tertaut + caps per akun. Kartu ringkas lisensi
-    (R19) di atas + cap tier diserahkan ke tiap _kartu_channel."""
+def hal_pengaturan(q: dict | None = None,
+                   akun_sesi: str | None = None) -> str:
+    """Layar Pengaturan → Channel (G3 §4 Tahap 7, vonis 5 Des 2026):
+    7 channel sebagai menu/tab bergantian — satu channel tampil per
+    waktu, sisanya tersembunyi sampai tabnya dipilih (?channel=...).
+    Tab default = channel pertama yang punya akun default, atau channel
+    pertama bila belum ada akun default. Kartu ringkas lisensi (R19)
+    di atas + cap tier per channel diserahkan ke _kartu_channel."""
+    q = q or {}
     isi = ("<p>Sambungkan akunmu sendiri dari sini — tanpa terminal, tanpa "
            "token. Status di bawah ini keadaan nyata saat ini, bukan contoh.</p>")
     try:
@@ -2017,8 +2098,8 @@ def hal_pengaturan(akun_sesi: str | None = None) -> str:
                   "alasan": "tidak-ada", "kedaluwarsa": None,
                   "sisa_hari": None}
     if st_lis.get("aktif"):
-        kartu_lis = ("<div class='card'><h2>Lisensi</h2><p>Tier "
-                     f"{esc(st_lis['tier'] or '-')}")
+        kartu_lis = ("<div class='card'><h2>Lisensi</h2><p>"
+                     f"{esc(lisensi_mod.nama_lisensi(st_lis.get('tier')))}")
         if st_lis.get("kedaluwarsa"):
             kartu_lis += (", berlaku sampai "
                           + esc(_format_tanggal_id(st_lis["kedaluwarsa"])))
@@ -2026,24 +2107,46 @@ def hal_pengaturan(akun_sesi: str | None = None) -> str:
                       "Buka Aktivasi Lisensi</a></p></div>")
         isi += kartu_lis
     try:
-        total_akun = channels_mod.jumlah_akun_tertaut()
-    except Exception:
-        total_akun = 0
-    try:
         semua = channels_mod.status_semua_channel()
     except Exception as e:  # noqa: BLE001
         return ("<p>Ada yang tidak beres saat memeriksa channel — coba muat "
                 f"ulang halaman ini.</p><details><summary>Detail teknis</summary>"
                 f"<pre>{esc(type(e).__name__)}: {esc(e)}</pre></details>")
+    kanal = [st["channel"] for st in semua]
+    dipilih = (q.get("channel") or [""])[0]
+    if dipilih not in kanal:
+        dipilih = None
+        for st in semua:
+            akun = st.get("akun") or []
+            if any(a.get("default_akun") for a in akun):
+                dipilih = st["channel"]
+                break
+        if dipilih is None:
+            dipilih = kanal[0] if kanal else "whatsapp"
+    isi += "<p>"
     for st in semua:
+        label = st["label"]
+        if st["channel"] == dipilih:
+            isi += f"<strong>{esc(label)}</strong> · "
+        else:
+            isi += (f"<a href='/pengaturan?channel={st['channel']}'>"
+                    f"{esc(label)}</a> · ")
+    isi = isi.rstrip(" · ") + "</p>"
+    for st in semua:
+        if st["channel"] != dipilih:
+            continue
+        try:
+            jumlah = channels_mod.jumlah_akun_channel(st["channel"])
+        except Exception:
+            jumlah = len(st.get("akun") or [])
         isi += _kartu_channel(st, batas_akun=st_lis.get("batas_akun"),
-                              total_akun=total_akun,
+                              jumlah_channel=jumlah,
                               tier=st_lis.get("tier"))
     onb = baca_onboarding()
-    isi += ("<div class='card'><h2>Pengenalan</h2>"
-            f"<p>Langkah pengenalan: {esc(str(onb.get('langkah', 1)))} dari 3 — "
+    isi += ("<div class='card'><h2>Pengaturan Profile</h2>"
+            f"<p>Langkah Pengaturan Profile: {esc(str(onb.get('langkah', 1)))} dari 3 — "
             f"{'selesai' if onb.get('selesai') else 'belum selesai'}.</p>"
-            "<p><a class='btn' href='/onboarding'>Buka pengenalan</a></p></div>")
+            "<p><a class='btn' href='/onboarding'>Buka Pengaturan Profile</a></p></div>")
     return isi
 
 
@@ -2079,7 +2182,7 @@ def hal_onboarding(q: dict | None = None) -> str:
         langkah = 1
     langkah = max(1, min(3, langkah))
     if onb.get("selesai"):
-        isi = ("<p>Pengenalan sudah selesai. Kamu bisa mengulang langkah mana "
+        isi = ("<p>Pengaturan Profile sudah selesai. Kamu bisa mengulang langkah mana "
                "pun di bawah ini.</p>")
     else:
         isi = ""
@@ -2471,9 +2574,9 @@ class Handler(BaseHTTPRequestHandler):
                                self.headers.get("Cookie"))))
             elif path == "/pengaturan":
                 self._html(200, "Pengaturan", hal_pengaturan(
-                    akun_sesi=_sesi_akun(self.headers.get("Cookie"))))
+                    q, akun_sesi=_sesi_akun(self.headers.get("Cookie"))))
             elif path == "/onboarding":
-                self._html(200, "Pengenalan", hal_onboarding(q))
+                self._html(200, "Pengaturan Profile", hal_onboarding(q))
             elif path == "/api/wa-qr":
                 self._layani_qr_wa()
             elif path == "/campaigns":
@@ -2667,7 +2770,7 @@ class Handler(BaseHTTPRequestHandler):
                     referensi = nilai("referensi").strip()
                     if tier not in lisensi_mod.HARGA or not referensi:
                         self._html(400, "Aktivasi Lisensi",
-                                   hal_lisensi(pesan="Pilih tier dan tulis "
+                                   hal_lisensi(pesan="Pilih lisensi dan tulis "
                                                "nomor referensi transfer dulu."))
                         return
                     _simpan_permintaan_lisensi(tier, referensi)

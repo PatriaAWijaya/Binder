@@ -244,11 +244,12 @@ SCAN_QR_CODE, minta Patria scan QR baru.
 - Mekanisme: `code/lisensi.py` (verifikasi tanda tangan Ed25519 offline,
   stdlib saja); kunci publik tertanam di modul; kode tersimpan di
   `code/.env.licence` mode 600. Desain lengkap: `docs/lisensi-mcp.md`.
-- Tier + harga: C Rp 600.000 (1 akun), B Rp 1.000.000 (5 akun),
-  A Rp 1.500.000 (10 akun). UNIVERSAL khusus Patria (tanpa batas,
-  tanpa kedaluwarsa).
+- Lisensi + harga: Lisensi Basic Rp 600.000 (1 akun), Lisensi Business
+  Rp 1.000.000 (5 akun), Lisensi Premium Rp 1.500.000 (10 akun).
+  Kode universal khusus Patria (tampil sebagai Lisensi Premium,
+  10 akun per channel, tanpa kedaluwarsa).
 - Gerbang Studio: tanpa lisensi, semua halaman menampilkan layar
-  Aktivasi Lisensi (`/lisensi` — pilih tier, transfer, tempel kode,
+  Aktivasi Lisensi (`/lisensi` — pilih lisensi, transfer, tempel kode,
   atau "Saya sudah bayar" + nomor referensi; permintaan bayar tercatat
   di `code/data/permintaan_lisensi.json`). Kedaluwarsa: dashboard tetap
   bisa dibaca + banner; tool kirim dijeda (runner mengembalikan

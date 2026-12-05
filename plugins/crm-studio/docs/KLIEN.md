@@ -34,19 +34,24 @@ layar Studio, dengan 1 klik.
 CRM Studio memakai lisensi tahunan — satu lisensi berlaku 1 tahun
 untuk satu instalasi Studio.
 
-| Tier | Akun operator | Harga / tahun |
+| Lisensi | Akun operator per channel | Harga / tahun |
 |------|---------------|---------------|
-| C | 1 | Rp 600.000 |
-| B | maks 5 | Rp 1.000.000 |
-| A | maks 10 | Rp 1.500.000 |
+| Lisensi Basic (Tier C) | 1 per channel (tanpa menu tambah akun) | Rp 600.000 |
+| Lisensi Business (Tier B) | maks 5 per channel | Rp 1.000.000 |
+| Lisensi Premium (Tier A) | maks 10 per channel | Rp 1.500.000 |
+
+Batas akun berlaku **per channel**: Lisensi Premium boleh menautkan 10 akun
+WhatsApp + 10 akun Telegram + 10 akun tiap channel lainnya, dan
+seterusnya sesuai lisensi. Lisensi Basic hanya 1 akun per channel dan tidak ada
+menu tambah akun.
 
 Cara aktivasi:
 
 1. Buka Studio — bila belum ada lisensi, layar **Aktivasi Lisensi**
-   tampil sendiri (bukan dashboard). Pilih tier yang kamu butuhkan.
-2. Bayar lewat transfer sesuai harga tier. Nomor rekening + nama bank
+   tampil sendiri (bukan dashboard). Pilih lisensi yang kamu butuhkan.
+2. Bayar lewat transfer sesuai harga lisensi. Nomor rekening + nama bank
    + atas nama tampil di layar aktivasi.
-3. Sesudah transfer, isi formulir **"Saya sudah bayar"** (tier +
+3. Sesudah transfer, isi formulir **"Saya sudah bayar"** (lisensi +
    nomor referensi transfer) dan konfirmasi lewat WhatsApp yang
    tertera di layar yang sama.
 4. Kamu menerima **kode lisensi** (lewat WhatsApp/email). Tempel kode
@@ -58,8 +63,8 @@ Yang perlu diketahui:
 - Bila lisensi kedaluwarsa, dashboard tetap bisa dibaca, tapi
   pengiriman (tool kirim, campaign) berhenti sampai lisensi
   diperpanjang. Studio mengingatkan sejak 30 hari sebelum habis.
-- Tier menentukan berapa akun operator yang bisa ditautkan (mis. tier C
-  hanya 1 akun — tidak multi-akun). Naik tier berarti kode baru.
+- Lisensi menentukan berapa akun operator yang bisa ditautkan (mis. Lisensi Basic
+  hanya 1 akun — tidak multi-akun). Naik lisensi berarti kode baru.
 - Kode lisensi jangan dibagikan — satu kode untuk satu pembelian.
   Pindah instalasi = aktivasi ulang dengan kode yang sama selama
   masih berlaku.

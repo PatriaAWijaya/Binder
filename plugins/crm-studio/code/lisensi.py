@@ -2,9 +2,9 @@
 """Lisensi tahunan CRM Studio (R19) — stdlib saja.
 
 Dua jenis kode (docs/lisensi-mcp.md §3):
-- Kode universal (master, khusus Patria): tier UNIVERSAL, tanpa batas
-  operator, tanpa kedaluwarsa. Dibuat sekali, disimpan mode 600, tidak
-  pernah dibagikan.
+- Kode universal (master, khusus Patria): tier UNIVERSAL, setara Tier A
+  (10 akun operator per channel), tanpa kedaluwarsa. Dibuat sekali,
+  disimpan mode 600, tidak pernah dibagikan.
 - Kode lisensi klien: satu kode per pembelian (tier A/B/C, 1 tahun).
   Token bertanda tangan Ed25519 — validasi OFFLINE dengan kunci publik
   yang tertanam di modul ini; tanpa server lisensi.
@@ -165,8 +165,21 @@ def verifikasi_tanda_tangan(pk: bytes, pesan: bytes, sig: bytes) -> bool:
 # ---------------------------------------------------------------- format kode
 ALFABET_B32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _PETA_B32 = {c: i for i, c in enumerate(ALFABET_B32)}
-TIER_BATAS = {"C": 1, "B": 5, "A": 10, "UNIVERSAL": None}
+TIER_BATAS = {"C": 1, "B": 5, "A": 10, "UNIVERSAL": 10}
 HARGA = {"C": 600000, "B": 1000000, "A": 1500000}
+# Nama TAMPILAN lisensi (vonis Patria 5 Des 2026): "Tier" tidak lagi
+# dipakai di label yang dilihat user — Tier A/B/C tampil sebagai
+# Lisensi Premium/Business/Basic; kode universal tampil sebagai
+# Lisensi Premium (setara Tier A). Nilai INTERNAL tidak berubah:
+# "A"/"B"/"C"/"UNIVERSAL", TIER_BATAS, dan format kode "CRM-<TIER>-..."
+# tetap seperti semula.
+NAMA_LISENSI = {"C": "Lisensi Basic", "B": "Lisensi Business",
+                "A": "Lisensi Premium", "UNIVERSAL": "Lisensi Premium"}
+
+
+def nama_lisensi(tier: str | None) -> str:
+    """Nama tampilan satu tier (lihat NAMA_LISENSI)."""
+    return NAMA_LISENSI.get(tier or "", "Lisensi")
 # Rekening transfer fase 1 — DIISI PATRIA (jangan dikarang).
 REKENING_PEMBAYARAN = "DIISI PATRIA — nomor rekening + nama bank + atas nama"
 
@@ -363,6 +376,8 @@ def status_lisensi(akun_sesi: str | None = None,
     akun_sesi: nama akun BINDER yang login di Studio (owner bypass).
     Return: {aktif, tier, client_id, kedaluwarsa (date|None), sisa_hari
     (int|None), alasan, batas_akun, perlu_perpanjang}.
+    batas_akun = jumlah akun operator MAKSIMUM PER CHANNEL (vonis 5 Des
+    2026: C 1, B 5, A 10, UNIVERSAL setara A = 10 per channel).
     alasan: ok / owner / tidak-ada / format / palsu / dicabut /
     kedaluwarsa / kunci.
     """
@@ -370,7 +385,8 @@ def status_lisensi(akun_sesi: str | None = None,
     if akun_sesi and akun_sesi.strip().lower() == owner_akun().lower():
         return {"aktif": True, "tier": "UNIVERSAL", "client_id": akun_sesi,
                 "kedaluwarsa": None, "sisa_hari": None, "alasan": "owner",
-                "batas_akun": None, "perlu_perpanjang": False}
+                "batas_akun": TIER_BATAS["UNIVERSAL"],
+                "perlu_perpanjang": False}
     kode = baca_kode()
     if not kode:
         return {"aktif": False, "tier": None, "client_id": None,
@@ -418,14 +434,17 @@ def pasang_lisensi_uji(tier: str = "B", hari: int = 365) -> dict:
 
     Mengeset env CRM_LICENCE_FILE + CRM_LICENCE_PUBKEY proses ini.
     HANYA untuk uji — jangan dipakai di instalasi nyata.
+    Tier UNIVERSAL tidak memakai kedaluwarsa (seperti kode universal
+    produksi) — parameter `hari` diabaikan untuk tier itu.
     Return {"kode", "tier", "client_id", "berkas"}.
     """
     seed = secrets.token_bytes(32)
     pk = _kunci_publik_dari_seed(seed)
     hari_ini = datetime.now(WIB).date()
-    kode = buat_kode(seed, tier, "uji-lisensi", hari_ini,
-                     hari_ini + timedelta(days=hari) if hari >= 0 else
-                     hari_ini - timedelta(days=1))
+    kedaluwarsa = (None if tier == "UNIVERSAL" else
+                   (hari_ini + timedelta(days=hari) if hari >= 0 else
+                    hari_ini - timedelta(days=1)))
+    kode = buat_kode(seed, tier, "uji-lisensi", hari_ini, kedaluwarsa)
     fd, jalur = tempfile.mkstemp(prefix="lisensi-uji-", suffix=".env")
     try:
         os.write(fd, ("CRM_LICENCE_CODE=%s\n" % kode).encode())

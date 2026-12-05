@@ -124,6 +124,15 @@ Studio → Pengaturan → Lisensi, disimpan di `code/.env.licence`
 
 ## Versi
 
+0.7.1 — 5 Des 2026. Tab channel di Pengaturan (satu channel per waktu,
+menu tambah akun di semua tab); batas lisensi per channel (Premium 10 /
+Business 5 / Basic 1 akun per channel, kode universal setara Premium);
+nama Lisensi Premium/Business/Basic; menu Studio jadi rail ikon (label
+hanya saat hover); halaman pengenalan jadi Pengaturan Profile; kalimat
+WAHA yang tidak perlu dihapus; duplikasi akun WhatsApp di kartu channel
+diperbaiki; OSError di main() MCP kini jadi isError bersih (server tidak
+lagi mati saat code/.env hilang); serverInfo MCP `crm-studio` 0.7.1.
+
 0.7.0 — 4 Des 2026. Lisensi tahunan MCP (R19, L1–L3): gerbang +
 validasi Ed25519, cap tier (C 1 / B 5 / A 10 akun operator), jeda
 runner saat lisensi habis, layar aktivasi + pengingat di Studio, tool

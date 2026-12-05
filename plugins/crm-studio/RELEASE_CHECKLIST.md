@@ -1,10 +1,10 @@
-# RELEASE_CHECKLIST — CRM Studio v0.7.0 (paket marketplace terpisah)
+# RELEASE_CHECKLIST — CRM Studio v0.7.1 (paket marketplace terpisah)
 
-**Status: SIAP PUSH 4 Des 2026 (lisensi R19 L1–L3, perintah Patria ~14:34 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/ + entri katalog marketplace/plugin-catalog/plugins/crm-studio/.**
+**Status: SIAP PUSH 5 Des 2026 (UI + lisensi per channel + OSError→isError, perintah Patria ~07:17 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/ + entri katalog marketplace/plugin-catalog/plugins/crm-studio/.**
 
-## Siap (terverifikasi 4 Des 2026 — rakit ulang dari code/ saat ini)
+## Siap (terverifikasi 5 Des 2026 — rakit ulang dari code/ saat ini)
 
-## Siap (terverifikasi 4 Des 2026 — rakit ulang dari code/ saat ini)
+## Siap (terverifikasi 5 Des 2026 — rakit ulang dari code/ saat ini)
 
 - [x] 6 plugin MCP (36 tools; `tools/list` per plugin terverifikasi)
 - [x] 6 skill SKILL.md (prosa saja, patuh blocker katalog)

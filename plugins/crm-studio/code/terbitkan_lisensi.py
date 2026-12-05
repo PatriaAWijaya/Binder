@@ -130,7 +130,8 @@ def main() -> int:
     print(kode)
     print(f"# tier {args.tier} untuk {args.client} — "
           f"Rp{lisensi.HARGA[args.tier]:,} / tahun, maks "
-          f"{lisensi.TIER_BATAS[args.tier]} akun operator, berlaku sampai "
+          f"{lisensi.TIER_BATAS[args.tier]} akun operator per channel, "
+          f"berlaku sampai "
           f"{(dari + timedelta(days=args.hari)).isoformat()}")
     return 0
 

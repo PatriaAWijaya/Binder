@@ -189,7 +189,7 @@ class TestLisensiUI(unittest.TestCase):
         code, body = http_get("/pengaturan")
         self.assertEqual(code, 200)
         self.assertIn("Aktivasi Lisensi", body)
-        self.assertIn("Tier C", body)
+        self.assertIn("Lisensi Basic", body)
         self.assertIn("Tempel kode lisensi", body)
         self.assertNotIn("Caps hari ini", body)
         code, body = http_get("/")
@@ -217,7 +217,7 @@ class TestLisensiUI(unittest.TestCase):
         code, body = http_get("/")
         self.assertEqual(code, 200)
         self.assertIn("Ringkasan funnel", body)
-        self.assertIn("Lisensi (tier B) kedaluwarsa pada", body)
+        self.assertIn("Lisensi Business kedaluwarsa pada", body)
         self.assertIn(_tanggal_id(kemarin), body)
         self.assertIn("perpanjang untuk memakai tool lagi", body)
         code, body = http_get("/pengaturan")
@@ -243,9 +243,9 @@ class TestLisensiUI(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("WhatsApp", body)
 
-    # -- (4) cap tier di tautkan_akun (tiap kasus DB scratch baru) --
+    # -- (4) cap lisensi di tautkan_akun (tiap kasus DB scratch baru) --
     def test_04_cap_tier(self):
-        # Tier C: akun ke-1 lolos, akun ke-2 ditolak.
+        # Lisensi Basic (Tier C): akun ke-1 lolos, akun ke-2 ditolak.
         buat_db_test()
         db.exec_sql("DELETE FROM akun_operator")
         _env_lisensi_uji(tier="C", hari=365)
@@ -254,14 +254,25 @@ class TestLisensiUI(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             channels.tautkan_akun("whatsapp", "628000000102", "Akun C Dua",
                                  status="aktif")
-        self.assertIn("Tier C", str(cm.exception))
+        self.assertIn("Lisensi Basic", str(cm.exception))
         self.assertIn("1 akun operator", str(cm.exception))
         self.assertIn("sudah ada 1", str(cm.exception))
         # Menautkan ulang (channel, handle) yang sudah ada = update,
         # bukan akun baru -> cek cap dilewati.
         channels.tautkan_akun("whatsapp", "628000000101", "Akun C Satu Baru",
                              status="aktif")
-        # Tier B: 5 lolos, ke-6 ditolak.
+        # Vonis 5 Des 2026: cap berlaku PER CHANNEL — Lisensi Basic penuh
+        # di WhatsApp (1) tapi channel lain masih boleh 1 akun.
+        tg_c = channels.tautkan_akun("telegram", "111001", "Akun C TG",
+                                     status="aktif")
+        self.assertEqual(tg_c["channel"], "telegram")
+        with self.assertRaises(ValueError) as cm:
+            channels.tautkan_akun("telegram", "111002", "Akun C TG Dua",
+                                 status="aktif")
+        self.assertIn("Lisensi Basic", str(cm.exception))
+        self.assertIn("per channel", str(cm.exception))
+        self.assertIn("sudah ada 1", str(cm.exception))
+        # Lisensi Business (Tier B): 5 lolos, ke-6 ditolak.
         buat_db_test()
         db.exec_sql("DELETE FROM akun_operator")
         _env_lisensi_uji(tier="B", hari=365)
@@ -271,10 +282,10 @@ class TestLisensiUI(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             channels.tautkan_akun("whatsapp", "628000000116", "Akun B 6",
                                  status="aktif")
-        self.assertIn("Tier B", str(cm.exception))
+        self.assertIn("Lisensi Business", str(cm.exception))
         self.assertIn("5 akun operator", str(cm.exception))
         self.assertIn("sudah ada 5", str(cm.exception))
-        # Tier A: 10 lolos, ke-11 ditolak.
+        # Lisensi Premium (Tier A): 10 lolos, ke-11 ditolak.
         buat_db_test()
         db.exec_sql("DELETE FROM akun_operator")
         _env_lisensi_uji(tier="A", hari=365)
@@ -284,9 +295,27 @@ class TestLisensiUI(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             channels.tautkan_akun("whatsapp", "6280000001211", "Akun A 11",
                                  status="aktif")
-        self.assertIn("Tier A", str(cm.exception))
+        self.assertIn("Lisensi Premium", str(cm.exception))
         self.assertIn("10 akun operator", str(cm.exception))
         self.assertIn("sudah ada 10", str(cm.exception))
+        # UNIVERSAL tampil sebagai Lisensi Premium (setara Tier A,
+        # vonis 5 Des 2026): 10 lolos per channel, ke-11 ditolak;
+        # channel lain tetap boleh 10 sendiri.
+        buat_db_test()
+        db.exec_sql("DELETE FROM akun_operator")
+        _env_lisensi_uji(tier="UNIVERSAL", hari=365)
+        for i in range(1, 11):
+            channels.tautkan_akun("whatsapp", f"62800000013{i:02d}",
+                                 f"Akun U {i}", status="aktif")
+        with self.assertRaises(ValueError) as cm:
+            channels.tautkan_akun("whatsapp", "6280000001311", "Akun U 11",
+                                 status="aktif")
+        self.assertIn("Lisensi Premium", str(cm.exception))
+        self.assertIn("10 akun operator per channel", str(cm.exception))
+        self.assertIn("sudah ada 10", str(cm.exception))
+        tg_u = channels.tautkan_akun("telegram", "111009", "Akun U TG",
+                                     status="aktif")
+        self.assertEqual(tg_u["channel"], "telegram")
         # Tanpa lisensi aktif (kedaluwarsa) -> tautkan akun baru ditolak.
         buat_db_test()
         db.exec_sql("DELETE FROM akun_operator")
@@ -416,17 +445,80 @@ class TestLisensiUI(unittest.TestCase):
         self.assertIn("Ringkasan funnel", body)
         self.assertNotIn("Aktivasi Lisensi", body)
 
-    # -- (C) Tier C di UI: form tautkan disembunyikan, teks cap tampil --
+    # -- (C) Lisensi Basic (Tier C) di UI: tab channel + cap PER CHANNEL
+    # (vonis 5 Des 2026) + menu tambah seragam di semua tab + rail ikon --
     def test_09_ui_cap_tier_c(self):
-        # DB scratch seed sudah punya 5 akun tertaut >= batas tier C (1).
+        # Seed deterministik: buat_db_test() menjalankan 006 (WA/TG/MS,
+        # WA "Suci Insan Mandiri" default) + 008_b5.sql (1 akun IG
+        # @patriabicara + 1 akun Threads @ini.patria, keduanya default);
+        # TikTok masih 0 akun.
+        buat_db_test()
         self._mulai_server(_env_lisensi_uji(tier="C", hari=365))
+        # Tab default = channel pertama yang punya akun default
+        # (WhatsApp, 1 = batas C): teks cap tampil, form tambah hilang.
+        # Nama + nomor akun tampil TEPAT SEKALI (tabel saja — vonis
+        # 5 Des 2026: detail "Terhubung sebagai ..." tidak diulang).
         code, body = http_get("/pengaturan")
         self.assertEqual(code, 200)
-        self.assertIn("Tier C mengizinkan 1 akun operator", body)
-        self.assertNotIn("Tautkan nomor WhatsApp lain", body)
+        self.assertIn("Lisensi Basic mengizinkan 1 akun operator per channel", body)
+        self.assertNotIn("Tambah akun WhatsApp", body)
         self.assertNotIn("Tautkan akun", body)
+        self.assertEqual(body.count("Suci Insan Mandiri"), 1)
+        # Nomor akun dibaca dari DB uji (seed 006), BUKAN hardcode —
+        # nomor nyata tidak boleh tertulis di berkas uji (paket
+        # marketplace menolak nomor telepon nyata).
+        wa = [a for a in channels.daftar_akun("whatsapp")
+              if a.get("default_akun")]
+        self.assertEqual(len(wa), 1)
+        self.assertEqual(body.count(wa[0]["handle"]), 1)
         # Tombol "Saya sudah scan" (bukan penautan akun baru) tetap ada.
         self.assertIn("Saya sudah scan", body)
+        # Tab Instagram (1 = batas C): sama, form hilang + teks cap tampil.
+        # Tombol "Beri tahu saya" ada di tab ini — IG satu-satunya channel
+        # "segera hadir" (status_channel mengembalikan segera_hadir=True
+        # hanya untuk instagram; Threads/LinkedIn/TikTok "Belum terhubung"
+        # dengan penautan manual, tanpa tombol itu).
+        code, body = http_get("/pengaturan?channel=instagram")
+        self.assertEqual(code, 200)
+        self.assertIn("Lisensi Basic mengizinkan 1 akun operator per channel", body)
+        self.assertNotIn("Tambah akun", body)
+        self.assertIn("@patriabicara", body)
+        self.assertIn("Beri tahu saya bila tersedia", body)
+        # Tab Threads (1 = batas C): sama.
+        code, body = http_get("/pengaturan?channel=threads")
+        self.assertEqual(code, 200)
+        self.assertIn("Lisensi Basic mengizinkan 1 akun operator per channel", body)
+        self.assertNotIn("Tambah akun", body)
+        self.assertIn("@ini.patria", body)
+        # Tab TikTok (0 < 1): menu tambah SERAGAM tampil (vonis 5 Des
+        # 2026), tanpa teks cap. TikTok bukan channel "segera hadir"
+        # (tidak ada tombol "Beri tahu saya" — itu hanya di tab IG).
+        code, body = http_get("/pengaturan?channel=tiktok")
+        self.assertEqual(code, 200)
+        self.assertIn("Tambah akun TikTok", body)
+        self.assertNotIn("Lisensi Basic mengizinkan 1 akun operator", body)
+        # Semua 7 tab tampil sebagai menu bergantian.
+        for label in ("WhatsApp", "Telegram", "Messenger", "DM Instagram",
+                      "Threads", "LinkedIn", "TikTok"):
+            self.assertIn(label, body)
+        # Rail menu (vonis 5 Des 2026): hanya ikon yang tampil — label
+        # ada sebagai title + tooltip hover, bukan teks permanen.
+        self.assertIn("rail-label", body)
+        self.assertIn("title='Pengaturan'", body)
+        self.assertNotIn(">Pengaturan</a>", body)
+        # Menu tambah juga tampil di tab Telegram/Messenger bila di bawah
+        # batas (Lisensi Business, DB kosong): penautan tetap diurus
+        # operator, tapi tombol tambahnya ada di tab itu sendiri.
+        buat_db_test()
+        db.exec_sql("DELETE FROM akun_operator")
+        self._mulai_server(_env_lisensi_uji(tier="B", hari=365))
+        code, body = http_get("/pengaturan?channel=telegram")
+        self.assertEqual(code, 200)
+        self.assertIn("Tambah akun Telegram", body)
+        self.assertIn("diurus operator", body)
+        code, body = http_get("/pengaturan?channel=messenger")
+        self.assertEqual(code, 200)
+        self.assertIn("Tambah akun Messenger", body)
 
 
 if __name__ == "__main__":
