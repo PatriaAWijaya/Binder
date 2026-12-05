@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-05T22:21:49.860Z",
+  "services": {
+    "accounts": {
+      "result": "ok",
+      "changedAt": "2026-12-02T18:52:16.897Z",
+      "failedRuns": 0,
+      "healthyRuns": 1182,
+      "openIssue": null,
+      "days": [
+        {
+          "date": "2026-11-28",
+          "checks": 149,
+          "minutes": 744.7502499999997,
+          "failedMinutes": 0,
+          "degradedMinutes": 5.023233333333334
+        },
+        {
+          "date": "2026-11-29",
+          "checks": 287,
+          "minutes": 1439.2276000000004,
+          "failedMinutes": 0,
+          "degradedMinutes": 4.967266666666666
+        },
+        {
+          "date": "2026-11-30",
+          "checks": 286,
+          "minutes": 1436.1285333333337,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "checks": 287,
+          "minutes": 1439.7830666666666,
+          "failedMinutes": 4.8204666666666665,
+          "degradedMinutes": 15.397366666666667
+        },
+        {
+          "date": "2026-12-02",
+          "checks": 283,
+          "minutes": 1442.887199999999,
+          "failedMinutes": 0,
+          "degradedMinutes": 5.410033333333334
+        },
+        {
+          "date": "2026-12-03",
+          "checks": 282,
+          "minutes": 1437.2823333333333,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-04",
+          "checks": 286,
+          "minutes": 1443.467033333334,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-05",
+          "checks": 268,
+          "minutes": 1342.2324666666664,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        }
+      ]
+    },
+    "connections": {
+      "result": "ok",
+      "changedAt": "2026-12-04T17:18:15.664Z",
+      "failedRuns": 0,
+      "healthyRuns": 349,
+      "openIssue": null,
+      "days": [
+        {
+          "date": "2026-11-28",
+          "checks": 149,
+          "minutes": 744.7502499999997,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-29",
+          "checks": 287,
+          "minutes": 1439.2276000000004,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-30",
+          "checks": 286,
+          "minutes": 1436.1285333333337,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "checks": 287,
+          "minutes": 1439.7830666666666,
+          "failedMinutes": 5.0869333333333335,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-02",
+          "checks": 283,
+          "minutes": 1442.887199999999,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-03",
+          "checks": 282,
+          "minutes": 1437.2823333333333,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-04",
+          "checks": 286,
+          "minutes": 1443.467033333334,
+          "failedMinutes": 30.701683333333335,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-05",
+          "checks": 268,
+          "minutes": 1342.2324666666664,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        }
+      ]
+    },
+    "hosted": {
+      "result": "ok",
+      "changedAt": "2026-12-01T18:27:21.273Z",
+      "failedRuns": 0,
+      "healthyRuns": 2128,
+      "openIssue": null,
+      "days": [
+        {
+          "date": "2026-11-28",
+          "checks": 149,
+          "minutes": 744.7502499999997,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-29",
+          "checks": 287,
+          "minutes": 1439.2276000000004,
+          "failedMinutes": 0,
+          "degradedMinutes": 4.967266666666666
+        },
+        {
+          "date": "2026-11-30",
+          "checks": 286,
+          "minutes": 1436.1285333333337,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "checks": 287,
+          "minutes": 1439.7830666666666,
+          "failedMinutes": 0,
+          "degradedMinutes": 9.93655
+        },
+        {
+          "date": "2026-12-02",
+          "checks": 283,
+          "minutes": 1442.887199999999,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-03",
+          "checks": 282,
+          "minutes": 1437.2823333333333,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-04",
+          "checks": 286,
+          "minutes": 1443.467033333334,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-05",
+          "checks": 268,
+          "minutes": 1342.2324666666664,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        }
+      ]
+    },
+    "updates": {
+      "result": "down",
+      "changedAt": "2026-11-28T11:40:06.007Z",
+      "failedRuns": 2128,
+      "healthyRuns": 0,
+      "openIssue": 9,
+      "days": [
+        {
+          "date": "2026-11-28",
+          "checks": 149,
+          "minutes": 744.7502499999997,
+          "failedMinutes": 744.7502499999997,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-29",
+          "checks": 287,
+          "minutes": 1439.2276000000004,
+          "failedMinutes": 1439.2276000000004,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-30",
+          "checks": 286,
+          "minutes": 1436.1285333333337,
+          "failedMinutes": 1436.1285333333337,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "checks": 287,
+          "minutes": 1439.7830666666666,
+          "failedMinutes": 1439.7830666666666,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-02",
+          "checks": 283,
+          "minutes": 1442.887199999999,
+          "failedMinutes": 1442.887199999999,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-03",
+          "checks": 282,
+          "minutes": 1437.2823333333333,
+          "failedMinutes": 1437.2823333333333,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-04",
+          "checks": 286,
+          "minutes": 1443.467033333334,
+          "failedMinutes": 1443.467033333334,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-05",
+          "checks": 268,
+          "minutes": 1342.2324666666664,
+          "failedMinutes": 1342.2324666666664,
+          "degradedMinutes": 0
+        }
+      ]
+    },
+    "marketplace": {
+      "result": "ok",
+      "changedAt": "2026-12-01T18:22:16.636Z",
+      "failedRuns": 0,
+      "healthyRuns": 1189,
+      "openIssue": null,
+      "days": [
+        {
+          "date": "2026-11-28",
+          "checks": 149,
+          "minutes": 744.7502499999997,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-29",
+          "checks": 287,
+          "minutes": 1439.2276000000004,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-11-30",
+          "checks": 286,
+          "minutes": 1436.1285333333337,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "checks": 287,
+          "minutes": 1439.7830666666666,
+          "failedMinutes": 5.057016666666667,
+          "degradedMinutes": 9.760349999999999
+        },
+        {
+          "date": "2026-12-02",
+          "checks": 283,
+          "minutes": 1442.887199999999,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-03",
+          "checks": 282,
+          "minutes": 1437.2823333333333,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-04",
+          "checks": 286,
+          "minutes": 1443.467033333334,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        },
+        {
+          "date": "2026-12-05",
+          "checks": 268,
+          "minutes": 1342.2324666666664,
+          "failedMinutes": 0,
+          "degradedMinutes": 0
+        }
+      ]
+    }
+  }
+}
