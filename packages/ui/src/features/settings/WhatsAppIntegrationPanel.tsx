@@ -308,12 +308,14 @@ export function WhatsAppIntegrationPanel(props: WhatsAppIntegrationPanelProps) {
         <>
           <SettingsSection
             title={t("connector.whatsapp.numbersTitle")}
+            data-settings-row="connector.whatsapp.numbersTitle"
             actions={
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 disabled={props.busy}
+                data-settings-row="connector.whatsapp.linkNumber"
                 onClick={() => openDialog("number")}
               >
                 {t("connector.whatsapp.linkNumber")}

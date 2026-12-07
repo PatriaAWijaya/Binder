@@ -1,6 +1,6 @@
 # RELEASE_CHECKLIST — CRM Studio v0.7.1 (paket marketplace terpisah)
 
-**Status: SIAP PUSH 5 Des 2026 (UI + lisensi per channel + OSError→isError, perintah Patria ~07:17 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/ + entri katalog marketplace/plugin-catalog/plugins/crm-studio/.**
+**Status: PUSH v0.7.1 SELESAI 5 Des 2026 ~07:45 WIB (vonis Patria ~07:17 WIB "Ya, push v0.7.1 sekarang"): komit remote 7f3d36d0fec4ef4dd4cd3ca1347d519a1d1f2c1e di PatriaAWijaya/Binder branch binder — manifest remote 0.7.1, tree SHA identik lokal vs remote, snapshot 0.7.1.json ada, tanpa rahasia. Deploy Mac TERVERIFIKASI: plugin 0.7.1, .env + .env.licence utuh mode 600, MCP probe initialize 0.7.1 + tools/list 36 + campaign_stats TUNTAS dari DB live. Stack VM sehat (Studio/webhook/WAHA, kanonik 71/11/164/2/71/71, 0 pesan terkirim).**
 
 ## Siap (terverifikasi 5 Des 2026 — rakit ulang dari code/ saat ini)
 

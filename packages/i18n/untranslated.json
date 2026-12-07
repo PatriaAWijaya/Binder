@@ -5067,6 +5067,23 @@
   ],
   "settings.tab.servers.description": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "settings.tab.servers.title": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "settings.tab.whatsapp.description": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
+  "settings.tab.whatsapp.title": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "settings.transfer.export.historyDescription": [
     "ar",
     "de",
@@ -5346,6 +5363,8 @@
     "tr",
     "zh"
   ],
+  "settings.whatsapp.monitorNote": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "settings.whatsapp.unavailable": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "sidebar.agent.ceo": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "sitePage.contact.channel.discord": ["ar", "de", "es", "fr", "it", "ja", "ko", "nl", "ru", "tr", "zh"],
   "sitePage.contact.channel.github": ["ar", "de", "es", "fr", "it", "ja", "ko", "nl", "ru", "tr", "zh"],

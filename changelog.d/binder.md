@@ -1,5 +1,7 @@
 ### Added
 
+- storytelling skill: the Marketplace catalog now has a skill that turns a draft script into a loop-structured story (stakes, big question, head fake, re-hook), chaining loops to hold attention to the end, with worked examples for reels, NGO impact stories, outreach scripts, and proposal narratives. The four beats come from a short-form video by Johnny | AI Marketing (24 Nov 2026), restated in original wording; the creator's full playbook is not part of the skill.
+- IDX-exchange skill: the Marketplace catalog now has a skill for live IDX stock market data from Arjum (prices, movers, screener, analysis, broker flow, history, financials, ownership), read only and quota aware; the API key is asked on first use, with a link to arjum.com to create an account and get a key. Response shapes come from the Arjum docs and still need a live check in BINDER with a real key.
 - CRM Studio v0.7.1: the Settings page now shows one channel at a time as tabs (WhatsApp, Telegram, Messenger, Instagram DM, Threads, LinkedIn, TikTok), each with its own Add account action; the licence limit now applies per channel (Premium 10, Business 5, Basic 1 account per channel) and the owner code counts as Premium; the licence names now read Premium, Business, and Basic; the menu is now an icon rail with labels on hover; the introduction page is now Profile Settings; the unneeded WAHA sentence is gone; the WhatsApp card no longer shows the same account twice; and an MCP server with a missing code/.env now answers a clean error instead of dying with a traceback.
 - CRM Studio v0.7.0 (annual MCP licence, R19): the package now gates all 36 MCP tools behind a yearly licence (Tier C Rp600.000/yr for 1 operator account, B Rp1.000.000/yr for up to 5, A Rp1.500.000/yr for up to 10); without a code the Studio shows an activation screen and every tool refuses with a plain-language message, an expired licence blocks tools but leaves the dashboard readable, and the runner pauses automatically when the licence lapses. The BINDER owner account passes without a licence. Codes are signed Ed25519 tokens issued only on Patria's machine; the private key never enters the repo or the package.
 - CRM Studio is now a Marketplace plugin (v0.6.0): the package ships in `plugins/crm-studio/` with six MCP plugins and 36 tools for scraping, segmenting, drafting, sending, inbox, and campaigns, plus the Studio UI server. Install the package with `install.sh`, then connect from the Marketplace: BINDER starts the local MCP server at `~/.crm-studio/bin/crm-studio-mcp`. The package includes operator-account rotation for scraping and the new `tunda` funnel state for out-of-office replies.
@@ -211,6 +213,9 @@
 
 ### Changed
 
+- Settings now links BINDER to WhatsApp instead of to the mobile app: the "Mobile Connect" tab is now "WhatsApp" and shows the linked numbers, the link flow (QR code or pairing code) and the WhatsApp Orchestrator of the active server, the same panel Marketplace › Apps › WhatsApp shows.
+- Removed the mobile app card from the sidebar. The community card no longer waits for it.
+- Phones already linked keep working; the phone pairing itself is unchanged.
 - The BINDER account Worker no longer uses R2 object storage, so no payment method is needed for storage: skill bundles and icons, avatars and host logos, and hosted-site files now live in three Workers KV namespaces (`binder-skills`, `binder-avatars`, `binder-sites`), behind a new object-store adapter that keeps the same get, put, delete, head and list call shape, including conditional reads that answer 304 when the object has not changed. The Worker name is `binder-auth-api`, the database is `binder-auth`, and the catalog publish writes the 153 skills and 27 agents of catalog v7 to KV. The site-router Worker still uses R2; its migration is a later step.
 - The Team API app version header is now `BINDER-App-Version`. Error and
   status text that named OpenBot now names BINDER. A BINDER install is a new
@@ -230,6 +235,10 @@
 - The /brand logo files are named `binder-*` now (`binder-icon-*`, `binder-logo-*`, `binder-brand.zip`) instead of `openbot-*`. An old `openbot-*` address redirects to the new name, so a saved link keeps working.
 
 - The Team API E2E script, the password-manager preview mocks, the connector Storybook fixtures, the Bitwarden browser smoke fixture, and the 1Password architecture note now use the renamed vault name "Shared with BINDER" as well, so the E2E check for the Proton Pass vault names passes against the renamed connector.
+
+### Removed
+
+- The Marketplace "no match" state no longer shows the fishing plush: the empty view now shows only the text and the action buttons. The fishing video (`fishing.webm`) and still image (`fishing-still.webp`) are deleted, and the two Storybook stories that used the clip as sample media no longer show it.
 
 ### Fixed
 
