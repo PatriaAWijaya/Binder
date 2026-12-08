@@ -14,7 +14,13 @@ const ROOT = resolve(import.meta.dirname, "..");
 const PROJECTS = [
   "tsconfig.node.json",
   "tsconfig.web.json",
+  "tsconfig.storybook.json",
   "apps/auth-api/tsconfig.json",
+  "apps/mobile/tsconfig.json",
+  "apps/mobile-updates/tsconfig.json",
+  "apps/site-router/tsconfig.json",
+  "apps/status/tsconfig.json",
+  "remote/api/tsconfig.json",
   "packages/brand/tsconfig.json",
   "packages/contracts/tsconfig.json",
   "packages/i18n/tsconfig.json",
