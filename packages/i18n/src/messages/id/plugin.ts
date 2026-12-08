@@ -7,6 +7,7 @@ export const messages = {
   "plugin.link.privacyPolicy": "Kebijakan Privasi",
   "plugin.link.terms": "Ketentuan Layanan",
   "plugin.copyLink": "Salin tautan",
+  "plugin.launchCrmStudio": "Luncurkan CRM Studio",
   "plugin.askPrompt": "Tanya {name}: {prompt}",
   "plugin.section.skills": "Skill",
   "plugin.section.information": "Informasi",

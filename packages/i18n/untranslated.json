@@ -4709,6 +4709,7 @@
   "permissions.org.scopeNote": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "permissions.org.selectMember": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "permissions.org.title": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "plugin.launchCrmStudio": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "provider.account.apiKey": ["zh"],
   "provider.claudeKey.description": ["zh"],
   "provider.claudeKey.label": ["zh"],

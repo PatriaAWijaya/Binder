@@ -46,6 +46,8 @@ import { AppMark, TryCard } from "./MarketplaceParts";
 import { CATEGORY_LABELS } from "./marketplace-listing";
 import {
   appSetup,
+  CRM_STUDIO_PLUGIN_SLUG,
+  CRM_STUDIO_URL,
   customServerStatus,
   type MarketplaceApp,
   type MarketplaceAppAccount,
@@ -114,6 +116,15 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
       subtitle={props.app.tagline}
       actions={
         <>
+          {/* No reachability check before the open: the renderer CSP does not allow a fetch to
+              localhost, so a check would always fail; a main-side check would need a new IPC
+              channel. The browser says so when Studio is down. */}
+          <Show when={props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
+            <Button type="button" variant="default" size="sm" onClick={() => model().openUrl(CRM_STUDIO_URL)}>
+              <ExternalLink aria-hidden="true" />
+              {t("plugin.launchCrmStudio")}
+            </Button>
+          </Show>
           <Button type="button" variant="outline" size="sm" onClick={() => model().copyLink(plugin().slug)}>
             <Link2 aria-hidden="true" />
             {t("plugin.copyLink")}

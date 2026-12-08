@@ -57,6 +57,16 @@ export type MarketplaceAppStatus = "connected" | "attention" | "connecting" | "i
  */
 export type MarketplaceAppsBlock = { reason: "checking" } | { reason: "update" | "member"; host: string };
 
+/** The catalog slug of the CRM Studio plugin, the one plugin with a Studio web UI to launch. */
+export const CRM_STUDIO_PLUGIN_SLUG = "crm-studio";
+
+/**
+ * The Studio web UI of the CRM Studio plugin, as this computer reaches it: the SSH tunnel from
+ * the VM forwards the Studio port to this computer's localhost. The plugin's MCP server is
+ * stdio, so no catalog address names the Studio; this is the one address for the launch button.
+ */
+export const CRM_STUDIO_URL = "http://localhost:3300";
+
 interface AppBase {
   id: string;
   name: string;
