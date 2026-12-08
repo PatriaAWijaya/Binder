@@ -111,7 +111,7 @@ async function scenario(
 await scenario("A Every pack id is in the bundled v8 catalog", async () => {
   const catalog = await Effect.runPromise(loadBundledSkillCatalog(BUNDLE_ROOT));
   assert.ok(catalog, "The bundle catalog reads.");
-  assert.equal(catalog.skills.length, 751);
+  assert.equal(catalog.skills.length, 754); // 754 since the 8 Dec 2026 verdict to accept 754 skills.
   const ids = new Set(catalog.skills.map((skill) => skill.id));
   const missing = CEO_SKILL_PACK_SLUGS.filter((slug) => !ids.has(ceoSkillPackSkillId(slug)));
   assert.deepEqual(missing, []);
