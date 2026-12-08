@@ -20,12 +20,31 @@ if (!/^\d+\.\d+\.\d+$/.test(packageJson.version)) failures.push("package version
 failures.push(...forkSectionProblems(changelog, packageJson.version));
 failures.push(...announcementProblems(await readFile(ANNOUNCEMENT_FILE, "utf8"), packageJson.version));
 failures.push(...whatsNewTranslationProblems(packageJson.version));
-if (run("git", ["status", "--porcelain"])) failures.push("working tree is not clean");
-if (run("git", ["rev-list", "--left-right", "--count", "origin/main...HEAD"]) !== "0\t0") {
-  failures.push("main is not synchronized with origin/main");
+try {
+  if (run("git", ["status", "--porcelain"])) failures.push("working tree is not clean");
+} catch {
+  failures.push("The working tree could not be inspected");
 }
-if (run("git", ["tag", "--list", `v${packageJson.version}`])) {
-  failures.push(`tag v${packageJson.version} already exists`);
+try {
+  if (run("git", ["rev-list", "--left-right", "--count", "origin/main...HEAD"]) !== "0\t0") {
+    failures.push("main is not synchronized with origin/main");
+  }
+} catch {
+  failures.push("The branch could not be compared with origin/main");
+}
+try {
+  if (run("git", ["tag", "--list", `v${packageJson.version}`])) {
+    failures.push(`tag v${packageJson.version} already exists`);
+  }
+} catch {
+  failures.push(`The local tag v${packageJson.version} could not be inspected`);
+}
+try {
+  if (run("git", ["ls-remote", "--tags", "origin", `v${packageJson.version}`])) {
+    failures.push(`tag v${packageJson.version} already exists on origin`);
+  }
+} catch {
+  failures.push(`The origin tag v${packageJson.version} could not be inspected`);
 }
 
 let releaseSecrets = "";
