@@ -38,6 +38,9 @@ coverage/
 playwright-report/
 test-results/
 storybook-static/
+# Turborepo and Vite build caches. Local only, never committed.
+.turbo/
+.vite/
 Shared/
 !apps/mobile/src/shared/
 !apps/mobile/src/shared/**
