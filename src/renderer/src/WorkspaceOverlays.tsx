@@ -1203,6 +1203,10 @@ function AppSettings(props: AccountProps) {
         whatsappController={whatsappController()}
         onListAccountSessions={auth.listAccountSessions}
         onRevokeAccountSession={auth.revokeAccountSession}
+        onListMobileConnectedDevices={auth.listMobileConnectedDevices}
+        onRevokeMobileConnectedDevice={auth.revokeMobileConnectedDevice}
+        onGetMobileConnectLink={auth.getMobileConnectLink}
+        onRevokeMobileConnectLink={auth.revokeMobileConnectLink}
         onSignOut={platform.landingPreview ? undefined : auth.logoutCentralAccount}
         billingApi={appPort().billing}
         licenseApi={appPort().license}
