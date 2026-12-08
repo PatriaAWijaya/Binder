@@ -1,0 +1,117 @@
+name: Build macOS (unsigned)
+
+# A standalone macOS build, separate from the release path. The release
+# workflow's `validate` job cannot pass for this fork: its Universal Links step
+# requires the deployed openbot.run site to serve `app.binder.desktop`, which the
+# upstream site does not, and the developer decided not to loosen that check
+# (3 Dec 2026). This workflow runs the release workflow's macOS job, unchanged
+# apart from signing, on a manual dispatch, and uploads the unsigned installer
+# as an artifact. It publishes nothing and signs nothing.
+#
+# The one step left out is "Upgrade from the previous release": it downloads the
+# previous release's installer and `SHA256SUMS.txt`, but no fork release carries
+# `SHA256SUMS.txt` (v0.1.0-v0.1.2 carry only the three binaries), so that step
+# cannot run until a release carries the file. Re-enable it then.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  macos:
+    name: Build unsigned macOS arm64
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Bun must be installed before any step calls it: the version step
+      # below reads package.json through bun.
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      # The release workflow reads the version from its `validate` job. Here the
+      # version comes from package.json, the same source that job read.
+      - name: Set the release version from package.json
+        run: |
+          version=$(bun -p 'require("./package.json").version')
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+
+      # The Linux job checks types with tsrs, as PR CI does. tsrs has no macOS
+      # binary difference to worry about, but the Windows job runs only lint, so
+      # this job does the same: a full type check belongs to PR CI.
+      - name: Run macOS checks
+        run: bun run lint
+
+      # Without a token, the GitHub API rate limit for the runner's address can refuse the release
+      # lookup with HTTP 403.
+      - name: Install and verify native runtimes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bun run install:codex-runtime
+          bun run install:claude-runtime
+          bun run install:grok-runtime
+          bun run install:remote-desktop-runtime
+          bun run verify:remote-desktop-runtime
+          bun run prepare:cua-driver
+
+      - name: Build unsigned DMG and ZIP
+        run: bun run dist:mac
+
+      - name: Verify packaged application metadata and launch
+        run: bun run verify:package
+
+      - name: Verify installer and updater metadata
+        shell: bash
+        run: |
+          shopt -s nullglob
+          dmgs=(dist/*.dmg)
+          zips=(dist/*.zip)
+          metadata=(dist/latest-mac.yml)
+          if (( ${#dmgs[@]} != 1 || ${#zips[@]} != 1 || ${#metadata[@]} != 1 )); then
+            echo "Expected one DMG, one ZIP, and latest-mac.yml." >&2
+            find dist -maxdepth 1 -type f -print
+            exit 1
+          fi
+          grep -F "version: $RELEASE_VERSION" dist/latest-mac.yml
+          grep -F '.zip' dist/latest-mac.yml
+          bun run verify:update-artifacts macos
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd dist
+          shasum -a 256 "BINDER-$RELEASE_VERSION-arm64.dmg" "BINDER-$RELEASE_VERSION-arm64.zip" > SHA256SUMS-macos.txt
+
+      - name: Generate macOS release SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: dist/mac-arm64/BINDER.app
+          format: spdx-json
+          output-file: dist/BINDER-${{ env.RELEASE_VERSION }}-macos.spdx.json
+          artifact-name: BINDER-${{ env.RELEASE_VERSION }}-macOS-SBOM
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Upload macOS release assets
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-macos
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest-mac.yml
+            dist/*.spdx.json
+            dist/SHA256SUMS-macos.txt
+          if-no-files-found: error
+          retention-days: 7
