@@ -107,6 +107,11 @@ await Promise.all([
 // Only this Mac's driver ships. A `from: build/cua-driver` that forgot the target would put the
 // Windows and Linux builds in every installer.
 await Promise.all(["win32", "linux"].map((name) => assertAbsent(resolve(resourcesPath, "cua-driver", name))));
+// Only this Mac's remote desktop runtime ships. A `from: build/remote-desktop-runtime` that
+// forgot the target would put the Windows and Linux runtimes in every installer.
+await Promise.all(
+  ["linux", "win32"].map((name) => assertAbsent(resolve(resourcesPath, "remote-desktop-runtime", name))),
+);
 // Each application carries one architecture's runtimes. The other one would only add size.
 const otherArchitecture = architecture === "arm64" ? "x64" : "arm64";
 await Promise.all(

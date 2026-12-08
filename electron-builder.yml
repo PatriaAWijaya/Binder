@@ -138,6 +138,12 @@ mac:
       to: voice/runtime
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "darwin/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/darwin/${arch}
       to: cua-driver/darwin/${arch}
   # The Computer Use driver arrives signed by Cua AI with the hardened runtime, a secure timestamp
@@ -174,6 +180,12 @@ win:
       to: voice/runtime
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "win32/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/win32/x64
       to: cua-driver/win32/x64
   target:
@@ -208,6 +220,12 @@ linux:
     # electron-builder skips a missing source with a warning.
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "linux/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/linux/${arch}
       to: cua-driver/linux/${arch}
   # Electron takes its Linux app id from `desktopName` in package.json, and the window manager
