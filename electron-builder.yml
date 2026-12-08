@@ -1,3 +1,6 @@
+# `appId` is the bundle identifier on macOS and Windows. Linux takes its app id from
+# `desktopName` in package.json instead; `linux.syncDesktopName` below keeps the two in sync,
+# so the taskbar groups a window with its launcher.
 appId: app.binder.desktop
 productName: BINDER
 copyright: Copyright © 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością

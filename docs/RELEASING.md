@@ -424,6 +424,26 @@ Move this pin at release preparation, with the release-upgrade-safety audit, and
 a pinned runtime is BINDER's supply chain, and a Bun security release only reaches users through an
 BINDER release. One reviewed commit per release.
 
+## Pinned versions that look alike
+
+Three pairs of version numbers look like one pin but are two separate pins. Do not "fix" one
+to match the other.
+
+- **Bun toolchain vs Bun managed runtime.** The toolchain that builds and checks the repo is
+  Bun 1.4.2 (`packageManager` in `package.json`, `bun-version` in
+  `.github/actions/setup-bun/action.yml`). The Bun that a computer with no Node runs MCP servers
+  with is a separate managed runtime, pinned to 1.4.5 in `native-runtime.lock.json` (see
+  [Pin the Bun tool runtime](#pin-the-bun-tool-runtime)). The two pins move independently, on
+  purpose.
+- **Claude Agent SDK npm package vs managed Claude runtime.** The npm package is
+  `@anthropic-ai/claude-agent-sdk` 0.3.309 (`package.json`, `bun.lock`). The managed Claude
+  runtime that ships as a provider CLI is pinned separately in `native-runtime.lock.json`:
+  `sdkVersion` 0.3.263 with CLI 2.1.263. The npm package and the managed runtime are two
+  different artifacts; their versions do not have to match.
+- **Muse SDK npm package vs managed Muse runtime.** The npm package is `@muse-code/sdk`
+  1.4.12 (`package.json`, `bun.lock`). The managed Muse runtime is pinned separately in
+  `native-runtime.lock.json` at 1.4.4-R5419.1. Same rule: two artifacts, two pins.
+
 ## Release notes
 
 `CHANGELOG.md` is the text of the `/changelog` page on the public site. Each pull request writes its
@@ -714,8 +734,12 @@ utility process that loads the same addon. Its weights are under OpenRAIL-M; the
 `build/licenses/Supertone-Supertonic-3-LICENSE`.
 
 The release workflow stops if the macOS update ZIP, the Windows NSIS installer, or the Linux AppImage
-is larger than 700 MiB, or if the DMG is larger than 750 MiB. It also stops if update metadata has a wrong size or SHA-512, if
-a voice model is present, or if the application contains a second native Claude runtime.
+is larger than 700 MiB, or if the DMG is larger than 750 MiB. These are the limits of
+`bun run verify:update-artifacts`, which runs locally and in CI. They are stricter than the release
+workflow's own macOS ZIP gate of 800,000,000 bytes (see the preflight checklist below): an artifact
+over the local limit fails the local gate first, even when it is under the CI byte gate. It also stops
+if update metadata has a wrong size or SHA-512, if a voice model is present, or if the application
+contains a second native Claude runtime.
 
 If a release is bad, pause its rollout and publish a newer patch version (see
 [Staged rollout](#staged-rollout)). Do not replace an already published version with different
@@ -911,7 +935,9 @@ Before creating the first tag or any later release:
 4. run `bun install --frozen-lockfile` and `bun run check` from a clean clone;
 5. run `bun run package:verify` on macOS; Windows and Linux packaging and launch verification run on
    the release runners;
-6. confirm that the lock file contains all six provider artifacts, their download and install sizes,
+6. confirm that the lock file contains all thirteen provider CLI artifacts (codex, claude,
+   opencode, grok, antigravity, cursor, cline, pi, muse, kimi, devin, copilot, mistral;
+   `cloudflared` is a tunnel binary, not a provider CLI), their download and install sizes,
    and that their install checks pass;
 7. smoke-test sign-in/setup, chat streaming, queues, attachments, agent messaging, browser control,
    context compaction, and the update popover;
@@ -980,7 +1006,8 @@ The unsigned local macOS package is a development artifact. It does not prove Ga
 notarization, or auto-update readiness. Those are proven only by the signed release workflow's
 `codesign`, `spctl`, and `stapler` checks.
 
-After publishing `v0.1.0`, keep one installed copy and use the first signed patch (`v0.1.1`) as the
+Historical: this paragraph describes the v0.1.0 → v0.1.1 updater acceptance test, which already
+ran; v0.1.1 shipped long ago. After publishing `v0.1.0`, keep one installed copy and use the first signed patch (`v0.1.1`) as the
 end-to-end updater acceptance test: check, download, restart, and confirm the version changed without
 losing local agents or queues. This cannot be proven with an unsigned development build because macOS
 updaters require both versions to share a valid Developer ID signature.
