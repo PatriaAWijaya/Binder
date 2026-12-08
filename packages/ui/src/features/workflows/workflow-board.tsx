@@ -210,6 +210,8 @@ export interface WfnBoard {
   retry?: ((id: string) => void) | undefined;
   /** Opens the agent of an agent node in the organisation structure. Without it, the node shows no such action. */
   openAgent?: ((agentId: string) => void) | undefined;
+  /** Whether an agent node is the starting point of the company workflow (its CEO). */
+  startingNode?: ((id: string) => boolean) | undefined;
   /** The agents, models, places and files that the nodes offer. */
   catalogs: () => WorkflowCatalogs;
   /** The node kinds, triggers and outputs that the host runs. Without it, the nodes offer all of them. */
@@ -338,6 +340,8 @@ export interface BoardOptions {
   edgeTone?: (edge: WfnEdge) => WfnEdgeTone;
   /** Opens the agent of an agent step in the organisation structure. Without it, the step offers no such action. */
   openAgent?: (agentId: string) => void;
+  /** Whether an agent node is the starting point of the company workflow (its CEO). */
+  startingNode?: (id: string) => boolean;
   /** Whether the connection of an edge pulses as working. Without it, no edge pulses. */
   workingEdge?: (edge: WfnEdge) => boolean;
   /** The results that the steps have before the story opens. */
@@ -978,6 +982,7 @@ export function createBoard(options: BoardOptions) {
     },
     duplicate: options.duplicate,
     openAgent: options.openAgent,
+    startingNode: options.startingNode,
     catalogs: () => options.catalogs(),
     features: () => options.features?.(),
     github: () => options.github?.(),

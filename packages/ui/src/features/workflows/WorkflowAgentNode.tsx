@@ -3,10 +3,12 @@
 import { ProviderLogo } from "@openbot/brand";
 import type { AgentModelId } from "@openbot/contracts/ipc";
 import {
+  Badge,
   Bot,
   Button,
   buttonVariants,
   ChevronDown,
+  Crown,
   DropdownMenu,
   Eye,
   Play,
@@ -181,6 +183,14 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
       }
     >
       <Field class="wfn-field-task">
+        {/* The starting point of the company workflow (its CEO, W1/R1). */}
+        <Show when={board.startingNode?.(props.id)}>
+          <div class="wfn-starting-point">
+            <Crown aria-hidden="true" />
+            <Badge variant="primary-light">{t("members.org.ceoBadge")}</Badge>
+            <span>{t("workflow.company.startingPoint")}</span>
+          </div>
+        </Show>
         <Textarea
           class="wfn-input"
           aria-label={t("workflow.agent.task")}

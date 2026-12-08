@@ -1,0 +1,31 @@
+/* The Workflows page: the company sync banner over the canvas (W1, R5). */
+
+.workflow-page {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* The canvas gives its height to the banner instead of taking the whole viewport. */
+.workflow-page .wfn-canvas {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+/* The "sync pending" marker: the last company workflow sync failed, or one waits
+   while the user edits the canvas (R5.4). Text plus an action, never colour alone. */
+.workflow-sync-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  justify-content: center;
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  border-bottom: 1px solid var(--openbot-border);
+  background: var(--openbot-warning-soft);
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+}

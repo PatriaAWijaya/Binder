@@ -208,6 +208,8 @@ export interface WorkflowCanvasProps {
   onOpenAgent?: ((agentId: string) => void) | undefined;
   /** The agents that work now: their nodes and connections pulse. */
   workingAgentIds?: ReadonlySet<string> | undefined;
+  /** The nodes that start the company workflow (its CEO): they carry the starting-point mark. */
+  startingNodeIds?: ReadonlySet<string> | undefined;
   /** The other people on this canvas. It shows only when `features.presence` is on. */
   presence?: WorkflowPresence | undefined;
   /**
@@ -737,6 +739,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
       return "idle";
     },
     openAgent: props.onOpenAgent,
+    startingNode: (id) => props.startingNodeIds?.has(id) ?? false,
     workingEdge: (edge) => {
       const working = props.workingAgentIds;
       if (!working) return false;

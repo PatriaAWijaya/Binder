@@ -57,6 +57,7 @@
 @import "./features/usage/usage-audit.css";
 @import "./features/schedule/schedule.css";
 @import "./features/company/company.css";
+@import "./features/workflows/workflows.css";
 @import "./features/org-structure/org-structure.css";
 @import "@openbot/ui/features/agents/agent-picker.css";
 @import "./features/agents/agents-empty-state.css";

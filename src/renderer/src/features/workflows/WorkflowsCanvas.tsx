@@ -14,6 +14,7 @@ import {
 import { currentText } from "@openbot/ui/text";
 import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
+import { COMPANY_WORKFLOW_EDITING_GRACE_MS, setCompanyWorkflowEditing } from "./company-workflow-sync";
 import { createWorkflowsController, type WorkflowRequest } from "./workflows-controller";
 import type { WorkflowHost } from "./workflows-port";
 
@@ -33,6 +34,8 @@ export function WorkflowsCanvas(props: {
   request?: WorkflowRequest | undefined;
   /** The agents that work now: their nodes and connections pulse. */
   workingAgentIds?: ReadonlySet<string> | undefined;
+  /** The nodes that start the company workflow (its CEO, W1/R1). */
+  startingNodeIds?: ReadonlySet<string> | undefined;
   /** Opens the agent of an agent step in the organisation structure. */
   onOpenAgent?: ((agentId: string) => void) | undefined;
   /** The server of the host. The page shows the workflow of its last visit while it reads the host. */
@@ -52,6 +55,24 @@ export function WorkflowsCanvas(props: {
   const [higgsfield, setHiggsfield] = createSignal(false);
   const [catalog, setCatalog] = createSignal<readonly WorkflowMediaCatalogModel[]>([]);
   let disposed = false;
+  /**
+   * Reports a canvas edit to the company workflow sync (K8): while the user edits, a
+   * background sync waits; it runs once the user stops for the grace period, or when
+   * the page closes and the controller flushes the edit.
+   */
+  let editTimer: ReturnType<typeof setTimeout> | undefined;
+  const reportEdit = () => {
+    const serverId = props.serverId;
+    if (serverId === undefined) return;
+    setCompanyWorkflowEditing(serverId, true);
+    clearTimeout(editTimer);
+    editTimer = setTimeout(() => setCompanyWorkflowEditing(serverId, false), COMPANY_WORKFLOW_EDITING_GRACE_MS);
+  };
+  onCleanup(() => {
+    clearTimeout(editTimer);
+    const serverId = props.serverId;
+    if (serverId !== undefined) setCompanyWorkflowEditing(serverId, false);
+  });
   const readMediaProviders = () => {
     if (!props.host.mediaSupported()) return;
     void props.host.workflows
@@ -219,8 +240,13 @@ export function WorkflowsCanvas(props: {
           frame="window"
           readOnly={workflows.readOnly()}
           workingAgentIds={props.workingAgentIds}
+          startingNodeIds={props.startingNodeIds}
           onOpenAgent={props.onOpenAgent}
           {...workflows.props}
+          onGraphChange={(graph) => {
+            reportEdit();
+            workflows.props.onGraphChange(graph);
+          }}
           onRotateWebhookSecret={props.admin ? workflows.props.onRotateWebhookSecret : undefined}
         />
       )}

@@ -160,6 +160,21 @@
   min-width: 0;
 }
 
+/* The starting point of the company workflow (its CEO, W1/R1). */
+.wfn-starting-point {
+  display: flex;
+  gap: var(--openbot-space-2);
+  align-items: center;
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+}
+
+.wfn-starting-point svg {
+  width: var(--openbot-icon-xs);
+  height: var(--openbot-icon-xs);
+}
+
 .wfn-field-result p {
   max-height: 120px;
   margin: 0;

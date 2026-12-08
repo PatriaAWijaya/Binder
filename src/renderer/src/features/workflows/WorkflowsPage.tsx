@@ -1,4 +1,5 @@
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
+import { Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createMemo, onSettled, Show } from "solid-js";
 import { useAuth } from "../account/account-context";
@@ -9,7 +10,12 @@ import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/se
 import { useServers } from "../servers/servers-context";
 import { useUsage } from "../usage/usage-context";
 import { useWindowPage } from "../window/window-page-context";
-import { ensureCompanyWorkflow } from "./company-workflow";
+import {
+  type CompanyWorkflowDeps,
+  companyWorkflowCeoNodeId,
+  companyWorkflowSyncStatus,
+  runCompanyWorkflowSync,
+} from "./company-workflow-sync";
 import { WorkflowsCanvas } from "./WorkflowsCanvas";
 import { desktopWorkflowHost, type WorkflowHost } from "./workflows-port";
 
@@ -71,19 +77,30 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
           .map(([id]) => id),
       ),
   );
-  // The company workflow (T1) exists before the person looks for it: the page
-  // makes and syncs it once per visit, in the background, and a failure leaves
-  // the page as it was.
-  onSettled(() => {
+  // The company workflow (T1) exists before the person looks for it: the background sync
+  // runs it on every org event, and the page still makes and syncs it once per visit as
+  // a safety net, in the background. A failure leaves the page as it was, and the banner
+  // below says the sync is pending instead of failing silently (R5.4).
+  const syncDeps = (): CompanyWorkflowDeps => {
     const server = () => servers().find((entry) => entry.id === props.serverId);
-    void ensureCompanyWorkflow({
+    return {
       listWorkflows: () => props.host.workflows.list(),
       getWorkflow: (workflowId) => props.host.workflows.get(workflowId),
       createWorkflow: (input) => props.host.workflows.create(input),
       saveGraph: (input) => props.host.workflows.saveGraph(input),
       readOrg: () => desktopCompanyOrgPort(props.serverId).org(),
       title: t("workflow.company.title", { company: server()?.name ?? props.serverId }),
-    }).catch(() => undefined);
+    };
+  };
+  onSettled(() => {
+    void runCompanyWorkflowSync(props.serverId, syncDeps());
+  });
+  /** The last background sync: `pending` while one waits or runs, `failed` when it failed. */
+  const syncStatus = () => companyWorkflowSyncStatus(props.serverId);
+  /** The node of the contracted CEO, which carries the starting-point mark (R1). */
+  const startingNodeIds = createMemo(() => {
+    const nodeId = companyWorkflowCeoNodeId(props.serverId);
+    return nodeId === undefined ? undefined : new Set([nodeId]);
   });
   /** The workflow that a notification asks this server's page to open. */
   const request = {
@@ -94,19 +111,30 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
     taken: usage.takeWorkflowRequest,
   };
   return (
-    <WorkflowsCanvas
-      host={props.host}
-      serverId={props.serverId}
-      admin={props.admin}
-      agents={agentList()}
-      models={modelOptions()}
-      status={agentStatus()}
-      self={signedInAccount()?.name ?? undefined}
-      request={request}
-      workingAgentIds={workingAgentIds()}
-      onOpenAgent={(agentId) =>
-        windowPage.openOrgStructure(null, { serverId: props.serverId, nodeId: `agent:${agentId}` })
-      }
-    />
+    <div class="workflow-page">
+      <Show when={syncStatus() === "pending" || syncStatus() === "failed"}>
+        <div class="workflow-sync-banner" role="status">
+          <span>{t(syncStatus() === "failed" ? "workflow.company.syncFailed" : "workflow.company.syncPending")}</span>
+          <Button type="button" size="sm" onClick={() => void runCompanyWorkflowSync(props.serverId, syncDeps())}>
+            {t("workflow.company.syncRetry")}
+          </Button>
+        </div>
+      </Show>
+      <WorkflowsCanvas
+        host={props.host}
+        serverId={props.serverId}
+        admin={props.admin}
+        agents={agentList()}
+        models={modelOptions()}
+        status={agentStatus()}
+        self={signedInAccount()?.name ?? undefined}
+        request={request}
+        workingAgentIds={workingAgentIds()}
+        startingNodeIds={startingNodeIds()}
+        onOpenAgent={(agentId) =>
+          windowPage.openOrgStructure(null, { serverId: props.serverId, nodeId: `agent:${agentId}` })
+        }
+      />
+    </div>
   );
 }
