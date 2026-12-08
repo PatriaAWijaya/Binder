@@ -4,7 +4,7 @@ import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
 import { roleIdProblems } from "./discord-announcement";
 import { ANNOUNCEMENT_FILE, announcementProblems, ROLE_VARIABLE } from "./discord-release-announcement";
-import { releaseNotesProblems } from "./release-notes";
+import { forkSectionProblems } from "./release-notes";
 import { whatsNewTranslationProblems } from "./whats-new-translations";
 
 const logger = createOpenBotLogger("release-preflight");
@@ -17,7 +17,7 @@ const changelog = await readFile("CHANGELOG.md", "utf8");
 const failures: string[] = [];
 
 if (!/^\d+\.\d+\.\d+$/.test(packageJson.version)) failures.push("package version is not semver");
-failures.push(...releaseNotesProblems(changelog, packageJson.version));
+failures.push(...forkSectionProblems(changelog, packageJson.version));
 failures.push(...announcementProblems(await readFile(ANNOUNCEMENT_FILE, "utf8"), packageJson.version));
 failures.push(...whatsNewTranslationProblems(packageJson.version));
 if (run("git", ["status", "--porcelain"])) failures.push("working tree is not clean");

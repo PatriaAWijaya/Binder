@@ -4,6 +4,8 @@ import { createOpenBotLogger } from "@openbot/logging";
 import {
   assembleSection,
   FRAGMENT_DIR,
+  forkSectionProblems,
+  hasForkSection,
   IN_REVIEW,
   MOBILE_CHANGELOG,
   MOBILE_FRAGMENT_DIR,
@@ -71,7 +73,12 @@ if (versions.some((version) => version !== currentVersion)) {
 const changelog = await readFile(target.changelog, "utf8");
 const nextVersion = bumpVersion(currentVersion, increment);
 const releaseHeading = `## [${nextVersion}] - ${target.inReview ? IN_REVIEW : new Date().toISOString().slice(0, 10)}`;
-if (changelog.includes(`## [${nextVersion}]`)) {
+// The desktop changelog keeps upstream history, so a bare `## [version]` match can be an old
+// upstream section with the same number. Only a fork-era section blocks the next release.
+const alreadyReleased = target.inReview
+  ? changelog.includes(`## [${nextVersion}]`)
+  : hasForkSection(changelog, nextVersion);
+if (alreadyReleased) {
   throw new Error(`${target.changelog} already contains ${nextVersion}`);
 }
 // The publish step dates the current version unless it gets --version, so an older one would stay hidden.
@@ -104,7 +111,9 @@ const nextChangelog = [
   ...lines.slice(unreleasedEnd),
 ].join("\n");
 
-const problems = releaseNotesProblems(nextChangelog, nextVersion, { storeReview: target.inReview });
+const problems = target.inReview
+  ? releaseNotesProblems(nextChangelog, nextVersion, { storeReview: true })
+  : forkSectionProblems(nextChangelog, nextVersion);
 if (problems.length > 0) {
   throw new Error(
     [

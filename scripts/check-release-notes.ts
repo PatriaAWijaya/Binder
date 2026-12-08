@@ -16,6 +16,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   FRAGMENT_DIR,
+  forkSectionProblems,
   fragmentProblems,
   MOBILE_CHANGELOG,
   MOBILE_FRAGMENT_DIR,
@@ -91,12 +92,12 @@ if (nextVersion === undefined) {
 }
 if (staged && version(show(`HEAD:${versionFile}`)) === nextVersion) process.exit(0);
 
-const problems = releaseNotesProblems(
-  (staged ? show(`:${changelogFile}`) : readFileSync(changelogFile, "utf8")) ?? "",
-  nextVersion,
-  // A new mobile version waits for store review before `/changelog` shows it.
-  { storeReview: mobile },
-);
+// The desktop changelog keeps upstream history, so only a fork-era section counts for a
+// desktop version. A new mobile version waits for store review before `/changelog` shows it.
+const changelogText = (staged ? show(`:${changelogFile}`) : readFileSync(changelogFile, "utf8")) ?? "";
+const problems = mobile
+  ? releaseNotesProblems(changelogText, nextVersion, { storeReview: true })
+  : forkSectionProblems(changelogText, nextVersion);
 if (problems.length > 0) {
   process.stderr.write(
     [

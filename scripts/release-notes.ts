@@ -143,6 +143,65 @@ interface ReleaseNotesOptions {
   storeReview?: boolean;
 }
 
+/**
+ * The day the BINDER fork cut from upstream OpenBot. The newest upstream section,
+ * `## [0.72.0] - 2026-11-16`, predates it, and the fork branched on 18 Nov 2026. A desktop
+ * section dated on or after this day is a fork section; anything older is upstream history
+ * that a fork version number can collide with (upstream `## [0.1.5] - 2026-08-14` is one).
+ */
+export const FORK_CUT_DATE = "2026-11-17";
+
+/** The date of a `## [version] - YYYY-MM-DD` heading, or undefined when it has no real date. */
+function sectionDate(line: string, version: string): string | undefined {
+  const prefix = `## [${version}] - `;
+  if (!line.startsWith(prefix)) return undefined;
+  const date = line.slice(prefix.length);
+  return isDay(date) ? date : undefined;
+}
+
+/** Whether `changelog` has a fork-era `## [version]` section dated on or after `FORK_CUT_DATE`. */
+export function hasForkSection(changelog: string, version: string): boolean {
+  return changelog.split(/\r?\n/).some((line) => {
+    const date = sectionDate(line, version);
+    return date !== undefined && date >= FORK_CUT_DATE;
+  });
+}
+
+/**
+ * What stops the fork-era `## [version]` section from being released. Empty when it is ready.
+ * Desktop sections only: the mobile changelog has no upstream history, so it keeps
+ * `releaseNotesProblems` with `storeReview: true`.
+ *
+ * A fork version number can collide with an old upstream section, so only a section dated on
+ * or after `FORK_CUT_DATE` counts. When only an upstream section exists, this reports a missing
+ * fork section instead of passing the upstream one. Duplicates count only in the fork era.
+ */
+export function forkSectionProblems(changelog: string, version: string): string[] {
+  const lines = changelog.split(/\r?\n/);
+  const headings = lines.filter((line) => line.startsWith(`## [${version}]`));
+  const forkDates = headings.flatMap((line) => {
+    const date = sectionDate(line, version);
+    return date !== undefined && date >= FORK_CUT_DATE ? [date] : [];
+  });
+  if (forkDates.length === 0) {
+    return [
+      headings.length > 0
+        ? `CHANGELOG.md has no fork-era "## [${version}]" section dated on or after ${FORK_CUT_DATE}. The "## [${version}]" section it has is upstream history from before the fork cut.`
+        : `CHANGELOG.md has no "## [${version}]" section.`,
+    ];
+  }
+  if (forkDates.length > 1) {
+    return [`CHANGELOG.md has more than one fork-era "## [${version}]" section.`];
+  }
+  // Check only the fork section, so the duplicate and group checks see it alone.
+  const start = lines.findIndex((line) => {
+    const date = sectionDate(line, version);
+    return date !== undefined && date >= FORK_CUT_DATE;
+  });
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("## "));
+  return releaseNotesProblems(lines.slice(start, end === -1 ? undefined : end).join("\n"), version);
+}
+
 /** What stops `version` from being released. Empty when its section is ready. */
 export function releaseNotesProblems(
   changelog: string,
