@@ -2540,10 +2540,23 @@ export class BINDERToolRouter {
       const { companyId, directionVersion, totalActivities, divisions } = orgAnalysisToolSchema.parse(
         params.arguments ?? {},
       );
+      // The hook type omits `undefined` from its optional fields (exactOptionalPropertyTypes):
+      // pass each recommendation only when the tool call named it. The store already treats an
+      // absent field and null the same, so this changes no runtime behavior.
       const analysis = this.#hooks.orgAnalysis(senderAgentId, companyId, {
         directionVersion,
         totalActivities,
-        divisions,
+        divisions: divisions.map((division) => ({
+          divisionName: division.divisionName,
+          description: division.description,
+          activities: division.activities,
+          headJobdesk: division.headJobdesk,
+          ...(division.recommendedSkills === undefined ? {} : { recommendedSkills: division.recommendedSkills }),
+          ...(division.recommendedApps === undefined ? {} : { recommendedApps: division.recommendedApps }),
+          ...(division.recommendedPlugins === undefined ? {} : { recommendedPlugins: division.recommendedPlugins }),
+          ...(division.recommendedProvider === undefined ? {} : { recommendedProvider: division.recommendedProvider }),
+          ...(division.recommendedModel === undefined ? {} : { recommendedModel: division.recommendedModel }),
+        })),
       });
       if (!analysis)
         return openBotToolFailure(
