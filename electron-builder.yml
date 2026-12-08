@@ -24,6 +24,9 @@ publish:
   repo: Binder
 files:
   - out/**/*
+  # The built production skill catalog is an input to `bun scripts/bundle-skill-catalog.ts`,
+  # not an application file: nothing at runtime reads it from the package.
+  - "!out/marketplace-production/**/*"
   - package.json
   - LICENSE
   - NOTICE
