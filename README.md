@@ -111,8 +111,13 @@ bun install --frozen-lockfile
 bun run dist:mac
 ```
 
-`bun run dist:mac` builds an unsigned local DMG on a Mac. `bun run dist:win` builds an unsigned
+`bun run dist:mac` builds an unsigned local DMG on a Mac, for local use only: it signs
+nothing, notarizes nothing, and never publishes (`--publish never`), so it cannot upload
+artifacts to a release by accident. `bun run dist:win` builds an unsigned
 Windows installer on Windows, and `bun run dist:linux` builds an unsigned Linux AppImage on Linux.
+The signed, published macOS build is `bun run dist:release` instead: it keeps signing and
+notarization on (no `identity=null`, no `notarize=false`) and still passes `--publish never`,
+so the artifacts are built for the release workflow to upload, not pushed by the command itself.
 See [Development](#development) for the required toolchain.
 
 The AppImage does not need libfuse2, so it also runs on Arch Linux and Omarchy. It mounts itself
