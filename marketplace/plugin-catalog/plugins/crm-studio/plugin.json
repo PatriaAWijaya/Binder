@@ -2,7 +2,7 @@
   "apps": [
     {
       "description": "Scrape, segment, draft, send, inbox, and campaign tools over the local CRM Studio MCP server. Needs the CRM Studio package installed (install.sh) with Postgres, WAHA, and the Studio stack running.",
-      "iconUrl": null,
+      "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
       "id": "app-crm-studio-mcp",
       "name": "CRM Studio",
       "server": {
@@ -16,7 +16,7 @@
   "category": "productivity",
   "creatorName": "BINDER",
   "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing \u2014 with multi-account rotation, daily caps, and one-click control from the Studio UI. Install the package first: download plugins/crm-studio from the BINDER repository and run install.sh. Then connect: BINDER starts the local MCP server that the installer placed at ~/.crm-studio/bin/crm-studio-mcp. Requires an annual licence (Basic Rp600.000/yr for 1 operator account per channel, Business Rp1.000.000/yr for up to 5 per channel, Premium Rp1.500.000/yr for up to 10 per channel); the BINDER owner account is exempt. Activate in Studio → Settings → Licence.",
-  "iconUrl": null,
+  "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
   "name": "CRM Studio",
   "privacyPolicyUrl": null,
   "prompts": [

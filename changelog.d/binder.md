@@ -1,5 +1,6 @@
 ### Added
 
+- The CRM Studio plugin now shows the BINDER mark as its icon in the Marketplace instead of the generic puzzle icon. The icon is the blue BINDER mark served from the BINDER repository; the live openbot.run icon is the old upstream lilac artwork and is not used.
 - BINDER v0.1.4: the app version is now 0.1.4. This release ships the 754-skill catalog (IDX-exchange, storytelling, and virtual-branch-operations join the catalog), the Settings page now links WhatsApp instead of Mobile Connect, and the fishing plush is gone from the Marketplace empty state.
 - The managed Bun runtime is now 1.4.5, a security release: it fixes a use-after-free in the LSQUIC HTTP/3 stack (GHSA-p268-p2w7-qr8x) and updates TLS, DNS, and SQLite to 3.54.1.
 - storytelling skill: the Marketplace catalog now has a skill that turns a draft script into a loop-structured story (stakes, big question, head fake, re-hook), chaining loops to hold attention to the end, with worked examples for reels, NGO impact stories, outreach scripts, and proposal narratives. The four beats come from a short-form video by Johnny | AI Marketing (24 Nov 2026), restated in original wording; the creator's full playbook is not part of the skill.
