@@ -100,6 +100,10 @@ export const messages = {
   "workflow.agent.list": "Agen",
   "workflow.agent.search": "Cari agen",
 
+  "workflow.task.title": "Tugas",
+  "workflow.task.titlePlaceholder": "Tulis tugas",
+  "workflow.task.statusClosed": "Ditutup",
+
   "workflow.model.label": "Model: {name}",
   "workflow.model.title": "Model",
   "workflow.model.providers": "Penyedia",
@@ -426,6 +430,9 @@ export const messages = {
   "workflow.company.syncFailed": "Sinkronisasi alur kerja company gagal",
   "workflow.company.syncRetry": "Coba sinkron lagi",
   "workflow.company.startingPoint": "Mulai di sini",
+  "workflow.company.hideCompletedTasks": "Sembunyikan tugas selesai",
+  "workflow.company.moreTasks": { one: "+{count} tugas lagi", other: "+{count} tugas lagi" },
+  "workflow.company.showFewerTasks": "Tampilkan lebih sedikit tugas",
   "workflow.canvas.copyOf": "Salinan {name}",
   "workflow.canvas.step": "Langkah",
   "workflow.canvas.kind.note": "Catatan tempel",

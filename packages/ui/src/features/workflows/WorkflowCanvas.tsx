@@ -104,6 +104,7 @@ import { PromptNode } from "./WorkflowPromptNode";
 import { WorkflowSearch } from "./WorkflowSearch";
 import { SHAPES, ShapeIcon, ShapeNode, ShapeSurface, shapeSize } from "./WorkflowShapeNode";
 import { type SwitcherAction, type SwitcherWorkflow, WorkflowSwitcher } from "./WorkflowSwitcher";
+import { TaskNode } from "./WorkflowTaskNode";
 import { TextNode } from "./WorkflowTextNode";
 import { TriggerNode } from "./WorkflowTriggerNode";
 import { WorkflowVersionBar } from "./WorkflowVersionBar";
@@ -154,6 +155,7 @@ import {
 import { workflowLoops } from "./workflow-loops";
 import { mergeWorkflowGraphs } from "./workflow-merge";
 import type { WorkflowCatalogs, WorkflowFeatures } from "./workflow-model";
+import { TASK_NODES_PER_AGENT_LIMIT } from "./workflow-model";
 import {
   BLOCK_RESIZE,
   type CanvasColor,
@@ -313,6 +315,7 @@ const RESIZE: Record<WorkflowNodeKind, { width: Range; height?: Range }> = {
   asset: { width: { min: 200, max: 480 }, height: { min: 136, max: 480 } },
   llm: { width: { min: 304, max: 720 }, height: { min: 160, max: 960 } },
   agent: { width: { min: 304, max: 720 }, height: { min: 160, max: 960 } },
+  task: { width: { min: 304, max: 720 }, height: { min: 160, max: 960 } },
   image: { width: { min: 200, max: 720 } },
   ...BLOCK_RESIZE,
 };
@@ -364,6 +367,7 @@ const SEARCH_FIELDS: Record<WorkflowNodeKind, readonly string[]> = {
   asset: ["file"],
   llm: ["prompt", "system"],
   agent: ["task"],
+  task: ["title"],
   image: ["prompt"],
   condition: ["rule"],
   approval: ["question"],
@@ -530,6 +534,8 @@ function CanvasNodeView(props: { node: CanvasItem; trigger: WorkflowTriggerState
       return <LlmNode id={node.id} />;
     case "agent":
       return <AgentNode id={node.id} />;
+    case "task":
+      return <TaskNode id={node.id} />;
     case "image":
       return <ImageNode id={node.id} />;
     case "trigger":
@@ -636,6 +642,10 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   /** The trigger whose schedule the open undo step changes. */
   let scheduleEdit: string | undefined;
   const [dropHeight, setDropHeight] = createSignal(0);
+  /** The completed task nodes stay hidden while this is on (W3, K6). The board keeps them. */
+  const [hideCompletedTasks, setHideCompletedTasks] = createSignal(false);
+  /** The agents whose task list is fully open, past the per-agent display limit. */
+  const [expandedTaskAgents, setExpandedTaskAgents] = createSignal<ReadonlySet<string>>(new Set());
   /** The agent of a canvas node, from the graph: the canvas items carry no fields. */
   const agentOf = (id: string) => props.workflow.graph.nodes.find((node) => node.id === id)?.fields.agentId;
   /** True while the agent of a canvas node works now. */
@@ -739,6 +749,8 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
       return "idle";
     },
     openAgent: props.onOpenAgent,
+    // The task nodes the canvas hides (completed, or past the per-agent limit): their edges hide too.
+    hiddenNodeIds: () => hiddenTaskNodeIds(),
     startingNode: (id) => props.startingNodeIds?.has(id) ?? false,
     workingEdge: (edge) => {
       const working = props.workingAgentIds;
@@ -921,6 +933,62 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
 
   /** The nodes on the canvas. Many views read the list, so it is made once for each change. */
   const live = createMemo(() => nodes().filter((node) => !board.isRemoved(node.id)));
+  /**
+   * The task nodes the canvas hides, as ids. Completed ones hide while the filter is on,
+   * and the tasks past the per-agent display limit hide until the aggregate opens them.
+   * They stay in the board: a save still writes them, and their edges hide with them.
+   */
+  const hiddenTaskNodeIds = createMemo(() => {
+    const hidden = new Set<string>();
+    const counts = new Map<string, number>();
+    for (const node of live()) {
+      if (node.kind !== "task") continue;
+      if (hideCompletedTasks() && board.field(node.id, "status") === "completed") {
+        hidden.add(node.id);
+        continue;
+      }
+      const agentId = board.field(node.id, "agentId");
+      if (typeof agentId !== "string" || agentId === "") continue;
+      const shown = counts.get(agentId) ?? 0;
+      if (shown >= TASK_NODES_PER_AGENT_LIMIT && !expandedTaskAgents().has(agentId)) {
+        hidden.add(node.id);
+        continue;
+      }
+      counts.set(agentId, shown + 1);
+    }
+    return hidden;
+  });
+  /** The nodes the canvas draws: the live ones except the hidden task nodes. */
+  const visibleNodes = createMemo(() => live().filter((node) => !hiddenTaskNodeIds().has(node.id)));
+  /**
+   * One aggregate chip for each agent with tasks hidden by the display limit: the count
+   * of hidden tasks and the place below that agent's last shown task node. An open agent
+   * gets a chip that closes its list again.
+   */
+  const taskAggregates = createMemo(() => {
+    const hidden = new Map<string, number>();
+    for (const node of live()) {
+      if (node.kind !== "task" || !hiddenTaskNodeIds().has(node.id)) continue;
+      const agentId = board.field(node.id, "agentId");
+      if (typeof agentId !== "string" || agentId === "") continue;
+      if (expandedTaskAgents().has(agentId)) continue;
+      // A completed task the filter hides is not part of the "+N more tasks" count.
+      if (hideCompletedTasks() && board.field(node.id, "status") === "completed") continue;
+      hidden.set(agentId, (hidden.get(agentId) ?? 0) + 1);
+    }
+    const agents = new Set([...hidden.keys(), ...expandedTaskAgents()]);
+    return [...agents].flatMap((agentId) => {
+      const shown = visibleNodes()
+        .filter((node) => node.kind === "task" && board.field(node.id, "agentId") === agentId)
+        .map((node) => node.id);
+      const last = shown[shown.length - 1];
+      if (!last) return [];
+      const at = positions[last];
+      if (!at) return [];
+      const height = slotSizes[last]?.height ?? 176;
+      return [{ agentId, count: hidden.get(agentId) ?? 0, x: at.x, y: at.y + height + 16 }];
+    });
+  });
   const kindOf = (id: string) => nodes().find((node) => node.id === id)?.kind;
   /** The saved trigger of each trigger node, by node id. The first trigger of a node wins, as before. */
   const triggers = createMemo(() => {
@@ -2068,7 +2136,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
    * last node there is none, so Tab leaves the canvas.
    */
   const nextNode = (id: string, step: 1 | -1) => {
-    const order = live()
+    const order = visibleNodes()
       .flatMap((node) => {
         const at = positions[node.id];
         return at ? [{ id: node.id, at }] : [];
@@ -2093,7 +2161,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   const matches = () => {
     const words = query().trim().toLowerCase();
     if (!words) return [];
-    return live()
+    return visibleNodes()
       .flatMap((node) => {
         const [label = "", ...fields] = searchTexts(node.id);
         const hit = fields.find((field) => field.toLowerCase().includes(words));
@@ -2118,7 +2186,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   /** The boxes of the nodes and of the view, and the drawn lines, in minimap pixels. */
   const minimap = createMemo(() => {
     if (!ui.minimap) return undefined;
-    const boxes = live().flatMap((node) => {
+    const boxes = visibleNodes().flatMap((node) => {
       const box = boxOf(node.id);
       return box ? [{ id: node.id, kind: node.kind, ...box }] : [];
     });
@@ -3017,7 +3085,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
             >
               <canvas.Edges />
               {/* Keyed by id, so a node keeps its element when undo or a schedule change gives a new item. */}
-              <For each={nodes()} keyed={(node) => node.id}>
+              <For each={visibleNodes()} keyed={(node) => node.id}>
                 {(node) => {
                   let slotElement: HTMLElement | undefined;
                   // A cleanup runs while the list updates, where a write halts Solid: `reset` drops the size.
@@ -3053,6 +3121,30 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
                     </div>
                   );
                 }}
+              </For>
+              {/* The "+N more tasks" chips, below the last shown task node of each agent (W3). */}
+              <For each={taskAggregates()}>
+                {(aggregate) => (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    class="wfn-task-more"
+                    style={{ left: `${aggregate.x}px`, top: `${aggregate.y}px` }}
+                    onClick={() =>
+                      setExpandedTaskAgents((set) => {
+                        const next = new Set(set);
+                        if (next.has(aggregate.agentId)) next.delete(aggregate.agentId);
+                        else next.add(aggregate.agentId);
+                        return next;
+                      })
+                    }
+                  >
+                    {aggregate.count > 0
+                      ? t("workflow.company.moreTasks", { count: aggregate.count })
+                      : t("workflow.company.showFewerTasks")}
+                  </Button>
+                )}
               </For>
               <svg class="wfn-ink" aria-hidden="true">
                 <For each={strokes()}>
@@ -3574,6 +3666,15 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
             getAnchorRect={hudBarRect}
             onAdd={(item) => addNode(item.kind, undefined, item.fields)}
           />
+          <Show when={live().some((node) => node.kind === "task")}>
+            <HudButton
+              label={t("workflow.company.hideCompletedTasks")}
+              pressed={hideCompletedTasks()}
+              onClick={() => setHideCompletedTasks((value) => !value)}
+            >
+              <EyeOff />
+            </HudButton>
+          </Show>
         </div>
 
         <Show when={ui.search}>

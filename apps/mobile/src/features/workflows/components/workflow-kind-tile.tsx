@@ -7,6 +7,7 @@ import File from "lucide-react-native/icons/file";
 import GitBranch from "lucide-react-native/icons/git-branch";
 import GitPullRequest from "lucide-react-native/icons/git-pull-request";
 import Image from "lucide-react-native/icons/image";
+import ListChecks from "lucide-react-native/icons/list-checks";
 import MessageSquare from "lucide-react-native/icons/message-square";
 import MessageSquareText from "lucide-react-native/icons/message-square-text";
 import Send from "lucide-react-native/icons/send";
@@ -32,6 +33,7 @@ const KIND_TINT: Record<WorkflowNodeKind, string> = {
   text: "default",
   note: "default",
   shape: "default",
+  task: "yellow",
 };
 
 const KIND_ICON: Record<WorkflowNodeKind, LucideIcon> = {
@@ -47,6 +49,7 @@ const KIND_ICON: Record<WorkflowNodeKind, LucideIcon> = {
   text: StickyNote,
   note: StickyNote,
   shape: StickyNote,
+  task: ListChecks,
 };
 
 const TRIGGER_ICON: Record<WorkflowTriggerType, LucideIcon> = {

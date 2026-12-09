@@ -1,4 +1,5 @@
 import type {
+  AgentTask,
   CompanyDivisionRow,
   CompanyOrg,
   WorkflowDetail,
@@ -31,6 +32,17 @@ import { buildOrgForest } from "../servers/server-org-chart";
  * never reaches this graph (K5): the graph is built from `org()` and `divisions()`
  * only, and proposals live in `org_proposal`, which neither read returns.
  *
+ * W3 adds one node per task of an agent (R3, K2 option B): a task is a node of
+ * kind `task` below its agent, with an edge from the agent node to it. The task
+ * runs in its own thread, not in a workflow run, so the node has no run button
+ * and a run through it ends at once with the task title as its output. Its
+ * geometry belongs to the sync, as the division bands do: the nodes sit below
+ * their agent in the agent's column, and the agents below shift down when a
+ * task block grows. A task that closed keeps its node with its final status
+ * (K6); the canvas hides completed ones only while its filter is on. A task
+ * the person made by hand is a manual node, as any other kind is, and the sync
+ * leaves it alone. The graph reads real tasks only, never `org_proposal`.
+ *
  * Identification is a deterministic title plus a graph-signature fallback, so a
  * rename does not lose the workflow. The worst case (title renamed AND graph
  * reshaped past recognition) only makes a second company workflow; the old one
@@ -43,6 +55,59 @@ export const companyAgentNodeId = (agentId: string) => `company-agent-${agentId}
 export const companyDivisionNodeId = (divisionId: string) => `company-division-${divisionId}`;
 /** The id of the edge of one reporting line. */
 export const companyEdgeId = (fromAgentId: string, toAgentId: string) => `company-edge-${fromAgentId}-${toAgentId}`;
+/** The id of the node of one task. Stable across syncs, so a move survives. */
+export const companyTaskNodeId = (taskId: string) => `company-task-${taskId}`;
+/** The id of the edge from an agent to one of its tasks. */
+export const companyTaskEdgeId = (agentId: string, taskId: string) => `company-task-edge-${agentId}-${taskId}`;
+
+/**
+ * The blocked thresholds of the live control (R4, K3). W4 reads them here.
+ * `queued` past 24 hours is decided; the other two are draft values Patria has
+ * not decided in words yet.
+ */
+export const COMPANY_TASK_BLOCKED = {
+  /** A task that waits in the queue longer than this is blocked (decided, K3). */
+  queuedMs: 24 * 60 * 60 * 1000,
+  /** A task that fails this many times in a row is blocked (draft, undecided). */
+  failedInRow: 2,
+  /** A task that waits for an answer from the user longer than this is blocked (draft, undecided). */
+  waitingForUserMs: 48 * 60 * 60 * 1000,
+} as const;
+
+/** The status a task node shows. */
+export type CompanyTaskStatus = "running" | "queued" | "idle" | "completed" | "failed" | "interrupted" | "closed";
+
+/**
+ * The status of one task: what it does now, else what its last turn did. A task
+ * whose turn ended keeps that outcome on the node while it stays open, so a
+ * failed turn shows "Tidak berhasil" with its reason without waiting for the
+ * user to close the task (W3 lab finding: a turn that fails leaves the task
+ * `idle` with outcome `failed`, not `closed`). A task that closed before its
+ * first turn ran has no outcome, so it shows `closed`. This differs from the
+ * org page summary (D23) on purpose: the summary counts buckets, and only a
+ * closed task counts as completed or failed there, while the node names one
+ * task's latest result.
+ */
+export function companyTaskStatusOf(task: AgentTask): CompanyTaskStatus {
+  if (task.state === "running") return "running";
+  if (task.state === "queued") return "queued";
+  if (task.outcome === "completed") return "completed";
+  if (task.outcome === "failed") return "failed";
+  if (task.outcome === "interrupted") return "interrupted";
+  if (task.state === "closed") return "closed";
+  return "idle";
+}
+
+/** The fields of one task node, from the task itself. The error shows only when the task failed. */
+function taskNodeFields(task: AgentTask): WorkflowNode["fields"] {
+  return {
+    taskId: task.id,
+    agentId: task.agentId,
+    title: task.title,
+    status: companyTaskStatusOf(task),
+    error: task.outcome === "failed" ? (task.error ?? "") : "",
+  };
+}
 
 /** The width of an agent node on the canvas, and the pitch of the layout grid. */
 const NODE_WIDTH = 304;
@@ -52,6 +117,18 @@ const LAYOUT_PAD = 60;
 /** The padding of a division band around its members' column, and the height of one agent node. */
 const DIVISION_PAD_X = 28;
 const AGENT_NODE_HEIGHT = 192;
+/** The height of one task node, and the gaps around the task block below its agent. */
+const TASK_NODE_HEIGHT = 176;
+const TASK_NODE_TOP_GAP = 24;
+const TASK_NODE_GAP = 16;
+/** The gap between an agent's block (agent node plus its tasks) and the next row. */
+const ROW_GAP = ROW_PITCH - AGENT_NODE_HEIGHT;
+
+/** The height of the task block below one agent, from how many tasks it has. */
+function taskBlockHeight(taskCount: number): number {
+  if (taskCount === 0) return 0;
+  return TASK_NODE_TOP_GAP + taskCount * TASK_NODE_HEIGHT + (taskCount - 1) * TASK_NODE_GAP;
+}
 /** The height of a division header band: it fills the gap between two agent rows exactly. */
 const DIVISION_BAND_HEIGHT = 128;
 /** The size of a division box with no members yet: a band-shaped box, so it stays visible. */
@@ -101,13 +178,21 @@ function layoutDivisionBoxes(
   org: CompanyOrg,
   divisions: readonly CompanyDivisionRow[],
   positions: Map<string, { x: number; y: number }>,
+  taskCounts: ReadonlyMap<string, number> = new Map(),
 ): Map<string, DivisionBox> {
   const agents = workflowAgents(org);
   const boxes = new Map<string, DivisionBox>();
   const forestBottom =
     agents.length === 0
       ? LAYOUT_PAD
-      : Math.max(...agents.map((agent) => (positions.get(agent.agentId)?.y ?? LAYOUT_PAD) + AGENT_NODE_HEIGHT));
+      : Math.max(
+          ...agents.map(
+            (agent) =>
+              (positions.get(agent.agentId)?.y ?? LAYOUT_PAD) +
+              AGENT_NODE_HEIGHT +
+              taskBlockHeight(taskCounts.get(agent.agentId) ?? 0),
+          ),
+        );
   let emptyIndex = 0;
   for (const division of divisions) {
     const members = agents.filter((agent) => agent.divisionId === division.id);
@@ -141,8 +226,12 @@ function divisionNode(division: CompanyDivisionRow, box: DivisionBox): WorkflowN
   };
 }
 
-/** Lays the reporting forest out with workflow-scale constants. */
-function layoutCompanyAgents(org: CompanyOrg): Map<string, { x: number; y: number }> {
+/** Lays the reporting forest out with workflow-scale constants. A row sits below the
+ * task blocks of the row above it, so a task block never covers the next row. */
+function layoutCompanyAgents(
+  org: CompanyOrg,
+  taskCounts: ReadonlyMap<string, number> = new Map(),
+): Map<string, { x: number; y: number }> {
   const agents = workflowAgents(org);
   const forest = buildOrgForest(
     agents,
@@ -160,7 +249,11 @@ function layoutCompanyAgents(org: CompanyOrg): Map<string, { x: number; y: numbe
     let childLeft = left;
     for (const child of node.children) {
       const childWidth = subtreeWidth(child);
-      place(child, childLeft, top + ROW_PITCH);
+      place(
+        child,
+        childLeft,
+        top + AGENT_NODE_HEIGHT + taskBlockHeight(taskCounts.get(node.node.agentId) ?? 0) + ROW_GAP,
+      );
       childLeft += childWidth + 56;
     }
   };
@@ -176,12 +269,28 @@ function layoutCompanyAgents(org: CompanyOrg): Map<string, { x: number; y: numbe
 export function buildCompanyWorkflowGraph(
   org: CompanyOrg,
   divisions: readonly CompanyDivisionRow[] = [],
+  tasksByAgent: ReadonlyMap<string, readonly AgentTask[]> = new Map(),
 ): WorkflowGraph {
   const agents = workflowAgents(org);
-  const positions = layoutCompanyAgents(org);
+  const taskCounts = new Map([...tasksByAgent].map(([agentId, tasks]) => [agentId, tasks.length]));
+  const positions = layoutCompanyAgents(org, taskCounts);
   const active = workflowDivisions(divisions);
-  const boxes = layoutDivisionBoxes(org, active, positions);
+  const boxes = layoutDivisionBoxes(org, active, positions, taskCounts);
   const ids = new Set(agents.map((agent) => agent.agentId));
+  const taskNodes: WorkflowNode[] = [];
+  for (const agent of agents) {
+    const tasks = tasksByAgent.get(agent.agentId) ?? [];
+    const at = positions.get(agent.agentId) ?? { x: LAYOUT_PAD, y: LAYOUT_PAD };
+    tasks.forEach((task, index) => {
+      taskNodes.push({
+        id: companyTaskNodeId(task.id),
+        kind: "task",
+        at: { x: at.x, y: at.y + AGENT_NODE_HEIGHT + TASK_NODE_TOP_GAP + index * (TASK_NODE_HEIGHT + TASK_NODE_GAP) },
+        size: { width: NODE_WIDTH, height: TASK_NODE_HEIGHT },
+        fields: taskNodeFields(task),
+      });
+    });
+  }
   const nodes: WorkflowNode[] = [
     ...active.map((division) =>
       divisionNode(
@@ -200,18 +309,33 @@ export function buildCompanyWorkflowGraph(
         fields: { agentId: agent.agentId, task: "" },
       }),
     ),
+    ...taskNodes,
   ];
-  const edges: WorkflowEdge[] = agents
-    .filter(
-      (agent): agent is CompanyOrg["agents"][number] & { reportsToAgentId: string } =>
-        agent.reportsToAgentId !== null && !agent.unplaced && ids.has(agent.reportsToAgentId),
-    )
-    .map((agent) => ({
-      id: companyEdgeId(agent.reportsToAgentId, agent.agentId),
-      from: companyAgentNodeId(agent.reportsToAgentId),
-      to: companyAgentNodeId(agent.agentId),
-      type: "text",
-    }));
+  const edges: WorkflowEdge[] = [
+    ...agents
+      .filter(
+        (agent): agent is CompanyOrg["agents"][number] & { reportsToAgentId: string } =>
+          agent.reportsToAgentId !== null && !agent.unplaced && ids.has(agent.reportsToAgentId),
+      )
+      .map(
+        (agent): WorkflowEdge => ({
+          id: companyEdgeId(agent.reportsToAgentId, agent.agentId),
+          from: companyAgentNodeId(agent.reportsToAgentId),
+          to: companyAgentNodeId(agent.agentId),
+          type: "text",
+        }),
+      ),
+    ...agents.flatMap((agent) =>
+      (tasksByAgent.get(agent.agentId) ?? []).map(
+        (task): WorkflowEdge => ({
+          id: companyTaskEdgeId(agent.agentId, task.id),
+          from: companyAgentNodeId(agent.agentId),
+          to: companyTaskNodeId(task.id),
+          type: "text",
+        }),
+      ),
+    ),
+  ];
   return { nodes, edges, strokes: [] };
 }
 
@@ -236,11 +360,22 @@ function expectedCompanyEdges(org: CompanyOrg): WorkflowEdge[] {
  * (its colour or its outline) keeps that change; only its text, place and
  * size are owned here. Division nodes sit first in the node list, behind the
  * agent nodes.
+ *
+ * Task nodes (W3) are reconciled the same way, except their geometry belongs
+ * to the sync too: a task node sits below its agent in the agent's column, in
+ * snapshot order, and the agents below shift down when a task block grows, so
+ * a task block never covers the next row. A task that left the snapshot loses
+ * its node, and a task node whose agent left goes with it. When the read of
+ * one agent failed, that agent has no entry in `tasksByAgent`: its task nodes
+ * are kept as they are, never deleted on a failed read. Task edges (id prefix
+ * `company-task-edge-`) are rewritten with the reporting edges; the person
+ * added by hand is left alone.
  */
 export function syncCompanyWorkflowGraph(
   graph: WorkflowGraph,
   org: CompanyOrg,
   divisions: readonly CompanyDivisionRow[],
+  tasksByAgent: ReadonlyMap<string, readonly AgentTask[]> = new Map(),
 ): { graph: WorkflowGraph; changed: boolean } {
   const agents = workflowAgents(org);
   const ids = new Set(agents.map((agent) => agent.agentId));
@@ -264,10 +399,47 @@ export function syncCompanyWorkflowGraph(
       continue;
     }
     if (nodeDivisionId(node) !== null) continue;
+    // A task node is rebuilt from the task list below on every sync, so it is
+    // never kept here: keeping it would duplicate its id in the synced graph
+    // (the rebuilt copy has the same id) and `saveGraph` would refuse the
+    // graph as invalid on every sync after the first one (W3 lab finding).
+    if (node.id.startsWith("company-task-")) continue;
     keptManualNodes.push(node);
   }
-  const positions = layoutCompanyAgents(org);
+  // The tasks each agent shows, in snapshot order. When the read of one agent
+  // failed, that agent has no entry here: its task nodes are kept as they are,
+  // never deleted on a failed read.
+  const taskSpecs = new Map<string, { taskId: string; fields: WorkflowNode["fields"] }[]>();
+  for (const agent of agents) {
+    const tasks = tasksByAgent.get(agent.agentId);
+    if (tasks === undefined) {
+      taskSpecs.set(
+        agent.agentId,
+        graph.nodes
+          .filter((node) => node.id.startsWith("company-task-") && node.fields.agentId === agent.agentId)
+          .map((node) => ({ taskId: node.id.slice("company-task-".length), fields: node.fields })),
+      );
+      continue;
+    }
+    taskSpecs.set(
+      agent.agentId,
+      tasks.map((task) => ({ taskId: task.id, fields: taskNodeFields(task) })),
+    );
+  }
+  const taskCounts = new Map([...taskSpecs].map(([agentId, specs]) => [agentId, specs.length]));
+  const positions = layoutCompanyAgents(org, taskCounts);
   const taken = new Set([...keptNodes, ...keptManualNodes].map((node) => `${node.at.x}:${node.at.y}`));
+  // The task nodes of kept agents take their places too: a new agent never lands on one.
+  for (const node of keptNodes) {
+    const agentId = nodeAgentId(node);
+    if (agentId === null) continue;
+    const count = taskCounts.get(agentId) ?? 0;
+    for (let index = 0; index < count; index += 1) {
+      taken.add(
+        `${node.at.x}:${node.at.y + AGENT_NODE_HEIGHT + TASK_NODE_TOP_GAP + index * (TASK_NODE_HEIGHT + TASK_NODE_GAP)}`,
+      );
+    }
+  }
   const effectivePositions = new Map<string, { x: number; y: number }>();
   for (const node of keptNodes) {
     const agentId = nodeAgentId(node);
@@ -280,11 +452,29 @@ export function syncCompanyWorkflowGraph(
     const wanted = positions.get(agent.agentId) ?? { x: LAYOUT_PAD, y: LAYOUT_PAD };
     let at = wanted;
     let shift = 0;
-    while (taken.has(`${at.x}:${at.y}`) && shift < 100) {
+    const slotTaken = (place: { x: number; y: number }): boolean => {
+      if (taken.has(`${place.x}:${place.y}`)) return true;
+      const count = taskCounts.get(agent.agentId) ?? 0;
+      for (let index = 0; index < count; index += 1) {
+        if (
+          taken.has(
+            `${place.x}:${place.y + AGENT_NODE_HEIGHT + TASK_NODE_TOP_GAP + index * (TASK_NODE_HEIGHT + TASK_NODE_GAP)}`,
+          )
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    while (slotTaken(at) && shift < 100) {
       shift += 1;
       at = { x: wanted.x + shift * COLUMN_PITCH, y: wanted.y };
     }
     taken.add(`${at.x}:${at.y}`);
+    const count = taskCounts.get(agent.agentId) ?? 0;
+    for (let index = 0; index < count; index += 1) {
+      taken.add(`${at.x}:${at.y + AGENT_NODE_HEIGHT + TASK_NODE_TOP_GAP + index * (TASK_NODE_HEIGHT + TASK_NODE_GAP)}`);
+    }
     effectivePositions.set(agent.agentId, at);
     newAgentNodes.push({
       id: companyAgentNodeId(agent.agentId),
@@ -293,7 +483,30 @@ export function syncCompanyWorkflowGraph(
       fields: { agentId: agent.agentId, task: "" },
     });
   }
-  const boxes = layoutDivisionBoxes(org, active, effectivePositions);
+  // Push-down: an agent below a task block shifts down until the row gap is
+  // clear. The sweep runs top to bottom, and repeats until no agent moves, so
+  // a shift that pushes one agent below another is settled in the next sweep.
+  for (let pass = 0; pass < 10; pass += 1) {
+    let moved = false;
+    const ordered = [...effectivePositions.entries()].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
+    for (const [agentId] of ordered) {
+      const current = effectivePositions.get(agentId);
+      if (current === undefined) continue;
+      let y = current.y;
+      for (const [otherId, other] of effectivePositions) {
+        if (otherId === agentId || other.y >= y) continue;
+        if (other.x >= current.x + NODE_WIDTH || current.x >= other.x + NODE_WIDTH) continue;
+        const clear = other.y + AGENT_NODE_HEIGHT + taskBlockHeight(taskCounts.get(otherId) ?? 0) + ROW_GAP;
+        if (y < clear) y = clear;
+      }
+      if (y !== current.y) {
+        effectivePositions.set(agentId, { x: current.x, y });
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  const boxes = layoutDivisionBoxes(org, active, effectivePositions, taskCounts);
   const divisionNodes: WorkflowNode[] = [];
   for (const node of graph.nodes) {
     const divisionId = nodeDivisionId(node);
@@ -316,11 +529,52 @@ export function syncCompanyWorkflowGraph(
     if (box === undefined) continue;
     divisionNodes.push(divisionNode(division, box));
   }
+  // Task nodes: rebuilt below their agent on every sync, in snapshot order.
+  const taskNodes: WorkflowNode[] = [];
+  for (const agent of agents) {
+    const at = effectivePositions.get(agent.agentId) ?? { x: LAYOUT_PAD, y: LAYOUT_PAD };
+    (taskSpecs.get(agent.agentId) ?? []).forEach((spec, index) => {
+      taskNodes.push({
+        id: companyTaskNodeId(spec.taskId),
+        kind: "task",
+        at: { x: at.x, y: at.y + AGENT_NODE_HEIGHT + TASK_NODE_TOP_GAP + index * (TASK_NODE_HEIGHT + TASK_NODE_GAP) },
+        size: { width: NODE_WIDTH, height: TASK_NODE_HEIGHT },
+        fields: spec.fields,
+      });
+    });
+  }
   const expected = expectedCompanyEdges(org);
-  const keptEdges = graph.edges.filter((edge) => !edge.id.startsWith("company-edge-"));
+  const keptEdges = graph.edges.filter(
+    (edge) => !edge.id.startsWith("company-edge-") && !edge.id.startsWith("company-task-edge-"),
+  );
+  const taskEdges: WorkflowEdge[] = [];
+  for (const agent of agents) {
+    for (const spec of taskSpecs.get(agent.agentId) ?? []) {
+      taskEdges.push({
+        id: companyTaskEdgeId(agent.agentId, spec.taskId),
+        from: companyAgentNodeId(agent.agentId),
+        to: companyTaskNodeId(spec.taskId),
+        type: "text",
+      });
+    }
+  }
   const next: WorkflowGraph = {
-    nodes: [...divisionNodes, ...keptNodes, ...keptManualNodes, ...newAgentNodes],
-    edges: [...keptEdges, ...expected],
+    nodes: [
+      ...divisionNodes,
+      ...keptNodes.map((node) => {
+        const agentId = nodeAgentId(node);
+        const at = agentId === null ? undefined : effectivePositions.get(agentId);
+        return at === undefined ? node : { ...node, at };
+      }),
+      ...keptManualNodes,
+      ...newAgentNodes.map((node) => {
+        const agentId = nodeAgentId(node);
+        const at = agentId === null ? undefined : effectivePositions.get(agentId);
+        return at === undefined ? node : { ...node, at };
+      }),
+      ...taskNodes,
+    ],
+    edges: [...keptEdges, ...expected, ...taskEdges],
     strokes: graph.strokes,
   };
   const byId = (list: readonly { id: string }[]) => [...list].sort((left, right) => left.id.localeCompare(right.id));
@@ -367,6 +621,8 @@ export interface CompanyWorkflowDeps {
   saveGraph: (input: { workflowId: string; baseRevision: number; graph: WorkflowGraph }) => Promise<WorkflowSaveResult>;
   readOrg: () => Promise<CompanyOrg>;
   readDivisions: () => Promise<readonly CompanyDivisionRow[]>;
+  /** The tasks of one agent. A rejected read means the sync keeps that agent's task nodes as they are. */
+  readTasks: (agentId: string) => Promise<readonly AgentTask[]>;
   title: string;
 }
 
@@ -379,11 +635,20 @@ export interface CompanyWorkflowDeps {
 export async function ensureCompanyWorkflow(deps: CompanyWorkflowDeps): Promise<string> {
   const org = await deps.readOrg();
   const divisions = await deps.readDivisions();
+  // The tasks of every agent, read in parallel. A failed read leaves that
+  // agent out of the map, and the sync keeps its task nodes as they are.
+  const tasksByAgent = new Map<string, readonly AgentTask[]>();
+  await Promise.all(
+    org.agents.map(async (agent) => {
+      const tasks = await deps.readTasks(agent.agentId).catch(() => undefined);
+      if (tasks !== undefined) tasksByAgent.set(agent.agentId, tasks);
+    }),
+  );
   const summaries = await deps.listWorkflows();
   const byTitle = findCompanyWorkflowId(summaries, deps.title);
   if (byTitle !== undefined) {
     const detail = await deps.getWorkflow(byTitle);
-    const synced = syncCompanyWorkflowGraph(detail.graph, org, divisions);
+    const synced = syncCompanyWorkflowGraph(detail.graph, org, divisions, tasksByAgent);
     if (synced.changed) {
       await deps.saveGraph({ workflowId: byTitle, baseRevision: detail.revision, graph: synced.graph });
     }
@@ -394,12 +659,15 @@ export async function ensureCompanyWorkflow(deps: CompanyWorkflowDeps): Promise<
     const detail = await deps.getWorkflow(summary.id).catch(() => undefined);
     if (detail === undefined) continue;
     if (!isCompanyWorkflowGraph(detail.graph, org)) continue;
-    const synced = syncCompanyWorkflowGraph(detail.graph, org, divisions);
+    const synced = syncCompanyWorkflowGraph(detail.graph, org, divisions, tasksByAgent);
     if (synced.changed) {
       await deps.saveGraph({ workflowId: summary.id, baseRevision: detail.revision, graph: synced.graph });
     }
     return summary.id;
   }
-  const created = await deps.createWorkflow({ title: deps.title, graph: buildCompanyWorkflowGraph(org, divisions) });
+  const created = await deps.createWorkflow({
+    title: deps.title,
+    graph: buildCompanyWorkflowGraph(org, divisions, tasksByAgent),
+  });
   return created.summary.id;
 }

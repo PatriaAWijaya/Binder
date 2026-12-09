@@ -56,6 +56,11 @@
   --wfn-width: 350px;
 }
 
+.wfn-node[data-kind="task"] {
+  --wfn-width: 304px;
+  --wfn-height: 176px;
+}
+
 .wfn-node[data-kind="image"] {
   --wfn-width: 300px;
 }
@@ -121,6 +126,59 @@
 .wfn-field-task {
   grid-template-rows: 1fr auto;
   min-height: 150px;
+}
+
+/* The status line of a task node (W3): the icon names the status by shape, as on the org page. */
+.wfn-task-status {
+  display: flex;
+  gap: var(--openbot-space-1-5);
+  align-items: center;
+  margin: 0;
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+}
+
+.wfn-task-status > svg {
+  width: var(--openbot-icon-sm);
+  height: var(--openbot-icon-sm);
+  flex: none;
+}
+
+.wfn-task-status[data-status="failed"],
+.wfn-task-status[data-status="interrupted"] {
+  color: var(--openbot-danger-text);
+}
+
+.wfn-task-error {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: var(--openbot-danger-text);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+  overflow-wrap: anywhere;
+}
+
+/* The "+N more tasks" chip below an agent's shown task nodes (W3): a small pill in canvas space. */
+.wfn-task-more {
+  position: absolute;
+  z-index: 1;
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-full);
+  background: var(--openbot-surface);
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wfn-task-more:hover {
+  color: var(--openbot-text-primary);
 }
 
 .wfn-stage .wfn-input {
@@ -2323,6 +2381,10 @@ fieldset.wfn-picker-group {
 
 :is(.wfn-menu-icon, .wfn-picker-tile, .wfn-node, .wfn-minimap-node)[data-kind="agent"] {
   --wfn-kind: var(--openbot-file-green);
+}
+
+:is(.wfn-menu-icon, .wfn-picker-tile, .wfn-node, .wfn-minimap-node)[data-kind="task"] {
+  --wfn-kind: var(--openbot-file-yellow);
 }
 
 :is(.wfn-menu-icon, .wfn-picker-tile, .wfn-node, .wfn-minimap-node)[data-kind="image"] {

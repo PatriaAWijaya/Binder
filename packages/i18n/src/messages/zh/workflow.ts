@@ -100,6 +100,10 @@ export const messages = {
   "workflow.agent.list": "助手",
   "workflow.agent.search": "搜索助手",
 
+  "workflow.task.title": "任务",
+  "workflow.task.titlePlaceholder": "写下任务",
+  "workflow.task.statusClosed": "已关闭",
+
   "workflow.model.label": "模型：{name}",
   "workflow.model.title": "模型",
   "workflow.model.providers": "服务商",
@@ -422,6 +426,9 @@ export const messages = {
   "workflow.canvas.label": "工作流画布：{name}",
   "workflow.canvas.untitled": "未命名工作流",
   "workflow.company.title": "{company} 工作流",
+  "workflow.company.hideCompletedTasks": "隐藏已完成的任务",
+  "workflow.company.moreTasks": { one: "还有 {count} 个任务", other: "还有 {count} 个任务" },
+  "workflow.company.showFewerTasks": "显示更少的任务",
   "workflow.canvas.copyOf": "{name} 副本",
   "workflow.canvas.step": "步骤",
   "workflow.canvas.kind.note": "便签",

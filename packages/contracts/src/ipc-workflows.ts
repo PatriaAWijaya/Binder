@@ -23,6 +23,7 @@ export const WORKFLOW_NODE_KINDS = [
   "output",
   "note",
   "shape",
+  "task",
 ] as const;
 export type WorkflowNodeKind = (typeof WORKFLOW_NODE_KINDS)[number];
 
@@ -84,6 +85,12 @@ export type WorkflowFieldValue = string | number | boolean;
  *   `WorkflowSlackEvent`), `placeId` (a channel id, "" for any channel) and `text` (a text the message
  *   must contain, "" for any).
  * - agent: `agentId`, `task`.
+ * - task: `taskId` (the `AgentTask` it mirrors), `agentId` (the agent that does it),
+ *   `title` (the task title), `status` (one of `running`, `queued`, `idle`,
+ *   `completed`, `failed`, `interrupted`, `closed` — `closed` is a task that ended
+ *   before its first turn ran, so it has no outcome), and `error` (the redacted
+ *   reason, only when the task failed). The company workflow sync owns these fields;
+ *   the task itself runs in its own thread, not in a workflow run.
  * - llm: `provider`, `model`, `effort`, `prompt`, `system`.
  * - condition: `rule`, the yes-or-no question about its input, and `provider`, `model` and `effort`, as
  *   llm has them. A condition saved with no `model` lets the host choose the model of each run.
@@ -573,6 +580,7 @@ export const WORKFLOW_PORTS: Readonly<
   text: { in: [], out: [] },
   note: { in: [], out: [] },
   shape: { in: [], out: [] },
+  task: { in: ["text"], out: ["text"] },
 };
 
 /** Why one edge cannot be in a workflow that runs, or null when it can. */

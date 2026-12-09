@@ -4431,6 +4431,7 @@
   "mobile.share.extension.sent": ["nl"],
   "mobile.share.extension.unconfirmed": ["nl"],
   "mobile.workflow.github.trigger.baseBranchPlaceholder": ["id"],
+  "mobile.workflow.kind.task": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "notification.budgetExhausted": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "notification.workflowApproval": ["ko"],
   "notification.workflowOutput": ["ko"],
@@ -6579,6 +6580,9 @@
   "vault.untitledLogin": ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "tr"],
   "vault.variableNameHint": ["de", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "tr", "zh"],
   "workflow.agent.viewAgent": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "workflow.company.hideCompletedTasks": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "workflow.company.moreTasks": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "workflow.company.showFewerTasks": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "workflow.company.startingPoint": [
     "ar",
     "de",
@@ -6600,5 +6604,8 @@
   "workflow.company.syncRetry": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "workflow.company.title": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "workflow.github.trigger.baseBranchPlaceholder": ["id"],
-  "workflow.output.channel.openbot": ["id"]
+  "workflow.output.channel.openbot": ["id"],
+  "workflow.task.statusClosed": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "workflow.task.title": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
+  "workflow.task.titlePlaceholder": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"]
 }

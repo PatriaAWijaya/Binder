@@ -49,6 +49,7 @@ export const messages = defineMessages("mobile.workflow", {
   "mobile.workflow.delete.failed": "Could not delete the workflow",
   "mobile.workflow.kind.trigger": "Trigger",
   "mobile.workflow.kind.agent": "Agent",
+  "mobile.workflow.kind.task": "Task",
   "mobile.workflow.kind.agentNamed": "Agent · {name}",
   "mobile.workflow.kind.llm": "Model",
   "mobile.workflow.kind.llmNamed": "Model · {model}",

@@ -342,6 +342,9 @@ export interface BoardOptions {
   openAgent?: (agentId: string) => void;
   /** Whether an agent node is the starting point of the company workflow (its CEO). */
   startingNode?: (id: string) => boolean;
+  /** The nodes the canvas hides from view, such as completed task nodes: their edges hide
+   * with them. The board keeps them: a save still writes them. */
+  hiddenNodeIds?: (() => ReadonlySet<string> | undefined) | undefined;
   /** Whether the connection of an edge pulses as working. Without it, no edge pulses. */
   workingEdge?: (edge: WfnEdge) => boolean;
   /** The results that the steps have before the story opens. */
@@ -1410,7 +1413,12 @@ export function createBoard(options: BoardOptions) {
     return (
       <>
         <svg ref={edgeLayer} class="wfn-edges" aria-hidden="true">
-          <For each={state.edges}>
+          <For
+            each={state.edges.filter((edge) => {
+              const hidden = options.hiddenNodeIds?.();
+              return !hidden?.has(edge.from) && !hidden?.has(edge.to);
+            })}
+          >
             {(edge) => (
               <For each={targets(edge)}>
                 {(slot) => (

@@ -37,6 +37,10 @@ export interface WorkflowFeatures {
   presence: boolean;
 }
 
+/** The number of task nodes a canvas shows for one agent before it shows "+N more tasks"
+ * (W3). Draft value: Patria has not set this limit in words yet. */
+export const TASK_NODES_PER_AGENT_LIMIT = 5;
+
 /** Image and file steps, file outputs and message triggers do not run in this version. */
 export const WORKFLOW_FEATURES_V1: WorkflowFeatures = {
   kinds: WORKFLOW_NODE_KINDS.filter((kind) => kind !== "image" && kind !== "asset"),

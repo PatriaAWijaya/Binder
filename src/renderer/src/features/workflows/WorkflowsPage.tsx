@@ -3,6 +3,7 @@ import { Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createMemo, onSettled, Show } from "solid-js";
 import { useAuth } from "../account/account-context";
+import { agentTasksPort } from "../agent-tasks/agent-tasks-port";
 import { createAgentActivity } from "../agents/agent-activity";
 import { useAgents } from "../agents/agents-context";
 import { desktopCompanyOrgPort } from "../servers/company-org-port";
@@ -93,6 +94,10 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
         desktopCompanyOrgPort(props.serverId)
           .divisions()
           .then((list) => list.divisions),
+      readTasks: (agentId) =>
+        agentTasksPort(props.serverId)
+          .listTasks(agentId)
+          .then((snapshot) => snapshot.tasks),
       title: t("workflow.company.title", { company: server()?.name ?? props.serverId }),
     };
   };

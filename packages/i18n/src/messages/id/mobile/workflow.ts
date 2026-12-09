@@ -51,6 +51,7 @@ export const messages = {
   "mobile.workflow.delete.failed": "Alur kerja tidak dapat dihapus",
   "mobile.workflow.kind.trigger": "Pemicu",
   "mobile.workflow.kind.agent": "Agen",
+  "mobile.workflow.kind.task": "Tugas",
   "mobile.workflow.kind.agentNamed": "Agen · {name}",
   "mobile.workflow.kind.llm": "Model",
   "mobile.workflow.kind.llmNamed": "Model · {model}",

@@ -147,6 +147,7 @@ export const WORKFLOW_CHANGE_TOOL_NAMES: ReadonlySet<string> = new Set([
 const LABEL_FIELD: Partial<Record<WorkflowNodeKind, string>> = {
   trigger: "trigger",
   agent: "agentId",
+  task: "title",
   llm: "prompt",
   condition: "rule",
   approval: "question",
@@ -164,6 +165,7 @@ const LABEL_CHARS = 40;
 const CARD_SIZE: Record<WorkflowNodeKind, { width: number; height: number }> = {
   trigger: { width: 320, height: 210 },
   agent: { width: 350, height: 230 },
+  task: { width: 304, height: 176 },
   llm: { width: 350, height: 230 },
   condition: { width: 300, height: 200 },
   approval: { width: 300, height: 180 },

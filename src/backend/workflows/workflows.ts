@@ -1156,6 +1156,13 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
             case "agent":
               yield* sendAgentStep(step);
               return;
+            case "task":
+              // A task node mirrors one `AgentTask`, which runs in its own thread, not
+              // in this run: the step ends at once with the task title as its output.
+              // Waiting for the task's own outcome is open (W3, K2): the run does not
+              // start, stop or re-run the task.
+              settle(step, { status: "done", output: fieldText(node, "title") });
+              return;
             case "llm":
             case "condition":
               yield* startGeneration(step, node);

@@ -1,6 +1,7 @@
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { useText } from "@openbot/ui/text";
 import { createEffect, onCleanup } from "solid-js";
+import { agentTasksPort } from "../agent-tasks/agent-tasks-port";
 import { desktopCompanyOrgPort } from "../servers/company-org-port";
 import { serverSupportsCapability } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
@@ -36,6 +37,10 @@ export function CompanyWorkflowSyncBridge() {
         desktopCompanyOrgPort(serverId)
           .divisions()
           .then((list) => list.divisions),
+      readTasks: (agentId) =>
+        agentTasksPort(serverId)
+          .listTasks(agentId)
+          .then((snapshot) => snapshot.tasks),
       title: t("workflow.company.title", { company: server()?.name ?? serverId }),
     };
   };
@@ -52,10 +57,20 @@ export function CompanyWorkflowSyncBridge() {
         wanted.add(server.id);
         if (subscriptions.has(server.id)) continue;
         const deps = syncDeps(server.id);
-        subscriptions.set(
-          server.id,
-          desktopCompanyOrgPort(server.id).onChanged(() => scheduleCompanyWorkflowSync(server.id, deps)),
+        const unsubscribeOrg = desktopCompanyOrgPort(server.id).onChanged(() =>
+          scheduleCompanyWorkflowSync(server.id, deps),
         );
+        // A task change sends no org event, so the task nodes need their own
+        // subscription (W3): a task made, finished or failed syncs the graph too.
+        const unsubscribeTasks = window.openbot.agent.onScopedEvent((scoped) => {
+          if (scoped.serverId === server.id && scoped.event.type === "agent-tasks-changed") {
+            scheduleCompanyWorkflowSync(server.id, deps);
+          }
+        });
+        subscriptions.set(server.id, () => {
+          unsubscribeOrg();
+          unsubscribeTasks();
+        });
         // The first sync of this session, so the status is known even before any org event.
         scheduleCompanyWorkflowSync(server.id, deps);
       }

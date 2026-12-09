@@ -15,6 +15,7 @@ import {
   Film,
   Image,
   Input,
+  ListChecks,
   MessageSquareText,
   Plus,
   Popover,
@@ -60,6 +61,7 @@ export const KIND_LABEL = {
   text: "workflow.text.title",
   note: "workflow.canvas.kind.note",
   shape: "workflow.shape.title",
+  task: "workflow.task.title",
 } satisfies Record<WorkflowNodeKind, AppTextKey>;
 
 const item = (kind: WorkflowNodeKind, icon: () => JSX.Element): AddItem => ({
@@ -89,6 +91,7 @@ const ITEM = {
   text: item("text", () => <Type />),
   note: item("note", () => <StickyNote />),
   shape: item("shape", () => <Shapes />),
+  task: item("task", () => <ListChecks />),
 } satisfies Record<AddKey, AddItem>;
 
 /**
@@ -97,7 +100,7 @@ const ITEM = {
  */
 const ADD_GROUPS = [
   { label: "workflow.canvas.add.inputs", items: [ITEM.trigger, ITEM.prompt, ITEM.asset] },
-  { label: "workflow.canvas.add.steps", items: [ITEM.llm, ITEM.agent, ITEM.image, ITEM.video] },
+  { label: "workflow.canvas.add.steps", items: [ITEM.llm, ITEM.agent, ITEM.task, ITEM.image, ITEM.video] },
   { label: "workflow.canvas.add.flow", items: [ITEM.condition, ITEM.approval, ITEM.output] },
 ] as const satisfies readonly { label: AppTextKey; items: readonly AddItem[] }[];
 
@@ -142,6 +145,7 @@ const NEW_PORTS: Partial<Record<AddKey, { in: readonly WfnPortType[]; out: reado
   prompt: { in: [], out: ["text"] },
   llm: { in: ["text", "image", "file"], out: ["text"] },
   agent: { in: ["text", "image", "file"], out: ["text"] },
+  task: { in: ["text"], out: ["text"] },
   image: { in: ["text", "image"], out: ["image"] },
   video: { in: ["text", "image"], out: ["file"] },
   condition: { in: ["text"], out: [] },

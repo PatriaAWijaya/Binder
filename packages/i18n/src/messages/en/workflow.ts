@@ -99,6 +99,10 @@ export const messages = defineMessages("workflow", {
   "workflow.agent.list": "Agents",
   "workflow.agent.search": "Search agents",
 
+  "workflow.task.title": "Task",
+  "workflow.task.titlePlaceholder": "Write the task",
+  "workflow.task.statusClosed": "Closed",
+
   "workflow.model.label": "Model: {name}",
   "workflow.model.title": "Models",
   "workflow.model.providers": "Providers",
@@ -428,6 +432,9 @@ export const messages = defineMessages("workflow", {
   "workflow.company.syncFailed": "Company workflow sync failed",
   "workflow.company.syncRetry": "Retry sync",
   "workflow.company.startingPoint": "Start here",
+  "workflow.company.hideCompletedTasks": "Hide completed tasks",
+  "workflow.company.moreTasks": { one: "+{count} more task", other: "+{count} more tasks" },
+  "workflow.company.showFewerTasks": "Show fewer tasks",
   "workflow.canvas.copyOf": "{name} copy",
   "workflow.canvas.step": "Step",
   "workflow.canvas.kind.note": "Sticky note",
