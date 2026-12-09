@@ -89,6 +89,10 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
       createWorkflow: (input) => props.host.workflows.create(input),
       saveGraph: (input) => props.host.workflows.saveGraph(input),
       readOrg: () => desktopCompanyOrgPort(props.serverId).org(),
+      readDivisions: () =>
+        desktopCompanyOrgPort(props.serverId)
+          .divisions()
+          .then((list) => list.divisions),
       title: t("workflow.company.title", { company: server()?.name ?? props.serverId }),
     };
   };

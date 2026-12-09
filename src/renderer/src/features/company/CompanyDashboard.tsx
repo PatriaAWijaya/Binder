@@ -255,6 +255,10 @@ export function CompanyDashboard() {
         createWorkflow: (input) => window.openbot.workflows.create(input, id),
         saveGraph: (input) => window.openbot.workflows.saveGraph(input, id),
         readOrg: () => desktopCompanyOrgPort(id).org(),
+        readDivisions: () =>
+          desktopCompanyOrgPort(id)
+            .divisions()
+            .then((list) => list.divisions),
         title: t("workflow.company.title", { company: activeServer()?.name ?? id }),
       });
       windowPage.openWorkflows(null, { serverId: id, workflowId });

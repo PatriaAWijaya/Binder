@@ -32,6 +32,10 @@ export function CompanyWorkflowSyncBridge() {
       createWorkflow: (input) => host.workflows.create(input),
       saveGraph: (input) => host.workflows.saveGraph(input),
       readOrg: () => desktopCompanyOrgPort(serverId).org(),
+      readDivisions: () =>
+        desktopCompanyOrgPort(serverId)
+          .divisions()
+          .then((list) => list.divisions),
       title: t("workflow.company.title", { company: server()?.name ?? serverId }),
     };
   };
