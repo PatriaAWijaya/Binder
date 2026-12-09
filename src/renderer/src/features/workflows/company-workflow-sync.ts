@@ -9,7 +9,9 @@ export type { CompanyWorkflowDeps } from "./company-workflow";
  * The background sync of the company workflow (W1, R5): the renderer subscribes to the
  * organisation events the service already emits (`company-changed`, `division-changed`) and
  * runs `ensureCompanyWorkflow` after each one, with a short debounce, even while the
- * Workflows page is closed. A failed sync never fails the organisation event that caused
+ * Workflows page is closed. A sync that arrives while a sync runs is scheduled again
+ * after the running one ends instead of being dropped, so a burst of events still
+ * converges. A failed sync never fails the organisation event that caused
  * it; it writes a warning to the log and marks the server `failed`, so the Workflows page
  * can show the "sync pending" marker instead of failing silently (R5.4).
  *
@@ -67,6 +69,8 @@ export function contractedCeoAgentId(org: CompanyOrg): string | undefined {
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const editing = new Set<string>();
 const running = new Set<string>();
+/** The servers with a sync that arrived while a sync ran and still waits for its turn. */
+const resyncRequested = new Set<string>();
 /** The deps of the last schedule or run of each server, so an edit that ends can reschedule. */
 const lastDeps = new Map<string, CompanyWorkflowDeps>();
 
@@ -77,7 +81,13 @@ const lastDeps = new Map<string, CompanyWorkflowDeps>();
  */
 export async function runCompanyWorkflowSync(serverId: string, deps: CompanyWorkflowDeps): Promise<boolean> {
   lastDeps.set(serverId, deps);
-  if (running.has(serverId)) return stateOf(serverId).status !== "failed";
+  if (running.has(serverId)) {
+    // A sync is already running: ask for one more run after it ends instead of
+    // dropping this one, so a burst of org events still converges (W1 wart: the
+    // guard used to drop the late sync with no reschedule).
+    resyncRequested.add(serverId);
+    return stateOf(serverId).status !== "failed";
+  }
   running.add(serverId);
   try {
     const org = await deps.readOrg();
@@ -108,6 +118,14 @@ export async function runCompanyWorkflowSync(serverId: string, deps: CompanyWork
     return false;
   } finally {
     running.delete(serverId);
+    if (resyncRequested.has(serverId)) {
+      // A sync arrived while this one ran: schedule it again (with the usual
+      // debounce) instead of leaving the org change unsynced. The flag is
+      // cleared before the schedule, so the new run does not loop by itself.
+      resyncRequested.delete(serverId);
+      const nextDeps = lastDeps.get(serverId);
+      if (nextDeps !== undefined) scheduleCompanyWorkflowSync(serverId, nextDeps);
+    }
   }
 }
 

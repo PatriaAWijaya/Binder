@@ -22,11 +22,14 @@ import { buildOrgForest } from "../servers/server-org-chart";
  * W2 adds one node per active division (R2, K1 option A): a division is a visual
  * container on the same canvas, not a step of the run, so it is kind `shape`
  * (an annotation kind: a run never goes through it), a rectangle whose text is
- * the division name, with no edge. Its geometry belongs to the sync: the box is
- * drawn around the division members on every sync, from their agent positions.
- * A proposal that is still pending never reaches this graph (K5): the graph is
- * built from `org()` and `divisions()` only, and proposals live in `org_proposal`,
- * which neither read returns.
+ * the division name, with no edge. Its geometry belongs to the sync: the node is
+ * a header band laid above its members on every sync, from their agent positions.
+ * The band is 128 px tall and as wide as the member column, so the centred shape
+ * text (the division name) stays visible instead of hiding behind a member card
+ * (W2 lab finding; the first shape surrounded the members and its text sat in the
+ * middle of the box, covered by the member cards). A proposal that is still pending
+ * never reaches this graph (K5): the graph is built from `org()` and `divisions()`
+ * only, and proposals live in `org_proposal`, which neither read returns.
  *
  * Identification is a deterministic title plus a graph-signature fallback, so a
  * rename does not lose the workflow. The worst case (title renamed AND graph
@@ -46,14 +49,14 @@ const NODE_WIDTH = 304;
 const COLUMN_PITCH = 360;
 const ROW_PITCH = 320;
 const LAYOUT_PAD = 60;
-/** The padding of a division box around its members, and the height of one agent node. */
+/** The padding of a division band around its members' column, and the height of one agent node. */
 const DIVISION_PAD_X = 28;
-const DIVISION_PAD_TOP = 28;
-const DIVISION_PAD_BOTTOM = 28;
 const AGENT_NODE_HEIGHT = 192;
-/** The size of a division box with no members yet. */
+/** The height of a division header band: it fills the gap between two agent rows exactly. */
+const DIVISION_BAND_HEIGHT = 128;
+/** The size of a division box with no members yet: a band-shaped box, so it stays visible. */
 const DIVISION_EMPTY_WIDTH = 208;
-const DIVISION_EMPTY_HEIGHT = 128;
+const DIVISION_EMPTY_HEIGHT = DIVISION_BAND_HEIGHT;
 
 /** The divisions that become nodes: every division that is not archived. */
 function workflowDivisions(divisions: readonly CompanyDivisionRow[]): CompanyDivisionRow[] {
@@ -85,9 +88,14 @@ interface DivisionBox {
 }
 
 /**
- * Lays the division boxes out around their members. A division with members
- * surrounds them with padding; a division with no members yet gets the default
- * shape size in a row below the agent forest, so it is still visible.
+ * Lays the division bands out above their members. A division with members gets a
+ * header band as wide as its member column, 128 px tall, directly above the top
+ * member row; a division with no members yet gets the default band-shaped box in
+ * a row below the agent forest, so it is still visible. The band never overlaps a
+ * member row: in the forest layout its top edge meets the bottom of the row above
+ * (the row gap is exactly the band height). When the members sit on the top row
+ * (kept places from before their reporting lines were set), the band lands above
+ * y 0; the canvas fit includes it, so the name stays visible.
  */
 function layoutDivisionBoxes(
   org: CompanyOrg,
@@ -114,18 +122,15 @@ function layoutDivisionBoxes(
     const left = Math.min(...members.map((agent) => positions.get(agent.agentId)?.x ?? LAYOUT_PAD));
     const right = Math.max(...members.map((agent) => (positions.get(agent.agentId)?.x ?? LAYOUT_PAD) + NODE_WIDTH));
     const top = Math.min(...members.map((agent) => positions.get(agent.agentId)?.y ?? LAYOUT_PAD));
-    const bottom = Math.max(
-      ...members.map((agent) => (positions.get(agent.agentId)?.y ?? LAYOUT_PAD) + AGENT_NODE_HEIGHT),
-    );
     boxes.set(division.id, {
-      at: { x: left - DIVISION_PAD_X, y: top - DIVISION_PAD_TOP },
-      size: { width: right - left + 2 * DIVISION_PAD_X, height: bottom - top + DIVISION_PAD_TOP + DIVISION_PAD_BOTTOM },
+      at: { x: left - DIVISION_PAD_X, y: top - DIVISION_BAND_HEIGHT },
+      size: { width: right - left + 2 * DIVISION_PAD_X, height: DIVISION_BAND_HEIGHT },
     });
   }
   return boxes;
 }
 
-/** One division node: a rectangle shape whose text is the division name, with no edge. */
+/** One division node: a rectangle shape whose text is the division name, with no edge. The shape is the header band above the members; its text is centred in the band. */
 function divisionNode(division: CompanyDivisionRow, box: DivisionBox): WorkflowNode {
   return {
     id: companyDivisionNodeId(division.id),
@@ -223,7 +228,7 @@ function expectedCompanyEdges(org: CompanyOrg): WorkflowEdge[] {
  * nodes the person added by hand are left alone.
  *
  * Division nodes (W2) are reconciled the same way, except their geometry
- * belongs to the sync: a division box is drawn around its members on every
+ * belongs to the sync: a division header band is laid above its members on every
  * sync, from the members' places as they stand on the canvas — never from the
  * fresh forest layout, which no longer matches the kept places once a
  * reporting line changes. Its text follows the division name on a rename,
@@ -242,8 +247,8 @@ export function syncCompanyWorkflowGraph(
   const active = workflowDivisions(divisions);
   const activeIds = new Set(active.map((division) => division.id));
   // The agent nodes first: the ones that stay keep their place, and new agents
-  // get a fresh slot from the forest layout. A division box is then drawn
-  // around the agent nodes as they ARE on the canvas — never around the fresh
+  // get a fresh slot from the forest layout. A division band is then laid above
+  // the agent nodes as they ARE on the canvas — never above the fresh
   // forest layout, which no longer matches the kept places once a reporting
   // line changes (the sync keeps agent places by design, T1).
   const keptNodes: WorkflowNode[] = [];
