@@ -1,7 +1,9 @@
+import type { AgentTask, AgentWait, CompanyDivisionRow, CompanyOrg } from "@openbot/contracts/ipc";
+import { AGENT_RUNS_DEFAULT_LIMIT, type AgentRun } from "@openbot/contracts/ipc-agent-runs";
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
-import { createMemo, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, createStore, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAuth } from "../account/account-context";
 import { agentTasksPort } from "../agent-tasks/agent-tasks-port";
 import { createAgentActivity } from "../agents/agent-activity";
@@ -11,6 +13,8 @@ import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/se
 import { useServers } from "../servers/servers-context";
 import { useUsage } from "../usage/usage-context";
 import { useWindowPage } from "../window/window-page-context";
+import { CompanyWorkflowHud } from "./CompanyWorkflowHud";
+import { type CompanyLiveStatus, deriveCompanyLiveStatus } from "./company-workflow-status";
 import {
   type CompanyWorkflowDeps,
   companyWorkflowCeoNodeId,
@@ -60,6 +64,16 @@ export function WorkflowsPage(props: { serverId: string }) {
   );
 }
 
+/** The snapshots the live control reads: the org, the tasks, the runs and the waits of each agent. */
+interface LiveSnapshot {
+  org: CompanyOrg | null;
+  divisions: readonly CompanyDivisionRow[];
+  tasksByAgent: Record<string, readonly AgentTask[]>;
+  runsByAgent: Record<string, readonly AgentRun[] | null>;
+  waitsByAgent: Record<string, readonly AgentWait[] | null>;
+  loaded: boolean;
+}
+
 /** The canvas with the agents, models and account of the desktop app. */
 function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; admin: boolean }) {
   const { t } = useText();
@@ -78,6 +92,129 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
           .map(([id]) => id),
       ),
   );
+  /**
+   * The live control (W4, R4): the task, run and wait snapshots of every agent, read from the
+   * host, never from the canvas nodes (the canvas hides completed and past-the-limit tasks).
+   * A failed read keeps the last snapshot of that agent; a host that cannot report runs or
+   * waits gives null, and the derivation skips the rules that need them.
+   */
+  const [liveSnap, setLiveSnap] = createStore<LiveSnapshot>({
+    org: null,
+    divisions: [],
+    tasksByAgent: {},
+    runsByAgent: {},
+    waitsByAgent: {},
+    loaded: false,
+  });
+  let liveRequest = 0;
+  const loadLive = async (): Promise<void> => {
+    liveRequest += 1;
+    const request = liveRequest;
+    const serverId = props.serverId;
+    const previous = untrack(() => liveSnap);
+    const orgPort = desktopCompanyOrgPort(serverId);
+    const [org, divisions] = await Promise.all([
+      orgPort.org().catch(() => null),
+      orgPort
+        .divisions()
+        .then((list) => list.divisions)
+        .catch((): CompanyDivisionRow[] => []),
+    ]);
+    if (request !== liveRequest) return;
+    if (org === null) {
+      setLiveSnap(() => ({
+        org: null,
+        divisions: [],
+        tasksByAgent: {},
+        runsByAgent: {},
+        waitsByAgent: {},
+        loaded: true,
+      }));
+      return;
+    }
+    const tasksByAgent: Record<string, readonly AgentTask[]> = { ...previous.tasksByAgent };
+    const runsByAgent: Record<string, readonly AgentRun[] | null> = { ...previous.runsByAgent };
+    const waitsByAgent: Record<string, readonly AgentWait[] | null> = { ...previous.waitsByAgent };
+    await Promise.all(
+      org.agents
+        .filter((agent) => agent.status !== "terminated")
+        .map(async (agent) => {
+          const [tasks, runs, waits] = await Promise.all([
+            agentTasksPort(serverId)
+              .listTasks(agent.agentId)
+              .then((snapshot) => snapshot.tasks)
+              .catch(() => undefined),
+            window.openbot.agent
+              .listRuns({ agentId: agent.agentId, limit: AGENT_RUNS_DEFAULT_LIMIT }, serverId)
+              .then((page) => page?.runs ?? null)
+              .catch(() => undefined),
+            window.openbot.agent
+              .listWaits(agent.agentId, serverId)
+              .then((snapshot) => snapshot.waits)
+              .catch(() => undefined),
+          ]);
+          if (request !== liveRequest) return;
+          if (tasks !== undefined) tasksByAgent[agent.agentId] = tasks;
+          if (runs !== undefined) runsByAgent[agent.agentId] = runs;
+          if (waits !== undefined) waitsByAgent[agent.agentId] = waits;
+        }),
+    );
+    if (request !== liveRequest) return;
+    setLiveSnap(() => ({ org, divisions, tasksByAgent, runsByAgent, waitsByAgent, loaded: true }));
+  };
+  /** The pause after a change before the live status reads again. */
+  let liveTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleLiveLoad = () => {
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => void loadLive(), 500);
+  };
+  onCleanup(() => clearTimeout(liveTimer));
+  // The server id is fixed for this mount, so the subscriptions are made once, in the body.
+  const unsubscribeOrg = desktopCompanyOrgPort(props.serverId).onChanged(() => scheduleLiveLoad());
+  const unsubscribeTasks = window.openbot.agent.onScopedEvent((scoped) => {
+    if (scoped.serverId === props.serverId && scoped.event.type === "agent-tasks-changed") scheduleLiveLoad();
+  });
+  onCleanup(() => {
+    unsubscribeOrg();
+    unsubscribeTasks();
+  });
+  createEffect(
+    () =>
+      // A turn that starts or ends changes the runs and the waits, so the live status reads again.
+      // Only the signal kinds are tracked: a progress tick of a running turn does not reload.
+      Object.entries(agentStates())
+        .filter(([, state]) => state.kind === "working" || state.kind === "waiting" || state.kind === "limited")
+        .map(([agentId, state]) => `${agentId}:${state.kind}`)
+        .sort()
+        .join(","),
+    () => {
+      scheduleLiveLoad();
+    },
+  );
+  /** The thresholds are time-based, so the derivation runs again each minute from the same snapshots. */
+  const [nowTick, setNowTick] = createSignal(0);
+  const nowTimer = setInterval(() => setNowTick((tick) => tick + 1), 60_000);
+  onCleanup(() => clearInterval(nowTimer));
+  const liveStatus = createMemo((): CompanyLiveStatus | null => {
+    void nowTick();
+    const snap = liveSnap;
+    if (!snap.loaded || snap.org === null) return null;
+    return deriveCompanyLiveStatus({
+      org: snap.org,
+      divisions: snap.divisions,
+      tasksByAgent: new Map(Object.entries(snap.tasksByAgent)),
+      agentStates: agentStates(),
+      runsByAgent: new Map(Object.entries(snap.runsByAgent)),
+      waitsByAgent: new Map(Object.entries(snap.waitsByAgent)),
+      now: Date.now(),
+    });
+  });
+  /** The task nodes that work now: their canvas nodes pulse (W4, R4). */
+  const workingTaskNodeIds = createMemo(() => liveStatus()?.workingTaskNodeIds);
+  /** The name of this server, for the live control panel. */
+  const serverName = () => servers().find((entry) => entry.id === props.serverId)?.name ?? props.serverId;
+  /** The node a blocked row asks the canvas to focus, taken by the canvas once it runs. */
+  const [focusNode, setFocusNode] = createSignal<{ id: string; nonce: number } | undefined>(undefined);
   // The company workflow (T1) exists before the person looks for it: the background sync
   // runs it on every org event, and the page still makes and syncs it once per visit as
   // a safety net, in the background. A failure leaves the page as it was, and the banner
@@ -129,6 +266,11 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
           </Button>
         </div>
       </Show>
+      <CompanyWorkflowHud
+        status={liveStatus()}
+        companyName={serverName()}
+        onFocusNode={(nodeId) => setFocusNode({ id: nodeId, nonce: Date.now() })}
+      />
       <WorkflowsCanvas
         host={props.host}
         serverId={props.serverId}
@@ -139,6 +281,9 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
         self={signedInAccount()?.name ?? undefined}
         request={request}
         workingAgentIds={workingAgentIds()}
+        workingTaskNodeIds={workingTaskNodeIds()}
+        focusNodeRequest={focusNode}
+        onFocusNodeTaken={() => setFocusNode(undefined)}
         startingNodeIds={startingNodeIds()}
         onOpenAgent={(agentId) =>
           windowPage.openOrgStructure(null, { serverId: props.serverId, nodeId: `agent:${agentId}` })

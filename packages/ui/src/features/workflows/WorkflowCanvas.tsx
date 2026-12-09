@@ -210,6 +210,11 @@ export interface WorkflowCanvasProps {
   onOpenAgent?: ((agentId: string) => void) | undefined;
   /** The agents that work now: their nodes and connections pulse. */
   workingAgentIds?: ReadonlySet<string> | undefined;
+  /** The task nodes that work now: their nodes pulse (W4, R4). An agent node pulses through `workingAgentIds`; a task node pulses only when that task runs. */
+  workingTaskNodeIds?: ReadonlySet<string> | undefined;
+  /** A node to focus: the canvas pans to it and selects it, then takes the request. The live control uses it for a blocked row (W4, R4). */
+  focusNodeRequest?: (() => { id: string; nonce: number } | undefined) | undefined;
+  onFocusNodeTaken?: (() => void) | undefined;
   /** The nodes that start the company workflow (its CEO): they carry the starting-point mark. */
   startingNodeIds?: ReadonlySet<string> | undefined;
   /** The other people on this canvas. It shows only when `features.presence` is on. */
@@ -2132,6 +2137,20 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   };
 
   /**
+   * A focus request from outside the canvas (the live control): pan to the node and select it,
+   * then take the request so it does not run again. A node that is not on this canvas (a manual
+   * workflow is open, or the node hides behind the "+N more tasks" chip) is a no-op.
+   */
+  createEffect(
+    () => props.focusNodeRequest?.(),
+    (request) => {
+      if (request === undefined) return;
+      focusNode(request.id);
+      props.onFocusNodeTaken?.();
+    },
+  );
+
+  /**
    * The node after or before a node, column by column from the left, then from the top. Past the
    * last node there is none, so Tab leaves the canvas.
    */
@@ -3103,7 +3122,12 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
                       data-kind={node().kind}
                       data-peer={ringOn(node().id) ? "" : undefined}
                       data-build={buildState(node().id)}
-                      data-working={node().kind === "agent" && slotWorking(node().id) ? "" : undefined}
+                      data-working={
+                        (node().kind === "agent" && slotWorking(node().id)) ||
+                        (node().kind === "task" && (props.workingTaskNodeIds?.has(node().id) ?? false))
+                          ? ""
+                          : undefined
+                      }
                       style={{
                         left: `${positions[node().id]?.x ?? 0}px`,
                         top: `${positions[node().id]?.y ?? 0}px`,

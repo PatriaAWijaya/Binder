@@ -29,3 +29,93 @@
   font-size: var(--openbot-text-sm);
   line-height: var(--openbot-leading-sm);
 }
+
+/* The live control panel (W4, R4): the company and division aggregates plus the blocked
+   list, above the canvas. A scrollable strip, so a long blocked list does not squeeze the
+   canvas. Text plus numbers, never colour alone. */
+.workflow-live-hud {
+  flex: none;
+  max-height: 240px;
+  overflow: auto;
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  border-bottom: 1px solid var(--openbot-border);
+  background: var(--openbot-surface);
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+}
+
+.workflow-live-hud h2,
+.workflow-live-hud h3 {
+  margin: 0;
+  font-size: var(--openbot-text-sm);
+  font-weight: 600;
+}
+
+.workflow-live-hud p {
+  margin: var(--openbot-space-1) 0 0;
+}
+
+.workflow-live-hud-company {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+}
+
+.workflow-live-hud-company p {
+  margin: 0;
+}
+
+.workflow-live-hud-divisions {
+  margin-top: var(--openbot-space-2);
+}
+
+.workflow-live-hud-division {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  margin-top: var(--openbot-space-1);
+}
+
+.workflow-live-hud-division-name {
+  font-weight: 600;
+}
+
+.workflow-live-hud-division-blocked {
+  color: var(--openbot-danger-text);
+}
+
+.workflow-live-hud-blocked {
+  margin-top: var(--openbot-space-2);
+}
+
+.workflow-live-hud-blocked-list {
+  margin: var(--openbot-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A blocked row is a button that focuses the node on the canvas. */
+.workflow-live-blocked-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  text-align: left;
+  white-space: normal;
+}
+
+.workflow-live-blocked-what {
+  font-weight: 600;
+}
+
+.workflow-live-blocked-reason {
+  color: var(--openbot-danger-text);
+}

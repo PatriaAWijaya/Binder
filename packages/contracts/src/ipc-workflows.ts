@@ -89,7 +89,8 @@ export type WorkflowFieldValue = string | number | boolean;
  *   `title` (the task title), `status` (one of `running`, `queued`, `idle`,
  *   `completed`, `failed`, `interrupted`, `closed` — `closed` is a task that ended
  *   before its first turn ran, so it has no outcome), and `error` (the redacted
- *   reason, only when the task failed). The company workflow sync owns these fields;
+ *   reason, only when the task failed), and `hold` (why the task waits in the queue,
+ *   only while it is queued). The company workflow sync owns these fields;
  *   the task itself runs in its own thread, not in a workflow run.
  * - llm: `provider`, `model`, `effort`, `prompt`, `system`.
  * - condition: `rule`, the yes-or-no question about its input, and `provider`, `model` and `effort`, as

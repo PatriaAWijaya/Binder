@@ -29,6 +29,16 @@ const STATUS_LABEL: Record<TaskNodeStatus, AppTextKey> = {
   closed: "workflow.task.statusClosed",
 };
 
+/** The label of each queue hold, as the drain names it (W4, R4: the waiting reason is text). */
+const HOLD_LABEL: Record<string, AppTextKey> = {
+  "task-limit": "workflow.task.hold.taskLimit",
+  "agent-restarting": "workflow.task.hold.agentRestarting",
+  "usage-limit": "workflow.task.hold.usageLimit",
+  "server-busy": "workflow.task.hold.serverBusy",
+  "agent-busy": "workflow.task.hold.agentBusy",
+  "one-turn": "workflow.task.hold.oneTurn",
+};
+
 /**
  * One task of an agent. The title is the task title, and the status line names what the
  * task does now — the sync writes both from the `AgentTask`, so a card the person edits
@@ -48,8 +58,21 @@ export function TaskNode(props: { id: string }) {
     "error",
     untrack(() => ""),
   );
+  /** Why the task waits in the queue, as the sync wrote it; empty unless the task is queued. */
+  const [hold] = useTextField(
+    () => props.id,
+    "hold",
+    untrack(() => ""),
+  );
   const [locked, setLocked] = useLocked(() => props.id);
   const failed = () => status() === "failed" || status() === "interrupted";
+  /** The status line: the status label, plus the hold reason while the task waits in the queue. */
+  const statusText = () => {
+    const label = t(STATUS_LABEL[status()]);
+    if (status() !== "queued") return label;
+    const holdKey = HOLD_LABEL[hold()];
+    return holdKey === undefined ? label : `${label} — ${t(holdKey)}`;
+  };
   return (
     <NodeShell
       id={props.id}
@@ -94,7 +117,7 @@ export function TaskNode(props: { id: string }) {
           >
             <Check aria-hidden="true" />
           </Show>
-          <span>{t(STATUS_LABEL[status()])}</span>
+          <span>{statusText()}</span>
         </p>
         <Show when={failed() && error().trim() !== ""}>
           <p class="wfn-task-error">{error()}</p>

@@ -98,7 +98,7 @@ export function companyTaskStatusOf(task: AgentTask): CompanyTaskStatus {
   return "idle";
 }
 
-/** The fields of one task node, from the task itself. The error shows only when the task failed. */
+/** The fields of one task node, from the task itself. The error shows only when the task failed; the hold shows only while the task waits in the queue (W4, R4: the waiting reason is text, never colour alone). The running progress is NOT stored here: a progress event would rewrite the graph on every tick (W3). */
 function taskNodeFields(task: AgentTask): WorkflowNode["fields"] {
   return {
     taskId: task.id,
@@ -106,6 +106,7 @@ function taskNodeFields(task: AgentTask): WorkflowNode["fields"] {
     title: task.title,
     status: companyTaskStatusOf(task),
     error: task.outcome === "failed" ? (task.error ?? "") : "",
+    hold: task.state === "queued" ? (task.hold ?? "") : "",
   };
 }
 

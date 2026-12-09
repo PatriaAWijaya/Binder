@@ -34,6 +34,11 @@ export function WorkflowsCanvas(props: {
   request?: WorkflowRequest | undefined;
   /** The agents that work now: their nodes and connections pulse. */
   workingAgentIds?: ReadonlySet<string> | undefined;
+  /** The task nodes that work now: their nodes pulse (W4, R4). */
+  workingTaskNodeIds?: ReadonlySet<string> | undefined;
+  /** A node to focus: the canvas pans to it and selects it, then takes the request. */
+  focusNodeRequest?: (() => { id: string; nonce: number } | undefined) | undefined;
+  onFocusNodeTaken?: (() => void) | undefined;
   /** The nodes that start the company workflow (its CEO, W1/R1). */
   startingNodeIds?: ReadonlySet<string> | undefined;
   /** Opens the agent of an agent step in the organisation structure. */
@@ -240,6 +245,9 @@ export function WorkflowsCanvas(props: {
           frame="window"
           readOnly={workflows.readOnly()}
           workingAgentIds={props.workingAgentIds}
+          workingTaskNodeIds={props.workingTaskNodeIds}
+          focusNodeRequest={props.focusNodeRequest}
+          onFocusNodeTaken={props.onFocusNodeTaken}
           startingNodeIds={props.startingNodeIds}
           onOpenAgent={props.onOpenAgent}
           {...workflows.props}
