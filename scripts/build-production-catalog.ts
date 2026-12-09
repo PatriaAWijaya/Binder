@@ -49,7 +49,8 @@ type UpstreamProvider =
   | "marketing-agent-skills"
   | "claude-skills"
   | "thinkwithblack"
-  | "closer-skill";
+  | "closer-skill"
+  | "ibelick";
 
 /**
  * A vendored plugin in `bundles/<slug>/`, published as one skill `<slug>`. Its archive holds an index
@@ -147,6 +148,7 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
   const mitClaudeSkills = await readFile(join(sourceRoot, "licenses", "MIT-claude-skills.txt"), "utf8");
   const mitThinkwithblack = await readFile(join(sourceRoot, "licenses", "MIT-thinkwithblack.txt"), "utf8");
   const mitCloserSkill = await readFile(join(sourceRoot, "licenses", "MIT-closer-skill.txt"), "utf8");
+  const mitIbelick = await readFile(join(sourceRoot, "licenses", "MIT-ibelick.txt"), "utf8");
   const openbotLicense = await readFile(join(projectRoot, "LICENSE"), "utf8");
   const staging = await mkdtemp(join(tmpdir(), "openbot-production-catalog-"));
 
@@ -176,6 +178,7 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
                 mitClaudeSkills,
                 mitThinkwithblack,
                 mitCloserSkill,
+                mitIbelick,
                 openbot: openbotLicense,
               }),
               spec.sources,
@@ -469,7 +472,8 @@ function skillLicense(source: SkillSpec["source"]): BuiltSkill["license"] {
     source === "marketing-agent-skills" ||
     source === "claude-skills" ||
     source === "thinkwithblack" ||
-    source === "closer-skill"
+    source === "closer-skill" ||
+    source === "ibelick"
   )
     return "MIT";
   return "Apache-2.0";
@@ -492,6 +496,7 @@ function promptLicenseText(
     mitClaudeSkills: string;
     mitThinkwithblack: string;
     mitCloserSkill: string;
+    mitIbelick: string;
     openbot: string;
   },
 ): string {
@@ -508,6 +513,7 @@ function promptLicenseText(
   if (source === "claude-skills") return texts.mitClaudeSkills;
   if (source === "thinkwithblack") return texts.mitThinkwithblack;
   if (source === "closer-skill") return texts.mitCloserSkill;
+  if (source === "ibelick") return texts.mitIbelick;
   return texts.apache;
 }
 
@@ -702,6 +708,7 @@ function parseSources(value: unknown): CatalogSpec["sources"] {
     "claude-skills": parseSource(value["claude-skills"], "claude-skills"),
     thinkwithblack: parseSource(value.thinkwithblack, "thinkwithblack"),
     "closer-skill": parseSource(value["closer-skill"], "closer-skill"),
+    ibelick: parseSource(value.ibelick, "ibelick"),
   };
 }
 
