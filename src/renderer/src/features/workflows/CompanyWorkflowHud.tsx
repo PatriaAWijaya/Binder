@@ -1,6 +1,8 @@
+import type { AgentTask } from "@openbot/contracts/ipc";
 import { Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { For, Show } from "solid-js";
+import { companyTaskNodeId } from "./company-workflow";
 import type { CompanyLiveCounts, CompanyLiveStatus } from "./company-workflow-status";
 
 /**
@@ -9,6 +11,11 @@ import type { CompanyLiveCounts, CompanyLiveStatus } from "./company-workflow-st
  * button: it focuses the node on the canvas, which is the node detail on this page (the
  * canvas has no separate detail panel; a click selects the node and shows its fields).
  * Idle is shown as a count, never as a blocker: an agent with no task is not stuck.
+ * The Working section (W4 fix) lists each task that runs now, with its live progress text
+ * read from the same task snapshot as the counts — the task object the derivation already
+ * carries, never from a canvas node, and never written back to a node field, so no graph
+ * save runs on a progress tick. A task with no progress text shows only its title and the
+ * running label.
  */
 export function CompanyWorkflowHud(props: {
   status: CompanyLiveStatus | null;
@@ -31,6 +38,13 @@ export function CompanyWorkflowHud(props: {
       : t("workflow.company.live.since", {
           time: format.date(new Date(since), { dateStyle: "medium", timeStyle: "short" }),
         });
+  /** The tasks that work now, with the name of the agent that runs each one. */
+  const workingTasks = (status: CompanyLiveStatus): { agentName: string; task: AgentTask }[] =>
+    status.agents.flatMap((agent) =>
+      agent.tasks
+        .filter((signal) => signal.kind === "working")
+        .map((signal) => ({ agentName: agent.name, task: signal.task })),
+    );
   return (
     <Show when={props.status}>
       {(status) => (
@@ -63,6 +77,32 @@ export function CompanyWorkflowHud(props: {
                   </div>
                 )}
               </For>
+            </div>
+          </Show>
+          <Show when={workingTasks(status()).length > 0}>
+            <div class="workflow-live-hud-working">
+              <h3>{t("workflow.company.live.workingTitle")}</h3>
+              <ul class="workflow-live-hud-working-list">
+                <For each={workingTasks(status())}>
+                  {(item) => (
+                    <li>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        class="workflow-live-working-row"
+                        onClick={() => props.onFocusNode(companyTaskNodeId(item.task.id))}
+                      >
+                        <span class="workflow-live-working-who">{item.agentName}</span>
+                        <span class="workflow-live-working-what">{item.task.title}</span>
+                        <span>{t("conversation.tasks.state.running")}</span>
+                        <Show when={item.task.progress !== null && item.task.progress.trim() !== ""}>
+                          <span class="workflow-live-working-progress">{item.task.progress}</span>
+                        </Show>
+                      </Button>
+                    </li>
+                  )}
+                </For>
+              </ul>
             </div>
           </Show>
           <div class="workflow-live-hud-blocked">

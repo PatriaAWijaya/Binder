@@ -125,6 +125,7 @@ export const messages = {
   "workflow.company.live.since": "sejak {time}",
   "workflow.company.live.noTasks": { one: "{count} agen belum ada tugas", other: "{count} agen belum ada tugas" },
   "workflow.company.live.draftThreshold": "Ambang draf",
+  "workflow.company.live.workingTitle": "Berjalan",
 
   "workflow.model.label": "Model: {name}",
   "workflow.model.title": "Model",

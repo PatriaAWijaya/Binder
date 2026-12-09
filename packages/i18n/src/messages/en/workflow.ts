@@ -124,6 +124,7 @@ export const messages = defineMessages("workflow", {
   "workflow.company.live.since": "since {time}",
   "workflow.company.live.noTasks": { one: "{count} agent has no task yet", other: "{count} agents have no task yet" },
   "workflow.company.live.draftThreshold": "Draft threshold",
+  "workflow.company.live.workingTitle": "Working",
 
   "workflow.model.label": "Model: {name}",
   "workflow.model.title": "Models",

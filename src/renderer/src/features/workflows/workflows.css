@@ -87,6 +87,40 @@
   color: var(--openbot-danger-text);
 }
 
+/* The Working section (W4 fix): one row per task that runs now, with its live progress
+   text as the provider reports it. A row is a button that focuses the node on the canvas. */
+.workflow-live-hud-working {
+  margin-top: var(--openbot-space-2);
+}
+
+.workflow-live-hud-working-list {
+  margin: var(--openbot-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workflow-live-working-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  text-align: left;
+  white-space: normal;
+}
+
+.workflow-live-working-what {
+  font-weight: 600;
+}
+
+.workflow-live-working-progress {
+  color: var(--openbot-text-secondary);
+}
+
 .workflow-live-hud-blocked {
   margin-top: var(--openbot-space-2);
 }

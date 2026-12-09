@@ -125,6 +125,7 @@ export const messages = {
   "workflow.company.live.since": "自 {time} 起",
   "workflow.company.live.noTasks": { one: "{count} 个智能体暂无任务", other: "{count} 个智能体暂无任务" },
   "workflow.company.live.draftThreshold": "草案阈值",
+  "workflow.company.live.workingTitle": "进行中",
 
   "workflow.model.label": "模型：{name}",
   "workflow.model.title": "模型",
