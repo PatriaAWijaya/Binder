@@ -28,9 +28,9 @@ import {
  * all: the lab database shows every failed task turn spawns null-taskId retry runs, so with
  * tasks present that run is a task run read through the task, never twice.
  *
- * The blocked thresholds come from `COMPANY_TASK_BLOCKED`. `queued` past 24 hours is decided
- * (K3); `failedInRow` and `waitingForUserMs` are draft values Patria has not decided in
- * words yet, so the reason of each item that rests on one is marked as draft in the HUD.
+ * The blocked thresholds come from `COMPANY_TASK_BLOCKED`. All three are decided
+ * (K3, five-verdict gate fix, 10 Dec 2026). The `draft` flag stays for a future
+ * threshold that is not decided yet; no item rests on one now.
  */
 
 /** The live signal of one agent: what the control shows for it. */
@@ -56,7 +56,7 @@ export interface CompanyBlockedItem {
   /** When it started to wait or fail, ISO text, or null when no time is known. */
   since: string | null;
   reason: CompanyLiveReason;
-  /** True when the reason rests on a draft threshold Patria has not decided yet (K3). */
+  /** True when the reason rests on a threshold Patria has not decided yet (K3). No threshold is a draft now: all three K3 thresholds are decided. */
   draft: boolean;
 }
 
@@ -68,7 +68,7 @@ export interface CompanyTaskSignal {
   reason: CompanyLiveReason | null;
   /** When the signal started, ISO text, or null when no time is known. */
   since: string | null;
-  /** True when the signal rests on a draft threshold Patria has not decided yet (K3). */
+  /** True when the signal rests on a threshold Patria has not decided yet (K3). No threshold is a draft now: all three K3 thresholds are decided. */
   draft: boolean;
 }
 
@@ -224,14 +224,14 @@ function taskSignal(task: AgentTask, runs: readonly AgentRun[] | null, now: numb
     };
   }
   // An open task whose last turn failed twice in a row is blocked even when its outcome does not
-  // say so yet (draft threshold, K3). A task the outcome already marks failed is blocked above.
+  // say so yet (decided threshold, K3). A task the outcome already marks failed is blocked above.
   if (runs !== null && failedRunsInRow(runs, task.id) >= COMPANY_TASK_BLOCKED.failedInRow) {
     return {
       ...base,
       kind: "blocked",
       reason: { key: "workflow.company.blocked.failedTwice" },
       since: task.updatedAt,
-      draft: true,
+      draft: false,
     };
   }
   return { ...base, kind: "idle", reason: null, since: null, draft: false };
@@ -291,7 +291,7 @@ function agentWaits(
   for (const wait of waits ?? []) {
     const age = ageMs(wait.createdAt, now);
     const what = wait.note.trim() !== "" ? wait.note : wait.requestText;
-    // A wait for an answer past 48 hours is blocked (draft threshold, K3).
+    // A wait for an answer past 48 hours is blocked (decided threshold, K3).
     if (age !== null && age > COMPANY_TASK_BLOCKED.waitingForUserMs) {
       blocked.push({
         nodeId: companyAgentNodeId(agentId),
@@ -301,7 +301,7 @@ function agentWaits(
         agentName: "",
         since: wait.createdAt,
         reason: { key: "workflow.company.blocked.waitingTooLong", detail: wait.note || undefined },
-        draft: true,
+        draft: false,
       });
     } else {
       waiting.push({

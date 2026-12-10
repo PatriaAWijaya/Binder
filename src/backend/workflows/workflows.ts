@@ -32,6 +32,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type AgentEvent,
   type AgentReasoningEffort,
+  type AgentTask,
   type CreateWorkflowInput,
   type DecideWorkflowStepInput,
   graphAgentIds,
@@ -253,6 +254,22 @@ export interface WorkflowsDependencies {
   delivery(deliveryId: string): WorkflowDelivery | null;
   /** The answer an agent gave in one turn, or null when it gave none. */
   turnAnswer(agentId: string, turnId: string): string | null;
+  /**
+   * The task a task step mirrors, or null when it is gone. Absent where this host cannot read
+   * tasks: a task step then fails with `error.workflow.taskUnsupported`.
+   */
+  readTask?: (agentId: string, taskId: string) => AgentTask | null;
+  /**
+   * Sends one message into the task's own thread, so its next turn starts, and answers the
+   * delivery id. Absent where this host cannot write tasks: a task step then fails with
+   * `error.workflow.taskUnsupported`.
+   */
+  sendTaskMessage?: (
+    agentId: string,
+    taskId: string,
+    text: string,
+    idempotencyKey: string,
+  ) => Effect.Effect<string, { readonly cause: unknown }>;
   sendHandoff(input: {
     run: { id: string; routineId: string; routineName: string; scheduledFor: string };
     agentId: string;
@@ -613,6 +630,110 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
             });
           return false;
         };
+
+        /**
+         * Ends a task step from the mirrored task's state. Answers whether the step ended. A
+         * running or queued task keeps the step running; the sweep runs this again when the
+         * turn ends. A closed task, or an open task whose turn ended, settles from its outcome:
+         * completed ends with the turn's answer (the task title when the turn was never
+         * recorded), failed or interrupted fails with the task's error. A message this step
+         * sent that is still queued waits; one the user cancelled stops the step.
+         */
+        const settleTaskStep = (step: StoredWorkflowStep, task: AgentTask): boolean => {
+          if (task.state === "running" || task.state === "queued") {
+            if (task.activeTurnId && !step.turnId) runs.attachTurn(step.id, task.activeTurnId, now());
+            return false;
+          }
+          if (step.deliveryId) {
+            const delivery = dependencies.delivery(step.deliveryId);
+            if (delivery?.status === "queued") return false;
+            if (delivery?.status === "cancelled") return settle(step, { status: "stopped", error: delivery.error });
+            if (delivery && (delivery.status === "failed" || delivery.status === "interrupted"))
+              return settle(step, {
+                status: "failed",
+                error: delivery.error ?? sourceText("error.workflow.agentStepEnded"),
+              });
+          }
+          if (task.outcome === "completed") {
+            const answer = step.turnId ? dependencies.turnAnswer(task.agentId, step.turnId) : null;
+            return settle(step, { status: "done", output: answer ?? task.title });
+          }
+          if (task.outcome === "failed")
+            return settle(step, {
+              status: "failed",
+              error: task.error ?? sourceText("error.workflow.modelFailed"),
+            });
+          if (task.outcome === "interrupted")
+            return settle(step, { status: "failed", error: sourceText("error.workflow.agentStepEnded") });
+          // The task closed before its first turn ran, or its turn ended with no outcome: there
+          // is no answer to hand on, so the step ends with the task title, as the old no-op did.
+          return settle(step, { status: "done", output: task.title });
+        };
+
+        /**
+         * Runs a task step as a step of the run, in sequence (K2 option B): the step starts
+         * the mirrored task's next turn and waits for its outcome, so the nodes after it only
+         * start when the task is done. A task that already runs, or waits in the queue, is
+         * adopted: the step waits for that turn instead of sending a second message. A
+         * closed task settles at once from its outcome. The idempotency key is the step's,
+         * so a second attempt after a restart finds the message the first one sent instead
+         * of sending twice; the delivery id on the step tells a later pass it already sent.
+         */
+        const runTaskStep = Effect.fn("Workflows.runTaskStep")(function* (
+          step: StoredWorkflowStep,
+          node: WorkflowNode,
+        ) {
+          const taskId = fieldText(node, "taskId");
+          const agentId = fieldText(node, "agentId");
+          if (agentId === "" || taskId === "") {
+            settle(step, { status: "failed", error: sourceText("error.workflow.taskMissing") });
+            return;
+          }
+          if (!dependencies.readTask || !dependencies.sendTaskMessage) {
+            settle(step, { status: "failed", error: sourceText("error.workflow.taskUnsupported") });
+            return;
+          }
+          const task = dependencies.readTask(agentId, taskId);
+          if (!task) {
+            settle(step, { status: "failed", error: sourceText("error.workflow.taskMissing") });
+            return;
+          }
+          // The step already sent this task its message, or adopted the turn that runs: wait
+          // for that turn to end instead of sending again.
+          if (step.deliveryId || step.turnId) {
+            settleTaskStep(step, task);
+            return;
+          }
+          if (task.state === "closed") {
+            settleTaskStep(step, task);
+            return;
+          }
+          if (task.state === "running" || task.state === "queued") {
+            if (task.activeTurnId) runs.attachTurn(step.id, task.activeTurnId, now());
+            return;
+          }
+          // Idle: start its next turn. The step input carries what the nodes before it wrote;
+          // with no input, the task title is the work, as the task's own first message was.
+          const text = step.input.trim() !== "" ? step.input : task.title;
+          if (text.trim() === "") {
+            settle(step, { status: "done", output: "" });
+            return;
+          }
+          const sent = yield* dependencies
+            .sendTaskMessage(agentId, taskId, text, `workflow-task-step:${step.id}`)
+            .pipe(Effect.exit);
+          if (Exit.isFailure(sent)) {
+            logger.warn("A workflow could not send a step to its task.", {
+              stepId: step.id,
+              agentId,
+              taskId,
+              cause: String(sent.cause),
+            });
+            settle(step, { status: "failed", error: sourceText("error.workflow.handoffFailed") });
+            return;
+          }
+          runs.attachDelivery(step.id, sent.value, now());
+        });
 
         /** Runs a model step or a condition in a fiber of its own; the pass does not wait for it. */
         const startGeneration = (step: StoredWorkflowStep, node: WorkflowNode): Effect.Effect<void> => {
@@ -1157,11 +1278,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               yield* sendAgentStep(step);
               return;
             case "task":
-              // A task node mirrors one `AgentTask`, which runs in its own thread, not
-              // in this run: the step ends at once with the task title as its output.
-              // Waiting for the task's own outcome is open (W3, K2): the run does not
-              // start, stop or re-run the task.
-              settle(step, { status: "done", output: fieldText(node, "title") });
+              yield* runTaskStep(step, node);
               return;
             case "llm":
             case "condition":
@@ -1234,8 +1351,18 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
 
         /** Ends an open step now: its delivery, its generation, then its row. */
         const stopNow = Effect.fn("Workflows.stopNow")(function* (step: StoredWorkflowStep) {
-          if (step.deliveryId && step.agentId)
-            yield* dependencies.stopDelivery(step.agentId, step.deliveryId).pipe(
+          // A task step keeps no agent id on its row (`nodeAgentId` only reads agent nodes),
+          // so its agent comes from the node of the run's graph when the step sent a message.
+          const taskAgentId =
+            step.kind === "task" && step.deliveryId
+              ? (() => {
+                  const run = step.runId ? runs.run(step.runId) : null;
+                  const node = run?.graph.nodes.find((candidate) => candidate.id === step.nodeId);
+                  return node ? fieldText(node, "agentId") : "";
+                })()
+              : "";
+          if (step.deliveryId && (step.agentId || taskAgentId !== ""))
+            yield* dependencies.stopDelivery(step.agentId ?? taskAgentId, step.deliveryId).pipe(
               Effect.catch((failure) =>
                 Effect.sync(() =>
                   logger.warn("A workflow step's delivery did not stop.", {

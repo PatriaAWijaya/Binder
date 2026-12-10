@@ -116,6 +116,92 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
   packaged app never starts with these switches, so production still uses the real Keychain.
 - The production catalog build no longer rejects the ibelick skills: the skill validator now accepts
   the ibelick source, which the catalog has listed since v8.
+## [0.1.3] - 2026-12-03
+
+### Added
+
+- BINDER v0.1.3: the app version is now 0.1.3. This release ships the finalized 751-skill catalog, the
+  division-model rule, and the rebuilt Windows installer described below.
+- The Windows installer builds again: the remote desktop runtime now comes from its published release,
+  so the Windows, macOS, and Linux installers ship from the same tree.
+- Divisions are now born with a model: the CEO recommends one model per division in the analysis, the
+  division proposal carries it, and the approval card lets the user confirm or change it. Approving a
+  division without any model is refused ("Choose a model for this division first."), and a model that
+  is the CEO model is refused both when the CEO proposes and when the user approves. The head agent an
+  approved head proposal creates now runs on the division model instead of the app default, falling
+  back to the head proposal's own model for divisions approved before they carried one; when neither
+  exists the head approval is refused instead of silently using the default. A division created by
+  hand can take a model too. Migration 76 adds the recommended model columns to the analysis division
+  table. On a joined server, the model of a division approval only rides to a host that has the
+  `company-decide-model-v1` capability; an older host decides from the proposal's own model.
+- A division proposal now carries its model from the approval card: the card shows a model picker that
+  opens on the model the CEO recommended, and approving the division sends the picked model, so the
+  division is born with a model; approval stays disabled until a model is picked. The same picker is
+  on the Organisation page's proposal card.
+- The company dashboard now warns how many divisions have no model yet, above the division model list.
+- Creating a division in Members settings now offers an optional model picker; the picked model links
+  to the new division.
+- A division's detail panel now lists its agents with a short task description and their model, with a
+  Details button that opens the agent's chat with its settings panel.
+- The web favicon and icons now show the final BINDER mark in blue (#0C78F2) instead of the old lilac
+  eyes artwork. The favicon, the 32 px favicon, the 192 px and 512 px web icons, and the Apple touch
+  icon all use the new mark; the file names and links stay the same, so the new icons take effect
+  after the next Worker deploy.
+- Marketplace catalog v8: 752 skills in the production catalog (751 in the shipped bundle), up from
+  153. The catalog published at 936 skills on 30 Nov 2026; merging 28 duplicate skill groups left 829,
+  adding multi-agent-designer made 830, and finalizing removed 79 defective skills. The bundle holds
+  751 skills; the production catalog holds 752, because it also holds virtual-branch-operations, which
+  the bundle does not. 783 new skills joined from four sources at publication, each pinned by commit
+  in `marketplace/production-catalog/catalog.json` with its MIT text in `licenses/`: 400 from
+  alirezarezvani/claude-skills, 371 from backtrue/thinkwithblack-skill, 11 from
+  Jakeschincariol/closer-skill, and the google-ads-launch-framework case study from
+  marynacleo/marketing-agent-skills. The three v7 skills geo-ai-search, video-animatic and
+  video-conform now carry the scripts the v7 rules excluded, inlined after a safety audit. No new
+  category exists yet, so marketing and sales map to productivity and social-media maps to documents.
+  The upstream claude-skills agent-designer is not in v8: its slug collides with the original BINDER
+  team agent-designer, a different skill the Dr. Eggbot agent uses. The 751-skill catalog ships in
+  `resources/skill-catalog`, so the Skills tab lists and installs them with no account service; `bun
+  run marketplace:bundle` rebuilds that bundle from the build output. 75 v8 skills belong to the CEO
+  pack; 17 of them left the catalog in finalizing but stay installed because their missing references
+  were inlined where the content existed (two keep a documented gap where it does not exist), so the
+  pack stays complete at 106 skills.
+
+### Fixed
+
+- Contracting a CEO now installs the CEO skill pack on the CEO agent automatically. The pack holds 106
+  catalog skills (31 from catalog v7 and 75 from catalog v8) and installs in the background after the
+  contract succeeds, so a failed skill never fails the contract. A skill that is already installed at
+  the newest version is skipped, so contracting the same CEO again installs nothing twice. The same
+  install runs when a joined server contracts a CEO over the Team API. An agent now holds at most 128
+  skills (`INPUT_LIMITS.agentSkills`), so the 106-skill pack installs in full.
+- A CEO contracted before this release now gets the CEO skill pack at startup: when the app starts, it
+  installs the pack skills the active CEO still misses, by agent id, so a renamed CEO still syncs and
+  a CEO with the full pack installs nothing twice. A company with no CEO installs nothing, and a
+  failed sync never fails the start.
+- A child host no longer fails its own compatibility answer on protocol 9. The host advertised 257
+  capabilities, one over the protocol 9 limit of 256, so its answer failed validation and creating a
+  local server returned 500. The `agent-activity` capability is now implied by protocol 9 instead of
+  listed: every protocol 9 peer already has it, so hosts stop sending it and clients still see it. A
+  host that filters only two capabilities — a Linux desktop, a server-mode host, or a hosted server —
+  still answered 257 after that, so `agent-profile-generation` is now implied by protocol 9 too, for
+  the same reason: every protocol 9 peer already has it, and the host gates its routes on what the
+  client sends. The host answer is now at most 256 capabilities on every host, and the client still
+  sends its own list unchanged.
+- Creating a local server no longer fails after the implied capabilities landed. The compatibility
+  answer was decoded twice — once by the protocol codec, which restores the two implied capabilities,
+  and once by the caller — and the second decode rejected the restored list as over the 256 limit.
+  Decoding a protocol 9 compatibility answer is now idempotent: the implied capabilities are set aside
+  before the limit is checked and restored after, so the same answer decodes to the same view however
+  many times it is read. A host that lists both implied capabilities on the wire still reads as 258 in
+  memory, which the wire form strips back out before anything is sent.
+- The skill catalog now holds 751 skills instead of 830. The 79 removed skills failed the direct-read
+  verification: 29 had fatal defects, 62 had cosmetic defects, and 5 scored below 3. The 17 removed
+  skills that belong to the CEO pack stay installed because the pack must stay complete at 106 skills:
+  their missing references were inlined from the repository where the content existed, and two keep a
+  documented gap where the upstream content does not exist in the repository. The remaining 751 skills
+  were read directly and polished where the text was defective: 257 skills changed, 626 changes in
+  total, and the shipped bundle was regenerated from the polished text. The bundle and CEO pack checks
+  pass: the bundle lists 751 skills, and the pack installs 106 skills with no network.
 
 ## [0.72.0] - 2026-11-16
 

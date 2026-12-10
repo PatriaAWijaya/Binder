@@ -9,6 +9,7 @@ export const messages = defineMessages("mobile.marketplace", {
   "mobile.marketplace.category.productivity": "Productivity",
   "mobile.marketplace.category.research": "Research",
   "mobile.marketplace.category.automation": "Automation",
+  "mobile.marketplace.category.marketing": "Marketing",
   "mobile.marketplace.category.other": "Other",
   "mobile.marketplace.kind.agents": "Agents",
   "mobile.marketplace.kind.apps": "Apps",

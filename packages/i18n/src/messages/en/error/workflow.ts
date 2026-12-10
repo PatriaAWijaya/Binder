@@ -13,6 +13,8 @@ export const messages = defineMessages("error.workflow", {
   "error.workflow.nodeUnsupported": "This version of BINDER cannot run image, file and message steps yet.",
   "error.workflow.interrupted": "BINDER stopped while this step ran. Run it again.",
   "error.workflow.agentMissing": "Choose an agent for this step.",
+  "error.workflow.taskMissing": "This task no longer exists.",
+  "error.workflow.taskUnsupported": "This server cannot run task steps. Update BINDER on the computer that runs it.",
   "error.workflow.handoffFailed": "BINDER could not send this step to its agent.",
   "error.workflow.agentStepEnded": "The agent's message for this step was removed before it answered.",
   "error.workflow.conditionUnclear": "The model did not answer yes or no.",

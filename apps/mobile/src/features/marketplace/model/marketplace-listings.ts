@@ -204,6 +204,7 @@ export const CATEGORY_LABELS = {
   productivity: "mobile.marketplace.category.productivity",
   research: "mobile.marketplace.category.research",
   automation: "mobile.marketplace.category.automation",
+  marketing: "mobile.marketplace.category.marketing",
   other: "mobile.marketplace.category.other",
 } as const satisfies Record<SkillCategory, MobileTextKey>;
 

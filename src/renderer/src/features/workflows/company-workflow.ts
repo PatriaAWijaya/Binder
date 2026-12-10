@@ -34,9 +34,11 @@ import { buildOrgForest } from "../servers/server-org-chart";
  *
  * W3 adds one node per task of an agent (R3, K2 option B): a task is a node of
  * kind `task` below its agent, with an edge from the agent node to it. The task
- * runs in its own thread, not in a workflow run, so the node has no run button
- * and a run through it ends at once with the task title as its output. Its
- * geometry belongs to the sync, as the division bands do: the nodes sit below
+ * runs in its own thread, and a run through the node runs the task as a step of
+ * the run, in sequence: the run starts the task's next turn and waits for its
+ * outcome, and the nodes after it only start when the task is done (five-verdict
+ * gate fix, 10 Dec 2026; the run engine owns this, `workflows.ts` `runTaskStep`).
+ * Its geometry belongs to the sync, as the division bands do: the nodes sit below
  * their agent in the agent's column, and the agents below shift down when a
  * task block grows. A task that closed keeps its node with its final status
  * (K6); the canvas hides completed ones only while its filter is on. A task
@@ -62,15 +64,18 @@ export const companyTaskEdgeId = (agentId: string, taskId: string) => `company-t
 
 /**
  * The blocked thresholds of the live control (R4, K3). W4 reads them here.
- * `queued` past 24 hours is decided; the other two are draft values Patria has
- * not decided in words yet.
+ * All three are decided (K3, five-verdict gate fix, 10 Dec 2026): `queued` past
+ * 24 hours was decided 8 Dec 2026, and `failedInRow` 2 and `waitingForUserMs`
+ * 48 hours were decided by Patria's delegation of 10 Dec 2026 14:59 WIB. They
+ * stay configuration, not code constants: change them here and the control
+ * follows without a rebuild.
  */
 export const COMPANY_TASK_BLOCKED = {
   /** A task that waits in the queue longer than this is blocked (decided, K3). */
   queuedMs: 24 * 60 * 60 * 1000,
-  /** A task that fails this many times in a row is blocked (draft, undecided). */
+  /** A task that fails this many times in a row is blocked (decided, K3). */
   failedInRow: 2,
-  /** A task that waits for an answer from the user longer than this is blocked (draft, undecided). */
+  /** A task that waits for an answer from the user longer than this is blocked (decided, K3). */
   waitingForUserMs: 48 * 60 * 60 * 1000,
 } as const;
 
@@ -96,6 +101,11 @@ export function companyTaskStatusOf(task: AgentTask): CompanyTaskStatus {
   if (task.outcome === "interrupted") return "interrupted";
   if (task.state === "closed") return "closed";
   return "idle";
+}
+
+/** Whether a stored task-node status is final: the task is closed, so its fields never change again. */
+function isFinalCompanyTaskStatus(status: unknown): boolean {
+  return status === "completed" || status === "failed" || status === "interrupted" || status === "closed";
 }
 
 /** The fields of one task node, from the task itself. The error shows only when the task failed; the hold shows only while the task waits in the queue (W4, R4: the waiting reason is text, never colour alone). The running progress is NOT stored here: a progress event would rewrite the graph on every tick (W3). */
@@ -365,11 +375,13 @@ function expectedCompanyEdges(org: CompanyOrg): WorkflowEdge[] {
  * Task nodes (W3) are reconciled the same way, except their geometry belongs
  * to the sync too: a task node sits below its agent in the agent's column, in
  * snapshot order, and the agents below shift down when a task block grows, so
- * a task block never covers the next row. A task that left the snapshot loses
- * its node, and a task node whose agent left goes with it. When the read of
- * one agent failed, that agent has no entry in `tasksByAgent`: its task nodes
- * are kept as they are, never deleted on a failed read. Task edges (id prefix
- * `company-task-edge-`) are rewritten with the reporting edges; the person
+ * a task block never covers the next row. A task node whose status is final
+ * stays when its task leaves the snapshot (K6 full retention, five-verdict
+ * gate fix, 10 Dec 2026); a task node with a live status that left the snapshot
+ * names a deleted task and goes, and a task node whose agent left goes with it.
+ * When the read of one agent failed, that agent has no entry in `tasksByAgent`:
+ * its task nodes are kept as they are, never deleted on a failed read. Task edges
+ * (id prefix `company-task-edge-`) are rewritten with the reporting edges; the person
  * added by hand is left alone.
  */
 export function syncCompanyWorkflowGraph(
@@ -407,7 +419,8 @@ export function syncCompanyWorkflowGraph(
     if (node.id.startsWith("company-task-")) continue;
     keptManualNodes.push(node);
   }
-  // The tasks each agent shows, in snapshot order. When the read of one agent
+  // The tasks each agent shows, in snapshot order, plus the final-status nodes the
+  // snapshot no longer names (K6 full retention). When the read of one agent
   // failed, that agent has no entry here: its task nodes are kept as they are,
   // never deleted on a failed read.
   const taskSpecs = new Map<string, { taskId: string; fields: WorkflowNode["fields"] }[]>();
@@ -422,10 +435,26 @@ export function syncCompanyWorkflowGraph(
       );
       continue;
     }
-    taskSpecs.set(
-      agent.agentId,
-      tasks.map((task) => ({ taskId: task.id, fields: taskNodeFields(task) })),
-    );
+    // The snapshot holds at most `INPUT_LIMITS.agentTasks` tasks, open first, so a
+    // task outside it can only be closed or archived, and its fields never change
+    // again: its node stays, with its stored fields, below the live ones. A node
+    // with a live status outside the snapshot names a task that was deleted — an
+    // open task always fits the snapshot — so it goes, and a deleted task leaves
+    // no ghost.
+    const seen = new Set(tasks.map((task) => task.id));
+    const retained = graph.nodes
+      .filter(
+        (node) =>
+          node.id.startsWith("company-task-") &&
+          node.fields.agentId === agent.agentId &&
+          !seen.has(node.id.slice("company-task-".length)) &&
+          isFinalCompanyTaskStatus(node.fields.status),
+      )
+      .map((node) => ({ taskId: node.id.slice("company-task-".length), fields: node.fields }));
+    taskSpecs.set(agent.agentId, [
+      ...tasks.map((task) => ({ taskId: task.id, fields: taskNodeFields(task) })),
+      ...retained,
+    ]);
   }
   const taskCounts = new Map([...taskSpecs].map(([agentId, specs]) => [agentId, specs.length]));
   const positions = layoutCompanyAgents(org, taskCounts);
