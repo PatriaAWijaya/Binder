@@ -1,0 +1,3 @@
+CRM Studio Skills — Commercial License
+Copyright (c) 2026 PatriaAWijaya. All rights reserved.
+These skill instructions are commercial software. They may be used only with a valid CRM Studio license, as part of the BINDER CRM Studio product. Redistribution, resale, or use outside a licensed CRM Studio installation is not permitted.

@@ -28,10 +28,12 @@ BEBERAPA akun (`akun_operator`, sql/006_multiakun.sql). Satu akun jadi
 default per channel; campaign bisa memilih akun pengirim atau rotasi
 otomatis antar akun; caps + jam tenang berlaku PER AKUN (caps.py).
 Channel kirim yang berjalan: whatsapp / telegram / messenger. DM Instagram
-(V9: vonis "lewati IG dulu" 30 Nov 2026 belum dicabut — kartu "segera
-hadir"), Threads, LinkedIn, TikTok: penautan + pengiriman manual dulu;
-otomasi penuh menunggu spike per channel.
+(R43: V9 "lewati IG dulu" dicabut KHUSUS penautan — penautan lewat OAuth
+Meta 1 klik; jalur kirim DM IG menyusul), Threads, LinkedIn, TikTok:
+penautan OAuth identitas (R43); kirim DM otomatis di Threads/LinkedIn/
+TikTok TIDAK dibangun (kebijakan platform — lihat rule.md R43).
 """
+import base64
 import json
 import os
 import sys
@@ -48,7 +50,7 @@ import lisensi as lisensi_mod
 
 WIB = ZoneInfo("Asia/Jakarta")
 BASE = Path(__file__).resolve().parent
-WAHA_URL = "http://127.0.0.1:3000"
+WAHA_URL = os.environ.get("WAHA_URL", "http://127.0.0.1:3000")
 SESSION = "crm-pilot"
 TELEGRAM_API = "https://api.telegram.org"
 MESSENGER_API = "https://graph.facebook.com/v21.0"
@@ -363,10 +365,12 @@ def _cek_guard(lead_id: str, isi: str, campaign_id: str | None,
 
 
 def _catat(lead_id: str, isi: str, channel: str, status: str,
-           campaign_id: str | None, akun_operator_id: str | None = None) -> None:
-    db.exec_sql(
+           campaign_id: str | None, akun_operator_id: str | None = None) -> str:
+    """Catat satu pesan keluar; kembalikan id barisnya (Tahap 1: worker
+    butuh id untuk balasan_ai.message_keluar_id)."""
+    return db.insert_returning_id(
         "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, "
-        "akun_operator_id, waktu) VALUES (%s, %s, 'keluar', %s, %s, %s, %s, now())"
+        "akun_operator_id, waktu) VALUES (%s, %s, 'keluar', %s, %s, %s, %s, now()) RETURNING id"
         % (db.esc(lead_id), db.esc(campaign_id) if campaign_id else "NULL",
            db.esc(isi), db.esc(channel), db.esc(status),
            db.esc(akun_operator_id) if akun_operator_id else "NULL"))
@@ -395,6 +399,45 @@ def _waha_kirim(telepon: str, isi: str) -> tuple[bool, str]:
     code, resp = _post_json(
         f"{WAHA_URL}/api/sendText",
         {"chatId": f"{telepon}@c.us", "text": isi, "session": SESSION},
+        headers={"x-api-key": api_key}, timeout=SEND_TIMEOUT)
+    if code in (200, 201):
+        return True, f"WAHA HTTP {code}"
+    return False, f"WAHA HTTP {code}: {resp}"
+
+
+def kirim_teks_waha(telepon: str, isi: str) -> tuple[bool, str]:
+    """Kirim teks WA lewat sesi WAHA crm-pilot — pembungkus publik
+    _waha_kirim untuk pemakaian di luar campaign (mis. notifikasi
+    konfirmasi bayar R42b). Tanpa guard campaign (R4): pemanggil yang
+    memutuskan kapan layak kirim."""
+    return _waha_kirim(telepon, isi)
+
+
+_MIMETYPE_BUKTI = {".png": "image/png", ".jpg": "image/jpeg",
+                   ".jpeg": "image/jpeg", ".webp": "image/webp",
+                   ".pdf": "application/pdf"}
+
+
+def kirim_media_waha(telepon: str, isi_bukti: bytes, nama_file: str,
+                     caption: str) -> tuple[bool, str]:
+    """Kirim bukti sebagai media WA lewat sesi WAHA crm-pilot:
+    gambar (PNG/JPG/WebP) lewat /api/sendImage, PDF lewat /api/sendFile.
+    Return (ok, info) seperti _waha_kirim."""
+    api_key = read_secret(BASE / ".env.waha", "WAHA_API_KEY")
+    if not api_key:
+        return False, "WAHA_API_KEY tidak ditemukan di code/.env.waha"
+    ekstensi = Path(nama_file).suffix.lower()
+    mimetype = _MIMETYPE_BUKTI.get(ekstensi)
+    if not mimetype:
+        return False, f"tipe bukti tidak didukung: {ekstensi or '?'}"
+    endpoint = "/api/sendImage" if mimetype.startswith("image/") \
+        else "/api/sendFile"
+    code, resp = _post_json(
+        f"{WAHA_URL}{endpoint}",
+        {"chatId": f"{telepon}@c.us", "session": SESSION,
+         "file": {"mimetype": mimetype, "filename": Path(nama_file).name,
+                  "data": base64.b64encode(isi_bukti).decode()},
+         "caption": caption},
         headers={"x-api-key": api_key}, timeout=SEND_TIMEOUT)
     if code in (200, 201):
         return True, f"WAHA HTTP {code}"
@@ -465,9 +508,9 @@ def kirim(lead_id: str, isi: str, channel: str, campaign_id: str | None = None,
         akun = akun_default(channel)
     akun_id = akun["id"] if akun else None
     if dry_run:
-        _catat(lead_id, isi, channel, "draf", campaign_id, akun_id)
+        mid = _catat(lead_id, isi, channel, "draf", campaign_id, akun_id)
         return {"lead_id": lead_id, "channel": channel, "status": "draf",
-                "akun_operator_id": akun_id,
+                "message_id": mid, "akun_operator_id": akun_id,
                 "alasan": "dry-run (tidak memanggil API channel)"}
     alasan = _cek_guard(lead_id, isi, campaign_id, channel, now=now,
                         akun_operator_id=akun_id)
@@ -476,9 +519,9 @@ def kirim(lead_id: str, isi: str, channel: str, campaign_id: str | None = None,
                 "akun_operator_id": akun_id, "alasan": alasan}
     ok, info = _PENGIRIM[channel](str(identitas), isi)
     status = "terkirim" if ok else "gagal"
-    _catat(lead_id, isi, channel, status, campaign_id, akun_id)
+    mid = _catat(lead_id, isi, channel, status, campaign_id, akun_id)
     return {"lead_id": lead_id, "channel": channel, "status": status,
-            "akun_operator_id": akun_id, "info": info}
+            "message_id": mid, "akun_operator_id": akun_id, "info": info}
 
 
 def daftar_channel_campaign(campaign_id: str) -> list[str]:
@@ -531,12 +574,26 @@ def status_channel(channel: str) -> dict:
     label = CHANNEL_LABELS.get(channel, channel)
     akun = daftar_akun(channel)
     if channel == "instagram":
-        # V9: vonis lama 30 Nov 2026 "lewati IG dulu" belum dicabut.
+        # R43 (vonis 7 Des 2026 ~10:01 WIB): V9 "lewati IG dulu" DICABUT
+        # KHUSUS untuk penautan DM Instagram — akun IG Business yang
+        # tertaut ke Page Facebook ikut terhubung lewat OAuth Meta.
+        # Kirim DM IG lewat campaign BELUM dibangun (jalur kirim menyusul).
+        aktif = [a for a in akun
+                 if a.get("status") in ("aktif", "warm-up")]
+        if aktif:
+            nama = aktif[0].get("nama_tampilan") or aktif[0].get("handle")
+            return {"channel": channel, "label": label, "terhubung": True,
+                    "segera_hadir": False, "tampil": "Terhubung",
+                    "detail": (f"Terhubung sebagai {nama} (lewat Page "
+                               "Facebook). Kirim DM lewat campaign belum "
+                               "dibangun — penautan sudah 1 klik."),
+                    "akun": akun}
         return {"channel": channel, "label": label, "terhubung": False,
-                "segera_hadir": True, "tampil": "Segera hadir",
-                "detail": ("Segera hadir — penautan DM Instagram menunggu "
-                           "keputusan Patria (vonis 30 Nov 2026: lewati IG "
-                           "dulu)."),
+                "segera_hadir": False, "tampil": "Belum terhubung",
+                "detail": ("Belum ada akun Instagram tertaut — hubungkan "
+                           "lewat tombol Hubungkan Page Facebook di bawah "
+                           "(akun Instagram Business yang tertaut ke Page "
+                           "itu ikut terhubung)."),
                 "akun": akun}
     if channel == "whatsapp":
         sesi = _waha_sesi()
@@ -616,13 +673,18 @@ def status_channel(channel: str) -> dict:
                 "segera_hadir": False, "tampil": "Belum terhubung",
                 "detail": "Page Facebook belum dipilih.",
                 "akun": akun}
-    # Threads / LinkedIn / TikTok: penautan manual dulu (G3).
+    # Threads / LinkedIn / TikTok: penautan OAuth identitas (R43);
+    # kirim tetap manual (kebijakan platform — lihat rule.md R43).
     aktif = [a for a in akun if a.get("status") in ("aktif", "warm-up")]
-    catatan = {"threads": "Penautan manual — kirim lewat Threads menunggu spike.",
-               "linkedin": ("Penautan + pengiriman manual dulu — otomasi "
-                            "pesan sangat dibatasi LinkedIn."),
-               "tiktok": ("Penautan + pengiriman manual dulu — otomasi "
-                          "pesan sangat dibatasi TikTok.")}
+    catatan = {"threads": ("Penautan OAuth untuk identitas + posting / "
+                           "balasan — DM tidak tersedia di API Threads "
+                           "resmi, jadi tidak ada kirim DM otomatis."),
+               "linkedin": ("Penautan OAuth untuk identitas saja — kirim "
+                            "DM tetap manual (LinkedIn tidak membuka API "
+                            "DM untuk umum)."),
+               "tiktok": ("Penautan OAuth untuk identitas saja — kirim "
+                          "DM tetap manual (Login Kit tidak punya "
+                          "endpoint DM).")}
     return {"channel": channel, "label": label,
             "terhubung": bool(aktif), "segera_hadir": False,
             "tampil": "Terhubung" if aktif else "Belum terhubung",
@@ -692,6 +754,20 @@ def kesiapan_kirim(channel: str = "whatsapp") -> dict:
     if hari_ke is not None and hari_ke <= 30:
         warmup = (f" Akun masih warm-up (hari ke-{hari_ke} — batas naik "
                   "bertahap sampai hari ke-31).")
+    # R43 (vonis 7 Des 2026 ~10:01 WIB): penautan DM Instagram sudah
+    # 1 klik (V9 dicabut khusus penautan) TAPI jalur kirim DM IG lewat
+    # campaign BELUM dibangun — tertaut != siap kirim. Campaign IG
+    # ditolak di sini + di pengirim_siap_untuk_campaign sampai jalur
+    # kirimnya ada.
+    if channel == "instagram":
+        return {"siap": False, "channel": channel, "label": label,
+                "tampil": "Terhubung — kirim belum dibangun",
+                "detail": st.get("detail") or "",
+                "akun": akun, "cap": info_cap,
+                "alasan": ("Kirim DM Instagram lewat campaign belum "
+                           "dibangun — akun sudah tertaut, jalur kirim "
+                           "menyusul."),
+                "langkah_selanjutnya": "Tunggu jalur kirim DM Instagram."}
     return {"siap": True, "channel": channel, "label": label,
             "tampil": "Siap kirim",
             "detail": (f"{st.get('detail') or ''} "
@@ -725,4 +801,8 @@ def pengirim_siap_untuk_campaign(campaign_id: str) -> tuple[bool, str]:
     st = status_channel(channel)
     if not st.get("terhubung"):
         return False, f"Sambungkan {label} dulu"
+    if channel == "instagram":
+        # R43: penautan IG sudah 1 klik, jalur kirim DM IG belum dibangun.
+        return False, ("Kirim DM Instagram lewat campaign belum dibangun — "
+                       "akun sudah tertaut, jalur kirim menyusul.")
     return True, ""

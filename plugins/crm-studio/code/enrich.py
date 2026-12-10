@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import crm_db as db  # noqa: E402
+import scrape as scrape_mod  # noqa: E402 — ekstrak_sosial (R20)
 
 LANGKAH_DIKENAL = ("bio_parse", "website_crawl", "verifikasi", "tebak_nama")
 PRESET_BAWAAN = {
@@ -76,7 +77,11 @@ def simpan_preset(nama: str, langkah: list[str]) -> dict:
 # ---------------- langkah enrichment (murni per lead) ----------------
 
 def _ekstrak_bio(lead: dict) -> dict:
-    """bio_parse: email + nomor WA dari bio + website/bio lead."""
+    """bio_parse: email + nomor WA + akun sosial dari bio + website/bio lead.
+
+    Hanya mengusulkan yang belum ada (email/telepon kosong, platform
+    sosial yang belum tercatat). R20: bio adalah sumber alamat/email/
+    akun sosial — bukan cuma kontak WA."""
     teks = (lead.get("bio") or "") + "\n" + (lead.get("website") or "")
     perubahan: dict = {}
     m = _EMAIL_RE.search(teks)
@@ -87,32 +92,47 @@ def _ekstrak_bio(lead: dict) -> dict:
         tel = db.norm_phone(m.group(1))
         if tel:
             perubahan["telepon"] = tel
+    sosial = {p: h for p, h in scrape_mod.ekstrak_sosial(teks).items()
+              if p not in (lead.get("sosial") or {})}
+    if sosial:
+        perubahan["sosial"] = sosial
     return perubahan
 
 
 def _crawl_website(lead: dict, timeout: int = 8) -> dict:
-    """website_crawl: ambil 1 halaman website lead, cari email di sana.
+    """website_crawl: ambil 1 halaman website lead, cari email + akun
+    sosial di sana (R20: tautan Instagram/Facebook/TikTok/dll di footer
+    atau halaman kontak adalah data sosial yang sah).
 
     Hanya GET halaman utama (maks 200 KB), tanpa mengikuti tautan lain.
-    Gagal (timeout/404/bukan HTML) -> tidak ada perubahan, bukan galat."""
+    Email hanya dicari bila lead belum punya email; akun sosial hanya
+    yang belum tercatat. Gagal (timeout/404/bukan HTML) -> tidak ada
+    perubahan, bukan galat."""
     url = (lead.get("website") or "").strip()
-    if not url or lead.get("email"):
+    if not url:
         return {}
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     try:
         req = urllib.request.Request(
-            url, headers={"User-Agent": "Mozilla/5.0"})
+            url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             if "text/html" not in (r.headers.get("Content-Type") or ""):
                 return {}
             html = r.read(200_000).decode("utf-8", errors="replace")
     except Exception:
         return {}
-    m = _EMAIL_RE.search(html)
-    if m:
-        return {"email": m.group(0)}
-    return {}
+    perubahan: dict = {}
+    if not lead.get("email"):
+        m = _EMAIL_RE.search(html)
+        if m:
+            perubahan["email"] = m.group(0)
+    sosial = {p: h for p, h in
+              scrape_mod.ekstrak_sosial(html, [url]).items()
+              if p not in (lead.get("sosial") or {})}
+    if sosial:
+        perubahan["sosial"] = sosial
+    return perubahan
 
 
 def _verifikasi_email(email: str | None) -> str:
@@ -170,9 +190,13 @@ def jalankan_langkah(lead: dict, langkah: list[str]) -> dict:
 # ---------------- pratinjau + job ----------------
 
 def _ambil_target(lead_ids: list[str] | None = None,
-                  sumber: str | None = None, batas: int = 5) -> list[dict]:
-    """Lead target enrichment: id eksplisit, atau N lead pertama dari
-    satu sumber (default 5 — pratinjau)."""
+                  sumber: str | None = None,
+                  batas: int | None = 5) -> list[dict]:
+    """Lead target enrichment: id eksplisit, atau lead dari satu sumber.
+
+    Default batas=5 (pratinjau). batas=None = SEMUA lead sumber itu —
+    job enrichment tanpa batas (vonis Patria 6 Des 2026 ~18:56 WIB:
+    batas 50 lama memotong 21 lead Maps tertua tiap jalan)."""
     if lead_ids:
         tempat = ",".join(db.esc(i) for i in lead_ids)
         return db.query(
@@ -180,9 +204,10 @@ def _ambil_target(lead_ids: list[str] | None = None,
     where = ""
     if sumber:
         where = " WHERE sumber = %s" % db.esc(sumber)
-    return db.query(
-        "SELECT * FROM leads" + where +
-        f" ORDER BY created_at DESC LIMIT {int(batas)}")
+    sql = "SELECT * FROM leads" + where + " ORDER BY created_at DESC"
+    if batas is not None:
+        sql += f" LIMIT {int(batas)}"
+    return db.query(sql)
 
 
 def pratinjau(preset: str, lead_ids: list[str] | None = None,
@@ -203,7 +228,11 @@ def pratinjau(preset: str, lead_ids: list[str] | None = None,
 
 
 def terapkan(lead_id: str, perubahan: dict) -> None:
-    """Tulis perubahan pratinjau yang disetujui ke satu lead."""
+    """Tulis perubahan pratinjau yang disetujui ke satu lead.
+
+    Kolom biasa ditimpa dengan nilai yang diusulkan (pratinjau hanya
+    mengusulkan field yang kosong); `sosial` digabung per platform
+    (kunci baru saja — R20)."""
     if not perubahan:
         return
     kolom = {"nama": "nama", "email": "email", "telepon": "telepon",
@@ -212,6 +241,11 @@ def terapkan(lead_id: str, perubahan: dict) -> None:
     for k, v in perubahan.items():
         if k in kolom:
             bagian.append(f"{kolom[k]} = {db.esc(v)}")
+    sosial = perubahan.get("sosial") or {}
+    if sosial:
+        bagian.append(
+            "sosial = sosial || %s"
+            % (db.esc(json.dumps(sosial, ensure_ascii=False)) + "::jsonb"))
     if bagian:
         db.exec_sql("UPDATE leads SET " + ", ".join(bagian) +
                     " WHERE id = %s" % db.esc(lead_id))
@@ -221,14 +255,16 @@ def jalankan_enrichment_job(job_id: str, params: dict,
                             kemajuan=None) -> int:
     """Worker job enrichment: pratinjau -> terapkan ke semua target.
 
-    Target: params {preset, lead_ids?, sumber?, batas?}. Return jumlah
-    lead yang BERUBAH (dipakai sebagai pemakaian_terukur job). Jeda/batal
-    diperiksa sebelum tiap lead (via status job di DB)."""
+    Target: params {preset, lead_ids?, sumber?, batas?} — batas kosong
+    = semua lead sumber itu. Return jumlah lead yang BERUBAH (dipakai
+    sebagai pemakaian_terukur job). Jeda/batal diperiksa sebelum tiap
+    lead (via status job di DB)."""
     import scrape_jobs as jobs_mod  # noqa: PLC0415 — lazy, hindari siklus
     preset = params.get("preset") or "Hemat"
     langkah = preset_langkah(preset)
+    b = params.get("batas")
     target = _ambil_target(params.get("lead_ids"), params.get("sumber"),
-                           int(params.get("batas") or 50))
+                           int(b) if b is not None else None)
     berubah = 0
     for i, lead in enumerate(target, start=1):
         jobs_mod._tunggu_jeda_db(job_id)
@@ -243,10 +279,14 @@ def jalankan_enrichment_job(job_id: str, params: dict,
 
 def mulai_job_enrichment(preset: str, lead_ids: list[str] | None = None,
                          sumber: str | None = None,
-                         batas: int = 50) -> str:
-    """Pesan job enrichment DB (B-3) — memesan, langsung kembali."""
+                         batas: int | None = None) -> str:
+    """Pesan job enrichment DB (B-3) — memesan, langsung kembali.
+
+    Tanpa batas = semua lead sumber itu (job berjalan di latar)."""
     import scrape_jobs as jobs_mod  # noqa: PLC0415
-    params: dict = {"preset": preset, "batas": int(batas)}
+    params: dict = {"preset": preset}
+    if batas is not None:
+        params["batas"] = int(batas)
     if lead_ids:
         params["lead_ids"] = lead_ids
     if sumber:

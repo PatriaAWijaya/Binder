@@ -180,8 +180,10 @@ NAMA_LISENSI = {"C": "Lisensi Basic", "B": "Lisensi Business",
 def nama_lisensi(tier: str | None) -> str:
     """Nama tampilan satu tier (lihat NAMA_LISENSI)."""
     return NAMA_LISENSI.get(tier or "", "Lisensi")
-# Rekening transfer fase 1 — DIISI PATRIA (jangan dikarang).
-REKENING_PEMBAYARAN = "DIISI PATRIA — nomor rekening + nama bank + atas nama"
+# Rekening transfer fase 1 (vonis Patria 6 Des 2026, dari lampiran
+# screenshot halaman aktivasi — BUKAN karangan).
+REKENING_PEMBAYARAN = ("Bank BNI\na.n. Patria Anggie Wijaya\n"
+                       "No. Rek: 2101900219")
 
 # Kunci publik Ed25519 produksi (hex, 32 byte). Kunci PRIVAT tidak pernah
 # ada di berkas ini / repo / paket — hanya di berkas mode 600 milik Patria.

@@ -5,7 +5,7 @@ Seed: lead sintetis berlabel TEST (TIDAK PERNAH di DB nyata `crm_studio`).
 Kirim nyata Telegram/Messenger diuji lewat STUB server lokal (bukan API asli)
 — membuktikan bentuk request + penanganan respons tanpa kredensial.
 Jalankan: python3 code/test_fase3.py
-DB scratch dibuat ulang tiap run (drop + create + skema 001 + migrasi 002 + 003).
+DB scratch dibuat ulang tiap run (drop + create + skema 001-012).
 """
 import json
 import os
@@ -61,7 +61,10 @@ def buat_db_test() -> None:
               BASE / "sql" / "006_multiakun.sql",
               BASE / "sql" / "007_fase4.sql",
               BASE / "sql" / "008_b5.sql",
-              BASE / "sql" / "009_tunda.sql"]:
+              BASE / "sql" / "009_tunda.sql",
+              BASE / "sql" / "010_lengkapi.sql",
+              BASE / "sql" / "011_telepon_lain.sql",
+              BASE / "sql" / "012_balasan_realtime.sql"]:
         env = dict(os.environ, PGPASSWORD=db.read_password())
         r = subprocess.run(["psql", "-h", "127.0.0.1", "-U", "crm_studio",
                             "-d", TEST_DB, "-v", "ON_ERROR_STOP=1", "-f", str(f)],
@@ -360,6 +363,13 @@ class TestFase3(unittest.TestCase):
 
     def test_16_runner_dry_run_2_channel(self):
         # Campaign B: telegram dulu — TG + Multi -> telegram, WA + MS -> whatsapp.
+        # Pesan masuk dari test_12/test_13 adalah RIWAYAT, bukan percakapan
+        # live — mundurkan >24 jam supaya aturan R48-K14 (runner mengalah
+        # ke chat live <24 jam) tidak melewati mereka di uji ini; K14
+        # sendiri diuji di test_balasan_realtime.py test_16.
+        db.exec_sql(
+            "UPDATE messages SET waktu = now() - interval '25 hours' "
+            "WHERE arah = 'masuk'")
         hasil = runner_mod.jalankan(IDS["campaign_b"], dry_run=True, maks=None)
         self.assertEqual(hasil["mode"], "DRY-RUN")
         self.assertEqual(hasil["terkirim"], 0)

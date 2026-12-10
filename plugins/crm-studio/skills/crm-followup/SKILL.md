@@ -1,3 +1,8 @@
+---
+name: CRM Followup
+description: "Menyusun draf follow-up berbahasa Indonesia yang natural dari riwayat lengkap lead, mengikuti brief campaign Patria."
+---
+
 # Skill: Otak Follow-up (crm-followup)
 
 ## Kapan dipakai

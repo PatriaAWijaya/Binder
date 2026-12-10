@@ -220,6 +220,46 @@ def label_skor(skor) -> str:
     return "Rendah"
 
 
+def kemungkinan_kebutuhan(r: dict) -> tuple[str, str]:
+    """Kemungkinan lead butuh niche yang ditawarkan (R23, vonis Patria
+    5 Des 2026 ~14:11 WIB): chatbot + follow-up otomatis untuk resto.
+
+    Tiga sinyal, semuanya dari data yang sudah ada (bukan ditebak):
+    (1) Tanpa website — kolom website kosong (tag "butuh-digital"):
+    chatbot WhatsApp jadi kanal digital pertama mereka. (2) Ramai —
+    jumlah ulasan >= 1000 (tag "ramai"): volume pelanggan tinggi ->
+    volume chat tinggi -> balasan manual kewalahan. (3) Rating bagus —
+    rating >= 4.5 (tag "baik"/"unggulan"): usaha mapan yang menjaga
+    reputasi, paling siap mengadopsi.
+    3 sinyal -> "Tinggi", 2 -> "Sedang", 0-1 -> "Rendah". Alasan =
+    daftar sinyal yang kena ("Tanpa website · Ramai · Rating 4.9");
+    0 sinyal -> "Tanpa sinyal kebutuhan".
+    "Belum bisa dinilai" bila kurang dari 2 dari 3 sinyal bisa
+    diketahui — yaitu rating DAN jumlah ulasan dua-duanya kosong
+    (website selalu "diketahui": kosong = tanpa website, mengikuti
+    konvensi tag butuh-digital di segment_leads).
+    Return (label, alasan). Dipakai /database, ekspor CSV, dan uji."""
+    rating = r.get("rating")
+    ulasan = r.get("jumlah_ulasan")
+    sinyal = []
+    if not r.get("website"):
+        sinyal.append("Tanpa website")
+    if ulasan is not None and int(ulasan) >= 1000:
+        sinyal.append("Ramai")
+    if rating is not None and float(rating) >= 4.5:
+        sinyal.append("Rating %g" % float(rating))
+    dikenal = 1 + (ulasan is not None) + (rating is not None)
+    if dikenal < 2:
+        return "Belum bisa dinilai", "Rating/ulasan belum ada"
+    if len(sinyal) == 3:
+        label = "Tinggi"
+    elif len(sinyal) == 2:
+        label = "Sedang"
+    else:
+        label = "Rendah"
+    return label, " · ".join(sinyal) if sinyal else "Tanpa sinyal kebutuhan"
+
+
 def buat_segmen_dropdown(jenis_usaha_pilih: str, kota: str | None = None,
                          minat: str | None = None) -> dict:
     """Buat segmen dari pilihan dropdown klien (G2 Tahap 3).

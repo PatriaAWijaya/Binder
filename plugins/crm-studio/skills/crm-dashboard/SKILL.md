@@ -1,3 +1,8 @@
+---
+name: CRM Dashboard
+description: "Menjalankan, menjeda, dan menghentikan campaign dengan kendali satu klik, lengkap dengan statistik dan kill switch."
+---
+
 # Skill: Kendali Campaign (crm-dashboard)
 
 ## Kapan dipakai

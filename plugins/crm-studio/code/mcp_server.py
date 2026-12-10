@@ -3,7 +3,7 @@
 crm-segment, crm-memory, crm-followup, crm-channels, crm-dashboard).
 JSON-RPC 2.0, newline-delimited, protokol 2024-11-05.
 
-Tools (36): scrape_maps, import_csv, list_leads, export_leads,
+Tools (39): scrape_maps, import_csv, list_leads, export_leads,
        segment_leads, tag_lead, score_lead, log_reply, get_lead_history,
        draft_followup, advance_stage, summarize_thread,
        send_whatsapp, send_telegram, send_messenger, inbox,
@@ -12,7 +12,9 @@ Tools (36): scrape_maps, import_csv, list_leads, export_leads,
        scrape_pause, scrape_resume, scrape_cancel, scrape_validate,
        scrape_pemakaian, scrape_social, enrichment_start,
        enrichment_preview, enrichment_cancel, enrichment_preset,
-       flow_daftar, flow_pasang, flow_simpan, mutu_sumber.
+       flow_daftar, flow_pasang, flow_simpan, mutu_sumber,
+       + R38: scrape_wa_group, scrape_fb_group.
+       + R40: scrape_telegram_group.
 Jalankan: python3 code/mcp_server.py [--plugin <nama-plugin>]
   --plugin memfilter tools hanya untuk plugin itu (dipakai 6 entry point
   di package/mcp/). Tanpa --plugin: semua 20 tools.
@@ -55,6 +57,8 @@ PLUGIN_TOOLS = {
                    "scrape_start", "scrape_status", "scrape_pause",
                    "scrape_resume", "scrape_cancel", "scrape_validate",
                    "scrape_pemakaian", "scrape_social",
+                   "scrape_wa_group", "scrape_fb_group",
+                   "scrape_telegram_group",
                    "enrichment_start", "enrichment_preview",
                    "enrichment_cancel", "enrichment_preset",
                    "flow_daftar", "flow_pasang", "flow_simpan",
@@ -92,12 +96,13 @@ TOOLS = [
          "segment": {"type": "string"}, "kategori": {"type": "string"}}}},
     # ---- Fase 4 B-1/B-3/B-4/B-7 + S-Sosial (kontrak: crm-scrape.md §7) ----
     {"name": "scrape_start",
-     "description": "Pesan job scrape latar (Maps/Instagram/Threads/TikTok). Langsung kembali dengan job_id; progres dipolling via scrape_status. scrape_maps sinkron tetap ada untuk CLI/smoke test. B-5: akun_operator opsional (id UUID / handle / 'channel:handle', mis. '@patriabicara'); kosong = rotasi otomatis (instagram/threads), maps/tiktok tanpa akun.",
+     "description": "Pesan job scrape latar (Maps/Instagram/Threads/TikTok/Grup WA/Grup FB/Grup Telegram). Langsung kembali dengan job_id; progres dipolling via scrape_status. scrape_maps sinkron tetap ada untuk CLI/smoke test. B-5: akun_operator opsional (id UUID / handle / 'channel:handle', mis. '@patriabicara'); kosong = rotasi otomatis (instagram/threads), maps/tiktok/wa_group/fb_group/tg_group tanpa akun. wa_group/fb_group/tg_group memakai group_id (bukan keyword). tg_group butuh sesi wizard Telegram (/telegram-wizard).",
      "inputSchema": {"type": "object", "properties": {
-         "sumber": {"type": "string", "enum": ["maps", "instagram", "threads", "tiktok"]},
+         "sumber": {"type": "string", "enum": ["maps", "instagram", "threads", "tiktok", "wa_group", "fb_group", "tg_group"]},
          "keyword": {"type": "string"}, "kota": {"type": "string"},
          "jumlah": {"type": "integer"},
          "akun_operator": {"type": "string"},
+         "group_id": {"type": "string"},
          "usernames": {"type": "array", "items": {"type": "string"}}},
         "required": ["sumber"]}},
     {"name": "scrape_status",
@@ -133,6 +138,24 @@ TOOLS = [
          "akun_operator": {"type": "string"},
          "usernames": {"type": "array", "items": {"type": "string"}}},
         "required": ["platform"]}},
+    {"name": "scrape_wa_group",
+     "description": "Pratinjau peserta satu grup WhatsApp (sesi operator crm-pilot via WAHA) — TANPA menulis DB. Peserta hanya memberi nomor (nama tidak tersedia dari WAHA); nomor operator sendiri dikecualikan. Return baris kanonis + ringkasan (total/valid/baru/sudah_ada). Simpan ke DB lewat scrape_start sumber wa_group + simpan hasil job.",
+     "inputSchema": {"type": "object", "properties": {
+         "group_id": {"type": "string"},
+         "jumlah": {"type": "integer"}},
+        "required": ["group_id"]}},
+    {"name": "scrape_fb_group",
+     "description": "Pratinjau penulis + komentator postingan satu grup Facebook yang dikelola Patria (via facebook-cli) — TANPA menulis DB. Hanya nama + profil Facebook; tanpa telepon, jadi barisnya belum bisa disimpan sebagai lead (tanpa_telepon) sebelum ada nomor. Return baris kanonis + ringkasan.",
+     "inputSchema": {"type": "object", "properties": {
+         "group_id": {"type": "string"},
+         "jumlah": {"type": "integer"}},
+        "required": ["group_id"]}},
+    {"name": "scrape_telegram_group",
+     "description": "Pratinjau peserta satu grup Telegram (sesi wizard Telethon /telegram-wizard) — TANPA menulis DB. Nama + username Telegram (t.me/<username>); nomor telepon umumnya tidak ditampilkan Telegram (privasi), jadi baris tanpa nomor belum bisa disimpan sebagai lead (tanpa_telepon) sebelum ada nomor. Return baris kanonis + ringkasan (total/valid/tanpa_telepon/baru/sudah_ada). Simpan ke DB lewat scrape_start sumber tg_group + simpan hasil job.",
+     "inputSchema": {"type": "object", "properties": {
+         "group_id": {"type": "string"},
+         "jumlah": {"type": "integer"}},
+        "required": ["group_id"]}},
     {"name": "enrichment_start",
      "description": "Pesan job enrichment (preset Resto lengkap / Hemat) atas lead contoh atau satu sumber.",
      "inputSchema": {"type": "object", "properties": {
@@ -300,6 +323,8 @@ def _panggil(nama: str, args: dict):
         params = {"keyword": args.get("keyword") or "",
                   "kota": args.get("kota") or "Surabaya",
                   "jumlah": int(args.get("jumlah") or 10)}
+        if args.get("group_id"):
+            params["group_id"] = args["group_id"]
         if args.get("usernames"):
             params["usernames"] = list(args["usernames"])
         job_id = jobs_mod.buat_job_db(
@@ -308,6 +333,15 @@ def _panggil(nama: str, args: dict):
         return {"job_id": job_id, "sumber": sumber, "status": "antre",
                 "akun_operator_id": job.get("akun_operator_id"),
                 "akun": jobs_mod.info_akun_job(job)}
+    if nama == "scrape_wa_group":
+        return jobs_mod.pratinjau_wa_group(
+            args["group_id"], int(args.get("jumlah") or 50))
+    if nama == "scrape_fb_group":
+        return jobs_mod.pratinjau_fb_group(
+            args["group_id"], int(args.get("jumlah") or 5))
+    if nama == "scrape_telegram_group":
+        return jobs_mod.pratinjau_tg_group(
+            args["group_id"], int(args.get("jumlah") or 50))
     if nama == "scrape_social":
         sumber = args["platform"]
         params = {"keyword": args.get("keyword") or "",
@@ -354,9 +388,11 @@ def _panggil(nama: str, args: dict):
             args["preset"], lead_ids=args.get("lead_ids"),
             sumber=args.get("sumber"), batas=int(args.get("batas") or 5))
     if nama == "enrichment_start":
+        b = args.get("batas")
         job_id = enrich_mod.mulai_job_enrichment(
             args["preset"], lead_ids=args.get("lead_ids"),
-            sumber=args.get("sumber"), batas=int(args.get("batas") or 50))
+            sumber=args.get("sumber"),
+            batas=int(b) if b is not None else None)
         return {"job_id": job_id, "preset": args["preset"], "status": "antre"}
     if nama == "enrichment_cancel":
         return {"job": jobs_mod.batalkan_job_db(args["job_id"])}

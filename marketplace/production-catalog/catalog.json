@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "v8",
+  "catalogVersion": "v9",
   "sources": {
     "openai": {
       "repository": "https://github.com/openai/skills",
@@ -4665,6 +4665,42 @@
       "category": "design",
       "source": "ibelick",
       "upstreamSkill": "skills/ui-skills-root"
+    },
+    {
+      "slug": "crm-scrape",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-segment",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-followup",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-channels",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-memory",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-dashboard",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
     }
   ],
   "packs": [],

@@ -12,10 +12,12 @@ CRM_LICENCE_FILE / CRM_LICENCE_PUBKEY yang diteruskan ke server
 Jalankan: python3 code/test_lisensi_ui.py
 """
 import http.client
+import http.server
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import unittest
 import urllib.error
@@ -41,6 +43,9 @@ TOKEN_UJI = "TOKEN-UJI-LISENSI-UI"
 ONB_UJI = Path("/tmp/lisensi-ui-onboarding.json")
 SESI_UJI = Path("/tmp/lisensi-ui-sesi.json")
 PERMINTAAN_UJI = Path("/tmp/lisensi-ui-permintaan.json")
+# R42: pengajuan pembayaran + bukti diarahkan ke /tmp juga.
+PENGAJUAN_BAYAR_UJI = Path("/tmp/lisensi-ui-pengajuan-bayar.json")
+BUKTI_BAYAR_UJI = Path("/tmp/lisensi-ui-bukti-bayar")
 TANPA_LISENSI = "/tmp/lisensi-ui-tidak-ada.env"
 _BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
           "Agustus", "September", "Oktober", "November", "Desember"]
@@ -50,10 +55,14 @@ def _tanggal_id(d: date) -> str:
     return f"{d.day} {_BULAN[d.month - 1]} {d.year}"
 
 
+# Timeout HTTP klien uji 60 dtk (bukan 15; 30 dtk masih timeout di gate penuh ronde 3): suite lambat di VM bersama
+# (tiap render halaman = banyak psql per query + panggilan WAHA live) —
+# respons tetap datang, klien jangan menyerah duluan saat gate penuh
+# membebani CPU. Perbaikan gate 7 Des 2026 ~21:00 WIB.
 def http_get(path: str, headers: dict | None = None):
     req = urllib.request.Request(URL + path, headers=headers or {})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
@@ -71,7 +80,30 @@ def http_post(path: str, data: dict | None = None):
     body = urllib.parse.urlencode(data or {}).encode() if data is not None else b""
     req = urllib.request.Request(URL + path, data=body, method="POST")
     try:
-        with _OPENER.open(req, timeout=15) as r:
+        with _OPENER.open(req, timeout=60) as r:
+            return r.status, r.read().decode(), dict(r.headers)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode(), dict(e.headers)
+
+
+def http_post_multipart(path: str, fields: dict, files: dict):
+    """POST multipart (R42): files {nama: (nama_file, tipe, byte)}."""
+    boundary = "----UjiBatasLisensiUI1234"
+    out = b""
+    for k, v in fields.items():
+        out += (f"--{boundary}\r\nContent-Disposition: form-data; "
+                f"name=\"{k}\"\r\n\r\n{v}\r\n").encode()
+    for k, (fname, ctype, data) in files.items():
+        out += (f"--{boundary}\r\nContent-Disposition: form-data; "
+                f"name=\"{k}\"; filename=\"{fname}\"\r\n"
+                f"Content-Type: {ctype}\r\n\r\n").encode()
+        out += data + b"\r\n"
+    out += f"--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        URL + path, data=out, method="POST",
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with _OPENER.open(req, timeout=60) as r:
             return r.status, r.read().decode(), dict(r.headers)
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode(), dict(e.headers)
@@ -82,8 +114,17 @@ def _env_server(lisensi_env: dict) -> dict:
     env = dict(os.environ, CRM_DB_NAME=TEST_DB, STUDIO_PORT=str(PORT),
                STUDIO_ONBOARDING_PATH=str(ONB_UJI),
                STUDIO_SESI_PATH=str(SESI_UJI),
-               LISENSI_PERMINTAAN_PATH=str(PERMINTAAN_UJI))
+               LISENSI_PERMINTAAN_PATH=str(PERMINTAAN_UJI),
+               PEMBAYARAN_PENGAJUAN_PATH=str(PENGAJUAN_BAYAR_UJI),
+               PEMBAYARAN_BUKTI_DIR=str(BUKTI_BAYAR_UJI))
     env["STUDIO_TOKEN"] = TOKEN_UJI
+    if _WAHA_PORT:
+        # R42b: server uji mengirim notifikasi WA ke stub ini, BUKAN ke
+        # WAHA live — JANGAN PERNAH ada pesan live ke nomor Patria
+        # dari uji (perbaikan gate 7 Des 2026; sebelumnya server mewarisi
+        # WAHA_URL stub mati dari test_balasan_realtime sehingga POST
+        # /lisensi konfirmasi_bayar menggantung sampai timeout klien).
+        env["WAHA_URL"] = f"http://127.0.0.1:{_WAHA_PORT}"
     env.pop("CRM_LICENCE_FILE", None)
     env.pop("CRM_LICENCE_PUBKEY", None)
     env.update(lisensi_env)
@@ -104,7 +145,7 @@ def _env_lisensi_uji(tier: str = "B", hari: int = 365) -> dict:
 
 def _login(akun: str = "patria") -> str:
     """Login /api/masuk sebagai akun BINDER -> cookie sesi (tanpa token)."""
-    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=15)
+    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
     body = urllib.parse.urlencode(
         {"akun_binder": akun, "kode": TOKEN_UJI}).encode()
     conn.request("POST", "/api/masuk", body=body,
@@ -140,18 +181,74 @@ def _seed_runner(nama_campaign: str, telepon: str = "628000000201") -> dict:
     return {"lead": lid, "segmen": seg, "campaign": camp}
 
 
+# Port stub WAHA (diisi setUpClass; dipakai _env_server).
+_WAHA_PORT: int | None = None
+
+
+class _WahaStub(http.server.BaseHTTPRequestHandler):
+    """Stub WAHA (R42b, pola test_pembayaran): mencatat POST
+    /api/sendText + /api/sendImage supaya notifikasi konfirmasi bayar
+    tidak pernah menyentuh WAHA live."""
+
+    panggilan: list = []
+
+    def do_GET(self):
+        # GET /api/sessions: sesi crm-pilot WORKING supaya kartu
+        # Pengaturan test_09 menampilkan "Terhubung".
+        if self.path == "/api/sessions":
+            body = (b'[{"name": "crm-pilot", "status": "WORKING", '
+                    b'"me": {"id": "628000000001@c.us", '
+                    b'"pushName": "Suci Insan Mandiri"}}]')
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(404)
+        self.end_headers()
+
+    def do_POST(self):
+        panjang = int(self.headers.get("Content-Length") or 0)
+        isi = self.rfile.read(panjang)
+        try:
+            body = json.loads(isi or b"{}")
+        except Exception:
+            body = {}
+        _WahaStub.panggilan.append((self.path, body))
+        self.send_response(201)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"id": "stub-1"}')
+
+    def log_message(self, *args):
+        pass
+
+
 class TestLisensiUI(unittest.TestCase):
     server: subprocess.Popen | None = None
+    waha: http.server.ThreadingHTTPServer | None = None
 
     @classmethod
     def setUpClass(cls):
+        global _WAHA_PORT
         buat_db_test()
         for p in (ONB_UJI, SESI_UJI, PERMINTAAN_UJI):
             p.unlink(missing_ok=True)
+        # Stub WAHA (R42b, perbaikan gate 7 Des 2026): notifikasi
+        # konfirmasi bayar test_08 harus ke stub, bukan WAHA live.
+        cls.waha = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0), _WahaStub)
+        threading.Thread(target=cls.waha.serve_forever,
+                         daemon=True).start()
+        _WAHA_PORT = cls.waha.server_address[1]
 
     @classmethod
     def tearDownClass(cls):
         cls._hentikan_server()
+        if cls.waha is not None:
+            cls.waha.shutdown()
+            cls.waha.server_close()
+            cls.waha = None
         for p in (ONB_UJI, SESI_UJI, PERMINTAAN_UJI):
             p.unlink(missing_ok=True)
 
@@ -202,7 +299,10 @@ class TestLisensiUI(unittest.TestCase):
         self.assertIn("Rp 600.000", body)
         self.assertIn("Rp 1.000.000", body)
         self.assertIn("Rp 1.500.000", body)
-        self.assertIn("DIISI PATRIA", body)
+        # R42: placeholder rekening diganti rekening BNI dari lampiran.
+        self.assertIn("Bank BNI", body)
+        self.assertIn("Patria Anggie Wijaya", body)
+        self.assertNotIn("DIISI PATRIA", body)
         # /masuk dan /health tetap bisa dibuka tanpa lisensi.
         code, body = http_get("/masuk")
         self.assertEqual(code, 200)
@@ -216,7 +316,7 @@ class TestLisensiUI(unittest.TestCase):
         kemarin = date.today() - timedelta(days=1)
         code, body = http_get("/")
         self.assertEqual(code, 200)
-        self.assertIn("Ringkasan funnel", body)
+        self.assertIn("Grafik visual", body)  # R34: strip ringkasan dihapus, dashboard tetap tampil
         self.assertIn("Lisensi Business kedaluwarsa pada", body)
         self.assertIn(_tanggal_id(kemarin), body)
         self.assertIn("perpanjang untuk memakai tool lagi", body)
@@ -235,7 +335,7 @@ class TestLisensiUI(unittest.TestCase):
         cookie = _login("patria")
         code, body = http_get("/", headers={"Cookie": cookie})
         self.assertEqual(code, 200)
-        self.assertIn("Ringkasan funnel", body)
+        self.assertIn("Grafik visual", body)  # R34: strip ringkasan dihapus, dashboard tetap tampil
         self.assertNotIn("Aktivasi Lisensi", body)
         self.assertNotIn("kedaluwarsa", body)
         self.assertNotIn("habis dalam", body)
@@ -367,7 +467,7 @@ class TestLisensiUI(unittest.TestCase):
         self._mulai_server(_env_lisensi_uji(tier="B", hari=365))
         code, body = http_get("/")
         self.assertEqual(code, 200)
-        self.assertIn("Ringkasan funnel", body)
+        self.assertIn("Grafik visual", body)  # R34: strip ringkasan dihapus, dashboard tetap tampil
         self.assertNotIn("habis dalam", body)
         self.assertNotIn("kedaluwarsa", body)
 
@@ -427,14 +527,23 @@ class TestLisensiUI(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("tidak dikenal", body)
         self.assertNotIn("Traceback", body)
-        # "Saya sudah bayar" -> tercatat di berkas permintaan uji.
-        code, body, _ = http_post("/lisensi", {
-            "aksi": "sudah_bayar", "tier": "B", "referensi": "REF-UJI-123"})
+        # Konfirmasi bayar baru (R42, menggantikan "Saya sudah bayar"):
+        # paket + kontak + bukti -> tercatat + nomor referensi tampil.
+        PENGAJUAN_BAYAR_UJI.unlink(missing_ok=True)
+        code, body, _ = http_post_multipart(
+            "/lisensi",
+            {"aksi": "konfirmasi_bayar", "tier": "B",
+             "kontak": "08000000123", "pesan": "pesan uji"},
+            {"bukti": ("bukti.png", "image/png",
+                       b"\x89PNG\r\n\x1a\n" + b"\x00" * 20)})
         self.assertEqual(code, 200)
         self.assertIn("tercatat", body)
-        data = json.loads(PERMINTAAN_UJI.read_text())
+        import re as _re
+        self.assertRegex(body, r"PB-\d{8}-[A-Z2-9]{4}")
+        data = json.loads(PENGAJUAN_BAYAR_UJI.read_text())
         self.assertTrue(any(d.get("tier") == "B"
-                            and d.get("referensi") == "REF-UJI-123"
+                            and d.get("status") == "menunggu"
+                            and d.get("kontak") == "628000000123"
                             for d in data))
         # Kode benar -> redirect dashboard, lalu dashboard tampil.
         code, body, headers = http_post("/lisensi", {"kode": info["kode"]})
@@ -442,7 +551,7 @@ class TestLisensiUI(unittest.TestCase):
         self.assertEqual(headers.get("Location"), "/")
         code, body = http_get("/")
         self.assertEqual(code, 200)
-        self.assertIn("Ringkasan funnel", body)
+        self.assertIn("Grafik visual", body)  # R34: strip ringkasan dihapus, dashboard tetap tampil
         self.assertNotIn("Aktivasi Lisensi", body)
 
     # -- (C) Lisensi Basic (Tier C) di UI: tab channel + cap PER CHANNEL
@@ -471,19 +580,24 @@ class TestLisensiUI(unittest.TestCase):
               if a.get("default_akun")]
         self.assertEqual(len(wa), 1)
         self.assertEqual(body.count(wa[0]["handle"]), 1)
-        # Tombol "Saya sudah scan" (bukan penautan akun baru) tetap ada.
-        self.assertIn("Saya sudah scan", body)
+        # Vonis 5 Des 2026: sesi WAHA uji (crm-pilot) sedang WORKING,
+        # jadi akun terhubung — tombolnya berbunyi "Terhubung" (nonaktif),
+        # bukan "Saya sudah scan" (label lama hanya untuk akun belum
+        # terhubung — dikunci uji unit test_16).
+        self.assertIn("Terhubung", body)
+        self.assertNotIn("Saya sudah scan", body)
         # Tab Instagram (1 = batas C): sama, form hilang + teks cap tampil.
-        # Tombol "Beri tahu saya" ada di tab ini — IG satu-satunya channel
-        # "segera hadir" (status_channel mengembalikan segera_hadir=True
-        # hanya untuk instagram; Threads/LinkedIn/TikTok "Belum terhubung"
-        # dengan penautan manual, tanpa tombol itu).
+        # R43: IG tidak lagi "segera hadir" (V9 dicabut khusus penautan)
+        # — tombol "Beri tahu saya" hilang, diganti tombol OAuth 1 klik
+        # "Hubungkan Page Facebook" (tombol itu tampil walau cap penuh,
+        # karena penautan bukan tambah akun manual).
         code, body = http_get("/pengaturan?channel=instagram")
         self.assertEqual(code, 200)
         self.assertIn("Lisensi Basic mengizinkan 1 akun operator per channel", body)
         self.assertNotIn("Tambah akun", body)
         self.assertIn("@patriabicara", body)
-        self.assertIn("Beri tahu saya bila tersedia", body)
+        self.assertIn("Hubungkan Page Facebook", body)
+        self.assertNotIn("Beri tahu saya bila tersedia", body)
         # Tab Threads (1 = batas C): sama.
         code, body = http_get("/pengaturan?channel=threads")
         self.assertEqual(code, 200)
@@ -507,15 +621,16 @@ class TestLisensiUI(unittest.TestCase):
         self.assertIn("title='Pengaturan'", body)
         self.assertNotIn(">Pengaturan</a>", body)
         # Menu tambah juga tampil di tab Telegram/Messenger bila di bawah
-        # batas (Lisensi Business, DB kosong): penautan tetap diurus
-        # operator, tapi tombol tambahnya ada di tab itu sendiri.
+        # batas (Lisensi Business, DB kosong). R43: penautan Telegram
+        # lewat wizard (tautan "Buka wizard Telegram"), bukan lagi teks
+        # "diurus operator"; penautan Messenger lewat OAuth 1 klik.
         buat_db_test()
         db.exec_sql("DELETE FROM akun_operator")
         self._mulai_server(_env_lisensi_uji(tier="B", hari=365))
         code, body = http_get("/pengaturan?channel=telegram")
         self.assertEqual(code, 200)
         self.assertIn("Tambah akun Telegram", body)
-        self.assertIn("diurus operator", body)
+        self.assertIn("Buka wizard Telegram", body)
         code, body = http_get("/pengaturan?channel=messenger")
         self.assertEqual(code, 200)
         self.assertIn("Tambah akun Messenger", body)

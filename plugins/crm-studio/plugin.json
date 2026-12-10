@@ -46,35 +46,56 @@
       "mcp": "mcp/mcp-crm-segment.py",
       "name": "crm-segment",
       "skill": "skills/crm-segment/SKILL.md",
-      "tools": ["segment_leads", "tag_lead", "score_lead"]
+      "tools": [
+        "segment_leads",
+        "tag_lead",
+        "score_lead"
+      ]
     },
     {
       "description": "Otak follow-up: draf RAG + state machine funnel",
       "mcp": "mcp/mcp-crm-followup.py",
       "name": "crm-followup",
       "skill": "skills/crm-followup/SKILL.md",
-      "tools": ["draft_followup", "advance_stage", "summarize_thread"]
+      "tools": [
+        "draft_followup",
+        "advance_stage",
+        "summarize_thread"
+      ]
     },
     {
       "description": "Kirim pesan WhatsApp / Telegram / Messenger + guard",
       "mcp": "mcp/mcp-crm-channels.py",
       "name": "crm-channels",
       "skill": "skills/crm-channels/SKILL.md",
-      "tools": ["send_whatsapp", "send_telegram", "send_messenger", "inbox"]
+      "tools": [
+        "send_whatsapp",
+        "send_telegram",
+        "send_messenger",
+        "inbox"
+      ]
     },
     {
       "description": "Catat semua respons (nyambung DeepBrain)",
       "mcp": "mcp/mcp-crm-memory.py",
       "name": "crm-memory",
       "skill": "skills/crm-memory/SKILL.md",
-      "tools": ["log_reply", "get_lead_history"]
+      "tools": [
+        "log_reply",
+        "get_lead_history"
+      ]
     },
     {
       "description": "Kendali 1 klik + statistik campaign",
       "mcp": "mcp/mcp-crm-dashboard.py",
       "name": "crm-dashboard",
       "skill": "skills/crm-dashboard/SKILL.md",
-      "tools": ["start_campaign", "pause_campaign", "stop_campaign", "campaign_stats"]
+      "tools": [
+        "start_campaign",
+        "pause_campaign",
+        "stop_campaign",
+        "campaign_stats"
+      ]
     }
   ],
   "requires": {

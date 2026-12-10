@@ -28,6 +28,13 @@ layar Studio, dengan 1 klik.
    isi database), (3) masukkan lead pertama — cari di Google Maps atau
    impor CSV — lalu sistem mengusulkan segmen + campaign pertama Anda
    dengan satu tombol **Buat campaign**.
+6. Sambungkan akun lain dari **Pengaturan → Channel** — semuanya
+   semudah scan QR atau 1 klik, tanpa mengetik token apa pun:
+   WhatsApp (scan kode QR), Telegram (scan kode QR di wizard),
+   Messenger + Instagram (tombol **Hubungkan Page Facebook** — akun
+   Instagram Business yang tertaut ke Page itu ikut terhubung),
+   Threads / LinkedIn / TikTok (tombol **Masuk dengan …** — 1 klik,
+   untuk membuktikan kepemilikan akun).
 
 ## 2. Lisensi tahunan (aktivasi)
 
@@ -49,13 +56,20 @@ Cara aktivasi:
 
 1. Buka Studio — bila belum ada lisensi, layar **Aktivasi Lisensi**
    tampil sendiri (bukan dashboard). Pilih lisensi yang kamu butuhkan.
-2. Bayar lewat transfer sesuai harga lisensi. Nomor rekening + nama bank
-   + atas nama tampil di layar aktivasi.
-3. Sesudah transfer, isi formulir **"Saya sudah bayar"** (lisensi +
-   nomor referensi transfer) dan konfirmasi lewat WhatsApp yang
-   tertera di layar yang sama.
-4. Kamu menerima **kode lisensi** (lewat WhatsApp/email). Tempel kode
-   itu di layar aktivasi → Studio langsung aktif.
+2. Bayar lewat transfer sesuai harga lisensi ke **Bank BNI, a.n.
+   Patria Anggie Wijaya, No. Rek 2101900219** (nomor ini juga tampil
+   di layar aktivasi).
+3. Sesudah transfer, isi formulir **Konfirmasi Pembayaran** di layar
+   yang sama: lampirkan bukti transfer, tulis nomor WhatsApp atau
+   email kamu, lalu kirim. Kamu menerima **nomor referensi**
+   (mis. `PB-20261206-AB12`) — simpan baik-baik.
+4. Sesudah pembayaranmu diverifikasi, buka lagi layar aktivasi →
+   **Cek kode lisensi saya**, masukkan nomor referensi + kontakmu →
+   kode lisensimu tampil. Tempel kode itu di layar aktivasi → Studio
+   langsung aktif. Menekan "Kirim konfirmasi bayar" otomatis
+   mengirim notifikasi WhatsApp ke Patria dari akun operator CRM
+   (bukan dari WhatsApp kamu) — tidak ada tombol WhatsApp terpisah
+   lagi (R42b, 6 Des 2026).
 
 Yang perlu diketahui:
 
@@ -165,13 +179,41 @@ penuh.
 ## 9. Yang perlu Anda tahu (jujur)
 
 - Follow-up berjalan lewat **WhatsApp** (utama), Telegram, dan
-  Messenger — DM Instagram belum tersedia di versi ini (kartunya
-  tertulis "Segera hadir"); LinkedIn dan TikTok bisa ditautkan, tapi
-  pengiriman lewat keduanya masih manual dulu.
+  Messenger. **Instagram sudah bisa ditautkan** (tombol Hubungkan Page
+  Facebook di Pengaturan), tapi **kirim DM Instagram lewat campaign
+  belum dibangun** di versi ini — penautannya sudah 1 klik, jalur
+  kirimnya menyusul. LinkedIn dan TikTok bisa ditautkan (1 klik, untuk
+  identitas), tapi pengiriman lewat keduanya masih manual dulu;
+  Threads bisa ditautkan untuk identitas + posting/balasan — Threads
+  tidak menyediakan DM lewat API resmi, jadi tidak ada kirim DM
+  otomatis di sana.
 - Balasan prospek masuk ke satu inbox terpadu di Studio; balasan
   dipakai otomatis sebagai bahan follow-up berikutnya.
 - Peta sebaran prospek tersedia bila data Anda punya koordinat
   (dari Google Maps).
+- **Custom Scrape (di Cari lead):** Anda bisa meminta scrape untuk
+  akun tertentu — berdasarkan niche, liker/komentator sebuah akun,
+  pengikut Anda sendiri, atau lingkaran Facebook Anda sendiri. Ada
+  filter "hanya yang punya email" / "hanya yang punya nomor WhatsApp"
+  — filter ini bekerja SESUDAH enrichment (sistem merayapi website
+  profil untuk mencari kontak), karena tidak ada platform yang
+  memberikan email/nomor sebagai data langsung. Baris tanpa nomor
+  telepon tetap tidak bisa jadi prospek baru. Supaya akun Anda tidak
+  diblokir: scrape hanya lewat akun Anda sendiri yang sudah
+  ditautkan, dengan jeda antar profil, maks 200 baris per job, volume
+  besar wajib Anda konfirmasi dulu, dan hanya jam 08:00–21:00 WIB.
+  Bila platform membatasi, job berhenti — bukan diulang membabi buta.
+  Daftar follower akun LAIN tidak bisa diambil lewat jalur gratis;
+  anggota grup Facebook juga tidak tersedia di mana pun.
+- **LinkedIn — cari di LinkedIn, impor satu per satu (di Cari
+  lead):** Studio TIDAK PERNAH mengakses LinkedIn. Anda mengisi kata
+  kunci di Studio, pencarian dibuka di tab LinkedIn Anda sendiri,
+  dan tiap profil masuk karena Anda sendiri yang memilihnya — lewat
+  bookmarklet sekali pasang (klik di halaman profil → periksa →
+  simpan) atau tempel URL profil secara manual. Tidak ada scrape
+  follower LinkedIn — itu melanggar aturan LinkedIn dan berisiko
+  akun Anda dibatasi. Profil LinkedIn yang Anda impor boleh jadi
+  prospek tanpa nomor telepon (tindak lanjutnya manual di LinkedIn).
 - Bila ada yang tidak jalan (misalnya sesi WhatsApp terputus),
   operator Anda akan memulihkannya — biasanya tanpa Anda perlu
   scan ulang QR.

@@ -145,8 +145,12 @@ class TestFase4(unittest.TestCase):
     def test_02_dashboard(self):
         code, body = http_get("/")
         self.assertEqual(code, 200)
-        self.assertIn("Cold <strong>4</strong>", body)
-        self.assertIn("Ringkasan funnel", body)
+        # R34 (vonis Patria 5 Des 2026 ~16:17 WIB): strip "Ringkasan
+        # funnel" DIHAPUS dari Dashboard — angkanya tetap tampil di
+        # kartu grafik Status leads. Bukan regresi — produk berubah.
+        self.assertNotIn("Ringkasan funnel", body)
+        self.assertIn("Status leads", body)
+        self.assertIn("Grafik visual", body)
 
     def test_03_campaigns(self):
         code, body = http_get("/campaigns")

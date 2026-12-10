@@ -1,3 +1,8 @@
+---
+name: CRM Memory
+description: "Mencatat setiap balasan lead, mendeteksi maksudnya, dan memindahkan lead ke tahap funnel Cold, Warm, Hot, atau Blokir."
+---
+
 # Skill: Memori Lead (crm-memory)
 
 ## Kapan dipakai

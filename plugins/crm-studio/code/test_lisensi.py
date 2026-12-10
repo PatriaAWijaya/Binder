@@ -278,7 +278,8 @@ class TestGuardMCP(unittest.TestCase):
                 self.assertEqual(r["result"]["serverInfo"]["version"], "0.7.1")
                 r = self._kirim(proc, {"jsonrpc": "2.0", "id": 2,
                                        "method": "tools/list"})
-                self.assertEqual(len(r["result"]["tools"]), 36)
+                # R40: 36 -> 39 (+1 scrape_telegram_group).
+                self.assertEqual(len(r["result"]["tools"]), 39)
                 r = self._kirim(proc, {"jsonrpc": "2.0", "id": 3,
                                        "method": "tools/call", "params": {
                                            "name": "campaign_stats",

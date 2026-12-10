@@ -53,7 +53,8 @@ def buat_db_test() -> None:
     for f in [BASE / "sql" / "001_schema_fase1.sql", BASE / "sql" / "002_fase2.sql",
               BASE / "sql" / "003_fase3.sql", BASE / "sql" / "004_fase5.sql",
               BASE / "sql" / "005_media.sql", BASE / "sql" / "006_multiakun.sql",
-              BASE / "sql" / "007_fase4.sql", BASE / "sql" / "009_tunda.sql"]:
+              BASE / "sql" / "007_fase4.sql", BASE / "sql" / "009_tunda.sql",
+              BASE / "sql" / "012_balasan_realtime.sql"]:
         env = dict(os.environ, PGPASSWORD=db.read_password())
         r = subprocess.run(["psql", "-h", "127.0.0.1", "-U", "crm_studio",
                             "-d", TEST_DB, "-v", "ON_ERROR_STOP=1", "-f", str(f)],
@@ -130,6 +131,12 @@ def seed() -> dict:
 class Fase2Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Tegaskan DB uji di sini (bukan hanya saat impor): dalam satu
+        # proses gabungan, test_tunda_b8 menimpa CRM_DB_NAME ke
+        # crm_studio_test_b8 saat diimpor — tanpa baris ini seed + query
+        # mendarat di DB B-8 (berisi sisa seed tunda) sehingga total_lead
+        # jadi 22, bukan 16 (perbaikan gate 7 Des 2026 ~20:30 WIB).
+        os.environ["CRM_DB_NAME"] = "crm_studio_test"
         buat_db_test()
         cls.ids = seed()
 
@@ -296,9 +303,10 @@ class Fase2Test(unittest.TestCase):
             nama_tools = [t["name"] for t in r["result"]["tools"]]
             # Server tumbuh dari 8 tool (Fase 2) menjadi 20 (Fase 3: +4
             # channels; Fase 5: +4 scrape +4 dashboard) lalu 36 (Fase 4
-            # build scrape: +16 tool job/enrichment/flow/mutu/sosial).
+            # build scrape: +16 tool job/enrichment/flow/mutu/sosial),
+            # lalu 39 (R40: +1 scrape_telegram_group).
             # Uji Fase 2 memeriksa 8 tool Fase 2-nya ADA, bukan jumlah total.
-            self.assertEqual(len(nama_tools), 36)
+            self.assertEqual(len(nama_tools), 39)
             for wajib in ("segment_leads", "tag_lead", "score_lead",
                           "draft_followup", "advance_stage",
                           "summarize_thread", "log_reply",

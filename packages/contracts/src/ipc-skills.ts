@@ -7,6 +7,7 @@ export const SKILL_CATEGORIES = [
   "research",
   "data-analytics",
   "automation",
+  "marketing",
   "coding",
   "other",
 ] as const;
@@ -27,6 +28,7 @@ export const SKILL_CATEGORY_LABELS: Record<SkillCategory, string> = {
   productivity: "Productivity",
   research: "Research",
   automation: "Automation",
+  marketing: "Marketing",
   other: "Other",
 };
 export type SkillReviewStatus = "pending" | "approved" | "rejected";

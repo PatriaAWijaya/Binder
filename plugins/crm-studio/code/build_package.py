@@ -2,13 +2,14 @@
 """Rakit paket marketplace CRM Studio (`package/`) dari tree live — Fase 5.
 
 Idempotent: boleh dijalankan ulang; berkas yang ditulis tangan
-(plugin.json, README.md, RELEASE_CHECKLIST.md, install.sh) TIDAK
+(plugin.json, README.md, RELEASE_CHECKLIST.md, install.sh,
+install-crm-studio.bat, install-crm-studio.ps1) TIDAK
 disentuh — hanya bagian yang disalin/digenerate yang diperbarui:
   code/    <- code/*.py + *.sh + sql/ + bin/ (TANPA .env*, data/*,
              __pycache__, waha/, *.log)
   skills/  <- skills/*/SKILL.md (6 skill)
   studio/  <- studio_server.py (salinan)
-  docs/    <- docs/OPERATOR.md + docs/KLIEN.md
+  docs/    <- docs/OPERATOR.md + docs/KLIEN.md + docs/PANDUAN-MAC.md + docs/PANDUAN-WSL2.md
   mcp/     <- 6 entry point tipis -> code/mcp_server.py --plugin <nama>
 
 Verifikasi akhir: tidak ada .env* / data lead / kredensial di package/
@@ -63,10 +64,35 @@ def _salin_file(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
-def _bersihkan_dan_salin_dir(src: Path, dst: Path) -> None:
+def _bersihkan_dan_salin_dir(src: Path, dst: Path, ignore=None) -> None:
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(src, dst)
+    shutil.copytree(src, dst, ignore=ignore)
+
+
+def _abaikan_runtime_suara(dirpath, names):
+    """Abaikan direktori runtime Asterisk + berkas soket saat menyalin suara/.
+
+    copytree TANPA ignore gagal bila Asterisk sedang jalan: soket kontrol
+    asterisk.ctl di asterisk/run/ tidak bisa disalin (ENXIO) sehingga
+    rakit() mati dan test_07 error (ditemukan gate Tahap 2, 8 Des 2026).
+    Runtime (spool/log/run/var) dibuat ulang saat instalasi/jalan, jadi
+    tidak ikut paket — diabaikan SAAT salin, bukan dihapus sesudahnya.
+    """
+    dasar = Path(dirpath)
+    keluar = []
+    for nama in names:
+        p = dasar / nama
+        if dasar == CODE / "suara" / "asterisk" and nama in ("spool", "log",
+                                                            "run", "var"):
+            keluar.append(nama)
+            continue
+        try:
+            if p.is_socket():
+                keluar.append(nama)
+        except OSError:
+            pass
+    return keluar
 
 
 def rakit() -> dict:
@@ -90,6 +116,16 @@ def rakit() -> dict:
         _salin_file(p, dst_code / p.name)
     _bersihkan_dan_salin_dir(CODE / "sql", dst_code / "sql")
     _bersihkan_dan_salin_dir(CODE / "bin", dst_code / "bin")
+    # suara/ — konfigurasi Asterisk + audio + udp_shim (Tahap 2 R48).
+    # Direktori runtime (rekaman spool, log, .ctl/.pid, astdb) TIDAK ikut
+    # paket — dibuat ulang saat instalasi/jalan; diabaikan SAAT salin
+    # (_abaikan_runtime_suara) karena copytree gagal pada soket .ctl bila
+    # Asterisk sedang jalan.
+    _bersihkan_dan_salin_dir(CODE / "suara", dst_code / "suara",
+                             ignore=_abaikan_runtime_suara)
+    # Leaflet + peta.js di-vendor (R2 self-host): harus ikut paket supaya
+    # /peta di instalasi plugin juga menampilkan basemap, bukan hanya SVG.
+    _bersihkan_dan_salin_dir(CODE / "static", dst_code / "static")
     # Biner gosom TIDAK ikut paket (GitHub API menolak blob 70 MB, 422).
     (dst_code / "bin" / "google_maps_scraper").unlink(missing_ok=True)
     # Sanitasi 004_fase5.sql: seed nomor WA pilot Patria (data nyata)
@@ -142,10 +178,10 @@ def rakit() -> dict:
     dst_studio = PKG / "studio"
     dst_studio.mkdir(parents=True, exist_ok=True)
     _salin_file(CODE / "studio_server.py", dst_studio / "studio_server.py")
-    # docs/ — salinan OPERATOR.md + KLIEN.md.
+    # docs/ — salinan OPERATOR.md + KLIEN.md + panduan lintas platform (Fase A).
     dst_docs = PKG / "docs"
     dst_docs.mkdir(parents=True, exist_ok=True)
-    for nama in ("OPERATOR.md", "KLIEN.md"):
+    for nama in ("OPERATOR.md", "KLIEN.md", "PANDUAN-MAC.md", "PANDUAN-WSL2.md"):
         _salin_file(ROOT / "docs" / nama, dst_docs / nama)
     # mcp/ — 6 entry point tipis.
     dst_mcp = PKG / "mcp"
@@ -188,7 +224,7 @@ def verifikasi() -> list[str]:
     if (PKG / "code" / "draft_batch.py").exists():
         temuan.append("draft_batch.py ikut paket (nomor lead nyata tersemat!)")
     for p in PKG.rglob("*"):
-        if not p.is_file() or p.suffix not in (".py", ".md", ".sh", ".json", ".sql"):
+        if not p.is_file() or p.suffix not in (".py", ".md", ".sh", ".json", ".sql", ".ps1", ".bat"):
             continue  # biner (gosom) tidak diperiksa teks
         teks = p.read_text(encoding="utf-8", errors="replace")
         for m in POLA_TELEPON.finditer(teks):

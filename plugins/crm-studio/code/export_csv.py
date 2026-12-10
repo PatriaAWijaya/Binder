@@ -12,10 +12,12 @@ import csv
 import sys
 
 import crm_db as db
+import segment
 
-KOLOM = ["nama", "telepon", "email", "website", "kota", "alamat", "kategori",
-         "rating", "jumlah_ulasan", "sumber", "minat", "skor", "funnel",
-         "campaign_terakhir", "cta_terakhir", "flag_atensi"]
+KOLOM = ["nama", "telepon", "telepon_lain", "email", "website", "kota", "alamat", "kategori",
+         "rating", "jumlah_ulasan", "sumber", "minat", "skor", "sosial", "funnel",
+         "campaign_terakhir", "cta_terakhir", "flag_atensi",
+         "kemungkinan_kebutuhan"]
 
 
 def ambil(segment: str | None, kategori: str | None) -> list[dict]:
@@ -28,9 +30,10 @@ def ambil(segment: str | None, kategori: str | None) -> list[dict]:
     if kategori:
         where += " AND ls.kategori = %s" % db.esc(kategori)
     return db.query(
-        "SELECT l.nama, l.telepon, l.email, l.website, l.kota, l.alamat, "
+        "SELECT l.nama, l.telepon, l.telepon_lain, l.email, l.website, l.kota, l.alamat, "
         "l.kategori, l.rating, l.jumlah_ulasan, l.sumber, "
         "array_to_string(l.minat, ';') AS minat, l.skor, "
+        "l.sosial::text AS sosial, "
         "ls.kategori AS funnel, c.nama AS campaign_terakhir, ls.cta AS cta_terakhir, "
         "ls.flag_atensi FROM leads l "
         "LEFT JOIN lead_stages ls ON ls.lead_id = l.id "
@@ -52,6 +55,10 @@ def main() -> int:
     w = csv.DictWriter(f, fieldnames=KOLOM)
     w.writeheader()
     for r in rows:
+        # R23: kemungkinan kebutuhan (label + alasan) — aturan kanonis
+        # di segment.kemungkinan_kebutuhan, sama dengan /database.
+        label_butuh, alasan_butuh = segment.kemungkinan_kebutuhan(r)
+        r["kemungkinan_kebutuhan"] = "%s (%s)" % (label_butuh, alasan_butuh)
         w.writerow({k: ("" if r.get(k) is None else r[k]) for k in KOLOM})
     if args.out:
         f.close()

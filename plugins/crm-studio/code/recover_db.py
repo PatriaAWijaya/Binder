@@ -47,10 +47,17 @@ def esc(s: str) -> str:
 
 
 def psql_as_postgres(sql: str, db: str = "postgres") -> None:
-    """Jalankan SQL sebagai superuser postgres (peer auth via su)."""
+    """Jalankan SQL sebagai superuser postgres.
+    Linux: peer auth via `su postgres` (Debian). Darwin (Fase A): tidak ada
+    `su postgres` — user macOS adalah pemilik cluster Homebrew-nya sendiri
+    dan superuser; jalankan psql langsung sebagai user saat ini.
+    """
+    if sys.platform == "darwin":
+        cmd = ["psql", "-v", "ON_ERROR_STOP=1", "-d", db]
+    else:
+        cmd = ["su", "postgres", "-c", f"psql -v ON_ERROR_STOP=1 -d {db}"]
     r = subprocess.run(
-        ["su", "postgres", "-c", f"psql -v ON_ERROR_STOP=1 -d {db}"],
-        input=sql, text=True, capture_output=True,
+        cmd, input=sql, text=True, capture_output=True,
     )
     if r.returncode != 0:
         print(r.stdout, end="")

@@ -155,9 +155,21 @@ class TestG2(unittest.TestCase):
         self.assertIn("Google Maps", body)
         self.assertIn("Instagram", body)
         self.assertIn("Threads", body)
-        self.assertIn("Segera hadir", body)
+        # R40/R43: kartu Grup Telegram yang belum disiapkan menautkan
+        # wizard (dulu "Segera hadir" sebelum R40) — bukan lagi lencana
+        # "Segera hadir".
+        self.assertIn("Buka wizard Telegram", body)
+        self.assertNotIn("Segera hadir", body)
         self.assertIn("Cari lead", body)
-        self.assertNotIn("LinkedIn", body)  # dicoret sebagai sumber scrape
+        # R44 (vonis Patria 7 Des ~10:10 WIB): LinkedIn kini ADA di
+        # /cari-lead — BUKAN sebagai sumber scrape (tetap dicoret untuk
+        # scrape, ToS §8.2), melainkan sebagai impor MANUAL satu per
+        # satu (buka pencarian LinkedIn + bookmarklet / tempel URL).
+        # Tidak ada form scrape yang mengirim sumber=linkedin.
+        self.assertIn("LinkedIn — cari di LinkedIn, impor satu per satu",
+                      body)
+        self.assertIn("Impor satu profil (bookmarklet)", body)
+        self.assertNotIn("value='linkedin'", body)
 
     def test_02_baca_hasil_maps_csv(self):
         p = Path("/tmp/g2-fixture-gosom.csv")
@@ -317,8 +329,13 @@ class TestG2(unittest.TestCase):
         self.assertIn("Tabel Warm Prospect", body)
         self.assertIn("Tabel Hot Prospect", body)
         self.assertIn("Daftar Blokir", body)
-        self.assertIn("Konversi Cold→Warm", body)
-        self.assertIn("Konversi Warm→Hot", body)
+        # R34 (vonis Patria 5 Des 2026 ~16:17 WIB): strip "Ringkasan
+        # funnel" DIHAPUS dari /funnel — teks "Konversi Cold→Warm"
+        # dan "Konversi Warm→Hot" ikut hilang bersama stripnya;
+        # angkanya tetap tampil di grafik funnel (R31). Bukan regresi.
+        self.assertNotIn("Konversi Cold→Warm", body)
+        self.assertNotIn("Konversi Warm→Hot", body)
+        self.assertIn("Grafik funnel", body)
         self.assertIn("Kopi G2 Satu", body)   # Cold
         self.assertIn("Warm G2 Enam", body)   # Warm
         self.assertIn("Hot G2 Tujuh", body)   # Hot
@@ -358,12 +375,15 @@ class TestG2(unittest.TestCase):
             "SELECT count(*) FROM memories WHERE lead_id = %s" % db.esc(lid)))
         self.assertEqual(sesudah, sebelum + 1)
 
-    # -- Tahap 8: DIBLOKIR V4 — tidak ada tombol Balas --
-    def test_13_tanpa_tombol_balas(self):
+    # -- Tahap 1 R48: balas manual + takeover SUDAH tersedia --
+    # (V4 lama "tanpa tombol Balas" DICABUT oleh Tahap 1 — vonis Patria
+    # 7 Des 2026 17:42 WIB "lanjutkan sampai selesai".)
+    def test_13_inbox_balas_manual_tersedia(self):
         code, body = http_get("/inbox")
         self.assertEqual(code, 200)
-        self.assertIn("menunggu keputusan Patria", body)
-        self.assertNotIn(">Balas</button>", body)
+        self.assertIn("Balasan manual + takeover tersedia", body)
+        self.assertIn("Tinjauan balasan AI", body)
+        self.assertNotIn("menunggu keputusan Patria", body)
 
     # -- Alur penuh: approve -> jalankan (stub) -> berhenti (kill switch) --
     def test_14_kill_switch_campaign_baru(self):

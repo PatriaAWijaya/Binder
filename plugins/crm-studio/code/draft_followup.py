@@ -29,7 +29,7 @@ import segment
 
 WIB = ZoneInfo("Asia/Jakarta")
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "deepseek-r1:1.5b")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
 
 _VARIASI_SAPAAN = ["Halo", "Selamat pagi", "Selamat siang", "Hai"]
 _VARIASI_PENUTUP = [

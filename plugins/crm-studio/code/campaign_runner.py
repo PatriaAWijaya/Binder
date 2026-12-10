@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -156,6 +156,14 @@ def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
     # sekali di awal, bukan per lead.
     tahap_lead = {r["lead_id"]: r["kategori"] for r in db.query(
         "SELECT lead_id, kategori FROM lead_stages")}
+    # R48-K14 (Tahap 1): runner mengalah pada chat live — lead yang punya
+    # balasan masuk <24 jam terakhir ATAU modenya bukan ai_aktif (operator
+    # sedang menangani) dilewati tanpa draf. Dibaca sekali di awal.
+    live_terakhir = {r["lead_id"]: r["terakhir"] for r in db.query(
+        "SELECT lead_id, MAX(waktu) AS terakhir FROM messages "
+        "WHERE arah = 'masuk' GROUP BY lead_id")}
+    mode_lead = {r["lead_id"]: r["mode"] for r in db.query(
+        "SELECT lead_id, mode FROM mode_lead_ai")}
     log = log_path(camp["nama"])
     rotasi = bool(camp.get("rotasi_akun"))
     beban_tambahan: dict[str, int] = {}  # akun_id -> kiriman putaran ini (rotasi)
@@ -188,6 +196,40 @@ def jalankan(campaign_id: str, dry_run: bool, maks: int | None) -> dict:
                                     "waktu": datetime.now(WIB).isoformat()},
                                    ensure_ascii=False) + "\n")
             continue
+        # R48-K14 (Tahap 1): runner mengalah pada chat live — lead yang
+        # modenya bukan ai_aktif (operator sedang menangani) ATAU punya
+        # balasan masuk <24 jam terakhir dilewati tanpa draf.
+        if mode_lead.get(lead["id"], "ai_aktif") != "ai_aktif":
+            hasil["dilewati"] += 1
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"no": i, "lead": lead["nama"],
+                                    "status": "dilewati",
+                                    "alasan": f"mode {mode_lead[lead['id']]} — "
+                                    "operator sedang menangani, runner mengalah",
+                                    "waktu": datetime.now(WIB).isoformat()},
+                                   ensure_ascii=False) + "\n")
+            continue
+        terakhir_masuk = live_terakhir.get(lead["id"])
+        if terakhir_masuk:
+            try:
+                terakhir_dt = datetime.fromisoformat(
+                    str(terakhir_masuk).replace("Z", "+00:00"))
+            except ValueError:
+                terakhir_dt = None
+            if terakhir_dt is not None:
+                if terakhir_dt.tzinfo is None:
+                    terakhir_dt = terakhir_dt.replace(tzinfo=timezone.utc)
+                if (datetime.now(WIB)
+                        - terakhir_dt.astimezone(WIB)).total_seconds() < 24 * 3600:
+                    hasil["dilewati"] += 1
+                    with open(log, "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"no": i, "lead": lead["nama"],
+                                            "status": "dilewati",
+                                            "alasan": "percakapan live <24 jam — "
+                                            "runner mengalah ke chat",
+                                            "waktu": datetime.now(WIB).isoformat()},
+                                           ensure_ascii=False) + "\n")
+                    continue
         ch = channels.channel_untuk_lead(lead, chans)
         if ch is None:
             hasil["dilewati"] += 1

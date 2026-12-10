@@ -27,7 +27,12 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
-os.environ["CRM_DB_NAME"] = "crm_studio_test_b8"
+# CRM_DB_NAME TIDAK diset di sini lagi: penugasan saat impor menimpa env
+# proses gabungan (semua suite lain memakai crm_studio_test) dan membuat
+# suite yang diimpor sesudah berkas ini membaca DB B-8 — sumber
+# kegagalan gate gabungan 7 Des 2026 ~20:15 WIB. DB B-8 ditegaskan di
+# setUpClass (sebelum buat_db_b8 + seed + server) dan dikembalikan ke
+# crm_studio_test di tearDownClass.
 
 import lisensi  # noqa: E402
 # R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
@@ -44,8 +49,8 @@ import intent as intent_mod  # noqa: E402
 import studio_server as studio_mod  # noqa: E402
 from test_fase3 import su_psql  # noqa: E402
 # test_fase3 menimpa CRM_DB_NAME ke 'crm_studio_test' saat diimpor —
-# kembalikan ke DB scratch B-8 (jangan sampai uji ini menyentuh DB B-5).
-os.environ["CRM_DB_NAME"] = "crm_studio_test_b8"
+# itu justru yang benar untuk proses gabungan (DB B-8 hanya ditegaskan
+# di setUpClass kelas ini, lihat atas).
 
 TEST_DB = "crm_studio_test_b8"
 PORT = 3402
@@ -61,7 +66,8 @@ def buat_db_b8() -> None:
     migrasi = [BASE / "sql" / n for n in (
         "001_schema_fase1.sql", "002_fase2.sql", "003_fase3.sql",
         "004_fase5.sql", "005_media.sql", "006_multiakun.sql",
-        "007_fase4.sql", "008_b5.sql", "009_tunda.sql")]
+        "007_fase4.sql", "008_b5.sql", "009_tunda.sql",
+        "012_balasan_realtime.sql")]
     for f in migrasi:
         if not f.exists():
             continue
@@ -91,6 +97,9 @@ class TestTundaB8(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # Tegaskan DB B-8 di sini (bukan saat impor — lihat catatan di
+        # atas berkas): buat_db_b8 + seed + server uji memakai env ini.
+        os.environ["CRM_DB_NAME"] = TEST_DB
         buat_db_b8()
         for p in (Path("/tmp/b8-onboarding.json"), Path("/tmp/b8-sesi.json")):
             p.unlink(missing_ok=True)
@@ -148,6 +157,9 @@ class TestTundaB8(unittest.TestCase):
             cls.server_proc.wait(timeout=10)
         for p in (BASE / "data").glob("runner-Kampanye Uji Tunda B8*"):
             p.unlink(missing_ok=True)
+        # Kembalikan env ke DB uji bersama supaya suite lain dalam satu
+        # proses gabungan tidak ikut membaca DB B-8.
+        os.environ["CRM_DB_NAME"] = "crm_studio_test"
 
     def test_01_intent_out_of_office(self):
         self.assertEqual(intent_mod.classify("lagi cuti, di luar kota")[0],
@@ -250,7 +262,9 @@ class TestTundaB8(unittest.TestCase):
         self.assertEqual(rows[0]["nama"], "Tunda Runner Uji")
         html = studio_mod.hal_funnel()
         self.assertIn("Tabel Tunda Prospect (1)", html)
-        self.assertIn("Tunda <strong>1</strong>", html)
+        # Grafik funnel R25: tiap kategori satu baris grafik-baris
+        # (label + g-nilai), bukan lagi "Tunda <strong>1</strong>".
+        self.assertIn("<span class='g-label'>Tunda</span>", html)
         self.assertIn("Tunda Runner Uji", html)
 
     def test_08_http_funnel_menampilkan_tunda(self):
