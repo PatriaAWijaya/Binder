@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Sieh den Workflow des Unternehmens als Live-Steuerung: Ein Panel über dem Canvas listet die laufenden, wartenden, abgeschlossenen und fehlgeschlagenen Aufgaben für das Unternehmen und jede Abteilung.",
+          "Aufgaben erscheinen jetzt als Knoten unter jedem Agenten auf dem Workflow-Canvas, mit ihrem Status und einem Filter, der abgeschlossene Aufgaben ausblendet.",
+          "CRM Studio ist jetzt ein Marketplace-Plugin: Sammle Daten, segmentiere, erstelle Entwürfe, sende und verfolge aus einem Studio, mit sechs MCP-Plugins und einer Start-Schaltfläche, sobald es verbunden ist.",
+          "Die App liefert jetzt den Katalog mit 754 Fähigkeiten, darunter Live-Aktiendaten von IDX, Storytelling mit Schleifenstruktur und virtuelle Filialabläufe.",
+          "Vierzehn UI-Fähigkeiten von ibelick kommen zum Marketplace-Katalog dazu.",
+          "Der Marketplace-Katalog listet jetzt die sechs CRM-Studio-Fähigkeiten in einer neuen Kategorie Marketing."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Einstellungen verbindet BINDER jetzt mit WhatsApp statt mit einer mobilen App, und du kannst dort ein verknüpftes Telefon trennen.",
+          "Die verwaltete Bun-Laufzeit ist jetzt 1.4.5, ein Sicherheits-Release.",
+          "Der leere Zustand des Marketplace zeigt das Angel-Plüschtier nicht mehr."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Eine Test-App zeigt beim Start im Mock-Keychain-Modus keine macOS-Keychain-Abfrage mehr vom lokalen Server-Unterprozess.",
+          "Der Produktions-Build des Katalogs lehnt die ibelick-Fähigkeiten nicht mehr ab."
+        ]
+      }
+    ]
   }
 ]

@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Veja o fluxo de trabalho da empresa como um controle ao vivo: um painel acima do canvas lista as tarefas em execução, em espera, concluídas e com falha da empresa e de cada divisão.",
+          "As tarefas agora aparecem como nós sob cada agente no canvas do fluxo de trabalho, com o status e um filtro para ocultar as tarefas concluídas.",
+          "O CRM Studio agora é um plugin da Loja: colete, segmente, crie rascunhos, envie e faça o acompanhamento em um só Studio, com seis plugins MCP e um botão de lançamento depois de conectado.",
+          "O app agora traz o catálogo de 754 habilidades, com dados ao vivo de ações IDX, storytelling em estrutura de loop e operações de filiais virtuais.",
+          "Quatorze habilidades de interface entram no catálogo da Loja, vindas de ibelick.",
+          "O catálogo da Loja agora lista as seis habilidades do CRM Studio em uma nova categoria Marketing."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Configurações agora vincula o BINDER ao WhatsApp em vez de a um app móvel, e você pode desconectar um telefone vinculado por lá.",
+          "O runtime gerenciado Bun agora é 1.4.5, uma versão de segurança.",
+          "O estado vazio da Loja não mostra mais o peixe de pelúcia."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Um app de teste não mostra mais um aviso do Keychain do macOS do processo filho do servidor local ao iniciar no modo simulado do Keychain.",
+          "A compilação de produção do catálogo não rejeita mais as habilidades de ibelick."
+        ]
+      }
+    ]
   }
 ]

@@ -8,6 +8,115 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-10
+
+### Added
+
+- The live control panel on the Workflows page now shows a Working section above the blocked list:
+  each task that runs now lists its agent, its title, the running label, and the live progress text as
+  the provider reports it (for example "Reviewing the latest tool result…"); a task with no progress
+  text shows only its title and the running label. A row focuses its task node on the canvas, as a
+  blocked row does. The progress still shows in the panel, not on the node, so the graph is not
+  rewritten on every progress tick.
+- The Workflows page now shows the company workflow as a live control: a panel above the canvas lists
+  the running, waiting, completed and failed task counts for the company and for each division, the
+  agents with no task yet, and the blocked items (what, who, since when, and why), and a blocked row
+  focuses its node on the canvas. A task that waits in the queue too long (over 24 hours), a task that
+  failed or was interrupted, a failed run, a wait for an answer past the draft 48-hour threshold, a
+  task that failed twice in a row (draft), and a usage limit that did not recover after its reset time
+  all count as blocked; an agent with no task never counts as blocked. A working task node now pulses
+  on the canvas, and a queued task node shows its hold reason as text (for example "Waiting — Usage
+  limit reached"). The running progress of a task shows in the panel, not on the node, so the graph is
+  not rewritten on every progress tick.
+- The company workflow now shows the tasks of each agent as task nodes below the agent, with an edge
+  from the agent to each task, and no new division appears for them. A task node shows the task title
+  and its status (Working, Waiting, Not started, Completed, Failed, Stopped, or Closed), with the
+  provider's reason when the task failed. A task that closed stays on the canvas with its final
+  status, and the canvas toolbar hides completed tasks while the filter is on. An agent with more than
+  five tasks shows the first five and a "+N more tasks" chip that opens the rest. Migration 77 lets
+  the workflow tables store the new `task` node kind; the kind crosses the Team API as an open name,
+  so an older client shows such a workflow read-only.
+- The CRM Studio plugin now shows the BINDER mark as its icon in the Marketplace instead of the
+  generic puzzle icon. The icon is the blue BINDER mark served from the BINDER repository; the live
+  openbot.run icon is the old upstream lilac artwork and is not used.
+- BINDER v0.1.4: the app version is now 0.1.4. This release ships the 754-skill catalog (IDX-exchange,
+  storytelling, and virtual-branch-operations join the catalog), the Settings page now links WhatsApp
+  instead of Mobile Connect, and the fishing plush is gone from the Marketplace empty state.
+- The managed Bun runtime is now 1.4.5, a security release: it fixes a use-after-free in the LSQUIC
+  HTTP/3 stack (GHSA-p268-p2w7-qr8x) and updates TLS, DNS, and SQLite to 3.54.1.
+- storytelling skill: the Marketplace catalog now has a skill that turns a draft script into a
+  loop-structured story (stakes, big question, head fake, re-hook), chaining loops to hold attention
+  to the end, with worked examples for reels, NGO impact stories, outreach scripts, and proposal
+  narratives. The four beats come from a short-form video by Johnny | AI Marketing (24 Nov 2026),
+  restated in original wording; the creator's full playbook is not part of the skill.
+- Fourteen UI skills join the catalog from ibelick/skills (MIT, pinned by commit in
+  marketplace/production-catalog/catalog.json with its MIT text in licenses/): baseline-ui,
+  component-canvas, create-canvas, create-design-md, device-frames, extract-taste, filming-software,
+  fixing-accessibility, fixing-metadata, fixing-motion-performance, improve-ui,
+  photographing-software, session-reels, and ui-skills-root. Twelve sit in design; filming-software
+  and session-reels sit in video. Only each SKILL.md ships in the catalog; the supporting files stay
+  in SkillsBot and Muse.
+- IDX-exchange skill: the Marketplace catalog now has a skill for live IDX stock market data from
+  Arjum (prices, movers, screener, analysis, broker flow, history, financials, ownership), read only
+  and quota aware; the API key is asked on first use, with a link to arjum.com to create an account
+  and get a key. Response shapes come from the Arjum docs and still need a live check in BINDER with a
+  real key.
+- CRM Studio v0.7.1: the Settings page now shows one channel at a time as tabs (WhatsApp, Telegram,
+  Messenger, Instagram DM, Threads, LinkedIn, TikTok), each with its own Add account action; the
+  licence limit now applies per channel (Premium 10, Business 5, Basic 1 account per channel) and the
+  owner code counts as Premium; the licence names now read Premium, Business, and Basic; the menu is
+  now an icon rail with labels on hover; the introduction page is now Profile Settings; the unneeded
+  WAHA sentence is gone; the WhatsApp card no longer shows the same account twice; and an MCP server
+  with a missing code/.env now answers a clean error instead of dying with a traceback.
+- CRM Studio v0.7.0 (annual MCP licence, R19): the package now gates all 36 MCP tools behind a yearly
+  licence (Tier C Rp600.000/yr for 1 operator account, B Rp1.000.000/yr for up to 5, A Rp1.500.000/yr
+  for up to 10); without a code the Studio shows an activation screen and every tool refuses with a
+  plain-language message, an expired licence blocks tools but leaves the dashboard readable, and the
+  runner pauses automatically when the licence lapses. The BINDER owner account passes without a
+  licence. Codes are signed Ed25519 tokens issued only on Patria's machine; the private key never
+  enters the repo or the package.
+- CRM Studio is now a Marketplace plugin (v0.6.0): the package ships in `plugins/crm-studio/` with six
+  MCP plugins and 36 tools for scraping, segmenting, drafting, sending, inbox, and campaigns, plus the
+  Studio UI server. Install the package with `install.sh`, then connect from the Marketplace: BINDER
+  starts the local MCP server at `~/.crm-studio/bin/crm-studio-mcp`. The package includes
+  operator-account rotation for scraping and the new `tunda` funnel state for out-of-office replies.
+- The README now follows the BananaV layout: a Download section with the latest release and its
+  installers, a Features section, and a short note on what is new in each release. The stale "no
+  public release" text is gone.
+- The Marketplace skill catalog (v9) now lists the six CRM Studio skills (CRM Scrape, CRM Segment, CRM
+  Followup, CRM Channels, CRM Memory, CRM Dashboard) in a new Marketing category, under a Commercial
+  License. The skills are BINDER-team instructions for the CRM Studio plugin: lead scraping,
+  segmentation, follow-up drafting, multi-channel sending, reply memory, and campaign control. The CRM
+  Studio plugin itself is unchanged at v0.7.1.
+
+### Changed
+
+- Settings now links BINDER to WhatsApp instead of to the mobile app: the "Mobile Connect" tab is now
+  "WhatsApp" and shows the linked numbers, the link flow (QR code or pairing code) and the WhatsApp
+  Orchestrator of the active server, the same panel Marketplace › Apps › WhatsApp shows.
+- Removed the mobile app card from the sidebar. The community card no longer waits for it.
+- Phones already linked keep working; the phone pairing itself is unchanged. Paired phones can again
+  be disconnected from Settings: the WhatsApp tab lists the phones signed in to this account, each
+  with a Disconnect action, and the permanent link can be revoked from there.
+
+### Removed
+
+- The Marketplace "no match" state no longer shows the fishing plush: the empty view now shows only
+  the text and the action buttons. The fishing video (`fishing.webm`) and still image
+  (`fishing-still.webp`) are deleted, and the two Storybook stories that used the clip as sample media
+  no longer show it.
+
+### Fixed
+
+- The CRM Studio plugin page now has a Launch CRM Studio button once the plugin is connected. It opens
+  the Studio web UI in the system browser.
+- A local server child now uses the same Keychain mode as the desktop app that starts it. A test app
+  that starts with `--use-mock-keychain` and `--password-store=basic` now passes both switches to the
+  child, so creating the first company no longer shows a macOS Keychain prompt from the child. A
+  packaged app never starts with these switches, so production still uses the real Keychain.
+- The production catalog build no longer rejects the ibelick skills: the skill validator now accepts
+  the ibelick source, which the catalog has listed since v8.
+
 ## [0.72.0] - 2026-11-16
 
 ### Added

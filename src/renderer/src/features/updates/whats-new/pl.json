@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Zobacz przepływ pracy firmy jako bieżące sterowanie: panel nad kanwą pokazuje uruchomione, oczekujące, ukończone i nieudane zadania firmy i każdego działu.",
+          "Zadania pojawiają się teraz jako węzły pod każdym agentem na kanwie przepływu pracy, ze swoim statusem i filtrem ukrywającym ukończone zadania.",
+          "CRM Studio jest teraz wtyczką Marketplace: zbieraj leady, segmentuj, twórz szkice, wysyłaj i kontynuuj kontakt z jednego Studio, z sześcioma wtyczkami MCP i przyciskiem uruchamiania po połączeniu.",
+          "Aplikacja zawiera teraz katalog 754 umiejętności, w tym dane giełdowe IDX na żywo, opowiadanie historii w strukturze pętli i wirtualne operacje oddziałów.",
+          "Czternaście umiejętności interfejsu dołączają do katalogu Marketplace od ibelick.",
+          "Katalog Marketplace zawiera teraz sześć umiejętności CRM Studio w nowej kategorii Marketing."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Ustawienia łączą teraz BINDER z WhatsApp zamiast z aplikacją mobilną, a połączony telefon możesz odłączyć właśnie tam.",
+          "Zarządzane środowisko uruchomieniowe Bun ma teraz wersję 1.4.5, czyli wydanie bezpieczeństwa.",
+          "Pusty stan Marketplace nie pokazuje już pluszowej ryby."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Testowa aplikacja nie pokazuje już przy starcie w trybie symulowanego Keychain monitu macOS Keychain od procesu podrzędnego lokalnego serwera.",
+          "Produkcyjna kompilacja katalogu nie odrzuca już umiejętności ibelick."
+        ]
+      }
+    ]
   }
 ]
