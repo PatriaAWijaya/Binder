@@ -77,10 +77,7 @@ type SkillSpec = {
   slug: string;
   category: SkillCategory;
   featured: boolean;
-} & (
-  | { source: "openbot"; license?: "commercial" }
-  | { source: UpstreamProvider; upstreamSkill: string; pack?: Pack }
-);
+} & ({ source: "openbot"; license?: "commercial" } | { source: UpstreamProvider; upstreamSkill: string; pack?: Pack });
 
 interface AgentSpec {
   category: SkillCategory;
