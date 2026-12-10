@@ -1,9 +1,16 @@
 name: Release desktop
 
+# This fork does not release from a tag push: the `validate` job cannot pass for
+# it. Its Universal Links step needs the deployed openbot.run site to serve
+# `app.binder.desktop`, which the upstream site does not, and the developer
+# decided not to loosen that check (3 Dec 2026). The release branch is `binder`,
+# not `main`. A pushed tag used to start a run that was certain to fail at
+# `validate`, so the tag trigger is gone. Fork releases are manual:
+# `.github/workflows/windows-build.yml` plus local builds, published with the
+# release script (docs/RELEASING.md). To restore tag-push releases, re-add the
+# `push: tags` trigger below, deploy the fork association file, and keep the
+# ancestor check on the fork release branch.
 on:
-  push:
-    tags:
-      - "v*.*.*"
   # A manual run publishes nothing. `host-signing` exercises the Host signing keychain on its own,
   # so a credential or keychain problem is found without pushing a tag; it builds nothing, and it
   # must run on a tag ref because the `release` environment admits only tags. `windows-signing`
@@ -24,10 +31,8 @@ on:
 
 permissions: {}
 
-# All tag pushes share one queue and run in push order. With one group per tag, two tags pushed
-# close together publish in parallel: if the older one publishes last, `--latest` and the updater
-# manifests point users back to it. `queue: max` keeps every pending run; the default keeps only the
-# newest pending run and cancels the others. Manual signing checks use their own queue.
+# Manual runs share one queue and run in dispatch order. `queue: max` keeps every
+# pending run; the default keeps only the newest pending run and cancels the others.
 concurrency:
   group: release-${{ github.event_name }}
   cancel-in-progress: false
@@ -38,7 +43,7 @@ jobs:
     name: Validate release tag
     # Gating the one job every build and the publish depend on keeps a host signing run off the
     # release path entirely, rather than relying on each of them to opt out.
-    if: github.event_name == 'push' || inputs.mode == 'dry-run'
+    if: inputs.mode == 'dry-run'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -54,14 +59,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Require release commit on main
+      - name: Require release commit on the release branch
         if: github.event_name == 'push'
         shell: bash
         run: |
-          git fetch origin main --no-tags
+          git fetch origin binder --no-tags
           release_commit="$(git rev-list -n 1 "$GITHUB_REF_NAME")"
-          if ! git merge-base --is-ancestor "$release_commit" origin/main; then
-            echo "Release tag $GITHUB_REF_NAME does not point to a commit on origin/main." >&2
+          if ! git merge-base --is-ancestor "$release_commit" origin/binder; then
+            echo "Release tag $GITHUB_REF_NAME does not point to a commit on origin/binder." >&2
             exit 1
           fi
 
@@ -113,7 +118,11 @@ jobs:
           echo "The release goes to $percentage% of installs at first."
           echo "percentage=$percentage" >> "$GITHUB_OUTPUT"
 
+      # The fork has no deployed site, so this step runs only on a real tag push.
+      # A dry run skips it. The check itself is unchanged: it still demands
+      # `app.binder.desktop` in the deployed association file.
       - name: Require deployed Universal Links support
+        if: github.event_name == 'push'
         shell: bash
         run: |
           verification_dir="$(mktemp -d)"

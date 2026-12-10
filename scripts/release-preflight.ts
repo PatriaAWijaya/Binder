@@ -19,18 +19,21 @@ const failures: string[] = [];
 if (!/^\d+\.\d+\.\d+$/.test(packageJson.version)) failures.push("package version is not semver");
 failures.push(...forkSectionProblems(changelog, packageJson.version));
 failures.push(...announcementProblems(await readFile(ANNOUNCEMENT_FILE, "utf8"), packageJson.version));
-failures.push(...whatsNewTranslationProblems(packageJson.version));
+// A release can have no What's new entry when it has nothing to show. That choice
+// must be explicit: pass --allow-missing-whats-new, or the missing entry fails here.
+const allowMissingWhatsNew = process.argv.includes("--allow-missing-whats-new");
+failures.push(...whatsNewTranslationProblems(packageJson.version, { allowMissing: allowMissingWhatsNew }));
 try {
   if (run("git", ["status", "--porcelain"])) failures.push("working tree is not clean");
 } catch {
   failures.push("The working tree could not be inspected");
 }
 try {
-  if (run("git", ["rev-list", "--left-right", "--count", "origin/main...HEAD"]) !== "0\t0") {
-    failures.push("main is not synchronized with origin/main");
+  if (run("git", ["rev-list", "--left-right", "--count", "origin/binder...HEAD"]) !== "0\t0") {
+    failures.push("binder is not synchronized with origin/binder");
   }
 } catch {
-  failures.push("The branch could not be compared with origin/main");
+  failures.push("The branch could not be compared with origin/binder");
 }
 try {
   if (run("git", ["tag", "--list", `v${packageJson.version}`])) {
@@ -48,24 +51,30 @@ try {
 }
 
 let releaseSecrets = "";
+let releaseSecretsChecked = false;
 try {
   releaseSecrets = run("gh", ["secret", "list", "--env", "release"]);
+  releaseSecretsChecked = true;
 } catch {
   failures.push("GitHub release secrets could not be inspected");
 }
-for (const name of [
-  "CSC_LINK",
-  "CSC_KEY_PASSWORD",
-  "CSC_INSTALLER_LINK",
-  "CSC_INSTALLER_KEY_PASSWORD",
-  "APPLE_ID",
-  "APPLE_APP_SPECIFIC_PASSWORD",
-  "APPLE_TEAM_ID",
-  "MAC_PROVISIONING_PROFILE",
-  "DISCORD_RELEASE_WEBHOOK_URL",
-]) {
-  if (!releaseSecrets.split("\n").some((line) => line.startsWith(`${name}\t`))) {
-    failures.push(`GitHub release secret ${name} is missing`);
+// An inspection failure leaves `releaseSecrets` empty, and an empty list must not read as
+// "every secret is missing": report the missing secrets only when the list was read.
+if (releaseSecretsChecked) {
+  for (const name of [
+    "CSC_LINK",
+    "CSC_KEY_PASSWORD",
+    "CSC_INSTALLER_LINK",
+    "CSC_INSTALLER_KEY_PASSWORD",
+    "APPLE_ID",
+    "APPLE_APP_SPECIFIC_PASSWORD",
+    "APPLE_TEAM_ID",
+    "MAC_PROVISIONING_PROFILE",
+    "DISCORD_RELEASE_WEBHOOK_URL",
+  ]) {
+    if (!releaseSecrets.split("\n").some((line) => line.startsWith(`${name}\t`))) {
+      failures.push(`GitHub release secret ${name} is missing`);
+    }
   }
 }
 // The Discord post mentions this role. Without it, the post job fails after the release.

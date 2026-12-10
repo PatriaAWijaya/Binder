@@ -525,7 +525,12 @@ Use the tone, the terms, and the screen names of the app catalogs in [i18n.md](i
 An agent gives these translations to small-model subagents, as the
 [release-upgrade-safety skill](../.agents/skills/release-upgrade-safety/SKILL.md#subagents-and-models) says.
 `bun scripts/whats-new-translations.ts <version>` checks the files; `release:preflight` and the
-tag workflow run it and stop a release that has no translation. A release that a file does not
+tag workflow run it and stop a release that has no translation. A version that the English file
+does not have stops them too. When the release intentionally has no dialog entry, pass
+`--allow-missing-whats-new` to `release:preflight`
+(`bun scripts/release-preflight.ts --allow-missing-whats-new`) or to the checker
+(`bun scripts/whats-new-translations.ts <version> --allow-missing-whats-new`). The choice must be
+explicit: a missing entry without the flag means the entry was forgotten. A release that a file does not
 have shows in English, so an older release that was never translated keeps its English text.
 
 The app bundles this text and loads it when needed, so reading it does not send data or require
@@ -589,7 +594,7 @@ version. See [the mobile Discord announcement](../apps/mobile/README.md#discord-
 
 ## Publish a version
 
-Start from a clean, up-to-date `main` branch. For the first release, `package.json` and
+Start from a clean, up-to-date `binder` branch. For the first release, `package.json` and
 `CHANGELOG.md` are already prepared as `0.1.0`; after CI passes, create its annotated tag directly:
 
 ```bash
@@ -613,7 +618,7 @@ preparation before creating the tag:
 ```bash
 git add package.json CHANGELOG.md changelog.d .github/release-announcement.json
 git commit -m "release: prepare vX.Y.Z"
-git push origin main
+git push origin binder
 bun run release:preflight
 git tag -a vX.Y.Z -m "BINDER vX.Y.Z"
 # When Signal changed since the previous tag, deploy and check Signal from
@@ -625,8 +630,11 @@ Before the merge of the preparation, the release-upgrade-safety skill starts the
 workflow on that branch (Step 2c). It sends one real message to each provider
 ([Live provider test](provider-live-e2e.md)). Do not push the tag when it has a stop.
 
-Pushing the version tag runs `.github/workflows/release.yml`.
-The tag workflow builds nothing until `https://openbot.run/join` and the Apple association file return
+Pushing the version tag does not run `.github/workflows/release.yml` in this fork: the tag
+trigger was removed because its `validate` job cannot pass here (see the workflow header).
+A fork release is built manually — `.github/workflows/windows-build.yml` for Windows, local
+builds for macOS and Linux — and published with the release script. When the tag workflow
+is restored, it builds nothing until `https://openbot.run/join` and the Apple association file return
 direct `200` responses: `/join` with `Cache-Control: no-store`, and the association file as
 `application/json` with the exact app IDs and paths: `/join` for the desktop app, and `/join` and
 `/agents/*` for the mobile app.
@@ -679,8 +687,7 @@ and an attestation of this public repository is a public Sigstore record. Use `-
 tag ref to check the macOS Host signing keychain, and `-f mode=windows-signing` on a tag ref to check
 Windows signing. `--ref` selects the workflow and the overlay, so the tag must point to the commit
 to test. Use a temporary `v0.0.0-*` tag. It matches the `release` environment policy. Its push
-starts a release run, but `Validate release tag` stops that run, because the tag never matches the
-`package.json` version:
+starts no release run in this fork (the tag trigger was removed), so delete it after the run:
 
 ```sh
 git tag v0.0.0-windows-signing-test <commit>
@@ -929,9 +936,11 @@ Before creating the first tag or any later release:
 0. run the Team API compatibility matrix for every protocol that remains in the adapter registry. The matrix must cover an older client with the new host, the new client with an older host, matching versions, no shared protocol, capability omission, unknown optional events, and malformed known events. Do not reduce this matrix because a protocol is old or because many application versions separate the peers. Confirm that each supported protocol still has unchanged client and host fixtures;
 
 1. run `bun run release:preflight` and resolve every reported release-secret or repository gate;
-2. confirm the `release` environment contains all eight macOS secrets above; Windows signs through
+2. confirm the `release` environment contains all nine macOS secrets above; Windows signs through
    the Azure federated credential and needs no secret; Linux remains unsigned;
-3. confirm the production `/join` page and Apple association file pass the deployment checks in CI;
+3. confirm the production `/join` page and Apple association file pass the deployment checks in CI.
+   Not applicable in this fork, which has no deployed site: the association check runs only on a
+   real tag push, and a dry run skips it (see `.github/workflows/release.yml`);
 4. run `bun install --frozen-lockfile` and `bun run check` from a clean clone;
 5. run `bun run package:verify` on macOS; Windows and Linux packaging and launch verification run on
    the release runners;
@@ -967,9 +976,10 @@ Before creating the first tag or any later release:
     confirm the AppImage starts with the sandbox on, that `xdg-open 'binder://join?...'` focuses the
     running application, that a provider downloads in-app, that the page rail is drawn, and that the
     microphone control is absent;
-14. confirm `CHANGELOG.md` and `.github/release-announcement.json` describe the version and the
-    working tree is clean;
-15. create and push the version commit, and create the tag locally, only after CI passes on `main`;
+14. confirm `CHANGELOG.md` has a fork-era section for the version, dated on or after 2026-11-17,
+    and `.github/release-announcement.json` describes the version, and the working tree is clean;
+15. create and push the version commit to `binder`, and create the tag locally, only after the
+    local gates pass (CI does not run on `binder`);
 16. read the running Signal commit of both machines from `curl -fsS https://signal1.openbot.run/health/live`
     and `curl -fsS https://signal2.openbot.run/health/live`, not from `signal.openbot.run`, which reaches only
     the entry machine. If a commit is missing or `unknown`, or if `git diff --quiet <running commit> <new tag> -- remote packages/contracts/src/signal-protocol`
@@ -981,7 +991,17 @@ Before creating the first tag or any later release:
     Confirm that `/health/live` of `signal1.openbot.run` and of `signal2.openbot.run` shows the tag commit. A client
     that needs a newer Signal fails until then: v0.33.0 shipped webhook routines while Signal was older
     than #1520, so every webhook route answered 404 (#1661);
-17. push the tag.
+17. push the tag. Pushing the tag starts no release workflow in this fork; build and publish
+    the release manually (see [Publish a version](#publish-a-version)).
+18. confirm the released-schema table matches the remote tag set, not the local checkout: check
+    it in CI, or locally through the git shim in `~/workspace/git-shims/` — a local check fails
+    by design when the local checkout has tags the remote lacks;
+19. confirm the plugin catalog and the skill catalog are fresh before the tag: run
+    `bun run marketplace:build:plugins -- --check`, and rebuild the skill catalog when its
+    sources changed;
+20. run the release-upgrade-safety audit (Gate A–H) since the previous release and archive its
+    report before the tag. `bun run release:preflight` is a local gate, not a substitute for CI:
+    a green preflight does not mean the release path is proven.
 
 The macOS ZIP must be smaller than 800,000,000 bytes and smaller than the official `0.1.21` ZIP.
 Do not publish when either size gate fails, the `0.1.21` canary update crashes, or Windows starts NSIS

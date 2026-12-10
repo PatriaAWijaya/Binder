@@ -2,10 +2,12 @@
 // `src/renderer/src/features/updates/whats-new/<locale>.json` in the app language and the English
 // text for each release that a file does not have. See docs/RELEASING.md#post-update-notes.
 //
-//   bun scripts/whats-new-translations.ts [<version>]
+//   bun scripts/whats-new-translations.ts [<version>] [--allow-missing-whats-new]
 //
 // It checks that each translation has the shape of its English release, and, with a version that
-// the English file has, that every language translates it.
+// the English file has, that every language translates it. A version that the English file
+// does not have stops the release, unless `--allow-missing-whats-new` says the release
+// intentionally has no dialog entry.
 //
 // No package imports: `release.yml` runs this before `bun install`.
 
@@ -66,12 +68,23 @@ function readReleases(file: string): Release[] | string {
 const shape = (release: Release) =>
   [release.notices.length, ...release.groups.map((group) => `${group.type}:${group.items.length}`)].join(" ");
 
-/** What stops the translated notes from shipping. Empty when they are ready. */
-export function whatsNewTranslationProblems(version?: string): string[] {
+/**
+ * What stops the translated notes from shipping. Empty when they are ready.
+ *
+ * A version that the English file does not have is a problem, unless `allowMissing`
+ * is set: a release can have no dialog entry when it has nothing to show, but that
+ * choice must be explicit, not a forgotten entry.
+ */
+export function whatsNewTranslationProblems(version?: string, options?: { allowMissing?: boolean }): string[] {
   const english = readReleases(ENGLISH_FILE);
   if (typeof english === "string") return [english];
   const englishByVersion = new Map(english.map((release) => [release.version, release]));
   const problems: string[] = [];
+  if (version && !englishByVersion.has(version) && !options?.allowMissing) {
+    problems.push(
+      `${ENGLISH_FILE} has no ${version} entry. Add one, or pass --allow-missing-whats-new when the release intentionally has no What's new notes.`,
+    );
+  }
   for (const locale of TRANSLATED_LOCALES) {
     if (locale === "en") continue;
     const file = translationFile(locale);
@@ -101,7 +114,9 @@ export function whatsNewTranslationProblems(version?: string): string[] {
 }
 
 if (import.meta.main) {
-  const problems = whatsNewTranslationProblems(process.argv[2]);
+  const problems = whatsNewTranslationProblems(process.argv[2], {
+    allowMissing: process.argv.includes("--allow-missing-whats-new"),
+  });
   for (const problem of problems) process.stderr.write(`${problem}\n`);
   if (problems.length > 0) {
     process.stderr.write("See docs/RELEASING.md#post-update-notes.\n");

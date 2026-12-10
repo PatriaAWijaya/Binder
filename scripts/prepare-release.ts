@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
@@ -63,6 +64,18 @@ if (!isOneOf(["major", "minor", "patch"] as const, increment)) {
   throw new Error("Usage: bun scripts/prepare-release.ts <major|minor|patch> [--mobile]");
 }
 const target = args.includes("--mobile") ? MOBILE : DESKTOP;
+
+// A release starts from a clean tree: the preparation writes the version files and the
+// changelog, and a dirty tree would mix unrelated changes into the release commit.
+let treeStatus: string;
+try {
+  treeStatus = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
+} catch {
+  throw new Error("The working tree could not be inspected. Is git available?");
+}
+if (treeStatus !== "") {
+  throw new Error("The working tree is not clean. Commit or stash your changes, then prepare the release.");
+}
 
 const versionSources = await Promise.all(target.versionFiles.map((path) => readFile(path, "utf8")));
 const versions = versionSources.map((source, index) => fileVersion(source, target.versionFiles[index] ?? ""));
