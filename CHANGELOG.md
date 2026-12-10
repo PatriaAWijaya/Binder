@@ -39,7 +39,7 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
 - The CRM Studio plugin now shows the BINDER mark as its icon in the Marketplace instead of the
   generic puzzle icon. The icon is the blue BINDER mark served from the BINDER repository; the live
   openbot.run icon is the old upstream lilac artwork and is not used.
-- BINDER v0.1.4: the app version is now 0.1.4. This release ships the 754-skill catalog (IDX-exchange,
+- BINDER v0.1.4: the app version is now 0.1.4. This release ships the 774-skill catalog (IDX-exchange,
   storytelling, and virtual-branch-operations join the catalog), the Settings page now links WhatsApp
   instead of Mobile Connect, and the fishing plush is gone from the Marketplace empty state.
 - The managed Bun runtime is now 1.4.5, a security release: it fixes a use-after-free in the LSQUIC
