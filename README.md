@@ -718,7 +718,7 @@ described above.
 Releases are tag-driven: `bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
 After review, commit, preflight, and tag the release; pushing the tag builds the release in GitHub
 Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md). The latest
-release is [0.1.2](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.2); see
+release is [0.1.4](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.4); see
 [Download](#download) to get it.
 
 > [!NOTE]
