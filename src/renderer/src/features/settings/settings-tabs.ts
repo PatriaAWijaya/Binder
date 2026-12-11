@@ -4,6 +4,7 @@ import {
   Bell,
   CircleArrowDown,
   CreditCard,
+  MessageCircle,
   Mic,
   MousePointer2,
   Palette,
@@ -12,7 +13,6 @@ import {
   Power,
   Server,
   Settings,
-  Smartphone,
   UserRound,
 } from "@openbot/ui";
 import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
@@ -28,7 +28,7 @@ export type SettingsTab =
   | "computer-use"
   | "profile"
   | "billing"
-  | "mobile-connect"
+  | "whatsapp"
   | "updates"
   | "servers"
   | "hosted-servers";
@@ -161,22 +161,21 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     rows: [],
   },
   {
-    value: "mobile-connect",
-    titleKey: "settings.tab.mobileConnect.title",
-    descriptionKey: "settings.tab.mobileConnect.description",
-    icon: Smartphone,
+    value: "whatsapp",
+    titleKey: "settings.tab.whatsapp.title",
+    descriptionKey: "settings.tab.whatsapp.description",
+    icon: MessageCircle,
     group: "settings.sections.group.account",
     rows: [
       {
-        titleKey: "settings.mobileConnect.phones.title",
-        descriptionKey: "settings.mobileConnect.phones.description",
+        titleKey: "connector.whatsapp.numbersTitle",
+        descriptionKey: "connector.whatsapp.description",
       },
-      { titleKey: "settings.mobileConnect.phones.add", descriptionKey: "settings.mobileConnect.add.question" },
-      { titleKey: "settings.mobileConnect.link.title", descriptionKey: "settings.mobileConnect.link.cardHint" },
       {
-        titleKey: "settings.mobileConnect.route.title",
-        descriptionKey: "settings.mobileConnect.route.description",
+        titleKey: "connector.whatsapp.orchestratorTitle",
+        descriptionKey: "connector.whatsapp.orchestratorDescription",
       },
+      { titleKey: "connector.whatsapp.linkNumber" },
     ],
   },
   {

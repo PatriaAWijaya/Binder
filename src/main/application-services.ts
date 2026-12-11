@@ -325,7 +325,7 @@ import {
   startLocalServerChild,
 } from "./local-server-child";
 import { LOCAL_SERVERS_FILE } from "./local-servers/local-server-registry";
-import { LocalServers, sandboxArguments } from "./local-servers/local-servers";
+import { keychainArguments, LocalServers, sandboxArguments } from "./local-servers/local-servers";
 import { createLoginItem } from "./login-item";
 import { LogoColorService } from "./logo-color-service";
 import type { MacHapticFeedback } from "./mac-haptic-feedback";
@@ -2669,6 +2669,20 @@ export async function createApplicationServices({
         return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
       },
       turnAnswer,
+      // A task step runs the task it mirrors: the task list is the read, and a message into
+      // the task's own thread starts its next turn. The idempotency key is the step's, so a
+      // second attempt after a restart finds the message the first one sent.
+      readTask: (agentId, taskId) => service.listTasks(agentId).tasks.find((task) => task.id === taskId) ?? null,
+      sendTaskMessage: (agentId, taskId, text, idempotencyKey) =>
+        service.sendMessage({ agentId, taskId, text, clientMessageId: idempotencyKey }).pipe(
+          Effect.flatMap((receipt) => {
+            const delivery = receipt.deliveries[0];
+            return delivery
+              ? Effect.succeed(delivery.id)
+              : Effect.fail({ cause: new Error("The task message was not queued.") });
+          }),
+          Effect.mapError((failure) => ({ cause: failure })),
+        ),
       // A workflow step is a routine handoff whose routine is the workflow.
       sendHandoff: (input) => service.enqueueRoutineHandoff(input),
       filePath: (attachmentId) =>
@@ -4211,6 +4225,7 @@ export async function createApplicationServices({
               ...(app.isPackaged ? [] : [app.getAppPath()]),
               ...ozonePlatformArguments(),
               ...sandboxArguments(process.argv.slice(1)),
+              ...keychainArguments(process.argv.slice(1)),
             ],
           },
           trash: (path) => shell.trashItem(path),

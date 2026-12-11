@@ -28,6 +28,7 @@ const RUNTIME_FIELDS: Record<WorkflowNodeKind, readonly string[]> = {
     "text",
   ],
   agent: ["agentId", "task"],
+  task: ["taskId", "agentId", "title", "status", "error"],
   llm: ["provider", "model", "effort", "prompt", "system"],
   condition: ["rule", "provider", "model", "effort"],
   approval: ["question"],

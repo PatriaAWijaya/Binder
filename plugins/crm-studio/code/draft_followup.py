@@ -29,7 +29,7 @@ import segment
 
 WIB = ZoneInfo("Asia/Jakarta")
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "deepseek-r1:1.5b")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
 
 _VARIASI_SAPAAN = ["Halo", "Selamat pagi", "Selamat siang", "Hai"]
 _VARIASI_PENUTUP = [
@@ -138,10 +138,12 @@ def _draf_ollama(ctx: dict) -> str:
 
 
 def draft_followup(lead_id: str, provider: str = "template",
-                   channel: str = "whatsapp", campaign_id: str | None = None) -> dict:
+                   channel: str = "whatsapp", campaign_id: str | None = None,
+                   akun_operator_id: str | None = None) -> dict:
     """Susun + simpan draf follow-up (status='draf', TIDAK dikirim).
     campaign_id: bila diisi, draf diatribusikan ke campaign itu (dipakai
     runner); bila kosong, pakai campaign dari stage lead (perilaku Fase 2).
+    G3: draf tercatat beserta akun pengirimnya (akun_operator_id).
     Return {lead_id, draf, provider, fallback, alasan}."""
     ctx = build_context(lead_id)
     stage = ctx["stage"] or {}
@@ -166,10 +168,11 @@ def draft_followup(lead_id: str, provider: str = "template",
         draf = _draf_template(ctx)
         percobaan += 1
     db.exec_sql(
-        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, waktu) "
-        "VALUES (%s, %s, 'keluar', %s, %s, 'draf', now())"
+        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, akun_operator_id, waktu) "
+        "VALUES (%s, %s, 'keluar', %s, %s, 'draf', %s, now())"
         % (db.esc(lead_id), db.esc(campaign_id) if campaign_id else "NULL",
-           db.esc(draf), db.esc(channel)))
+           db.esc(draf), db.esc(channel),
+           db.esc(akun_operator_id) if akun_operator_id else "NULL"))
     return {"lead_id": lead_id, "draf": draf, "provider": dipakai,
             "fallback": fallback, "alasan": alasan,
             "stage": stage.get("kategori"), "panjang": len(draf)}

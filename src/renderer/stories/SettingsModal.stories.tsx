@@ -1,15 +1,10 @@
-import type {
-  AvatarImageInput,
-  CentralAuthUser,
-  MobileConnectedDevice,
-  ServerSummary,
-  UpdateStatus,
-} from "@openbot/contracts/ipc";
+import type { AvatarImageInput, CentralAuthUser, ServerSummary, UpdateStatus } from "@openbot/contracts/ipc";
 import { Button, Toaster, toast } from "@openbot/ui";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettingsValue } from "@openbot/ui/features/settings/app-settings";
-import { createSignal, onCleanup } from "solid-js";
+import { createMemo, createSignal, onCleanup } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { createWhatsAppConnector } from "../src/features/connectors/whatsapp-connector";
 import { SettingsModal } from "../src/features/settings/SettingsModal";
 import type { SettingsTab } from "../src/features/settings/settings-tabs";
 import type { CodexLiveAccess } from "../src/features/speech/codex-live-access";
@@ -116,29 +111,15 @@ function SettingsModalStory(props: {
   const [value, setValue] = createSignal({ ...storyGeneralSettings });
   const [updateStatus, setUpdateStatus] = createSignal<UpdateStatus>(storyInitialUpdateStatus(props));
   const [account, setAccount] = createSignal<CentralAuthUser>({ ...storyAccount });
+  /** The WhatsApp numbers of the preview host, through the mock messaging API. */
+  const whatsappController = createMemo(() =>
+    createWhatsAppConnector(() => mock.api.messaging, { agents: () => STORY_AGENTS }),
+  );
   // The notification level and the mute of each server, as the server list of the app keeps them.
   const [servers, setServers] = createSignal<readonly ServerSummary[]>(STORY_SERVERS);
   const updateServer = (serverId: string, change: Partial<ServerSummary>): void => {
     setServers((list) => list.map((server) => (server.id === serverId ? { ...server, ...change } : server)));
   };
-  const [mobileDevices, setMobileDevices] = createSignal<MobileConnectedDevice[]>([
-    {
-      sessionId: "11111111-1111-4111-8111-111111111111",
-      name: "Norbert’s iPhone",
-      platform: "ios",
-      connectedAt: Date.now() - 86_400_000,
-      lastActiveAt: Date.now() - 45_000,
-      via: "code",
-    },
-    {
-      sessionId: "22222222-2222-4222-8222-222222222222",
-      name: "Pixel 9",
-      platform: "android",
-      connectedAt: Date.now() - 3_600_000,
-      lastActiveAt: Date.now() - 600_000,
-      via: "link",
-    },
-  ]);
 
   async function updateAccountAvatar(image: AvatarImageInput | null): Promise<void> {
     const avatarUrl = image
@@ -159,31 +140,6 @@ function SettingsModalStory(props: {
         ? { ...storyUpdateStatus, phase: "available", availableVersion: props.stagedVersion, checkedAt }
         : { ...storyUpdateStatus, phase: "up-to-date", checkedAt },
     );
-  }
-
-  /** A phone scans the code and signs in a few seconds after the code shows. */
-  let scanTimer: number | undefined;
-  onCleanup(() => window.clearTimeout(scanTimer));
-  async function createMobileConnect(): Promise<{ qrData: string; expiresAt: number }> {
-    window.clearTimeout(scanTimer);
-    scanTimer = window.setTimeout(() => {
-      setMobileDevices((current) => [
-        ...current,
-        {
-          sessionId: crypto.randomUUID(),
-          name: "Work iPhone",
-          platform: "ios",
-          connectedAt: Date.now(),
-          lastActiveAt: Date.now(),
-          via: "code",
-        },
-      ]);
-    }, 6_000);
-    return {
-      qrData:
-        "binder://mobile-connect?api=https%3A%2F%2Fapi.openbot.run&ticket=storybook-mobile-ticket_1234567890abcdef",
-      expiresAt: Date.now() + 120_000,
-    };
   }
 
   return (
@@ -233,22 +189,9 @@ function SettingsModalStory(props: {
               onSetChatColor={async (chatColor) => {
                 setAccount((current) => ({ ...current, chatColor }));
               }}
-              onCreateMobileConnect={createMobileConnect}
-              onCancelMobileConnect={async () => {
-                window.clearTimeout(scanTimer);
-                await mock.api.auth.cancelMobileConnect();
-              }}
-              onGetMobileConnectLink={mock.api.auth.getMobileConnectLink}
-              onCreateMobileConnectLink={mock.api.auth.createMobileConnectLink}
-              onRevokeMobileConnectLink={mock.api.auth.revokeMobileConnectLink}
-              onListMobileConnectedDevices={async () => mobileDevices()}
+              whatsappController={whatsappController()}
               onListAccountSessions={mock.api.auth.listAccountSessions}
               onRevokeAccountSession={mock.api.auth.revokeAccountSession}
-              onRevokeMobileConnectedDevice={async (sessionId) => {
-                setMobileDevices((current) => current.filter((device) => device.sessionId !== sessionId));
-              }}
-              onGetRemoteNetworkRoute={mock.api.getRemoteNetworkRoute}
-              onSetRemoteNetworkRoute={(route) => mock.api.setRemoteNetworkRoute({ route })}
               onUpdateAction={runUpdateAction}
               billingApi={billingApi}
               hostedServersApi={props.hostedServers ? hostedServersApi : undefined}
@@ -277,11 +220,6 @@ const meta = {
     onUpdateAccountName: fn(async () => undefined),
     onUpdateAccountAvatar: fn(async () => undefined),
     onSetChatColor: fn(async () => undefined),
-    onCreateMobileConnect: fn(async () => ({
-      qrData:
-        "binder://mobile-connect?api=https%3A%2F%2Fapi.openbot.run&ticket=storybook-mobile-ticket_1234567890abcdef",
-      expiresAt: Date.now() + 120_000,
-    })),
   },
   parameters: {
     layout: "fullscreen",
@@ -386,9 +324,9 @@ export const VoiceCodexSignIn: Story = {
   render: () => <SettingsModalStory initialOpen initialTab="voice" codexLiveAccess="signIn" />,
 };
 
-/** The install guide for each phone, the sign-in code and the connected phones. */
-export const MobileConnect: Story = {
-  render: () => <SettingsModalStory initialOpen initialTab="mobile-connect" />,
+/** The linked WhatsApp numbers, and Link a number opens the connector's link dialog. */
+export const WhatsApp: Story = {
+  render: () => <SettingsModalStory initialOpen initialTab="whatsapp" />,
 };
 
 /** The agent dock above the other apps, with the switches for hiding it in the screen edge. */

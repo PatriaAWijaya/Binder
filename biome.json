@@ -41,7 +41,9 @@
       "!src/renderer/src/vendor",
       "!packages/whatsapp/vendor",
       "!marketplace/production-catalog/bundles",
-      "!resources/skill-catalog"
+      "!resources/skill-catalog",
+      "!plugins/crm-studio/code/static/leaflet",
+      "!plugins/crm-studio/code/static/markercluster"
     ]
   },
   "formatter": {

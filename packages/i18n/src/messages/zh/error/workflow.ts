@@ -13,6 +13,8 @@ export const messages = {
   "error.workflow.nodeUnsupported": "该版本的 BINDER 暂时无法运行图片、文件和消息步骤。",
   "error.workflow.interrupted": "该步骤运行时 BINDER 停止了，请再次运行。",
   "error.workflow.agentMissing": "为该步骤选择一个助手。",
+  "error.workflow.taskMissing": "该任务已不存在。",
+  "error.workflow.taskUnsupported": "该服务器无法运行任务步骤，请更新运行它的电脑上的 BINDER。",
   "error.workflow.handoffFailed": "BINDER 无法把该步骤发送给它的助手。",
   "error.workflow.agentStepEnded": "该步骤的助手消息在助手回答之前已被移除。",
   "error.workflow.conditionUnclear": "模型没有回答“是”或“否”。",

@@ -1774,5 +1774,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "See the company workflow as a live control: a panel above the canvas lists the running, waiting, completed and failed tasks for the company and each division.",
+          "Tasks now appear as nodes under each agent on the workflow canvas, with their status and a filter to hide completed tasks.",
+          "CRM Studio is now a Marketplace plugin: scrape, segment, draft, send and follow up from one Studio, with six MCP plugins and a launch button once connected.",
+          "The app now ships the 754-skill catalog, including live IDX stock data, loop-structured storytelling and virtual branch operations.",
+          "Fourteen UI skills join the Marketplace catalog from ibelick.",
+          "The Marketplace catalog now lists the six CRM Studio skills in a new Marketing category."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Settings now links BINDER to WhatsApp instead of a mobile app, and you can disconnect a linked phone from there.",
+          "The managed Bun runtime is now 1.4.5, a security release.",
+          "The Marketplace empty state no longer shows the fishing plush."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "A test app no longer shows a macOS Keychain prompt from the local server child when it starts with the mock Keychain mode.",
+          "The production catalog build no longer rejects the ibelick skills."
+        ]
+      }
+    ]
   }
 ]

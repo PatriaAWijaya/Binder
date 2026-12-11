@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Şirketin iş akışını canlı bir kontrol olarak görün: tuvalin üstündeki panel, şirketin ve her bölümün çalışan, bekleyen, tamamlanan ve başarısız olan görevlerini listeler.",
+          "Görevler artık iş akışı tuvalinde her ajanın altında düğüm olarak görünür; durumları ve tamamlanan görevleri gizleyen bir filtre de vardır.",
+          "CRM Studio artık bir Pazaryeri eklentisidir: tek bir Studio'dan potansiyel müşteri toplayın, segmentlere ayırın, taslak hazırlayın, gönderin ve takibini yapın; altı MCP eklentisi ve bağlandıktan sonra bir başlatma düğmesi vardır.",
+          "Uygulama artık 754 becerilik kataloğu sunar; canlı IDX borsa verileri, döngü yapılı hikâye anlatımı ve sanal şube işlemleri dahildir.",
+          "On dört arayüz becerisi ibelick'ten Pazaryeri kataloğuna katılır.",
+          "Pazaryeri kataloğu artık altı CRM Studio becerisini yeni bir Marketing kategorisinde listeler."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Ayarlar artık BINDER'ı mobil uygulama yerine WhatsApp'a bağlar ve bağlı bir telefonu oradan ayırabilirsiniz.",
+          "Yönetilen Bun çalışma zamanı artık 1.4.5 sürümündedir ve bu bir güvenlik sürümüdür.",
+          "Pazaryeri'nin boş durumu artık peluş balığı göstermez."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Bir test uygulaması, sahte Keychain modunda başlatıldığında yerel sunucu alt sürecinden gelen macOS Keychain istemini artık göstermez.",
+          "Kataloğun üretim derlemesi artık ibelick becerilerini reddetmez."
+        ]
+      }
+    ]
   }
 ]

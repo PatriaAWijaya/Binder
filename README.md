@@ -21,15 +21,14 @@ Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and 
 (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local
 queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
 
-BINDER 0.1.3 is the latest release, the Community edition. See [Download](#download) to get it, or
+BINDER 0.1.4 is the latest release, the Community edition. The tree is at 0.1.4 in development on
+the `binder` branch. See [Download](#download) to get the latest release, or
 [Building from source](#building-from-source) to build it.
 
-**New in 0.1.3:** divisions are now born with a model, the CEO recommends one and you confirm or
-change it on the approval card; the skill catalog is now 751 skills, each verified by direct
-reading, with the 106-skill CEO pack installing automatically when you contract a CEO; and the
-Windows installer builds again from the same tree as macOS and Linux. See the
-[changelog](CHANGELOG.md) for what changed in each version and the
-[Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the notes of each release.
+**New in 0.1.4:** the Workflows page is now a live control with task nodes under each agent, and
+CRM Studio ships as a Marketplace plugin with the 774-skill catalog. See the [changelog](CHANGELOG.md) for what changed
+in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
+notes of each release.
 
 > [!WARNING]
 > Agents run with `danger-full-access` and `approvalPolicy: never`. They can read and modify files,
@@ -43,9 +42,9 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | `BINDER-0.1.3-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | `BINDER-0.1.3-x64.exe` | Open the installer and follow the steps. |
-| Linux (x64) | `BINDER-0.1.3-x64.AppImage` | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | `BINDER-0.1.4-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | `BINDER-0.1.4-x64.exe` | Open the installer and follow the steps. |
+| Linux (x64) | `BINDER-0.1.4-x86_64.AppImage` | `chmod +x` the AppImage and run it. |
 
 The Releases page also has the other builds (macOS Intel, Linux arm64, the ZIP update files, and
 the macOS Host package) and the SHA256 checksums.
@@ -56,7 +55,8 @@ from System Settings › Privacy & Security.
 
 ### Recent updates
 
-- **0.1.3** — Divisions are born with a model; catalog 751 skills with the 106-skill CEO pack; Windows installer builds again.
+- **0.1.4** — The Workflows page is now a live control with task nodes under each agent; CRM Studio is a Marketplace plugin; the catalog is now 774 skills.
+- **0.1.3** — The catalog is now 751 skills in the bundle; divisions are born with a model; the Windows installer builds again.
 - **0.1.2** — The Dock icon now keeps the new BINDER mark when a logo color is chosen; regenerated logo color icons.
 - **0.1.1** — The new app icon and the bundled skill catalog v7 (153 skills).
 - **0.1.0** — The first BINDER release: new name, new mark and wordmark, catalog v7, and the organisation direction flow.
@@ -113,8 +113,13 @@ bun install --frozen-lockfile
 bun run dist:mac
 ```
 
-`bun run dist:mac` builds an unsigned local DMG on a Mac. `bun run dist:win` builds an unsigned
+`bun run dist:mac` builds an unsigned local DMG on a Mac, for local use only: it signs
+nothing, notarizes nothing, and never publishes (`--publish never`), so it cannot upload
+artifacts to a release by accident. `bun run dist:win` builds an unsigned
 Windows installer on Windows, and `bun run dist:linux` builds an unsigned Linux AppImage on Linux.
+The signed, published macOS build is `bun run dist:release` instead: it keeps signing and
+notarization on (no `identity=null`, no `notarize=false`) and still passes `--publish never`,
+so the artifacts are built for the release workflow to upload, not pushed by the command itself.
 See [Development](#development) for the required toolchain.
 
 The AppImage does not need libfuse2, so it also runs on Arch Linux and Omarchy. It mounts itself
@@ -713,7 +718,7 @@ described above.
 Releases are tag-driven: `bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
 After review, commit, preflight, and tag the release; pushing the tag builds the release in GitHub
 Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md). The latest
-release is [0.1.3](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.3); see
+release is [0.1.4](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.4); see
 [Download](#download) to get it.
 
 > [!NOTE]

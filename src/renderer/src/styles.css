@@ -57,6 +57,7 @@
 @import "./features/usage/usage-audit.css";
 @import "./features/schedule/schedule.css";
 @import "./features/company/company.css";
+@import "./features/workflows/workflows.css";
 @import "./features/org-structure/org-structure.css";
 @import "@openbot/ui/features/agents/agent-picker.css";
 @import "./features/agents/agents-empty-state.css";
@@ -73,7 +74,6 @@
 @import "./features/files/library.css";
 @import "./features/crm/crm-page.css";
 @import "@openbot/ui/features/settings/opencode-key-dialog.css";
-@import "./features/settings/settings-mobile-connect.css";
 @import "@openbot/ui/features/settings/settings-hosted-sites.css";
 @import "@openbot/ui/features/settings/integration-layout.css";
 @import "@openbot/ui/features/settings/provider-settings-page.css";

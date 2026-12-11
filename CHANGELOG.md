@@ -8,6 +8,201 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-10
+
+### Added
+
+- The live control panel on the Workflows page now shows a Working section above the blocked list:
+  each task that runs now lists its agent, its title, the running label, and the live progress text as
+  the provider reports it (for example "Reviewing the latest tool result…"); a task with no progress
+  text shows only its title and the running label. A row focuses its task node on the canvas, as a
+  blocked row does. The progress still shows in the panel, not on the node, so the graph is not
+  rewritten on every progress tick.
+- The Workflows page now shows the company workflow as a live control: a panel above the canvas lists
+  the running, waiting, completed and failed task counts for the company and for each division, the
+  agents with no task yet, and the blocked items (what, who, since when, and why), and a blocked row
+  focuses its node on the canvas. A task that waits in the queue too long (over 24 hours), a task that
+  failed or was interrupted, a failed run, a wait for an answer past the draft 48-hour threshold, a
+  task that failed twice in a row (draft), and a usage limit that did not recover after its reset time
+  all count as blocked; an agent with no task never counts as blocked. A working task node now pulses
+  on the canvas, and a queued task node shows its hold reason as text (for example "Waiting — Usage
+  limit reached"). The running progress of a task shows in the panel, not on the node, so the graph is
+  not rewritten on every progress tick.
+- The company workflow now shows the tasks of each agent as task nodes below the agent, with an edge
+  from the agent to each task, and no new division appears for them. A task node shows the task title
+  and its status (Working, Waiting, Not started, Completed, Failed, Stopped, or Closed), with the
+  provider's reason when the task failed. A task that closed stays on the canvas with its final
+  status, and the canvas toolbar hides completed tasks while the filter is on. An agent with more than
+  five tasks shows the first five and a "+N more tasks" chip that opens the rest. Migration 77 lets
+  the workflow tables store the new `task` node kind; the kind crosses the Team API as an open name,
+  so an older client shows such a workflow read-only.
+- The CRM Studio plugin now shows the BINDER mark as its icon in the Marketplace instead of the
+  generic puzzle icon. The icon is the blue BINDER mark served from the BINDER repository; the live
+  openbot.run icon is the old upstream lilac artwork and is not used.
+- BINDER v0.1.4: the app version is now 0.1.4. This release ships the 774-skill catalog (IDX-exchange,
+  storytelling, and virtual-branch-operations join the catalog), the Settings page now links WhatsApp
+  instead of Mobile Connect, and the fishing plush is gone from the Marketplace empty state.
+- The managed Bun runtime is now 1.4.5, a security release: it fixes a use-after-free in the LSQUIC
+  HTTP/3 stack (GHSA-p268-p2w7-qr8x) and updates TLS, DNS, and SQLite to 3.54.1.
+- storytelling skill: the Marketplace catalog now has a skill that turns a draft script into a
+  loop-structured story (stakes, big question, head fake, re-hook), chaining loops to hold attention
+  to the end, with worked examples for reels, NGO impact stories, outreach scripts, and proposal
+  narratives. The four beats come from a short-form video by Johnny | AI Marketing (24 Nov 2026),
+  restated in original wording; the creator's full playbook is not part of the skill.
+- Fourteen UI skills join the catalog from ibelick/skills (MIT, pinned by commit in
+  marketplace/production-catalog/catalog.json with its MIT text in licenses/): baseline-ui,
+  component-canvas, create-canvas, create-design-md, device-frames, extract-taste, filming-software,
+  fixing-accessibility, fixing-metadata, fixing-motion-performance, improve-ui,
+  photographing-software, session-reels, and ui-skills-root. Twelve sit in design; filming-software
+  and session-reels sit in video. Only each SKILL.md ships in the catalog; the supporting files stay
+  in SkillsBot and Muse.
+- IDX-exchange skill: the Marketplace catalog now has a skill for live IDX stock market data from
+  Arjum (prices, movers, screener, analysis, broker flow, history, financials, ownership), read only
+  and quota aware; the API key is asked on first use, with a link to arjum.com to create an account
+  and get a key. Response shapes come from the Arjum docs and still need a live check in BINDER with a
+  real key.
+- CRM Studio v0.7.1: the Settings page now shows one channel at a time as tabs (WhatsApp, Telegram,
+  Messenger, Instagram DM, Threads, LinkedIn, TikTok), each with its own Add account action; the
+  licence limit now applies per channel (Premium 10, Business 5, Basic 1 account per channel) and the
+  owner code counts as Premium; the licence names now read Premium, Business, and Basic; the menu is
+  now an icon rail with labels on hover; the introduction page is now Profile Settings; the unneeded
+  WAHA sentence is gone; the WhatsApp card no longer shows the same account twice; and an MCP server
+  with a missing code/.env now answers a clean error instead of dying with a traceback.
+- CRM Studio v0.7.0 (annual MCP licence, R19): the package now gates all 36 MCP tools behind a yearly
+  licence (Tier C Rp600.000/yr for 1 operator account, B Rp1.000.000/yr for up to 5, A Rp1.500.000/yr
+  for up to 10); without a code the Studio shows an activation screen and every tool refuses with a
+  plain-language message, an expired licence blocks tools but leaves the dashboard readable, and the
+  runner pauses automatically when the licence lapses. The BINDER owner account passes without a
+  licence. Codes are signed Ed25519 tokens issued only on Patria's machine; the private key never
+  enters the repo or the package.
+- CRM Studio is now a Marketplace plugin (v0.6.0): the package ships in `plugins/crm-studio/` with six
+  MCP plugins and 36 tools for scraping, segmenting, drafting, sending, inbox, and campaigns, plus the
+  Studio UI server. Install the package with `install.sh`, then connect from the Marketplace: BINDER
+  starts the local MCP server at `~/.crm-studio/bin/crm-studio-mcp`. The package includes
+  operator-account rotation for scraping and the new `tunda` funnel state for out-of-office replies.
+- The README now follows the BananaV layout: a Download section with the latest release and its
+  installers, a Features section, and a short note on what is new in each release. The stale "no
+  public release" text is gone.
+- The Marketplace skill catalog (v9) now lists the six CRM Studio skills (CRM Scrape, CRM Segment, CRM
+  Followup, CRM Channels, CRM Memory, CRM Dashboard) in a new Marketing category, under a Commercial
+  License. The skills are BINDER-team instructions for the CRM Studio plugin: lead scraping,
+  segmentation, follow-up drafting, multi-channel sending, reply memory, and campaign control. The CRM
+  Studio plugin itself is unchanged at v0.7.1.
+
+### Changed
+
+- Settings now links BINDER to WhatsApp instead of to the mobile app: the "Mobile Connect" tab is now
+  "WhatsApp" and shows the linked numbers, the link flow (QR code or pairing code) and the WhatsApp
+  Orchestrator of the active server, the same panel Marketplace › Apps › WhatsApp shows.
+- Removed the mobile app card from the sidebar. The community card no longer waits for it.
+- Phones already linked keep working; the phone pairing itself is unchanged. Paired phones can again
+  be disconnected from Settings: the WhatsApp tab lists the phones signed in to this account, each
+  with a Disconnect action, and the permanent link can be revoked from there.
+
+### Removed
+
+- The Marketplace "no match" state no longer shows the fishing plush: the empty view now shows only
+  the text and the action buttons. The fishing video (`fishing.webm`) and still image
+  (`fishing-still.webp`) are deleted, and the two Storybook stories that used the clip as sample media
+  no longer show it.
+
+### Fixed
+
+- The CRM Studio plugin page now has a Launch CRM Studio button once the plugin is connected. It opens
+  the Studio web UI in the system browser.
+- A local server child now uses the same Keychain mode as the desktop app that starts it. A test app
+  that starts with `--use-mock-keychain` and `--password-store=basic` now passes both switches to the
+  child, so creating the first company no longer shows a macOS Keychain prompt from the child. A
+  packaged app never starts with these switches, so production still uses the real Keychain.
+- The production catalog build no longer rejects the ibelick skills: the skill validator now accepts
+  the ibelick source, which the catalog has listed since v8.
+## [0.1.3] - 2026-12-03
+
+### Added
+
+- BINDER v0.1.3: the app version is now 0.1.3. This release ships the finalized 751-skill catalog, the
+  division-model rule, and the rebuilt Windows installer described below.
+- The Windows installer builds again: the remote desktop runtime now comes from its published release,
+  so the Windows, macOS, and Linux installers ship from the same tree.
+- Divisions are now born with a model: the CEO recommends one model per division in the analysis, the
+  division proposal carries it, and the approval card lets the user confirm or change it. Approving a
+  division without any model is refused ("Choose a model for this division first."), and a model that
+  is the CEO model is refused both when the CEO proposes and when the user approves. The head agent an
+  approved head proposal creates now runs on the division model instead of the app default, falling
+  back to the head proposal's own model for divisions approved before they carried one; when neither
+  exists the head approval is refused instead of silently using the default. A division created by
+  hand can take a model too. Migration 76 adds the recommended model columns to the analysis division
+  table. On a joined server, the model of a division approval only rides to a host that has the
+  `company-decide-model-v1` capability; an older host decides from the proposal's own model.
+- A division proposal now carries its model from the approval card: the card shows a model picker that
+  opens on the model the CEO recommended, and approving the division sends the picked model, so the
+  division is born with a model; approval stays disabled until a model is picked. The same picker is
+  on the Organisation page's proposal card.
+- The company dashboard now warns how many divisions have no model yet, above the division model list.
+- Creating a division in Members settings now offers an optional model picker; the picked model links
+  to the new division.
+- A division's detail panel now lists its agents with a short task description and their model, with a
+  Details button that opens the agent's chat with its settings panel.
+- The web favicon and icons now show the final BINDER mark in blue (#0C78F2) instead of the old lilac
+  eyes artwork. The favicon, the 32 px favicon, the 192 px and 512 px web icons, and the Apple touch
+  icon all use the new mark; the file names and links stay the same, so the new icons take effect
+  after the next Worker deploy.
+- Marketplace catalog v8: 752 skills in the production catalog (751 in the shipped bundle), up from
+  153. The catalog published at 936 skills on 30 Nov 2026; merging 28 duplicate skill groups left 829,
+  adding multi-agent-designer made 830, and finalizing removed 79 defective skills. The bundle holds
+  751 skills; the production catalog holds 752, because it also holds virtual-branch-operations, which
+  the bundle does not. 783 new skills joined from four sources at publication, each pinned by commit
+  in `marketplace/production-catalog/catalog.json` with its MIT text in `licenses/`: 400 from
+  alirezarezvani/claude-skills, 371 from backtrue/thinkwithblack-skill, 11 from
+  Jakeschincariol/closer-skill, and the google-ads-launch-framework case study from
+  marynacleo/marketing-agent-skills. The three v7 skills geo-ai-search, video-animatic and
+  video-conform now carry the scripts the v7 rules excluded, inlined after a safety audit. No new
+  category exists yet, so marketing and sales map to productivity and social-media maps to documents.
+  The upstream claude-skills agent-designer is not in v8: its slug collides with the original BINDER
+  team agent-designer, a different skill the Dr. Eggbot agent uses. The 751-skill catalog ships in
+  `resources/skill-catalog`, so the Skills tab lists and installs them with no account service; `bun
+  run marketplace:bundle` rebuilds that bundle from the build output. 75 v8 skills belong to the CEO
+  pack; 17 of them left the catalog in finalizing but stay installed because their missing references
+  were inlined where the content existed (two keep a documented gap where it does not exist), so the
+  pack stays complete at 106 skills.
+
+### Fixed
+
+- Contracting a CEO now installs the CEO skill pack on the CEO agent automatically. The pack holds 106
+  catalog skills (31 from catalog v7 and 75 from catalog v8) and installs in the background after the
+  contract succeeds, so a failed skill never fails the contract. A skill that is already installed at
+  the newest version is skipped, so contracting the same CEO again installs nothing twice. The same
+  install runs when a joined server contracts a CEO over the Team API. An agent now holds at most 128
+  skills (`INPUT_LIMITS.agentSkills`), so the 106-skill pack installs in full.
+- A CEO contracted before this release now gets the CEO skill pack at startup: when the app starts, it
+  installs the pack skills the active CEO still misses, by agent id, so a renamed CEO still syncs and
+  a CEO with the full pack installs nothing twice. A company with no CEO installs nothing, and a
+  failed sync never fails the start.
+- A child host no longer fails its own compatibility answer on protocol 9. The host advertised 257
+  capabilities, one over the protocol 9 limit of 256, so its answer failed validation and creating a
+  local server returned 500. The `agent-activity` capability is now implied by protocol 9 instead of
+  listed: every protocol 9 peer already has it, so hosts stop sending it and clients still see it. A
+  host that filters only two capabilities — a Linux desktop, a server-mode host, or a hosted server —
+  still answered 257 after that, so `agent-profile-generation` is now implied by protocol 9 too, for
+  the same reason: every protocol 9 peer already has it, and the host gates its routes on what the
+  client sends. The host answer is now at most 256 capabilities on every host, and the client still
+  sends its own list unchanged.
+- Creating a local server no longer fails after the implied capabilities landed. The compatibility
+  answer was decoded twice — once by the protocol codec, which restores the two implied capabilities,
+  and once by the caller — and the second decode rejected the restored list as over the 256 limit.
+  Decoding a protocol 9 compatibility answer is now idempotent: the implied capabilities are set aside
+  before the limit is checked and restored after, so the same answer decodes to the same view however
+  many times it is read. A host that lists both implied capabilities on the wire still reads as 258 in
+  memory, which the wire form strips back out before anything is sent.
+- The skill catalog now holds 751 skills instead of 830. The 79 removed skills failed the direct-read
+  verification: 29 had fatal defects, 62 had cosmetic defects, and 5 scored below 3. The 17 removed
+  skills that belong to the CEO pack stay installed because the pack must stay complete at 106 skills:
+  their missing references were inlined from the repository where the content existed, and two keep a
+  documented gap where the upstream content does not exist in the repository. The remaining 751 skills
+  were read directly and polished where the text was defective: 257 skills changed, 626 changes in
+  total, and the shipped bundle was regenerated from the polished text. The bundle and CEO pack checks
+  pass: the bundle lists 751 skills, and the pack installs 106 skills with no network.
+
 ## [0.72.0] - 2026-11-16
 
 ### Added

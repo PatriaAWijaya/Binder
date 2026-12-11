@@ -1,9 +1,12 @@
+import { execFileSync } from "node:child_process";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
 import {
   assembleSection,
   FRAGMENT_DIR,
+  forkSectionProblems,
+  hasForkSection,
   IN_REVIEW,
   MOBILE_CHANGELOG,
   MOBILE_FRAGMENT_DIR,
@@ -62,6 +65,18 @@ if (!isOneOf(["major", "minor", "patch"] as const, increment)) {
 }
 const target = args.includes("--mobile") ? MOBILE : DESKTOP;
 
+// A release starts from a clean tree: the preparation writes the version files and the
+// changelog, and a dirty tree would mix unrelated changes into the release commit.
+let treeStatus: string;
+try {
+  treeStatus = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
+} catch {
+  throw new Error("The working tree could not be inspected. Is git available?");
+}
+if (treeStatus !== "") {
+  throw new Error("The working tree is not clean. Commit or stash your changes, then prepare the release.");
+}
+
 const versionSources = await Promise.all(target.versionFiles.map((path) => readFile(path, "utf8")));
 const versions = versionSources.map((source, index) => fileVersion(source, target.versionFiles[index] ?? ""));
 const currentVersion = versions[0] ?? "";
@@ -71,7 +86,12 @@ if (versions.some((version) => version !== currentVersion)) {
 const changelog = await readFile(target.changelog, "utf8");
 const nextVersion = bumpVersion(currentVersion, increment);
 const releaseHeading = `## [${nextVersion}] - ${target.inReview ? IN_REVIEW : new Date().toISOString().slice(0, 10)}`;
-if (changelog.includes(`## [${nextVersion}]`)) {
+// The desktop changelog keeps upstream history, so a bare `## [version]` match can be an old
+// upstream section with the same number. Only a fork-era section blocks the next release.
+const alreadyReleased = target.inReview
+  ? changelog.includes(`## [${nextVersion}]`)
+  : hasForkSection(changelog, nextVersion);
+if (alreadyReleased) {
   throw new Error(`${target.changelog} already contains ${nextVersion}`);
 }
 // The publish step dates the current version unless it gets --version, so an older one would stay hidden.
@@ -104,7 +124,9 @@ const nextChangelog = [
   ...lines.slice(unreleasedEnd),
 ].join("\n");
 
-const problems = releaseNotesProblems(nextChangelog, nextVersion, { storeReview: target.inReview });
+const problems = target.inReview
+  ? releaseNotesProblems(nextChangelog, nextVersion, { storeReview: true })
+  : forkSectionProblems(nextChangelog, nextVersion);
 if (problems.length > 0) {
   throw new Error(
     [

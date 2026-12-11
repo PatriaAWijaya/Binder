@@ -314,7 +314,11 @@ export function ChannelOrchestratorSection(props: {
 }) {
   const { t } = useText();
   return (
-    <SettingsSection title={t(props.text.orchestratorTitle)} description={t(props.text.orchestratorDescription)}>
+    <SettingsSection
+      title={t(props.text.orchestratorTitle)}
+      description={t(props.text.orchestratorDescription)}
+      data-settings-row={props.text.orchestratorTitle}
+    >
       <ItemGroup class="settings-modal-card">
         <For each={props.agents}>
           {(agent) => (

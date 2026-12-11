@@ -849,11 +849,6 @@
   width: 100%;
 }
 
-/* Back and Continue of the phone dialog follow the reading direction. */
-.settings-mobile-dialog-footer svg:is([class~="lucide-arrow-left"], [class~="lucide-arrow-right"]):dir(rtl) {
-  transform: scaleX(-1);
-}
-
 /*
  * A settings page: a large title at the start of the content, and below it the groups of the page. The
  * rules are last because they must outweigh every rule of the panel above.

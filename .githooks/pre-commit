@@ -59,9 +59,12 @@ if printf '%s\n' "$staged_paths" | grep -Fxq apps/mobile/CHANGELOG.md; then
 fi
 
 # The release copies each fragment into its changelog, so a malformed one stops it later.
+# No `-r`: BSD xargs on macOS has no `-r` flag. Without it, xargs still runs the command once
+# with no input; `check-release-notes.ts --fragments` with no paths checks nothing and exits 0,
+# so the empty case stays safe.
 git diff --cached --name-only -z --diff-filter=ACMR -- 'changelog.d/*.md' 'apps/mobile/changelog.d/*.md' \
   ':(exclude)changelog.d/README.md' ':(exclude)apps/mobile/changelog.d/README.md' |
-  xargs -0 -r bun scripts/check-release-notes.ts --staged --fragments
+  xargs -0 bun scripts/check-release-notes.ts --staged --fragments
 
 # Text-only commits, such as docs and AGENTS.md, cannot change a type or a UI rule. Data JSON is
 # not code; `apps/mobile/app.json` is, because the mobile codegen reads it.

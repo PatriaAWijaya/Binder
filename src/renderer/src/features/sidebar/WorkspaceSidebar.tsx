@@ -5,7 +5,6 @@ import { AGENT_HIDDEN_CAPABILITY } from "@openbot/contracts/team-protocol/curren
 import { HIDE_COMMERCIAL_AND_LEGACY_MENUS } from "@openbot/ui/commercial-visibility";
 import { Sidebar } from "@openbot/ui/features/sidebar/Sidebar";
 import { SidebarCommunityCard } from "@openbot/ui/features/sidebar/SidebarCommunityCard";
-import { SidebarMobileAppCard } from "@openbot/ui/features/sidebar/SidebarMobileAppCard";
 import { sidebarChannelWaits } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { useText } from "@openbot/ui/text";
@@ -40,10 +39,6 @@ import { DevWorktreeLabel } from "./DevWorktreeLabel";
 import { createSidebarAlertCards, SidebarAlertCards } from "./SidebarAlertCards";
 import { ServerUpgradeOffer } from "./server-upgrade-offer";
 import { useSidebar } from "./sidebar-context";
-
-/** Dismissing the mobile app card is a choice of this computer, like the sidebar width. The key is
- * new with the Android release, so a computer that dismissed the iPhone-only card sees it once more. */
-const MOBILE_APP_DISMISSED_STORAGE_KEY = "openbot:mobile-app-card-dismissed";
 
 /**
  * The list of Agents and people. It reads the most domains of any pane, and every
@@ -112,7 +107,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
     },
   );
   const { openServerSettings, serverSettingsOpen } = useServerSettings();
-  const { openAppSettings, setSkillsMarketplaceOpen } = useSettings();
+  const { setSkillsMarketplaceOpen } = useSettings();
   const {
     agentList,
     agentListConnecting,
@@ -188,9 +183,6 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
     reorderPinnedSidebarItems,
     reorderSidebarPeople,
   } = useSidebar();
-  const [mobileAppDismissed, setMobileAppDismissed] = createSignal(
-    window.localStorage.getItem(MOBILE_APP_DISMISSED_STORAGE_KEY) === "true",
-  );
   const communityCard = createCommunityCardVisibility();
   const alertCards = createSidebarAlertCards(activeServer);
   // A clear in Server settings frees space and can change an alert level, so both cards read
@@ -348,28 +340,18 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
         footer={
           <>
             {/* One card at a time. A machine over its alert level comes first, then a disk that is
-             * almost full; the community card waits until the mobile app card is dismissed. */}
+             * almost full; the community card waits until no alert card shows. */}
             <SidebarAlertCards
               cards={alertCards}
               serverName={topbarServerName()}
               members={teamPresence().members}
               onOpenStorage={(serverId) => openServerSettings(serverId, null, "storage")}
             />
-            <Show when={!platform.landingPreview && !alertCards.shown() && !mobileAppDismissed()}>
-              <SidebarMobileAppCard
-                onOpenInstall={() => openAppSettings(null, "mobile-connect")}
-                onDismiss={() => {
-                  window.localStorage.setItem(MOBILE_APP_DISMISSED_STORAGE_KEY, "true");
-                  setMobileAppDismissed(true);
-                }}
-              />
-            </Show>
             <Show
               when={
                 !HIDE_COMMERCIAL_AND_LEGACY_MENUS &&
                 !platform.landingPreview &&
                 !alertCards.shown() &&
-                mobileAppDismissed() &&
                 !communityCard.dismissed()
               }
             >

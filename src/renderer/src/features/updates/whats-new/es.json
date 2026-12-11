@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Consulta el flujo de trabajo de la empresa como un control en vivo: un panel sobre el lienzo enumera las tareas en curso, en espera, completadas y fallidas de la empresa y de cada división.",
+          "Las tareas ahora aparecen como nodos debajo de cada agente en el lienzo del flujo de trabajo, con su estado y un filtro para ocultar las tareas completadas.",
+          "CRM Studio ahora es un plugin de Marketplace: busca, segmenta, redacta borradores, envía y haz seguimiento desde un solo Studio, con seis plugins MCP y un botón de lanzamiento una vez conectado.",
+          "La app ahora incluye el catálogo de 754 habilidades, con datos bursátiles de IDX en vivo, storytelling con estructura de bucle y operaciones de sucursales virtuales.",
+          "Catorce habilidades de UI de ibelick se suman al catálogo de Marketplace.",
+          "El catálogo de Marketplace ahora muestra las seis habilidades de CRM Studio en una nueva categoría de Marketing."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Ajustes ahora vincula BINDER con WhatsApp en lugar de con una app móvil, y puedes desconectar un teléfono vinculado desde ahí.",
+          "El runtime de Bun gestionado ahora es 1.4.5, una versión de seguridad.",
+          "El estado vacío de Marketplace ya no muestra el peluche de pesca."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Una app de prueba ya no muestra un mensaje de Keychain de macOS del proceso hijo del servidor local al iniciarse con el modo de Keychain simulado.",
+          "La compilación del catálogo de producción ya no rechaza las habilidades de ibelick."
+        ]
+      }
+    ]
   }
 ]

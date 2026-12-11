@@ -17,6 +17,7 @@ export const CATEGORY_LABELS = {
   productivity: "marketplace.category.productivity",
   research: "marketplace.category.research",
   automation: "marketplace.category.automation",
+  marketing: "marketplace.category.marketing",
   other: "marketplace.category.other",
 } as const satisfies Record<SkillCategory, AppTextKey>;
 

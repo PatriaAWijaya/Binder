@@ -70,7 +70,6 @@ import { useServers } from "./features/servers/servers-context";
 import { serversPort } from "./features/servers/servers-port";
 import type { HostProviderSettings } from "./features/settings/ProviderSettingsSection";
 import { useSettings } from "./features/settings/settings-context";
-import { settingsPort } from "./features/settings/settings-port";
 import { useSidebar } from "./features/sidebar/sidebar-context";
 import { codexLiveAccess as codexLiveAccessOf } from "./features/speech/codex-live-access";
 import { useUpdates } from "./features/updates/updates-context";
@@ -1126,6 +1125,12 @@ function AppSettings(props: AccountProps) {
   const windowPage = useWindowPage();
   const platform = usePlatform();
   const auth = useAuth();
+  const connectors = useConnectors();
+  /** The WhatsApp connector of the active server, when this server has one. */
+  const whatsappController = () => {
+    const entry = connectors.active.get("whatsapp");
+    return entry.access === "available" ? entry.controller : undefined;
+  };
   const updates = useUpdates();
   const whatsNew = useWhatsNew();
   const { servers, activeServer, setAddServerOpen, setServerMuted, setServerNotificationLevel } = useServers();
@@ -1195,17 +1200,13 @@ function AppSettings(props: AccountProps) {
         onUpdateAccountName={auth.updateAccountName}
         onUpdateAccountAvatar={auth.updateAccountAvatar}
         onSetChatColor={auth.setChatColor}
-        onCreateMobileConnect={auth.createMobileConnect}
-        onCancelMobileConnect={auth.cancelMobileConnect}
-        onGetMobileConnectLink={auth.getMobileConnectLink}
-        onCreateMobileConnectLink={auth.createMobileConnectLink}
-        onRevokeMobileConnectLink={auth.revokeMobileConnectLink}
-        onListMobileConnectedDevices={auth.listMobileConnectedDevices}
-        onRevokeMobileConnectedDevice={auth.revokeMobileConnectedDevice}
-        onGetRemoteNetworkRoute={() => settingsPort().getRemoteNetworkRoute()}
-        onSetRemoteNetworkRoute={(route) => settingsPort().setRemoteNetworkRoute({ route })}
+        whatsappController={whatsappController()}
         onListAccountSessions={auth.listAccountSessions}
         onRevokeAccountSession={auth.revokeAccountSession}
+        onListMobileConnectedDevices={auth.listMobileConnectedDevices}
+        onRevokeMobileConnectedDevice={auth.revokeMobileConnectedDevice}
+        onGetMobileConnectLink={auth.getMobileConnectLink}
+        onRevokeMobileConnectLink={auth.revokeMobileConnectLink}
         onSignOut={platform.landingPreview ? undefined : auth.logoutCentralAccount}
         billingApi={appPort().billing}
         licenseApi={appPort().license}

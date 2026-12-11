@@ -42,6 +42,7 @@ const KIND_LABEL = {
   text: "mobile.workflow.kind.note",
   note: "mobile.workflow.kind.note",
   shape: "mobile.workflow.kind.note",
+  task: "mobile.workflow.kind.task",
 } as const satisfies Record<WorkflowNodeKind, MobileTextKey>;
 
 const TRIGGER_LABEL = {

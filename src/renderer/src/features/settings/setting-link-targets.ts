@@ -35,7 +35,7 @@ const TARGETS: Record<Exclude<AppSettingLinkId, "island.show">, AppSettingLinkTa
   "voice.read-replies": { tab: "voice", row: "settings.voice.speech.readReplies.title" },
   "voice.speech-voice": { tab: "voice", row: "settings.voice.speech.voice.title" },
   "voice.speech-speed": { tab: "voice", row: "settings.voice.speech.speed.title" },
-  "phones.devices": { tab: "mobile-connect", row: "settings.mobileConnect.phones.title" },
+  "phones.devices": { tab: "whatsapp", row: "connector.whatsapp.numbersTitle" },
   "app.launch-at-login": { tab: "app-behavior", row: "settings.launchAtLogin.title" },
   "app.restore-workspace": { tab: "app-behavior", row: "settings.restoreWorkspace.title" },
   "app.fast-server-connection": { tab: "app-behavior", row: "settings.keepRemoteSessions.title" },

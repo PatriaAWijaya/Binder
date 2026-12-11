@@ -41,6 +41,7 @@ import { UpdatesProvider } from "./features/updates/updates-context";
 import { WhatsNewProvider } from "./features/updates/whats-new-context";
 import { UsageProvider } from "./features/usage/usage-context";
 import { WindowPageProvider } from "./features/window/window-page-context";
+import { CompanyWorkflowSyncBridge } from "./features/workflows/company-workflow-sync-bridge";
 import { I18nProvider } from "./i18n-context";
 import { LayoutProvider } from "./layout";
 import { NavigationProvider } from "./navigation";
@@ -115,6 +116,9 @@ export function AppProviders(props: ParentProps<AppProps>): JSX.Element {
                       <CustomAgentsProvider>
                         <ProviderDetectionProvider>
                           <ServersProvider>
+                            {/* The company workflow syncs in the background on org events, even
+                                while the Workflows page is closed (W1, R5). */}
+                            <CompanyWorkflowSyncBridge />
                             <DynamicIslandProvider>
                               <ServerSettingsProvider>
                                 <RemoteDesktopProvider>

@@ -1,3 +1,8 @@
+---
+name: CRM Scrape
+description: "Menarik database lead dari Google Maps berdasarkan kata kunci dan kota, atau impor dari berkas CSV, lengkap dengan dedup dan ekspor."
+---
+
 # Skill: Tarik Database Lead (crm-scrape)
 
 ## Kapan dipakai

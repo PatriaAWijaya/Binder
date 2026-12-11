@@ -49,6 +49,7 @@ export const messages = {
   "mobile.workflow.delete.failed": "无法删除工作流",
   "mobile.workflow.kind.trigger": "触发器",
   "mobile.workflow.kind.agent": "助手",
+  "mobile.workflow.kind.task": "任务",
   "mobile.workflow.kind.agentNamed": "助手 · {name}",
   "mobile.workflow.kind.llm": "模型",
   "mobile.workflow.kind.llmNamed": "模型 · {model}",

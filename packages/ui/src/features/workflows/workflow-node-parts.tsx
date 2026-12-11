@@ -357,6 +357,7 @@ export interface ShellProps {
   kind:
     | "prompt"
     | "agent"
+    | "task"
     | "llm"
     | "image"
     | "asset"

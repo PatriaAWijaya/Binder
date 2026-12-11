@@ -10,6 +10,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.category.productivity": "Productivity",
   "marketplace.category.research": "Research",
   "marketplace.category.automation": "Automation",
+  "marketplace.category.marketing": "Marketing",
   "marketplace.category.other": "Other",
   "marketplace.loadFailed": "Could not load the marketplace.",
   "marketplace.loading.skills": "Loading skills",

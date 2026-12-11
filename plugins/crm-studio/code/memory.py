@@ -21,8 +21,10 @@ BASE = Path(__file__).resolve().parent
 
 
 def log_reply(lead_id: str, isi: str, channel: str = "whatsapp",
-              campaign_id: str | None = None, waktu=None) -> dict:
-    """Catat satu balasan masuk + jalankan intent + funnel. Return ringkasan hasil."""
+              campaign_id: str | None = None, waktu=None,
+              akun_operator_id: str | None = None) -> dict:
+    """Catat satu balasan masuk + jalankan intent + funnel. Return ringkasan hasil.
+    G3: balasan tercatat beserta akun penerimanya (akun_operator_id)."""
     intent, conf, cocok = intent_mod.classify(isi)
     stage_sebelum = funnel.get_stage(lead_id)
     if stage_sebelum is None:
@@ -30,11 +32,15 @@ def log_reply(lead_id: str, isi: str, channel: str = "whatsapp",
     if campaign_id is None:
         campaign_id = stage_sebelum.get("campaign_id")
     cta = cocok[0] if cocok else None
-    db.exec_sql(
-        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, intent, waktu) "
-        "VALUES (%s, %s, 'masuk', %s, %s, 'dibalas', %s, %s)"
+    # Tahap 1 (R48): kembalikan id baris pesan masuk — webhook butuh id ini
+    # untuk mengantrekan balasan (antrean_balasan.message_masuk_id) dan
+    # worker butuh id untuk balasan_ai.message_masuk_id.
+    message_id = db.insert_returning_id(
+        "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, intent, akun_operator_id, waktu) "
+        "VALUES (%s, %s, 'masuk', %s, %s, 'dibalas', %s, %s, %s) RETURNING id"
         % (db.esc(lead_id), db.esc(campaign_id) if campaign_id else "NULL",
            db.esc(isi), db.esc(channel), db.esc(intent),
+           db.esc(akun_operator_id) if akun_operator_id else "NULL",
            db.esc(waktu) if waktu else "now()"))
     try:
         transisi = funnel.advance_stage(
@@ -44,7 +50,8 @@ def log_reply(lead_id: str, isi: str, channel: str = "whatsapp",
         transisi = {"dari": stage_sebelum["kategori"], "ke": stage_sebelum["kategori"],
                     "intent": intent, "alasan": f"transisi ditolak: {e}",
                     "flag_atensi": stage_sebelum.get("flag_atensi", False)}
-    return {"lead_id": lead_id, "intent": intent, "confidence": conf,
+    return {"lead_id": lead_id, "message_id": message_id,
+            "intent": intent, "confidence": conf,
             "kata_kunci": cocok, "dari": transisi["dari"], "ke": transisi["ke"],
             "alasan": transisi["alasan"]}
 

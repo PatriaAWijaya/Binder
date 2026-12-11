@@ -833,12 +833,15 @@ jobs:
             .openbot-build/any-file-attachment-e2e/
             .openbot-build/agent-mcp-tools-e2e/
             .openbot-build/mcp-server-unreadable-row-e2e/
+            .openbot-build/mcp-sign-in-client-refused-e2e/
+            .openbot-build/mcp-sign-in-client-metadata-document-e2e/
             .openbot-build/agent-update-agents-e2e/
             .openbot-build/antigravity-usage-e2e/
             .openbot-build/antigravity-accounts-e2e/
             .openbot-build/antigravity-usage-metering-e2e/
             .openbot-build/antigravity-quota-failover-e2e/
             .openbot-build/antigravity-failing-session-e2e/
+            .openbot-build/antigravity-windows-zip-e2e.json
             .openbot-build/workflow-model-steps-e2e/
             .openbot-build/workflow-discord-e2e/
             .openbot-build/workflow-telegram-e2e/

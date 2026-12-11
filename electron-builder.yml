@@ -1,3 +1,6 @@
+# `appId` is the bundle identifier on macOS and Windows. Linux takes its app id from
+# `desktopName` in package.json instead; `linux.syncDesktopName` below keeps the two in sync,
+# so the taskbar groups a window with its launcher.
 appId: app.binder.desktop
 productName: BINDER
 copyright: Copyright © 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością
@@ -24,6 +27,9 @@ publish:
   repo: Binder
 files:
   - out/**/*
+  # The built production skill catalog is an input to `bun scripts/bundle-skill-catalog.ts`,
+  # not an application file: nothing at runtime reads it from the package.
+  - "!out/marketplace-production/**/*"
   - package.json
   - LICENSE
   - NOTICE
@@ -135,6 +141,12 @@ mac:
       to: voice/runtime
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "darwin/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/darwin/${arch}
       to: cua-driver/darwin/${arch}
   # The Computer Use driver arrives signed by Cua AI with the hardened runtime, a secure timestamp
@@ -171,6 +183,12 @@ win:
       to: voice/runtime
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "win32/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/win32/x64
       to: cua-driver/win32/x64
   target:
@@ -205,6 +223,12 @@ linux:
     # electron-builder skips a missing source with a warning.
     - from: build/remote-desktop-runtime
       to: remote-desktop-runtime
+      filter:
+        - "linux/**/*"
+        - "licenses/**/*"
+        - "sources/**/*"
+        - "source-manifest.json"
+        - "DISTRIBUTION-SHA256SUMS.txt"
     - from: build/cua-driver/linux/${arch}
       to: cua-driver/linux/${arch}
   # Electron takes its Linux app id from `desktopName` in package.json, and the window manager

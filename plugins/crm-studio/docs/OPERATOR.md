@@ -17,13 +17,20 @@ tidak pernah ditulis di dokumen ini — hanya lokasinya.**
 
 Enam plugin (tiap plugin = MCP server + skill + UI Studio): `crm-scrape`,
 `crm-segment`, `crm-followup`, `crm-channels`, `crm-memory`,
-`crm-dashboard`. MCP: `code/mcp_server.py` (20 tools, `--plugin` filter).
+`crm-dashboard`. MCP: `code/mcp_server.py` (36 tools, `--plugin` filter;
+`crm-scrape` sendiri 20 tool: job scrape, enrichment, flow, metering,
+laporan mutu sumber). Registri akun bersama: tabel `akun_operator`
+(6 channel + Telegram) dipakai sisi kirim (`channels.py`) dan sisi
+scrape (job scrape mencatat `akun_operator_id`).
 
 ## 2. Studio UI — workspace 3 kolom (vonis Patria 30 Nov 2026 14:16 WIB)
 
 Buka `http://100.113.90.101:3300` (Tailscale) atau `http://127.0.0.1:3300`
-di VM. Bila token Studio aktif, tambahkan `?token=...` (nilai di
-`code/.env.studio`, mode 600).
+di VM. **Token di URL sudah dihapus (G3):** masuk lewat `/masuk`
+(nama akun BINDER + kode akses yang diterbitkan BINDER saat Studio
+dihubungkan); sesi cookie HttpOnly 30 hari. Koneksi loopback
+(127.0.0.1/::1) tetap diizinkan tanpa login. Tidak satu pun tautan
+Studio lagi membawa `token=`.
 
 - **Strip atas — Ringkasan funnel:** jumlah Cold / Warm / Hot / Blokir +
   lead yang sudah dihubungi + yang kembali ke Cold dengan flag atensi.
@@ -63,6 +70,26 @@ di VM. Bila token Studio aktif, tambahkan `?token=...` (nilai di
   runner), `/leads/<id>` (timeline lengkap), `/inbox`, `/peta`
   (sebaran lead berkoordinat, SVG), `/monitor`, `/api/export?scope=...`
   (CSV: cold/warm/hot/blokir/semua/segment:Nama).
+- **Layar baru (G2–G4):** `/cari-lead` (katalog flow scrape + formulir
+  Maps/Threads/TikTok + kartu "Segera hadir" per sumber + kolom
+  Biaya/kontak + kartu Kesiapan kirim + blok mutu sumber; job scrape
+  bisa dijeda/dilanjut/dibatalkan; hasil staging dicentang lalu Simpan
+  ke database), `/segmen` + `/segmen/<id>` (kartu per segmen + Buat
+  segmen dari dropdown + Buat campaign dari segmen ini), `/enrichment`
+  (preset "Resto lengkap"/"Hemat" + pratinjau 5 lead sebelum diterapkan),
+  `/funnel` (strip ringkasan + konversi Cold→Warm/Warm→Hot + tiga tabel
+  Cold/Warm/Hot + Daftar Blokir dengan Hubungi lagi nomor baru),
+  `/campaigns/<id>/draf` (Buat draf + edit per draf; approval batch
+  pertama kini generik untuk SEMUA campaign, bukan hanya pilot),
+  `/pengaturan` (7 kartu channel dengan status live + multi-akun:
+  tautkan/putuskan akun, satu default per channel, caps per akun;
+  kartu DM Instagram "Segera hadir"; LinkedIn/TikTok penautan +
+  pengiriman manual dulu), `/onboarding` (3 langkah: sambungkan
+  WhatsApp → usahamu apa + tujuan + alat ekspor → lead pertama),
+  `/masuk` (login akun BINDER, lihat atas). Halaman Lead punya tombol
+  **Perbarui ringkasan** (memori) + status DeepBrain satu baris bahasa
+  biasa. **Balas manual di inbox BELUM ada** (menunggu vonis V4) —
+  Inbox hanya menampilkan catatan itu.
 
 ## 3. Start / stop / status (sesudah VM restart)
 
@@ -111,7 +138,14 @@ cmdline shell mengandung pola itu (terjadi dua kali, 30 Nov 2026).
 
 Jadwal warm-up sejak `pengirim.mulai` (hari 1–3: 5/hari; 4–7: 10;
 8–14: 20; 15–30: 50; 31+: `cap_maks`, default 100/hari). Cap per
-pengirim per channel, batas hari WIB.
+pengirim per channel, batas hari WIB. **Sejak G3, caps berlaku PER AKUN
+(`akun_operator`), bukan per channel** — tiap akun punya jadwal warm-up
+dan cap hariannya sendiri; rotasi otomatis memakai akun dengan beban
+paling ringan dan melewati akun yang cap/putus/terbatas; pengirim per
+campaign dipilih dari dropdown (default = akun default channel itu);
+pemakaian per akun tampil di `/pengaturan`. Guard channel lama
+(`caps.boleh_kirim`, tabel `pengirim`) dipertahankan untuk kompatibilitas
+dan uji Fase 5.
 
 ```bash
 python3 code/caps.py --channel whatsapp            # cek terpakai/cap hari ini
@@ -198,14 +232,56 @@ SCAN_QR_CODE, minta Patria scan QR baru.
 - `code/.env.waha` — kunci API WAHA (mode 600; dibaca start script sebagai `WAHA_API_KEY`)
 - `code/.env.webhook` — kunci HMAC webhook WAHA (mode 600)
 - `code/.env.studio` — token auth Studio UI (mode 600; dibuat otomatis bila belum ada)
-- `code/.env.telegram` — token bot Telegram (**BELUM ADA** — kirim nyata Telegram menunggu token sah; token konektor lama ditolak 403)
+- `code/.env.telegram` — token bot Telegram (**BELUM ADA sebagai berkas;
+  kirim Telegram saat ini lewat surrogate konektor `custom.telegram`
+  (@mybinder_bot) bila berkas tidak ada — gate kirim + balasan nyata
+  lolos 30 Nov 2026 14:55 WIB**; bila Patria memasang bot khusus CRM,
+  simpan tokennya di sini sebagai `TELEGRAM_BOT_TOKEN`)
 - `code/.env.messenger` — Page access token Messenger (**BELUM ADA** — butuh Meta App + Page + `pages_messaging` dari Patria)
 
-## 10. Troubleshooting
+## 10. Lisensi tahunan (R19)
+
+- Mekanisme: `code/lisensi.py` (verifikasi tanda tangan Ed25519 offline,
+  stdlib saja); kunci publik tertanam di modul; kode tersimpan di
+  `code/.env.licence` mode 600. Desain lengkap: `docs/lisensi-mcp.md`.
+- Lisensi + harga: Lisensi Basic Rp 600.000 (1 akun), Lisensi Business
+  Rp 1.000.000 (5 akun), Lisensi Premium Rp 1.500.000 (10 akun).
+  Kode universal khusus Patria (tampil sebagai Lisensi Premium,
+  10 akun per channel, tanpa kedaluwarsa).
+- Gerbang Studio: tanpa lisensi, semua halaman menampilkan layar
+  Aktivasi Lisensi (`/lisensi` — pilih lisensi, transfer, tempel kode,
+  atau "Saya sudah bayar" + nomor referensi; permintaan bayar tercatat
+  di `code/data/permintaan_lisensi.json`). Kedaluwarsa: dashboard tetap
+  bisa dibaca + banner; tool kirim dijeda (runner mengembalikan
+  `dijeda-lisensi`, campaign jadi `berhenti`). Pengingat tampil sejak
+  H-30.
+- Cap tier: `channels.tautkan_akun` menolak akun baru melebihi batas
+  tier; kartu channel menyembunyikan form tautkan bila cap penuh.
+  Owner (akun BINDER Patria) lolos tanpa lisensi.
+- Menerbitkan kode (HANYA di mesin Patria — kunci privat tidak pernah
+  masuk VM/repo/paket):
+
+  ```bash
+  python3 code/terbitkan_lisensi.py --tier B --client klien-xyz --kunci ~/.lisensi_kunci_privat
+  ```
+
+  Kirim kode yang tercetak ke klien (WA/email). Perpanjangan:
+  `--perpanjang-dari CRM-B-...` (masa baru dihitung dari tanggal habis
+  lama bila diperpanjang sebelum habis, bila sudah habis dari hari
+  ini; tanpa prorata saat naik tier). Kode universal:
+  `--universal --client patria-owner`.
+- Pencabutan: tambah nonce kode ke `code/lisensi_blocklist.py`
+  (`NONCE_DICABUT`) + bangun ulang paket supaya daftar blokir baru
+  ikut terkirim.
+- Uji: `code/test_lisensi.py` (modul + guard MCP) dan
+  `code/test_lisensi_ui.py` (layar aktivasi + gerbang + cap + jeda
+  runner) — keduanya atas DB scratch `crm_studio_test`.
+
+## 11. Troubleshooting
 
 | Gejala | Cek dulu | Perintah |
 |---|---|---|
-| Studio 401 | token di URL/header | `?token=...` (nilai di `code/.env.studio`) |
+| Studio 401 | sesi login habis / akses remote tanpa login | buka `/masuk` dan masuk dengan akun BINDER (token URL sudah tidak dipakai) |
 | WAHA 401 | env `WAHA_API_KEY` terset saat start? | cek `code/start-crm-studio.sh` mengekspornya |
 | Sesi WAHA FAILED / SCAN_QR_CODE | `pulihkan_sesi_waha.py` | exit 2 = butuh Patria scan QR |
 | Runner zombie (PID masih "ada") | server me-reap via `SIGCHLD SIG_IGN` | restart Studio bila perlu |
@@ -213,7 +289,7 @@ SCAN_QR_CODE, minta Patria scan QR baru.
 | Uji gagal log kosong | /tmp penuh? | `df -h /tmp` (tmpfs 512M) — bersihkan, jangan simpan kerja di /tmp |
 | `psql -v` / `:'var'` error syntax | pola ini TIDAK jalan di psql 16.15 VM ini | alirkan SQL lewat stdin / baca dari file |
 
-## 11. Batasan jujur (jangan diklaim sudah jalan)
+## 12. Batasan jujur (jangan diklaim sudah jalan)
 
 - Kirim nyata Telegram/Messenger: menunggu kredensial (lihat §9).
 - Server Chatwoot TIDAK BISA jalan di VM (butuh Rails + Redis + Sidekiq /
@@ -223,8 +299,14 @@ SCAN_QR_CODE, minta Patria scan QR baru.
   provider template).
 - Pengiriman media (gambar/dokumen) lewat WAHA: backlog.
 - Boot-trigger systemd lewat restart VM sungguhan: BELUM diverifikasi.
-- Uji beban 500 lead (30 Nov 2026): **LOLOS 397,2 detik** (ambang 600) —
-  impor 79,9 dtk; segmentasi 133,2 dtk; runner dry-run 182,6 dtk;
-  423 draf, 0 terkirim, 0 gagal. Bottleneck: runner dry-run (46%) +
-  segmentasi (34%) — keduanya per-baris DB round-trip; bukan blocker
-  (campaign nyata dibatasi cap 100/hari).
+- Uji beban 500 lead (diulang 4 Des 2026, Fase 5): **LOLOS 436,8 detik**
+  (ambang 600) — siapkan DB 0,9 dtk; impor 77,4 dtk (423 baru, 25 ganda,
+  52 tanpa telepon dari 500 baris J3); segmentasi 126,8 dtk; runner
+  dry-run 230,7 dtk; inbox+ekspor 0,2 dtk; 423 draf, 0 terkirim, 0 gagal.
+  Log: `code/data/loadtest-500-2026-12-04-1318.json`. (30 Nov 2026:
+  397,2 detik.) **Bug yang ditemukan + diperbaiki saat pengulangan ini:**
+  `loadtest_500.py` hanya menerapkan migrasi 001–004 sehingga runner
+  G3 gagal (`campaigns.akun_operator_id` dari 006 tidak ada) — skema
+  scratch kini 001–007. Bottleneck tetap runner dry-run + segmentasi
+  (keduanya per-baris DB round-trip); bukan blocker (campaign nyata
+  dibatasi cap 100/hari).

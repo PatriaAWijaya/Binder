@@ -10,9 +10,6 @@ import type {
   LicenseDesktopApi,
   MobileConnectedDevice,
   MobileConnectLink,
-  MobileConnectTicket,
-  RemoteNetworkRoute,
-  RemoteNetworkRouteState,
   ServerNotificationLevel,
   ServerSummary,
   UpdateStatus,
@@ -37,16 +34,17 @@ import {
   SettingsNavGroupLabel,
   type SettingsPagePlacement,
 } from "@openbot/ui/features/settings/SettingsDialogShell";
-import { SettingsMobileConnectTab } from "@openbot/ui/features/settings/SettingsMobileConnectTab";
 import { SettingsProfileTab } from "@openbot/ui/features/settings/SettingsProfileTab";
 import { SettingsUpdatesTab } from "@openbot/ui/features/settings/SettingsUpdatesTab";
+import { SettingsWhatsAppTab } from "@openbot/ui/features/settings/SettingsWhatsAppTab";
 import { createSettingsHostedServersStore } from "@openbot/ui/features/settings/stores/hosted-servers-store";
-import { createSettingsMobileConnectStore } from "@openbot/ui/features/settings/stores/mobile-connect-store";
+import { createMobileConnectDevicesStore } from "@openbot/ui/features/settings/stores/mobile-connect-devices-store";
 import { createSettingsProfileStore } from "@openbot/ui/features/settings/stores/profile-store";
 import { createSettingsUpdatesStore } from "@openbot/ui/features/settings/stores/updates-store";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { useI18n } from "../../i18n-context";
 import { ComputerUseSetup } from "../computer-use/ComputerUseSetup";
+import type { ConnectorController } from "../connectors/connector-controller";
 import type { CodexLiveAccess } from "../speech/codex-live-access";
 import { licenseContactUs, trackLicenseEvent } from "./license-analytics";
 import { createNotificationLevelsStore } from "./notification-levels-store";
@@ -95,17 +93,18 @@ export interface SettingsModalProps {
   onUpdateAccountAvatar: (image: AvatarImageInput | null) => Promise<void>;
   /** Saves the chat color of the account. Members of each server of the user see it. */
   onSetChatColor: (color: AvatarColor | null) => Promise<void>;
-  onCreateMobileConnect?: () => Promise<MobileConnectTicket>;
-  onCancelMobileConnect?: () => Promise<void>;
-  onGetMobileConnectLink?: () => Promise<MobileConnectLink | null>;
-  onCreateMobileConnectLink?: () => Promise<MobileConnectLink>;
-  onRevokeMobileConnectLink?: () => Promise<void>;
-  onListMobileConnectedDevices?: () => Promise<MobileConnectedDevice[]>;
-  onRevokeMobileConnectedDevice?: (sessionId: string) => Promise<void>;
-  onGetRemoteNetworkRoute?: () => Promise<RemoteNetworkRouteState>;
-  onSetRemoteNetworkRoute?: (route: RemoteNetworkRoute) => Promise<RemoteNetworkRouteState>;
+  /** The WhatsApp connector of the active server. Without it, the WhatsApp tab says linking is unavailable. */
+  whatsappController?: ConnectorController | undefined;
   onListAccountSessions?: () => Promise<AccountSession[]>;
   onRevokeAccountSession?: (sessionId: string) => Promise<void>;
+  /** Lists the phones signed in to this account. Absent, the WhatsApp tab shows no paired phones. */
+  onListMobileConnectedDevices?: () => Promise<MobileConnectedDevice[]>;
+  /** Disconnects one paired phone. Absent, its Disconnect button is disabled. */
+  onRevokeMobileConnectedDevice?: (sessionId: string) => Promise<void>;
+  /** Reads the permanent Mobile Connect link. Absent, the WhatsApp tab shows no link row. */
+  onGetMobileConnectLink?: () => Promise<MobileConnectLink | null>;
+  /** Revokes the permanent Mobile Connect link. Absent, its Revoke button is hidden. */
+  onRevokeMobileConnectLink?: () => Promise<void>;
   onSignOut?: (() => Promise<void>) | undefined;
   processAvatarFile?: (file: File) => Promise<AvatarImageInput>;
   billingApi?: BillingDesktopApi;
@@ -153,7 +152,6 @@ export function SettingsModal(props: SettingsModalProps) {
     () => props.open && activeTab() === "profile",
     (stats) => renderProfileShareImage(props.account, stats),
   );
-  const mobileConnect = createSettingsMobileConnectStore(props, () => activeTab() === "mobile-connect");
   const updates = createSettingsUpdatesStore(props);
   const billing = createBillingStore(
     () => props.billingApi,
@@ -165,6 +163,7 @@ export function SettingsModal(props: SettingsModalProps) {
     trackLicenseEvent,
   );
   const hostedServers = createSettingsHostedServersStore(props, () => activeTab() === "billing");
+  const mobileConnectDevices = createMobileConnectDevicesStore(props, () => activeTab() === "whatsapp");
   const voice = createSettingsVoiceStore(() => props.open && activeTab() === "voice");
   const notificationLevels = createNotificationLevelsStore({
     visible: () => props.open && activeTab() === "notifications",
@@ -177,6 +176,22 @@ export function SettingsModal(props: SettingsModalProps) {
       if (!request || request.nonce === handledHostedServerDeleteNonce) return;
       handledHostedServerDeleteNonce = request.nonce;
       hostedServers.requestDeleteById(request.serverId);
+    },
+  );
+
+  /** The live WhatsApp panel props of the active server, when its connector is available. */
+  const whatsappProps = () => {
+    const controller = props.whatsappController;
+    if (!controller) return undefined;
+    const detail = controller.detail;
+    return detail.id === "whatsapp" ? detail.props : undefined;
+  };
+  createEffect(
+    () => (props.open && activeTab() === "whatsapp" ? props.whatsappController : undefined),
+    (controller) => {
+      if (!controller) return;
+      const stop = controller.watch();
+      return () => stop();
     },
   );
 
@@ -221,7 +236,7 @@ export function SettingsModal(props: SettingsModalProps) {
         value === "servers" ||
         value === "profile" ||
         value === "billing" ||
-        value === "mobile-connect" ||
+        value === "whatsapp" ||
         value === "updates"
       ) {
         setActiveTab(value);
@@ -432,14 +447,10 @@ export function SettingsModal(props: SettingsModalProps) {
           />
         </Tabs.Content>
 
-        <Tabs.Content value="mobile-connect" class="settings-modal-tab-panel" data-tab="mobile-connect">
-          <SettingsMobileConnectTab
-            store={mobileConnect}
-            canCreateTicket={Boolean(props.onCreateMobileConnect)}
-            canCancelTicket={Boolean(props.onCancelMobileConnect)}
-            canManageLink={Boolean(props.onCreateMobileConnectLink && props.onRevokeMobileConnectLink)}
-            canRevokeDevice={Boolean(props.onRevokeMobileConnectedDevice)}
-            canSetRoute={Boolean(props.onSetRemoteNetworkRoute)}
+        <Tabs.Content value="whatsapp" class="settings-modal-tab-panel" data-tab="whatsapp">
+          <SettingsWhatsAppTab
+            whatsappProps={whatsappProps()}
+            mobileConnectStore={props.onListMobileConnectedDevices ? mobileConnectDevices : undefined}
           />
         </Tabs.Content>
 

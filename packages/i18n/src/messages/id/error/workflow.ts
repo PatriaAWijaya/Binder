@@ -14,6 +14,9 @@ export const messages = {
   "error.workflow.nodeUnsupported": "BINDER versi ini belum dapat menjalankan langkah gambar, berkas, dan pesan.",
   "error.workflow.interrupted": "BINDER berhenti saat langkah ini berjalan. Jalankan lagi.",
   "error.workflow.agentMissing": "Pilih agen untuk langkah ini.",
+  "error.workflow.taskMissing": "Tugas ini tidak ada lagi.",
+  "error.workflow.taskUnsupported":
+    "Server ini tidak dapat menjalankan langkah tugas. Perbarui BINDER di komputer yang menjalankannya.",
   "error.workflow.handoffFailed": "BINDER tidak dapat mengirim langkah ini ke agennya.",
   "error.workflow.agentStepEnded": "Pesan agen untuk langkah ini dihapus sebelum ia menjawab.",
   "error.workflow.conditionUnclear": "Model tidak menjawab ya atau tidak.",

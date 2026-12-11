@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "v8",
+  "catalogVersion": "v9",
   "sources": {
     "openai": {
       "repository": "https://github.com/openai/skills",
@@ -69,6 +69,10 @@
     "closer-skill": {
       "repository": "https://github.com/Jakeschincariol/closer-skill",
       "commit": "0b0107690e202010710a59eb7d0b47d331255e59"
+    },
+    "ibelick": {
+      "repository": "https://github.com/ibelick/skills",
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571"
     }
   },
   "skills": [
@@ -4567,6 +4571,136 @@
       "slug": "virtual-branch-operations",
       "category": "automation",
       "source": "openbot"
+    },
+    {
+      "slug": "idx-exchange",
+      "category": "data-analytics",
+      "source": "openbot"
+    },
+    {
+      "slug": "storytelling",
+      "category": "documents",
+      "source": "openbot"
+    },
+    {
+      "slug": "baseline-ui",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/baseline-ui"
+    },
+    {
+      "slug": "component-canvas",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/component-canvas"
+    },
+    {
+      "slug": "create-canvas",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/create-canvas"
+    },
+    {
+      "slug": "create-design-md",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/create-design-md"
+    },
+    {
+      "slug": "device-frames",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/device-frames"
+    },
+    {
+      "slug": "extract-taste",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/extract-taste"
+    },
+    {
+      "slug": "filming-software",
+      "category": "video",
+      "source": "ibelick",
+      "upstreamSkill": "skills/filming-software"
+    },
+    {
+      "slug": "fixing-accessibility",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/fixing-accessibility"
+    },
+    {
+      "slug": "fixing-metadata",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/fixing-metadata"
+    },
+    {
+      "slug": "fixing-motion-performance",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/fixing-motion-performance"
+    },
+    {
+      "slug": "improve-ui",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/improve-ui"
+    },
+    {
+      "slug": "photographing-software",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/photographing-software"
+    },
+    {
+      "slug": "session-reels",
+      "category": "video",
+      "source": "ibelick",
+      "upstreamSkill": "skills/session-reels"
+    },
+    {
+      "slug": "ui-skills-root",
+      "category": "design",
+      "source": "ibelick",
+      "upstreamSkill": "skills/ui-skills-root"
+    },
+    {
+      "slug": "crm-scrape",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-segment",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-followup",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-channels",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-memory",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
+    },
+    {
+      "slug": "crm-dashboard",
+      "category": "marketing",
+      "source": "openbot",
+      "license": "commercial"
     }
   ],
   "packs": [],

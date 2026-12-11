@@ -646,5 +646,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Bekijk de workflow van het bedrijf als live sturing: een paneel boven het canvas toont de lopende, wachtende, voltooide en mislukte taken van het bedrijf en van elke divisie.",
+          "Taken verschijnen nu als knooppunten onder elke agent op het workflowcanvas, met hun status en een filter om voltooide taken te verbergen.",
+          "CRM Studio is nu een Marktplaats-plug-in: verzamel leads, segmenteer, stel concepten op, verstuur en volg op vanuit één Studio, met zes MCP-plugins en een startknop zodra je verbonden bent.",
+          "De app levert nu de catalogus met 754 vaardigheden, met live IDX-beursdata, storytelling in lusstructuur en virtuele filiaaloperaties.",
+          "Veertien UI-vaardigheden komen via ibelick in de Marktplaats-catalogus.",
+          "De Marktplaats-catalogus toont nu de zes CRM Studio-vaardigheden in een nieuwe categorie Marketing."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Instellingen koppelt BINDER nu aan WhatsApp in plaats van aan een mobiele app, en je kunt daar een gekoppelde telefoon loskoppelen.",
+          "De beheerde Bun-runtime is nu 1.4.5, een beveiligingsrelease.",
+          "De lege staat van de Marktplaats toont de pluchen vis niet meer."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Een testapp toont bij het starten met de mock-Keychain-modus geen macOS Keychain-prompt meer van het childproces van de lokale server.",
+          "De productiebuild van de catalogus wijst de vaardigheden van ibelick niet meer af."
+        ]
+      }
+    ]
   }
 ]

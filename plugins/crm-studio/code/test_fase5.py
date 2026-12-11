@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Uji Fase 5 CRM Studio — hardening + paket + UI 3 kolom (stdlib unittest).
+"""Uji Fase 5 CRM Studio — hardening + paket + UI Dashboard (stdlib unittest).
 
 Mencakup: caps warm-up + guard (hari pertama nomor baru), dry-run
 tidak diblokir cap, backup + verifikasi restore, transisi alert
-monitor, kebersihan paket marketplace, dan UI workspace 3 kolom
-(vonis Patria 30 Nov 2026 14:16 WIB): filter database, impor CSV,
-media campaign, window chat, panel pengiriman, Mulai broadcast baru.
+monitor, kebersihan paket marketplace, dan UI Dashboard (dulu
+workspace 3 kolom, vonis 30 Nov 2026; R27 5 Des 2026 menghapus
+ketiga kolom — filter database, impor CSV, media campaign, thread
+lead, panel pengiriman kini diuji di menunya sendiri).
 
 Server uji: instans `studio_server.py` di port 3400 dengan
 CRM_DB_NAME=crm_studio_test (dibuat ulang tiap run: 001-005).
@@ -30,6 +31,11 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test"
+
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
 
 import crm_db as db  # noqa: E402
 import caps as caps_mod  # noqa: E402
@@ -140,6 +146,12 @@ IDS = {}
 class TestFase5Caps(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Tegaskan DB uji di sini (bukan hanya saat impor): dalam satu
+        # proses gabungan, test_tunda_b8 menimpa CRM_DB_NAME ke
+        # crm_studio_test_b8 saat diimpor — tanpa baris ini seed mendarat
+        # di DB B-8 sementara runner/subproses memakai TEST_DB eksplisit
+        # (perbaikan gate 7 Des 2026 ~20:30 WIB).
+        os.environ["CRM_DB_NAME"] = "crm_studio_test"
         buat_db_test()
         global IDS
         IDS = seed()
@@ -291,9 +303,9 @@ class TestFase5Paket(unittest.TestCase):
         self.assertTrue((pkg / "plugin.json").exists())
         manifest = json.loads((pkg / "plugin.json").read_text())
         self.assertEqual(manifest["name"], "crm-studio")
-        self.assertEqual(manifest["version"], "0.5.0")
+        self.assertEqual(manifest["version"], "0.7.1")
         self.assertEqual(len(manifest["plugins"]), 6)
-        self.assertEqual(len(manifest["plugins"][0]["tools"]), 4)
+        self.assertEqual(len(manifest["plugins"][0]["tools"]), 20)
         for wajib in ("README.md", "RELEASE_CHECKLIST.md", "install.sh"):
             self.assertTrue((pkg / wajib).exists(), wajib)
         for plugin in ("crm-scrape", "crm-segment", "crm-followup",
@@ -304,6 +316,11 @@ class TestFase5Paket(unittest.TestCase):
         for doc in ("OPERATOR.md", "KLIEN.md"):
             self.assertTrue((pkg / "docs" / doc).exists(), doc)
         self.assertTrue((pkg / "code" / "sql" / "005_media.sql").exists())
+        # Leaflet di-vendor harus ikut paket (kalau tidak, /peta di
+        # instalasi plugin hanya menampilkan SVG fallback).
+        self.assertTrue((pkg / "code" / "static" / "leaflet" / "leaflet.js").exists())
+        self.assertTrue((pkg / "code" / "static" / "leaflet" / "leaflet.css").exists())
+        self.assertTrue((pkg / "code" / "static" / "peta.js").exists())
         # Biner gosom TIDAK ikut paket (GitHub API menolak blob 70 MB) —
         # install.sh mengunduhnya dari rilis gosom v1.30.1 saat instal.
         self.assertFalse((pkg / "code" / "bin" / "google_maps_scraper").exists())
@@ -334,6 +351,8 @@ class TestFase5UI(unittest.TestCase):
     def setUpClass(cls):
         # DB test sudah dibuat + seed oleh TestFase5Caps (urutan alfabetis
         # kelas: Caps dulu). Server uji port 3400, tanpa token (seperti Fase 4).
+        # Tegaskan DB uji (alasan sama seperti TestFase5Caps di atas).
+        os.environ["CRM_DB_NAME"] = "crm_studio_test"
         env = dict(os.environ, CRM_DB_NAME=TEST_DB, STUDIO_PORT=str(PORT))
         cls.server = subprocess.Popen(
             [sys.executable, str(BASE / "studio_server.py")],
@@ -353,37 +372,54 @@ class TestFase5UI(unittest.TestCase):
         cls.server.terminate()
         cls.server.wait(timeout=10)
 
-    def test_08_workspace_tiga_kolom(self):
+    def test_08_dashboard_tanpa_tiga_kolom(self):
+        # R27 (vonis Patria 5 Des 2026 ~15:54 WIB): tiga kolom
+        # workspace DIHAPUS dari Dashboard — picker Database, Window
+        # chat + Balasan masuk, dan menu Campaign sudah punya menu
+        # sendiri (/database, /funnel + /inbox + /leads, /campaigns).
+        # Dashboard kini: grafik + Kinerja campaign (R34: strip
+        # ringkasan funnel DIHAPUS atas vonis Patria 5 Des 2026
+        # ~16:17 WIB — bukan regresi; angka tetap di kartu grafik).
         code, body = http_get("/")
         self.assertEqual(code, 200)
-        for penanda in ("Database", "Window chat", "Campaign",
-                        "Mulai broadcast baru", "Media yang akan disebarkan",
-                        "Tambah database sendiri", "Ringkasan funnel",
-                        "Cold <strong>4</strong>",
-                        "Pengiriman Pesan belum dimulai",
-                        "Kontak Berhasil", "Kontak Gagal",
-                        "Draf (draf)", "Kinerja campaign"):
+        for penanda in ("Status leads", "Kinerja campaign",
+                        "Grafik visual", "Campaign yang jalan"):
             self.assertIn(penanda, body, f"penanda hilang: {penanda}")
-        # Tiga kolom hadir sebagai struktur.
-        self.assertIn("class='workspace'", body)
-        self.assertEqual(body.count("class='kolom'"), 3)
+        self.assertNotIn("Ringkasan funnel", body)
+        for hilang in ("Window chat", "Mulai broadcast baru",
+                       "Media yang akan disebarkan",
+                       "Tambah database sendiri",
+                       "Pengiriman Pesan belum dimulai",
+                       "Kontak Berhasil", "Kontak Gagal",
+                       "Draf (draf)", "Filter lengkap di Database"):
+            self.assertNotIn(hilang, body, f"kolom lama masih ada: {hilang}")
+        # ("Database" tidak dicek hilang: label rail + judul grafik
+        # "Jumlah dan asal database" tetap memakainya.)
+        # Tiga kolom hilang sebagai struktur.
+        self.assertNotIn("class='workspace'", body)
+        self.assertNotIn("class='kolom'", body)
+        # Rail menautkan ketiganya langsung.
+        for path in ("/database", "/funnel", "/campaigns"):
+            self.assertIn(f"href='{path}'", body)
 
     def test_09_filter_database(self):
+        # R27: filter database tidak lagi di Dashboard (kolom kiri
+        # dihapus) — filter lengkap hidup di /database (R22).
         # Cari nama.
-        _, body = http_get("/?q=UI+Dua")
+        _, body = http_get("/database?q=UI+Dua")
         self.assertIn("UI Dua", body)
         self.assertNotIn("UI Satu", body.split("Menampilkan")[1].split("Tambah database")[0])
         # Filter interest (tag minat): kopi-kedai -> UI Satu + UI Tiga saja.
-        _, body = http_get("/?minat=kopi-kedai")
+        _, body = http_get("/database?minat=kopi-kedai")
         self.assertIn("UI Satu", body)
         self.assertIn("UI Tiga", body)
         self.assertNotIn("UI Dua", body.split("Menampilkan")[1].split("Tambah database")[0])
         # Filter tier unggulan -> hanya UI Satu.
-        _, body = http_get("/?tier=unggulan")
+        _, body = http_get("/database?tier=unggulan")
         self.assertIn("UI Satu", body)
         self.assertNotIn("UI Dua", body.split("Menampilkan")[1].split("Tambah database")[0])
-        # Filter funnel warm (kosong) -> pesan tidak ada + 0 lead.
-        _, body = http_get("/?funnel=warm")
+        # Filter Tahapan warm (kosong) -> pesan tidak ada + 0 lead.
+        _, body = http_get("/database?status=warm")
         self.assertIn("Tidak ada lead yang cocok", body)
         self.assertIn("Menampilkan 0 dari 0 lead", body)
 
@@ -421,13 +457,15 @@ class TestFase5UI(unittest.TestCase):
         self.assertIn("tidak punya kolom telepon", body)
 
     def test_11_media_campaign(self):
+        # R27: seksi Media pindah dari kolom kanan Dashboard ke
+        # halaman detail campaign (/campaigns/<id>).
         cid = IDS["campaign"]
         isi = b"contoh media uji Fase 5"
         code, _, lokasi = http_post_multipart(
-            f"/api/campaigns/{cid}/media", {"next": "/"},
+            f"/api/campaigns/{cid}/media", {"next": f"/campaigns/{cid}"},
             {"media": ("contoh.txt", isi, "text/plain")})
         self.assertEqual(code, 303, f"unggah media bukan 303: {code}")
-        _, body = http_get(f"/?campaign={cid}")
+        _, body = http_get(f"/campaigns/{cid}")
         self.assertIn("contoh.txt", body)
         self.assertIn("Media yang akan disebarkan", body)
         row = db.query_one(
@@ -449,7 +487,8 @@ class TestFase5UI(unittest.TestCase):
         except urllib.error.HTTPError as e:
             self.assertEqual(e.code, 404)
         # Hapus -> berkas + baris hilang.
-        code, _ = http_post(f"/api/media/{row['id']}/delete", {"next": "/"})
+        code, _ = http_post(f"/api/media/{row['id']}/delete",
+                            {"next": f"/campaigns/{cid}"})
         self.assertEqual(code, 303)
         self.assertIsNone(db.query_one(
             "SELECT * FROM campaign_media WHERE id = %s" % db.esc(row["id"])))
@@ -459,21 +498,18 @@ class TestFase5UI(unittest.TestCase):
         except urllib.error.HTTPError as e:
             self.assertEqual(e.code, 404)
 
-    def test_12_window_chat_lead(self):
+    def test_12_thread_lead_di_timeline(self):
+        # R27: Window chat Dashboard dihapus — thread lead dibaca di
+        # halaman detail lead (/leads/<id>, Timeline).
         lid = IDS["UI Satu"]
-        code, body = http_get(f"/?lead={lid}")
+        code, body = http_get(f"/leads/{lid}")
         self.assertEqual(code, 200)
         self.assertIn("UI Satu", body)
-        self.assertIn("Window chat", body)
         self.assertIn("Halo UI Satu, ini draf uji.", body)
         self.assertIn("Saya tertarik, kirim info.", body)
-        self.assertIn("Pesan terkirim", body)
-        self.assertIn("Lihat timeline lengkap", body)
-        # Gelembung keluar/masuk hadir.
-        self.assertIn("gelembung keluar", body)
-        self.assertIn("gelembung masuk", body)
+        self.assertIn("Timeline", body)
 
-    def test_13_mulai_broadcast_dari_workspace(self):
+    def test_13_mulai_broadcast_dari_kendali_campaign(self):
         cid = IDS["campaign"]
         # Seed sudah punya 1 terkirim untuk campaign ini — dry-run harus
         # TIDAK MENAMBAH terkirim (bandingkan sebelum/sesudah, bukan 0 mutlak).
@@ -481,7 +517,7 @@ class TestFase5UI(unittest.TestCase):
             "SELECT count(*) FROM messages WHERE campaign_id = %s "
             "AND status='terkirim'" % db.esc(cid)))
         code, _ = http_post(
-            f"/api/campaigns/{cid}/start", {"next": f"/?campaign={cid}"})
+            f"/api/campaigns/{cid}/start", {"next": f"/campaigns/{cid}"})
         self.assertEqual(code, 303)
         # Runner dry-run (tanpa approval) membuat draf, 0 terkirim.
         for _ in range(20):
@@ -497,9 +533,9 @@ class TestFase5UI(unittest.TestCase):
             "AND status='terkirim'" % db.esc(cid)))
         self.assertEqual(terkirim, terkirim_sebelum,
                          "dry-run workspace tidak boleh menambah terkirim")
-        # Berhenti dari workspace (kill switch).
+        # Berhenti dari Kendali campaign (kill switch).
         code, _ = http_post(f"/api/campaigns/{cid}/stop",
-                            {"next": f"/?campaign={cid}"})
+                            {"next": f"/campaigns/{cid}"})
         self.assertEqual(code, 303)
         status = db.query_scalar("SELECT status FROM campaigns WHERE id = %s"
                                  % db.esc(cid))
@@ -525,14 +561,27 @@ class TestFase5AuthLoopback(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        os.environ["CRM_DB_NAME"] = "crm_studio_test"
         os.environ["STUDIO_TOKEN"] = cls.TOKEN_UJI
         global studio_server_mod
         import studio_server as studio_server_mod  # noqa: F811
+        # Modul bisa sudah ter-impor lebih dulu dalam satu proses
+        # gabungan (test_tunda_b8/test_g3/test_r43 mengimpor
+        # studio_server di tingkat modul dengan token lain) — konstanta
+        # modul dibaca saat impor, jadi samakan langsung + kembalikan
+        # nilai lama di tearDownClass (perbaikan gate 7 Des 2026
+        # ~20:30 WIB).
+        cls._token_lama = studio_server_mod.STUDIO_TOKEN
+        studio_server_mod.STUDIO_TOKEN = cls.TOKEN_UJI
         assert studio_server_mod.STUDIO_TOKEN == cls.TOKEN_UJI
 
     @classmethod
     def tearDownClass(cls):
         os.environ.pop("STUDIO_TOKEN", None)
+        try:
+            studio_server_mod.STUDIO_TOKEN = getattr(cls, "_token_lama", None)
+        except Exception:
+            pass
 
     def _handler(self, alamat: str, header=None):
         h = studio_server_mod.Handler.__new__(studio_server_mod.Handler)

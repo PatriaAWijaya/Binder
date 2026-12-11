@@ -1,3 +1,8 @@
+---
+name: CRM Segment
+description: "Mengelompokkan lead menurut jenis usaha, memberi tag tier dan skor, lalu menghitung skor tiap lead untuk memilih segmen campaign."
+---
+
 # Skill: Segmentasi Lead (crm-segment)
 
 ## Kapan dipakai

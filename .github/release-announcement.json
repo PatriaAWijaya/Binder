@@ -1,10 +1,9 @@
 {
   "highlights": [
-    "Divisions are now born with a model: the CEO recommends one, you confirm or change it on the approval card, and a division Head always uses a different model than the CEO.",
-    "The skill catalog is now 751 skills, each one verified by direct reading, with the 106-skill CEO pack installing automatically when you contract a CEO.",
-    "BINDER has its own identity now: the blue B mark on the app icon and favicon, costs in rupiah for the Indonesian interface, and page titles in 32 px bold.",
-    "Give direction to the CEO end to end: a nine-question interview covering Vision, Mission, Core Values, AD/ART, Budget, Goals, KPI and OKR, then one proposal at a time, one decision each.",
-    "The Windows installer builds again: the remote desktop runtime now ships from its published release, so the Windows, macOS and Linux installers come from the same tree."
+    "The skill catalog is now 754 skills: IDX-exchange brings live IDX stock data, storytelling turns a draft into a loop-structured story, and virtual-branch-operations joins the catalog. The 106-skill CEO pack still installs automatically when you contract a CEO.",
+    "Settings now links BINDER to WhatsApp instead of to the mobile app: the WhatsApp tab shows the linked numbers, the link flow, and the WhatsApp Orchestrator of the active server.",
+    "The Marketplace empty state no longer shows the fishing plush: only the text and the action buttons remain.",
+    "CRM Studio v0.7.1 is now a Marketplace plugin: channel tabs for WhatsApp, Telegram, Messenger, Instagram DM, Threads, LinkedIn and TikTok, with the licence limit per channel."
   ],
-  "version": "0.1.3"
+  "version": "0.1.4"
 }

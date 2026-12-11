@@ -75,6 +75,61 @@ def log(baris: str) -> None:
         f.write(f"[{ts} WIB] {baris}\n")
 
 
+def _akun_penerima(channel: str) -> str | None:
+    """Akun penerima balasan masuk (G3): akun default channel itu.
+    Balasan tercatat beserta akun penerimanya di messages.akun_operator_id.
+    None bila channel belum punya akun terdaftar (perilaku lama)."""
+    try:
+        row = db.query_one(
+            "SELECT id FROM akun_operator WHERE channel = %s AND default_akun "
+            "ORDER BY dibuat LIMIT 1" % db.esc(channel))
+    except SystemExit:
+        return None  # DB lama tanpa migrasi 006
+    return row["id"] if row else None
+
+
+def _provider_sudah_diproses(provider_msg_id: str | None) -> bool:
+    """Idempotensi webhook (Tahap 1): provider message id sudah pernah
+    diantrekan? Tanpa id provider, tidak ada dedup (diproses biasa).
+    Gagal cek (mis. skema belum 012) -> False + log: pesan tetap dicatat,
+    webhook tidak boleh mati karena cek dedup."""
+    if not provider_msg_id:
+        return False
+    try:
+        row = db.query_one(
+            "SELECT id FROM antrean_balasan WHERE provider_msg_id = %s"
+            % db.esc(provider_msg_id))
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — dedup best-effort
+        log(f"PERINGATAN: cek dedup gagal ({e}) — diproses biasa")
+        return False
+    return row is not None
+
+
+def _antrekan_balasan(message_id: str, provider_msg_id: str | None,
+                      lead_id: str, channel: str) -> None:
+    """Antrekan satu pesan masuk untuk worker balasan real-time + cap
+    provider_msg_id di baris pesannya. ON CONFLICT DO NOTHING: webhook
+    yang sama yang datang dua kali (retry provider) hanya menghasilkan
+    satu baris antrean, jadi worker hanya membalas sekali. Gagal antre
+    (mis. skema belum 012) -> log saja: pesan sudah tercatat di messages
+    lewat log_reply, webhook tetap menjawab 200."""
+    try:
+        if provider_msg_id:
+            db.exec_sql(
+                "UPDATE messages SET provider_msg_id = %s WHERE id = %s"
+                % (db.esc(provider_msg_id), db.esc(message_id)))
+        db.exec_sql(
+            "INSERT INTO antrean_balasan (message_masuk_id, provider_msg_id, "
+            "lead_id, channel) VALUES (%s, %s, %s, %s) "
+            "ON CONFLICT (provider_msg_id) WHERE provider_msg_id IS NOT NULL "
+            "DO NOTHING"
+            % (db.esc(message_id),
+               db.esc(provider_msg_id) if provider_msg_id else "NULL",
+               db.esc(lead_id), db.esc(channel)))
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — antrean best-effort
+        log(f"PERINGATAN: antrekan balasan gagal ({e}) — pesan tetap tercatat")
+
+
 def tangani_pesan(payload: dict) -> dict:
     """Proses satu event message WAHA. Return ringkasan (untuk log/respons)."""
     dari = payload.get("from") or ""
@@ -92,7 +147,15 @@ def tangani_pesan(payload: dict) -> dict:
         "SELECT id, nama FROM leads WHERE telepon = %s" % db.esc(telepon))
     if lead is None:
         return {"aksi": "abaikan", "alasan": f"lead tidak dikenal: {telepon}"}
-    hasil = memory.log_reply(lead["id"], isi, channel="whatsapp")
+    provider_msg_id = (("whatsapp:" + str(payload["id"]))
+                       if payload.get("id") else None)
+    if _provider_sudah_diproses(provider_msg_id):
+        return {"aksi": "duplikat",
+                "alasan": f"provider message id sudah diproses: {provider_msg_id}"}
+    hasil = memory.log_reply(lead["id"], isi, channel="whatsapp",
+                             akun_operator_id=_akun_penerima("whatsapp"))
+    _antrekan_balasan(hasil["message_id"], provider_msg_id, lead["id"],
+                      "whatsapp")
     hasil["nama"] = lead["nama"]
     hasil["aksi"] = "diproses"
     return hasil
@@ -117,7 +180,15 @@ def tangani_telegram(update: dict) -> dict:
     if lead is None:
         return {"aksi": "abaikan",
                 "alasan": f"lead tidak dikenal (telegram_chat_id {chat_id})"}
-    hasil = memory.log_reply(lead["id"], isi, channel="telegram")
+    provider_msg_id = (("telegram:" + str(pesan["message_id"]))
+                       if pesan.get("message_id") is not None else None)
+    if _provider_sudah_diproses(provider_msg_id):
+        return {"aksi": "duplikat",
+                "alasan": f"provider message id sudah diproses: {provider_msg_id}"}
+    hasil = memory.log_reply(lead["id"], isi, channel="telegram",
+                             akun_operator_id=_akun_penerima("telegram"))
+    _antrekan_balasan(hasil["message_id"], provider_msg_id, lead["id"],
+                      "telegram")
     hasil["nama"] = lead["nama"]
     hasil["aksi"] = "diproses"
     return hasil
@@ -141,7 +212,15 @@ def tangani_messenger(data: dict) -> dict:
                 diabaikan += 1
                 log(f"messenger: lead tidak dikenal (psid {psid})")
                 continue
-            memory.log_reply(lead["id"], isi, channel="messenger")
+            provider_msg_id = (("messenger:" + str(msg["mid"]))
+                               if msg.get("mid") else None)
+            if _provider_sudah_diproses(provider_msg_id):
+                diabaikan += 1
+                continue
+            hasil = memory.log_reply(lead["id"], isi, channel="messenger",
+                                     akun_operator_id=_akun_penerima("messenger"))
+            _antrekan_balasan(hasil["message_id"], provider_msg_id,
+                              lead["id"], "messenger")
             diproses += 1
     return {"aksi": "diproses", "diproses": diproses, "diabaikan": diabaikan}
 

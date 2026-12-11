@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "catalogVersion": "v1",
-  "updatedAt": "2026-11-10T00:00:00.000Z",
+  "updatedAt": "2026-12-04T00:00:00.000Z",
   "order": [
     "aave",
     "canva",
@@ -258,7 +258,8 @@
     "ynab",
     "you",
     "zapier",
-    "zoominfo"
+    "zoominfo",
+    "crm-studio"
   ],
   "featured": ["aave", "canva", "notion", "figma"]
 }

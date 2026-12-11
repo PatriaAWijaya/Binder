@@ -37,5 +37,38 @@
       "Perbarui juga setiap server yang Anda ikuti ke versi ini. Di server, CRM, Tambah akun dengan kode, latar yang dipasang agen, folder Pustaka yang diatur agen, dan pesan ke giliran Devin yang sedang berjalan hanya berfungsi bila server sudah memakai versi ini."
     ],
     "version": "0.72.0"
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-10",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Lihat alur kerja perusahaan sebagai kontrol langsung: panel di atas kanvas menampilkan tugas yang sedang berjalan, menunggu, selesai, dan gagal untuk perusahaan dan setiap divisi.",
+          "Tugas kini tampil sebagai node di bawah setiap agen di kanvas alur kerja, lengkap dengan statusnya dan filter untuk menyembunyikan tugas yang selesai.",
+          "CRM Studio kini menjadi plugin Marketplace: cari prospek, segmentasikan, buat draf, kirim, dan tindak lanjuti dari satu Studio, dengan enam plugin MCP dan tombol luncurkan setelah terhubung.",
+          "Aplikasi kini menyertakan katalog 754 skill, termasuk data saham IDX langsung, storytelling berstruktur loop, dan operasi cabang virtual.",
+          "Empat belas skill UI dari ibelick bergabung ke katalog Marketplace.",
+          "Katalog Marketplace kini menampilkan enam skill CRM Studio dalam kategori Marketing baru."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Pengaturan kini menautkan BINDER ke WhatsApp, bukan ke aplikasi seluler, dan Anda dapat memutuskan sambungan telepon yang tertaut dari sana.",
+          "Runtime Bun terkelola kini 1.4.5, sebuah rilis keamanan.",
+          "Tampilan kosong Marketplace tidak lagi menampilkan boneka plush memancing."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Aplikasi uji tidak lagi menampilkan prompt Keychain macOS dari proses anak server lokal saat dimulai dengan mode Keychain mock.",
+          "Build katalog produksi tidak lagi menolak skill ibelick."
+        ]
+      }
+    ]
   }
 ]

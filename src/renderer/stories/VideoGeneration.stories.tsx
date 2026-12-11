@@ -1,23 +1,10 @@
-import type { AttachmentSummary } from "@openbot/contracts/ipc";
 import { VideoGeneration, type VideoGenerationProps } from "@openbot/ui/features/conversation/VideoGeneration";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-const generatedClip = new URL("../../../packages/ui/src/assets/plush/fishing.webm", import.meta.url).href;
-
-const generatedAttachment: AttachmentSummary = {
-  id: "generated-video-1",
-  name: "a-plush-toy-fishing-from-a.webm",
-  size: 1_482_752,
-  kind: "file",
-  mimeType: "video/webm",
-  previewKind: "none",
-  previewUrl: generatedClip,
-};
-
 const baseArgs: VideoGenerationProps = {
   status: "generating",
-  prompt: "A plush toy fishing from a small wooden pier at sunset",
+  prompt: "A city skyline at dusk, lights coming on in the windows",
   aspectRatio: "landscape",
   durationSeconds: 6,
   resolution: "720p",
@@ -46,10 +33,6 @@ export const GeneratingPortrait: Story = {
   args: { aspectRatio: "portrait" },
 };
 
-export const Completed: Story = {
-  args: { status: "completed", attachment: generatedAttachment },
-};
-
 export const Failed: Story = {
   args: { status: "failed", error: "Video generation is not available on this plan." },
 };
@@ -61,6 +44,6 @@ export const Interrupted: Story = {
 export const LongPrompt: Story = {
   args: {
     prompt:
-      "A slow cinematic dolly shot of a plush toy fishing from a small wooden pier at sunset, warm rim light on the fabric, gentle ripples on the lake, mist over distant pine trees, shallow depth of field, no text",
+      "A slow cinematic dolly shot over a mountain valley at dawn, golden light on the peaks, mist in the valley, shallow depth of field, no text",
   },
 };

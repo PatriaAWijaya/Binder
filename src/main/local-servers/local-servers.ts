@@ -311,6 +311,20 @@ export function sandboxArguments(argv: readonly string[]): string[] {
   return (end === -1 ? argv : argv.slice(0, end)).includes("--no-sandbox") ? ["--no-sandbox"] : [];
 }
 
+/**
+ * The keychain switches of this process, else nothing. A local server child uses the same keychain
+ * mode as this process. A test process that starts with `--use-mock-keychain` keeps the child from
+ * the real macOS keychain: the child then does not ask for a keychain when it encrypts a secret.
+ * A packaged app never starts with these switches, so production keeps the real keychain. A value
+ * after `--` is not a switch. Only exact tokens pass: `--password-store` with another value, or a
+ * separate value after it, does not pass.
+ */
+export function keychainArguments(argv: readonly string[]): string[] {
+  const end = argv.indexOf("--");
+  const before = end === -1 ? argv : argv.slice(0, end);
+  return before.filter((arg) => arg === "--use-mock-keychain" || arg === "--password-store=basic");
+}
+
 export class LocalServers {
   readonly #options: LocalServersOptions;
   readonly #registry: LocalServerRegistry;

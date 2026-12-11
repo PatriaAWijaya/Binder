@@ -1,6 +1,6 @@
 {
   "author": "BINDER",
-  "description": "Mesin persistent follow-up multi-channel (WhatsApp, Telegram, Messenger) sebagai plugin BINDER: scrape database, segmentasi, draf follow-up, kirim 1 klik, memori, dan Studio UI 3 kolom.",
+  "description": "Mesin persistent follow-up multi-channel (WhatsApp, Telegram, Messenger; kartu channel + multi-akun untuk DM Instagram, Threads, LinkedIn, TikTok) sebagai plugin BINDER: job scrape database (Google Maps + sosial + impor CSV), segmentasi, draf follow-up, kirim 1 klik dengan rotasi akun + caps per akun, memori, dan Studio UI 3 kolom.",
   "license": "PolyForm Noncommercial 1.0.0",
   "name": "crm-studio",
   "notes": [
@@ -8,16 +8,38 @@
     "Target push DIPUTUSKAN 30 Nov 2026 (vonis Patria 14:48 WIB): tetap di repo PatriaAWijaya/Binder, section plugins/crm-studio/. Bukan repo terpisah.",
     "Biner gosom (70 MB) TIDAK ikut paket — GitHub API menolak blob sebesar itu (422, terverifikasi 30 Nov 2026); install.sh mengunduhnya dari rilis gosom v1.30.1 (MIT) saat instal.",
     "Paket TIDAK berisi data lead nyata, kredensial (.env*), log, atau QR pairing. Instalasi di host bersih memakai database kosong + nomor pengirim sendiri.",
+    "Lisensi tahunan (R19, sejak v0.7.0): siapa pun selain owner BINDER wajib membeli lisensi (Lisensi Basic Rp600.000/thn 1 akun operator per channel, Business Rp1.000.000/thn maks 5 per channel, Premium Rp1.500.000/thn maks 10 per channel) sebelum tool MCP bisa dipakai; tanpa kode, Studio menampilkan layar Aktivasi Lisensi. Kode universal owner tidak ada di paket ini.",
     "Pengiriman media (gambar/dokumen) lewat WAHA masih backlog — runner saat ini mengirim teks saja.",
     "Kirim nyata Telegram butuh token bot yang sah; Messenger butuh Page access token (Meta App + Page + pages_messaging). Keduanya TIDAK termasuk dalam paket."
   ],
   "plugins": [
     {
-      "description": "Tarik database dari Google Maps + impor CSV",
+      "description": "Tarik database dari Google Maps + sosial + impor CSV (job + antrean, enrichment, metering, flow, laporan mutu sumber)",
       "mcp": "mcp/mcp-crm-scrape.py",
       "name": "crm-scrape",
       "skill": "skills/crm-scrape/SKILL.md",
-      "tools": ["scrape_maps", "import_csv", "list_leads", "export_leads"]
+      "tools": [
+        "scrape_maps",
+        "import_csv",
+        "list_leads",
+        "export_leads",
+        "scrape_start",
+        "scrape_status",
+        "scrape_pause",
+        "scrape_resume",
+        "scrape_cancel",
+        "scrape_validate",
+        "scrape_pemakaian",
+        "scrape_social",
+        "enrichment_start",
+        "enrichment_preview",
+        "enrichment_cancel",
+        "enrichment_preset",
+        "flow_daftar",
+        "flow_pasang",
+        "flow_simpan",
+        "mutu_sumber"
+      ]
     },
     {
       "description": "Kelompokkan lead (aturan + embedding + skor)",
@@ -66,5 +88,5 @@
     "layout": "3 kolom (database | window chat | menu campaign)",
     "port": 3300
   },
-  "version": "0.5.0"
+  "version": "0.7.1"
 }

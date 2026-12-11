@@ -1,3 +1,8 @@
+---
+name: CRM Channels
+description: "Mengirim pesan follow-up lewat WhatsApp, Telegram, dan Messenger dari satu tempat, lengkap dengan inbox terpadu lintas channel."
+---
+
 # Skill: Kirim Multi-channel (crm-channels)
 
 ## Kapan dipakai

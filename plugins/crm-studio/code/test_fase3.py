@@ -5,7 +5,7 @@ Seed: lead sintetis berlabel TEST (TIDAK PERNAH di DB nyata `crm_studio`).
 Kirim nyata Telegram/Messenger diuji lewat STUB server lokal (bukan API asli)
 — membuktikan bentuk request + penanganan respons tanpa kredensial.
 Jalankan: python3 code/test_fase3.py
-DB scratch dibuat ulang tiap run (drop + create + skema 001 + migrasi 002 + 003).
+DB scratch dibuat ulang tiap run (drop + create + skema 001-012).
 """
 import json
 import os
@@ -23,6 +23,11 @@ from zoneinfo import ZoneInfo
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 os.environ["CRM_DB_NAME"] = "crm_studio_test"
+
+import lisensi  # noqa: E402
+# R19: gerbang lisensi (MCP/Studio) + cap tier butuh lisensi aktif —
+# uji memakai lisensi sementara tier A (kunci throwaway, bukan produksi).
+lisensi.pasang_lisensi_uji(tier="A", hari=365)
 
 import campaign_runner as runner_mod  # noqa: E402
 import channels  # noqa: E402
@@ -52,7 +57,14 @@ def buat_db_test() -> None:
     su_psql("CREATE EXTENSION IF NOT EXISTS vector;", dbname=TEST_DB)
     for f in [BASE / "sql" / "001_schema_fase1.sql",
               BASE / "sql" / "002_fase2.sql", BASE / "sql" / "003_fase3.sql",
-              BASE / "sql" / "004_fase5.sql", BASE / "sql" / "005_media.sql"]:
+              BASE / "sql" / "004_fase5.sql", BASE / "sql" / "005_media.sql",
+              BASE / "sql" / "006_multiakun.sql",
+              BASE / "sql" / "007_fase4.sql",
+              BASE / "sql" / "008_b5.sql",
+              BASE / "sql" / "009_tunda.sql",
+              BASE / "sql" / "010_lengkapi.sql",
+              BASE / "sql" / "011_telepon_lain.sql",
+              BASE / "sql" / "012_balasan_realtime.sql"]:
         env = dict(os.environ, PGPASSWORD=db.read_password())
         r = subprocess.run(["psql", "-h", "127.0.0.1", "-U", "crm_studio",
                             "-d", TEST_DB, "-v", "ON_ERROR_STOP=1", "-f", str(f)],
@@ -81,6 +93,16 @@ class StubHandler(BaseHTTPRequestHandler):
             self._kirim(404, resp)
             return
         self._kirim(200, resp)
+
+    def do_GET(self):
+        # Fase 4 B-10: kesiapan kirim memanggil getMe sebelum start
+        # campaign mode send — stub menjawab seperti API asli.
+        if self.path.startswith("/bot") and self.path.endswith("/getMe"):
+            self._kirim(200, {"ok": True,
+                              "result": {"id": 1, "username": "mybinder_bot",
+                                         "first_name": "MyBinder"}})
+            return
+        self._kirim(404, {"error": "tidak dikenal"})
 
     def _kirim(self, kode, obj):
         data = json.dumps(obj).encode()
@@ -341,6 +363,13 @@ class TestFase3(unittest.TestCase):
 
     def test_16_runner_dry_run_2_channel(self):
         # Campaign B: telegram dulu — TG + Multi -> telegram, WA + MS -> whatsapp.
+        # Pesan masuk dari test_12/test_13 adalah RIWAYAT, bukan percakapan
+        # live — mundurkan >24 jam supaya aturan R48-K14 (runner mengalah
+        # ke chat live <24 jam) tidak melewati mereka di uji ini; K14
+        # sendiri diuji di test_balasan_realtime.py test_16.
+        db.exec_sql(
+            "UPDATE messages SET waktu = now() - interval '25 hours' "
+            "WHERE arah = 'masuk'")
         hasil = runner_mod.jalankan(IDS["campaign_b"], dry_run=True, maks=None)
         self.assertEqual(hasil["mode"], "DRY-RUN")
         self.assertEqual(hasil["terkirim"], 0)

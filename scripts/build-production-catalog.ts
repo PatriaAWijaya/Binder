@@ -49,7 +49,8 @@ type UpstreamProvider =
   | "marketing-agent-skills"
   | "claude-skills"
   | "thinkwithblack"
-  | "closer-skill";
+  | "closer-skill"
+  | "ibelick";
 
 /**
  * A vendored plugin in `bundles/<slug>/`, published as one skill `<slug>`. Its archive holds an index
@@ -76,7 +77,7 @@ type SkillSpec = {
   slug: string;
   category: SkillCategory;
   featured: boolean;
-} & ({ source: "openbot" } | { source: UpstreamProvider; upstreamSkill: string; pack?: Pack });
+} & ({ source: "openbot"; license?: "commercial" } | { source: UpstreamProvider; upstreamSkill: string; pack?: Pack });
 
 interface AgentSpec {
   category: SkillCategory;
@@ -114,7 +115,7 @@ interface BuiltSkill {
   bundleSha256: string;
   files: string[];
   featured: boolean;
-  license: "Apache-2.0" | "MIT" | "PolyForm-Noncommercial-1.0.0";
+  license: "Apache-2.0" | "MIT" | "PolyForm-Noncommercial-1.0.0" | "Commercial";
   source:
     | { provider: "openbot"; url: string }
     | {
@@ -147,6 +148,8 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
   const mitClaudeSkills = await readFile(join(sourceRoot, "licenses", "MIT-claude-skills.txt"), "utf8");
   const mitThinkwithblack = await readFile(join(sourceRoot, "licenses", "MIT-thinkwithblack.txt"), "utf8");
   const mitCloserSkill = await readFile(join(sourceRoot, "licenses", "MIT-closer-skill.txt"), "utf8");
+  const mitIbelick = await readFile(join(sourceRoot, "licenses", "MIT-ibelick.txt"), "utf8");
+  const commercialCrm = await readFile(join(sourceRoot, "licenses", "CRM-Studio-Commercial.txt"), "utf8");
   const openbotLicense = await readFile(join(projectRoot, "LICENSE"), "utf8");
   const staging = await mkdtemp(join(tmpdir(), "openbot-production-catalog-"));
 
@@ -162,7 +165,7 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
           ? await packArchive(pack, spec.sources[skill.source])
           : await promptArchive(
               skill,
-              promptLicenseText(skill.source, {
+              promptLicenseText(skill, {
                 apache: license,
                 mitRustAnything,
                 mitRea,
@@ -176,7 +179,9 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
                 mitClaudeSkills,
                 mitThinkwithblack,
                 mitCloserSkill,
+                mitIbelick,
                 openbot: openbotLicense,
+                commercial: commercialCrm,
               }),
               spec.sources,
             );
@@ -204,7 +209,7 @@ export async function buildProductionCatalog(outputArgument?: string): Promise<s
         bundleSha256,
         files: preview.files,
         featured: skill.featured,
-        license: skillLicense(skill.source),
+        license: skillLicense(skill),
         source:
           skill.source === "openbot"
             ? {
@@ -273,7 +278,9 @@ async function promptArchive(skill: SkillSpec, license: string, sources: Catalog
   }
   const notice =
     skill.source === "openbot"
-      ? "Original Skill instructions by the BINDER team. Licensed under PolyForm Noncommercial 1.0.0 (LICENSE.txt).\n"
+      ? skill.license === "commercial"
+        ? "Original Skill instructions by the BINDER team. Commercial License (LICENSE.txt).\n"
+        : "Original Skill instructions by the BINDER team. Licensed under PolyForm Noncommercial 1.0.0 (LICENSE.txt).\n"
       : createSkillNotice(skill, sources[skill.source]);
   return zipSync(
     {
@@ -455,21 +462,22 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-function skillLicense(source: SkillSpec["source"]): BuiltSkill["license"] {
-  if (source === "openbot") return "PolyForm-Noncommercial-1.0.0";
+function skillLicense(skill: SkillSpec): BuiltSkill["license"] {
+  if (skill.source === "openbot") return skill.license === "commercial" ? "Commercial" : "PolyForm-Noncommercial-1.0.0";
   if (
-    source === "cursor" ||
-    source === "rust-anything" ||
-    source === "rea" ||
-    source === "claude-remotion-skill" ||
-    source === "social-media-skills" ||
-    source === "storyskills" ||
-    source === "storytelling-skills" ||
-    source === "nonprofit-team-skills" ||
-    source === "marketing-agent-skills" ||
-    source === "claude-skills" ||
-    source === "thinkwithblack" ||
-    source === "closer-skill"
+    skill.source === "cursor" ||
+    skill.source === "rust-anything" ||
+    skill.source === "rea" ||
+    skill.source === "claude-remotion-skill" ||
+    skill.source === "social-media-skills" ||
+    skill.source === "storyskills" ||
+    skill.source === "storytelling-skills" ||
+    skill.source === "nonprofit-team-skills" ||
+    skill.source === "marketing-agent-skills" ||
+    skill.source === "claude-skills" ||
+    skill.source === "thinkwithblack" ||
+    skill.source === "closer-skill" ||
+    skill.source === "ibelick"
   )
     return "MIT";
   return "Apache-2.0";
@@ -477,7 +485,7 @@ function skillLicense(source: SkillSpec["source"]): BuiltSkill["license"] {
 
 /** The LICENSE.txt text of a prompt skill archive, by the license of its source. */
 function promptLicenseText(
-  source: SkillSpec["source"],
+  skill: SkillSpec,
   texts: {
     apache: string;
     mitRustAnything: string;
@@ -492,10 +500,13 @@ function promptLicenseText(
     mitClaudeSkills: string;
     mitThinkwithblack: string;
     mitCloserSkill: string;
+    mitIbelick: string;
     openbot: string;
+    commercial: string;
   },
 ): string {
-  if (source === "openbot") return texts.openbot;
+  const source = skill.source;
+  if (source === "openbot") return skill.license === "commercial" ? texts.commercial : texts.openbot;
   if (source === "rust-anything") return texts.mitRustAnything;
   if (source === "rea") return texts.mitRea;
   if (source === "claude-remotion-skill") return texts.mitClaudeRemotion;
@@ -508,6 +519,7 @@ function promptLicenseText(
   if (source === "claude-skills") return texts.mitClaudeSkills;
   if (source === "thinkwithblack") return texts.mitThinkwithblack;
   if (source === "closer-skill") return texts.mitCloserSkill;
+  if (source === "ibelick") return texts.mitIbelick;
   return texts.apache;
 }
 
@@ -702,6 +714,7 @@ function parseSources(value: unknown): CatalogSpec["sources"] {
     "claude-skills": parseSource(value["claude-skills"], "claude-skills"),
     thinkwithblack: parseSource(value.thinkwithblack, "thinkwithblack"),
     "closer-skill": parseSource(value["closer-skill"], "closer-skill"),
+    ibelick: parseSource(value.ibelick, "ibelick"),
   };
 }
 
@@ -739,9 +752,12 @@ function parseSkillSpec(value: unknown): SkillSpec {
       value.source !== "marketing-agent-skills" &&
       value.source !== "claude-skills" &&
       value.source !== "thinkwithblack" &&
-      value.source !== "closer-skill") ||
+      value.source !== "closer-skill" &&
+      value.source !== "ibelick") ||
     (value.source !== "openbot" && !isString(value.upstreamSkill)) ||
-    (value.featured !== undefined && typeof value.featured !== "boolean")
+    (value.featured !== undefined && typeof value.featured !== "boolean") ||
+    (value.license !== undefined && value.license !== "commercial") ||
+    (value.license !== undefined && value.source !== "openbot")
   ) {
     throw new Error("Production catalog contains an invalid skill.");
   }
@@ -750,7 +766,11 @@ function parseSkillSpec(value: unknown): SkillSpec {
     category: value.category,
     featured: value.featured === true,
   };
-  if (value.source === "openbot") return { ...base, source: "openbot" };
+  if (value.source === "openbot") {
+    return value.license === "commercial"
+      ? { ...base, source: "openbot", license: "commercial" as const }
+      : { ...base, source: "openbot" };
+  }
   if (!isString(value.upstreamSkill)) throw new Error("Upstream skill is required.");
   return { ...base, source: value.source, upstreamSkill: value.upstreamSkill };
 }
@@ -794,7 +814,7 @@ function parseAgentSpec(value: unknown): AgentSpec {
 }
 
 function createSkillNotice(skill: Extract<SkillSpec, { upstreamSkill: string }>, upstream: UpstreamSource): string {
-  const licenseLabel = skillLicense(skill.source) === "MIT" ? "MIT License" : "Apache License 2.0";
+  const licenseLabel = skillLicense(skill) === "MIT" ? "MIT License" : "Apache License 2.0";
   if (skill.source === "openai" || skill.source === "anthropic") {
     return `BINDER production catalog\n\nThis skill is a BINDER-authored derivative of ${skill.upstreamSkill}\nfrom ${upstream.repository} at commit ${upstream.commit}.\n\nThe instructions were modified for brand-neutral use, reduced to prompt-only content,\nand stripped of external service, connector, executable, and package requirements.\n\nUpstream source: ${upstreamSkillUrl(skill, upstream)}\nLicense: Apache License 2.0 (included as LICENSE.txt)\n`;
   }
@@ -805,7 +825,9 @@ function createSkillNotice(skill: Extract<SkillSpec, { upstreamSkill: string }>,
 function createUpstreamNotices(spec: CatalogSpec, skills: BuiltSkill[]): string {
   const entries = skills.map((skill) => {
     if (skill.source.provider === "openbot")
-      return `- **${skill.slug}** — original BINDER team instructions; PolyForm Noncommercial 1.0.0.`;
+      return skill.license === "Commercial"
+        ? `- **${skill.slug}** — original BINDER team instructions; Commercial License.`
+        : `- **${skill.slug}** — original BINDER team instructions; PolyForm Noncommercial 1.0.0.`;
     if (skill.source.provider === "cursor")
       return `- **${skill.slug}** — copy of [${skill.source.upstreamSkill}](${skill.source.url}) from cursor commit \`${skill.source.commit}\`, with pstack skill names prefixed; MIT.`;
     if (skill.source.provider === "egm")
@@ -815,7 +837,7 @@ function createUpstreamNotices(spec: CatalogSpec, skills: BuiltSkill[]): string 
     const repo = skill.source.repository.replace(/^https:\/\/github\.com\//u, "");
     return `- **${skill.slug}** — BINDER adaptation of [${skill.source.upstreamSkill || skill.slug}](${skill.source.url}) from ${repo} at commit \`${skill.source.commit}\`; ${skill.license}.`;
   });
-  return `# Upstream Notices\n\nThis catalog contains original BINDER team skills under PolyForm Noncommercial 1.0.0, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, BINDER adaptations of the pinned a2ui, rust-anything, reverse-engineer-anything, video-shotcraft, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill repositories (Apache License 2.0 for a2ui and video-shotcraft, MIT License for rust-anything, reverse-engineer-anything, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill), and the 60 skills of the pinned Elephant & Goldfish Model plugin and Cursor pstack plugin, each as its own entry with its name prefixed (egm- or pstack-), under Apache License 2.0 for egm and the MIT License for pstack. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
+  return `# Upstream Notices\n\nThis catalog contains original BINDER team skills under PolyForm Noncommercial 1.0.0, except the CRM Studio skills, which are under a Commercial License, derivatives from the pinned OpenAI and Anthropic repositories under Apache License 2.0, BINDER adaptations of the pinned a2ui, rust-anything, reverse-engineer-anything, video-shotcraft, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill repositories (Apache License 2.0 for a2ui and video-shotcraft, MIT License for rust-anything, reverse-engineer-anything, claude-remotion-skill, social-media-skills, storyskills, storytelling-skills, nonprofit-team-skills, marketing-agent-skills, claude-skills, thinkwithblack and closer-skill), and the 60 skills of the pinned Elephant & Goldfish Model plugin and Cursor pstack plugin, each as its own entry with its name prefixed (egm- or pstack-), under Apache License 2.0 for egm and the MIT License for pstack. Each bundle includes its applicable license and notice.\n\n${entries.join("\n")}\n\nCatalog version: \`${spec.catalogVersion}\`\n`;
 }
 
 function upstreamSkillUrl(skill: Extract<SkillSpec, { upstreamSkill: string }>, upstream: UpstreamSource): string {
@@ -878,6 +900,10 @@ const categoryArtwork: Record<SkillCategory, { background: string; mark: string 
   automation: {
     background: "#c0563f",
     mark: '<path d="M13 3 5 14h5l-1 7 8-11h-5z" stroke-linejoin="round"/>',
+  },
+  marketing: {
+    background: "#2e7d32",
+    mark: '<path d="M3 11v2h3l5 4V7l-5 4z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>',
   },
   other: { background: "#526178", mark: '<path d="m12 4 2 5.5L19.5 12 14 14.5 12 20l-2-5.5L4.5 12 10 9.5z"/>' },
 };

@@ -6,6 +6,7 @@ export const messages = defineMessages("plugin", {
   "plugin.link.privacyPolicy": "Privacy Policy",
   "plugin.link.terms": "Terms of Service",
   "plugin.copyLink": "Copy link",
+  "plugin.launchCrmStudio": "Launch CRM Studio",
   "plugin.askPrompt": "Ask {name}: {prompt}",
   "plugin.section.skills": "Skills",
   "plugin.section.information": "Information",
