@@ -21,12 +21,12 @@ Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and 
 (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local
 queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
 
-BINDER 0.1.2 is the latest release, the Community edition. The tree is at 0.1.3 in development on
+BINDER 0.1.4 is the latest release, the Community edition. The tree is at 0.1.4 in development on
 the `binder` branch. See [Download](#download) to get the latest release, or
 [Building from source](#building-from-source) to build it.
 
-**New in 0.1.2:** the Dock icon now keeps the new BINDER mark when a logo color is chosen. This
-release ships the regenerated logo color icons. See the [changelog](CHANGELOG.md) for what changed
+**New in 0.1.4:** the Workflows page is now a live control with task nodes under each agent, and
+CRM Studio ships as a Marketplace plugin with the 774-skill catalog. See the [changelog](CHANGELOG.md) for what changed
 in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
 notes of each release.
 
@@ -42,9 +42,9 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | `BINDER-0.1.2-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | `BINDER-0.1.2-x64.exe` | Open the installer and follow the steps. |
-| Linux (x64) | `BINDER-0.1.2-x64.AppImage` | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | `BINDER-0.1.4-arm64.dmg` | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | `BINDER-0.1.4-x64.exe` | Open the installer and follow the steps. |
+| Linux (x64) | `BINDER-0.1.4-x86_64.AppImage` | `chmod +x` the AppImage and run it. |
 
 The Releases page also has the other builds (macOS Intel, Linux arm64, the ZIP update files, and
 the macOS Host package) and the SHA256 checksums.
@@ -55,6 +55,8 @@ from System Settings › Privacy & Security.
 
 ### Recent updates
 
+- **0.1.4** — The Workflows page is now a live control with task nodes under each agent; CRM Studio is a Marketplace plugin; the catalog is now 774 skills.
+- **0.1.3** — The catalog is now 751 skills in the bundle; divisions are born with a model; the Windows installer builds again.
 - **0.1.2** — The Dock icon now keeps the new BINDER mark when a logo color is chosen; regenerated logo color icons.
 - **0.1.1** — The new app icon and the bundled skill catalog v7 (153 skills).
 - **0.1.0** — The first BINDER release: new name, new mark and wordmark, catalog v7, and the organisation direction flow.
