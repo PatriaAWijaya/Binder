@@ -21,6 +21,12 @@ export interface AppPort {
   reportRendererTiming: BINDERDesktopApi["reportRendererTiming"];
   openUrl: BINDERDesktopApi["openUrl"];
   checkCrmStudio: BINDERDesktopApi["checkCrmStudio"];
+  getCrmActivation: BINDERDesktopApi["getCrmActivation"];
+  activateCrm: BINDERDesktopApi["activateCrm"];
+  retryCrmActivation: BINDERDesktopApi["retryCrmActivation"];
+  recoverCrmActivation: BINDERDesktopApi["recoverCrmActivation"];
+  openCrmStudio: BINDERDesktopApi["openCrmStudio"];
+  onCrmActivationStatus: BINDERDesktopApi["onCrmActivationStatus"];
   openChatWindow: BINDERDesktopApi["openChatWindow"];
   getChatWindows: BINDERDesktopApi["getChatWindows"];
   onChatWindows: BINDERDesktopApi["onChatWindows"];

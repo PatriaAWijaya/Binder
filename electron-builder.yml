@@ -51,6 +51,11 @@ asarUnpack:
   - node_modules/effect/**/*
   # The FFI addon that stops the Dynamic Island panel from activating the app on macOS.
   - node_modules/@koromix/koffi-*/**/*
+  # The CRM child service host is started by path as a separate process.
+  - out/main/crm-service-host.js
+  # PGlite loads its WASM and data assets by path, so they stay outside the asar.
+  - node_modules/@electric-sql/pglite/**/*
+  - node_modules/@electric-sql/pglite-pgvector/**/*
 extraResources:
   - from: resources/managed-skills
     to: managed-skills

@@ -220,6 +220,7 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmStudioReason,
   CrmStudioStatus,
   EmailWindowTarget,
   ExportResult,
@@ -1077,6 +1078,14 @@ export const IPC_ENDPOINTS = {
     openUrl: request<string, void>()("app:open-url"),
     // The CRM Studio launch check. Main reads the Studio health endpoint on this computer.
     checkCrmStudio: request<undefined, CrmStudioStatus>()("app:check-crm-studio"),
+    // Local CRM Studio activation. The bundled services run on this computer, so these
+    // endpoints are local only and a joined server never answers them.
+    getCrmActivation: request<undefined, CrmStudioStatus>()("app:get-crm-activation"),
+    activateCrm: request<undefined, CrmStudioStatus>()("app:activate-crm"),
+    retryCrmActivation: request<undefined, CrmStudioStatus>()("app:retry-crm-activation"),
+    recoverCrmActivation: request<CrmStudioReason, CrmStudioStatus>()("app:recover-crm-activation"),
+    openCrmStudio: request<undefined, CrmStudioStatus>()("app:open-crm-studio"),
+    crmActivationStatus: event<CrmStudioStatus>()("app:crm-activation-status"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

@@ -271,6 +271,22 @@ import { createMockVault } from "./mock-vault";
 import { createMockVoice, type MockVoiceOptions } from "./mock-voice";
 import { type MockWorkflowSeed, mockWorkflows } from "./mock-workflows";
 
+/** The preview CRM activation snapshot. Inactive until a mock action activates it. */
+let mockCrmActivationState: "inactive" | "active" = "inactive";
+function mockCrmActivation(next?: "inactive" | "active") {
+  if (next) mockCrmActivationState = next;
+  const state = mockCrmActivationState;
+  return {
+    state,
+    reason: null,
+    services: ["crm-database", "crm-worker", "crm-gateway", "crm-studio-ui", "crm-mcp"].map((id) => ({
+      id,
+      state,
+      reason: null,
+    })),
+  } as const;
+}
+
 export interface MockOpenBotOptions
   extends MockProviderRuntimeOptions,
     MockVoiceOptions,
@@ -1783,6 +1799,12 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     providerRuntimes: mockProviderRuntimes.providerRuntimes,
     openUrl: async () => undefined,
     checkCrmStudio: async () => ({ state: "inactive", reason: "unreachable" }),
+    getCrmActivation: async () => mockCrmActivation(),
+    activateCrm: async () => mockCrmActivation("active"),
+    retryCrmActivation: async () => mockCrmActivation("active"),
+    recoverCrmActivation: async () => mockCrmActivation("active"),
+    openCrmStudio: async () => mockCrmActivation(),
+    onCrmActivationStatus: () => () => undefined,
     voice: mockVoice.voice,
     workflows: (() => {
       const workflows = mockWorkflows(

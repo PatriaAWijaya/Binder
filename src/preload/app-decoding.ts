@@ -54,6 +54,7 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmStudioServiceStatus,
   type CrmStudioStatus,
   CUSTOM_AGENT_LIMITS,
   type CustomAgentCheckResult,
@@ -1008,15 +1009,36 @@ export function decodeBitwardenConnectorStatus(value: unknown): BitwardenConnect
   return { connected: value.connected, connecting: value.connecting, serverUrl: value.serverUrl, error: value.error };
 }
 
+const CRM_STUDIO_STATES = ["inactive", "starting", "active", "failed"] as const;
+const CRM_STUDIO_REASONS = [
+  "unreachable",
+  "wrong-service",
+  "timeout",
+  "port-in-use",
+  "storage-full",
+  "data-unreadable",
+  "license-expired",
+  "unknown",
+] as const;
+
 export function decodeCrmStudioStatus(value: unknown): CrmStudioStatus {
   const status = decodeRecord(value, "CRM Studio status");
-  const { state, reason } = status;
-  if (state !== "active" && state !== "inactive" && state !== "failed") {
-    throw new Error("Invalid CRM Studio state.");
-  }
-  if (reason !== null && reason !== "unreachable" && reason !== "wrong-service" && reason !== "timeout") {
-    throw new Error("Invalid CRM Studio reason.");
-  }
+  const { state, reason, services } = status;
+  if (!isOneOf(CRM_STUDIO_STATES, state)) throw new Error("Invalid CRM Studio state.");
+  if (reason !== null && !isOneOf(CRM_STUDIO_REASONS, reason)) throw new Error("Invalid CRM Studio reason.");
   if (state === "active" && reason !== null) throw new Error("Invalid CRM Studio reason for an active state.");
-  return { state, reason };
+  if (services === undefined) return { state, reason };
+  if (!Array.isArray(services) || services.length > 16) throw new Error("Invalid CRM Studio services.");
+  const decoded: CrmStudioServiceStatus[] = services.map((entry) => {
+    const service = decodeRecord(entry, "CRM Studio service");
+    if (!isString(service.id) || service.id.length === 0 || service.id.length > 64) {
+      throw new Error("Invalid CRM Studio service id.");
+    }
+    if (!isOneOf(CRM_STUDIO_STATES, service.state)) throw new Error("Invalid CRM Studio service state.");
+    if (service.reason !== null && (!isString(service.reason) || service.reason.length > 64)) {
+      throw new Error("Invalid CRM Studio service reason.");
+    }
+    return { id: service.id, state: service.state, reason: service.reason };
+  });
+  return { state, reason, services: decoded };
 }

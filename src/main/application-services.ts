@@ -68,7 +68,9 @@ import {
   contextCompactionSizesControl,
   createContextCompactionSizesPreferenceStore,
 } from "./context-compaction-sizes-preference-store";
+import { createElectronChildSpawner } from "./crm-child-spawn";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
+import { CrmStudioRuntime } from "./crm-studio-runtime";
 import { feedbackFacts, feedbackSender } from "./feedback";
 import { HostReleaseService, readInstallationMode } from "./host-release-service";
 import {
@@ -665,6 +667,8 @@ const TEARDOWN_ORDER = {
   workflows: 103.5,
   // Before the agent service, so no agent tool reads the CRM while it stops.
   crm: 103.75,
+  // Before the agent service, so no agent tool reads the local CRM while it stops.
+  crmStudio: 103.8,
   // Before the agent service, so no calendar read finds it stopping.
   routineFeed: 104,
   mcpOAuthRedirect: 105,
@@ -863,6 +867,8 @@ export interface ApplicationServices {
   hostedSites: HostedSiteDesktopService;
   billing: BillingDesktopService;
   license: LicenseDesktopService;
+  /** The local CRM Studio runtime. Inactive until the user activates it. */
+  crmStudio: CrmStudioRuntime;
   hostedServers: HostedServerDesktopService;
   routineFeed: RoutineFeedServer;
   events: HostEventsService;
@@ -1485,6 +1491,27 @@ export async function createApplicationServices({
   });
   const billing = new BillingDesktopService(centralAuth, openLink);
   const license = new LicenseDesktopService(centralAuth, openLink);
+  // Local only: the bundled CRM services run on this computer. Construction
+  // starts nothing. The licence gate runs at activation, before any service.
+  const crmStudio = new CrmStudioRuntime({
+    rootDir: join(app.getPath("userData"), "crm-studio"),
+    accountName: () => {
+      const state = centralAuth.getState();
+      return state.status === "signed_in" ? (state.user.email ?? state.user.name) : null;
+    },
+    spawnChild: createElectronChildSpawner(),
+    studioText: () => ({
+      title: language.translate("crm.activation.studio.title"),
+      description: language.translate("crm.activation.studio.description"),
+      leads: language.translate("crm.activation.studio.leads"),
+      campaigns: language.translate("crm.activation.studio.campaigns"),
+      waiting: language.translate("crm.activation.studio.waiting"),
+      empty: language.translate("crm.activation.studio.empty"),
+    }),
+    licenceCipher: safeStorageCipher("error.app.secretStorageUnavailable"),
+    log: (message) => logger.info(message),
+  });
+  teardown.push(TEARDOWN_ORDER.crmStudio, "the local CRM Studio runtime", () => crmStudio.stop());
   const hostedServers = new HostedServerDesktopService(
     withHostingDeveloperKey(centralAuth, hostingDeveloperKey),
     openLink,
@@ -5192,6 +5219,7 @@ export async function createApplicationServices({
     hostedSites,
     billing,
     license,
+    crmStudio,
     hostedServers,
     routineFeed,
     events,

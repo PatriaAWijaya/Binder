@@ -985,6 +985,7 @@ function registerIpcHandlers({
   vault,
   billing,
   license,
+  crmStudio,
   hostedServers,
   localServers,
   routineFeed,
@@ -1066,6 +1067,7 @@ function registerIpcHandlers({
       trace,
       resources: resourceMonitor,
       startup,
+      crmStudio,
     }),
     ...dynamicIslandIpcHandlers({
       dynamicIsland,
@@ -1959,6 +1961,13 @@ if (!hasSingleInstanceLock) {
       // Before the renderer loads: the trust boundary and every protocol it fetches through have to
       // be in place before the first request can arrive.
       registerIpcHandlers(built);
+      // CRM activation status changes go to every window. The payload carries
+      // state and reason codes only.
+      built.crmStudio.onStatus((status) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          sendToRenderer(window, IPC_ENDPOINTS.app.crmActivationStatus, status);
+        }
+      });
       // The CEO skill pack syncs to the active CEO at startup: a CEO contracted before this
       // feature shipped never sees another contract event, so the start is the trigger that
       // installs the missing pack skills. The sync runs in the background and never fails the
@@ -2343,7 +2352,11 @@ function exitAfterLogFlush(): void {
     Effect.all([flushMainLog(), services ? services.updater.flushLog() : Effect.void], {
       concurrency: "unbounded",
     }).pipe(Effect.timeoutOption(LOG_FLUSH_DEADLINE_MS)),
-  ).finally(() => app.exit(startHaltExitCode ?? 0));
+  ).finally(() => {
+    // Final exit path only. The teardown stop already ran on the graceful path.
+    services?.crmStudio.killAllSync();
+    app.exit(startHaltExitCode ?? 0);
+  });
 }
 
 /**

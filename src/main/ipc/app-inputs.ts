@@ -17,6 +17,7 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmStudioReason,
   DeleteHostedSiteInput,
   DynamicIslandAction,
   DynamicIslandPreference,
@@ -663,4 +664,22 @@ export function parseDeleteLibrarySkills(input: unknown): { skillIds: string[] }
   )
     throw new Error("Invalid library skills.");
   return { skillIds: input.skillIds };
+}
+
+const CRM_STUDIO_REASONS: readonly CrmStudioReason[] = [
+  "unreachable",
+  "wrong-service",
+  "timeout",
+  "port-in-use",
+  "storage-full",
+  "data-unreadable",
+  "license-expired",
+  "unknown",
+];
+
+/** The recovery reason the renderer names. Anything else is refused before dispatch. */
+export function parseCrmStudioReason(input: unknown): CrmStudioReason {
+  const reason = CRM_STUDIO_REASONS.find((candidate) => candidate === input);
+  if (!reason) throw new Error("Invalid CRM Studio recovery reason.");
+  return reason;
 }

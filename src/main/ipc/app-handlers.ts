@@ -30,6 +30,7 @@ import type { AppBehaviorService } from "../app-behavior-service";
 import type { AppearanceService } from "../appearance-service";
 import type { ApprovalAutomation } from "../approval-automation-store";
 import type { BusyMessageModePreferenceStore } from "../busy-message-mode-preference-store";
+import type { CrmStudioRuntime } from "../crm-studio-runtime";
 import { checkCrmStudio } from "../crm-studio-status";
 import type { ExternalLinkOpener, ExternalLinkPreferenceStore } from "../external-link-opener";
 import { feedbackFacts } from "../feedback";
@@ -55,6 +56,7 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmStudioReason,
   parseExternalDestination,
   parseExternalLinkPreference,
   parseRemoteNetworkRoutePreference,
@@ -165,6 +167,8 @@ export interface AppIpcDependencies {
   resources: ResourceMonitor;
   /** Null for a local server child, which reports no start. */
   startup: StartupTiming | null;
+  /** The local CRM Studio runtime. Local only, never a joined server. */
+  crmStudio: CrmStudioRuntime;
 }
 
 export function appIpcHandlers({
@@ -201,6 +205,7 @@ export function appIpcHandlers({
   trace,
   resources,
   startup,
+  crmStudio,
 }: AppIpcDependencies): Pick<IpcGroupHandlers, "app" | "maintenance"> {
   return {
     app: {
@@ -316,6 +321,17 @@ export function appIpcHandlers({
       getSentMessageStats: handler(() => service.readSentMessageStats()),
       openUrl: payloadHandler(stringPayload("URL", INPUT_LIMITS.browserUrl), (url) => openHttpLink(url, openLink)),
       checkCrmStudio: handler(() => checkCrmStudio()),
+      // Local only: the bundled CRM services run on this computer. A joined
+      // server keeps its own CRM surface and never answers these.
+      getCrmActivation: handler(() => crmStudio.snapshot()),
+      activateCrm: handler(() => crmStudio.activate()),
+      retryCrmActivation: handler(() => crmStudio.retry()),
+      recoverCrmActivation: payloadHandler(parseCrmStudioReason, (reason) => crmStudio.recover(reason)),
+      openCrmStudio: handler(async () => {
+        const url = crmStudio.studioUrl();
+        if (url) await openLink(url);
+        return crmStudio.snapshot();
+      }),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

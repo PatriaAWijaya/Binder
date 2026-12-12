@@ -602,10 +602,32 @@ export interface SentMessageStats {
  * renderer cannot fetch localhost under its CSP, so the launch button asks main first and only
  * opens the page when Studio is really there.
  */
+export type CrmStudioState = "inactive" | "starting" | "active" | "failed";
+
+/** Plain failure reasons for CRM Studio activation. The first three are the released launch codes. */
+export type CrmStudioReason =
+  | "unreachable"
+  | "wrong-service"
+  | "timeout"
+  | "port-in-use"
+  | "storage-full"
+  | "data-unreadable"
+  | "license-expired"
+  | "unknown";
+
+export interface CrmStudioServiceStatus {
+  id: string;
+  state: CrmStudioState;
+  /** A stable failure code for this service, or null. Never a message, path, or secret. */
+  reason: string | null;
+}
+
 export interface CrmStudioStatus {
-  state: "active" | "inactive" | "failed";
+  state: CrmStudioState;
   /** Why it is not active. Null when active. */
-  reason: "unreachable" | "wrong-service" | "timeout" | null;
+  reason: CrmStudioReason | null;
+  /** Present on activation snapshots. Absent on the older launch check. */
+  services?: CrmStudioServiceStatus[];
 }
 
 export type ExternalDestination =
