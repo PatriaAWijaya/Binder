@@ -431,6 +431,14 @@ export function mcpServerIpcHandlers({
         local: (parsed) => runCauseEffect(service.removeMcpSignInApp(parsed)),
         remote: (parsed, serverId) => remoteSignInApp(serverId, MCP_SIGN_IN_APP_ROUTES.remove, parsed),
       }),
+      copyMcpSignInLink: scopedHandler(parseCancelMcpSignIn, {
+        local: () => {
+          throw new Error("Copying an MCP sign-in link is not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Copying an MCP sign-in link is not available in this build.");
+        },
+      }),
     },
   };
 }

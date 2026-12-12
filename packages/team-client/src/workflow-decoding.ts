@@ -6,18 +6,27 @@
 // but the app shows the workflow read-only, as a save from a choice that falls back would change it.
 
 import {
+  decodeWorkflowSummary,
+  isOpenBotCreditBalance,
+  isWorkflowBuilderSession,
   isWorkflowDetail,
+  isWorkflowFields,
+  isWorkflowFileHostExport,
   isWorkflowGitHubCatalog,
   isWorkflowGitHubHistory,
   isWorkflowGitHubRepositoryOptions,
   isWorkflowGraph,
+  isWorkflowMediaAccountCredits,
   isWorkflowMediaCatalogModel,
   isWorkflowMediaCreditBalance,
   isWorkflowMediaPrice,
+  isWorkflowMediaServiceAccount,
+  isWorkflowMediaUnavailableModel,
   isWorkflowRunDetail,
   isWorkflowRunPage,
   isWorkflowSaveResult,
   isWorkflowStep,
+  isWorkflowStepSource,
   isWorkflowSummary,
   isWorkflowVersion,
   isWorkflowWebhookSecret,
@@ -25,6 +34,7 @@ import {
   WORKFLOW_GITHUB_EVENTS,
   WORKFLOW_GITHUB_SKIP_REASONS,
   WORKFLOW_MEDIA_CATALOG_MAX,
+  WORKFLOW_MEDIA_SERVICE_ACCOUNT_MAX,
   WORKFLOW_NODE_KINDS,
   WORKFLOW_OUTPUT_TARGETS,
   WORKFLOW_PORT_TYPES,
@@ -33,9 +43,16 @@ import {
   WORKFLOW_STEP_STATUSES,
   WORKFLOW_TRIGGER_TYPES,
   WORKFLOW_VERSION_KINDS,
+  type WorkflowCatalogProvider,
+  type WorkflowMediaAccountCredits,
   type WorkflowMediaCatalog,
   type WorkflowMediaCreditBalance,
+  type WorkflowMediaCredits,
   type WorkflowMediaPrice,
+  type WorkflowMediaProviders,
+  type WorkflowMediaServiceAccount,
+  type WorkflowMediaUnavailableModel,
+  type WorkflowStepSettings,
 } from "@openbot/contracts/ipc";
 import { guardedDecoder, guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { type DynamicRecord, isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
@@ -124,7 +141,11 @@ function mapped<T>(map: (value: unknown) => unknown, decode: (value: unknown) =>
   return (value: unknown): T => decode(map(value));
 }
 
-export const decodeRemoteWorkflowSummary = mapped(summary, guardedDecoder(isWorkflowSummary, "remote workflow"));
+export const decodeRemoteWorkflowSummary = decodeWorkflowSummary;
+export const decodeRemoteWorkflowBuilderSession = guardedDecoder(
+  isWorkflowBuilderSession,
+  "remote workflow builder session",
+);
 export const decodeRemoteWorkflowDetail = mapped(detail, guardedDecoder(isWorkflowDetail, "remote workflow"));
 /**
  * The `workflows-v1` version-graph route wraps its graph as `{ graph }`. A graph with a kind that this
@@ -173,9 +194,12 @@ export function decodeRemoteHiggsfieldProviders(value: unknown): { higgsfield: b
 }
 
 /** One service's credits in a credits route answer: null when the host has no credits to show. */
-function remoteCreditBalance(value: unknown): WorkflowMediaCreditBalance | null {
+function remoteCreditBalance(
+  value: unknown,
+  isBalance: (entry: unknown) => entry is WorkflowMediaCreditBalance = isWorkflowMediaCreditBalance,
+): WorkflowMediaCreditBalance | null {
   if (value === null) return null;
-  if (!isWorkflowMediaCreditBalance(value)) throw new Error("Invalid remote workflow credits.");
+  if (!isBalance(value)) throw new Error("Invalid remote workflow credits.");
   return { available: value.available, quota: value.quota };
 }
 
@@ -183,6 +207,12 @@ function remoteCreditBalance(value: unknown): WorkflowMediaCreditBalance | null 
 export function decodeRemoteWorkflowMediaCredits(value: unknown): { sunra: WorkflowMediaCreditBalance | null } {
   if (!isDynamicRecord(value)) throw new Error("Invalid remote workflow credits.");
   return { sunra: remoteCreditBalance(value.sunra) };
+}
+
+/** The credit-media credits route answers `{ openbot }`, as the Sunra route does. */
+export function decodeRemoteCreditMediaCredits(value: unknown): { openbot: WorkflowMediaCreditBalance | null } {
+  if (!isDynamicRecord(value)) throw new Error("Invalid remote workflow credits.");
+  return { openbot: remoteCreditBalance(value.openbot, isOpenBotCreditBalance) };
 }
 
 /** The `workflows-higgsfield-v1` credits route answers `{ higgsfield }`, as the Sunra route does. */
@@ -263,3 +293,72 @@ export const decodeRemoteWorkflowGitHubOptions = guardedDecoder(
   isWorkflowGitHubRepositoryOptions,
   "remote workflow GitHub options",
 );
+
+export const decodeRemoteWorkflowFileExport = guardedDecoder(isWorkflowFileHostExport, "remote workflow file");
+
+export function decodeRemoteWorkflowStepSettings(value: unknown): WorkflowStepSettings {
+  if (
+    !isDynamicRecord(value) ||
+    !(value.settings === null || isWorkflowFields(value.settings)) ||
+    !(value.sources === null || Array.isArray(value.sources))
+  )
+    throw new Error("Invalid remote workflow step settings.");
+  return {
+    settings: value.settings,
+    sources:
+      value.sources === null
+        ? null
+        : value.sources
+            .filter(isWorkflowStepSource)
+            .map(({ from, type, stepId, attachmentId }) => ({ from, type, stepId, attachmentId })),
+  };
+}
+
+function remoteAccountList<T>(value: unknown, item: (entry: unknown) => entry is T): T[] {
+  if (
+    !isDynamicRecord(value) ||
+    !Array.isArray(value.accounts) ||
+    value.accounts.length > WORKFLOW_MEDIA_SERVICE_ACCOUNT_MAX
+  )
+    throw new Error("Invalid remote workflow accounts.");
+  return value.accounts.filter(item);
+}
+
+export function decodeRemoteMediaServiceAccounts(value: unknown): WorkflowMediaServiceAccount[] {
+  return remoteAccountList(value, isWorkflowMediaServiceAccount).map(({ provider, id, name }) => ({
+    provider,
+    id,
+    name,
+  }));
+}
+
+export function decodeRemoteMediaServiceCredits(value: unknown): WorkflowMediaAccountCredits[] {
+  return remoteAccountList(value, isWorkflowMediaAccountCredits).map(({ provider, id, name, credits }) => ({
+    provider,
+    id,
+    name,
+    credits: credits && { available: credits.available, quota: credits.quota },
+  }));
+}
+
+export function workflowMediaProvidersOf(accounts: readonly WorkflowMediaServiceAccount[]): WorkflowMediaProviders {
+  return {
+    sunra: accounts.some((account) => account.provider === "sunra"),
+    higgsfield: accounts.some((account) => account.provider === "higgsfield"),
+    accounts,
+  };
+}
+
+export function workflowMediaCreditsOf(accounts: readonly WorkflowMediaAccountCredits[]): WorkflowMediaCredits {
+  const first = (provider: WorkflowCatalogProvider) =>
+    accounts.find((account) => account.provider === provider)?.credits ?? null;
+  return { sunra: first("sunra"), higgsfield: first("higgsfield"), accounts };
+}
+
+export function decodeRemoteWorkflowMediaUnavailable(value: unknown): WorkflowMediaUnavailableModel[] {
+  if (!isDynamicRecord(value) || !Array.isArray(value.models) || value.models.length > WORKFLOW_MEDIA_CATALOG_MAX)
+    throw new Error("Invalid remote workflow catalog.");
+  return value.models
+    .filter(isWorkflowMediaUnavailableModel)
+    .map((model) => ({ id: model.id, name: model.name, kinds: [...model.kinds] }));
+}

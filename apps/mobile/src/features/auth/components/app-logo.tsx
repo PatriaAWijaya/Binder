@@ -1,8 +1,9 @@
-import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
+import type { ComponentProps } from "react";
 import { Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Polyline, Rect } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
+
 import { type AppLogoAnimation, useAppLogoMotion } from "@/features/auth/components/use-app-logo-motion";
 import { useText } from "@/shared/lib/text";
 
@@ -12,15 +13,52 @@ export interface AppLogoProps {
   size?: number;
 }
 
+const VIEWBOX_SIZE = 240;
+const LEFT_EYE_CENTER_X = 68.88;
+const RIGHT_EYE_CENTER_X = 170.88;
+const EYE_CENTER_Y = 117;
+const LEFT_EYE_POINTS =
+  "43.55 93.61 64.69 81.41 36.48 108.04 79.67 83.11 35.93 122.88 91.58 90.74 38.9 132.69 97.66 98.76 42.44 138.88 100.43 105.4 46.9 143.83 101.97 112.04 55.08 149.51 101.83 122.52 73.01 152.43 94.14 140.23";
+const RIGHT_EYE_POINTS =
+  "145.65 93.61 166.79 81.41 140.83 101.52 175.58 81.46 138.3 109.53 183.18 83.63 137.55 117.43 189.67 87.33 139.67 129.39 197.88 95.78 142.92 136.32 201.52 102.48 149.03 143.86 204.07 112.08 159.14 150.37 203.51 124.75 169.28 152.61 199.82 134.98";
+
 function resolveColor(value: string | number | undefined, fallback: string): string {
   return String(value ?? fallback);
 }
 
-export function AppLogo({ animation = "none", interactive = false, size = APP_LOGO_SIZE }: AppLogoProps) {
+export function AppLogo({ animation = "none", interactive = false, size = VIEWBOX_SIZE }: AppLogoProps) {
   const { t } = useText();
-  const markColor = resolveColor(useCSSVariable("--openbot-logo-production"), "#0c78f2");
-  const { handlePressIn, markAnimatedStyle } = useAppLogoMotion({ animation });
-  const markCenter = (APP_LOGO_SIZE / 2) * (size / APP_LOGO_SIZE);
+  const backgroundColor = resolveColor(useCSSVariable("--openbot-logo-production"), "#d6adf2");
+  const eyeColor = resolveColor(useCSSVariable("--openbot-logo-eye"), "#040007");
+  const { handlePressIn, leftEyeAnimatedStyle, rightEyeAnimatedStyle } = useAppLogoMotion({ animation, size });
+  const eyeLayerStyle = {
+    height: size,
+    left: 0,
+    position: "absolute" as const,
+    top: 0,
+    width: size,
+  };
+  const eye = (centerX: number, points: string, animatedStyle: ComponentProps<typeof Animated.View>["style"]) => (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        eyeLayerStyle,
+        { transformOrigin: [(centerX * size) / VIEWBOX_SIZE, (EYE_CENTER_Y * size) / VIEWBOX_SIZE, 0] },
+        animatedStyle,
+      ]}
+    >
+      <Svg width={size} height={size} viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}>
+        <Polyline
+          points={points}
+          fill="none"
+          stroke={eyeColor}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={9.5}
+        />
+      </Svg>
+    </Animated.View>
+  );
 
   const logo = (
     <View
@@ -28,18 +66,13 @@ export function AppLogo({ animation = "none", interactive = false, size = APP_LO
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { height: size, left: 0, position: "absolute" as const, top: 0, width: size },
-          { transformOrigin: [markCenter, markCenter, 0] },
-          markAnimatedStyle,
-        ]}
-      >
-        <Svg width={size} height={size} viewBox={`0 0 ${APP_LOGO_SIZE} ${APP_LOGO_SIZE}`}>
-          <Path d={APP_LOGO_MARK_PATH} fill={markColor} fillRule="evenodd" />
-        </Svg>
-      </Animated.View>
+      <Svg width={size} height={size} viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}>
+        <Rect width={VIEWBOX_SIZE} height={VIEWBOX_SIZE} rx={50} ry={50} fill={backgroundColor} />
+      </Svg>
+
+      {eye(LEFT_EYE_CENTER_X, LEFT_EYE_POINTS, leftEyeAnimatedStyle)}
+
+      {eye(RIGHT_EYE_CENTER_X, RIGHT_EYE_POINTS, rightEyeAnimatedStyle)}
     </View>
   );
 

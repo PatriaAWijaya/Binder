@@ -1046,7 +1046,9 @@ export function sendComputerUseHighlightPlacement(
   window: BrowserWindow,
   placement: ComputerUseHighlightPlacement,
 ): void {
-  sendToRenderer(window, IPC_ENDPOINTS.computerUse.highlightPlacement, placement);
+  // The endpoint carries one placement for each agent that works. This controller follows one
+  // target window, so its list holds that one placement.
+  sendToRenderer(window, IPC_ENDPOINTS.computerUse.highlightPlacement, [placement]);
 }
 
 /** Set by `hideWindowsForQuit` or `keepWindowsHidden` and never cleared. */

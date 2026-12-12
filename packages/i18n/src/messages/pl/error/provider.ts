@@ -227,6 +227,8 @@ export const messages = {
     "OpenCode Go odrzucił Twój zapisany klucz API. Klucz mógł wygasnąć. Utwórz nowy klucz w OpenCode Console, wklej go w ustawieniach OpenCode, potem spróbuj ponownie.",
   "error.provider.opencodeServiceFailure":
     "OpenCode nie ukończył tej tury, ponieważ jego lokalna usługa uległa awarii. Spróbuj ponownie. Jeśli błąd się powtarza, połącz ponownie OpenCode w Ustawieniach.",
+  "error.provider.opencodeStorageFailure":
+    "OpenCode nie zapisał tej tury we własnym magazynie, więc tura została przerwana. Wyślij wiadomość ponownie. Jeśli zdarza się to często, uruchamiaj mniej agentów OpenCode jednocześnie i sprawdź, czy na dysku jest wolne miejsce.",
   "error.provider.opencodeRateLimited":
     "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Zaczekaj kilka minut lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
   "error.provider.opencodeBilling":
@@ -237,6 +239,8 @@ export const messages = {
     "Ten model nie może odczytać pliku lub obrazu w tym czacie. BINDER rozpoczął nową sesję OpenCode z historią czatu. Wyślij wiadomość ponownie bez pliku albo wybierz model, który odczytuje pliki. Jeśli ten model dodano do własnego dostawcy, odznacz „Obrazy” przy „Przyjmuje” w jego ustawieniach.",
   "error.provider.opencodeContextTooSmall":
     "Ten czat nie mieści się w oknie kontekstu modelu. W Ollama lub LM Studio wczytaj model z większą długością kontekstu i wpisz to samo okno w ustawieniach jego dostawcy w BINDER. Możesz też wybrać większy model.",
+  "error.provider.opencodeTokensPerMinuteTooSmall":
+    "Plan dostawcy modelu przyjmuje tylko {limit} tokenów na minutę. Ta wiadomość potrzebuje {requested} tokenów, bo zawiera też instrukcje i narzędzia agenta. Czekanie ani krótsza wiadomość tego nie naprawi. Wybierz inny model albo większy plan na koncie dostawcy.",
   "error.provider.opencodeFreeLimit":
     "Darmowe modele OpenCode osiągnęły limit użycia. Wszystkie darmowe modele mają wspólny limit. Aby kontynuować, wklej klucz OpenCode Go w ustawieniach OpenCode albo wybierz model innego dostawcy.",
   "error.provider.opencodeProviderFailed":
@@ -264,6 +268,10 @@ export const messages = {
     "Model OpenCode zakończył turę po rozumowaniu, bez odpowiedzi. Spróbuj ponownie albo wybierz inny model.",
   "error.provider.acpNoAnswer":
     "{provider} zakończył turę bez odpowiedzi. Wyślij wiadomość ponownie albo rozpocznij nowy czat.",
+  "error.provider.lowMemoryStopped":
+    "{provider} zatrzymał się, gdy na tym serwerze brakowało pamięci. Pozwól pracować mniejszej liczbie agentów naraz, a potem wyślij wiadomość ponownie.",
+  "error.provider.lowMemoryStoppedHosted":
+    "{provider} zatrzymał się, gdy na tym serwerze brakowało pamięci. Pozwól pracować mniejszej liczbie agentów naraz, a potem wyślij wiadomość ponownie. Większy plan daje serwerowi więcej pamięci.",
   "error.provider.chatgptPageFailed": "Nie udało się otworzyć strony połączenia ChatGPT.",
   "error.provider.noneReady": "Żaden dostawca agentów nie jest gotowy.",
   "error.provider.claudeTurnActive": "Zaczekaj na zakończenie aktywnej tury Claude, zanim odświeżysz jego kontekst.",
@@ -370,6 +378,8 @@ export const messages = {
     "Muse nie mógł uruchomić serwera MCP i zablokował MCP w tej sesji. BINDER rozpoczął nową sesję Muse z historią czatu. Spróbuj ponownie. Jeśli błąd się powtarza, wyłącz Sterowanie komputerem lub serwer MCP, który zawiódł, dla tego agenta.",
   "error.provider.claudeSessionMissing":
     "Claude Code nie znalazł zapisanej sesji tego czatu. BINDER rozpoczął nową sesję Claude Code z historią czatu. Spróbuj ponownie.",
+  "error.provider.claudeMcpHistoryRefused":
+    "Model nie mógł odczytać wcześniejszego wywołania narzędzia w tym czacie. BINDER rozpoczął nową sesję Claude Code z historią czatu. Spróbuj ponownie. Jeśli błąd się powtarza, wybierz inny model.",
   "error.provider.grokSignIn": "Uruchom `grok login` lub ustaw XAI_API_KEY, aby używać Grok.",
   "error.provider.acpSignInTimedOut": "Upłynął limit czasu logowania.",
   "error.provider.acpSignInStopped": "Logowanie zatrzymało się przed zakończeniem.",
@@ -544,4 +554,10 @@ export const messages = {
     "Instalacja agenta nie powiodła się. Poprzednia instalacja pozostała bez zmian.",
   "error.provider.registryRemoveBusy":
     "Zaczekaj na zakończenie instalacji agenta i aktywnej pracy ACP, zanim go usuniesz.",
+  "error.provider.serviceUnreachableTryAgain":
+    "{provider} nie może połączyć się ze swoją usługą. Sprawdź połączenie z internetem, a potem spróbuj ponownie.",
+  "error.provider.acpModelNotOffered":
+    "{provider} nie oferuje teraz modelu {model}. Wybierz inny model dla tego agenta i spróbuj ponownie.",
+  "error.provider.antigravityLicenseRefused":
+    "Google informuje, że Twoje konto nie ma licencji na ten model. Wybierz inny model i wyślij wiadomość ponownie.\n{detail}",
 } as const satisfies PartialTranslation<typeof source>;

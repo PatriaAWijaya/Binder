@@ -211,6 +211,7 @@ export class ConversationRuntime {
    * which closes when the run ends, so the agent's long chat session does not grow with it.
    */
   readonly #routineSessions = new Map<string, string>();
+  readonly #beforePublishListeners = new Set<(snapshot: ConversationSnapshot) => void>();
 
   constructor(store: AgentStore, emit: (event: AgentEvent) => void, listAgents: () => AgentSummary[]) {
     this.#store = store;
@@ -833,8 +834,13 @@ export class ConversationRuntime {
       signature = conversationContentSignature(snapshot);
     this.#conversationSignatures.set(snapshot.threadId ?? snapshot.agentId, signature);
     this.#publishes += 1;
+    for (const listener of this.#beforePublishListeners) listener(snapshot);
     this.#emit({ type: "conversation", snapshot: structuredClone(snapshot) });
     return signature;
+  }
+
+  onBeforePublish(listener: (snapshot: ConversationSnapshot) => void): void {
+    this.#beforePublishListeners.add(listener);
   }
 
   rememberConversationSignature(snapshot: ConversationSnapshot): void {

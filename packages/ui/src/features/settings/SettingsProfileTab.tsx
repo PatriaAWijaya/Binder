@@ -19,6 +19,8 @@ import {
 } from "@openbot/ui";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useText } from "../../text";
+import { type AccountDeletionCalls, AccountDeletionRow } from "./AccountDeletionRow";
+import { type ExtensionSignInSnoozeCalls, ExtensionSignInSnoozeRow } from "./ExtensionSignInSnoozeRow";
 import { ProfileActivity, type ProfileActivityPhase } from "./ProfileActivity";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 import { ProfileShareDialog } from "./ProfileShareDialog";
@@ -44,6 +46,10 @@ interface SettingsProfileTabProps {
   onSignOut?: (() => Promise<void>) | undefined;
   /** The activity of this computer. Nothing shows without it. */
   activity?: ProfileActivityState | undefined;
+  extensionSignIn?: ExtensionSignInSnoozeCalls | undefined;
+  extensionSignInReloadKey?: unknown;
+  accountDeletion?: AccountDeletionCalls | undefined;
+  onOpenBilling?: (() => void) | undefined;
 }
 
 /** `Date.prototype.toLocaleString()` with no options: the date and the time, each field numeric. */
@@ -157,7 +163,13 @@ export function SettingsProfileTab(props: SettingsProfileTabProps) {
               </Show>
             </ItemActions>
           </Item>
+          <Show when={props.accountDeletion}>
+            {(calls) => <AccountDeletionRow calls={calls()} onOpenBilling={props.onOpenBilling} />}
+          </Show>
         </ItemGroup>
+        <Show when={props.extensionSignIn}>
+          {(calls) => <ExtensionSignInSnoozeRow calls={calls()} reloadKey={props.extensionSignInReloadKey} />}
+        </Show>
       </SettingsSection>
       <Show when={props.canListSessions}>
         <SettingsSection

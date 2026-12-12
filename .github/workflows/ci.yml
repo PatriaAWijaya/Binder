@@ -139,6 +139,10 @@ jobs:
         if: env.CODE == 'true'
         run: bun run check:bundle-content
 
+      - name: Check the mobile PDF CMap data
+        if: env.CODE == 'true'
+        run: bun scripts/build-pdf-cmaps.ts --check && bun scripts/pdf-cmaps-smoke.ts
+
       - name: Check Markdown links and anchors
         run: bun run check:doc-links
 
@@ -338,6 +342,26 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun scripts/release-version-comparator-e2e.ts
 
+      - name: Run the comment moderation E2E test
+        if: ${{ !cancelled() }}
+        run: bun scripts/comment-moderation-e2e.ts
+
+      - name: Run the stale WebRTC download E2E test
+        if: ${{ !cancelled() }}
+        run: bun scripts/webrtc-stale-download-e2e.ts
+
+      - name: Run the Local scripts CLI E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:automation-cli
+
+      - name: Upload the Local scripts CLI E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: automation-cli-e2e
+          path: .openbot-build/automation-cli-e2e/
+          if-no-files-found: ignore
+
       - name: Upload the Team API routes E2E report
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -347,6 +371,8 @@ jobs:
             .openbot-build/team-api-routes-e2e/
             .openbot-build/crm-team-api-e2e/
             .openbot-build/release-version-comparator-e2e.json
+            .openbot-build/comment-moderation-e2e/
+            .openbot-build/webrtc-stale-download-e2e.json
           if-no-files-found: ignore
 
   reverse-actions-e2e:

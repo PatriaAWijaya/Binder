@@ -1,6 +1,9 @@
 import {
+  type AgentSummary,
   CONVERSATION_PLAN_ITEM_TYPE,
   type ConversationMessage,
+  isAgentAnswer,
+  NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
@@ -35,6 +38,10 @@ type UnresolvedDelivery = DeliveryContext["delivery"];
 const logger = createOpenBotLogger("provider-history");
 const eventLogger = createOpenBotLogger("thread-event-compaction");
 
+function firstDeliveryId(deliveryId: string, batchIds: ReadonlySet<string> | null): string {
+  return [deliveryId, ...(batchIds ?? [])].sort()[0] ?? deliveryId;
+}
+
 export interface BootRecoveryHooks {
   /** The channel and messaging threads. A channel thread names its channel: its turns run in their own lane. */
   executionThreads?(): Array<{ id: string; threadId: string; channelId?: string }>;
@@ -59,6 +66,7 @@ export interface BootRecoveryHooks {
   turnFailed?(agentId: string, turnId: string): void;
   /** Whether a turn of the agent's own chat that a provider exit cut may continue, as a plan does. */
   continuesAfterProviderExit?(agentId: string, turnId: string, deliveryIds: readonly string[]): boolean;
+  retriesAfterRestart?(deliveryId: string): boolean;
 }
 
 export interface BootRecoveryOptions {
@@ -114,11 +122,10 @@ export class BootRecovery {
    * no active turn, and `markTerminal` cannot correct a terminal status.
    */
   readonly #orphanedDeliveryIds = new Set<string>();
-  /**
-   * Do not read again, after the provider restarts, a history that is too large or that the
-   * process has no rollout for.
-   */
+  readonly #lostToProviderExit = new Map<string, string | null>();
+
   readonly #unreadableHistory = new Set<string>();
+  readonly #restartNoticeThreads = new Set<string>();
   /** The imported items of earlier releases are compacted once per process. */
   #historyCompacted = false;
   /** The old thread events are compacted once per process too. */
@@ -160,21 +167,80 @@ export class BootRecovery {
    * The provider's shared CLI exited, so the deliveries it was running have no turn left to finish.
    * An agent that runs on a process of its own (`runsOnOwnProcess`) keeps its turn.
    */
-  orphanDeliveriesOf(provider: AgentProvider, runsOnOwnProcess: (agentId: string) => boolean): void {
+  orphanDeliveriesOf(
+    provider: AgentProvider,
+    runsOnOwnProcess: (agentId: string) => boolean,
+    lowMemoryStop: string | null = null,
+  ): void {
     const agents = this.#store.list();
     for (const { delivery } of this.#mailbox.unresolvedDeliveries()) {
       const agent = agents.find((candidate) => candidate.id === delivery.recipientAgentId);
       if (agent && providerForAgent(agent) === provider && !runsOnOwnProcess(agent.id)) {
-        this.#orphanedDeliveryIds.add(delivery.id);
+        this.#orphanForProviderExit(delivery.id, lowMemoryStop);
       }
     }
   }
 
   /** Like `orphanDeliveriesOf`, for one agent whose own provider process exited. */
-  orphanDeliveriesOfAgent(agentId: string): void {
+  orphanDeliveriesOfAgent(agentId: string, lowMemoryStop: string | null = null): void {
     for (const { delivery } of this.#mailbox.unresolvedDeliveries()) {
-      if (delivery.recipientAgentId === agentId) this.#orphanedDeliveryIds.add(delivery.id);
+      if (delivery.recipientAgentId === agentId) this.#orphanForProviderExit(delivery.id, lowMemoryStop);
     }
+  }
+
+  #orphanForProviderExit(deliveryId: string, lowMemoryStop: string | null): void {
+    this.#orphanedDeliveryIds.add(deliveryId);
+    this.#lostToProviderExit.set(deliveryId, lowMemoryStop);
+  }
+  #inOwnChatOf(delivery: UnresolvedDelivery, agentId: string): boolean {
+    return delivery.recipientAgentId === agentId && this.#mailbox.laneIdForDelivery(delivery.id) === null;
+  }
+
+  #personMessageInOwnChat(
+    delivery: UnresolvedDelivery,
+    agent: Pick<AgentSummary, "id" | "threadId">,
+    threadId: string,
+  ): boolean {
+    return threadId === agent.threadId && this.#inOwnChatOf(delivery, agent.id) && delivery.sender.kind === "user";
+  }
+
+  #continuesAfterRestart(
+    delivery: UnresolvedDelivery,
+    agent: Pick<AgentSummary, "id" | "threadId">,
+    threadId: string,
+    turnId: string | null,
+  ): boolean {
+    return (
+      this.#personMessageInOwnChat(delivery, agent, threadId) &&
+      !this.#conversation
+        .ensureSnapshot(agent.id, threadId)
+        .messages.some((message) => turnId !== null && message.turnId === turnId && isAgentAnswer(message))
+    );
+  }
+
+  #restartLine(
+    delivery: UnresolvedDelivery,
+    agent: Pick<AgentSummary, "id" | "threadId">,
+    threadId: string,
+    stoppedWorkId: string,
+    continues: boolean,
+  ): ConversationMessage | null {
+    const id = `${stoppedWorkId}:${continues ? "restart-continues" : "stopped"}`;
+    if (
+      !this.#personMessageInOwnChat(delivery, agent, threadId) ||
+      this.#restartNoticeThreads.has(threadId) ||
+      this.#conversation.ensureSnapshot(agent.id, threadId).messages.some((message) => message.id === id)
+    )
+      return null;
+    return {
+      id,
+      author: "system",
+      source: "system",
+      status: "completed",
+      createdAt: new Date().toISOString(),
+      itemType: NO_ANSWER_NOTICE_ITEM_TYPE,
+      text: sourceText(continues ? "status.agent.restartContinues" : "status.agent.restartStopped"),
+    };
   }
 
   readonly reconcileUnresolvedDeliveries = Effect.fn("BootRecovery.reconcileUnresolvedDeliveries")(function* (
@@ -186,9 +252,11 @@ export class BootRecovery {
     for (const id of this.#orphanedDeliveryIds) {
       if (!unresolvedIds.has(id)) this.#orphanedDeliveryIds.delete(id);
     }
-    // Each lane of an agent (its own chat, one task, or one channel) starts one turn at a time, so the
-    // unconfirmed deliveries of a lane are one batch. The turn names only the first of them as its
-    // client id, and the others ran in that same turn.
+    // Each lane of an agent (its own chat, one task, or one channel) starts again from the
+    // deliveries that are still unresolved.
+    for (const id of this.#lostToProviderExit.keys()) {
+      if (!unresolvedIds.has(id)) this.#lostToProviderExit.delete(id);
+    }
     const laneOf = (delivery: { id: string; recipientAgentId: string }) =>
       `${delivery.recipientAgentId}\u0000${this.#mailbox.laneIdForDelivery(delivery.id) ?? ""}`;
     const unconfirmedStarts = new Map<string, Set<string>>();
@@ -295,6 +363,7 @@ export class BootRecovery {
         .filter((message) => message.turnId === recoveryTurnId && message.status === "streaming");
       return { agent, threadId, turnId: recoveryTurnId, streaming };
     });
+    const lowMemoryStop = this.#lostToProviderExit.get(delivery.id) ?? null;
     // Only a provider that exited during this run leaves agent text streaming: a restart marks it
     // interrupted before this. The chat showed the first words of that text as a whole message, with
     // no error (#9729).
@@ -335,14 +404,40 @@ export class BootRecovery {
     });
     const { terminal, reason } =
       cut && !continuation
-        ? { terminal: "failed" as const, reason: sourceText("error.agent.answerCutOff") }
+        ? { terminal: "failed" as const, reason: lowMemoryStop ?? sourceText("error.agent.answerCutOff") }
         : recovered;
+    const routineRetries = yield* recoveryStep(
+      () => new Set(deliveryIds.filter((id) => this.#hooks.retriesAfterRestart?.(id) === true)),
+    );
+    const stoppedByProviderExit = this.#lostToProviderExit.has(delivery.id);
+    const personRetries = yield* recoveryStep(
+      () =>
+        new Set(
+          target && !stoppedByProviderExit
+            ? deliveryIds.filter((id) => {
+                const context = this.#mailbox.getDelivery(id);
+                return (
+                  context !== null &&
+                  this.#continuesAfterRestart(context.delivery, target.agent, target.threadId, target.turnId ?? null)
+                );
+              })
+            : [],
+        ),
+    );
+    const requeued = new Set<string>();
     for (const id of deliveryIds) {
       // The drain starts the continuation with these deliveries, as for a plan.
       if (continuation && ownChat?.turnId)
         yield* this.#mailbox.requeueForPlan(id, ownChat.turnId).pipe(toBootRecoveryFailed);
-      // A failed provider read keeps the conservative interrupted result; never replay side effects.
-      else yield* this.#mailbox.markTerminal(id, terminal, reason).pipe(toBootRecoveryFailed);
+      else if (
+        terminal === "interrupted" &&
+        target !== null &&
+        (yield* this.#mailbox
+          .requeueAfterRestart(id, routineRetries.has(id), personRetries.has(id))
+          .pipe(toBootRecoveryFailed))
+      ) {
+        requeued.add(id);
+      } else yield* this.#mailbox.markTerminal(id, terminal, reason).pipe(toBootRecoveryFailed);
       // Settled with this one, so the next deliveries of this pass do not run a recovery of their own.
       if (id !== delivery.id) this.#orphanedDeliveryIds.delete(id);
     }
@@ -395,6 +490,17 @@ export class BootRecovery {
             }
           : null;
         if (continuationLine) changedMessages.push(continuationLine);
+        const restartLine =
+          !continuation && terminal === "interrupted" && !stoppedByProviderExit
+            ? this.#restartLine(
+                delivery,
+                agent,
+                threadId,
+                target.turnId ?? firstDeliveryId(delivery.id, batchIds),
+                requeued.has(delivery.id),
+              )
+            : null;
+        if (restartLine) changedMessages.push(restartLine);
         const revision = this.#store.database.persistConversationChanges({
           agentId: agent.id,
           threadId,
@@ -403,10 +509,12 @@ export class BootRecovery {
           eventType: "turn.reconciled-after-restart",
           detail: { turnId: delivery.turnId, status: terminal },
         });
+        if (restartLine) this.#restartNoticeThreads.add(threadId);
         const snapshot = structuredClone(this.#conversation.ensureSnapshot(agent.id, threadId));
         const changedById = new Map(changedMessages.map((message) => [message.id, message]));
         snapshot.messages = snapshot.messages.map((message) => changedById.get(message.id) ?? message);
         if (continuationLine) snapshot.messages.push(continuationLine);
+        if (restartLine) snapshot.messages.push(restartLine);
         snapshot.activeTurnId = null;
         snapshot.revision = revision;
         // Clear the cached turn before queue listeners can read or change the agent.

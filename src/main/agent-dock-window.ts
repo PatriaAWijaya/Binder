@@ -9,6 +9,7 @@ import type {
   AgentDockDisplayInfo,
   AgentDockDragPhase,
   AgentDockEdge,
+  AgentDockExtent,
   AgentDockInputRect,
   AgentDockPresentation,
   SetAgentDockInteractiveInput,
@@ -76,6 +77,7 @@ interface DockWindow {
   displayId: number;
   /** X11 and Windows: the last input region of the renderer, in CSS px. A new zoom changes its size in window px. */
   shape?: AgentDockInputRect[];
+  extent?: AgentDockExtent | null;
 }
 
 export class AgentDockWindowController {
@@ -223,6 +225,12 @@ export class AgentDockWindowController {
     if (!entry) return;
     entry.shape = rects;
     this.#applyShape(entry);
+  }
+
+  setExtent(rendererId: number, extent: AgentDockExtent | null): void {
+    const entry = this.#liveWindows().find((item) => item.rendererId === rendererId);
+    if (!entry) return;
+    entry.extent = extent;
   }
 
   /** The renderer measures in CSS px. The shape is in window px, which the page zoom makes larger or smaller. */

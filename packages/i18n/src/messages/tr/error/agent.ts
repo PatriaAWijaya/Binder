@@ -189,4 +189,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows boş bir görüntü verdi. Kullanıcıdan bilgisayarın kilidini açmasını ve korumalı içeriği kapatmasını isteyin. Bir kuruluş ilkesi de ekran yakalamayı engelleyebilir.",
   "error.agent.screenCaptureFailed": "Ekran yakalama başarısız oldu. Tekrar deneyin.",
+  "error.agent.searchTimedOut": "Arama çok uzun sürdü. Daha belirgin kelimeler kullanıp yeniden deneyin.",
+  "error.agent.searchBusy": "Şu anda çok fazla arama çalışıyor. Birazdan yeniden deneyin.",
 } as const satisfies PartialTranslation<typeof source>;

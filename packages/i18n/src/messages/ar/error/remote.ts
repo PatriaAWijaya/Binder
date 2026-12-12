@@ -81,6 +81,17 @@ export const messages = {
   "error.remote.requestFailed": "فشل الطلب البعيد.",
   "error.remote.pinnedKeyMissing": "لا يملك المضيف البعيد مفتاح جهاز مثبّتًا.",
   "error.remote.hostDidNotConnect": "لم يتصل مضيف WebRTC.",
+  "error.remote.hostKeyMissing":
+    "لا يمكن لـ BINDER التحقق من هذا الخادم لأن مفتاح الأمان الخاص به مفقود أو تغيّر. اطلب من مالك الخادم فحص الخادم.",
+  "error.remote.connectionNotStarted":
+    "تعذّر على BINDER بدء الاتصال بهذا الخادم. إذا استمرت المشكلة، فأغلق BINDER ثم افتحه مرة أخرى.",
+  "error.remote.connectionServiceUnreachable":
+    "لا يستطيع هذا الكمبيوتر الوصول إلى خدمة اتصال BINDER. تحقّق من اتصاله بالإنترنت. يعيد BINDER الاتصال تلقائيًا.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "لا يستطيع هذا الجهاز الوصول إلى خدمة اتصال BINDER. تحقّق من اتصاله بالإنترنت ومن VPN. يعيد BINDER الاتصال تلقائيًا.",
+  "error.remote.serverAnswerTimeout": "لم يستجب الخادم في الوقت المحدد. يعيد BINDER الاتصال تلقائيًا.",
+  "error.remote.signInConnectionClosed":
+    "أُغلق الاتصال بالخادم أثناء تسجيل الدخول. إذا تكرر ذلك، فتأكد من صحة التاريخ والوقت على الخادم وعلى هذا الجهاز.",
   "error.remote.connectionCancelled": "أُلغي الاتصال البعيد.",
   "error.remote.hostDisconnected": "انقطع اتصال مضيف WebRTC.",
   "error.remote.eventGap": "يوجد انقطاع في تسلسل أحداث المضيف.",
@@ -175,6 +186,8 @@ export const messages = {
   "error.remote.relayUnavailable": "لم يرسل Signal أي خوادم ترحيل لهذا الاتصال. أعد المحاولة لاحقًا.",
   "error.remote.iceFailed": "تعذّر إنشاء اتصال مباشر بالمضيف. قد يحظره جدار حماية أو VPN أو وكيل.",
   "error.remote.iceDisconnected": "فُقد الاتصال المباشر بالمضيف.",
+  "error.remote.webrtcBlocked":
+    "هذا الجهاز يحظر الاتصال الذي يحتاجه BINDER. إذا كان نمط المنع قيد التشغيل، فأوقفه لـ BINDER في الإعدادات > الخصوصية والأمن > نمط المنع.",
   "error.remote.directoryUnreachable": "تعذّر على BINDER الوصول إلى خدمة BINDER. تحقق من اتصالك.",
   "error.remote.directoryTimeout": "لم ترد خدمة BINDER في الوقت المحدد. أعد المحاولة.",
   "error.remote.inviteAlreadyUsed": "استُخدمت هذه الدعوة بالفعل. اطلب دعوة جديدة.",

@@ -319,3 +319,17 @@ export function parseAddAgentFolderInput(value: unknown): AddAgentFolderInput {
   if (!isBoundedString(value.replace, INPUT_LIMITS.path)) throw new Error("Invalid agent folder input.");
   return { ...input, replace: value.replace };
 }
+
+export function typedHostFolder(typed: string, place: { path: string; home: string }): string | null {
+  const value = typed.trim();
+  if (!value) return null;
+  if (value === "~") return place.home;
+  if (/^~[\\/]/.test(value)) return joinFolder(place.home, value.slice(2));
+  if (/^([\\/]|[a-zA-Z]:)/.test(value)) return value;
+  return joinFolder(place.path, value);
+}
+
+function joinFolder(base: string, rest: string): string {
+  const separator = base.includes("\\") && !base.includes("/") ? "\\" : "/";
+  return /[\\/]$/.test(base) ? `${base}${rest}` : `${base}${separator}${rest}`;
+}

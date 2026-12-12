@@ -18,7 +18,7 @@ import {
   STORY_SKILL_PACKAGE_PREVIEW,
   STORY_SKILL_SUBMISSIONS,
 } from "./fixtures";
-import { clone, matchesQuery } from "./mock-support";
+import { clone, matchesQuery, mockApi } from "./mock-support";
 
 export interface MockSkillsOptions {
   localSkills?: MarketplaceSkillDetail[];
@@ -148,15 +148,38 @@ export function createMockSkills(options: MockSkillsOptions, onChanged: (agentId
     onChanged(agentId);
   }
 
-  const skills: BINDERDesktopApi["skills"] = {
+  const localGet: BINDERDesktopApi["skills"]["localGet"] = async ({ skillId, revision }) => {
+    const skill = revision
+      ? localRevisions.get(`${skillId}:${revision}`)
+      : localSkills.find((item) => item.id === skillId);
+    if (!skill) throw new Error("Local skill not found.");
+    return clone(skill);
+  };
+
+  const localInstall: BINDERDesktopApi["skills"]["localInstall"] = async ({ agentId, skillId, revision }) => {
+    const skill = await localGet({ skillId, revision });
+    const previous = readInstalledSkills(agentId).find((item) => item.skillId === skillId);
+    if (previous?.state === "modified")
+      throw new Error("This skill has local changes. Confirm replacement to continue.");
+    const installed: InstalledSkill = {
+      skillId,
+      name: skill.name,
+      slug: skill.slug,
+      installedVersion: revision,
+      availableVersion: revision,
+      state: "installed",
+      origin: "local",
+      enabled: previous?.enabled !== false,
+      description: skill.description,
+    };
+    writeInstalled(agentId, [...readInstalledSkills(agentId).filter((item) => item.skillId !== skillId), installed]);
+    return clone(installed);
+  };
+
+  const skills: Partial<BINDERDesktopApi["skills"]> = {
     localList: async () => clone(localSkills),
-    localGet: async ({ skillId, revision }) => {
-      const skill = revision
-        ? localRevisions.get(`${skillId}:${revision}`)
-        : localSkills.find((item) => item.id === skillId);
-      if (!skill) throw new Error("Local skill not found.");
-      return clone(skill);
-    },
+    localGet,
+    localInstall,
     localCreate: async ({ agentId, sourcePath }) => {
       const name = sourcePath.split("/").at(-1) || "New skill";
       const skill = {
@@ -170,7 +193,7 @@ export function createMockSkills(options: MockSkillsOptions, onChanged: (agentId
       };
       localSkills.push(skill);
       localRevisions.set(`${skill.id}:1`, skill);
-      await skills.localInstall({ agentId, skillId: skill.id, revision: 1 });
+      await localInstall({ agentId, skillId: skill.id, revision: 1 });
       return clone(skill);
     },
     localRevise: async ({ agentId, skillId, expectedRevision }) => {
@@ -182,31 +205,12 @@ export function createMockSkills(options: MockSkillsOptions, onChanged: (agentId
       localSkills[index] = skill;
       localRevisions.set(`${skill.id}:${skill.version}`, skill);
       if (readInstalledSkills(agentId).some((item) => item.skillId === skillId))
-        await skills.localInstall({ agentId, skillId, revision: skill.version });
+        await localInstall({ agentId, skillId, revision: skill.version });
       return clone(skill);
-    },
-    localInstall: async ({ agentId, skillId, revision }) => {
-      const skill = await skills.localGet({ skillId, revision });
-      const previous = readInstalledSkills(agentId).find((item) => item.skillId === skillId);
-      if (previous?.state === "modified")
-        throw new Error("This skill has local changes. Confirm replacement to continue.");
-      const installed: InstalledSkill = {
-        skillId,
-        name: skill.name,
-        slug: skill.slug,
-        installedVersion: revision,
-        availableVersion: revision,
-        state: "installed",
-        origin: "local",
-        enabled: previous?.enabled !== false,
-        description: skill.description,
-      };
-      writeInstalled(agentId, [...readInstalledSkills(agentId).filter((item) => item.skillId !== skillId), installed]);
-      return clone(installed);
     },
     list: async (query) => mockSkillPage(marketplaceSkills, query),
     get: async (skillId) => {
-      if (skillId.startsWith("local-skill-")) return skills.localGet({ skillId });
+      if (skillId.startsWith("local-skill-")) return localGet({ skillId });
       const detail = STORY_MARKETPLACE_SKILL_DETAILS[skillId];
       if (!detail) throw new Error("Skill not found");
       return clone(detail);
@@ -255,8 +259,8 @@ export function createMockSkills(options: MockSkillsOptions, onChanged: (agentId
       ),
     install: async ({ agentId, skillId }) => {
       if (skillId.startsWith("local-skill-")) {
-        const skill = await skills.localGet({ skillId });
-        return skills.localInstall({ agentId, skillId, revision: skill.version });
+        const skill = await localGet({ skillId });
+        return localInstall({ agentId, skillId, revision: skill.version });
       }
       const skill = isGithubSkillId(skillId)
         ? mockGithubDetail(skillId)
@@ -300,7 +304,7 @@ export function createMockSkills(options: MockSkillsOptions, onChanged: (agentId
   };
 
   return {
-    skills,
+    skills: mockApi<BINDERDesktopApi["skills"]>(skills),
     installedSkills,
     readInstalledSkills,
     readGithub: async (link: string) => clone(readMockGithub(link)),

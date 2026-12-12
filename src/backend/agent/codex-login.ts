@@ -1,8 +1,10 @@
 import type { ProviderCodeLoginStart } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
+import { createOpenBotLogger } from "@openbot/logging";
 import { classifyUserError } from "@openbot/user-errors";
 import { Deferred, Effect, Result, Schema } from "effect";
 import type { AgentClient } from "./../agent-client";
+import { AppServerError } from "./../app-server-client";
 import { type CodexCliInfo, resolveCodexCli, resolveInstalledFirst } from "./../cli";
 import { causeHelpers } from "../effect-boundary";
 import {
@@ -18,8 +20,35 @@ import {
 import { ProviderSignInError, signInReason } from "../provider-client-effects";
 import { recordRestartActivity } from "../restart-activity";
 
+const logger = createOpenBotLogger("codex-login");
 const CODEX_LOGIN_TIMEOUT_MS = 10 * 60_000;
 const UNVERIFIED_MESSAGE = "BINDER could not verify the ChatGPT connection. Try again.";
+
+const CODEX_SERVICE_UNREACHABLE = new Set([
+  "workspace routing discovery failed",
+  "workspace routing discovery timed out",
+]);
+
+export function isCodexServiceUnreachable(cause: unknown): boolean {
+  return cause instanceof AppServerError && CODEX_SERVICE_UNREACHABLE.has(cause.message);
+}
+
+export function codexServiceUnreachableError(cause: unknown): Error {
+  return new Error(sourceText("error.provider.serviceUnreachableTryAgain", { provider: "ChatGPT" }), { cause });
+}
+
+function readAccountAgainWhenUnreachable<A, R>(read: Effect.Effect<A, CodexLoginFailed, R>) {
+  return Effect.retry(read, { times: 1, while: (failure) => isCodexServiceUnreachable(failure.cause) });
+}
+
+function signInServiceUnreachable(failure: CodexLoginFailed): CodexLoginFailed {
+  if (!isCodexServiceUnreachable(failure.cause)) return failure;
+  logger.warn("ChatGPT sign-in could not read the saved account.", {
+    provider: "codex",
+    message: failure.cause instanceof Error ? failure.cause.message : null,
+  });
+  return new CodexLoginFailed({ cause: codexServiceUnreachableError(failure.cause) });
+}
 
 interface PendingCodexLogin {
   client: AgentClient;
@@ -202,7 +231,7 @@ export class CodexLoginFlow {
       // The sign-in is new, so a forced refresh only spends its refresh token (#10372).
       const account = yield* pending.client
         .request("account/read", { refreshToken: false }, decodeCodexAccountReadResult)
-        .pipe(toCodexLoginFailed);
+        .pipe(toCodexLoginFailed, readAccountAgainWhenUnreachable);
       // Codex kept the login, but its model provider does not use it.
       if (account.account?.type === CODEX_MODEL_PROVIDER_ACCOUNT_TYPE) {
         return yield* this.#fail(
@@ -224,7 +253,16 @@ export class CodexLoginFlow {
         .pipe(toCodexLoginFailed);
       if (this.#pending === pending) this.#pending = null;
       end(pending, true);
-    }).pipe(Effect.catch(() => this.#fail(pending, UNVERIFIED_MESSAGE)));
+    }).pipe(
+      Effect.catch((failure) =>
+        this.#fail(
+          pending,
+          isCodexServiceUnreachable(failure.cause)
+            ? codexServiceUnreachableError(failure.cause).message
+            : UNVERIFIED_MESSAGE,
+        ),
+      ),
+    );
   }, Effect.uninterruptible).bind(this);
 
   /** Ends the pending login after a completion the runtime could not decode. */
@@ -327,12 +365,14 @@ export class CodexLoginFlow {
                 .request("account/read", { refreshToken: false }, decodeCodexAccountReadResult)
                 .pipe(
                   toCodexLoginFailed,
+                  readAccountAgainWhenUnreachable,
                   // An expired sign-in fails this check too, such as "workspace routing discovery
                   // unauthorized (401)". Read it as no account, so that the new sign-in can start.
                   Effect.catchIf(
                     (failure) => classifyUserError(failure.cause) === "auth",
                     () => Effect.succeed({ account: null }),
                   ),
+                  Effect.mapError(signInServiceUnreachable),
                 );
               const account = existing.account;
               if (account && isCodexLoginType(account.type)) {

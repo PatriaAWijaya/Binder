@@ -119,12 +119,14 @@ import {
   getHostAuditLog,
   getHostBrowsingMemory,
   getHostClaudeCompactWindow,
+  getHostGoogleAppsUsage,
   getHostMemoryReview,
   getHostModelVisibility,
   getHostPersonality,
   getHostPromptCacheTtl,
   getHostProviderEnvironment,
   getHostReleaseStatus,
+  getHostSharedInstructions,
   getHostSkillLearning,
   getHostTimezone,
   getHostUpdateStatus,
@@ -136,11 +138,13 @@ import {
   setHostAgentMemoryLimit,
   setHostBrowsingMemory,
   setHostClaudeCompactWindow,
+  setHostGoogleAppsLimit,
   setHostMemoryReview,
   setHostModelVisibility,
   setHostPersonality,
   setHostPromptCacheTtl,
   setHostProviderEnvironment,
+  setHostSharedInstructions,
   setHostSkillLearning,
   setHostTimezone,
   setHostUpdateSettings,
@@ -148,7 +152,12 @@ import {
   stopHostBackgroundProcess,
   updateAgentAdminSettings,
 } from "@openbot/team-client/team-admin-requests";
-import { clearAgentContext, type TeamApiRequest } from "@openbot/team-client/team-api-requests";
+import {
+  clearAgentContext,
+  getGeminiLiveVoiceStatus,
+  setGeminiLiveVoiceKey,
+  type TeamApiRequest,
+} from "@openbot/team-client/team-api-requests";
 import { classifyFailure } from "@openbot/telemetry";
 import { toast } from "@openbot/ui";
 import type { GlobalSearchRoutine } from "@openbot/ui/components/GlobalSearch";
@@ -267,6 +276,7 @@ import {
   readerCanDeleteMessage,
 } from "../conversation/message-delete-access";
 import { webEventRoutinesApi } from "../conversation/routine-webhooks-api";
+import { absentSentMessageIds } from "../conversation/stores/pending-send-store";
 import { trackUsageLimitShown, usageLimitAskFrom } from "../conversation/usage-limit-ask";
 import { createCrmEnabled } from "../crm/crm-enabled";
 import type { FilesPort } from "../files/files-port";
@@ -281,10 +291,13 @@ import { saveRemoteFrameChannels } from "../servers/remote-workspace-frame";
 import type { HostAgentDefaultsCalls } from "../servers/ServerAgentsSection";
 import type { HostServerAuditCalls } from "../servers/ServerAuditSection";
 import type { HostBrowsingMemoryCalls } from "../servers/ServerBrowsingMemorySetting";
+import type { GeminiLiveKeyCalls } from "../servers/ServerGeminiLiveKeySetting";
+import type { HostGoogleAppsUsageCalls, ServerGoogleAppsOptions } from "../servers/ServerGoogleAppsPanel";
 import type { HostMemoryLimitCalls } from "../servers/ServerMemoryLimitSetting";
 import type { HostMemoryReviewCalls } from "../servers/ServerMemoryReviewSetting";
 import type { HostAgentAccessCalls } from "../servers/ServerRolesSection";
 import type { ServerHostedSitesOptions, ServerSettingsSection } from "../servers/ServerSettingsModal";
+import type { HostSharedInstructionsCalls } from "../servers/ServerSharedInstructionsSetting";
 import type { HostSkillLearningCalls } from "../servers/ServerSkillLearningSetting";
 import type { HostTimezoneCalls } from "../servers/ServerTimezoneSetting";
 import type { HostTurnLimitsCalls } from "../servers/ServerTurnLimitsSetting";
@@ -848,6 +861,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     workspace,
     notifications,
     t,
+    format: text.format,
     onOpen: (hostId, agentId) => void openNotified(hostId, agentId),
     onOpenChannel: (hostId, channelId) => void openNotifiedChannel(hostId, channelId),
     // Only the open host has a channel list. A prompt of another host names the agent only.
@@ -1742,6 +1756,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     setTimezone: async (timezone, serverId) =>
       runTeamEffect(setHostTimezone(hostRequest(serverId), timezone).pipe(Effect.mapError((error) => error.cause))),
   };
+  const geminiLiveKeyCalls: GeminiLiveKeyCalls = {
+    getGeminiLiveStatus: async (serverId) =>
+      runTeamEffect(getGeminiLiveVoiceStatus(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
+    setGeminiLiveKey: async ({ key }, serverId) =>
+      runTeamEffect(setGeminiLiveVoiceKey(hostRequest(serverId), key).pipe(Effect.mapError((error) => error.cause))),
+  };
   const hostTurnLimitsCalls: HostTurnLimitsCalls = {
     getTurnLimits: async (serverId) =>
       hostRequest(serverId)("POST", HOST_TURN_LIMITS_ROUTES.settings, decodeHostTurnLimits, {}),
@@ -1762,8 +1782,14 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         setHostPersonality(hostRequest(serverId), personality).pipe(Effect.mapError((error) => error.cause)),
       ),
   };
-  // The server's response style decides whether progress updates show as messages. The host
-  // advertises its capabilities when it answers, so the read waits for that.
+  const hostSharedInstructionsCalls: HostSharedInstructionsCalls = {
+    getSharedInstructions: async (serverId) =>
+      runTeamEffect(getHostSharedInstructions(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
+    setSharedInstructions: async (instructions, serverId) =>
+      runTeamEffect(
+        setHostSharedInstructions(hostRequest(serverId), instructions).pipe(Effect.mapError((error) => error.cause)),
+      ),
+  };
   createEffect(
     () => (workspace.state.status === "online" ? server()?.id : undefined),
     (serverId) => {
@@ -1782,6 +1808,18 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         setHostAgentMemoryLimit(hostRequest(serverId), limit).pipe(Effect.mapError((error) => error.cause)),
       ),
   };
+  const hostGoogleAppsUsageCalls: HostGoogleAppsUsageCalls = {
+    getGoogleAppsUsage: async (serverId) =>
+      runTeamEffect(getHostGoogleAppsUsage(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
+    setGoogleAppsLimit: async (update, serverId) =>
+      runTeamEffect(
+        setHostGoogleAppsLimit(hostRequest(serverId), update).pipe(Effect.mapError((error) => error.cause)),
+      ),
+  };
+  function googleAppsOptions(): ServerGoogleAppsOptions {
+    // Credits have no foundation in this build yet: no balance, no buy action.
+    return { calls: hostGoogleAppsUsageCalls, balance: () => null, onBuy: undefined };
+  }
   const hostMemoryReviewCalls: HostMemoryReviewCalls = {
     getMemoryReview: async (serverId) =>
       runTeamEffect(getHostMemoryReview(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
@@ -3661,8 +3699,11 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         providers={providerSettings()}
                         hostUpdate={{ calls: hostUpdateCalls }}
                         hostTimezone={{ calls: hostTimezoneCalls }}
+                        geminiLiveKey={{ calls: geminiLiveKeyCalls }}
                         hostTurnLimits={{ calls: hostTurnLimitsCalls }}
+                        googleApps={googleAppsOptions()}
                         hostPersonality={{ calls: hostPersonalityCalls }}
+                        hostSharedInstructions={{ calls: hostSharedInstructionsCalls }}
                         hostMemoryLimit={{ calls: hostMemoryLimitCalls }}
                         memoryReview={{ calls: hostMemoryReviewCalls }}
                         skillLearning={{ calls: hostSkillLearningCalls }}
@@ -4065,6 +4106,11 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     const id = server()?.id;
                     if (id) void openHostPage(id, "usage", trigger);
                   }}
+                  onOpenGoogleAppsSettings={() => {
+                    const id = server()?.id;
+                    if (id) void openServerSettings(id, null, "google-apps");
+                  }}
+                  googleAppsUsageCalls={hostGoogleAppsUsageCalls}
                   agent={conversationAgent()}
                   agents={workspace.profiles()}
                   mentionAgents={mentionAgents()}
@@ -4155,6 +4201,14 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   onLoadOlder={() => void workspace.older()}
                   discontinuous={workspace.conversation()?.around === true}
                   onLoadLatest={workspace.loadLatest}
+                  onRestAtLatest={workspace.releaseOlder}
+                  onSentMessageMissing={async (agentId, messageIds, sentSince) => {
+                    if (workspace.state.status !== "online") return [];
+                    if (agentId === workspace.state.selectedId && workspace.conversation()?.around !== true)
+                      void workspace.refresh();
+                    const page = await workspace.runtime.conversation(agentId, undefined, true).catch(() => null);
+                    return page ? absentSentMessageIds(page, messageIds, sentSince) : [];
+                  }}
                   onSearchMessages={async (query) => {
                     const id = workspace.state.selectedId;
                     if (!id) return { messageIds: [], total: 0 };

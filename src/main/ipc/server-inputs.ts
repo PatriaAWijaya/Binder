@@ -255,3 +255,8 @@ export function parseRemoteDesktopTest(value: unknown): RemoteDesktopTestInput {
     action: value.action,
   };
 }
+
+export function parseSetServerHidden(value: unknown): { serverId: string; hidden: boolean } {
+  if (!isObject(value) || !isBoolean(value.hidden)) throw new Error("Invalid server hidden setting.");
+  return { serverId: requireString(value.serverId, "serverId", INPUT_LIMITS.identifier), hidden: value.hidden };
+}

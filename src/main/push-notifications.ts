@@ -5,6 +5,7 @@ import {
   type ConversationMessage,
   latestTurnAnswer,
   type ServerNotificationLevel,
+  type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
 import {
@@ -15,7 +16,8 @@ import {
 } from "@openbot/contracts/notification-relay";
 import { TEAM_CHANNEL_ATTENTION_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import { PUSH_NOTIFICATION_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/push-notification-threads-v1";
-import { resolveLocale, translateFor } from "@openbot/i18n";
+import { PUSH_NOTIFICATION_VOICE_CALL_QUIET_MS } from "@openbot/contracts/team-protocol/push-notification-voice-call-v1";
+import { createFormat, resolveLocale, translateFor } from "@openbot/i18n";
 import { redactText, toLogValue } from "@openbot/logging";
 import {
   type AgentNotificationChannel,
@@ -23,6 +25,7 @@ import {
   agentEventRequestThread,
   agentNotificationLevel,
   notificationForAgentEvent,
+  notificationForUsageLimit,
   teammateTurnCompleted,
 } from "@openbot/team-client/agent-notifications";
 import {
@@ -40,6 +43,7 @@ import {
 import { Effect, Exit, Fiber, Result, Schema, Scope } from "effect";
 import { isNoUpdateAnswer } from "../backend/agent/routine-quiet-runs";
 import type { AgentService } from "../backend/agent-service";
+import { notificationRulesAllowMutableKind, notificationRulesAwayAfterMs } from "./notification-rule-filters";
 import type { PushNotificationStore, PushTarget, StoredPushRegistration } from "./push-notification-store";
 import type { TeamApiAgents } from "./team-api/dependencies";
 import { markerExclusionsForCapabilities } from "./team-api/request-helpers";
@@ -79,7 +83,19 @@ type PushNotificationAgents = Pick<
   TeamApiAgents,
   "on" | "off" | "listAgents" | "readConversationPageFor" | "getRuntimeSnapshot" | "listConversationReads"
 > &
-  Pick<AgentService, "readTask">;
+  Pick<AgentService, "readTask" | "listTaskReads">;
+
+type PushNotice = AgentEvent;
+type UsageLimitReachedEvent = Extract<AgentEvent, { type: "usage-limit-reached" }>;
+
+const USAGE_LIMIT_PUSH_KIND: PushNotificationKind = "failed";
+
+export type WorkflowPushNeed = "view" | "chat";
+
+export interface WorkflowPushDetail {
+  graph: WorkflowGraph;
+  title: string;
+}
 
 interface PushNotificationOptions {
   agents: PushNotificationAgents;
@@ -108,7 +124,8 @@ interface PushNotificationOptions {
    * side thread turn that is not a routine's, `event` is the `thread-turn-completed` event, as the
    * desktop gets it.
    */
-  atHostComputer(memberId: string, event: AgentEvent): boolean;
+  atHostComputer(memberId: string, event: AgentEvent | null, awayAfterMs?: number): boolean;
+  memberRules?(memberId: string): import("@openbot/contracts/ipc").NotificationRules | null;
   /**
    * Whether the session's phone shows a Live Activity of this host that shows this event, in place of
    * a notification. With `alert`, the activity lights up the screen and plays the sound.
@@ -183,6 +200,10 @@ export class PushNotificationService {
   readonly #options: PushNotificationOptions;
   readonly #now: () => number;
   readonly #registrations = new Map<string, Registration>();
+  readonly #voiceCalls = new Map<
+    string,
+    { agentIds: ReadonlySet<string>; threadIds: ReadonlySet<string>; until: number }
+  >();
   /** The last input on the computer of each desktop session (`computer-activity-v1`). Older entries go. */
   readonly #computerInput = new Map<string, { memberId: string; at: number }>();
   readonly #awayAfterMs: number;
@@ -276,6 +297,26 @@ export class PushNotificationService {
   }
 
   /** The connection of the session closed. The phone can still come back on the same session. */
+  setVoiceCall(sessionId: string, agentIds: readonly string[], threadIds: readonly string[]): void {
+    if (agentIds.length === 0 || threadIds.length === 0) this.#voiceCalls.delete(sessionId);
+    else
+      this.#voiceCalls.set(sessionId, {
+        agentIds: new Set(agentIds),
+        threadIds: new Set(threadIds),
+        until: this.#now() + PUSH_NOTIFICATION_VOICE_CALL_QUIET_MS,
+      });
+  }
+
+  #inVoiceCall(sessionId: string, agentId: string, threadId: string, now: number): boolean {
+    const call = this.#voiceCalls.get(sessionId);
+    if (!call) return false;
+    if (call.until <= now) {
+      this.#voiceCalls.delete(sessionId);
+      return false;
+    }
+    return call.agentIds.has(agentId) && call.threadIds.has(threadId);
+  }
+
   disconnected(sessionId: string): void {
     const registration = this.#registrations.get(sessionId);
     if (!registration) return;
@@ -338,7 +379,7 @@ export class PushNotificationService {
     received: AgentEvent,
     only?: Registration,
   ) {
-    // Work between agents stays in the chat and does not call the user, as on desktop.
+    if (received.type === "usage-limit-reached") return yield* this.#deliverUsageLimit(received, only);
     if (teammateTurnCompleted(received)) return;
     // A side thread's turn notifies as a turn of the chat does. Its answer is in that thread.
     const thread = received.type === "thread-turn-completed" ? received : null;
@@ -454,7 +495,89 @@ export class PushNotificationService {
     }
   });
 
-  /** The answer of a turn in the agent's own chat or in a side thread, or `null` when it has none. */
+  #deliverUsageLimit = Effect.fn("PushNotifications.deliverUsageLimit")(function* (
+    this: PushNotificationService,
+    event: UsageLimitReachedEvent,
+    only?: Registration,
+  ) {
+    const now = this.#now();
+    const targets = (only ? [only] : [...this.#registrations.values()]).filter((registration) =>
+      this.#reaches(registration, event, event.agentId, { desktopNotifies: true, hostEvent: event, now, only }),
+    );
+    if (!targets.length) return;
+    const agents = this.#options.agents.listAgents();
+    const withoutHostTimeZone = { ...event, resetsAt: null };
+    for (const registration of targets) {
+      const { stored } = registration;
+      const { value, memberId } = stored;
+      if (stored.platform !== "android" && value.token === null) continue;
+      const rules = this.#options.memberRules?.(memberId) ?? null;
+      if (rules && !notificationRulesAllowMutableKind(rules, null, "phone", now)) continue;
+      const level = rules ? "all" : (this.#options.memberLevels?.(memberId).server ?? value.level);
+      const locale = resolveLocale("system", value.locale);
+      const notice = notificationForUsageLimit(
+        withoutHostTimeZone,
+        agents,
+        translateFor(locale),
+        createFormat(locale),
+        level,
+      );
+      if (!notice) continue;
+      const content: PushNotificationContent = {
+        serverId: value.serverId,
+        agentId: notice.agentId,
+        threadId: notice.threadId,
+        kind: USAGE_LIMIT_PUSH_KIND,
+        title: notice.title,
+        body: notice.body,
+      };
+      yield* this.#send(registration, content, notice.body).pipe(
+        Effect.forkIn(this.#scope, { startImmediately: true }),
+      );
+    }
+  });
+
+  #reaches(
+    registration: Registration,
+    received: PushNotice,
+    agentId: string | null,
+    delivery: {
+      desktopNotifies: boolean;
+      hostEvent: AgentEvent | null;
+      now: number;
+      only: Registration | undefined;
+      sendWhileOpen?: boolean;
+      sideThread?: boolean;
+    },
+  ): boolean {
+    const { value, memberId, protocol, sessionId } = registration.stored;
+    const { now } = delivery;
+    const callThread = "threadId" in received && typeof received.threadId === "string" ? received.threadId : null;
+    if (agentId !== null && callThread !== null && this.#inVoiceCall(sessionId, agentId, callThread, now)) return false;
+    if (!value.away && registration.connected && !delivery.sendWhileOpen) {
+      if (!delivery.only) this.#hold(registration, received, now);
+      return false;
+    }
+    if (value.mutedUntil !== null && value.mutedUntil * 1_000 > now) return false;
+    if (!this.#options.memberActive(memberId)) {
+      this.remove(sessionId);
+      return false;
+    }
+    if (agentId !== null && this.#options.hiddenAgentIds(protocol, registration.capabilities, memberId).has(agentId))
+      return false;
+    const rules = this.#options.memberRules?.(memberId) ?? null;
+    const awayAfterMs = rules ? notificationRulesAwayAfterMs(rules) : this.#awayAfterMs;
+    if (awayAfterMs === null) return true;
+    const desktopNotifies = delivery.desktopNotifies || (rules !== null && delivery.sideThread === true);
+    const used = desktopNotifies
+      ? this.#lastUseElsewhere(memberId, sessionId)
+      : this.#options.lastUseElsewhere(memberId, sessionId);
+    return !(
+      (used !== null && now - used < awayAfterMs) ||
+      this.#options.atHostComputer(memberId, delivery.hostEvent, awayAfterMs)
+    );
+  }
+
   #answer = Effect.fn("PushNotifications.answer")(function* (
     this: PushNotificationService,
     event: AgentTurnCompletedEvent,

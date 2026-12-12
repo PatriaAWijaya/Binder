@@ -83,6 +83,17 @@ export const messages = defineMessages("error.remote", {
   "error.remote.requestFailed": "The remote request failed.",
   "error.remote.pinnedKeyMissing": "The remote host does not have a pinned device key.",
   "error.remote.hostDidNotConnect": "The WebRTC host did not connect.",
+  "error.remote.hostKeyMissing":
+    "BINDER cannot verify this server because its security key is missing or changed. Ask the server owner to check the server.",
+  "error.remote.connectionNotStarted":
+    "BINDER could not start the connection to this server. If this continues, quit BINDER and open it again.",
+  "error.remote.connectionServiceUnreachable":
+    "This computer cannot reach the BINDER connection service. Check its internet connection. BINDER connects again automatically.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "This device cannot reach the BINDER connection service. Check its internet connection and VPN. BINDER connects again automatically.",
+  "error.remote.serverAnswerTimeout": "The server did not answer in time. BINDER connects again automatically.",
+  "error.remote.signInConnectionClosed":
+    "The connection to the server closed during sign-in. If this continues, make sure that the date and time are correct on the server and on this device.",
   "error.remote.connectionCancelled": "The remote connection was cancelled.",
   "error.remote.hostDisconnected": "The WebRTC host disconnected.",
   "error.remote.eventGap": "The host event sequence has a gap.",
@@ -182,6 +193,8 @@ export const messages = defineMessages("error.remote", {
   "error.remote.iceFailed": "A direct connection to the host could not be made. A firewall, VPN or proxy can block it.",
   "error.remote.iceDisconnected": "The direct connection to the host was lost.",
   // Account service (control plane) refusals, by their error code.
+  "error.remote.webrtcBlocked":
+    "This device blocks the connection that BINDER needs. If Lockdown Mode is on, turn it off for BINDER in Settings > Privacy & Security > Lockdown Mode.",
   "error.remote.directoryUnreachable": "BINDER could not reach the BINDER service. Check your connection.",
   "error.remote.directoryTimeout": "The BINDER service did not answer in time. Try again.",
   "error.remote.inviteAlreadyUsed": "This invitation was already used. Ask for a new invitation.",

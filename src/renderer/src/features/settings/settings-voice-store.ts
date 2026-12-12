@@ -4,6 +4,7 @@ import {
   ELEVENLABS_VOICE_MODEL_ID,
   type ElevenLabsSpeechVoice,
   isSpeechLanguage,
+  LOCAL_SERVER_ID,
   SPEECH_MODEL_ID,
   type SpeechKeyProvider,
   type SpeechModelId,
@@ -39,6 +40,7 @@ interface SettingsVoiceState {
   speech: { status: SpeechModelStatus | null; settings: SpeechSettings | null; listening: boolean };
   /** The user's own voice server, or null when none is set up or before main answers. */
   server: VoiceServerSettings | null;
+  geminiLiveKey: boolean;
 }
 
 const EMPTY_STATUSES: SettingsVoiceState["statuses"] = {
@@ -74,6 +76,7 @@ export function createSettingsVoiceStore(active: () => boolean) {
     settings: null,
     speech: { status: null, settings: null, listening: false },
     server: null,
+    geminiLiveKey: false,
   });
   const setServer = (server: VoiceServerSettings | null) =>
     setState((draft) => {
@@ -106,14 +109,16 @@ export function createSettingsVoiceStore(active: () => boolean) {
       voice.getSpeechModelStatus(),
       voice.getSpeechSettings(),
       voice.getServer(),
+      voice.getGeminiLiveStatus(LOCAL_SERVER_ID),
     ])
-      .then(([statuses, settings, speechStatus, speechSettings, server]) => {
+      .then(([statuses, settings, speechStatus, speechSettings, server, gemini]) => {
         for (const status of statuses) setStatus(status);
         setState((draft) => {
           draft.settings = settings;
           draft.speech.status = speechStatus;
           draft.speech.settings = speechSettings;
           draft.server = server;
+          draft.geminiLiveKey = gemini.available;
         });
       })
       .catch((error: unknown) => fail(error, "settings.voice.loadFailed"));
@@ -266,7 +271,26 @@ export function createSettingsVoiceStore(active: () => boolean) {
 
   /** Voice conversations with Codex agents use Codex live voice. Nothing is downloaded for it. */
   function setCodexLive(codexLive: boolean): void {
-    void saveSpeech({ codexLive });
+    void saveSpeech(codexLive ? { codexLive, geminiLive: false } : { codexLive });
+  }
+
+  function setGeminiLive(geminiLive: boolean): void {
+    void saveSpeech(geminiLive ? { geminiLive, codexLive: false } : { geminiLive });
+  }
+
+  function setGeminiLiveKey(key: string | null): Promise<boolean> {
+    return voicePort()
+      .voice.setGeminiLiveKey({ key }, LOCAL_SERVER_ID)
+      .then((status) => {
+        setState((draft) => {
+          draft.geminiLiveKey = status.available;
+        });
+        return true;
+      })
+      .catch((error: unknown) => {
+        fail(error, key === null ? "settings.voice.apiKey.removeFailed" : "settings.voice.apiKey.saveFailed");
+        return false;
+      });
   }
 
   function setCodexLiveVoice(codexLiveVoice: CodexLiveVoice | null): void {
@@ -385,6 +409,9 @@ export function createSettingsVoiceStore(active: () => boolean) {
     setReadReplies,
     setCodexLive,
     setCodexLiveVoice,
+    setGeminiLive,
+    saveGeminiLiveKey: (key: string) => setGeminiLiveKey(key),
+    removeGeminiLiveKey: () => setGeminiLiveKey(null),
     setTurnPause,
     setSpeechVoice: (voice: SpeechVoice) =>
       void saveSpeech({ voice }).then((saved) =>

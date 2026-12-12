@@ -647,7 +647,7 @@ export class ConversationWriter {
             (activity_id, thread_id, turn_id, activity_type, payload_json, created_at, last_event_sequence)
           VALUES (?, ?, ?, ?, ?, ?, ?)
         `).run(
-          input.eventType === CONVERSATION_UPDATED ? updateActivityId(sequence) : randomUUID(),
+          randomUUID(),
           input.threadId,
           activityTurnId(input.eventType, input.detail, input.activeTurnId),
           input.eventType,
@@ -1076,10 +1076,6 @@ const GENERATED_UPDATE_COMMAND =
  * The activity row of an update, found again by its key. `projection_thread_activities` has no
  * index on the thread or the sequence, so a search by them reads the whole table.
  */
-function updateActivityId(sequence: number): string {
-  return `${CONVERSATION_UPDATED}:${sequence}`;
-}
-
 /**
  * Drops the thread's previous event when it is an update that the new one replaces whole, so a chat
  * that changes the same messages again and again keeps one event, not one per change. A queue that
@@ -1125,7 +1121,10 @@ function supersedePreviousConversationUpdate(
   )
     return;
   // An update written before this key existed keeps its activity row: one row for each thread.
-  db.prepare("DELETE FROM projection_thread_activities WHERE activity_id = ?").run(updateActivityId(previousSequence));
+  db.prepare("DELETE FROM projection_thread_activities WHERE thread_id = ? AND last_event_sequence = ?").run(
+    threadId,
+    previousSequence,
+  );
   db.prepare("DELETE FROM orchestration_events WHERE sequence = ?").run(previousSequence);
   deleteReceiptsOf(db, [commandId]);
 }

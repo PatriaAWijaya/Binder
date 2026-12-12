@@ -60,6 +60,7 @@ import {
   parseRemoteNetworkRoutePreference,
   parseRemoteSessionReusePreference,
   parseRendererTimingReport,
+  parseServerWindowTarget,
   parseSetup,
 } from "./app-inputs";
 import { stringPayload } from "./validation";
@@ -341,6 +342,12 @@ export function appIpcHandlers({
       }),
       openChatWindow: payloadHandler(parseChatWindowTarget, openChatWindow),
       getChatWindows: handler(chatWindowTargets),
+      openEmailWindow: payloadHandler(parseServerWindowTarget, () => {
+        throw new Error("Email is not available in this build.");
+      }),
+      openDashboardWindow: payloadHandler(parseServerWindowTarget, () => {
+        throw new Error("Dashboard is not available in this build.");
+      }),
     },
     maintenance: {
       exportData: handler(() =>

@@ -182,6 +182,7 @@ export const messages = {
   "conversation.tasks.page.took": "a pris « {title} »",
   "conversation.tasks.page.undo": "Annuler",
   "conversation.tasks.panel.answerInChat": "Répondre dans le chat",
+  "conversation.tasks.panel.openInChat": "Ouvrir dans le chat",
   "conversation.tasks.panel.answerTitle": "{name} attend votre réponse dans le chat",
   "conversation.tasks.section.needsYou": "À traiter",
   "conversation.tasks.section.waiting": "En attente",

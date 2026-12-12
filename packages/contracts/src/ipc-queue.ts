@@ -1,3 +1,4 @@
+import { type AgentProviderRef, isAgentProviderRef } from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AttachmentSummary, isAttachmentSummary } from "./ipc-attachments";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
@@ -151,7 +152,7 @@ function isQueueSender(value: unknown): value is QueueDelivery["sender"] {
   );
 }
 
-export const QUEUE_HOLD_REASONS = ["channel-task"] as const;
+export const QUEUE_HOLD_REASONS = ["channel-task", "provider-restart", "sign-in"] as const;
 export type QueueHoldReason = (typeof QUEUE_HOLD_REASONS)[number];
 
 /**
@@ -161,18 +162,21 @@ export type QueueHoldReason = (typeof QUEUE_HOLD_REASONS)[number];
  * own chat can still be unable to start the message the user just sent it. Without this the wait has
  * no visible cause: the channel turn's events are not the agent's own, so the agent reads as idle.
  */
-export interface QueueHold {
-  reason: QueueHoldReason;
-  channelId: string;
-  channelName: string;
-  /** The agent the channel work belongs to. Equal to the snapshot's agent when it is its own work. */
-  agentId: string;
-}
+export type QueueHold =
+  | {
+      reason: "channel-task";
+      channelId: string;
+      channelName: string;
+      /** The agent the channel work belongs to. Equal to the snapshot's agent when it is its own work. */
+      agentId: string;
+    }
+  | { reason: "provider-restart"; provider: AgentProviderRef }
+  | { reason: "sign-in"; provider: AgentProviderRef };
 
 export function isQueueHold(value: unknown): value is QueueHold {
+  if (!isDynamicRecord(value) || !isOneOf(QUEUE_HOLD_REASONS, value.reason)) return false;
+  if (value.reason !== "channel-task") return isAgentProviderRef(value.provider);
   return (
-    isDynamicRecord(value) &&
-    isOneOf(QUEUE_HOLD_REASONS, value.reason) &&
     isIdentifier(value.channelId) &&
     isBoundedString(value.channelName, INPUT_LIMITS.agentTitle) &&
     isIdentifier(value.agentId)
@@ -270,3 +274,16 @@ export interface InterruptTurnInput {
 
 /** A queue edit for one agent. The Team API route names the agent, so the request body does not. */
 export type EditQueuedMessageInput = QueueEditRequest & { agentId: string };
+
+export function isTeammateRequest(delivery: QueueDelivery): boolean {
+  return (
+    delivery.sender.kind === "agent" &&
+    delivery.sender.agentId !== delivery.recipientAgentId &&
+    delivery.expectsReply !== false &&
+    !delivery.replyToMessageId
+  );
+}
+
+export function queueHoldWorker(hold: QueueHold | null | undefined): string | null {
+  return hold?.reason === "channel-task" ? hold.agentId : null;
+}

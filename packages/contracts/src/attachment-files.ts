@@ -309,3 +309,9 @@ export function playableMediaKind(mimeType: string): "audio" | "video" | null {
 export function isXlsxMimeType(mimeType: string): boolean {
   return mimeType === XLSX_MIME_TYPE;
 }
+
+export const DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export function isDocxMimeType(mimeType: string): boolean {
+  return mimeType === DOCX_MIME_TYPE;
+}

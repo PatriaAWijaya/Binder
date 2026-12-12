@@ -58,6 +58,8 @@ interface BrowserScriptOptions {
   runStep: (step: BrowserStep) => Effect.Effect<BrowserStepOutcome>;
   /** The tab's address now, as the result of a script shows it, or undefined when the tab is gone. */
   currentUrl: () => string | undefined;
+  stepsRunToEnd?: boolean;
+  onSleep?: () => void;
 }
 
 // The helpers the script awaits. Each one sends a single step through `__step`, which the host runs
@@ -559,12 +561,17 @@ export const runBrowserScript = Effect.fn("BrowserScript.run")(function* (option
             continue;
           }
           if (parsed.success.action === "sleep") {
+            options.onSleep?.();
             timers.push({ due: Date.now() + parsed.success.ms, deferred: state.deferred });
             continue;
           }
           const remaining = deadline - Date.now();
           if (remaining <= 0) return timedOut();
-          const outcome = yield* Effect.result(withTimeout(options.runStep(parsed.success), remaining, "timeout"));
+          const outcome = yield* Effect.result(
+            options.stepsRunToEnd
+              ? options.runStep(parsed.success)
+              : withTimeout(options.runStep(parsed.success), remaining, "timeout"),
+          );
           if (Result.isFailure(outcome)) return timedOut();
           switch (outcome.success.status) {
             case "ok":

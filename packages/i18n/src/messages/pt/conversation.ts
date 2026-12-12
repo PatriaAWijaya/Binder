@@ -179,6 +179,7 @@ export const messages = {
   "conversation.tasks.page.took": "pegou “{title}”",
   "conversation.tasks.page.undo": "Desfazer",
   "conversation.tasks.panel.answerInChat": "Responder no chat",
+  "conversation.tasks.panel.openInChat": "Abrir no chat",
   "conversation.tasks.panel.answerTitle": "{name} aguarda sua resposta no chat",
   "conversation.tasks.section.needsYou": "Precisa de você",
   "conversation.tasks.section.waiting": "Em espera",

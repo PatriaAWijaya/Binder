@@ -11,6 +11,7 @@ export const messages = {
   "error.voice.transcriptionTimedOut": "انتهت مهلة التفريغ الصوتي.",
   "error.voice.prepareRequired": "التفريغ الصوتي المحلي غير متاح. شغّل `bun run voice:prepare` وأعد تشغيل BINDER.",
   "error.voice.transcriptionFailed": "تعذّر على BINDER تفريغ هذا التسجيل.",
+  "error.voice.videoModelMissing": "لم يتم إعداد نموذج للتعرّف على الكلام في التسجيلات في الإعدادات → الصوت.",
   "error.voice.cloud.keyRequired": "أضف مفتاح {provider} API في الإعدادات → الصوت.",
   "error.voice.cloud.keyRejected": "لم يقبل {provider} مفتاح API. تحقّق من المفتاح في الإعدادات → الصوت.",
   "error.voice.cloud.quotaExceeded": "استُنفدت حصتك في {provider}.",
@@ -34,9 +35,20 @@ export const messages = {
   "error.voice.live.refused":
     "رفضت OpenAI بدء الصوت المباشر. حاول مرة أخرى لاحقًا، أو أوقف الصوت المباشر من الإعدادات للتحدث بالصوت.",
   "error.voice.live.off": "صوت Codex المباشر متوقف. شغّله من الإعدادات ← الصوت.",
+  "error.voice.geminiLive.off": "صوت Gemini المباشر متوقف. شغّله من الإعدادات ← الصوت.",
+  "error.voice.geminiLive.serverKeyRequired":
+    "لا يوجد مفتاح Gemini API على هذا الخادم. يضيفه المالك أو مسؤول في إعدادات الخادم ← الإعدادات الافتراضية للوكلاء.",
+  "error.voice.geminiLive.serverKeyRejected":
+    "لم يقبل Google مفتاح Gemini API لهذا الخادم. يغيّره المالك أو مسؤول في إعدادات الخادم ← الإعدادات الافتراضية للوكلاء.",
+  "error.voice.geminiLive.unavailable": "لا يمكن لمفتاح Gemini API هذا استخدام Gemini 4 Live.",
+  "error.voice.geminiLive.failed": "تعذّر بدء صوت Gemini المباشر: {reason}",
+  "error.voice.geminiLive.badAnswer": "أرسلت Google إجابة لا يستطيع OpenBot قراءتها. حاول مرة أخرى.",
+  "error.voice.geminiLive.connectionLost": "انقطع اتصال صوت Gemini المباشر. ألغِ كتم الميكروفون لبدئه مرة أخرى.",
   "error.voice.server.routeOff": "خادم الصوت غير مُعدّ لهذا. تحقّق من الإعدادات → الصوت.",
   "error.voice.server.keyRefused": "رفض {host} مفتاح API.",
   "error.voice.server.invalidAnswer": "لم يرسل {host} ردًا متوافقًا مع OpenAI.",
   "error.voice.server.invalidAudio": "أرسل {host} صوتًا لا يمكن لـ BINDER تشغيله. استخدم خادمًا يرسل WAV.",
   "error.voice.server.tooLarge": "الرد من {host} كبير جدًا.",
+  "error.voice.server.modelUnsupported":
+    "لا يستطيع {host} التفريغ النصي باستخدام {model}. في الإعدادات ← الصوت، اختر نموذج إملاء آخر لخادم الصوت.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -83,6 +83,17 @@ export const messages = {
   "error.remote.requestFailed": "Удалённый запрос не удался.",
   "error.remote.pinnedKeyMissing": "У удалённого хоста нет закреплённого ключа устройства.",
   "error.remote.hostDidNotConnect": "Хост WebRTC не подключился.",
+  "error.remote.hostKeyMissing":
+    "BINDER не может проверить этот сервер: его ключ безопасности отсутствует или изменился. Попросите владельца сервера проверить сервер.",
+  "error.remote.connectionNotStarted":
+    "BINDER не удалось начать подключение к этому серверу. Если проблема повторяется, закройте BINDER и откройте его снова.",
+  "error.remote.connectionServiceUnreachable":
+    "Этот компьютер не может подключиться к сервису соединений BINDER. Проверьте его подключение к интернету. BINDER подключится снова автоматически.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Это устройство не может подключиться к сервису соединений BINDER. Проверьте его подключение к интернету и VPN. BINDER подключится снова автоматически.",
+  "error.remote.serverAnswerTimeout": "Сервер не ответил вовремя. BINDER подключится снова автоматически.",
+  "error.remote.signInConnectionClosed":
+    "Соединение с сервером закрылось при входе. Если это повторяется, проверьте дату и время на сервере и на этом устройстве.",
   "error.remote.connectionCancelled": "Удалённое подключение отменено.",
   "error.remote.hostDisconnected": "Хост WebRTC отключился.",
   "error.remote.eventGap": "В последовательности событий хоста есть пропуск.",
@@ -181,6 +192,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Не удалось установить прямое подключение к хосту. Его может блокировать брандмауэр, VPN или прокси.",
   "error.remote.iceDisconnected": "Прямое подключение к хосту потеряно.",
+  "error.remote.webrtcBlocked":
+    "Это устройство блокирует подключение, которое нужно BINDER. Если включен режим блокировки, выключите его для BINDER в Настройки > Конфиденциальность и безопасность > Режим блокировки.",
   "error.remote.directoryUnreachable": "BINDER не смог связаться со службой BINDER. Проверьте подключение.",
   "error.remote.directoryTimeout": "Служба BINDER не ответила вовремя. Повторите попытку.",
   "error.remote.inviteAlreadyUsed": "Это приглашение уже использовано. Попросите новое приглашение.",

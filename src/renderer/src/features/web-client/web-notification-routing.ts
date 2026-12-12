@@ -41,7 +41,7 @@ export function createWebNotificationRouting(options: {
   workspace: Pick<WebWorkspace, "state" | "onHostEvent" | "onHostNotice">;
   notifications: ReturnType<typeof createWebServerNotifications>;
   t: TextValue["t"];
-  /** Opens the agent of a notification that the user clicked. */
+  format: TextValue["format"];
   onOpen: (hostId: string, agentId: string) => void;
   /** Opens the channel of a notification that the user clicked. */
   onOpenChannel: (hostId: string, channelId: string) => void;
@@ -112,6 +112,11 @@ export function createWebNotificationRouting(options: {
     if (teammateTurnCompleted(event)) return;
     const { muted, level } = untrack(() => notifications.state(hostId));
     if (muted) return;
+    if (event.type === "usage-limit-reached") {
+      // Notification rules have no web transport in this build; the server level decides.
+      show(hostId, event, agents, level);
+      return;
+    }
     const agentId = agentEventAgentId(event);
     if (agentId === null) {
       show(hostId, event, agents, level);
@@ -138,6 +143,7 @@ export function createWebNotificationRouting(options: {
       agents,
       level,
       translate: options.t,
+      format: options.format,
       channel: threadId === null ? null : options.channelForThread(hostId, threadId),
       onOpen: (agentId, channelId) =>
         channelId ? options.onOpenChannel(hostId, channelId) : options.onOpen(hostId, agentId),

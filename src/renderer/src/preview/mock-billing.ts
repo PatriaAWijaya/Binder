@@ -13,6 +13,7 @@ import {
 } from "@openbot/contracts/billing";
 import type { BillingDetails } from "@openbot/contracts/billing-details";
 import type { BillingDesktopApi } from "@openbot/contracts/ipc";
+import { mockApi } from "./mock-support";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -98,7 +99,7 @@ export function createMockBilling(
 ): BillingDesktopApi {
   const state: BillingState = { available: true, hasCustomer: servers.length > 0, servers };
   let details: BillingDetails = { ...savedDetails };
-  return {
+  return mockApi<BillingDesktopApi>({
     getState: async () => structuredClone(state),
     openPortal: async (request) => {
       if (request.flow === "update") return;
@@ -126,5 +127,5 @@ export function createMockBilling(
       details = { country: request.country, vatId: request.vatId ?? null };
       return { ...details };
     },
-  };
+  });
 }

@@ -235,6 +235,8 @@ export const messages = {
     "OpenCode Go ha rifiutato la tua chiave API salvata. La chiave potrebbe essere scaduta. Crea una nuova chiave in OpenCode Console, incollala nelle impostazioni di OpenCode, poi riprova.",
   "error.provider.opencodeServiceFailure":
     "OpenCode non ha potuto completare questo turno perché il suo servizio locale è andato in errore. Riprova. Se l'errore continua, riconnetti OpenCode in Impostazioni.",
+  "error.provider.opencodeStorageFailure":
+    "OpenCode non ha potuto salvare questo turno nella propria memoria, quindi il turno si è fermato. Invia di nuovo il messaggio. Se succede spesso, fai lavorare meno agenti OpenCode contemporaneamente e verifica che il disco abbia spazio libero.",
   "error.provider.opencodeRateLimited":
     "Il provider del modello ha rifiutato la richiesta per via del limite di richieste. Attendi qualche minuto o scegli un altro modello, poi riprova.\n{detail}",
   "error.provider.opencodeBilling":
@@ -245,6 +247,8 @@ export const messages = {
     "Questo modello non può leggere un file o un'immagine in questa chat. BINDER ha avviato una nuova sessione OpenCode con la cronologia della chat. Invia di nuovo il messaggio senza il file, oppure scegli un modello che legge i file. Se hai aggiunto questo modello a un provider personalizzato, deseleziona «Immagini» in «Accetta» nelle sue impostazioni.",
   "error.provider.opencodeContextTooSmall":
     "Questa chat non entra nella finestra di contesto del modello. In Ollama o LM Studio, carica il modello con un contesto più lungo e inserisci la stessa finestra nelle impostazioni del suo provider in BINDER. Oppure scegli un modello più grande.",
+  "error.provider.opencodeTokensPerMinuteTooSmall":
+    "Il piano del provider del modello accetta solo {limit} token al minuto. Questo messaggio richiede {requested} token, perché contiene anche le istruzioni e gli strumenti dell'agente. Aspettare o scrivere un messaggio più breve non risolve. Scegli un altro modello oppure un piano più grande nell'account del provider.",
   "error.provider.opencodeFreeLimit":
     "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite. Per continuare, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
   "error.provider.opencodeProviderFailed":
@@ -273,6 +277,10 @@ export const messages = {
     "Il modello OpenCode ha terminato il turno dopo il ragionamento, senza risposta. Riprova o scegli un altro modello.",
   "error.provider.acpNoAnswer":
     "{provider} ha terminato il turno senza risposta. Invia di nuovo il messaggio o avvia una nuova chat.",
+  "error.provider.lowMemoryStopped":
+    "{provider} si è fermato mentre questo server aveva poca memoria. Fai lavorare meno agenti contemporaneamente, poi invia di nuovo il messaggio.",
+  "error.provider.lowMemoryStoppedHosted":
+    "{provider} si è fermato mentre questo server aveva poca memoria. Fai lavorare meno agenti contemporaneamente, poi invia di nuovo il messaggio. Un piano più grande dà più memoria al server.",
   "error.provider.chatgptPageFailed": "BINDER non è riuscito ad aprire la pagina di connessione di ChatGPT.",
   "error.provider.noneReady": "Nessun provider di agenti è pronto.",
   "error.provider.claudeTurnActive": "Attendi il turno attivo di Claude prima di aggiornare il suo contesto.",
@@ -380,6 +388,8 @@ export const messages = {
     "Muse non è riuscito ad avviare un server MCP e ha bloccato MCP in questa sessione. BINDER ha avviato una nuova sessione Muse con la cronologia della chat. Riprova. Se l’errore continua, disattiva Controllo del computer o il server MCP non riuscito per questo agente.",
   "error.provider.claudeSessionMissing":
     "Claude Code non ha trovato la sessione salvata di questa chat. BINDER ha avviato una nuova sessione di Claude Code con la cronologia della chat. Riprova.",
+  "error.provider.claudeMcpHistoryRefused":
+    "Il modello non è riuscito a leggere una chiamata a uno strumento precedente in questa chat. BINDER ha avviato una nuova sessione di Claude Code con la cronologia della chat. Riprova. Se l'errore continua, seleziona un altro modello.",
   "error.provider.grokSignIn": "Esegui `grok login` o imposta XAI_API_KEY per usare Grok.",
   "error.provider.acpSignInTimedOut": "L'accesso è scaduto.",
   "error.provider.acpSignInStopped": "L'accesso si è interrotto prima di essere completato.",
@@ -556,4 +566,10 @@ export const messages = {
     "Installazione dell'agente non riuscita. L'installazione precedente è invariata.",
   "error.provider.registryRemoveBusy":
     "Attendi che l'installazione dell'agente e il lavoro ACP attivo finiscano prima di rimuoverlo.",
+  "error.provider.serviceUnreachableTryAgain":
+    "{provider} non riesce a connettersi al suo servizio. Controlla la connessione a internet, poi riprova.",
+  "error.provider.acpModelNotOffered":
+    "{provider} non offre {model} al momento. Scegli un altro modello per questo agente, poi riprova.",
+  "error.provider.antigravityLicenseRefused":
+    "Google indica che il tuo account non ha una licenza per usare questo modello. Scegli un altro modello, poi invia di nuovo il messaggio.\n{detail}",
 } as const satisfies PartialTranslation<typeof source>;

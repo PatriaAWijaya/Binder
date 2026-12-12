@@ -88,14 +88,20 @@ export type WebHostNotice = Extract<
       | "turn-completed"
       | "error"
       | "agent-input-resolved"
-      | "browser-takeover-resolved";
+      | "browser-takeover-resolved"
+      | "runtime-snapshot"
+      | "usage-limit-reached";
   }
 >;
 
 /** Whether a host event can show a notification, or resolves the request of one. */
 export function isWebHostNotice(event: AgentEvent | TeamRealtimeEvent): event is WebHostNotice {
   return (
-    agentEventCanNotify(event) || event.type === "agent-input-resolved" || event.type === "browser-takeover-resolved"
+    agentEventCanNotify(event) ||
+    event.type === "agent-input-resolved" ||
+    event.type === "browser-takeover-resolved" ||
+    event.type === "runtime-snapshot" ||
+    event.type === "usage-limit-reached"
   );
 }
 
@@ -258,7 +264,8 @@ export function createWebHostConnections(options: {
           if (event.type === "agents-changed") {
             entry.agents = event.agents;
             entry.agentsRevision += 1;
-          } else if (isWebHostNotice(event)) options.onNotice?.(host.hostId, event, entry.agents);
+          } else if (event.type !== "remote-chat-content" && isWebHostNotice(event))
+            options.onNotice?.(host.hostId, event, entry.agents);
         },
       },
     };

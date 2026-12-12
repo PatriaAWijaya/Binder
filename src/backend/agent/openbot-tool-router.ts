@@ -32,6 +32,12 @@ import {
   withFeedbackPhone,
 } from "@openbot/contracts/feedback";
 import {
+  GOOGLE_APPS_STOP_ITEM_TYPE_PREFIX,
+  type GoogleAppsStopEvent,
+  googleAppsStopItemType,
+} from "@openbot/contracts/google-apps-stop-events";
+import { GOOGLE_APP_NAMES } from "@openbot/contracts/google-apps-usage";
+import {
   installServerCommand,
   parseHostedServerName,
   type ServerClaim,
@@ -60,6 +66,7 @@ import type {
   UpdateAgentInput,
 } from "@openbot/contracts/ipc";
 import {
+  agentAccessRank,
   agentComputerUseEnabled,
   agentNewChatAllowed,
   agentPermissionLevel,
@@ -69,6 +76,7 @@ import {
   channelBrowserAgent,
   isMessageReaction,
   isSettingLinkId,
+  isWorkflowBuilderAgentId,
   marketplaceSuggestionItemType,
   mcpSignInItemType,
   SETTING_LINK_SCOPES,
@@ -77,6 +85,7 @@ import {
   settingLinkItemType,
   skillConversationEventItemType,
   VAULT_CHANGE_ITEM_TYPE,
+  withoutWorkflowBuilder,
   workspaceAccessEnforced,
 } from "@openbot/contracts/ipc";
 import { isOneOf, isString } from "@openbot/contracts/runtime-values";
@@ -202,9 +211,11 @@ import {
   modelList,
   type ProviderAccountRows,
   type ProviderStatusRow,
+  requestedAccount,
   requestedBackupModels,
   requestedRuntime,
   requestedToolModel,
+  requestModels,
   requireReasoningEffort,
   requireRunnableChange,
   requireRunnableProvider,
@@ -459,6 +470,7 @@ export interface BINDERToolRouterHooks {
   listModels(): AgentModelOption[];
   /** The models that an agent on this provider and account can run: `listModels`, then the ones only that account serves. */
   agentModels(choice: Pick<AgentModelChoice, "provider" | "providerAccountId">): AgentModelOption[];
+  poolModel(provider: AgentProvider, model: string): AgentModelOption | undefined;
   /** The accounts of a signed-in provider, as the settings page lists them. */
   providerAccounts: ProviderAccountRows;
   /** The provider rows of the settings page. */
@@ -650,6 +662,7 @@ export interface BINDERToolRouterOptions {
   mcpServers?: AgentMcpServers | null | undefined;
   /** The saved server that a Marketplace app installs, or null when it is not installed. */
   marketplaceAppServer?: ((appId: string) => MarketplaceAppServer | null) | undefined;
+  listedMarketplaceApps?: (() => readonly string[]) | undefined;
   /** Whether the built-in GitHub connection gives agents GitHub now. */
   githubConnected?: (() => boolean) | undefined;
   /** This build's version and system for `send_feedback`; null where this process does not know them. */
@@ -716,6 +729,7 @@ export class BINDERToolRouter {
   readonly #fitImage: ImageFitter | null;
   readonly #mcpServers: AgentMcpServers | null;
   readonly #marketplaceAppServer: (appId: string) => MarketplaceAppServer | null;
+  readonly #listedMarketplaceApps: () => readonly string[];
   readonly #githubConnected: () => boolean;
   readonly #feedbackFacts: FeedbackFacts | null;
   readonly #feedback: AgentFeedback | null;
@@ -785,6 +799,7 @@ export class BINDERToolRouter {
     this.#fitImage = options.fitImage ?? null;
     this.#mcpServers = options.mcpServers ?? null;
     this.#marketplaceAppServer = options.marketplaceAppServer ?? (() => null);
+    this.#listedMarketplaceApps = options.listedMarketplaceApps ?? (() => []);
     this.#githubConnected = options.githubConnected ?? (() => false);
     this.#feedbackFacts = options.feedbackFacts ?? null;
     this.#feedback = options.feedback ?? null;
@@ -804,7 +819,7 @@ export class BINDERToolRouter {
       channels: options.channels,
       drain: options.drain,
       hooks: {
-        listAgents: () => options.hooks.listAgents(),
+        listAgents: () => withoutWorkflowBuilder(options.hooks.listAgents()),
         interrupt: (agentId, turnId, mayStop) => options.hooks.interrupt(agentId, turnId, mayStop),
       },
     });
@@ -1295,7 +1310,7 @@ export class BINDERToolRouter {
       .pipe(Effect.catch(() => Effect.succeed("cancel" as const)));
     if (decision !== "accept") return openBotToolFailure(sourceText("error.agent.mcpToolDeclined"));
     // Stop cancels the call, as it cancels the provider's own MCP call.
-    const outcome = yield* Effect.result(servers.callTool(found.config, found.tool, call.arguments)).pipe(
+    const outcome = yield* Effect.result(servers.callTool(found.config, found.tool, call.arguments, agentId)).pipe(
       Effect.raceFirst(requestAborted(request.signal)),
     );
     if (Result.isFailure(outcome))
@@ -1991,12 +2006,18 @@ export class BINDERToolRouter {
     };
   }
 
-  #requireAgent(agentId: string): AgentSummary {
-    const agents = this.#hooks.listAgents();
+  #requireAgent(agentId: string, senderAgentId: string = agentId): AgentSummary {
+    const agents = this.#peerAgents(senderAgentId);
     const agent = agents.find((candidate) => candidate.id === agentId);
     // The error names the agent that a mistyped id or an id without `agent-` most likely means (#9658).
     if (!agent) throw new Error(unknownAgentMessage(agentId, agents));
     return agent;
+  }
+
+  #peerAgents(senderAgentId: string): AgentSummary[] {
+    return this.#hooks
+      .listAgents()
+      .filter((agent) => agent.id === senderAgentId || !isWorkflowBuilderAgentId(agent.id));
   }
 
   /**
@@ -2004,9 +2025,12 @@ export class BINDERToolRouter {
    * the user and are shown by name and transport only: their commands, environment, URLs, and
    * headers can hold secrets.
    */
-
-  readonly #readAgent = Effect.fn("BINDERToolRouter.readAgent")(function* (this: BINDERToolRouter, agentId: string) {
-    const agent = yield* toolStep(() => this.#requireAgent(agentId));
+  readonly #readAgent = Effect.fn("BINDERToolRouter.readAgent")(function* (
+    this: BINDERToolRouter,
+    agentId: string,
+    senderAgentId: string,
+  ) {
+    const agent = yield* toolStep(() => this.#requireAgent(agentId, senderAgentId));
     const computerUse = agentComputerUseEnabled(agent);
     const mcpServers = agentMcpServers(this.#hooks.enabledMcpServers(agentId), computerUse);
     let skills: unknown[] | undefined;
@@ -2108,7 +2132,7 @@ export class BINDERToolRouter {
             senderAgentId,
             params.tool,
             params.arguments,
-            (agentId) => this.#requireAgent(agentId ?? senderAgentId).id,
+            (agentId) => this.#requireAgent(agentId ?? senderAgentId, senderAgentId).id,
             (event) => {
               const executionThreadId = this.#conversation.publicThreadId(senderAgentId, params.threadId);
               const snapshot = structuredClone(this.#conversation.ensureSnapshot(senderAgentId, executionThreadId));
@@ -2229,7 +2253,7 @@ export class BINDERToolRouter {
         );
       return yield* handleChannelAgentTool(params, senderAgentId, {
         channels: this.#channels,
-        listAgents: () => this.#hooks.listAgents(),
+        listAgents: () => withoutWorkflowBuilder(this.#hooks.listAgents()),
         taskChannelId: channelId,
       });
     }
@@ -2251,6 +2275,7 @@ export class BINDERToolRouter {
         text: args.text,
         recipientAgentIds: args.recipientAgentIds ?? [],
         sourcePaths: args.paths ?? [],
+        ...(args.historyScope ? { historyScope: args.historyScope } : {}),
       });
       return openBotToolResult({
         status: "posted",
@@ -2333,37 +2358,39 @@ export class BINDERToolRouter {
       // A delivery that is starting holds no turn yet, and a channel turn runs on a thread of its own.
       const unresolved = new Set(this.#mailbox.unresolvedDeliveries().map(({ delivery }) => delivery.recipientAgentId));
       const openWaits = this.#waits.countByAgent();
-      const agents = this.#hooks.listAgents().map((agent) => {
-        const deliveries = this.#mailbox.listQueue(agent.id).deliveries;
-        const queuedMessages = deliveries.filter((delivery) => delivery.status === "queued").length;
-        const working = this.#hooks.runsTurn(agent.id) || unresolved.has(agent.id);
-        // A channel turn runs beside the agent's own chat, so it counts when the chat is idle.
-        const activeTurnId =
-          this.#conversation.workingSnapshot(agent.id)?.activeTurnId ??
-          this.#conversation.workingChannelSnapshots(agent.id).find((snapshot) => snapshot.activeTurnId)
-            ?.activeTurnId ??
-          null;
-        const { startedAt, lastEventAt } = this.#hooks.turnActivity(agent.id, activeTurnId);
-        // A turn that waits for a person stays open, so status stays "working" and waitingFor says what it waits for.
-        const waitingFor = working ? this.#attention.waitsFor(agent.id) : [];
-        // A restart loses the provider clock, so the newest message for the agent stands in for it.
-        const lastActivity = deliveries.reduce(
-          (latest, delivery) => Math.max(latest, Date.parse(delivery.createdAt) || 0),
-          Math.max(lastEventAt ?? 0, startedAt ?? 0),
-        );
-        return {
-          id: agent.id,
-          name: agent.name,
-          title: agent.title,
-          description: listedDescription(agent.description),
-          status: working ? "working" : queuedMessages > 0 ? "queued" : "ready",
-          queuedMessages,
-          ...(working && startedAt !== null ? { turnStartedAt: new Date(startedAt).toISOString() } : {}),
-          ...(waitingFor.length > 0 ? { waitingFor } : {}),
-          ...(lastActivity > 0 ? { lastActivityAt: new Date(lastActivity).toISOString() } : {}),
-          ...(openWaits.has(agent.id) ? { openWaits: openWaits.get(agent.id) } : {}),
-        };
-      });
+      const agents = this.#reachableAgents(senderAgentId, this.#turnRequesters(senderAgentId, params.turnId)).map(
+        (agent) => {
+          const deliveries = this.#mailbox.listQueue(agent.id).deliveries;
+          const queuedMessages = deliveries.filter((delivery) => delivery.status === "queued").length;
+          const working = this.#hooks.runsTurn(agent.id) || unresolved.has(agent.id);
+          // A channel turn runs beside the agent's own chat, so it counts when the chat is idle.
+          const activeTurnId =
+            this.#conversation.workingSnapshot(agent.id)?.activeTurnId ??
+            this.#conversation.workingChannelSnapshots(agent.id).find((snapshot) => snapshot.activeTurnId)
+              ?.activeTurnId ??
+            null;
+          const { startedAt, lastEventAt } = this.#hooks.turnActivity(agent.id, activeTurnId);
+          // A turn that waits for a person stays open, so status stays "working" and waitingFor says what it waits for.
+          const waitingFor = working ? this.#attention.waitsFor(agent.id) : [];
+          // A restart loses the provider clock, so the newest message for the agent stands in for it.
+          const lastActivity = deliveries.reduce(
+            (latest, delivery) => Math.max(latest, Date.parse(delivery.createdAt) || 0),
+            Math.max(lastEventAt ?? 0, startedAt ?? 0),
+          );
+          return {
+            id: agent.id,
+            name: agent.name,
+            title: agent.title,
+            description: listedDescription(agent.description),
+            status: working ? "working" : queuedMessages > 0 ? "queued" : "ready",
+            queuedMessages,
+            ...(working && startedAt !== null ? { turnStartedAt: new Date(startedAt).toISOString() } : {}),
+            ...(waitingFor.length > 0 ? { waitingFor } : {}),
+            ...(lastActivity > 0 ? { lastActivityAt: new Date(lastActivity).toISOString() } : {}),
+            ...(openWaits.has(agent.id) ? { openWaits: openWaits.get(agent.id) } : {}),
+          };
+        },
+      );
       return openBotToolResult({ agents });
     }
 
@@ -2393,7 +2420,7 @@ export class BINDERToolRouter {
 
     if (params.tool === "read_agent") {
       const args = readAgentToolSchema.parse(params.arguments ?? {});
-      const payload = yield* this.#readAgent(args.agentId ?? senderAgentId);
+      const payload = yield* this.#readAgent(args.agentId ?? senderAgentId, senderAgentId);
       return { success: true, contentItems: [{ type: "inputText", text: redactText(JSON.stringify(payload)) }] };
     }
 
@@ -2590,7 +2617,7 @@ export class BINDERToolRouter {
       params.tool,
       params.arguments,
       this.#sidebarLayout,
-      () => new Set(this.#hooks.listAgents().map((agent) => agent.id)),
+      () => new Set(withoutWorkflowBuilder(this.#hooks.listAgents()).map((agent) => agent.id)),
       // Archived channels too: the sidebar keeps their folder (`ChannelStore.ids`).
       () => new Set(this.#channels.store.ids()),
     );
@@ -2626,7 +2653,7 @@ export class BINDERToolRouter {
       params.arguments,
       senderAgentId,
       this.#routineFlowTools?.() ?? null,
-      new Set(this.#hooks.listAgents().map((agent) => agent.id)),
+      new Set(withoutWorkflowBuilder(this.#hooks.listAgents()).map((agent) => agent.id)),
     );
     if (flowResult) return flowResult;
 
@@ -2681,7 +2708,7 @@ export class BINDERToolRouter {
         senderAgentId,
         // A call that comes again starts no second run.
         `${params.threadId}:${params.turnId}:${params.callId}`,
-        new Set(this.#hooks.listAgents().map((agent) => agent.id)),
+        new Set(withoutWorkflowBuilder(this.#hooks.listAgents()).map((agent) => agent.id)),
         (title) =>
           this.#attention
             .awaitToolApproval(
@@ -2768,11 +2795,12 @@ export class BINDERToolRouter {
     if (params.tool === "suggest_marketplace_app") {
       const args = params.arguments;
       if (!isRecord(args) || !isString(args.app)) throw new Error("app must be a Marketplace app slug.");
-      if (!MARKETPLACE_APP_IDS.includes(args.app)) {
+      const appIds = [...new Set([...this.#listedMarketplaceApps(), ...MARKETPLACE_APP_IDS])];
+      if (!appIds.includes(args.app)) {
         return openBotToolResult({
           status: "not_found",
           app: args.app,
-          apps: MARKETPLACE_APP_IDS,
+          apps: appIds,
           next: "Marketplace has no app with this name. Call this again only with a listed name for the same service, such as brave-search for Brave. Otherwise say that Marketplace has no app for it, and do not mention a card or an install.",
         });
       }
@@ -2871,7 +2899,7 @@ export class BINDERToolRouter {
 
     if (params.tool === "set_browser_profile")
       return yield* handleSetBrowserProfileTool(params, {
-        listAgents: () => this.#hooks.listAgents(),
+        listAgents: () => this.#peerAgents(senderAgentId),
         profiles: this.#browserProfiles(),
         requestedByPerson: this.#requestedByPerson(senderAgentId, params.turnId, params.threadId),
         approve: (reason) => this.#ownerApproval(client, request, params, senderAgentId, reason),
@@ -2891,7 +2919,7 @@ export class BINDERToolRouter {
 
     if (params.tool === "delete_agent")
       return yield* handleDeleteAgentTool(params, senderAgentId, {
-        listAgents: () => this.#hooks.listAgents(),
+        listAgents: () => this.#peerAgents(senderAgentId),
         ensureDeletable: (agentId) => this.#hooks.ensureAgentDeletable(agentId),
         deleteAgent: (agentId) => this.#hooks.deleteAgent(agentId),
         requestedByPerson: this.#requestedByPerson(senderAgentId, params.turnId, params.threadId),
@@ -3422,11 +3450,42 @@ export class BINDERToolRouter {
     return [...ids];
   }
 
-  /** Whether a team member on another computer sent a message of this turn. */
+  #reachableAgents(senderAgentId: string, requesterIds: readonly string[]): AgentSummary[] {
+    return this.#peerAgents(senderAgentId).filter(
+      (agent) =>
+        agent.id === senderAgentId ||
+        requesterIds.every(
+          (personId) =>
+            agentAccessRank(this.#channels.hooks.personAgentLevel?.(personId, agent.id) ?? "manage") >=
+            agentAccessRank("chat"),
+        ),
+    );
+  }
+
   #fromRemoteMember(agentId: string, turnId: string): boolean {
     return this.#mailbox
       .findDeliveriesByTurn(agentId, turnId)
       .some(({ delivery }) => this.#remoteMember(delivery.messageId));
+  }
+
+  postGoogleAppsStop(agentId: string, stop: GoogleAppsStopEvent): void {
+    const snapshot = this.#conversation.workingSnapshot(agentId);
+    const turnId = snapshot?.activeTurnId;
+    const threadId = snapshot?.threadId;
+    if (!snapshot || !turnId || !threadId) return;
+    const posted = snapshot.messages.some(
+      (message) => message.turnId === turnId && message.itemType?.startsWith(GOOGLE_APPS_STOP_ITEM_TYPE_PREFIX),
+    );
+    if (posted) return;
+    this.#postSystemCard(agentId, threadId, turnId, {
+      itemType: googleAppsStopItemType(stop),
+      text: sourceText(
+        stop.stop === "limit" ? "error.backend.googleAppsLimitReached" : "error.backend.googleAppsNoCredits",
+        { service: GOOGLE_APP_NAMES[stop.app] },
+      ),
+      eventType: "google-apps.stopped",
+      detail: {},
+    });
   }
 
   /** Adds the note that an agent changed the Vault. `text` names the item, never a secret. */
@@ -3693,26 +3752,20 @@ export class BINDERToolRouter {
       }
       const sender = this.#hooks.listAgents().find((agent) => agent.id === senderAgentId);
       if (!sender) throw new Error("The calling agent no longer exists.");
-      const target = this.#requireAgent(agentId);
+      const target = this.#requireAgent(agentId, senderAgentId);
       if (widensAgentSettings(target, access, computerUse)) {
         return openBotToolFailure(sourceText("error.agent.onlyUserWidensSettings"));
       }
       // The account the agent has after this call. A provider change without an account moves the
       // agent to the new provider's own sign-in.
-      const accountFor = (ownProvider: AgentProvider) =>
-        providerAccountId !== undefined
-          ? (providerAccountId ?? undefined)
-          : ownProvider === target.provider
-            ? target.providerAccountId
-            : undefined;
+      const accountFor = (ownProvider: AgentProvider) => requestedAccount(target, ownProvider, providerAccountId);
       // Checked before anything is written, so a model the provider does not list leaves the name
       // and every other field of the same call unchanged. A model that only the agent's account
       // serves is valid, as in the model picker (#6109).
-      const requestedProvider = provider ?? target.provider;
       const runtime = requestedRuntime(
         target,
         runtimeRequest,
-        this.#hooks.agentModels({ provider: requestedProvider, providerAccountId: accountFor(requestedProvider) }),
+        requestModels(target, { provider, model, providerAccountId }, this.#hooks),
       );
       requireRunnableChange(target, runtime, this.#hooks.providerStatuses());
       // The model and account the agent has after this call. While a usage limit or a provider error

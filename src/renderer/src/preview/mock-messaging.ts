@@ -11,7 +11,7 @@ import {
   type WhatsAppLinkState,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { clone } from "./mock-support";
+import { clone, mockApi } from "./mock-support";
 
 /**
  * The platforms whose preview adds a workspace for each connect. Telegram has a chat for each link,
@@ -30,6 +30,11 @@ const PREVIEW_WORKSPACE = {
     workspaceId: String(100000000000000001n + BigInt(count - 1)),
     workspaceName: count === 1 ? "Preview Discord server" : `Preview Discord server ${count}`,
     botUserId: "100000000000000002",
+  }),
+  "whatsapp-agent": (count: number) => ({
+    workspaceId: count === 1 ? "WAAGENTPREVIEW" : `WAAGENTPREVIEW${count}`,
+    workspaceName: count === 1 ? "Preview WhatsApp agent" : `Preview WhatsApp agent ${count}`,
+    botUserId: "WAAGENTBOT",
   }),
 } as const satisfies Record<
   WorkspacePlatform,
@@ -187,7 +192,7 @@ export function createMockMessaging(orchestrator: () => string): MessagingDeskto
       }, TELEGRAM_LINK_MS);
     return workspaceId;
   };
-  const api: Omit<MessagingDesktopApi, `host${string}`> = {
+  const api: Partial<Omit<MessagingDesktopApi, `host${string}`>> = {
     getSlackOverview: slack.overview,
     connectSlackWorkspace: slack.connect,
     disconnectSlackWorkspace: slack.disconnect,
@@ -340,58 +345,63 @@ export function createMockMessaging(orchestrator: () => string): MessagingDeskto
       accounts.set(workspaceId, { ...account(workspaceId), statusReactions });
     },
   };
+  const fullApi = mockApi<Omit<MessagingDesktopApi, `host${string}`>>(api);
   // The preview has one host, so a joined server's connections are the same ones.
-  const overview = { slack: api.getSlackOverview, discord: api.getDiscordOverview, telegram: api.getTelegramOverview };
-  return {
-    ...api,
+  const overview = {
+    slack: fullApi.getSlackOverview,
+    discord: fullApi.getDiscordOverview,
+    telegram: fullApi.getTelegramOverview,
+  };
+  return mockApi<MessagingDesktopApi>({
+    ...fullApi,
     hostOverview: ({ platform }) => overview[platform](),
     hostConnect: ({ platform, place }) =>
       platform === "slack"
-        ? api.connectSlackWorkspace()
+        ? fullApi.connectSlackWorkspace()
         : platform === "discord"
-          ? api.connectDiscordGuild()
-          : api.connectTelegramChat({ place: place ?? "group" }),
+          ? fullApi.connectDiscordGuild()
+          : fullApi.connectTelegramChat({ place: place ?? "group" }),
     hostDisconnect: ({ platform, workspaceId }) =>
       platform === "slack"
-        ? api.disconnectSlackWorkspace({ workspaceId })
+        ? fullApi.disconnectSlackWorkspace({ workspaceId })
         : platform === "discord"
-          ? api.disconnectDiscordGuild({ workspaceId })
-          : api.disconnectTelegramChat({ workspaceId }),
+          ? fullApi.disconnectDiscordGuild({ workspaceId })
+          : fullApi.disconnectTelegramChat({ workspaceId }),
     hostReconnect: ({ platform, workspaceId }) =>
       platform === "slack"
-        ? api.reconnectSlackWorkspace({ workspaceId })
+        ? fullApi.reconnectSlackWorkspace({ workspaceId })
         : platform === "discord"
-          ? api.reconnectDiscordGuild({ workspaceId })
-          : api.reconnectTelegramChat({ workspaceId }),
+          ? fullApi.reconnectDiscordGuild({ workspaceId })
+          : fullApi.reconnectTelegramChat({ workspaceId }),
     hostSetEnabled: ({ platform, ...input }) =>
       platform === "slack"
-        ? api.setSlackEnabled(input)
+        ? fullApi.setSlackEnabled(input)
         : platform === "discord"
-          ? api.setDiscordEnabled(input)
-          : api.setTelegramEnabled(input),
+          ? fullApi.setDiscordEnabled(input)
+          : fullApi.setTelegramEnabled(input),
     hostAddOrchestrator: ({ platform, workspaceId }) =>
       platform === "telegram" || workspaceId === null
-        ? api.addTelegramOrchestrator({})
+        ? fullApi.addTelegramOrchestrator({})
         : platform === "slack"
-          ? api.addSlackOrchestrator({ workspaceId })
-          : api.addDiscordOrchestrator({ workspaceId }),
-    hostGetDiscordAccess: (input) => api.getDiscordAccess(input),
-    hostListDiscordRoles: (input) => api.listDiscordRoles(input),
-    hostSetDiscordAccess: (input) => api.setDiscordAccess(input),
-    hostGetWhatsAppOverview: () => api.getWhatsAppOverview(),
-    hostStartWhatsAppLink: (input) => api.startWhatsAppLink(input),
-    hostGetWhatsAppLinkState: () => api.getWhatsAppLinkState(),
-    hostCancelWhatsAppLink: () => api.cancelWhatsAppLink(),
-    hostDisconnectWhatsAppNumber: (input) => api.disconnectWhatsAppNumber(input),
-    hostReconnectWhatsAppNumber: (input) => api.reconnectWhatsAppNumber(input),
-    hostSetWhatsAppEnabled: (input) => api.setWhatsAppEnabled(input),
-    hostAddWhatsAppOrchestrator: () => api.addWhatsAppOrchestrator({}),
-    hostListWhatsAppGroups: (input) => api.listWhatsAppGroups(input),
-    hostAddWhatsAppSender: (input) => api.addWhatsAppSender(input),
-    hostRemoveWhatsAppSender: (input) => api.removeWhatsAppSender(input),
-    hostAnswerWhatsAppRequest: (input) => api.answerWhatsAppRequest(input),
-    hostSetWhatsAppOwnNumber: (input) => api.setWhatsAppOwnNumber(input),
-    hostSetWhatsAppWorkingMessage: (input) => api.setWhatsAppWorkingMessage(input),
-    hostSetWhatsAppStatusReactions: (input) => api.setWhatsAppStatusReactions(input),
-  };
+          ? fullApi.addSlackOrchestrator({ workspaceId })
+          : fullApi.addDiscordOrchestrator({ workspaceId }),
+    hostGetDiscordAccess: (input) => fullApi.getDiscordAccess(input),
+    hostListDiscordRoles: (input) => fullApi.listDiscordRoles(input),
+    hostSetDiscordAccess: (input) => fullApi.setDiscordAccess(input),
+    hostGetWhatsAppOverview: () => fullApi.getWhatsAppOverview(),
+    hostStartWhatsAppLink: (input) => fullApi.startWhatsAppLink(input),
+    hostGetWhatsAppLinkState: () => fullApi.getWhatsAppLinkState(),
+    hostCancelWhatsAppLink: () => fullApi.cancelWhatsAppLink(),
+    hostDisconnectWhatsAppNumber: (input) => fullApi.disconnectWhatsAppNumber(input),
+    hostReconnectWhatsAppNumber: (input) => fullApi.reconnectWhatsAppNumber(input),
+    hostSetWhatsAppEnabled: (input) => fullApi.setWhatsAppEnabled(input),
+    hostAddWhatsAppOrchestrator: () => fullApi.addWhatsAppOrchestrator({}),
+    hostListWhatsAppGroups: (input) => fullApi.listWhatsAppGroups(input),
+    hostAddWhatsAppSender: (input) => fullApi.addWhatsAppSender(input),
+    hostRemoveWhatsAppSender: (input) => fullApi.removeWhatsAppSender(input),
+    hostAnswerWhatsAppRequest: (input) => fullApi.answerWhatsAppRequest(input),
+    hostSetWhatsAppOwnNumber: (input) => fullApi.setWhatsAppOwnNumber(input),
+    hostSetWhatsAppWorkingMessage: (input) => fullApi.setWhatsAppWorkingMessage(input),
+    hostSetWhatsAppStatusReactions: (input) => fullApi.setWhatsAppStatusReactions(input),
+  });
 }

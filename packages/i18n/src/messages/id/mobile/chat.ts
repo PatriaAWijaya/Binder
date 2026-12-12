@@ -20,7 +20,6 @@ export const messages = {
   "mobile.chat.dictation.elevenLabsBusy": "ElevenLabs sibuk. Coba lagi sebentar lagi.",
   "mobile.chat.dictation.elevenLabsTerms":
     "Terima ketentuan speech to text ElevenLabs di situs web ElevenLabs, lalu coba lagi.",
-  "mobile.chat.dictation.openSettings": "Buka Pengaturan",
   "mobile.chat.routine.invoked": "Rutinitas dipanggil",
   "mobile.chat.routine.running": "Rutinitas berjalan",
   "mobile.chat.routine.needsAttention": "Rutinitas butuh perhatian",
@@ -91,7 +90,6 @@ export const messages = {
   "mobile.chat.preview.wrapLines": "Bungkus baris",
   "mobile.chat.preview.selectHint": "Sentuh dan tahan untuk memilih sebagian kode.",
   "mobile.chat.preview.share": "Bagikan",
-  "mobile.chat.preview.truncated": "Pratinjau dipotong sesudah {limit} karakter.",
   "mobile.chat.preview.pdfFailed": "Tidak bisa menampilkan PDF ini.",
   "mobile.chat.preview.spreadsheetFailed": "Tidak bisa membaca spreadsheet ini.",
   "mobile.chat.preview.spreadsheetTruncated":
@@ -140,8 +138,6 @@ export const messages = {
   "mobile.chat.attachment.unavailable": "Lampiran tidak tersedia. Coba lagi.",
   "mobile.chat.attachment.openFailed": "Tidak bisa membuka lampiran",
   "mobile.chat.attachment.photosNeedUpdate": "Menyimpan foto butuh versi app terbaru.",
-  "mobile.chat.attachment.photosPermission":
-    "Izinkan BINDER menambahkan foto di Pengaturan untuk menyimpan gambar ini.",
   "mobile.chat.attachment.imageUnavailable": "Gambar tidak tersedia. Coba lagi.",
   "mobile.chat.attachment.saveImageFailed": "Tidak bisa menyimpan gambar",
   "mobile.chat.attachment.copyImageFailed": "Tidak bisa menyalin gambar",
@@ -334,8 +330,6 @@ export const messages = {
   "mobile.chat.imageGallery.saveAll": "Simpan semua",
   "mobile.chat.imageGallery.saved": "Tersimpan ke Foto",
   "mobile.chat.imageGallery.shareAll": "Bagikan semua",
-  "mobile.chat.imageGallery.photosPermission":
-    "Izinkan BINDER menambahkan foto di Pengaturan untuk menyimpan gambar ini.",
   "mobile.chat.imageGallery.saveFailed": "Tidak bisa menyimpan gambar",
   "mobile.chat.imageGallery.shareFailed": "Tidak bisa membagikan gambar",
   "mobile.chat.imageGallery.shareNeedsUpdate": "Membagikan banyak gambar butuh versi app terbaru.",
@@ -345,7 +339,6 @@ export const messages = {
   "mobile.chat.video.loading": "Memuat {name}",
   "mobile.chat.video.share": "Bagikan {name}",
   "mobile.chat.video.save": "Simpan {name} ke Foto",
-  "mobile.chat.video.photosPermission": "Izinkan BINDER menambahkan foto di Pengaturan untuk menyimpan video ini.",
   "mobile.chat.video.saveFailed": "Tidak bisa menyimpan video",
   "mobile.chat.audio.play": "Putar {name}",
   "mobile.chat.audio.pause": "Jeda {name}",
@@ -415,7 +408,6 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Terkirim saat server online",
   "mobile.chat.outbox.waiting": "Menunggu dikirim",
   "mobile.chat.outbox.failed": "Tidak terkirim",
-  "mobile.chat.outbox.failedHold": "Tidak terkirim. Sentuh dan tahan pesan untuk mencoba lagi.",
   "mobile.chat.outbox.cancelSend": "Jangan kirim",
   "mobile.chat.outbox.menuHint": "Menampilkan opsi untuk pesan ini.",
   "mobile.chat.outbox.unconfirmed": "Belum dikonfirmasi. Periksa chat sebelum mengirimnya lagi.",
@@ -478,8 +470,6 @@ export const messages = {
   "mobile.chat.thinking.empty": "Tidak ada pemikiran untuk ditampilkan pada giliran ini.",
   "mobile.chat.thinking.latest": "Terbaru",
   "mobile.chat.history.loadingOlder": "Memuat pesan lama…",
-  "mobile.chat.history.retryOlder": "Coba memuat pesan lama lagi",
-  "mobile.chat.history.loadOlder": "Muat pesan lama",
   "mobile.chat.history.connecting": "Menghubungkan ke server",
   "mobile.chat.history.loading": "Memuat riwayat chat",
   "mobile.chat.history.waiting": "Menunggu koneksi",

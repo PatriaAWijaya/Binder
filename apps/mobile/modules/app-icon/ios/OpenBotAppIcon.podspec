@@ -1,10 +1,10 @@
 Pod::Spec.new do |s|
-  s.name           = 'BINDERAppIcon'
+  s.name           = 'OpenBotAppIcon'
   s.version        = '1.0.0'
-  s.summary        = 'App icon selection for BINDER'
+  s.summary        = 'App icon selection for OpenBot'
   s.description    = 'Reads and selects the alternate app icon that the user selects in Settings.'
   s.license        = 'PolyForm-Noncommercial-1.0.0'
-  s.author         = 'BINDER'
+  s.author         = 'OpenBot'
   s.homepage       = 'https://openbot.run'
   s.platforms      = { :ios => '16.4' }
   s.swift_version  = '5.9'

@@ -18,6 +18,7 @@ import { currentText, useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, onSettled, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { ServerGeminiLiveKeySetting } from "./ServerGeminiLiveKeySetting";
 import { ServerTimezoneSetting } from "./ServerTimezoneSetting";
 import { ServerTurnLimitsSetting } from "./ServerTurnLimitsSetting";
 import { serverCanAdminister, serverHasAgentDefaults } from "./server-capabilities";
@@ -113,7 +114,11 @@ export function createServerAgentsSection(
     serverCanAdminister(props.server, "host-timezone-v1") && actionsAvailable() ? props.hostTimezone : undefined;
   const turnLimits = () =>
     serverCanAdminister(props.server, "host-turn-limits-v1") && actionsAvailable() ? props.hostTurnLimits : undefined;
-  const available = () => defaultsAvailable() || Boolean(timezone() || turnLimits());
+  const geminiLiveKey = () =>
+    !local() && serverCanAdminister(props.server, "gemini-live-voice-v1") && actionsAvailable()
+      ? props.geminiLiveKey
+      : undefined;
+  const available = () => defaultsAvailable() || Boolean(timezone() || turnLimits() || geminiLiveKey());
 
   function load(serverId: string): void {
     const options = props.agentDefaults;
@@ -271,6 +276,9 @@ export function createServerAgentsSection(
               </Show>
             </ItemGroup>
           </SettingsSection>
+        </Show>
+        <Show when={!state.setting && geminiLiveKey()}>
+          {(options) => <ServerGeminiLiveKeySetting {...options()} serverId={props.server.id} run={run} />}
         </Show>
         <Show when={defaultsAvailable()}>
           <AgentDefaults />

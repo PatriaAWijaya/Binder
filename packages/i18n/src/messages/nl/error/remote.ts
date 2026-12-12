@@ -86,6 +86,17 @@ export const messages = {
   "error.remote.requestFailed": "Het externe verzoek is mislukt.",
   "error.remote.pinnedKeyMissing": "De externe host heeft geen vastgezette apparaatsleutel.",
   "error.remote.hostDidNotConnect": "De WebRTC-host heeft geen verbinding gemaakt.",
+  "error.remote.hostKeyMissing":
+    "BINDER kan deze server niet controleren, omdat de beveiligingssleutel ontbreekt of is gewijzigd. Vraag de eigenaar van de server om de server te controleren.",
+  "error.remote.connectionNotStarted":
+    "BINDER kon de verbinding met deze server niet starten. Als dit blijft gebeuren, sluit BINDER af en open het opnieuw.",
+  "error.remote.connectionServiceUnreachable":
+    "Deze computer kan de verbindingsdienst van BINDER niet bereiken. Controleer de internetverbinding. BINDER verbindt automatisch opnieuw.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Dit apparaat kan de verbindingsdienst van BINDER niet bereiken. Controleer de internetverbinding en de vpn. BINDER verbindt automatisch opnieuw.",
+  "error.remote.serverAnswerTimeout": "De server heeft niet op tijd geantwoord. BINDER verbindt automatisch opnieuw.",
+  "error.remote.signInConnectionClosed":
+    "De verbinding met de server is tijdens het inloggen verbroken. Gebeurt dit vaker, controleer dan de datum en tijd op de server en op dit apparaat.",
   "error.remote.connectionCancelled": "De externe verbinding is geannuleerd.",
   "error.remote.hostDisconnected": "De verbinding met de WebRTC-host is verbroken.",
   "error.remote.eventGap": "De volgorde van events van de host heeft een gat.",
@@ -184,6 +195,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Er kon geen directe verbinding met de host worden gemaakt. Een firewall, VPN of proxy kan deze blokkeren.",
   "error.remote.iceDisconnected": "De directe verbinding met de host is verbroken.",
+  "error.remote.webrtcBlocked":
+    "Dit apparaat blokkeert de verbinding die BINDER nodig heeft. Als de isolatiemodus aan staat, zet die dan uit voor BINDER via Instellingen > Privacy en beveiliging > Isolatiemodus.",
   "error.remote.directoryUnreachable": "BINDER kan de BINDER-service niet bereiken. Controleer je verbinding.",
   "error.remote.directoryTimeout": "De BINDER-service reageerde niet op tijd. Probeer het opnieuw.",
   "error.remote.inviteAlreadyUsed": "Deze uitnodiging is al gebruikt. Vraag om een nieuwe uitnodiging.",

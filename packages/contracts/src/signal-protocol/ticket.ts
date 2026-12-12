@@ -11,7 +11,7 @@
 // jose with a different key source in each - because what they are checking differs; what they may
 // not differ on is the shape.
 
-import { isDynamicRecord, isString } from "../runtime-values";
+import { isDynamicRecord, isNumber, isString } from "../runtime-values";
 
 // The `aud` claim. A resume token is a different audience and never leaves the Signal service, so it
 // is not here.
@@ -50,6 +50,7 @@ export interface RemoteTicketClaims {
   // home Signal. A Signal with another ID refuses the ticket. Without it, only the machine that
   // `signal.openbot.run` names accepts the ticket. Older verifiers ignore it.
   signal?: string;
+  googleMcpDailyUnits?: number;
   iat: number;
   exp: number;
 }
@@ -69,4 +70,33 @@ export function ticketNamesSignalHome(ticket: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function ticketExpiresAtMs(ticket: string): number | null {
+  return unverifiedTicketClaims(ticket)?.expiresAtMs ?? null;
+}
+
+export function ticketSignalHome(ticket: string): string | null {
+  return unverifiedTicketClaims(ticket)?.signal ?? null;
+}
+
+function unverifiedTicketClaims(ticket: string): UnverifiedTicketClaims | null {
+  const payload = ticket.split(".")[1];
+  if (!payload) return null;
+  const base64 = payload.replaceAll("-", "+").replaceAll("_", "/");
+  try {
+    const claims = JSON.parse(atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4)));
+    if (!isDynamicRecord(claims)) return null;
+    return {
+      signal: isString(claims.signal) ? claims.signal : null,
+      expiresAtMs: isNumber(claims.exp) && Number.isFinite(claims.exp) ? claims.exp * 1000 : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+interface UnverifiedTicketClaims {
+  signal: string | null;
+  expiresAtMs: number | null;
 }

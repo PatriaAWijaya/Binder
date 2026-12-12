@@ -41,7 +41,7 @@ class AppLockModule : Module() {
   private var screenReceiver: BroadcastReceiver? = null
 
   override fun definition() = ModuleDefinition {
-    Name("BINDERAppLock")
+    Name("OpenBotAppLock")
 
     /** Starts or stops the signals. */
     AsyncFunction("configure") { enabled: Boolean, watchPhoneLock: Boolean ->

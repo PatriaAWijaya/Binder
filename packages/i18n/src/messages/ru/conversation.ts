@@ -182,6 +182,7 @@ export const messages = {
   "conversation.tasks.page.took": "берёт «{title}»",
   "conversation.tasks.page.undo": "Отменить",
   "conversation.tasks.panel.answerInChat": "Ответить в чате",
+  "conversation.tasks.panel.openInChat": "Открыть в чате",
   "conversation.tasks.panel.answerTitle": "{name} ждёт вашего ответа в чате",
   "conversation.tasks.section.needsYou": "Ждёт вас",
   "conversation.tasks.section.waiting": "Ожидает",

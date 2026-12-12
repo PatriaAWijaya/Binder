@@ -181,6 +181,12 @@ export interface LiveVoiceOwner {
   readonly sender: ConversationMessageSender | undefined;
 }
 
+export interface LiveVoiceRelayed {
+  readonly shown: string;
+  readonly request: string;
+  readonly heard: readonly { readonly role: "user" | "assistant"; readonly text: string }[];
+}
+
 export interface LiveVoiceHooks {
   agent(agentId: string): AgentSummary;
   /** A new Codex process that is not started yet. It runs no agent: it only connects the voice. */
@@ -188,7 +194,7 @@ export interface LiveVoiceHooks {
   /** Sends a spoken request to the agent as the user's message, and gives its delivery id. */
   send(
     agentId: string,
-    text: string,
+    relayed: LiveVoiceRelayed,
     sender: ConversationMessageSender | undefined,
   ): Effect.Effect<string, { readonly cause: unknown }>;
   /** The reply to a delivery, or null while the agent still works on it. */
@@ -479,7 +485,7 @@ export class LiveVoice {
     // Read before the send: a message to an idle agent can wait in the queue for a moment too.
     const waits = this.#hooks.busy(session.agentId);
     Effect.runFork(
-      this.#hooks.send(session.agentId, text, session.owner?.sender).pipe(
+      this.#hooks.send(session.agentId, { shown: text, request: text, heard: [] }, session.owner?.sender).pipe(
         Effect.match({
           onFailure: (failure) =>
             this.#respond(session, request.id, {

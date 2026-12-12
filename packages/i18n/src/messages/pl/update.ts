@@ -39,7 +39,7 @@ export const messages = {
   "update.scheduled.cancelFailed": "Nie udało się anulować aktualizacji.",
   "update.idleRestart.relaunchTitle": "BINDER uruchomi się ponownie, gdy agenci będą bezczynni",
   "update.idleRestart.updateTitle": "BINDER zainstaluje aktualizację, gdy agenci będą bezczynni",
-  "update.idleRestart.description": "Nowe uruchomienia rutyn czekają do ponownego uruchomienia.",
+  "update.idleRestart.description": "Rutyny nadal działają do tego czasu.",
   "update.idleRestart.waitingFor": "Oczekiwanie na: {reasons}.",
   "update.idleRestart.cancel": "Anuluj restart",
   "update.idleRestart.cancelFailed": "Nie udało się anulować ponownego uruchomienia.",

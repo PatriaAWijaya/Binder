@@ -9,9 +9,17 @@ import {
 } from "@openbot/contracts/ipc";
 import { isFixedSourceText, matchingSourceKeys, sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
+import { classifyFailure } from "@openbot/telemetry";
 import { classifyUserError } from "@openbot/user-errors";
 import { Deferred, Effect, Result, Schema } from "effect";
-import { type AgentProvider, ProviderSessionBusyError, ProviderTurnActiveError } from "../agent-client";
+import {
+  type AgentProvider,
+  ProviderModelLimitedError,
+  ProviderModelNotOfferedError,
+  ProviderSessionBusyError,
+  ProviderSessionOpenTimedOutError,
+  ProviderTurnActiveError,
+} from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import type { ChannelService } from "../channel-service";
 import { incomingAgentExchange } from "../conversation-snapshots";
@@ -38,7 +46,7 @@ import type { MailboxSync } from "./mailbox-sync";
 import type { MemoryHold } from "./memory-hold";
 import type { PlanContinuation } from "./plan-continuation";
 import type { ProfileSave } from "./profile-save";
-import { isPlanLimitDiagnostic } from "./provider-diagnostics";
+import { isPlanLimitDiagnostic, providerResetDelayMs, usageLimitCause } from "./provider-diagnostics";
 import type { ProviderRuntime } from "./provider-runtime";
 import type { RoutineScheduler } from "./routine-scheduler";
 import { RoutineStartRetry } from "./routine-start-retry";
@@ -54,7 +62,7 @@ import {
 import type { ThreadLifecycle } from "./thread-lifecycle";
 import type { DeliveryStart } from "./turn-lifecycle";
 import { TurnSlots } from "./turn-slots";
-import type { UsageLimitGate } from "./usage-limit-gate";
+import { type RunAccount, runAccountOf, type UsageLimitGate } from "./usage-limit-gate";
 import { checkAgentFolders, codexSandboxPolicy, workspaceWritableRoots } from "./workspace-sandbox";
 
 /** Shown to the user when a message names a model of an endpoint that was taken out. */
@@ -128,6 +136,7 @@ export interface DrainHooks {
    * usage limit stopped after it started.
    */
   mayContinueOnBackup(agentId: string): boolean;
+  mayFailOver(agentId: string): boolean;
   /**
    * Starts the move of this agent to another model for a usage limit, if one is due: back to its own
    * model, or to a backup model during a hold. True when a move started; the move schedules the drain
@@ -291,7 +300,7 @@ export class DrainScheduler {
    * to another model while that turn runs, but the CLI keeps the session it opened, so this is the
    * endpoint a message steered into the turn would reach.
    */
-  readonly #turnModels = new Map<string, { turnId: string; model: string }>();
+  readonly #turnModels = new Map<string, { turnId: string; model: string; run: RunAccount }>();
   /**
    * How many deliveries are on their way to a turn, per provider.
    *
@@ -965,6 +974,7 @@ export class DrainScheduler {
     // The model this start asks for. The agent can move to another one while `turn/start` waits, and
     // a plan limit belongs to the model the provider refused.
     let requestedModel: string | null = null;
+    let requestedRun: RunAccount | undefined;
     const pickedAt = Date.now();
     yield* Effect.gen({ self: this }, function* () {
       for (const item of batch) yield* this.#mailbox.markStarting(item.delivery.id).pipe(toDeliveryStartFailed);
@@ -991,6 +1001,7 @@ export class DrainScheduler {
       // Once for the turn: its process, its session and its sandbox roots read the result.
       yield* checkAgentFolders(agent);
       requestedModel = agent.model;
+      requestedRun = runAccountOf(agent);
       // The endpoint was removed while this agent was busy, so no other model could be given to it
       // then. The old process would still answer on the removed endpoint, with the credentials it
       // started with, until it restarts. Thrown rather than failed here: the catch below also ends
@@ -1111,6 +1122,7 @@ export class DrainScheduler {
                   ? this.#routines.timezoneForDelivery(item.delivery.id)
                   : undefined,
               answeredRoutine: this.answeredRoutine(item.delivery),
+              sender: this.#mailbox.senderMember(item.delivery.messageId),
               tags,
               ...(executionText === undefined ? {} : { executionText }),
             });
@@ -1259,6 +1271,7 @@ export class DrainScheduler {
       this.#turnModels.set(laneKey({ agentId: agent.id, taskId: laneId }), {
         turnId: response.turn.id,
         model: agent.model,
+        run: runAccountOf(agent),
       });
       for (const item of batch)
         yield* this.#mailbox.markRunning(item.delivery.id, response.turn.id).pipe(toDeliveryStartFailed);
@@ -1337,29 +1350,64 @@ export class DrainScheduler {
               this.#providerTurnHolds.add(laneKey({ agentId: delivery.recipientAgentId, taskId: laneId }));
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
+            if (error instanceof ProviderSessionBusyError || resumeTimedOut)
+              yield* this.#retryBusySession(delivery.recipientAgentId);
             if (resumeTimedOut)
               logger.warn("A session did not open in time. Its messages try again.", {
                 agentId: delivery.recipientAgentId,
-                provider: error.providerName,
               });
-            if (error instanceof ProviderSessionBusyError || resumeTimedOut)
-              yield* this.#retryBusySession(delivery.recipientAgentId);
+            return;
+          }
+          const modelLimited = error instanceof ProviderModelLimitedError;
+          const modelNotOffered = error instanceof ProviderModelNotOfferedError;
+          const failureMessage = error instanceof Error ? error.message : String(error);
+          const failsOver = (modelNotOffered || modelLimited) && this.#hooks.mayFailOver(delivery.recipientAgentId);
+          if (modelNotOffered)
+            this.#usageLimits.notOffered(delivery.recipientAgentId, requestedModel, failureMessage, requestedRun);
+          if (failsOver) {
+            this.#usageLimits.failed(
+              delivery.recipientAgentId,
+              requestedModel,
+              providerResetDelayMs(failureMessage),
+              false,
+              false,
+              modelNotOffered,
+              failureMessage,
+              false,
+              usageLimitCause(classifyFailure(failureMessage), failureMessage) === "usage_limit",
+              requestedRun,
+            );
+            for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+            this.#mailboxSync.emitQueue(delivery.recipientAgentId);
+            this.scheduleDrain(delivery.recipientAgentId);
             return;
           }
           // The provider of a routine run did not start, such as with no internet connection. Nothing
           // ran, so the run waits in the queue and starts again later, instead of failing until its
           // next occurrence (#6751). A message behind it ends the wait, and the run fails as before.
-          if (providerStartFailed && recipient && batch.length === 1 && this.#mayRetryStart(context, error, laneId)) {
+          const sessionStartTimedOut = isRequestTimeout(error, "thread/start");
+          const sessionOpenTimedOut = sessionStartTimedOut || error instanceof ProviderSessionOpenTimedOutError;
+          if (
+            (providerStartFailed || sessionOpenTimedOut) &&
+            recipient &&
+            batch.length === 1 &&
+            this.#mayRetryStart(context, error, laneId)
+          ) {
             const provider = providerForAgent(recipient);
             if (this.#startRetry.schedule(delivery.id, delivery.recipientAgentId, provider)) {
               for (const item of batch)
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
-              logger.warn("A routine run waits for its provider to start.", {
-                agentId: delivery.recipientAgentId,
-                provider,
-                reason: this.#hooks.redactMcp(error instanceof Error ? error.message : String(error)),
-              });
+              logger.warn(
+                sessionOpenTimedOut
+                  ? "A routine run waits for its provider session to open."
+                  : "A routine run waits for its provider to start.",
+                {
+                  agentId: delivery.recipientAgentId,
+                  provider,
+                  reason: this.#hooks.redactMcp(error instanceof Error ? error.message : String(error)),
+                },
+              );
               return;
             }
           }
@@ -1394,11 +1442,11 @@ export class DrainScheduler {
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
               // After the restore, so a routine set to skip finds its run back in the queue.
-              yield* this.#usageLimits.reached(delivery.recipientAgentId, null, requestedModel);
+              yield* this.#usageLimits.reached(delivery.recipientAgentId, null, requestedModel, requestedRun);
               return;
             }
             // Before the requeue, so the channel does not assign the task to this agent again at once.
-            yield* this.#usageLimits.reached(delivery.recipientAgentId, null, requestedModel);
+            yield* this.#usageLimits.reached(delivery.recipientAgentId, null, requestedModel, requestedRun);
             // A ready backup continues earlier work in the same assignment, so the work is not lost.
             if (
               context.resumeAfterUsageLimit &&
@@ -1604,9 +1652,17 @@ export class DrainScheduler {
 
   /** The model this turn runs on, or `null` when no running turn of this agent is the one asked for. */
   modelForTurn(agentId: string, turnId: string): string | null {
+    return this.#turnRun(agentId, turnId)?.model ?? null;
+  }
+
+  accountForTurn(agentId: string, turnId: string): RunAccount | undefined {
+    return this.#turnRun(agentId, turnId)?.run;
+  }
+
+  #turnRun(agentId: string, turnId: string) {
     for (const [key, running] of this.#turnModels)
-      if (running.turnId === turnId && laneOf(key).agentId === agentId) return running.model;
-    return null;
+      if (running.turnId === turnId && laneOf(key).agentId === agentId) return running;
+    return undefined;
   }
 
   /** True while a delivery for this provider is between its first await and its turn. */

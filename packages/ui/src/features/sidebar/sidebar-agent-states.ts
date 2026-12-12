@@ -49,7 +49,7 @@ export function isAgentWorking(
   const queue = queues[agentId];
   return (
     Boolean(activeTurns[agentId]) ||
-    queue?.hold?.agentId === agentId ||
+    (queue?.hold?.reason === "channel-task" && queue.hold.agentId === agentId) ||
     Boolean(queue?.deliveries.some((delivery) => delivery.status === "starting" || delivery.status === "running"))
   );
 }

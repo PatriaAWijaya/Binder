@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AgentAccessLevel, TeamMemberSummary } from "@openbot/contracts/ipc";
+import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
 
 // What a route module says when it is asked about a request.
 //
@@ -35,6 +36,7 @@ export interface TeamApiRequestContext {
   readonly sessionId: string;
   readonly sessionExpiresAt: string;
   /** What the roles let the member do with one agent. Owners and admins always get `manage`. */
+  readonly sentMessage?: (messageId: string | undefined) => void;
   readonly agentLevel: (agentId: string) => AgentAccessLevel;
   readonly json: (status: number, value: object | null) => RouteOutcome;
   readonly empty: (status: number) => RouteOutcome;
@@ -50,4 +52,9 @@ export interface TeamApiRequestContext {
 export interface AgentRouteTarget {
   readonly agentId: string;
   readonly action: string;
+}
+
+export function countSentMessage<T>(context: TeamApiRequestContext, body: DynamicRecord, result: T): T {
+  context.sentMessage?.(isString(body.clientMessageId) ? body.clientMessageId : undefined);
+  return result;
 }

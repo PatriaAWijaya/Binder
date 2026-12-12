@@ -45,6 +45,8 @@ export interface AcpPeer {
   say(sessionId: string | undefined, text: string): void;
   /** Sends one `session/update` with this update for the session. */
   update(sessionId: string | undefined, update: SessionUpdate): void;
+  /** Sends one notification with this method and params. */
+  notify(method: string, params: unknown): void;
   /** Sends a request to the client. Resolves with its result, or with `{ error }` when it fails. */
   ask(method: string, params: unknown): Promise<unknown>;
 }
@@ -93,6 +95,7 @@ export function serveFakeAcpAgent(
     say: (sessionId, text) =>
       peer.update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } }),
     update: (sessionId, update) => write({ method: "session/update", params: { sessionId, update } }),
+    notify: (method, params) => write({ method, params }),
     ask: (method, params) =>
       new Promise((answered) => {
         const id = `agent-${asked.size + 1}-${Date.now()}`;

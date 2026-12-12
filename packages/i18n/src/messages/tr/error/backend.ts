@@ -246,6 +246,17 @@ export const messages = {
     "Sunucu, oturum açtığınız hesabı reddetti. Bu hesabın hizmeti kullanabildiğini kontrol edin. Başka bir hesap kullanmak için oturumu kapatıp yeniden açın.",
   "error.backend.mcpSignInClientRefused":
     "Oturum açma sunucusu, oturum açma tamamlanırken BINDER'u kabul etmedi. Yeniden oturum açın: BINDER sunucuya yeniden kaydolur.",
+  "error.backend.googleMcpDailyLimit":
+    "{service}, bu Google hesabı için bugünkü BINDER sınırına ulaştı. Yarın yeniden çalışır.",
+  "error.backend.googleMcpLimited": "Google, {service} kullanımını şimdilik sınırladı. Daha sonra yeniden deneyin.",
+  "error.backend.googleAppsLimitReached":
+    "{service} durdu: bu sunucu Google uygulamaları için aylık kredi sınırını kullandı. Bir sahip veya yönetici sınırı Sunucu Ayarları > Google uygulamaları bölümünden değiştirebilir.",
+  "error.backend.googleAppsNoCredits":
+    "{service} durdu: bu sunucunun daha fazla Google uygulaması çağrısı için yeterli kredisi yok. Bir sahip veya yönetici Sunucu Ayarları > Google uygulamaları bölümünden kredi satın alabilir.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER şu anda {service} çağrıları için kredi alamıyor. Daha sonra tekrar deneyin.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Bu sunucunun bu ay ücretli Google uygulama çağrısı kalmadı. Kredi ekleyin, sonra tekrar deneyin.",
   "error.backend.mcpSignInAppRefused":
     "Oturum açma sunucusu bu sunucunun oturum açma uygulamasını kabul etmedi. Oturum açma uygulamasının istemci kimliğini ve istemci gizli anahtarını kontrol edip yeniden oturum açın.",
   "error.backend.mcpCommandNotFound": "Komut bulunamadı: {command}",
@@ -265,6 +276,7 @@ export const messages = {
     "Bu sunucu oturum açılmasını istiyor ve BINDER yalnızca https üzerinden oturum açar. URL'yi {url} olarak değiştirin.",
   "error.backend.mcpSignInCancelled": "Oturum açma iptal edildi.",
   "error.backend.mcpSignInTimedOut": "Oturum açma tarayıcıda tamamlanmadı.",
+  "error.backend.mcpSignInRefused": "Oturum açma sayfası erişimi reddetti. Yeniden oturum açın.",
   "error.backend.mcpSignInResponseTimedOut": "Oturum açma yanıtı zamanında gelmedi.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER bu sunucunun oturum açma bilgilerini okuyamadı. Sunucu adresini denetleyin ve yeniden deneyin.",
@@ -293,6 +305,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER bu MCP sunucusundaki oturumu şu anda yenileyemedi. Oturum korunuyor ve sonraki istek yeniden deneyecek. Bu hata sürerse kullanıcı BINDER'ta sunucudan çıkış yapıp yeniden giriş yapabilir.",
   "error.backend.mcpServerUnreachable": "BINDER sunucuya ulaşamadı. URL'yi ve ağınızı kontrol edin.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER bu sunucunun güvenlik sertifikasına güvenmiyor. BINDER'u çalıştıran bilgisayarın bu sertifikaya güvendiğinden emin olun. Sertifikaya BINDER başladıktan sonra güvendiyseniz, o bilgisayarda BINDER'tan çıkın ve yeniden açın.",
   "error.backend.mcpLocalServerOff":
     "Bu bilgisayarda {address} adresinde yanıt veren bir sunucu yok. Sunucuyu başlatın veya onu çalıştıran uygulamada açın, ardından tekrar deneyin.",
   "error.backend.mcpServerBlocked":
@@ -329,6 +343,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "Okuma sınırı artık mevcut değil.",
   "error.backend.sharedFileOutside": "Paylaşılan dosya paylaşılan dizinin içinde olmalıdır.",
   "error.backend.sharedPathIsFolder": "Paylaşılan yol bir dosya değil, bir klasör.",
+  "error.backend.pathIsFolder":
+    "Bu bağlantı bir dosyayı değil, bir klasörü gösteriyor. Ajandan klasördeki bir dosyanın bağlantısını isteyin.",
   "error.backend.sharedPathNotFile": "Paylaşılan yol bir dosya değil.",
   "error.backend.workspaceFileOutside": "Çalışma alanı dosyası ajan çalışma alanının içinde olmalıdır.",
   "error.backend.workspacePathNotFile": "Çalışma alanı yolu bir dosya değil.",
@@ -407,6 +423,8 @@ export const messages = {
     "Sunucu {status} yanıtı verdi. API anahtarını veya diğer kimlik bilgilerini denetleyin.",
   "error.backend.mcpServerHttpUrl":
     "Sunucu {status} yanıtı verdi. URL'yi denetleyin. Bağlantı yanlış, süresi dolmuş veya silinmiş olabilir.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host}, BINDER'u çalıştıran bilgisayarın ağından gelen bağlantıları engelliyor. Yeniden oturum açmak işe yaramaz. Daha sonra yeniden deneyin veya başka bir ağ kullanın.",
   "error.backend.mcpServerBearerKey":
     "Bu sunucu oturum açma değil, API anahtarı kullanır. Başlıklar altında anahtarı Authorization, değeri ise Bearer, bir boşluk ve API anahtarınız olarak ayarlayın.",
   "error.backend.mcpSignInAppUrl": "Oturum açma uygulaması için geçerli bir sunucu URL'si gerekir.",
@@ -445,4 +463,12 @@ export const messages = {
     "Bu ajanın {count} açık görevi var. Bir görevi kapatın, ardından başka bir görev başlatın veya açın.",
   "error.backend.taskRemoteUnsupported": "Görevler yalnızca bu bilgisayardaki ajanlar için kullanılabilir.",
   "error.backend.taskStartFailed": "BINDER görevi başlatamadı. Bunun yerine işi bu turda yapın.",
+  "error.backend.dashboardCardLimit": "Pano yalnızca {limit} kart tutabilir.",
+  "error.backend.dashboardCardGone": "Kart yok veya zaten kaldırılmış.",
+  "error.backend.dashboardCardSize": "Kart bu boyutta olamaz.",
+  "error.backend.dashboardChart": "Karttaki grafik geçerli değil.",
+  "error.backend.dashboardContent": "Kartın başlığı veya içeriği boş ya da çok uzun.",
+  "error.backend.dashboardRefresh":
+    "Otomatik güncelleme için bir komut ve 10 saniye ile 1 gün arasında bir aralık gerekir.",
+  "error.backend.googleSignInUnavailable": "BINDER, Google oturum açmayı tamamlayamadı. Daha sonra yeniden deneyin.",
 } as const satisfies PartialTranslation<typeof source>;

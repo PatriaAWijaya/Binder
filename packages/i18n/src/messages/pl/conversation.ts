@@ -181,6 +181,7 @@ export const messages = {
   "conversation.tasks.page.took": "przyjmuje „{title}”",
   "conversation.tasks.page.undo": "Cofnij",
   "conversation.tasks.panel.answerInChat": "Odpowiedz w czacie",
+  "conversation.tasks.panel.openInChat": "Otwórz w czacie",
   "conversation.tasks.panel.answerTitle": "{name} czeka na twoją odpowiedź w czacie",
   "conversation.tasks.section.needsYou": "Czeka na ciebie",
   "conversation.tasks.section.waiting": "Czeka",

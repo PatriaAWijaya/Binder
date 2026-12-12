@@ -81,6 +81,17 @@ export const messages = {
   "error.remote.requestFailed": "הבקשה המרוחקת נכשלה.",
   "error.remote.pinnedKeyMissing": "למארח המרוחק אין מפתח מכשיר מוצמד.",
   "error.remote.hostDidNotConnect": "מארח ה-WebRTC לא התחבר.",
+  "error.remote.hostKeyMissing":
+    "BINDER לא יכול לאמת את השרת הזה, כי מפתח האבטחה שלו חסר או השתנה. בקשו מבעל השרת לבדוק את השרת.",
+  "error.remote.connectionNotStarted":
+    "BINDER לא הצליח להתחיל את החיבור לשרת הזה. אם הבעיה נמשכת, צאו מ-BINDER ופתחו אותו שוב.",
+  "error.remote.connectionServiceUnreachable":
+    "המחשב הזה לא מצליח להגיע לשירות החיבור של BINDER. יש לבדוק את החיבור שלו לאינטרנט. BINDER יתחבר שוב אוטומטית.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "המכשיר הזה לא מצליח להגיע לשירות החיבור של BINDER. יש לבדוק את החיבור שלו לאינטרנט ואת ה-VPN. BINDER יתחבר שוב אוטומטית.",
+  "error.remote.serverAnswerTimeout": "השרת לא ענה בזמן. BINDER יתחבר שוב אוטומטית.",
+  "error.remote.signInConnectionClosed":
+    "החיבור לשרת נסגר במהלך הכניסה. אם זה חוזר, ודאו שהתאריך והשעה נכונים בשרת ובמכשיר הזה.",
   "error.remote.connectionCancelled": "החיבור המרוחק בוטל.",
   "error.remote.hostDisconnected": "מארח ה-WebRTC התנתק.",
   "error.remote.eventGap": "ברצף האירועים של המארח יש פער.",
@@ -176,6 +187,8 @@ export const messages = {
   "error.remote.relayUnavailable": "Signal לא שלח שרתי ממסר לחיבור הזה. יש לנסות שוב מאוחר יותר.",
   "error.remote.iceFailed": "לא ניתן היה ליצור חיבור ישיר למארח. חומת אש, VPN או שרת proxy יכולים לחסום אותו.",
   "error.remote.iceDisconnected": "החיבור הישיר למארח אבד.",
+  "error.remote.webrtcBlocked":
+    "המכשיר הזה חוסם את החיבור ש-BINDER צריך. אם מצב נעילה מופעל, כבה אותו עבור BINDER בהגדרות > פרטיות ואבטחה > מצב נעילה.",
   "error.remote.directoryUnreachable": "BINDER לא הצליח להגיע לשירות BINDER. יש לבדוק את החיבור.",
   "error.remote.directoryTimeout": "שירות BINDER לא ענה בזמן. יש לנסות שוב.",
   "error.remote.inviteAlreadyUsed": "ההזמנה הזו כבר נוצלה. יש לבקש הזמנה חדשה.",

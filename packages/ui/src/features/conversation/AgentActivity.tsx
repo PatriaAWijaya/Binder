@@ -1,4 +1,4 @@
-import type { AgentStepActivity } from "@openbot/contracts/ipc";
+import type { AgentStepActivity, TurnRetryWait } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createUniqueId, Show } from "solid-js";
@@ -101,10 +101,34 @@ export function AgentActivityIndicator(props: {
    * the step does, and each new label rises into place.
    */
   plain?: boolean | undefined;
+  /** Output of the turn is already on screen, so a plain general label stays hidden. */
+  outputShown?: boolean | undefined;
   /** What the running step does, as the host names it. A plain line shows it on the avatar. */
   activity?: AgentStepActivity | null | undefined;
+  thinkingAfterStep?: boolean | undefined;
+  retry?: TurnRetryWait | undefined;
+  providerName?: string | undefined;
 }) {
-  const { t, format } = useText();
+  const { t, format, sourceText } = useText();
+  const retryClock = createElapsed(() => (props.phase === "exiting" ? undefined : props.retry?.startedAt));
+  const duration = (ms: number) => {
+    const total = Math.max(1, Math.ceil(ms / 1_000));
+    const seconds = format.number(total % 60, { style: "unit", unit: "second", unitDisplay: "narrow" });
+    if (total < 60) return seconds;
+    const minutes = format.number(Math.floor(total / 60), { style: "unit", unit: "minute", unitDisplay: "narrow" });
+    return total % 60 === 0 ? minutes : `${minutes} ${seconds}`;
+  };
+  // The retry text keys are not in the merged catalog yet; sourceText keeps the English until they land.
+  const retryLabel = createMemo(() => {
+    const retry = props.retry;
+    if (!retry) return null;
+    const provider = props.providerName ?? sourceText("The provider");
+    const nextInMs = retry.nextAttemptAt - retry.startedAt - retryClock();
+    return nextInMs > 0
+      ? sourceText(`${provider} is busy. Next try in ${duration(nextInMs)}`)
+      : sourceText(`Trying ${provider} again…`);
+  });
+  const retryElapsed = createMemo(() => (props.retry ? sourceText(`Retrying for ${duration(retryClock())}`) : null));
   // While the model reads the result of a step, a plain line keeps the name of that step: the host's
   // "Reviewing the latest tool result…" would replace each step name a moment after it shows. The
   // review text stays as the detail when the answer starts and the step kind goes, so it is kept out
@@ -116,34 +140,38 @@ export function AgentActivityIndicator(props: {
     return previous && props.detail && props.detail === reviewDetail ? previous : props.detail;
   });
   const label = () => {
+    const retry = retryLabel();
+    if (retry) return retry;
     const provider = props.waitingFor;
     if (provider) return t("chat.activity.waitingFor", { provider });
     return detail() ?? t(agentActivityLabelKey(props.label));
   };
-  /** The text on the line. A plain line shows no general label: the moving avatar says that the agent works. */
-  const shownLabel = () => (props.plain && !props.waitingFor && !detail() ? null : label());
+  const plainGeneralLabel = () => props.plain && !props.retry && !props.waitingFor && !detail();
+  const hiddenPlainGeneralLabel = () => plainGeneralLabel() && !props.thinkingAfterStep;
+  const shownLabel = () => (hiddenPlainGeneralLabel() && props.outputShown ? null : label());
   const statusLabel = () => {
     const name = props.agent?.name ?? t("chat.activity.agentFallback");
-    const provider = props.waitingFor;
+    const provider = props.waitingFor ?? (props.retry ? props.providerName : undefined);
     return provider
       ? t("chat.activity.waitingStatus", { name, provider })
       : t("chat.activity.status", { name, label: label() });
   };
   // A named function, not a ternary in the prop: the compiler wraps a ternary prop in a memo, and
   // the avatar reads its mood in a tracked effect, where a new memo halts the reactive system.
-  const mood = () => (props.waitingFor ? "connecting" : "working");
-  const waiting = () => (props.waitingFor ? "true" : undefined);
+  const providerWait = () => Boolean(props.waitingFor || props.retry);
+  const mood = () => (providerWait() ? "connecting" : "working");
+  const waiting = () => (providerWait() ? "true" : undefined);
   const plain = () => (props.plain ? "true" : undefined);
-  const avatarActivity = () => (props.plain && !props.waitingFor ? (props.activity ?? null) : undefined);
+  const avatarActivity = () => (props.plain && !providerWait() ? (props.activity ?? null) : undefined);
   const shownSteps = () => (props.plain ? undefined : props.steps);
   const elapsedMs = createElapsed(() => (props.phase === "exiting" ? undefined : props.since));
   const elapsed = createMemo(() => {
+    const retrying = retryElapsed();
+    if (retrying) return retrying;
     const ms = elapsedMs();
-    if (ms < (props.plain ? PLAIN_ELAPSED_VISIBLE_AFTER_MS : ELAPSED_VISIBLE_AFTER_MS)) return null;
-    // A plain line with no step label shows only the avatar; a time alone would not say what it counts.
-    // While the model reads a result, the line keeps the name of the step that ended, but the time
-    // counts the review, so it would not belong to that name.
-    if (props.plain && (!shownLabel() || (!props.waitingFor && detail() !== props.detail))) return null;
+    const plainDelay = props.plain && !props.thinkingAfterStep;
+    if (ms < (plainDelay ? PLAIN_ELAPSED_VISIBLE_AFTER_MS : ELAPSED_VISIBLE_AFTER_MS)) return null;
+    if (props.plain && (hiddenPlainGeneralLabel() || (!props.waitingFor && detail() !== props.detail))) return null;
     const total = Math.floor(ms / 1_000);
     const seconds = format.number(total % 60, { style: "unit", unit: "second", unitDisplay: "narrow" });
     if (total < 60) return seconds;

@@ -181,6 +181,7 @@ export const messages = {
   "conversation.tasks.page.took": "“{title}” görevini aldı",
   "conversation.tasks.page.undo": "Geri al",
   "conversation.tasks.panel.answerInChat": "Sohbette yanıtla",
+  "conversation.tasks.panel.openInChat": "Sohbette aç",
   "conversation.tasks.panel.answerTitle": "{name} sohbette yanıtınızı bekliyor",
   "conversation.tasks.section.needsYou": "Seni bekliyor",
   "conversation.tasks.section.waiting": "Bekliyor",

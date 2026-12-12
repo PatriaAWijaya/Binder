@@ -126,6 +126,11 @@ export type UpdateFailureCode = (typeof UPDATE_FAILURE_CODES)[number];
 
 export interface UpdatePreference {
   autoDownload: boolean;
+  /**
+   * True when this computer takes early access updates. Absent when the sender does not say: a
+   * preference file from before this field, or a host that does not offer it.
+   */
+  earlyAccess?: boolean;
   /** Owners and admins of a joined server can start an update of this computer. */
   allowRemoteUpdates: boolean;
   /** Restart into a downloaded update when no work runs, without a request. */
@@ -288,6 +293,7 @@ export interface CentralAuthUser {
 export interface CentralAuthIssue {
   code: string;
   message: string;
+  suggestion?: string;
   retryAfterSeconds?: number;
   /** A short code a user can copy into a report, such as `auth/timeout`. */
   reference?: string;
@@ -526,6 +532,11 @@ export interface ComputerUsePermissionApp {
  * frame the user drags the target.
  */
 export interface ComputerUseHighlightPlacement {
+  /**
+   * The agent that works in the window, when the sender knows it. Absent when it does not: the
+   * driver lease that holds the desktop names no agent.
+   */
+  id?: string;
   x: number;
   y: number;
   width: number;
@@ -640,3 +651,12 @@ export type ExternalDestination =
   // Not a page: the macOS pane that grants BINDER screen recording. It is here rather than behind
   // its own endpoint because the destination is still a fixed address the renderer only names.
   | "mac-screen-recording";
+
+export interface EmailWindowTarget {
+  serverId: string;
+}
+
+export interface HostUpdateEarlyAccess {
+  earlyAccess: boolean;
+  stagedRollout: boolean;
+}

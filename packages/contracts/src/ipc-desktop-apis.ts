@@ -137,3 +137,15 @@ export interface BINDERDesktopApi extends Omit<BridgedDesktopApi, "agent" | "bro
   browser: BrowserDesktopApi;
   servers: ServersDesktopApi;
 }
+
+export type CreditsDesktopApi = GroupApi<IpcEndpoints["credits"]>;
+
+export type NearWalletDesktopApi = GroupApi<IpcEndpoints["nearWallet"]>;
+
+export interface OpenBotDesktopApi extends Omit<BridgedDesktopApi, "agent" | "browser" | "servers"> {
+  agent: AgentDesktopApi;
+  browser: BrowserDesktopApi;
+  servers: ServersDesktopApi;
+}
+
+export type ReferralDesktopApi = GroupApi<IpcEndpoints["referral"]>;

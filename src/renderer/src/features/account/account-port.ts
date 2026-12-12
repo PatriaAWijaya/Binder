@@ -8,9 +8,11 @@ export interface AccountPort {
   agent: Pick<BINDERDesktopApi["agent"], "getUsage">;
   auth: Pick<
     BINDERDesktopApi["auth"],
+    | "cancelAccountDeletion"
     | "cancelMobileConnect"
     | "createMobileConnect"
     | "createMobileConnectLink"
+    | "getAccountDeletion"
     | "getMobileConnectLink"
     | "getState"
     | "listAccountSessions"
@@ -20,6 +22,7 @@ export interface AccountPort {
     | "openCompanySignIn"
     | "requestEmailCode"
     | "retry"
+    | "scheduleAccountDeletion"
     | "revokeAccountSession"
     | "revokeMobileConnectedDevice"
     | "revokeMobileConnectLink"

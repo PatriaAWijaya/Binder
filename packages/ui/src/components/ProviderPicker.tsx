@@ -94,6 +94,7 @@ export interface ProviderPickerOption {
   checkError?: string | null | undefined;
   /** A restart the user asked for waits for the provider's tasks to stop. */
   restartPending?: boolean | undefined;
+  endpointsWaitFor?: readonly string[] | undefined;
   runtimeStatus?: ProviderRuntimeStatus | undefined;
   /** The CLI that the provider ran last: the one the user installed, or the one BINDER downloaded. */
   cliSource?: AgentProviderStatus["cliSource"];

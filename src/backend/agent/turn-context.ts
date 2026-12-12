@@ -21,6 +21,9 @@ import {
  * Kept by thread, not by process: a restarted or reopened session resumes a conversation that
  * already holds the blocks it was sent.
  */
+const COMPACTION_LANGUAGE_REMINDER =
+  "The conversation was compacted. Keep answering in the language the user has been using.";
+
 export class TurnContext {
   /** The latest memories that BINDER gave, and the last that a turn sent. */
   readonly #memories = new Map<string, { current: MemoryContext; delivered: MemoryContext | null }>();
@@ -38,6 +41,9 @@ export class TurnContext {
   readonly #savedLogins = new Map<string, { current: boolean; delivered: boolean | undefined }>();
   /** The threads whose turns repeat the natural style's first-line rule (`NATURAL_TURN_REMINDER`). */
   readonly #styleReminders = new Set<string>();
+  readonly #restored = new Map<string, InstructionsFileText | null>();
+  readonly #compacted = new Set<string>();
+  readonly #reminded = new Set<string>();
 
   /** Takes the context from the params of a thread start or resume. */
   set(threadId: string, params: unknown, resume: boolean): void {
@@ -76,6 +82,7 @@ export class TurnContext {
    * drop the blocks before it, and `/clear` empties the context, so the next turn sends them in full.
    */
   take(threadId: string, command = false): string[] {
+    this.#restored.delete(threadId);
     const memory = this.#memories.get(threadId);
     const teammates = this.#teammates.get(threadId);
     const file = this.#instructionsFiles.get(threadId);
@@ -109,6 +116,26 @@ export class TurnContext {
     if (file) file.delivered = undefined;
     const logins = this.#savedLogins.get(threadId);
     if (logins) logins.delivered = undefined;
+    const restored = this.#restored.get(threadId);
+    this.#restored.delete(threadId);
+    if (restored === undefined) {
+      this.#compacted.add(threadId);
+      return;
+    }
+    this.#compacted.delete(threadId);
+    this.#reminded.add(threadId);
+    if (file) file.delivered = restored;
+  }
+
+  restoreAfterCompaction(threadId: string): string {
+    const file = this.#instructionsFiles.get(threadId);
+    const sent = file?.current ?? null;
+    if (file) file.delivered = sent;
+    if (this.#compacted.delete(threadId)) this.#reminded.add(threadId);
+    else this.#restored.set(threadId, sent);
+    return [sent ? instructionsFileUpdate(undefined, sent) : null, COMPACTION_LANGUAGE_REMINDER]
+      .filter((block): block is string => block !== null)
+      .join("\n\n");
   }
 
   forget(threadId: string): void {
@@ -117,6 +144,9 @@ export class TurnContext {
     this.#instructionsFiles.delete(threadId);
     this.#savedLogins.delete(threadId);
     this.#styleReminders.delete(threadId);
+    this.#restored.delete(threadId);
+    this.#compacted.delete(threadId);
+    this.#reminded.delete(threadId);
   }
 }
 

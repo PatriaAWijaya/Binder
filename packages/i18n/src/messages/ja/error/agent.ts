@@ -204,4 +204,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows が空の画像を返しました。コンピューターのロックを解除し、保護されたコンテンツを閉じるようユーザーに依頼してください。組織のポリシーによって画面キャプチャが止められている場合もあります。",
   "error.agent.screenCaptureFailed": "画面キャプチャに失敗しました。もう一度お試しください。",
+  "error.agent.searchTimedOut": "検索に時間がかかりすぎました。より具体的な語句で、もう一度お試しください。",
+  "error.agent.searchBusy": "実行中の検索が多すぎます。少し待ってから、もう一度お試しください。",
 } as const satisfies PartialTranslation<typeof source>;

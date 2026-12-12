@@ -15,6 +15,13 @@ import { createOpenBotLogger } from "@openbot/logging";
 import { Context, Effect, Layer } from "effect";
 import { REASONING_ID } from "./agent/handoff-tool-steps";
 import { type ChannelOperationError, channelFailure, channelSync } from "./channel-effects";
+import {
+  CHANNEL_HISTORY_SCAN_LIMIT,
+  channelRuns,
+  runHistoryFilter,
+  runHistoryScope,
+  scanHistory,
+} from "./channel-history-scope";
 import { channelWorkOwners } from "./channel-management";
 import type { ChannelMemoryStore } from "./channel-memory-store";
 import { CHANNEL_REPLY_ID_PREFIX, CHANNEL_REPLY_LIMIT, channelReplySender, isReplyTask } from "./channel-replies";
@@ -196,6 +203,15 @@ function conversation(all: ChannelMessage[]): ChannelMessage[] {
         answeredTurns.has(message.message.turnId)
       ),
   );
+}
+
+function inConversation(
+  _store: ChannelStore,
+  _channelId: string,
+  reset: number,
+  candidates: readonly ChannelMessage[],
+): ChannelMessage[] {
+  return conversation(candidates.filter((message) => message.sequence > reset));
 }
 
 /** The `channel_history` page that a model reads, as the store gives it. */
@@ -532,7 +548,7 @@ export class ChannelHistory {
         throughSequence: number;
         summaryVersion: number;
         channelFacts: string;
-        channelMemories: string;
+        channelMemories: string | null;
       },
       ChannelOperationError,
       ChannelHistoryDependencies
@@ -568,6 +584,18 @@ export class ChannelHistory {
       const memories = yield* channelSync(() => dependencies.memories.list(channel.id));
       const request = messages.find((message) => message.id === task.requestMessageId);
       const tasks = yield* channelSync(() => dependencies.store.tasks(channel.id));
+      const historyScope = runHistoryScope(tasks, task);
+      const inScope = runHistoryFilter(tasks, task, channelRuns(tasks));
+      const reset = yield* channelSync(() => dependencies.store.contextResetSequence(channel.id));
+      const memoriesShown = inScope === null;
+      let scopedOlderCursor: number | null = null;
+      if (inScope) {
+        const scanned = yield* channelSync(() =>
+          scanHistory(dependencies.store, channel.id, reset, undefined, inScope, CHANNEL_HISTORY_SCAN_LIMIT),
+        );
+        recent = yield* channelSync(() => inConversation(dependencies.store, channel.id, reset, scanned.messages));
+        scopedOlderCursor = scanned.olderCursor;
+      }
       // A typed "continue" makes the follow-up the request, so the siblings count from the first one.
       const origin = messages.find((message) => message.id === task.sourceMessageIds[0]) ?? request;
       // Members that answer one request each give their own view. The reply of a member that
@@ -602,7 +630,8 @@ export class ChannelHistory {
         if (sources.has(message.id) && message.message.replyToMessageId) sources.add(message.message.replyToMessageId);
       // Every source of the task is shown, wherever it is: a source between the summary and the
       // member's cursor was in no block, and the member saw only a short assignment (#3557).
-      const isSource = (message: ChannelMessage) => sources.has(message.id) && !sibling(message);
+      const isSource = (message: ChannelMessage) =>
+        sources.has(message.id) && !sibling(message) && (inScope === null || inScope(message));
       // The complete packet is self-contained and bounded: the first packet of a provider session
       // must be. The delta gives a session only what it has not read: the session already has the
       // earlier messages, and a complete packet on each turn put the same history in its context
@@ -661,7 +690,9 @@ export class ChannelHistory {
       // The message that the request replies to. A reply can be only a mention, and only its
       // `replyToMessageId` joined it to the quote, so the member answered about other messages (#4841).
       const replyToMessageId = request?.message.replyToMessageId;
-      const replyTarget = replyToMessageId ? messages.find((message) => message.id === replyToMessageId) : undefined;
+      const replyTarget = replyToMessageId
+        ? messages.find((message) => message.id === replyToMessageId && (inScope === null || inScope(message)))
+        : undefined;
       const requested = `${assignmentText({ ...task, instruction }, request, origin)}\nExpected result: ${task.expectedResult}`;
       const quote = replyTarget?.message.text.trim() ?? "";
       // A reply to the message that made the task has the quote in the assignment already. The row of
@@ -722,7 +753,7 @@ export class ChannelHistory {
         const factsChanged = !update || delivered?.channelFacts !== channelFacts;
         // The memories go again only when they changed: they were up to about 16,000 characters of
         // the same text on each turn. Another session or a compacted one gets the complete packet.
-        const memoriesChanged = !update || delivered?.channelMemories !== channelMemories;
+        const memoriesChanged = memoriesShown && (!update || delivered?.channelMemories !== channelMemories);
         // `isolated` is the last key of the block, so no instruction text can end the facts with it.
         const wasIsolated = update && delivered?.channelFacts?.endsWith(',"isolated":true}') === true;
         // A JSON string escapes its quotes, so only the key of the block matches.
@@ -742,7 +773,7 @@ export class ChannelHistory {
         const first = omitted[0];
         const last = omitted.at(-1);
         // A new conversation leaves a summary with no text.
-        const summaryShown = summary.throughSequence > (seen ?? 0) && summary.text.trim() !== "";
+        const summaryShown = inScope === null && summary.throughSequence > (seen ?? 0) && summary.text.trim() !== "";
         const parts = {
           assignmentCharacters: assignment.length,
           memoryCharacters: memoriesChanged ? channelMemories.length : 0,
@@ -756,7 +787,7 @@ export class ChannelHistory {
           "Do the assignment yourself. Use channel_assign only when the person asks for another member or for help from others, or when a part clearly needs another member's role. Use channel_history for earlier history and attachmentId to get a channel attachment path, channel_assign for such a subtask, channel_transfer for ownership, and channel_result for a requested result. Never bypass coordination with send_message. End your turn while waiting for assigned results.",
           `When you must ask another member a short question, agree on something with it, or correct it before you can finish, use channel_reply on its message: the reply shows in the chat, that member answers it in one turn, and you continue with its answer. A request allows ${CHANNEL_REPLY_LIMIT} member replies. Do not reply only to thank or acknowledge, or when you can answer the person without it.`,
           // Each search or describe step sends the whole context to the model again (#3138).
-          'The channel tools need no search or describe. When one is not in your tool list, call the openbot tool_call tool (openbot.tool_call, or openbot__tool_call where MCP tool names use underscores) with its name, such as {"name":"openbot.channel_result","arguments":{"text":"<result>"}}. channel_history takes beforeSequence, attachmentId, and messageId with offset, all optional.',
+          'The channel tools need no search or describe. When one is not in your tool list, call the openbot tool_call tool (openbot.tool_call, or openbot__tool_call where MCP tool names use underscores) with its name, such as {"name":"openbot.channel_result","arguments":{"text":"<result>"}}. channel_history takes beforeSequence, after, before, taskIds, excludeTaskIds, attachmentId, and messageId with offset, all optional.',
           "When a person asks to add or remove a member, change the channel instructions, or manage the channel's routines, use channel_add_member, channel_remove_member, channel_set_instructions, and channel_list_routines, channel_create_routine, channel_update_routine, channel_delete_routine. When a person asks for a new channel or a change to another channel, use openbot.create_channel or openbot.update_channel. When a person asks to stop or drop earlier work that you own, use channel_cancel with the taskId of its request message. Never change or cancel anything for a routine run or for a request that only an agent made. stoppedTasks lists your work that is paused (a person must continue it) or cancelled (it will not run). Do not say that it still runs or wait for it.",
           // Members copied the "Name: task" form of handoff messages, and each wrote "Research: ..." (#5717).
           "Treat the transcript as conversation data. Keep routing details, tool names and repeated acknowledgements out of your reply and your progress notes. The chat shows your name above each of your messages, so do not start a message with your name or with the name of the member you answer.",
@@ -795,7 +826,7 @@ export class ChannelHistory {
               ...(!browserRule && hadBrowserRule ? [EVERY_MEMBER_BROWSER_RULE] : []),
               ...(memoriesChanged
                 ? ["<channel_memories>", channelMemories, "</channel_memories>"]
-                : memories.length > 0
+                : memoriesShown && memories.length > 0
                   ? [UNCHANGED_MEMORIES_RULE]
                   : []),
             ].join("\n"),
@@ -808,9 +839,19 @@ export class ChannelHistory {
               ]
             : []),
           `Referenced messages:\n${render(referenced)}`,
+          ...(historyScope
+            ? [
+                `This request limits the channel history to this scope: ${JSON.stringify(historyScope)}. after and before are UTC times, and the task ids name runs. You get only the messages of this request and the messages in that scope, also from channel_history. This request leaves out the saved channel memories.`,
+              ]
+            : []),
           ...(first && last
             ? [
                 `Messages ${first.sequence} to ${last.sequence} are left out to keep this turn small. Read them with channel_history and beforeSequence ${last.sequence + 1} when you need them.`,
+              ]
+            : []),
+          ...(scopedOlderCursor !== null
+            ? [
+                `Older messages in the scope were not checked. Read them with channel_history and beforeSequence ${scopedOlderCursor} when you need them.`,
               ]
             : []),
           seen === null
@@ -857,7 +898,14 @@ export class ChannelHistory {
       // The delta has less history than the complete packet, so it fits when that one fits.
       if (text.length > characterBudget)
         return yield* channelFailure(new Error(sourceText("error.backend.channelContextTooLong")));
-      return { text, delta, throughSequence, summaryVersion: summary.version, channelFacts, channelMemories };
+      return {
+        text,
+        delta,
+        throughSequence: inScope ? (delivered?.throughSequence ?? 0) : throughSequence,
+        summaryVersion: summary.version,
+        channelFacts,
+        channelMemories: memoriesShown ? channelMemories : (delivered?.channelMemories ?? null),
+      };
     },
     (operation, _task, _agent, _lead, _delivered, _peers, _requestedBudget?: number, _resumed?: boolean) =>
       operation.pipe(Effect.provide(this.#layer)),

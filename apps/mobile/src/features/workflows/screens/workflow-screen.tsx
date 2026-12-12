@@ -1,12 +1,12 @@
 import { isWorkflowStepKind, type WorkflowNode } from "@openbot/contracts/ipc";
-import * as Clipboard from "expo-clipboard";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
 import Play from "lucide-react-native/icons/play";
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
+import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { WorkflowFlowView } from "@/features/workflows/components/workflow-flow-view";
 import { WorkflowGitHubEventRow } from "@/features/workflows/components/workflow-github-event-row";
@@ -14,6 +14,8 @@ import { AndroidBarIcon, viewMenuActions } from "@/features/workflows/components
 import { WorkflowRunRow } from "@/features/workflows/components/workflow-run-row";
 import { WorkflowRunStepRow } from "@/features/workflows/components/workflow-run-step-row";
 import { type WorkflowStepMenu, workflowStepRows } from "@/features/workflows/components/workflow-steps-list";
+import { failureReason } from "@/features/workflows/model/failure-reason";
+import { useMediaCredits } from "@/features/workflows/model/use-media-credits";
 import { useWorkflowCommands } from "@/features/workflows/model/use-workflow-commands";
 import { useWorkflowStepActions } from "@/features/workflows/model/use-workflow-step-actions";
 import { useWorkflowDetail, useWorkflowGitHubHistory, useWorkflowRuns } from "@/features/workflows/model/use-workflows";
@@ -26,24 +28,22 @@ import {
 } from "@/features/workspace/context/mobile-workspace-context";
 import { LargeTitleScrollView } from "@/shared/components/large-title";
 import { type MenuAction, MenuView } from "@/shared/components/menu-view";
+import { LoadFailedView, RetryLine } from "@/shared/components/states/state-views";
 import { toolbarMenuItems } from "@/shared/components/toolbar-menu-items";
+import { copyWithHaptic } from "@/shared/lib/clipboard";
 import { formatUpdatedAt } from "@/shared/lib/format-updated-at";
 import { haptics } from "@/shared/lib/haptics";
 import { isAndroid } from "@/shared/lib/platform";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { currentText, useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
 
 const NO_IDS: readonly string[] = [];
-/** The workflow page shows the newest runs; the Runs page shows them all. */
 const LATEST_RUNS = 3;
-/** The workflow page shows the newest GitHub events; the GitHub events page shows them all. */
 const LATEST_EVENTS = 3;
 
-/**
- * Drawer > Workflows > one workflow: run it, edit it, pin it to the drawer, and read its steps,
- * its trigger and its newest runs. The header has Run and a menu with Edit, Pin and the layout of the
- * steps: a flow from top to bottom, or a list.
- */
+const NO_NODES: readonly WorkflowNode[] = [];
+
 export function WorkflowScreen() {
   const { t, format, errorMessage } = useText();
   const { serverId, workflowId } = useLocalSearchParams<{ serverId: string; workflowId: string }>();
@@ -55,6 +55,7 @@ export function WorkflowScreen() {
     workflowId,
   );
   const { deleteWorkflow } = useMobileWorkspaceActions();
+  const canPause = useMobileWorkspaceSelector((current) => current.canPauseWorkflows(serverId));
   const commands = useWorkflowCommands(serverId);
   const [starting, setStarting] = useState(false);
   const { theme } = useUniwind();
@@ -62,6 +63,7 @@ export function WorkflowScreen() {
   const view = useWorkflowEditorView((state) => state.view);
   const setView = useWorkflowEditorView((state) => state.setView);
   const workflow = detail.data;
+  const { total } = useMediaCredits(serverId, workflow?.graph.nodes ?? NO_NODES);
   const title = workflow?.summary.title ?? t("mobile.app.route.workflow");
   const runList = runs.data?.runs ?? [];
   const latest = runList[0];
@@ -74,10 +76,8 @@ export function WorkflowScreen() {
   const events = githubTrigger && githubHistory ? triggerDeliveries(githubHistory.deliveries, githubTrigger.id) : [];
   const stepActions = useWorkflowStepActions(serverId, workflowId);
   const byId = new Map(workflow?.graph.nodes.map((node) => [node.id, node]) ?? []);
-  // The newest step of each node that ran alone, outside a run, in the order of the host.
   const soloSteps = [...latestSteps(runs.data?.soloSteps ?? []).values()].filter((step) => byId.has(step.nodeId));
 
-  /** Starts a run and opens it; `start` answers the run id, or null when the host refused it. */
   const startAndOpen = async (start: () => Promise<string | null>) => {
     setStarting(true);
     const runId = await start();
@@ -86,13 +86,12 @@ export function WorkflowScreen() {
   };
   const runNow = () => startAndOpen(() => commands.run(workflowId));
   const stepMenu: WorkflowStepMenu = {
-    // A trigger starts the whole workflow with Run now; a note does not run.
     actions: (node: WorkflowNode) =>
       node.kind === "trigger" || !isWorkflowStepKind(node.kind) || workflow?.needsNewerApp
         ? []
         : [
             { id: "run-from", title: t("mobile.workflow.action.runFrom"), image: "play" },
-            { id: "run-step", title: t("mobile.workflow.action.runStep") },
+            ...(node.kind === "approval" ? [] : [{ id: "run-step", title: t("mobile.workflow.action.runStep") }]),
           ],
     onAction: (node, actionId) => {
       if (actionId === "run-from") void startAndOpen(() => commands.run(workflowId, node.id));
@@ -100,8 +99,7 @@ export function WorkflowScreen() {
     },
   };
   const confirmDelete = () => {
-    void haptics.notification("warning");
-    Alert.alert(t("mobile.workflow.delete.title", { name: title }), t("mobile.workflow.delete.body"), [
+    showConfirmSheet(t("mobile.workflow.delete.title", { name: title }), t("mobile.workflow.delete.body"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("mobile.workflow.delete.confirm"),
@@ -111,7 +109,9 @@ export function WorkflowScreen() {
             () => router.back(),
             (error: unknown) => {
               const text = currentText();
-              Alert.alert(
+              showFailureAlert(
+                error,
+                "routine",
                 text.t("mobile.workflow.delete.failed"),
                 text.errorMessage(error, text.t("mobile.workflow.alert.tryAgain")),
               );
@@ -121,17 +121,26 @@ export function WorkflowScreen() {
     ]);
   };
 
+  const paused = workflow?.summary.paused === true;
+  const pauseMenuActions = (): MenuAction[] => {
+    if (!workflow || !canPause) return [];
+    return paused
+      ? [{ id: "resume", title: t("mobile.workflow.action.resume"), image: "play" }]
+      : [{ id: "pause", title: t("mobile.workflow.action.pause"), image: "pause" }];
+  };
   const pinLabel = pinned ? t("mobile.workflow.action.unpin") : t("mobile.workflow.action.pin");
   const menuActions: MenuAction[] = [
     ...(workflow?.needsNewerApp
       ? []
       : [{ id: "edit", title: t("mobile.workflow.action.edit"), image: "pencil" } satisfies MenuAction]),
     { id: "pin", title: pinLabel, image: pinned ? "pin.slash" : "pin" },
+    ...pauseMenuActions(),
     ...viewMenuActions(view, t),
   ];
   const onMenu = (id: string) => {
     if (id === "edit") commands.edit(workflowId);
     else if (id === "pin") commands.togglePin(workflowId);
+    else if (id === "pause" || id === "resume") void commands.setPaused(workflowId, id === "pause");
     else if (id === "view-flow" || id === "view-list") {
       void haptics.selection();
       setView(id === "view-flow" ? "flow" : "list");
@@ -156,7 +165,7 @@ export function WorkflowScreen() {
                     onPress={() => void runNow()}
                   >
                     <AndroidBarIcon>
-                      <Play color={foreground} size={20} strokeWidth={2} />
+                      <Play color={foreground} size={20} />
                     </AndroidBarIcon>
                   </Pressable>
                   <MenuView
@@ -166,7 +175,7 @@ export function WorkflowScreen() {
                   >
                     <View accessible accessibilityRole="button" accessibilityLabel={t("mobile.workflow.detail.more")}>
                       <AndroidBarIcon>
-                        <EllipsisVertical color={foreground} size={22} strokeWidth={2} />
+                        <EllipsisVertical color={foreground} size={22} />
                       </AndroidBarIcon>
                     </View>
                   </MenuView>
@@ -190,16 +199,30 @@ export function WorkflowScreen() {
       ) : null}
       <LargeTitleScrollView
         title={title}
-        caption={workflow ? t("mobile.workflow.detail.steps", { count: workflow.summary.steps }) : undefined}
+        caption={
+          workflow
+            ? total === null
+              ? t("mobile.workflow.detail.steps", { count: workflow.summary.steps })
+              : t("mobile.workflow.detail.stepsAndCredits", {
+                  steps: t("mobile.workflow.detail.steps", { count: workflow.summary.steps }),
+                  credits: t("mobile.workflow.media.credits", { count: total, amount: format.number(total) }),
+                })
+            : undefined
+        }
         contentContainerClassName="gap-7 px-4 pt-3"
-        // Run and the "…" menu.
         barButtonsRight={2}
       >
-        {!workflow ? (
+        {!workflow && detail.isError ? (
+          <LoadFailedView
+            title={t("mobile.workflow.detail.loadFailed")}
+            message={failureReason({ errorMessage }, detail.error, t("mobile.workflow.detail.loadFailed"))}
+            error={detail.error}
+            retrying={detail.isFetching}
+            onRetry={() => void detail.refetch()}
+          />
+        ) : !workflow ? (
           <Typography.Paragraph className="px-1 text-text-secondary" style={typeScale.preview}>
-            {detail.isError
-              ? errorMessage(detail.error, t("mobile.workflow.detail.loadFailed"))
-              : t("mobile.workflow.list.loading")}
+            {t("mobile.workflow.list.loading")}
           </Typography.Paragraph>
         ) : (
           <>
@@ -222,7 +245,7 @@ export function WorkflowScreen() {
                 <Typography type="body-xs" className="px-4 text-grouped-secondary">
                   {t("mobile.workflow.detail.stepsTitle")}
                 </Typography>
-                <WorkflowFlowView graph={workflow.graph} agents={serverAgents} menu={stepMenu} />
+                <WorkflowFlowView serverId={serverId} graph={workflow.graph} agents={serverAgents} menu={stepMenu} />
               </View>
             ) : (
               <SettingsSection title={t("mobile.workflow.detail.stepsTitle")}>
@@ -277,7 +300,6 @@ export function WorkflowScreen() {
                 {githubTrigger && !workflow.needsNewerApp ? (
                   <SettingsRow
                     disclosure={false}
-                    // As on desktop, the trigger needs a repository to find its newest item.
                     disabled={starting || !githubTriggerSettings(githubTrigger).repository}
                     supportingText={t("mobile.workflow.github.runLastEventHint")}
                     onPress={() => void startAndOpen(() => commands.runLastEvent(workflowId, githubTrigger.id))}
@@ -292,8 +314,7 @@ export function WorkflowScreen() {
                     supportingText={triggerState.webhookUrl}
                     onPress={() => {
                       const url = triggerState.webhookUrl;
-                      if (!url) return;
-                      void Clipboard.setStringAsync(url).then(() => haptics.notification("success"));
+                      if (url) copyWithHaptic(url);
                     }}
                     accessibilityLabel={t("mobile.workflow.detail.copyWebhook")}
                   >
@@ -341,14 +362,18 @@ export function WorkflowScreen() {
                       onPress={() => commands.openRun(workflowId, item.run.id)}
                     />
                   ))
+              ) : runs.isError ? (
+                <SettingsRow disclosure={false}>
+                  <RetryLine
+                    message={errorMessage(runs.error, t("mobile.workflow.detail.runsFailed"))}
+                    retrying={runs.isFetching}
+                    onRetry={() => void runs.refetch()}
+                  />
+                </SettingsRow>
               ) : (
                 <SettingsRow disclosure={false}>
                   <Typography.Paragraph className="text-text-secondary">
-                    {runs.isError
-                      ? errorMessage(runs.error, t("mobile.workflow.detail.runsFailed"))
-                      : runs.data
-                        ? t("mobile.workflow.detail.noRuns")
-                        : t("mobile.workflow.list.loading")}
+                    {runs.data ? t("mobile.workflow.detail.noRuns") : t("mobile.workflow.list.loading")}
                   </Typography.Paragraph>
                 </SettingsRow>
               )}

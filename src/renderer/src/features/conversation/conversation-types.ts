@@ -46,6 +46,7 @@ import type { ThreadHeaderProps, ThreadItem } from "@openbot/ui/features/convers
 import type { SidebarAgentWait } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import type { JSX } from "@solidjs/web";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
+import type { HostGoogleAppsUsageCalls } from "../servers/google-apps-usage-store";
 import type { AppSettingLinkId } from "../settings/setting-link-targets";
 import type { ConversationRuntime } from "./conversation-runtime";
 import type { ServerInstallWatch } from "./ServerInstallChatCard";
@@ -171,7 +172,8 @@ export interface ConversationProps {
    * where this client cannot sign in for the server on screen; the card then says where to sign in.
    */
   onOpenMcpSignIn?: ((mcpServerId: string, trigger: HTMLElement | null) => void) | undefined;
-  /** Whether the server on screen holds a sign-in for an MCP row, as the Marketplace last read it. */
+  onOpenGoogleAppsSettings?: (() => void) | undefined;
+  googleAppsUsageCalls?: HostGoogleAppsUsageCalls | undefined;
   mcpSignedIn?: ((mcpServerId: string) => boolean) | undefined;
   /**
    * Reads `mcpSignedIn` again from the server on screen. Called for each new Sign in card: the card
@@ -371,6 +373,10 @@ export interface ConversationProps {
     | undefined;
   onLoadOlder?: (() => void) | undefined;
   onLoadLatest?: (() => Promise<void>) | undefined;
+  onRestAtLatest?: ((stillAtLatest: () => boolean) => void) | undefined;
+  onSentMessageMissing?:
+    | ((agentId: string, messageIds: readonly string[], sentSince: number) => Promise<readonly string[]>)
+    | undefined;
   onSearchMessages?: ((query: string) => Promise<{ messageIds: string[]; total: number }>) | undefined;
   /** Finds side thread messages for the `@` list. Absent when the host cannot name the thread of a message. */
   onSearchThreads?: ((query: string) => Promise<ComposerThreadMessageMatch[]>) | undefined;

@@ -430,6 +430,8 @@ export class BrowserViewGateway {
     // The selection goes back on the socket that asked for it, and only there. It is page content:
     // nothing here logs it. Every copy is answered, with no text when there is none to give, because
     // the client holds its clipboard write open until the answer arrives.
+    // This host does not ask the client to answer page dialogs, so a dialog answer has nowhere to go.
+    if (input.type === "dialog") return;
     if (input.type === "copy") {
       const client = session.socket;
       const browser = yield* BrowserViewPort;

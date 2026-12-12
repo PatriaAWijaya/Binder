@@ -1,6 +1,7 @@
 import { isDynamicRecord, isString } from "../runtime-values";
 import { CHANNEL_ROUTES, channelResponse } from "./channels-v1";
-import type { TeamProtocolV2Json } from "./v2";
+import { teamRoutePathname } from "./route-pathname";
+import type { TeamProtocolV2Json } from "./webrtc-framing";
 
 /**
  * Frozen optional channel-picture-v1 contract: the picture of a channel, an icon on a colour or an
@@ -33,7 +34,7 @@ const IMAGE_URL_PREFIX = "openbot-avatar://channel/";
 const IMAGE_URL_LIMIT = 2048;
 
 function pathname(path: string): string {
-  return new URL(path, "http://openbot.invalid").pathname;
+  return teamRoutePathname(path);
 }
 
 export function isChannelPictureRoute(path: string): boolean {

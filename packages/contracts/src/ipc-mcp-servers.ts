@@ -98,6 +98,7 @@ export interface McpConfigErrors {
   name?: string;
   command?: string;
   url?: string;
+  headers?: string;
 }
 
 export interface SaveMcpServerInput {
@@ -523,4 +524,11 @@ function isHttpUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+export const MASKED_MCP_SECRET = "••••••••";
+
+export function isMcpHeaderName(key: string): boolean {
+  const name = key.trim();
+  return !name || /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name);
 }

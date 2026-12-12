@@ -10,6 +10,7 @@ import { agentProviderName } from "@openbot/contracts/agent-providers";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { type CauseCode, classifyFailure } from "@openbot/telemetry";
+import { NETWORK_FAILURE_TEXT } from "./acp-sign-in";
 import type { GeneratedMediaKind } from "./agent/image-generation";
 import { enableCursorMcpServers } from "./cursor-mcp-disabled";
 import { grokMediaItem, grokMediaKind, grokMediaToolKind } from "./grok-media";
@@ -205,6 +206,7 @@ export interface AcpFlavor {
    */
   sessionProcesses?: true;
   /** An agent that sends a failed prompt as answer text and ends the turn as a success. */
+  computerUseSessionProcesses?: true;
   sdkHarness?: {
     /** The session whose prompt failed, from a stderr line. */
     failedSession(stderrLine: string): string | undefined;
@@ -422,6 +424,7 @@ export interface AcpFlavor {
    * A whole answer chunk that tells that the plan is used up, sent as answer text in a turn that
    * then ends as a success. BINDER fails the turn as a usage limit, so a backup model can take it.
    */
+  startUnreachable?(error: RequestError): string | null;
   planUsedUpChunk?: RegExp;
   /**
    * The agent runs an approved edit under a second tool call id. At the end of the turn it reports
@@ -499,6 +502,10 @@ export const COPILOT_ACP_FLAVOR: AcpFlavor = {
   failureCause: (error) => (PAYMENT_METHOD_WALL_TEXT.test(errorText(error)) ? "usage_limit" : null),
   // GitHub Copilot CLI 1.0.112 compacts its session by itself. The context meter said "This agent
   // does not compact its context." (#10643).
+  startUnreachable: (error) =>
+    (isRecord(error.data) && error.data.category === "connection") || NETWORK_FAILURE_TEXT.test(error.message)
+      ? sourceText("error.provider.serviceUnreachableTryAgain", { provider: agentProviderName("copilot") })
+      : null,
   compactsItself: true,
 };
 

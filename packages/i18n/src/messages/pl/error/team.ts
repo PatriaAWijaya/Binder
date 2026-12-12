@@ -53,6 +53,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "Zbyt wiele prób logowania. Spróbuj ponownie później.",
   "error.team.clientUpdateRequired": "Zaktualizuj tego klienta BINDER przed połączeniem z tym hostem.",
   "error.team.hostUpdateRequired": "Zaktualizuj BINDER na hoście przed połączeniem.",
+  "error.team.serverSafeMode": "Ten serwer działa w trybie awaryjnym, ponieważ BINDER się na nim nie uruchamia.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} na tym serwerze nie może otworzyć swoich danych, ponieważ zapisała je nowsza wersja BINDER. Nowsze wydanie BINDER na serwerze rozwiąże ten problem.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} na tym serwerze zatrzymał się po wielu nieudanych próbach uruchomienia. Nowsze wydanie BINDER na serwerze rozwiąże ten problem.",
   "error.team.sidebarLayoutUnavailable": "Układ paska bocznego jest niedostępny.",
   "error.team.providersUnsupported": "To połączenie nie obsługuje ustawień dostawców.",
   "error.team.providerNotManaged": "BINDER nie zarządza CLI tego dostawcy.",
@@ -60,6 +65,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "To połączenie nie obsługuje nowej rozmowy ani kompaktowania w kanale.",
   "error.team.channelPictureUnsupported": "To połączenie nie obsługuje obrazów kanałów.",
   "error.team.channelDeleteUnsupported": "To połączenie nie obsługuje usuwania kanałów.",
+  "error.team.routineCheckScriptsUnsupported": "To połączenie nie obsługuje skryptów sprawdzających rutyn.",
   "error.team.historyDeleteUnsupported": "To połączenie nie obsługuje usuwania historii.",
   "error.team.channelTaskCancelUnsupported": "To połączenie nie obsługuje anulowania zadań kanałów.",
   "error.team.membersCannotDeleteChannels": "Członkowie nie mogą usuwać kanałów.",
@@ -101,6 +107,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "To połączenie nie obsługuje pytań pobocznych.",
   "error.team.liveVoiceUnsupported":
     "Ten serwer nie obsługuje głosu na żywo Codex. Zaktualizuj BINDER na komputerze, na którym działa.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Ten serwer nie obsługuje głosu na żywo Gemini. Zaktualizuj BINDER na komputerze, na którym działa.",
   "error.team.routineFlowsUnsupported":
     "Ten serwer nie obsługuje przepływów rutyn. Zaktualizuj BINDER na komputerze, na którym działa.",
   "error.team.routineCanvasTooLarge":
@@ -123,6 +131,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "To połączenie nie obsługuje miejsc docelowych rutyn.",
   "error.team.agentMemoryLimitUnsupported": "To połączenie nie obsługuje limitu wspomnień agentów.",
   "error.team.agentFoldersUnsupported": "To połączenie nie obsługuje folderów agentów.",
+  "error.team.channelFoldersUnsupported": "To połączenie nie obsługuje folderów kanałów.",
   "error.team.folderUnavailable": "Ten folder nie jest dostępny na komputerze hosta.",
   "error.team.memoryReviewUnsupported": "To połączenie nie obsługuje przeglądu wspomnień.",
   "error.team.skillLearningUnsupported": "To połączenie nie obsługuje uczenia się umiejętności.",
@@ -130,6 +139,11 @@ export const messages = {
   "error.team.promptCacheTtlUnsupported": "To połączenie nie obsługuje czasu pamięci podręcznej promptów.",
   "error.team.claudeUserSetupUnsupported": "To połączenie nie obsługuje przełącznika konfiguracji Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "To połączenie nie obsługuje rozmiaru kompaktowania Claude.",
+  "error.team.contextCompactionSizesUnsupported":
+    "To połączenie nie obsługuje rozmiaru kompaktowania dla tego dostawcy.",
+  "error.team.mediaApprovalCreditsInvalid": "Wpisz liczbę całkowitą kredytów od 0 do 100 000.",
+  "error.team.googleAppsUsageUnsupported": "To połączenie nie obsługuje użycia aplikacji Google.",
+  "error.team.googleAppsLimitInvalid": "Wpisz liczbę całkowitą kredytów od 0 do 100 000 albo wyłącz limit.",
   "error.team.providerEnvironmentUnsupported": "To połączenie nie obsługuje zmiennych dostawcy.",
   "error.team.modelVisibilityUnsupported": "To połączenie nie obsługuje listy modeli.",
   "error.team.providerDefaultUnsupported": "To połączenie nie obsługuje domyślnego dostawcy.",
@@ -180,6 +194,7 @@ export const messages = {
   "error.team.signInRelayUsed": "To logowanie zostało już wysłane.",
   "error.team.signInRelayMismatch": "Ten adres nie pochodzi z tego logowania.",
   "error.team.signInRelayLinkUnknown": "Żaden agent na tym serwerze nie pokazał tego linku logowania.",
+  "error.team.hostSharedInstructionsUnsupported": "To połączenie nie obsługuje pola O mnie i zasad.",
   "error.team.hostPersonalityUnsupported": "To połączenie nie obsługuje osobowości serwera.",
   "error.team.agentWaitsUnsupported": "To połączenie nie obsługuje otwartych oczekiwań.",
   "error.team.pendingApprovalUnsupported": "To połączenie nie pozwala odczytać całej prośby o zgodę.",
@@ -190,4 +205,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "To połączenie nie obsługuje procesów w tle.",
   "error.team.providerUseUnsupported": "To połączenie nie obsługuje włączania i wyłączania dostawców.",
   "error.team.providerUseInvalid": "Ten dostawca nie ma przełącznika włączania.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "Ten serwer nie obsługuje wyboru modelu w zatwierdzeniach multimediów. Zaktualizuj BINDER na serwerze.",
 } as const satisfies PartialTranslation<typeof source>;

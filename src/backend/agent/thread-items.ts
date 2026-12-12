@@ -270,6 +270,13 @@ function isMissingClaudeSession(provider: AgentProvider, message: string): boole
   return provider === "claude" && /\bNo conversation found with session ID\b/.test(message);
 }
 
+function isRefusedClaudeMcpHistory(provider: AgentProvider, message: string): boolean {
+  return (
+    provider === "claude" &&
+    /\bmessages\.\d+\.content\.\d+:\s*unsupported content type '?mcp_tool_(?:use|result)\b/u.test(message)
+  );
+}
+
 /**
  * Claude Code compacts a session that is too long for the model before it gives up, and then ends
  * each later turn of that session with this text, also after a restart (#6596).
@@ -307,6 +314,7 @@ export function refusedSessionFailure(provider: AgentProvider, message: string):
   if (isFailedOpenCodeCompaction(provider, message)) return sourceText("error.provider.opencodeCompactionFailed");
   if (isMuseMcpStartupFault(provider, message)) return sourceText("error.provider.museMcpStartupFault");
   if (isMissingClaudeSession(provider, message)) return sourceText("error.provider.claudeSessionMissing");
+  if (isRefusedClaudeMcpHistory(provider, message)) return sourceText("error.provider.claudeMcpHistoryRefused");
   if (isClaudeContextOverflow(provider, message)) return sourceText("error.provider.claudeContextFull");
   return null;
 }

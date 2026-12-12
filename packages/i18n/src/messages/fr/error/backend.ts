@@ -265,6 +265,17 @@ export const messages = {
     "Le serveur a refusé le compte avec lequel vous vous êtes connecté. Vérifiez que ce compte peut utiliser le service. Pour utiliser un autre compte, déconnectez-vous, puis reconnectez-vous.",
   "error.backend.mcpSignInClientRefused":
     "Le serveur de connexion n’a pas accepté BINDER à la fin de la connexion. Connectez-vous à nouveau : BINDER s’enregistre de nouveau auprès du serveur.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} a atteint la limite du jour d’BINDER pour ce compte Google. Le service fonctionnera de nouveau demain.",
+  "error.backend.googleMcpLimited": "Google limite l’utilisation de {service} pour le moment. Réessayez plus tard.",
+  "error.backend.googleAppsLimitReached":
+    "{service} est arrêté : ce serveur a utilisé sa limite mensuelle de crédits pour les apps Google. Un propriétaire ou un administrateur peut modifier la limite dans Paramètres du serveur > Apps Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} est arrêté : ce serveur n'a pas assez de crédits pour d'autres appels aux apps Google. Un propriétaire ou un administrateur peut acheter des crédits dans Paramètres du serveur > Apps Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER ne peut pas obtenir de crédits pour les appels à {service} pour le moment. Réessayez plus tard.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Ce serveur n’a plus d’appels payés aux applications Google ce mois-ci. Ajoutez des crédits, puis réessayez.",
   "error.backend.mcpSignInAppRefused":
     "Le serveur de connexion n’a pas accepté l’app de connexion de ce serveur. Vérifiez l’ID client et le secret client de l’app de connexion, puis reconnectez-vous.",
   "error.backend.mcpCommandNotFound": "Commande introuvable : {command}",
@@ -285,6 +296,7 @@ export const messages = {
     "Ce serveur demande une connexion, et BINDER ne se connecte qu’en https. Remplacez l’URL par {url}.",
   "error.backend.mcpSignInCancelled": "La connexion a été annulée.",
   "error.backend.mcpSignInTimedOut": "La connexion n’a pas été terminée dans le navigateur.",
+  "error.backend.mcpSignInRefused": "La page de connexion a refusé l’accès. Reconnectez-vous.",
   "error.backend.mcpSignInResponseTimedOut": "La réponse à la connexion n’est pas arrivée à temps.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER n’a pas pu lire les informations de connexion de ce serveur. Vérifiez l’adresse du serveur et réessayez.",
@@ -313,6 +325,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER n’a pas pu renouveler la connexion à ce serveur MCP pour le moment. La connexion est conservée, et la prochaine requête réessaiera. Si cette erreur persiste, l’utilisateur peut se déconnecter du serveur dans BINDER, puis se reconnecter.",
   "error.backend.mcpServerUnreachable": "BINDER n’a pas pu joindre le serveur. Vérifiez l’URL et votre réseau.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER ne fait pas confiance au certificat de sécurité de ce serveur. Vérifiez que l’ordinateur qui exécute BINDER lui fait confiance. Si vous l’avez approuvé après le démarrage d’BINDER, quittez BINDER sur cet ordinateur et rouvrez-le.",
   "error.backend.mcpLocalServerOff":
     "Aucun serveur ne répond à {address} sur cet ordinateur. Démarrez le serveur ou activez-le dans l’app qui l’exécute, puis réessayez.",
   "error.backend.mcpServerBlocked":
@@ -351,6 +365,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "La limite de lecture n’est plus disponible.",
   "error.backend.sharedFileOutside": "Le fichier partagé doit se trouver dans le dossier partagé.",
   "error.backend.sharedPathIsFolder": "Le chemin partagé est un dossier, pas un fichier.",
+  "error.backend.pathIsFolder":
+    "Ce lien pointe vers un dossier, pas vers un fichier. Demandez à l’agent un lien vers un fichier du dossier.",
   "error.backend.sharedPathNotFile": "Le chemin partagé n’est pas un fichier.",
   "error.backend.workspaceFileOutside": "Le fichier doit se trouver dans l’espace de travail de l’agent.",
   "error.backend.workspacePathNotFile": "Le chemin de l’espace de travail n’est pas un fichier.",
@@ -436,6 +452,8 @@ export const messages = {
     "Le serveur a répondu {status}. Vérifiez la clé d’API ou les autres identifiants.",
   "error.backend.mcpServerHttpUrl":
     "Le serveur a répondu {status}. Vérifiez l’URL. Le lien est peut-être erroné, expiré ou supprimé.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} bloque les connexions depuis le réseau de l’ordinateur qui exécute BINDER. Se reconnecter ne sert à rien. Réessayez plus tard ou utilisez un autre réseau.",
   "error.backend.mcpServerBearerKey":
     "Ce serveur utilise une clé d’API, pas une connexion. Dans En-têtes, mettez Authorization comme clé et, comme valeur, Bearer, une espace, puis votre clé d’API.",
   "error.backend.mcpSignInAppUrl": "L’app de connexion nécessite une URL de serveur valide.",
@@ -475,4 +493,12 @@ export const messages = {
     "Cet agent a {count} tâches ouvertes. Fermez une tâche, puis lancez-en ou ouvrez-en une autre.",
   "error.backend.taskRemoteUnsupported": "Les tâches sont disponibles uniquement pour les agents de cet ordinateur.",
   "error.backend.taskStartFailed": "BINDER n’a pas pu lancer la tâche. Faites plutôt le travail dans ce tour.",
+  "error.backend.dashboardCardLimit": "Le Tableau de bord ne peut contenir que {limit} cartes.",
+  "error.backend.dashboardCardGone": "La carte n’existe pas ou a déjà été retirée.",
+  "error.backend.dashboardCardSize": "La carte ne peut pas avoir cette taille.",
+  "error.backend.dashboardChart": "Le graphique de la carte n’est pas valide.",
+  "error.backend.dashboardContent": "Le titre ou le contenu de la carte est vide ou trop long.",
+  "error.backend.dashboardRefresh":
+    "La mise à jour automatique nécessite une commande et un intervalle de 10 secondes à 1 jour.",
+  "error.backend.googleSignInUnavailable": "BINDER n’a pas pu terminer la connexion à Google. Réessayez plus tard.",
 } as const satisfies PartialTranslation<typeof source>;

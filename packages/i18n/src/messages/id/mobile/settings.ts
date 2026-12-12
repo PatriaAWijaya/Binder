@@ -31,21 +31,13 @@ export const messages = {
   "mobile.settings.billing.noPlans": "Tidak ada paket",
   "mobile.settings.billing.loading": "Memuat penagihan…",
   "mobile.settings.billing.loadFailed": "Tidak bisa memuat penagihan. Coba lagi.",
-  "mobile.settings.billing.empty": "Tidak ada paket di akun ini.",
-  "mobile.settings.billing.plan": "Paket",
   "mobile.settings.billing.period": "Periode penagihan",
-  "mobile.settings.billing.renewsOn": "Diperpanjang pada",
-  "mobile.settings.billing.endsOn": "Berakhir pada",
-  "mobile.settings.billing.price": "Harga",
   "mobile.settings.billing.pricePerMonth": "{price} / bulan",
   "mobile.settings.billing.pricePerYear": "{price} / tahun",
-  "mobile.settings.billing.statusLabel": "Status",
   "mobile.settings.billing.status.trialing": "Uji coba",
   "mobile.settings.billing.status.pastDue": "Pembayaran gagal",
   "mobile.settings.billing.status.unpaid": "Belum dibayar",
   "mobile.settings.billing.status.paused": "Dijeda",
-  "mobile.settings.billing.footer":
-    "Untuk mengubah paket atau cara bayar, atau melihat faktur, buka Pengaturan → Penagihan di BINDER pada komputer Anda.",
   "mobile.settings.support.help": "Dapatkan bantuan",
   "mobile.settings.support.discord": "Buka tiket di Discord",
   "mobile.settings.support.discordHint": "Cara tercepat mendapatkan bantuan",
@@ -73,7 +65,6 @@ export const messages = {
   "mobile.settings.sessions.title": "Perangkat yang masuk",
   "mobile.settings.sessions.loading": "Memuat sesi…",
   "mobile.settings.sessions.refresh": "Segarkan sesi",
-  "mobile.settings.sessions.updateFailed": "Tidak bisa memperbarui sesi akun. Segarkan lalu coba lagi.",
   "mobile.settings.sessions.empty": "Tidak ada sesi akun aktif.",
   "mobile.settings.sessions.row": "{kind} · Terakhir aktif {date}",
   "mobile.settings.sessions.rowCurrent": "{kind} · Terakhir aktif {date} · Perangkat ini",
@@ -164,22 +155,12 @@ export const messages = {
   "mobile.settings.liveActivities.retry": "Coba lagi menyimpan pengaturan Live Activities",
   "mobile.settings.notifications.title": "Notifikasi",
   "mobile.settings.notifications.toggle": "Izinkan notifikasi",
-  "mobile.settings.notifications.footer":
-    "Agen memberi tahu Anda saat selesai, berhenti karena kesalahan, atau butuh masukan, persetujuan, atau langkah di browser. Tidak ada yang masuk saat BINDER dipakai di sini atau di app desktop. Saat Live Activity tampil, ia menampilkan peristiwanya.",
-  "mobile.settings.notifications.footerAndroid":
-    "Agen memberi tahu Anda saat selesai, berhenti karena kesalahan, atau butuh masukan, persetujuan, atau langkah di browser. Tidak ada yang masuk saat BINDER dipakai di sini atau di app desktop.",
   "mobile.settings.notifications.denied": "Notifikasi untuk BINDER mati di Pengaturan iOS.",
   "mobile.settings.notifications.deniedAndroid": "Notifikasi untuk BINDER mati di pengaturan Android.",
   "mobile.settings.notifications.openSettings": "Buka Pengaturan iOS",
   "mobile.settings.notifications.openSettingsAndroid": "Buka pengaturan Android",
   "mobile.settings.notifications.preview": "Tampilkan pratinjau balasan",
-  "mobile.settings.notifications.previewFooter":
-    "Menampilkan awal balasan, pertanyaan, atau tindakan yang perlu disetujui. Apple dan layanan akun BINDER tidak bisa membacanya.",
-  "mobile.settings.notifications.previewFooterAndroid":
-    "Menampilkan awal balasan, pertanyaan, atau tindakan yang perlu disetujui. Google dan layanan akun BINDER tidak bisa membacanya.",
   "mobile.settings.notifications.threadReplies": "Balasan thread",
-  "mobile.settings.notifications.threadRepliesFooter":
-    "Balasan thread memberi tahu Anda saat agen selesai atau berhenti karena kesalahan di thread. Tanpa itu, thread tetap memberi tahu Anda saat butuh masukan atau persetujuan.",
   "mobile.settings.notifications.sound": "Suara",
   "mobile.settings.notifications.playSound": "Putar suara",
   "mobile.settings.notifications.sound.openbot": "BINDER",
@@ -189,10 +170,6 @@ export const messages = {
   "mobile.settings.notifications.sound.press": "Klik",
   "mobile.settings.notifications.sound.default": "Default iOS",
   "mobile.settings.notifications.sound.defaultAndroid": "Default Android",
-  "mobile.settings.notifications.soundFooter":
-    "Notifikasi dan Live Activity memutar suara ini. Live Activity juga menyalakan layar. Suara BINDER adalah suara yang dimainkan app desktop saat tugas selesai. Empat suara sesudahnya adalah suara dari tema suara desktop.",
-  "mobile.settings.notifications.soundFooterAndroid":
-    "Notifikasi memutar suara ini. Suara BINDER adalah suara yang dimainkan app desktop saat tugas selesai. Empat suara sesudahnya adalah suara dari tema suara desktop.",
   "mobile.settings.notifications.level.all": "Semua aktivitas",
   "mobile.settings.notifications.level.needsMe": "Hanya bila butuh saya",
   "mobile.settings.notifications.level.nothing": "Tidak ada",
@@ -323,13 +300,7 @@ export const messages = {
     "Versi app ini tidak bisa membacakan balasan. Perbarui app untuk memakai percakapan suara.",
   "mobile.settings.voice.removeFailed": "Tidak bisa menghapusnya. Coba lagi.",
   "mobile.settings.voice.engine.title": "Suara balasan",
-  "mobile.settings.voice.engine.footer": "Suara yang dicentang membacakan balasan agen dalam percakapan suara.",
-  "mobile.settings.voice.supertonic.footer":
-    "Unduh model sekali, sebaiknya lewat Wi-Fi. Model tetap di ponsel ini sampai Anda menghapusnya.",
-  "mobile.settings.voice.supertonic.model": "Model suara",
   "mobile.settings.voice.supertonic.downloading": "Mengunduh… {percent}",
-  "mobile.settings.voice.supertonic.ready": "Diunduh · {size}",
-  "mobile.settings.voice.supertonic.missing": "Belum diunduh · {size}",
   "mobile.settings.voice.supertonic.verifyFailed": "Berkas yang diunduh rusak. Unduh lagi.",
   "mobile.settings.voice.supertonic.downloadFailed": "Unduhan berhenti. Periksa koneksi lalu unduh lagi.",
   "mobile.settings.voice.supertonic.download": "Unduh",
@@ -354,9 +325,6 @@ export const messages = {
   "mobile.settings.voice.elevenLabs.testFailed": "ElevenLabs tidak menjawab. Coba lagi.",
   "mobile.settings.voice.elevenLabs.refused": "ElevenLabs menolak permintaan: {reason}",
   "mobile.settings.voice.elevenLabs.getKey": "Dapatkan kunci API",
-  "mobile.settings.voice.engine.supertonicReady": "Di ponsel ini · {voice}",
-  "mobile.settings.voice.engine.supertonicMissing": "Perlu diunduh · {size}",
-  "mobile.settings.voice.engine.elevenLabsNoKey": "Tambahkan kunci API untuk memakainya",
   "mobile.settings.voice.choiceFooter": "Ketuk suara untuk memakainya. Ketuk putar untuk mendengarnya dulu.",
   "mobile.settings.voice.choiceDownloadFirst": "Unduh Supertonic 3 di Pengaturan > Suara untuk mendengar suaranya.",
   "mobile.settings.voice.playVoice": "Putar {name}",
@@ -371,35 +339,16 @@ export const messages = {
   "mobile.settings.voice.elevenLabs.permissionsFooter":
     "Di ElevenLabs, buka Developers > API keys lalu buat kunci. Bila Anda menyalakan Restrict key, atur izin ini dan biarkan yang lain mati. Kunci tanpa batasan juga bisa dipakai.",
   "mobile.settings.voice.recognition.title": "Pengenalan ucapan",
-  "mobile.settings.voice.recognition.footer":
-    "Mesin yang dicentang mengenali ucapan Anda dalam percakapan suara dan saat mendikte.",
   "mobile.settings.voice.recognition.system": "Pengenalan telepon",
-  "mobile.settings.voice.recognition.systemHint": "Tanpa unduhan · satu bahasa sekali waktu",
-  "mobile.settings.voice.recognition.parakeetReady": "Di ponsel ini · menemukan bahasanya sendiri",
   "mobile.settings.voice.recognition.parakeetUnsupported": "Butuh ponsel dengan memori 6 GB atau lebih",
-  "mobile.settings.voice.recognition.parakeetFooter":
-    "Parakeet berjalan di ponsel ini, seperti di desktop. Ia menemukan bahasa yang Anda ucapkan, dalam 25 bahasa Eropa, dan ucapan Anda tetap di ponsel. Sampai model diunduh, pengenal telepon yang mendengarkan.",
-  "mobile.settings.voice.recognition.parakeetUnifiedReady": "Di ponsel ini · hanya bahasa Inggris",
-  "mobile.settings.voice.recognition.parakeetUnifiedFooter":
-    "Parakeet Unified berjalan di ponsel ini, seperti di desktop. Ia hanya mendengar bahasa Inggris, dengan tanda baca dan kesalahan lebih sedikit daripada Parakeet v3, dan ucapan Anda tetap di ponsel. Sampai model diunduh, pengenal telepon yang mendengarkan.",
-  "mobile.settings.voice.recognition.qwenReady": "Di ponsel ini · juga campuran Tionghoa dan Inggris",
-  "mobile.settings.voice.recognition.qwenFooter":
-    "Qwen3-ASR berjalan di ponsel ini. Ia menemukan bahasa yang Anda ucapkan, dalam 30 bahasa dan 22 dialek Tionghoa, juga saat Anda mencampur Tionghoa dan Inggris dalam satu kalimat. Ucapan Anda tetap di ponsel. Sampai model diunduh, pengenal telepon yang mendengarkan.",
-  "mobile.settings.voice.recognition.elevenLabsHint": "Lebih dari 90 bahasa · mengirim ucapan Anda ke ElevenLabs",
-  "mobile.settings.voice.recognition.model": "Model ucapan",
   "mobile.settings.voice.recognition.removeTitle": "Hapus model ucapan?",
   "mobile.settings.voice.recognition.removeBody": "Pengenal telepon mendengarkan sampai Anda mengunduh model lagi.",
   "mobile.settings.voice.elevenLabs.permissionTranscriptionHint":
     "Mengenali ucapan Anda saat ElevenLabs Scribe dicentang.",
-  "mobile.settings.voice.tab.listening": "Mendengarkan",
-  "mobile.settings.voice.tab.speaking": "Berbicara",
   "mobile.settings.voice.pause.title": "Jeda sebelum mengirim",
   "mobile.settings.voice.pause.label": "Tunggu kata baru",
-  "mobile.settings.voice.pause.footer":
-    "Dalam percakapan suara, BINDER mengirim kata-kata Anda saat tidak mengenali kata baru selama ini. Suara bising tanpa kata tidak membuatnya terus mendengarkan. Pilih jeda lebih lama bila Anda berbicara pelan atau berhenti untuk berpikir.",
   "mobile.settings.voice.pause.seconds": "{seconds} dtk",
   "mobile.settings.voice.speed.title": "Kecepatan balasan",
-  "mobile.settings.voice.speed.footer": "Kecepatan balasan yang dibacakan BINDER, juga dalam percakapan suara.",
   "mobile.settings.voice.speed.value": "{speed}×",
   "mobile.settings.voice.gptLive.title": "Suara live GPT",
   "mobile.settings.voice.gptLive.footer":
@@ -416,15 +365,9 @@ export const messages = {
   "mobile.settings.voice.gptLive.status.update": "Butuh BINDER yang lebih baru di komputernya",
   "mobile.settings.voice.gptLive.status.signIn": "Masuk ke Codex dengan ChatGPT",
   "mobile.settings.voice.server.title": "Server suara",
-  "mobile.settings.voice.server.row": "Server yang kompatibel dengan OpenAI",
-  "mobile.settings.voice.server.notSetUp": "Belum disiapkan",
   "mobile.settings.voice.server.footer":
     "Server Anda sendiri dengan rute OpenAI /v1/audio, seperti Speaches atau Kokoro-FastAPI, seperti di desktop. BINDER hanya mengirim rekaman dan teks balasan ke alamatnya, dan ponsel harus bisa menjangkaunya, misalnya pada jaringan yang sama.",
   "mobile.settings.voice.server.choice": "Server suara Anda",
-  "mobile.settings.voice.server.dictationReady": "Di server suara Anda · {model}",
-  "mobile.settings.voice.server.dictationOff": "Siapkan dikte di server suara Anda",
-  "mobile.settings.voice.server.speechReady": "Di server suara Anda · {model} · {voice}",
-  "mobile.settings.voice.server.speechOff": "Siapkan balasan lisan di server suara Anda",
   "mobile.settings.voice.server.address": "Alamat",
   "mobile.settings.voice.server.addressHint": "Alamat dasar API, seperti http://studio.local:8000/v1.",
   "mobile.settings.voice.server.apiKey": "Kunci API (opsional)",
@@ -446,15 +389,6 @@ export const messages = {
   "mobile.settings.voice.server.removeFailed": "Tidak bisa menghapus server suara.",
   "mobile.settings.voice.elevenLabs.recognitionFooter":
     "BINDER mengalirkan ucapan Anda ke ElevenLabs dengan token sekali pakai, dan ElevenLabs menagih akun Anda. Kunci tetap di ponsel ini.",
-  "mobile.settings.voice.elevenLabs.model.title": "Model",
-  "mobile.settings.voice.elevenLabs.model.footer":
-    "Tiap model punya harga sendiri di ElevenLabs. Perubahan berlaku untuk balasan berikutnya.",
-  "mobile.settings.voice.elevenLabs.model.flash": "Tercepat",
-  "mobile.settings.voice.elevenLabs.model.multilingual": "Lebih alami · lebih lambat",
-  "mobile.settings.voice.elevenLabs.model.v3": "Ekspresif · lambat",
-  "mobile.settings.voice.elevenLabs.model.v4Turbo": "90+ bahasa · cepat",
-  "mobile.settings.voice.elevenLabs.model.v4": "Kualitas terbaik · 90+ bahasa · lambat",
-  // Settings > Agents: the agent defaults of a server where the reader is an owner or admin.
   "mobile.settings.agents.title": "Agen",
   "mobile.settings.agents.serversFooter":
     "Pilih server. Hanya server tempat Anda menjadi pemilik atau admin yang tampil di sini.",
@@ -523,7 +457,6 @@ export const messages = {
   "mobile.settings.shortcuts.card.noAgent.action": "Pilih agen",
   "mobile.settings.shortcuts.card.locked.title": "BINDER terkunci",
   "mobile.settings.shortcuts.card.locked.action": "Buka BINDER",
-  "mobile.settings.shortcuts.footer": "Send Message di app Shortcuts mengirim ke agen ini. App tidak terbuka.",
   "mobile.settings.shortcuts.send.sent": "Terkirim",
   "mobile.settings.shortcuts.send.failed": "BINDER tidak bisa mengirim ini.",
   "mobile.settings.shortcuts.send.unconfirmed": "Tidak ada jawaban dari server. Pesan bisa jadi sudah ada di chat.",

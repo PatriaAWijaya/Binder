@@ -13,11 +13,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { RequestOptions } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import {
   CallToolRequestSchema,
+  ErrorCode,
   GetPromptRequestSchema,
   ListPromptsRequestSchema,
   ListResourcesRequestSchema,
   ListResourceTemplatesRequestSchema,
   ListToolsRequestSchema,
+  McpError,
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
@@ -30,6 +32,7 @@ const logger = createOpenBotLogger("github-mcp-proxy");
 
 /** A GitHub call rarely takes long. The limit only stops a call that GitHub never answers. */
 const UPSTREAM_TIMEOUT_MS = 5 * 60_000;
+const UPSTREAM_CONNECT_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 /** GitHub's answer when the installation does not have a permission that the call needs. */
 const MISSING_PERMISSION = "Resource not accessible by integration";
@@ -322,7 +325,7 @@ export class GitHubMcpProxy {
       const transport = new StreamableHTTPClientTransport(new URL(this.#options.upstreamUrl), {
         requestInit: { headers: { Authorization: `Bearer ${token}` } },
       });
-      upstream = { client, ready: yield* Effect.cached(githubCall(() => client.connect(transport))) };
+      upstream = { client, ready: yield* Effect.cached(connectUpstream(client, transport)) };
       this.#upstreams.set(token, upstream);
     }
     const current = upstream;
@@ -354,7 +357,27 @@ export class GitHubMcpProxy {
   }
 }
 
-/** GitHub's answer to a token that is not valid, for example after the user revoked the app on GitHub. */
+class GitHubToolServerNoAnswer extends Error {
+  readonly code = "ETIMEDOUT";
+}
+
+function connectUpstream(
+  client: Client,
+  transport: StreamableHTTPClientTransport,
+): Effect.Effect<void, GitHubOperationError> {
+  return githubCall(() => client.connect(transport, { timeout: UPSTREAM_CONNECT_TIMEOUT_MS })).pipe(
+    Effect.mapError((failure) =>
+      failure.cause instanceof McpError && failure.cause.code === ErrorCode.RequestTimeout
+        ? new GitHubOperationError({
+            cause: new GitHubToolServerNoAnswer("GitHub's MCP server did not answer in time.", {
+              cause: failure.cause,
+            }),
+          })
+        : failure,
+    ),
+  );
+}
+
 function isRefused(error: unknown): boolean {
   return error instanceof StreamableHTTPError && error.code === 401;
 }

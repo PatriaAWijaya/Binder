@@ -91,3 +91,10 @@ function delimitedMath(source: string, open: string, close: string, display: boo
   }
   return null;
 }
+
+export function chatMathBlockInterrupts(source: string, end: number): boolean {
+  for (let line = source.indexOf("\n") + 1; line > 0 && line < end; line = source.indexOf("\n", line) + 1) {
+    if (blockChatMath(source.slice(line))) return true;
+  }
+  return false;
+}

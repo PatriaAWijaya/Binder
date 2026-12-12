@@ -18,14 +18,9 @@ export const messages = {
   "mobile.auth.scanner.keepCentered": "Jaga kode QR tetap di tengah bingkai.",
   "mobile.auth.scanner.connectFallback": "BINDER tidak dapat menghubungkan ponsel ini.",
   "mobile.auth.scanner.cameraFailed": "Kamera tidak dapat dimulai. Coba lagi.",
-  "mobile.auth.camera.title": "Akses kamera diperlukan",
   "mobile.auth.camera.pairingReason":
     "BINDER memakai kamera hanya untuk memindai kode QR sekali pakai yang ditampilkan di aplikasi desktop.",
   "mobile.auth.camera.invitationReason": "BINDER memakai kamera hanya untuk memindai kode QR undangan.",
-  "mobile.auth.camera.blocked":
-    "Akses kamera diblokir. Nyalakan untuk BINDER di pengaturan perangkat, lalu kembali ke sini untuk memindai kode.",
-  "mobile.auth.camera.allow": "Izinkan akses kamera",
-  "mobile.auth.camera.openSettings": "Buka pengaturan",
   "mobile.auth.signIn.title": "Agen Anda, di mana saja.",
   "mobile.auth.signIn.subtitle": "Hubungkan ke BINDER di komputer Anda.",
   "mobile.auth.signIn.helpTitle": "Di mana kode QR?",

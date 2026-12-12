@@ -77,6 +77,16 @@ export const messages = {
   "error.remote.requestFailed": "远程请求失败。",
   "error.remote.pinnedKeyMissing": "远程主机没有固定的设备密钥。",
   "error.remote.hostDidNotConnect": "WebRTC 主机未连接。",
+  "error.remote.hostKeyMissing":
+    "此服务器的安全密钥缺失或已更改，BINDER 无法验证此服务器。请让服务器所有者检查服务器。",
+  "error.remote.connectionNotStarted": "BINDER 无法开始连接此服务器。如果问题持续，请退出 BINDER 并重新打开。",
+  "error.remote.connectionServiceUnreachable":
+    "此电脑无法连接 BINDER 连接服务。请检查网络连接。BINDER 会自动重新连接。",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "此设备无法连接 BINDER 连接服务。请检查网络连接和 VPN。BINDER 会自动重新连接。",
+  "error.remote.serverAnswerTimeout": "服务器未及时响应。BINDER 会自动重新连接。",
+  "error.remote.signInConnectionClosed":
+    "登录时与服务器的连接已关闭。如果反复出现，请确认服务器和此设备的日期和时间正确。",
   "error.remote.connectionCancelled": "远程连接已取消。",
   "error.remote.hostDisconnected": "WebRTC 主机已断开。",
   "error.remote.eventGap": "主机事件序列存在断档。",
@@ -172,6 +182,8 @@ export const messages = {
   // How a direct (WebRTC) connection ended.
   "error.remote.iceFailed": "无法与主机建立直连。防火墙、VPN 或代理可能阻断了连接。",
   "error.remote.iceDisconnected": "与主机的直连已断开。",
+  "error.remote.webrtcBlocked":
+    "此设备阻止了 BINDER 所需的连接。如果已打开锁定模式，请在“设置”>“隐私与安全性”>“锁定模式”中为 BINDER 关闭它。",
   // Account service (control plane) refusals, by their error code.
   "error.remote.directoryUnreachable": "BINDER 无法连接 BINDER 服务，请检查网络连接。",
   "error.remote.directoryTimeout": "BINDER 服务未及时响应，请重试。",

@@ -28,6 +28,13 @@ export interface AppBehaviorPreference {
   keepAwakeOnBattery: boolean | null;
   /** When `Cmd + Q` needs a hold or a second press. Null on Windows, on Linux and on a server. */
   quitGuard: QuitGuard | null;
+  /**
+   * Whether the app uses the GPU to draw. Null where this run of the app does not offer the choice.
+   * Absent when the sender does not say.
+   */
+  useGpu?: boolean | null;
+  /** The `useGpu` value this run of the app started with. Null and absent as `useGpu`. */
+  useGpuAtStart?: boolean | null;
 }
 
 /** The choices to change. A choice that is not given keeps its value. */

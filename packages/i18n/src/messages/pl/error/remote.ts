@@ -82,6 +82,17 @@ export const messages = {
   "error.remote.requestFailed": "Zdalne żądanie nie powiodło się.",
   "error.remote.pinnedKeyMissing": "Zdalny host nie ma przypiętego klucza urządzenia.",
   "error.remote.hostDidNotConnect": "Host WebRTC nie połączył się.",
+  "error.remote.hostKeyMissing":
+    "BINDER nie może zweryfikować tego serwera, ponieważ brakuje jego klucza bezpieczeństwa lub klucz się zmienił. Poproś właściciela serwera o sprawdzenie serwera.",
+  "error.remote.connectionNotStarted":
+    "BINDER nie mógł nawiązać połączenia z tym serwerem. Jeśli problem się powtarza, zamknij BINDER i otwórz go ponownie.",
+  "error.remote.connectionServiceUnreachable":
+    "Ten komputer nie może połączyć się z usługą połączeń BINDER. Sprawdź jego połączenie z internetem. BINDER połączy się ponownie automatycznie.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "To urządzenie nie może połączyć się z usługą połączeń BINDER. Sprawdź jego połączenie z internetem i VPN. BINDER połączy się ponownie automatycznie.",
+  "error.remote.serverAnswerTimeout": "Serwer nie odpowiedział na czas. BINDER połączy się ponownie automatycznie.",
+  "error.remote.signInConnectionClosed":
+    "Połączenie z serwerem zostało zamknięte podczas logowania. Jeśli to się powtarza, sprawdź datę i godzinę na serwerze i na tym urządzeniu.",
   "error.remote.connectionCancelled": "Zdalne połączenie zostało anulowane.",
   "error.remote.hostDisconnected": "Host WebRTC rozłączył się.",
   "error.remote.eventGap": "W sekwencji zdarzeń hosta jest luka.",
@@ -180,6 +191,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Nie udało się nawiązać bezpośredniego połączenia z hostem. Może je blokować zapora, VPN lub serwer proxy.",
   "error.remote.iceDisconnected": "Bezpośrednie połączenie z hostem zostało utracone.",
+  "error.remote.webrtcBlocked":
+    "To urządzenie blokuje połączenie, którego potrzebuje BINDER. Jeśli tryb blokady jest włączony, wyłącz go dla BINDER w Ustawienia > Prywatność i ochrona > Tryb blokady.",
   "error.remote.directoryUnreachable": "BINDER nie mógł połączyć się z usługą BINDER. Sprawdź połączenie.",
   "error.remote.directoryTimeout": "Usługa BINDER nie odpowiedziała na czas. Spróbuj ponownie.",
   "error.remote.inviteAlreadyUsed": "To zaproszenie zostało już użyte. Poproś o nowe zaproszenie.",

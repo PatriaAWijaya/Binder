@@ -11,7 +11,8 @@
 import { boolean, fields, identifier, list } from "./admin-wire";
 import { MCP_SIGN_IN_ROUTES } from "./mcp-sign-in-v1";
 import { isMcpRoute, MCP_ROUTES, mcpResponse, mcpServerConfigWire } from "./mcp-v1";
-import type { TeamProtocolV2Json } from "./v2";
+import { teamRoutePathname } from "./route-pathname";
+import type { TeamProtocolV2Json } from "./webrtc-framing";
 
 export const MCP_MANY_SERVERS_CAPABILITY = "mcp-many-servers-v1";
 /** The rows of one list for a peer that sends `mcp-many-servers-v1`. */
@@ -24,7 +25,7 @@ const signIns = list(fields({ mcpServerId: identifier, signedIn: boolean }), 100
 const SIGN_IN_LIST_ROUTES: ReadonlySet<string> = new Set([MCP_SIGN_IN_ROUTES.list, MCP_SIGN_IN_ROUTES.signOut]);
 
 function pathname(path: string): string {
-  return new URL(path, "http://openbot.invalid").pathname;
+  return teamRoutePathname(path);
 }
 
 /** A response of `mcp-servers-v1` with the longer list. Every other response keeps its frozen codec. */

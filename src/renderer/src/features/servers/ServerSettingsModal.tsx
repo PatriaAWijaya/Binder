@@ -1,3 +1,4 @@
+import { googleAppsCharged, googleAppsMonth } from "@openbot/contracts/google-apps-usage";
 import type {
   AvatarImageInput,
   HostedSitesDesktopApi,
@@ -10,6 +11,7 @@ import type {
   UpdateTeamMemberInput,
 } from "@openbot/contracts/ipc";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
+import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
 import {
@@ -20,6 +22,7 @@ import {
   AlertIcon,
   AppWindow,
   ArrowLeftRight,
+  Blocks,
   Bot,
   Brain,
   Button,
@@ -53,6 +56,7 @@ import {
   type HostedSiteDeleteResult,
 } from "@openbot/ui/features/settings/stores/hosted-sites-store";
 import { useText } from "@openbot/ui/text";
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { type ServerBrowserProfilesOptions, ServerBrowserProfilesPanel } from "../browser/ServerBrowserProfilesPanel";
@@ -76,6 +80,8 @@ import type { ServerBrowsingMemoryOptions } from "./ServerBrowsingMemorySetting"
 import type { CompanySignInCalls } from "./ServerCompanySignInSection";
 import { ServerCrmSetting } from "./ServerCrmSetting";
 import { ServerDesktopPanel } from "./ServerDesktopPanel";
+import type { ServerGeminiLiveKeyOptions } from "./ServerGeminiLiveKeySetting";
+import { type ServerGoogleAppsOptions, ServerGoogleAppsPanel } from "./ServerGoogleAppsPanel";
 import { type ServerImportDetail, type ServerImportOptions, ServerImportPanel } from "./ServerImportPanel";
 import type { ServerMemoryLimitOptions } from "./ServerMemoryLimitSetting";
 import type { ServerMemoryReviewOptions } from "./ServerMemoryReviewSetting";
@@ -83,6 +89,10 @@ import { createServerMemorySection } from "./ServerMemorySection";
 import { type ServerPersonalityOptions, ServerPersonalitySetting } from "./ServerPersonalitySetting";
 import { createServerRolesSection, type ServerAgentAccessOptions } from "./ServerRolesSection";
 import { type ServerRoutineFeedOptions, ServerRoutineFeedPanel } from "./ServerRoutineFeedPanel";
+import {
+  type ServerSharedInstructionsOptions,
+  ServerSharedInstructionsSetting,
+} from "./ServerSharedInstructionsSetting";
 import type { ServerSkillLearningOptions } from "./ServerSkillLearningSetting";
 import type { ServerTimezoneOptions } from "./ServerTimezoneSetting";
 import { type ServerTransferOptions, ServerTransferPanel } from "./ServerTransferPanel";
@@ -188,20 +198,11 @@ export interface ServerSettingsModalProps {
    * server or a remote host with `host-timezone-v1` that this member administers.
    */
   hostTimezone?: ServerTimezoneOptions | undefined;
-  /**
-   * Agent defaults shows the thread limits only when a caller supplies this, and only for the local
-   * server or a remote host with `host-turn-limits-v1` that this member administers.
-   */
+  geminiLiveKey?: ServerGeminiLiveKeyOptions | undefined;
   hostTurnLimits?: ServerTurnLimitsOptions | undefined;
-  /**
-   * The Personality section shows only when a caller supplies this, and only for the local server or
-   * a remote host with `host-personality-v1` that this member administers.
-   */
+  googleApps?: ServerGoogleAppsOptions | undefined;
   hostPersonality?: ServerPersonalityOptions | undefined;
-  /**
-   * General shows how many memories each agent keeps only when a caller supplies this, and only for
-   * the local server or a remote host with `agent-memory-limit-v1` that this member administers.
-   */
+  hostSharedInstructions?: ServerSharedInstructionsOptions | undefined;
   hostMemoryLimit?: ServerMemoryLimitOptions | undefined;
   /**
    * General shows how often the agents review their memories only when a caller supplies this, and
@@ -321,6 +322,7 @@ export type ServerSettingsSection =
   | "audit"
   | "desktop"
   | "storage"
+  | "google-apps"
   | "sites"
   | "providers"
   | "updates"
@@ -340,6 +342,7 @@ const sections = {
   audit: { title: "server.settings.auditTitle", description: "server.settings.auditDescription" },
   desktop: { title: "server.settings.desktopTitle", description: "server.settings.desktopDescription" },
   storage: { title: "server.settings.storageTitle", description: "server.settings.storageDescription" },
+  "google-apps": { title: "settings.googleApps.title", description: "settings.googleApps.description" },
   sites: { title: "server.settings.hostedSitesTitle", description: "server.settings.hostedSitesDescription" },
   providers: { title: "server.settings.providersTitle", description: "server.settings.providersDescription" },
   updates: { title: "server.settings.updatesTitle", description: "server.settings.updatesDescription" },
@@ -372,6 +375,7 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
     "server.settings.browsingMemory",
   ],
   storage: ["settings.backgroundProcesses.title"],
+  "google-apps": ["settings.googleApps.limit.title", "settings.googleApps.balance.title"],
   experimental: ["server.settings.experimentalCrm"],
 };
 
@@ -391,6 +395,7 @@ const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group
   { value: "roles", icon: ShieldCheck, group: "server.settings.group.people" },
   { value: "audit", icon: History, group: "server.settings.group.people" },
   { value: "storage", icon: HardDrive, group: "server.settings.group.server" },
+  { value: "google-apps", icon: Blocks, group: "server.settings.group.server" },
   { value: "updates", icon: RefreshCw, group: "server.settings.group.server" },
   { value: "desktop", icon: Monitor, group: "server.settings.group.server" },
   { value: "import", icon: Download, group: "server.settings.group.server" },
@@ -469,10 +474,47 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, "host-personality-v1")) return undefined;
     return options;
   }
-  /** The CRM switch needs an owner or admin, a host with `crm-v1`, and a host that answers. */
+  function sharedInstructionsOptions(): ServerSharedInstructionsOptions | undefined {
+    const options = props.hostSharedInstructions;
+    if (!options || !actionsAvailable() || !serverCanAdminister(props.server, "host-shared-instructions-v1"))
+      return undefined;
+    return options;
+  }
+  const personalityTabAvailable = () => Boolean(personalityOptions() || sharedInstructionsOptions());
+  function agentsCard(customBehavior?: JSX.Element) {
+    return (
+      <SettingsSection title={t("server.settings.agents")}>
+        <ItemGroup class="settings-modal-card">
+          <Show when={personalityOptions()}>
+            {(options) => (
+              <ServerPersonalitySetting
+                {...options()}
+                serverId={props.server.id}
+                disabled={Boolean(busy())}
+                menuMount={modalElement()}
+                run={run}
+              />
+            )}
+          </Show>
+          {customBehavior}
+        </ItemGroup>
+      </SettingsSection>
+    );
+  }
   function crmHost(): CrmHost | undefined {
     if (!props.crm || !actionsAvailable() || !serverCanAdminister(props.server, CRM_CAPABILITY)) return undefined;
     return props.crm;
+  }
+  function googleAppsOptions(): ServerGoogleAppsOptions | undefined {
+    const options = props.googleApps;
+    if (
+      !options ||
+      !googleAppsCharged(googleAppsMonth(new Date())) ||
+      !actionsAvailable() ||
+      !serverCanAdminister(props.server, GOOGLE_APPS_USAGE_CAPABILITY)
+    )
+      return undefined;
+    return options;
   }
   const availableInitialSection = (): Section | null =>
     props.initialSection === "updates" && !props.hostUpdate ? null : (props.initialSection ?? null);
@@ -522,7 +564,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const sectionSupported = (value: Section): boolean => {
     switch (value) {
       case "personality":
-        return Boolean(personalityOptions());
+        return personalityTabAvailable();
       case "agents":
         return agents.available();
       case "memory":
@@ -537,6 +579,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         return remoteDesktopSection();
       case "storage":
         return Boolean(props.storage);
+      case "google-apps":
+        return Boolean(googleAppsOptions());
       case "sites":
         return Boolean(props.hostedSites);
       case "providers":
@@ -673,7 +717,13 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     },
   );
 
-  /** An opener that names a section of the same server moves to it; the effect above covers a new server. */
+  createEffect(
+    () => section() === "google-apps" && !googleAppsOptions(),
+    (gone) => {
+      if (gone) setSection(defaultSection());
+    },
+  );
+
   const requestedSection = createMemo(() => (props.open ? availableInitialSection() : null));
   createEffect(
     () => ({ requested: requestedSection(), request: props.initialSectionRequest }),
@@ -706,6 +756,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         value === "audit" ||
         value === "desktop" ||
         value === "storage" ||
+        value === "google-apps" ||
         value === "sites" ||
         value === "providers" ||
         value === "updates" ||
@@ -765,26 +816,24 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
             <memory.Panel />
           </Tabs.Content>
         </Show>
-        <Show when={personalityOptions()}>
-          {(options) => (
-            <Tabs.Content
-              value="personality"
-              class="settings-modal-tab-panel server-settings-panel"
-              data-tab="personality"
-            >
-              <SettingsSection title={t("server.settings.agents")}>
-                <ItemGroup class="settings-modal-card">
-                  <ServerPersonalitySetting
-                    {...options()}
-                    serverId={props.server.id}
-                    disabled={Boolean(busy())}
-                    menuMount={modalElement()}
-                    run={run}
-                  />
-                </ItemGroup>
-              </SettingsSection>
-            </Tabs.Content>
-          )}
+        <Show when={personalityTabAvailable()}>
+          <Tabs.Content
+            value="personality"
+            class="settings-modal-tab-panel server-settings-panel"
+            data-tab="personality"
+          >
+            <Show when={sharedInstructionsOptions()} fallback={agentsCard()}>
+              {(options) => (
+                <ServerSharedInstructionsSetting
+                  {...options()}
+                  serverId={props.server.id}
+                  disabled={Boolean(busy())}
+                  run={run}
+                  agentsCard={agentsCard}
+                />
+              )}
+            </Show>
+          </Tabs.Content>
         </Show>
         <Show when={agents.available()}>
           <Tabs.Content value="agents" class="settings-modal-tab-panel server-settings-panel" data-tab="agents">
@@ -827,6 +876,23 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                 storageGb={hostedPlanStorageGb(props.server)}
                 members={props.members}
                 {...storage()}
+              />
+            </Tabs.Content>
+          )}
+        </Show>
+        <Show when={googleAppsOptions()}>
+          {(options) => (
+            <Tabs.Content
+              value="google-apps"
+              class="settings-modal-tab-panel server-settings-panel"
+              data-tab="google-apps"
+            >
+              <ServerGoogleAppsPanel
+                {...options()}
+                serverId={props.server.id}
+                active={section() === "google-apps"}
+                disabled={Boolean(busy())}
+                run={run}
               />
             </Tabs.Content>
           )}

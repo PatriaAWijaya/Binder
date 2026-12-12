@@ -4,7 +4,7 @@
  * the same type. Drag between an output and an input in either direction, or press one and then the other.
  */
 
-import type { RoutineSchedule, StoredFileRow } from "@openbot/contracts/ipc";
+import type { AgentStepActivity, RoutineSchedule, StoredFileRow } from "@openbot/contracts/ipc";
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { Button, Kbd, LabelTooltip, Repeat, X } from "@openbot/ui";
 import type { JSX } from "@solidjs/web";
@@ -32,6 +32,15 @@ export type WfnPortType = "text" | "image" | "file";
 export type WfnPortSide = "in" | "out";
 /** "approval" means the step waits for the user to approve it; "failed" means the step stopped with an error. */
 export type WfnRunStatus = "waiting" | "running" | "done" | "failed" | "approval";
+
+/** What the agent of a running step does now, for the progress line of its node. */
+export interface WorkflowAgentProgress {
+  agentId: string;
+  detail: string;
+  previous: string | undefined;
+  activity: AgentStepActivity | null;
+  done: number;
+}
 export type WfnEdgeTone = "idle" | "run" | "done";
 /** A value that a node keeps on the board: a text, a choice or a switch. */
 export type WfnFieldValue = string | number | boolean;
@@ -95,6 +104,12 @@ export interface WfnEdge {
   type: WfnPortType;
   /** The branch output of a condition that the edge leaves from, as "yes" or "no". */
   branch?: string;
+}
+
+/** A take that a media step is making now, before its result lands. */
+export interface WfnPending {
+  id: string;
+  at: string;
 }
 
 /** The name of a port type, as its chip shows it. */
@@ -204,6 +219,12 @@ export interface WfnBoard {
   /** Copies a node. Only the canvas has it. */
   duplicate?: ((id: string) => void) | undefined;
   status: (id: string) => WfnRunStatus | undefined;
+  /** The step waits for an earlier step or for credits, so its node does not show it as working. */
+  waiting: (id: string) => boolean;
+  /** When the running step started, as an ISO time. */
+  startedAt: (id: string) => string | undefined;
+  /** What the agent of the running step does now. */
+  progress: (id: string) => WorkflowAgentProgress | undefined;
   /** Why a failed step stopped. */
   error: (id: string) => string | undefined;
   /** Runs a failed step again. Without it, a failed step shows no Retry. */
@@ -263,8 +284,16 @@ export interface WfnBoard {
   resetSize?: ((id: string) => void) | undefined;
   /** Every result of a step, oldest first. */
   results: (id: string) => readonly WfnResult[];
-  /** The result that the step picked, else its result from the run on view, else its latest. */
+  listsResults: (id: string) => boolean;
+  pending: (id: string) => readonly WfnPending[];
+  creditsShort: (id: string) => boolean;
+  markCreditsShort: (id: string, short: boolean) => void;
+  /** The result that the step shows: the picked one while it is still the newest, else the newest. */
   shown: (id: string) => WfnResult | undefined;
+  /** The newest result of the step in the run on view. */
+  newest: (id: string) => WfnResult | undefined;
+  /** The result that the user picked, while no newer result has landed. */
+  picked: (id: string) => string | undefined;
   pick: (id: string, result: string) => void;
   /** Adds a result and shows it. */
   record: (id: string, value: string, run?: number) => void;
@@ -317,6 +346,9 @@ export interface BoardOptions {
   /** The connections that go back to an earlier node, by connection ID. */
   loops?: () => ReadonlyMap<string, WorkflowLoop>;
   status?: (id: string) => WfnRunStatus | undefined;
+  waiting?: (id: string) => boolean;
+  startedAt?: (id: string) => string | undefined;
+  progress?: (id: string) => WorkflowAgentProgress | undefined;
   error?: (id: string) => string | undefined;
   retry?: (id: string) => void;
   runFrom?: (id: string) => void;
@@ -354,7 +386,8 @@ export interface BoardOptions {
    * `record` and `recordFailure` add.
    */
   resultsOf?: (id: string) => readonly WfnResult[];
-  /** The fields of the nodes when the board opens, such as the fields of a saved graph. */
+  listsResults?: (id: string) => boolean;
+  pendingOf?: (id: string) => readonly WfnPending[];
   fields?: Record<string, WfnFields> | undefined;
   features?: () => WorkflowFeatures | undefined;
   github?: () => WorkflowGitHubCanvas | undefined;
@@ -396,8 +429,8 @@ interface BoardState {
   points: Record<string, PortPoint>;
   message: string;
   results: Record<string, WfnResult[]>;
-  /** A result that the user picked in one step. It stays until the run on view changes. */
-  picked: Record<string, string>;
+  /** A result that the user picked in one step, with the newest result then. A newer result replaces it. */
+  picked: Record<string, { result: string; newest: string | undefined }>;
   viewing: number | null;
 }
 
@@ -528,8 +561,33 @@ export function inCanvas(root: Element | undefined, element: Element | null): bo
   );
 }
 
+const NO_PENDING: readonly WfnPending[] = [];
+
+export const showsStrip = (board: WfnBoard, id: string) =>
+  board.listsResults(id) && board.results(id).length + board.pending(id).length > 1;
+
+export const makingTake = (board: WfnBoard, id: string): WfnPending | undefined => {
+  const takes = board.pending(id);
+  const [first] = takes;
+  if (first === undefined) return undefined;
+  const picked = board.picked(id);
+  if (picked !== undefined) return takes.find((take) => take.id === picked);
+  const shown = board.shown(id);
+  return shown === undefined || (shown.id === board.newest(id)?.id && shown.at < first.at) ? first : undefined;
+};
+
 export function createBoard(options: BoardOptions) {
   const { t } = useText();
+  const [creditsShort, setCreditsShort] = createSignal<ReadonlySet<string>>(new Set());
+  const markCreditsShort = (id: string, short: boolean) => {
+    setCreditsShort((current) => {
+      if (current.has(id) === short) return current;
+      const next = new Set(current);
+      if (short) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
   const nameOf = (element: Element | null | undefined) => nodeName(element, t("workflow.board.stepFallback"));
   const [state, setState] = createStore<BoardState>({
     selection: untrack(() => (options.selected ? [options.selected] : [])),
@@ -895,7 +953,7 @@ export function createBoard(options: BoardOptions) {
     if (failed) result.failed = true;
     setState((draft) => {
       draft.results[id] = [...(draft.results[id] ?? []), result];
-      draft.picked[id] = result.id;
+      delete draft.picked[id];
     });
   };
 
@@ -927,6 +985,11 @@ export function createBoard(options: BoardOptions) {
   };
 
   const resultsOf = (id: string): readonly WfnResult[] => options.resultsOf?.(id) ?? state.results[id] ?? [];
+  const latestOf = (id: string): WfnResult | undefined => {
+    const list = resultsOf(id);
+    const viewing = state.viewing;
+    return viewing === null ? list.at(-1) : list.findLast((result) => result.run === viewing);
+  };
   const selectedIds = createMembership(() => state.selection);
   const removedIds = createMembership(() => state.removed);
   const lockedIds = createMembership(() => state.locked);
@@ -990,6 +1053,9 @@ export function createBoard(options: BoardOptions) {
     features: () => options.features?.(),
     github: () => options.github?.(),
     status: (id) => options.status?.(id),
+    waiting: (id) => options.waiting?.(id) ?? false,
+    startedAt: (id) => options.startedAt?.(id),
+    progress: (id) => options.progress?.(id),
     error: (id) => options.error?.(id),
     retry: options.retry,
     runFrom: options.runFrom,
@@ -1010,19 +1076,28 @@ export function createBoard(options: BoardOptions) {
     stretch: (id) => options.stretch?.(id) ?? "x",
     resetSize: options.resetSize,
     results: (id) => resultsOf(id),
+    listsResults: (id) => options.listsResults?.(id) ?? true,
+    pending: (id) => options.pendingOf?.(id) ?? NO_PENDING,
+    creditsShort: (id) => creditsShort().has(id),
+    markCreditsShort,
     shown: (id) => {
-      const list = resultsOf(id);
+      const latest = latestOf(id);
       const picked = state.picked[id];
-      if (picked) return list.find((result) => result.id === picked);
-      const viewing = state.viewing;
-      // A retried run has its failure first and its result after it.
-      if (viewing !== null) return list.findLast((result) => result.run === viewing);
-      return list.at(-1);
+      const stillNewest = picked !== undefined && latest?.id === picked.newest;
+      if (!stillNewest) return latest;
+      return resultsOf(id).find((result) => result.id === picked.result) ?? latest;
     },
-    pick: (id, result) =>
+    newest: latestOf,
+    picked: (id) => {
+      const picked = state.picked[id];
+      return picked !== undefined && latestOf(id)?.id === picked.newest ? picked.result : undefined;
+    },
+    pick: (id, result) => {
+      const newest = latestOf(id)?.id;
       setState((draft) => {
-        draft.picked[id] = result;
-      }),
+        draft.picked[id] = { result, newest };
+      });
+    },
     record: (id, value, run) => add(id, value, run, false),
     recordFailure: (id, message, run) => add(id, message, run, true),
     viewing: () => state.viewing,

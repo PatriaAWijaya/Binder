@@ -192,4 +192,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows zwrócił pusty obraz. Poproś użytkownika, aby odblokował komputer i zamknął chronione treści. Przechwytywanie ekranu może też blokować zasada organizacji.",
   "error.agent.screenCaptureFailed": "Przechwycenie ekranu nie powiodło się. Spróbuj ponownie.",
+  "error.agent.searchTimedOut": "Wyszukiwanie trwało zbyt długo. Użyj dokładniejszych słów i spróbuj ponownie.",
+  "error.agent.searchBusy": "Trwa zbyt wiele wyszukiwań. Spróbuj ponownie za chwilę.",
 } as const satisfies PartialTranslation<typeof source>;

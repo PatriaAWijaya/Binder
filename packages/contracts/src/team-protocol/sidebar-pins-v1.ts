@@ -80,3 +80,5 @@ export function sidebarPinsEvent(input: unknown): SidebarPinsEvent | null {
     updatedAt: typeof decoded.updatedAt === "string" ? decoded.updatedAt : null,
   };
 }
+
+export const SIDEBAR_FOLDER_PINS_CAPABILITY = "sidebar-folder-pins-v1";

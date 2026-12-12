@@ -80,7 +80,9 @@ export const STORY_CATALOGS: WorkflowCatalogs = {
       voices: true,
     },
     // The host is signed in to Sunra and Higgsfield in Apps.
-    ...WORKFLOW_MEDIA_MODELS.filter((model) => model.provider === "sunra" || model.provider === "higgsfield"),
+    ...WORKFLOW_MEDIA_MODELS.flatMap((model) =>
+      model.provider === "sunra" || model.provider === "higgsfield" ? [{ ...model, provider: model.provider }] : [],
+    ),
   ],
   files: FILES_ROWS,
   self: STORY_TEAM_MEMBERS.find((member) => member.id === "member-self")?.name ?? undefined,

@@ -259,6 +259,18 @@ export const messages = {
     "De server heeft het account geweigerd waarmee je bent ingelogd. Controleer of dit account de dienst mag gebruiken. Log uit en log opnieuw in om een ander account te gebruiken.",
   "error.backend.mcpSignInClientRefused":
     "De inlogserver heeft BINDER niet geaccepteerd bij het voltooien van de aanmelding. Meld je opnieuw aan: BINDER registreert zich dan opnieuw bij de server.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} heeft de BINDER-limiet van vandaag voor dit Google-account bereikt. Morgen werkt het weer.",
+  "error.backend.googleMcpLimited":
+    "Google beperkt het gebruik van {service} op dit moment. Probeer het later opnieuw.",
+  "error.backend.googleAppsLimitReached":
+    "{service} is gestopt: deze server heeft zijn maandelijkse creditlimiet voor Google-apps gebruikt. Een eigenaar of beheerder kan de limiet wijzigen in Serverinstellingen > Google-apps.",
+  "error.backend.googleAppsNoCredits":
+    "{service} is gestopt: deze server heeft niet genoeg credits voor meer aanroepen van Google-apps. Een eigenaar of beheerder kan credits kopen in Serverinstellingen > Google-apps.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER kan nu geen credits krijgen voor aanroepen van {service}. Probeer het later opnieuw.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Deze server heeft deze maand geen betaalde aanroepen van Google-apps meer. Voeg credits toe en probeer het opnieuw.",
   "error.backend.mcpSignInAppRefused":
     "De inlogserver heeft de inlog-app van deze server niet geaccepteerd. Controleer de client-ID en het clientgeheim van de inlog-app en log daarna opnieuw in.",
   "error.backend.mcpCommandNotFound": "Opdracht niet gevonden: {command}",
@@ -278,6 +290,7 @@ export const messages = {
     "Deze server vraagt om in te loggen, en BINDER logt alleen in via https. Wijzig de URL in {url}.",
   "error.backend.mcpSignInCancelled": "Het inloggen is geannuleerd.",
   "error.backend.mcpSignInTimedOut": "Het inloggen is niet afgerond in de browser.",
+  "error.backend.mcpSignInRefused": "De inlogpagina weigerde de toegang. Log opnieuw in.",
   "error.backend.mcpSignInResponseTimedOut": "Het antwoord op het inloggen kwam niet op tijd.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER kon de inloggegevens van deze server niet lezen. Controleer het serveradres en probeer het opnieuw.",
@@ -306,6 +319,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER kon de aanmelding bij deze MCP-server nu niet vernieuwen. De aanmelding blijft bewaard en de volgende aanvraag probeert het opnieuw. Blijft deze fout, dan kan de gebruiker zich in BINDER afmelden bij de server en opnieuw aanmelden.",
   "error.backend.mcpServerUnreachable": "BINDER kan de server niet bereiken. Controleer de URL en je netwerk.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER vertrouwt het beveiligingscertificaat van deze server niet. Zorg dat de computer waarop BINDER draait het vertrouwt. Heb je het vertrouwd nadat BINDER was gestart, sluit BINDER dan op die computer af en open het opnieuw.",
   "error.backend.mcpLocalServerOff":
     "Er reageert geen server op {address} op deze computer. Start de server, of zet hem aan in de app die hem draait, en probeer het opnieuw.",
   "error.backend.mcpServerBlocked":
@@ -342,6 +357,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "De leesgrens is niet meer beschikbaar.",
   "error.backend.sharedFileOutside": "Een gedeeld bestand moet in de gedeelde map staan.",
   "error.backend.sharedPathIsFolder": "Het gedeelde pad is een map, geen bestand.",
+  "error.backend.pathIsFolder":
+    "Deze link verwijst naar een map, niet naar een bestand. Vraag de agent om een link naar een bestand in de map.",
   "error.backend.sharedPathNotFile": "Het gedeelde pad is geen bestand.",
   "error.backend.workspaceFileOutside": "Een werkruimtebestand moet in de werkruimte van de agent staan.",
   "error.backend.workspacePathNotFile": "Het werkruimtepad is geen bestand.",
@@ -432,6 +449,8 @@ export const messages = {
     "De server antwoordde met {status}. Controleer de API-sleutel of andere inloggegevens.",
   "error.backend.mcpServerHttpUrl":
     "De server antwoordde met {status}. Controleer de URL. De link kan onjuist, verlopen of verwijderd zijn.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} blokkeert verbindingen vanaf het netwerk van de computer waarop BINDER draait. Opnieuw inloggen helpt niet. Probeer het later opnieuw of gebruik een ander netwerk.",
   "error.backend.mcpServerBearerKey":
     "Deze server gebruikt een API-sleutel, geen aanmelding. Zet bij Headers de sleutel op Authorization en de waarde op Bearer, een spatie en je API-sleutel.",
   "error.backend.mcpSignInAppUrl": "De inlogapp heeft een geldige server-URL nodig.",
@@ -469,4 +488,12 @@ export const messages = {
     "Deze agent heeft {count} open taken. Sluit een taak en start of open dan een andere.",
   "error.backend.taskRemoteUnsupported": "Taken zijn alleen beschikbaar voor agents op deze computer.",
   "error.backend.taskStartFailed": "BINDER kon de taak niet starten. Doe het werk in plaats daarvan in deze beurt.",
+  "error.backend.dashboardCardLimit": "Het Dashboard kan maar {limit} kaarten bevatten.",
+  "error.backend.dashboardCardGone": "De kaart bestaat niet of is al verwijderd.",
+  "error.backend.dashboardCardSize": "De kaart kan deze grootte niet hebben.",
+  "error.backend.dashboardChart": "De grafiek op de kaart is ongeldig.",
+  "error.backend.dashboardContent": "De titel of inhoud van de kaart is leeg of te lang.",
+  "error.backend.dashboardRefresh":
+    "De automatische update heeft een opdracht en een interval van 10 seconden tot 1 dag nodig.",
+  "error.backend.googleSignInUnavailable": "BINDER kon de Google-aanmelding niet voltooien. Probeer het later opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;

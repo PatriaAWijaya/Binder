@@ -188,6 +188,8 @@ export function BrowserDockSurface() {
             onOpenChat={() => perform({ type: "open-chat" })}
             onSelectAgent={(agentId) => perform({ type: "select-agent", agentId })}
             onOpenLink={(url) => perform({ type: "open-link", url })}
+            notes={dock().notes}
+            error={dock().error}
           />
         )}
       </Show>

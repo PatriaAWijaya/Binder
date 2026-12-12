@@ -6,6 +6,7 @@ import type {
   AnswerWhatsAppRequestInput,
   ConnectorMessagingPlatform,
   ConnectTelegramChatInput,
+  ConnectWhatsAppAgentInput,
   HostAddMessagingOrchestratorInput,
   HostMessagingConnectInput,
   HostMessagingPlatformInput,
@@ -15,7 +16,9 @@ import type {
   RemoveWhatsAppSenderInput,
   SetDiscordAccessInput,
   SetMessagingEnabledInput,
+  SetWhatsAppGroupEveryMessageInput,
   SetWhatsAppOwnNumberInput,
+  SetWhatsAppSenderReadOnlyInput,
   SetWhatsAppStatusReactionsInput,
   SetWhatsAppWorkingMessageInput,
   StartWhatsAppLinkInput,
@@ -167,4 +170,32 @@ export function parseSetWhatsAppWorkingMessageInput(value: unknown): SetWhatsApp
 export function parseSetWhatsAppStatusReactionsInput(value: unknown): SetWhatsAppStatusReactionsInput {
   if (!isObject(value) || !isBoolean(value.statusReactions)) throw new Error("A messaging request is invalid.");
   return { workspaceId: requireString(value.workspaceId, "Workspace id"), statusReactions: value.statusReactions };
+}
+
+export function parseConnectWhatsAppAgentInput(value: unknown): ConnectWhatsAppAgentInput {
+  if (!isObject(value)) throw new Error("A messaging request is invalid.");
+  return {
+    token: requireString(value.token, "Token", 4096),
+    agentId: requireString(value.agentId, "Agent id"),
+    replaceWorkspaceId:
+      value.replaceWorkspaceId === null ? null : requireString(value.replaceWorkspaceId, "Workspace id"),
+  };
+}
+
+export function parseSetWhatsAppGroupEveryMessageInput(value: unknown): SetWhatsAppGroupEveryMessageInput {
+  if (!isObject(value) || !isBoolean(value.everyMessage)) throw new Error("A messaging request is invalid.");
+  return {
+    workspaceId: requireString(value.workspaceId, "Workspace id"),
+    groupId: requireString(value.groupId, "Group id"),
+    everyMessage: value.everyMessage,
+  };
+}
+
+export function parseSetWhatsAppSenderReadOnlyInput(value: unknown): SetWhatsAppSenderReadOnlyInput {
+  if (!isObject(value) || !isBoolean(value.readOnly)) throw new Error("A messaging request is invalid.");
+  return {
+    workspaceId: requireString(value.workspaceId, "Workspace id"),
+    senderId: requireString(value.senderId, "Sender id"),
+    readOnly: value.readOnly,
+  };
 }

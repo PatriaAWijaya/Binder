@@ -51,6 +51,7 @@ export const messages = {
   "app.rail.label": "Sayfalar",
   "app.rail.website": "BINDER web sitesi",
   "app.rail.agents": "Ajanlar",
+  "app.rail.dashboard": "Pano",
   "app.rail.schedule": "Zamanlama",
   "app.rail.tasks": "Görevler",
   "app.rail.workflows": "İş akışları",

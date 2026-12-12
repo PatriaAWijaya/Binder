@@ -25,6 +25,24 @@ export const GUIDES_COLLECTION: ContentCollection<"guides"> = {
   imageEyebrow: "OPENBOT · GUIDES",
   articles: publishedFirst([
     {
+      slug: "ai-agents-for-content-creation",
+      title: "Build a Content Research Team With Codex, Claude, and Grok",
+      description:
+        "Set up Codex, Claude and Grok in one BINDER channel. Give each agent a role and pass shared files from research to writing to fact-checking.",
+      publishedAt: "2026-12-10",
+      author: NEWS_AUTHOR,
+      imageHeadline: { topic: "CODEX / CLAUDE / GROK", lines: ["Build a content", "research team."] },
+    },
+    {
+      slug: "ai-agent-tutorial",
+      title: "AI Agent Tutorial: Build a Research Teammate Step by Step",
+      description:
+        "Build a research agent in BINDER. Set its instructions and permissions, collect evidence from official sources, and save a report you can verify.",
+      publishedAt: "2026-12-08",
+      author: NEWS_AUTHOR,
+      imageHeadline: { topic: "AI AGENT TUTORIAL", lines: ["Build a research", "teammate."] },
+    },
+    {
       slug: "ai-agent-workflow",
       title: "AI Agent Workflow: From Task to Finished Result",
       description:
@@ -70,6 +88,7 @@ export const GUIDES_COLLECTION: ContentCollection<"guides"> = {
       description:
         "Move your Grok Bot agents into BINDER with one ZIP export. Follow the steps for instructions, skills, memories, routines and optional files.",
       publishedAt: "2026-10-23",
+      updatedAt: "2026-12-10",
       author: NEWS_AUTHOR,
     },
     {

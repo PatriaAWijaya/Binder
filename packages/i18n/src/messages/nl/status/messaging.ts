@@ -5,6 +5,8 @@ export const messages = {
   "status.messaging.working": "Mee bezig…",
   "status.messaging.queued": "Even wachten tot een eerder verzoek klaar is. Het antwoord komt hier.",
   "status.messaging.busy": "Er wachten te veel verzoeken. Probeer het later opnieuw.",
+  "status.messaging.requestRefused":
+    "Een bericht van {name} heeft de agent niet bereikt, omdat er te veel verzoeken wachtten. Stuur het opnieuw als de agent vrij is.",
   "status.messaging.failed": "BINDER kon dit verzoek niet afronden. De BINDER-host heeft de details.",
   "status.messaging.noAnswer": "BINDER is klaar zonder geschreven antwoord.",
   "status.messaging.noAgent": "Er kan hier nog geen agent antwoorden. Voeg de Slack-orchestrator toe in BINDER.",

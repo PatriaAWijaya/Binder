@@ -45,7 +45,6 @@ export const messages = {
   "mobile.app.quickAction.support": "Tunggu, jangan hapus saya!",
   "mobile.app.quickAction.supportSubtitle": "Beri tahu kami apa yang harus dibuat lebih baik",
   "mobile.app.update.title": "BINDER {version} sudah tiba",
-  "mobile.app.update.readyTitle": "BINDER baru sudah siap",
   "mobile.app.update.storeBody": "Dapatkan fitur dan perbaikan terbaru.",
   "mobile.app.update.readyBody": "BINDER memulai ulang untuk memasangnya.",
   "mobile.app.update.install": "Perbarui",

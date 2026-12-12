@@ -12,6 +12,8 @@ export const messages = {
   "error.voice.prepareRequired":
     "Локальная расшифровка голоса недоступна. Выполните `bun run voice:prepare` и перезапустите BINDER.",
   "error.voice.transcriptionFailed": "BINDER не смог расшифровать эту запись.",
+  "error.voice.videoModelMissing":
+    "В разделе «Настройки» → «Голос» не настроена модель распознавания речи для записей.",
   "error.voice.cloud.keyRequired": "Добавьте API-ключ {provider} в разделе «Настройки» → «Голос».",
   "error.voice.cloud.keyRejected": "{provider} не принял API-ключ. Проверьте ключ в разделе «Настройки» → «Голос».",
   "error.voice.cloud.quotaExceeded": "Квота {provider} исчерпана.",
@@ -36,4 +38,16 @@ export const messages = {
   "error.voice.live.refused":
     "Запуск живого голоса отклонён на стороне OpenAI. Повторите попытку позже или выключите живой голос в Настройках, чтобы говорить голосом.",
   "error.voice.live.off": "Живой голос Codex выключен. Включите его в Настройки → Голос.",
+  "error.voice.geminiLive.off": "Живой голос Gemini выключен. Включите его в Настройки → Голос.",
+  "error.voice.geminiLive.serverKeyRequired":
+    "На этом сервере нет ключа Gemini API. Владелец или администратор добавляет его в разделе Настройки сервера → Настройки агентов по умолчанию.",
+  "error.voice.geminiLive.serverKeyRejected":
+    "Google не принял ключ Gemini API этого сервера. Владелец или администратор меняет его в разделе Настройки сервера → Настройки агентов по умолчанию.",
+  "error.voice.geminiLive.unavailable": "Этот ключ Gemini API не может использовать Gemini 4 Live.",
+  "error.voice.geminiLive.failed": "Не удалось запустить живой голос Gemini: {reason}",
+  "error.voice.geminiLive.badAnswer": "Google прислал ответ, который BINDER не может прочитать. Попробуйте ещё раз.",
+  "error.voice.geminiLive.connectionLost":
+    "Живой голос Gemini потерял соединение. Включите микрофон, чтобы запустить его снова.",
+  "error.voice.server.modelUnsupported":
+    "{host} не может распознавать речь с моделью {model}. В Настройки → Голос выберите другую модель диктовки для голосового сервера.",
 } as const satisfies PartialTranslation<typeof source>;

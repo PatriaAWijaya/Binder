@@ -4,7 +4,6 @@ import type { messages as source } from "../../en/mobile/marketplace";
 export const messages = {
   "mobile.marketplace.category.coding": "Pemrograman",
   "mobile.marketplace.category.design": "Desain",
-  "mobile.marketplace.category.video": "Video",
   "mobile.marketplace.category.dataAnalytics": "Data dan Analitik",
   "mobile.marketplace.category.documents": "Dokumen",
   "mobile.marketplace.category.productivity": "Produktivitas",
@@ -65,8 +64,6 @@ export const messages = {
   "mobile.marketplace.facts.accessNone": "Tanpa masuk",
   "mobile.marketplace.facts.accessMac": "Hanya Mac",
   "mobile.marketplace.permission.admin": "Hanya pemilik dan admin yang dapat memasang dari Marketplace.",
-  "mobile.marketplace.permission.unavailable":
-    "Server ini luring, atau BINDER di dalamnya terlalu lama untuk ini. Perbarui BINDER di komputer yang menjalankannya.",
   "mobile.marketplace.error.agentUnsupported": "Perbarui BINDER di server untuk menambah agen dari Marketplace.",
   "mobile.marketplace.error.agentUpdateUnsupported":
     "Perbarui BINDER di server untuk memperbarui agen dari Marketplace.",
@@ -117,8 +114,6 @@ export const messages = {
     "Aplikasi ini butuh masuk lewat browser. Perbarui BINDER di server, atau hubungkan aplikasi di komputer.",
   "mobile.marketplace.app.waiting": "Menunggu halaman masuk…",
   "mobile.marketplace.app.openAgain": "Buka halaman masuk lagi",
-  "mobile.marketplace.app.pasteHint":
-    "Di akhir, halaman membuka alamat yang tidak dimuat. Salin alamat itu dan tempel di bawah.",
   "mobile.marketplace.app.pasteLabel": "Alamat sesudah masuk",
   "mobile.marketplace.app.pasteInvalid": "Alamat ini bukan akhir dari proses masuk ini.",
   "mobile.marketplace.app.finishSignIn": "Selesaikan masuk",

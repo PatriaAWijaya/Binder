@@ -376,8 +376,7 @@ export interface WebWorkspaceRuntime {
   connect(host: RemoteTeamHost, options?: WebConnectOptions): Promise<string[]>;
   disconnect(): Promise<void>;
   listAgents(): Promise<ClientAgentSummary[]>;
-  conversation(agentId: string, before?: string): Promise<ConversationPage>;
-  /** The page of an agent's conversation around one message, or the newest page from an older host. */
+  conversation(agentId: string, before?: string, fromHost?: boolean): Promise<ConversationPage>;
   conversationAround?: (agentId: string, messageId: string, limit?: number) => Promise<ConversationPage>;
   /** Marks this member's messages from the agent read through `throughMessageId`, or all when it is null. */
   markRead(agentId: string, throughMessageId: string | null): Promise<ConversationReadState>;
@@ -694,7 +693,9 @@ export function createWebWorkspaceRuntime(
       events.connection(update);
     },
     onHostStreamData: (data) => browserView.receive(data),
-    onTeamEvent: async (id, event) => events.event(id, event),
+    onTeamEvent: async (id, event) => {
+      if (event.type !== "remote-chat-content") await events.event(id, event);
+    },
     onAccountProfileChanged: events.accountChanged,
   };
   // A new page sends its first reads with the protocol of the last visit, beside the compatibility
@@ -1477,7 +1478,7 @@ export function createWebWorkspaceRuntime(
     async listAgents() {
       return guardedListDecoder(isClientAgentSummary, "agents")(await request("GET", TEAM_API_ROUTES.agents.all));
     },
-    async conversation(id, before) {
+    async conversation(id, before, _fromHost) {
       if (!capabilities.includes("conversation-pagination")) {
         return decodeWebConversationSnapshot(await request("GET", TEAM_API_ROUTES.agent.conversation(id)));
       }

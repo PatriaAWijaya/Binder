@@ -170,4 +170,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows 返回了空图像。请让用户解锁电脑并关闭受保护的内容；组织策略也可能阻止截屏。",
   "error.agent.screenCaptureFailed": "截屏失败，请重试。",
+  "error.agent.searchTimedOut": "搜索用时过长。请使用更具体的词语后重试。",
+  "error.agent.searchBusy": "当前运行的搜索过多。请稍后重试。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -54,6 +54,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "Te veel inlogpogingen. Probeer het later opnieuw.",
   "error.team.clientUpdateRequired": "Werk deze BINDER-client bij voordat je verbinding maakt met deze host.",
   "error.team.hostUpdateRequired": "Werk BINDER bij op de host voordat je verbinding maakt.",
+  "error.team.serverSafeMode": "Deze server staat in de veilige modus, omdat BINDER er niet start.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} op deze server kan de gegevens niet openen, omdat een nieuwere BINDER-versie ze heeft opgeslagen. Een nieuwere BINDER-release op de server lost dit op.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} op deze server is gestopt nadat het starten vaak is mislukt. Een nieuwere BINDER-release op de server lost dit op.",
   "error.team.sidebarLayoutUnavailable": "De indeling van de zijbalk is niet beschikbaar.",
   "error.team.providersUnsupported": "Deze verbinding ondersteunt geen instellingen voor aanbieders.",
   "error.team.providerNotManaged": "BINDER beheert de CLI van deze aanbieder niet.",
@@ -62,6 +67,7 @@ export const messages = {
     "Deze verbinding ondersteunt geen nieuw gesprek of comprimeren in een kanaal.",
   "error.team.channelPictureUnsupported": "Deze verbinding ondersteunt geen kanaalafbeeldingen.",
   "error.team.channelDeleteUnsupported": "Deze verbinding ondersteunt het verwijderen van kanalen niet.",
+  "error.team.routineCheckScriptsUnsupported": "Deze verbinding ondersteunt geen controlescripts voor routines.",
   "error.team.historyDeleteUnsupported": "Deze verbinding ondersteunt het wissen van de geschiedenis niet.",
   "error.team.channelTaskCancelUnsupported": "Deze verbinding ondersteunt het annuleren van kanaaltaken niet.",
   "error.team.membersCannotDeleteChannels": "Leden kunnen geen kanalen verwijderen.",
@@ -105,6 +111,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "Deze verbinding ondersteunt geen zijvragen.",
   "error.team.liveVoiceUnsupported":
     "Deze server ondersteunt geen Codex live spraak. Werk BINDER bij op de computer waarop de server draait.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Deze server ondersteunt geen Gemini live spraak. Werk BINDER bij op de computer waarop de server draait.",
   "error.team.routineFlowsUnsupported":
     "Deze server ondersteunt geen routineflows. Werk BINDER bij op de computer waarop de server draait.",
   "error.team.routineCanvasTooLarge":
@@ -127,6 +135,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "Deze verbinding ondersteunt geen bestemmingen voor routines.",
   "error.team.agentMemoryLimitUnsupported": "Deze verbinding ondersteunt de geheugenlimiet van agents niet.",
   "error.team.agentFoldersUnsupported": "Deze verbinding ondersteunt de mappen van agents niet.",
+  "error.team.channelFoldersUnsupported": "Deze verbinding ondersteunt de mappen van kanalen niet.",
   "error.team.folderUnavailable": "Deze map is niet beschikbaar op de hostcomputer.",
   "error.team.memoryReviewUnsupported": "Deze verbinding ondersteunt de geheugencontrole niet.",
   "error.team.skillLearningUnsupported": "Vaardigheden leren wordt niet ondersteund door deze verbinding.",
@@ -135,6 +144,11 @@ export const messages = {
   "error.team.claudeUserSetupUnsupported":
     "Deze verbinding ondersteunt de schakelaar voor de Claude Code-instellingen niet.",
   "error.team.claudeCompactWindowUnsupported": "Deze verbinding ondersteunt de compressiegrootte van Claude niet.",
+  "error.team.contextCompactionSizesUnsupported":
+    "Deze verbinding ondersteunt de compressiegrootte voor deze provider niet.",
+  "error.team.mediaApprovalCreditsInvalid": "Voer een geheel aantal credits in van 0 tot 100.000.",
+  "error.team.googleAppsUsageUnsupported": "Deze verbinding ondersteunt het gebruik van Google-apps niet.",
+  "error.team.googleAppsLimitInvalid": "Voer een geheel aantal credits in van 0 tot 100.000, of zet de limiet uit.",
   "error.team.providerEnvironmentUnsupported": "Deze verbinding ondersteunt geen providervariabelen.",
   "error.team.modelVisibilityUnsupported": "Deze verbinding ondersteunt de modellijst niet.",
   "error.team.providerDefaultUnsupported": "Deze verbinding ondersteunt de standaardaanbieder niet.",
@@ -193,6 +207,7 @@ export const messages = {
   "error.team.signInRelayUsed": "Deze inlog is al verstuurd.",
   "error.team.signInRelayMismatch": "Dit adres hoort niet bij deze inlog.",
   "error.team.signInRelayLinkUnknown": "Geen enkele agent op deze server heeft deze inloglink getoond.",
+  "error.team.hostSharedInstructionsUnsupported": "Deze verbinding ondersteunt Over mij en de regels niet.",
   "error.team.hostPersonalityUnsupported": "Deze verbinding ondersteunt de persoonlijkheid van de server niet.",
   "error.team.agentWaitsUnsupported": "Deze verbinding ondersteunt geen open wachtpunten.",
   "error.team.pendingApprovalUnsupported": "Deze verbinding kan geen volledige goedkeuring lezen.",
@@ -203,4 +218,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "Deze verbinding ondersteunt geen achtergrondprocessen.",
   "error.team.providerUseUnsupported": "Deze verbinding ondersteunt het aan- en uitzetten van aanbieders niet.",
   "error.team.providerUseInvalid": "Deze aanbieder heeft geen aan/uit-schakelaar.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "Deze server ondersteunt geen modelkeuze bij mediagoedkeuringen. Werk BINDER op de server bij.",
 } as const satisfies PartialTranslation<typeof source>;

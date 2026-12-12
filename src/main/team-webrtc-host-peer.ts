@@ -1001,7 +1001,12 @@ export class TeamWebRtcHostPeer {
     const frame = yield* remoteDecode(() => decodeTeamProtocolV2EventFrame(data));
     if (!this.#eventsSocket && this.#localSessionToken) this.#connectLocalEvents(this.#localSessionToken);
     if (frame.type === "event-control") {
-      if (this.#eventsSocket?.readyState === webSockets.WebSocket.OPEN) {
+      if (
+        this.#eventsSocket?.readyState === webSockets.WebSocket.OPEN &&
+        (frame.control.type === "runtime-snapshot-request" ||
+          frame.control.type === "team-typing" ||
+          frame.control.type === "team-direct-typing")
+      ) {
         this.#eventsSocket.send(encodeTeamProtocolV1ClientEvent(frame.control));
       }
       return;

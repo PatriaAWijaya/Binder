@@ -13,8 +13,12 @@ import { DISCORD_ROUTE_GUILDS_LIMIT } from "./discord-route";
 import { GITHUB_DELIVERY_BODY_BYTES_LIMIT, GITHUB_DELIVERY_ID_PATTERN, GITHUB_EVENT_PATTERN } from "./github-route";
 import {
   type IceServer,
+  INGRESS_ROUTES_STATUSES,
+  type IngressRoutesStatus,
   QUEUED_DELIVERY_SEALED_LIMIT,
+  SIGNAL_GO_AWAY_WITHIN_MS_LIMIT,
   SIGNAL_PROTOCOL_VERSION,
+  SIGNAL_SESSIONS_ENDED_LIMIT,
   type SignalChannel,
   type SignalServerMessage,
   SLACK_DELIVERY_BODY_BYTES_LIMIT,
@@ -27,6 +31,7 @@ import {
   TELEGRAM_UPDATE_BYTES_LIMIT,
   type TelegramCallResult,
 } from "./telegram-route";
+import { decodeWatchRelayHttpRequest } from "./watch-relay";
 import {
   STANDARD_WEBHOOK_SIGNATURE_PATTERN,
   STANDARD_WEBHOOKS_FORMAT,
@@ -61,7 +66,34 @@ export function decodeSignalServerMessage(value: unknown): SignalServerMessage |
         ...(value.reconnectGraceMs === undefined ? {} : { reconnectGraceMs: duration(value.reconnectGraceMs) }),
       };
     case "host-waiting":
-      return { type: kind, version, resumeToken: identifier(value.resumeToken) };
+      return {
+        type: kind,
+        version,
+        resumeToken: identifier(value.resumeToken),
+        ...(value.capabilities === undefined ? {} : { capabilities: capabilities(value.capabilities) }),
+      };
+    case "go-away":
+      return { type: kind, version, withinMs: goAwayWindow(value.withinMs) };
+    case "sessions-ended":
+      return { type: kind, version, sessionIds: sessionIdList(value.sessionIds) };
+    case "ingress-routes-result":
+      return { type: kind, version, requestId: identifier(value.requestId), status: ingressRoutesStatus(value.status) };
+    case "ingress-resume":
+      return { type: kind, version, token: identifier(value.token), expiresAt: timestamp(value.expiresAt) };
+    case "watch-delivery": {
+      const request = decodeWatchRelayHttpRequest({ v: 1, ts: value.ts, sealed: value.sealed, proof: value.proof });
+      const ticket = text(value.ticket);
+      if (!request || ticket.length === 0 || ticket.length > 8_192) invalid();
+      return {
+        type: kind,
+        version,
+        requestId: identifier(value.requestId),
+        ticket,
+        ts: request.ts,
+        proof: request.proof,
+        sealed: request.sealed,
+      };
+    }
     case "peer-ready":
       return {
         type: kind,
@@ -197,6 +229,23 @@ export function decodeSignalServerMessage(value: unknown): SignalServerMessage |
     default:
       return null;
   }
+}
+
+function goAwayWindow(value: unknown): number {
+  const candidate = integer(value);
+  if (candidate < 0 || candidate > SIGNAL_GO_AWAY_WITHIN_MS_LIMIT) invalid();
+  return candidate;
+}
+
+function sessionIdList(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > SIGNAL_SESSIONS_ENDED_LIMIT) invalid();
+  return value.map(identifier);
+}
+
+function ingressRoutesStatus(value: unknown): IngressRoutesStatus {
+  const status = INGRESS_ROUTES_STATUSES.find((entry) => entry === value);
+  if (!status) invalid();
+  return status;
 }
 
 function invalid(): never {

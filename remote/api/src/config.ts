@@ -1,3 +1,4 @@
+import { GOOGLE_CLIENT_ID_PATTERN, GOOGLE_TOKEN_ENDPOINT } from "@openbot/contracts/signal-protocol/google-oauth";
 import { TELEGRAM_BOT_ID_PATTERN } from "@openbot/contracts/signal-protocol/telegram-route";
 
 export interface RemoteApiConfig {
@@ -45,6 +46,20 @@ export interface RemoteApiConfig {
   signalId: string | null;
   // The entry rule (`entry.ts`). Null: this machine is always the entry.
   entry: SignalEntryConfig | null;
+  // The BINDER Google OAuth clients (`GOOGLE_OAUTH_CLIENTS`). Without them, the Google token route
+  // answers 503 `unavailable`: Signal holds no Google client secret of its own.
+  google: GoogleOAuthConfig | null;
+}
+
+interface GoogleOAuthClient {
+  clientId: string;
+  // The Google client secret. Only Signal has it: never log it or put it in a frame.
+  clientSecret: string;
+}
+
+export interface GoogleOAuthConfig {
+  clients: GoogleOAuthClient[];
+  tokenUrl: string;
 }
 
 export interface SignalEntryConfig {
@@ -202,7 +217,39 @@ export function readRemoteApiConfig(environment: Record<string, string | undefin
     ),
     signalId: readSignalId(environment.SIGNAL_ID),
     entry: readEntryConfig(environment),
+    google: readGoogleOAuthConfig(environment),
   };
+}
+
+/**
+ * `GOOGLE_OAUTH_CLIENTS` is a comma-separated list of `<client ID>:<client secret>` pairs. A
+ * malformed value turns off only the Google token route, which then answers 503: the remote
+ * sessions keep running. `GOOGLE_OAUTH_TOKEN_URL` overrides the Google token endpoint, for tests.
+ */
+function readGoogleOAuthConfig(environment: Record<string, string | undefined>): GoogleOAuthConfig | null {
+  const off = (message: string) => {
+    console.error(`${message} The Google token route is off.`);
+    return null;
+  };
+  const clients: GoogleOAuthClient[] = [];
+  for (const entry of (environment.GOOGLE_OAUTH_CLIENTS ?? "").split(",").map((part) => part.trim())) {
+    if (!entry) continue;
+    const separator = entry.indexOf(":");
+    const clientId = entry.slice(0, separator).trim();
+    const clientSecret = entry.slice(separator + 1).trim();
+    if (
+      separator < 0 ||
+      !GOOGLE_CLIENT_ID_PATTERN.test(clientId) ||
+      !/^[A-Za-z0-9_-]{8,128}$/u.test(clientSecret) ||
+      clients.some((client) => client.clientId === clientId)
+    )
+      return off("GOOGLE_OAUTH_CLIENTS must list different <client ID>:<client secret> pairs.");
+    clients.push({ clientId, clientSecret });
+  }
+  if (clients.length === 0) return null;
+  const override = optional(environment.GOOGLE_OAUTH_TOKEN_URL);
+  if (override && !URL.canParse(override)) return off("GOOGLE_OAUTH_TOKEN_URL must be a URL.");
+  return { clients, tokenUrl: override ?? GOOGLE_TOKEN_ENDPOINT };
 }
 
 /** A missing or weak secret turns off only the GitHub route: the remote sessions keep running. */

@@ -4,6 +4,7 @@ import { readHostLogo } from "../../../server/host-logo";
 import {
   hostedServerErrorResponse,
   requestAccountAttribution,
+  requestAccountDeletion,
   requestAuthService,
   requestAvatarBucket,
   requestBillingService,
@@ -25,6 +26,7 @@ function handle({ request }: { request: Request }) {
     inviteEmailDelivery: requestTeamInviteEmailDelivery,
     attribution: requestAccountAttribution,
     billing: requestBillingService,
+    accountDeletion: requestAccountDeletion,
     avatarBucket: requestAvatarBucket,
     hostedSites: requestHostedSiteService,
     sourceIp: requestSourceIp,

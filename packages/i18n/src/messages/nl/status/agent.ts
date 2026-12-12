@@ -150,6 +150,9 @@ export const messages = {
   "status.agent.vaultField.email": "E-mailadres",
   "status.agent.nextStepContinues": "De agent stopte vóór de volgende stap en gaat verder ({current} van {limit}).",
   "status.agent.planContinues": "Het plan heeft open stappen. De agent gaat verder ({current} van {limit}).",
+  "status.agent.restartStopped":
+    "BINDER is opnieuw gestart voordat de agent klaar was. Stuur een bericht om verder te gaan.",
+  "status.agent.restartContinues": "BINDER is opnieuw gestart voordat de agent klaar was. De agent gaat verder.",
   "status.agent.compactionContinues":
     "De verbinding viel weg terwijl de agent zijn context comprimeerde. De agent gaat verder.",
   "status.agent.providerExitContinues": "De agent stopte voordat zijn antwoord klaar was. De agent gaat verder.",

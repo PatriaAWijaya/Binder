@@ -210,4 +210,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows gaf een leeg beeld. Vraag de gebruiker om de computer te ontgrendelen en beschermde inhoud te sluiten. Ook een beleid van de organisatie kan schermopname blokkeren.",
   "error.agent.screenCaptureFailed": "De schermopname is mislukt. Probeer het opnieuw.",
+  "error.agent.searchTimedOut": "Het zoeken duurde te lang. Gebruik specifiekere woorden en probeer het opnieuw.",
+  "error.agent.searchBusy": "Er lopen nu te veel zoekopdrachten. Probeer het zo opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;

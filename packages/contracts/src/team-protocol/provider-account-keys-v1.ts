@@ -30,3 +30,5 @@ export const PROVIDER_ACCOUNT_KEYS_CODECS: ReadonlyMap<string, OptionalRouteCode
     adminRoute(fields({ provider: string(64), accountId: nullable(PROVIDER_ACCOUNT_ID), key: string(512) }), empty),
   ],
 ]);
+
+export const PROVIDER_ACCOUNT_API_KEYS_CAPABILITY = "provider-account-api-keys-v1";

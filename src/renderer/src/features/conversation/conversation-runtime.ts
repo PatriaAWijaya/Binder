@@ -24,6 +24,7 @@ import type { AgentMemoriesApi } from "./memories-port";
 import type { EventRoutinesApi } from "./routine-webhooks-api";
 import type { AgentRoutinesApi, RoutineResultsCalls } from "./routines-port";
 import type { CodexLivePort } from "./stores/codex-live-conversation-store";
+import type { GeminiLivePort } from "./stores/gemini-live-conversation-store";
 
 export interface ConversationRuntime {
   agent: Pick<
@@ -87,7 +88,7 @@ export interface ConversationRuntime {
    * user did not turn live voice on in this browser.
    */
   liveVoice?: CodexLivePort | undefined;
-  /** The marketplace skills catalog that gives the agent's skills their descriptions and icons. */
+  geminiLive?: GeminiLivePort | undefined;
   skillCatalog?: SkillCatalogCalls | undefined;
   /** Remove on a feedback thank-you card. Absent, the host does not serve `feedback-withdraw-v1`. */
   withdrawFeedback?: ((input: { agentId: string; messageId: string }) => Promise<WithdrawFeedbackResult>) | undefined;

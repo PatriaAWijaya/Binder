@@ -62,6 +62,7 @@ import {
   isAgentDefaults,
   isAgentDockAction,
   isAgentDockDragPhase,
+  isAgentDockExtent,
   isAgentDockInputRegion,
   isAgentDockInteractive,
   isAgentDockPresentation,
@@ -181,6 +182,11 @@ export function parseChatWindowTarget(input: unknown): ChatWindowTarget {
   return { serverId: requireString(input.serverId, "Server"), agentId: requireString(input.agentId, "Agent") };
 }
 
+export function parseServerWindowTarget(input: unknown): { serverId: string } {
+  if (!isDynamicRecord(input)) throw new Error("A server is required.");
+  return { serverId: requireString(input.serverId, "Server") };
+}
+
 export function parseExternalLinkPreference(input: unknown): ExternalLinkPreference {
   const target = isDynamicRecord(input) ? decodeExternalLinkTarget(input.target) : null;
   if (!target) throw new Error("The external link setting is required.");
@@ -275,7 +281,11 @@ export function parseAppBehaviorPreferenceChange(input: unknown): AppBehaviorPre
 }
 
 export function parseUpdatePreference(input: unknown): UpdatePreferenceChange {
-  return parseSwitches(input, ["autoDownload", "allowRemoteUpdates", "autoInstall"], "Update preference is required.");
+  return parseSwitches(
+    input,
+    ["autoDownload", "allowRemoteUpdates", "autoInstall", "earlyAccess"],
+    "Update preference is required.",
+  );
 }
 
 /** The switches an admin of a joined server sets on its host. `allowRemoteUpdates` stays with the host user. */
@@ -623,4 +633,34 @@ export function parseInstallMarketplaceAgent(input: unknown): InstallMarketplace
 function creatorAvatarOption(input: DynamicRecord): { showCreatorAvatar?: boolean } {
   const showCreatorAvatar = optionalBoolean(input.showCreatorAvatar, "showCreatorAvatar");
   return showCreatorAvatar === undefined ? {} : { showCreatorAvatar };
+}
+
+export function parseDynamicIslandPublishWake(input: unknown): { token: number; delayMs: number } {
+  if (
+    !isDynamicRecord(input) ||
+    typeof input.token !== "number" ||
+    !Number.isSafeInteger(input.token) ||
+    typeof input.delayMs !== "number" ||
+    !Number.isFinite(input.delayMs) ||
+    input.delayMs < 0 ||
+    input.delayMs > 60_000
+  )
+    throw new Error("Dynamic Island publish wake is invalid.");
+  return { token: input.token, delayMs: input.delayMs };
+}
+
+export function parseAgentDockExtent(input: unknown) {
+  if (isAgentDockExtent(input)) return input;
+  throw new Error("Agent dock extent is invalid.");
+}
+
+export function parseDeleteLibrarySkills(input: unknown): { skillIds: string[] } {
+  if (
+    !isDynamicRecord(input) ||
+    !Array.isArray(input.skillIds) ||
+    input.skillIds.length > 100 ||
+    !input.skillIds.every((id) => typeof id === "string" && id.length > 0)
+  )
+    throw new Error("Invalid library skills.");
+  return { skillIds: input.skillIds };
 }

@@ -42,6 +42,7 @@ import { agentSkillsMode } from "./installed-skills-source";
 import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import type { RoutineResultsCalls } from "./routines-port";
 import { type CodexLivePort, createCodexLiveConversation } from "./stores/codex-live-conversation-store";
+import { createGeminiLiveConversation, type GeminiLivePort } from "./stores/gemini-live-conversation-store";
 import type { VoiceConversationKind } from "./stores/voice-session-store";
 
 const loadAgentSettingsPanel = () => import("./AgentSettingsPanel");
@@ -57,6 +58,7 @@ import {
   remoteAgentFolderCalls,
 } from "./agent-folders-port";
 import { conversationPort } from "./conversation-port";
+import { conversationOwnerId } from "./stores/composer-store";
 
 /**
  * The voice conversation with the chat's agent, in a pill at the top of the chat. An agent on this computer,
@@ -67,56 +69,70 @@ import { conversationPort } from "./conversation-port";
  */
 function VoiceConversationPane(pill: VoicePillPresence) {
   const controller = useConversationController();
-  const { props } = useConversationViewScope();
-  const running = untrack(() => (props.agent ? controller.voiceSessions.running(props.agent.id) : null));
-  const runtimeLive = untrack(() => props.runtime?.liveVoice);
-  if (runtimeLive) {
-    const liveKind: VoiceConversationKind = running ?? "codex-live";
-    return <VoiceConversation kind={liveKind} port={runtimeLive} open={pill.open} onClosed={pill.onClosed} />;
-  }
-  // Live voice runs in the Codex App Server of the agent's server. An older joined server cannot start
-  // it, so its agents transcribe. Without a ChatGPT sign-in of that server's Codex, the voice transcribes.
-  const codex = untrack(
-    () =>
-      (props.server?.kind !== "remote" || serverSupportsCapability(props.server, "live-voice-v1")) &&
-      codexLiveAccess(props.agentStatus.providers) !== "signIn",
-  );
-  const [kind, setKind] = createSignal<VoiceConversationKind | null>(running ?? (codex ? null : "transcribed"));
-  if (!running && codex)
-    void speechPort()
-      .voice.getSpeechSettings()
-      .then(
-        (settings) => setKind(settings.codexLive ? "codex-live" : "transcribed"),
-        () => setKind("transcribed"),
-      );
+  const { props, channel } = useConversationViewScope();
+  const running = untrack(() => {
+    const ownerId = conversationOwnerId(props);
+    return ownerId ? controller.voiceSessions.running(ownerId) : null;
+  });
+  if (channel) return <VoiceConversation kind={running ?? "transcribed"} open={pill.open} onClosed={pill.onClosed} />;
+  const ports: LivePorts = untrack(() => ({ codex: props.runtime?.liveVoice, gemini: props.runtime?.geminiLive }));
+  const server = untrack(() => props.server);
+  const codexSignedIn = untrack(() => codexLiveAccess(props.agentStatus.providers) !== "signIn");
+  const [kind, setKind] = createSignal<VoiceConversationKind | null>(running);
+  if (!running)
+    void chooseVoiceKind(server, codexSignedIn, ports).then(setKind, () =>
+      setKind(ports.codex ? "codex-live" : "transcribed"),
+    );
   return (
     <Show when={kind()} keyed>
-      {(next) => <VoiceConversation kind={next} open={pill.open} onClosed={pill.onClosed} />}
+      {(next) => <VoiceConversation kind={next} ports={ports} open={pill.open} onClosed={pill.onClosed} />}
     </Show>
   );
 }
 
-/** The pill is open, or goes back into the top edge and then calls `onClosed`. */
+interface LivePorts {
+  codex?: CodexLivePort | undefined;
+  gemini?: GeminiLivePort | undefined;
+}
+
+async function chooseVoiceKind(
+  server: ServerSummary | undefined,
+  codexSignedIn: boolean,
+  ports: LivePorts,
+): Promise<VoiceConversationKind> {
+  const serverId = server?.id ?? LOCAL_SERVER_ID;
+  if (ports.gemini) return "gemini-live";
+  if (ports.codex) return "codex-live";
+  const remote = server?.kind === "remote";
+  const codex = (!remote || serverSupportsCapability(server, "live-voice-v1")) && codexSignedIn;
+  const gemini = !remote || serverSupportsCapability(server, "gemini-live-voice-v1");
+  if (!codex && !gemini) return "transcribed";
+  const settings = await speechPort().voice.getSpeechSettings();
+  if (gemini && settings.geminiLive && (await speechPort().voice.getGeminiLiveStatus(serverId)).available)
+    return "gemini-live";
+  return codex && settings.codexLive ? "codex-live" : "transcribed";
+}
+
 interface VoicePillPresence {
   open: boolean;
   onClosed: () => void;
 }
 
-function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversationKind; port?: CodexLivePort }) {
+function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversationKind; ports?: LivePorts }) {
   const controller = useConversationController();
   const { props, startVoiceConversation, endVoiceConversation } = useConversationViewScope();
   const agentId = untrack(() => props.agent?.id);
   if (!agentId) return null;
   const serverId = untrack(() => props.server?.id ?? LOCAL_SERVER_ID);
   const kind = untrack(() => paneProps.kind);
-  const port = untrack(() => paneProps.port);
-  // The conversation outlives this pill: another chat keeps it, and End stops it.
-  const conversation = controller.voiceSessions.open(agentId, kind, () =>
-    kind === "codex-live"
-      ? createCodexLiveConversation({ agentId, serverId, ...(port ? { port } : {}) })
-      : startVoiceConversation(agentId),
-  );
-  // Codex live voice speaks at the speed of the realtime model, so it has no speed button.
+  const ports = untrack(() => paneProps.ports);
+  const conversation = controller.voiceSessions.open(agentId, kind, () => {
+    if (kind === "codex-live")
+      return createCodexLiveConversation({ agentId, serverId, ...(ports?.codex ? { port: ports.codex } : {}) });
+    if (kind === "gemini-live")
+      return createGeminiLiveConversation({ agentId, serverId, ...(ports?.gemini ? { port: ports.gemini } : {}) });
+    return startVoiceConversation(agentId);
+  });
   const transcribed = kind === "transcribed";
   const replySpeed = () => (transcribed ? speechSpeed() : undefined);
   const cycleSpeed = transcribed ? cycleSpeechSpeed : undefined;

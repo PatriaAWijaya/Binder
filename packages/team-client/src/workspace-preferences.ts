@@ -20,6 +20,12 @@ const WorkspacePreferences = Schema.Struct({
       Schema.mutable(Schema.Array(Schema.Struct({ kind: Schema.Literals(["agent", "channel"]), id: Schema.String }))),
     ),
   ),
+  /** The chats pinned inside their folders on this phone. An older app keeps reading the file. */
+  folderPins: Schema.mutableKey(
+    Schema.optional(
+      Schema.mutable(Schema.Array(Schema.Struct({ kind: Schema.Literals(["agent", "channel"]), id: Schema.String }))),
+    ),
+  ),
   /** True while a pin change of this phone has not reached the host. */
   pinsPending: Schema.mutableKey(Schema.optional(Schema.Boolean)),
 });
@@ -62,6 +68,7 @@ export function createWorkspacePreferences(
       ...(value.pinnedWorkflows ? { pinnedWorkflows: value.pinnedWorkflows } : {}),
       ...(value.collapsedSections ? { collapsedSections: value.collapsedSections } : {}),
       ...(value.pinOrder ? { pinOrder: value.pinOrder } : {}),
+      ...(value.folderPins ? { folderPins: value.folderPins } : {}),
       ...(value.pinsPending ? { pinsPending: true } : {}),
     };
     cache.set(hostId, preferences);

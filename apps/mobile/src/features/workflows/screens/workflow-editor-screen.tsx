@@ -1,13 +1,12 @@
 import { WORKFLOW_PORTS, type WorkflowDetail, type WorkflowNode } from "@openbot/contracts/ipc";
 import { useQueryClient } from "@tanstack/react-query";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { usePreventRemove } from "expo-router/react-navigation";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import Plus from "lucide-react-native/icons/plus";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Keyboard, Pressable, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
 import { useQueryScope } from "@/features/auth/context/mobile-session-context";
 import {
@@ -21,6 +20,7 @@ import { WorkflowFlowView } from "@/features/workflows/components/workflow-flow-
 import { WorkflowEditorHeader } from "@/features/workflows/components/workflow-header-actions";
 import { WorkflowKindTile } from "@/features/workflows/components/workflow-kind-tile";
 import { FlowRowNote, rowIndent } from "@/features/workflows/components/workflow-steps-list";
+import { failureReason } from "@/features/workflows/model/failure-reason";
 import { useWorkflowCommands } from "@/features/workflows/model/use-workflow-commands";
 import {
   openAddStep,
@@ -50,19 +50,18 @@ import {
 import { queryKeys } from "@/features/workspace/model/query-keys";
 import type { MobileAgent } from "@/features/workspace/model/workspace-types";
 import { type MenuComponentRef, MenuView } from "@/shared/components/menu-view";
+import { SaveError } from "@/shared/components/save-error";
 import { SheetFormField } from "@/shared/components/sheet-form-field";
+import { LoadFailedView } from "@/shared/components/states/state-views";
 import { haptics } from "@/shared/lib/haptics";
 import { isAndroid } from "@/shared/lib/platform";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
+import { useDiscardGuard } from "@/shared/lib/use-discard-guard";
 
-/** The longest name that `workflows-v1` carries. */
 const TITLE_LIMIT = 160;
 
-/**
- * The "+" of a step in the list of a workflow that the outline cannot hold: it adds a step right after
- * this one. A condition asks for the path first.
- */
 function AddAfterButton({ node, draft }: { node: WorkflowNode; draft: WorkflowDraft }) {
   const { t } = useText();
   const { theme } = useUniwind();
@@ -77,11 +76,9 @@ function AddAfterButton({ node, draft }: { node: WorkflowNode; draft: WorkflowDr
       className="size-10 items-center justify-center rounded-full"
       onPress={onPress}
     >
-      <Plus color={accent} size={20} strokeWidth={2} />
+      <Plus color={accent} size={20} />
     </Pressable>
   );
-  // Both kinds of "+" sit in the same box at the end of the row, so they line up from row to row: the
-  // menu host of a condition has a size of its own.
   if (node.kind !== "condition")
     return (
       <View className="mr-2 size-10">
@@ -113,10 +110,6 @@ function AddAfterButton({ node, draft }: { node: WorkflowNode; draft: WorkflowDr
   );
 }
 
-/**
- * A step of the editor list: a tap opens its page, and its menu moves, copies, adds after or deletes
- * it. A step with a problem shows the problem in red, with a warning sign.
- */
 function EditorStepRow({
   node,
   agents,
@@ -128,10 +121,8 @@ function EditorStepRow({
   node: WorkflowNode;
   agents: readonly MobileAgent[];
   draft: WorkflowDraft;
-  /** False for a kind that only the desktop changes, such as an image step. */
   editable: boolean;
   problem: string | undefined;
-  /** The depth of the path of the step in a workflow of any shape: each path sits deeper than its split. */
   depth?: number;
 }) {
   const { t } = useText();
@@ -148,10 +139,11 @@ function EditorStepRow({
             <WorkflowKindTile
               kind={node.kind}
               trigger={node.kind === "trigger" ? triggerType(node) : undefined}
+              fields={node.fields}
               size={32}
             />
           }
-          trailing={problem ? <TriangleAlert color={String(danger)} size={18} strokeWidth={2} /> : undefined}
+          trailing={problem ? <TriangleAlert color={String(danger)} size={18} /> : undefined}
           disclosure={!structural}
           disabled={!opens}
           accessibilityLabel={`${stepLabel(node, agents, t)}, ${problem ?? stepText(node, t)}`}
@@ -187,7 +179,7 @@ function EditorStepRow({
               if (isAndroid) menu.current?.show();
             }}
           >
-            <Ellipsis color={String(muted)} size={20} strokeWidth={2} />
+            <Ellipsis color={String(muted)} size={20} />
           </Pressable>
         </MenuView>
       ) : draft.mode === "fields" && WORKFLOW_PORTS[node.kind].out.length > 0 ? (
@@ -197,13 +189,12 @@ function EditorStepRow({
   );
 }
 
-/** The last row of a list: it adds a step at its end. */
 function AddRow({ list, index, label }: { list: FlowList; index: number; label: string }) {
   const accent = String(useCSSVariable("--openbot-accent-text"));
   return (
     <SettingsRow
       disclosure={false}
-      leading={<Plus color={accent} size={20} strokeWidth={2} />}
+      leading={<Plus color={accent} size={20} />}
       onPress={() => openAddStep(list, index)}
     >
       <Typography.Paragraph className="text-accent-text">{label}</Typography.Paragraph>
@@ -211,10 +202,6 @@ function AddRow({ list, index, label }: { list: FlowList; index: number; label: 
   );
 }
 
-/**
- * Workflows > a workflow > Edit, or Workflows > New: the first page of the editor sheet. It shows the
- * name, the trigger and the steps, and saves the draft that the step and trigger pages change.
- */
 export function WorkflowEditorScreen() {
   const { t, errorMessage } = useText();
   const { serverId, workflowId } = useLocalSearchParams<{ serverId: string; workflowId?: string }>();
@@ -230,13 +217,11 @@ export function WorkflowEditorScreen() {
   const commands = useWorkflowCommands(serverId);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<unknown>(null);
-  /** The id of the saved workflow: the sheet closes on the next render, when the discard guard is off. */
   const [savedId, setSavedId] = useState<string | null>(null);
   const isNew = !workflowId;
   const view = useWorkflowEditorView((state) => state.view);
   const setView = useWorkflowEditorView((state) => state.setView);
 
-  // The draft starts once, from the saved workflow; a later read of the host does not reset it.
   const loaded = detail.data;
   useEffect(() => {
     const current = useWorkflowDraft.getState().draft;
@@ -248,21 +233,8 @@ export function WorkflowEditorScreen() {
   const changed = draft ? draftChanged(draft) : false;
   const problems = draft ? draftProblems(draft, serverAgents, t) : null;
   const firstProblem = problems?.first ?? null;
-  const [discarding, setDiscarding] = useState(false);
-  usePreventRemove(!discarding && !savedId && changed, ({ repeat }) => {
-    void haptics.notification("warning");
-    Alert.alert(t("mobile.agent.discard.title"), t("mobile.agent.discard.body"), [
-      { text: t("mobile.agent.discard.keepEditing"), style: "cancel" },
-      {
-        text: t("mobile.agent.discard.discard"),
-        style: "destructive",
-        onPress: () => {
-          setDiscarding(true);
-          repeat();
-        },
-      },
-    ]);
-  });
+  useDiscardGuard(!savedId && changed);
+  useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
   const finish = (id: string) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.serverWorkflows(queryScope, serverId) });
@@ -275,11 +247,9 @@ export function WorkflowEditorScreen() {
     if (!savedId || closed.current) return;
     closed.current = true;
     router.back();
-    // A new workflow opens after the sheet closes, over the list.
     if (isNew) open(savedId);
   }, [savedId, isNew, open]);
 
-  /** Saves the draft over `base`: the revision that it started from, or the newer one of a conflict. */
   const save = async (base: number) => {
     if (!draft || firstProblem) return;
     setSaving(true);
@@ -312,10 +282,8 @@ export function WorkflowEditorScreen() {
     }
   };
 
-  /** Another device saved first: keep this draft over its revision, or load the saved workflow. */
   const askAboutConflict = (saved: WorkflowDetail) => {
-    void haptics.notification("warning");
-    Alert.alert(t("mobile.workflow.conflict.title"), t("mobile.workflow.conflict.body"), [
+    showConfirmSheet(t("mobile.workflow.conflict.title"), t("mobile.workflow.conflict.body"), [
       { text: t("mobile.workflow.conflict.keepMine"), onPress: () => void save(saved.revision) },
       {
         text: t("mobile.workflow.conflict.loadSaved"),
@@ -330,7 +298,6 @@ export function WorkflowEditorScreen() {
       options={{ title: isNew ? t("mobile.workflow.editor.newTitle") : t("mobile.workflow.editor.title") }}
     />
   );
-  // The editor is a page: Back leaves it, and the discard guard asks first when the draft has a change.
   const header = (canSave: boolean) => (
     <WorkflowEditorHeader
       view={view}
@@ -356,11 +323,17 @@ export function WorkflowEditorScreen() {
       <SettingsContent>
         {screenTitle}
         {header(false)}
-        <SettingsNote>
-          {detail.isError
-            ? errorMessage(detail.error, t("mobile.workflow.detail.loadFailed"))
-            : t("mobile.workflow.list.loading")}
-        </SettingsNote>
+        {detail.isError ? (
+          <LoadFailedView
+            title={t("mobile.workflow.detail.loadFailed")}
+            message={failureReason({ errorMessage }, detail.error, t("mobile.workflow.detail.loadFailed"))}
+            error={detail.error}
+            retrying={detail.isFetching}
+            onRetry={() => void detail.refetch()}
+          />
+        ) : (
+          <SettingsNote>{t("mobile.workflow.list.loading")}</SettingsNote>
+        )}
       </SettingsContent>
     );
 
@@ -387,9 +360,7 @@ export function WorkflowEditorScreen() {
   };
   const outline = draft.mode === "outline" ? draft.outline : null;
   const trigger = draft.graph.nodes.find((node) => node.kind === "trigger");
-  // The first problem names its step; a tap opens that step. The name has no page, so it only shows.
   const problemNode = firstProblem?.nodeId ? byId.get(firstProblem.nodeId) : undefined;
-  // A new workflow has no name yet: that shows only after the first change.
   const problemShown = Boolean(firstProblem?.nodeId) || changed;
 
   return (
@@ -405,15 +376,15 @@ export function WorkflowEditorScreen() {
         editable={!saving && editable}
         onChangeText={setTitle}
       />
-      {saveError ? (
-        <Typography.Paragraph className="px-4 text-danger-text" style={typeScale.caption}>
-          {errorMessage(saveError, t("mobile.workflow.editor.saveFailed"))}
-        </Typography.Paragraph>
-      ) : null}
+      <SaveError
+        error={saveError ? errorMessage(saveError, t("mobile.workflow.editor.saveFailed")) : null}
+        cause={saveError ?? undefined}
+        className="px-4"
+      />
       {firstProblem && problemShown ? (
         <SettingsSection>
           <SettingsRow
-            leading={<TriangleAlert color={danger} size={20} strokeWidth={2} />}
+            leading={<TriangleAlert color={danger} size={20} />}
             disclosure={Boolean(problemNode)}
             accessibilityLabel={firstProblem.text}
             onPress={problemNode ? () => openStep(problemNode) : undefined}
@@ -481,24 +452,22 @@ export function WorkflowEditorScreen() {
         </>
       ) : view === "flow" ? (
         <WorkflowFlowView
+          serverId={serverId}
           graph={draftGraph(draft)}
           agents={serverAgents}
           problems={problems.steps}
           onOpenStep={openStep}
           onAdd={draft.mode === "fields" ? openAddStepAt : undefined}
-          canOpenStep={(node) =>
-            node.kind === "trigger" || (draft.mode === "fields" && node.kind !== "image" && node.kind !== "asset")
-          }
+          canOpenStep={(node) => node.kind === "trigger" || draft.mode === "fields"}
         />
       ) : (
         <SettingsSection title={t("mobile.workflow.detail.stepsTitle")}>
-          {/* The steps in the order that a run goes, each path of a split under its label. */}
           {flowRows(workflowFlowTree(draftGraph(draft))).map((item) => {
             if (item.type !== "step")
               return <FlowRowNote key={item.type === "loose" ? "loose" : item.key} row={item} labelOf={labelOf} />;
             const node = byId.get(item.id);
             if (!node || node.kind === "trigger") return null;
-            return stepRow(node, draft.mode === "fields" && node.kind !== "image" && node.kind !== "asset", item.depth);
+            return stepRow(node, draft.mode === "fields", item.depth);
           })}
         </SettingsSection>
       )}

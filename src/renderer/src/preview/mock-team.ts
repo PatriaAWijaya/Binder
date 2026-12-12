@@ -37,7 +37,7 @@ import {
   STORY_SESSIONS,
   STORY_TEAM_MEMBERS,
 } from "./fixtures";
-import { clone, type Listener, type MockRuntime } from "./mock-support";
+import { clone, type Listener, type MockRuntime, mockApi } from "./mock-support";
 
 export interface MockTeamOptions {
   servers?: ServerSummary[];
@@ -139,7 +139,7 @@ export function createMockTeam(
     emit(serverListeners, servers);
   }
 
-  const serversApi: BINDERDesktopApi["servers"] = {
+  const serversApi: Partial<BINDERDesktopApi["servers"]> = {
     setMuted: async ({ serverId, muted, durationMs }) => {
       if (!servers.some((server) => server.id === serverId)) throw new Error("Remote server not found.");
       const notificationsMutedUntil = muted && durationMs !== undefined ? Date.now() + durationMs : null;
@@ -524,7 +524,7 @@ export function createMockTeam(
   };
 
   return {
-    servers: serversApi,
+    servers: mockApi<BINDERDesktopApi["servers"]>(serversApi),
     localServers: localServersApi,
     /** The server the preview shows, which its agent events belong to. */
     activeServerId: () => servers.find((server) => server.active)?.id ?? "local",

@@ -17,7 +17,11 @@
 
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { CUSTOM_AGENT_DEFAULT_MODEL, customAgentIdOfModel } from "@openbot/contracts/agent-providers";
+import {
+  agentProviderName,
+  CUSTOM_AGENT_DEFAULT_MODEL,
+  customAgentIdOfModel,
+} from "@openbot/contracts/agent-providers";
 import { type AgentSessionSettingsSnapshot, type AgentSessionSettingValue, isAgentModel } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -25,7 +29,7 @@ import { Deferred, Effect, Exit } from "effect";
 import { assertAgentArgs, assertWindowsScriptArgs, resolveAgentCommand } from "./acp-agent-command";
 import type { AcpHistoryPersistence } from "./acp-client";
 import { type AcpFlavor, customAgentFlavor } from "./acp-flavor";
-import { type AgentClient, AgentProcessExitError, type DiagnosticOrigin } from "./agent-client";
+import { type AgentClient, AgentProcessExitError, type DiagnosticOrigin, ProviderStoppedError } from "./agent-client";
 import { agentLaunchPath } from "./cli";
 import { causeHelpers } from "./effect-boundary";
 import { encodedModelId, providerModelValue } from "./encoded-model-id";
@@ -280,6 +284,15 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
     if (held && release) yield* release(held.sessionId).pipe(toProviderClientOperationError);
   });
 
+  readonly deleteThread = Effect.fn("CustomAcp.deleteThread")(function* (
+    this: CustomAcpAgentsClient,
+    externalThreadId: string,
+  ) {
+    const held = this.#sessions.get(externalThreadId);
+    const remove = held?.child.deleteThread?.bind(held.child);
+    if (held && remove) yield* remove(held.sessionId).pipe(toProviderClientOperationError);
+  });
+
   readonly readSessionSettings = Effect.fn("CustomAcp.readSessionSettings")(function* (
     this: CustomAcpAgentsClient,
     externalThreadId: string,
@@ -315,8 +328,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
     model: string,
     prompt: string,
   ): Effect.fn.Return<string | null, ProviderClientOperationError> {
-    if (!this.#running)
-      return yield* new ProviderClientOperationError({ cause: new Error("ACP client is not running.") });
+    if (!this.#running) return yield* this.#notRunning();
     const agentId = yield* customStep(() => this.#modelAgent({ model }));
     const child = yield* this.#child(agentId, null).pipe(toProviderClientOperationError);
     if (!child.readUsageText) return null;
@@ -331,8 +343,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
       decoder: ResponseDecoder<T>,
       timeoutMs?: number,
     ): Effect.fn.Return<T, ProviderClientOperationError> {
-      if (!this.#running)
-        return yield* new ProviderClientOperationError({ cause: new Error("ACP client is not running.") });
+      if (!this.#running) return yield* this.#notRunning();
       switch (method) {
         case "initialize":
         case "thread/compact/start":
@@ -636,6 +647,12 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
         Effect.ignore,
       ),
     );
+  }
+
+  #notRunning(): ProviderClientOperationError {
+    return new ProviderClientOperationError({
+      cause: new ProviderStoppedError(agentProviderName(this.provider), "ACP client is not running."),
+    });
   }
 
   /**

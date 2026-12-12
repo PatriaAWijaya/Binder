@@ -6,7 +6,10 @@
 //
 // The route sets compare `url.pathname` for equality and share no path, so the order of the checks
 // below does not change which codec a route gets.
+
 import { withAgentTaskUiBlocks } from "./agent-task-ui-blocks-v1";
+import { AGENT_TURN_RETRY_CODEC, isAgentTurnRetryRoute } from "./agent-turn-retry-v1";
+import { ATTACHMENT_PREVIEW_CODEC, isAttachmentPreviewRoute } from "./attachment-preview-v1";
 import { isChannelAttentionRoute, withChannelAttention } from "./channel-attention-v1";
 import { withChannelBrowser, withChannelDraftBrowser } from "./channel-browser-v1";
 import { withChannelDraftIsolation, withChannelIsolation } from "./channel-isolation-v1";
@@ -17,15 +20,22 @@ import {
   withChannelPicture,
 } from "./channel-picture-v1";
 import { withChannelSeenSubtasks } from "./channel-seen-subtasks-v1";
+import { withChannelTaskStarts } from "./channel-task-starts-v1";
 import { withChannelTaskWaits } from "./channel-task-waits-v1";
+import { withChannelTaskWaitsV2 } from "./channel-task-waits-v2";
 import { CHANNEL_ROUTES, channelRequest, channelResponse, isChannelRoute } from "./channels-v1";
 import { isChannelHistoryExtentRoute, withChannelHistoryExtent } from "./history-extent-v1";
 import { isMcpSignInListRoute, mcpManyServersResponse, mcpManySignInsResponse } from "./mcp-many-servers-v1";
 import { isMcpRoute, mcpRequest, mcpResponse } from "./mcp-v1";
 import { optionalRouteCodec } from "./optional-routes";
+import { withAgentTaskPromptMultiSelect, withChannelPromptMultiSelect } from "./prompt-multi-select-v1";
 import { withProviderApiKeyClearVendor } from "./provider-api-key-clear-vendor-v1";
 import { withProviderApiKeyVendor } from "./provider-api-key-vendor-v1";
+import { providerManyAccountsRequest, providerManyAccountsResponse } from "./provider-many-accounts-v1";
+import { providerManyAccountsV2Request, providerManyAccountsV2Response } from "./provider-many-accounts-v2";
+import { isRoutineResultsRoute, routineResultsWhatsAppResponse } from "./routine-results-whatsapp-v1";
 import { isStorageRoute, storageRequest, storageResponse } from "./storage-v1";
+import { withStorageWorkflowFiles } from "./storage-workflow-files-v1";
 import type { TeamProtocolV2Json } from "./v2";
 
 export interface TeamSideRouteOptions {
@@ -74,6 +84,20 @@ export interface TeamSideRouteOptions {
    * `channelAttention` is.
    */
   mcpManyServers?: boolean;
+  /** prompt-multi-select-v1: a prompt question keeps `multiSelect`. Passed as `channelAttention` is. */
+  promptMultiSelect?: boolean;
+  /** channel-task-waits-v2: a waiting task keeps the v2 wait reasons. Passed as `channelAttention` is. */
+  channelTaskWaitsV2?: boolean;
+  /** channel-task-starts-v1: a channel page keeps `startingTaskIds`. Passed as `channelAttention` is. */
+  channelTaskStarts?: boolean;
+  /** provider-many-accounts-v1: a provider list holds many accounts. Passed as `channelAttention` is. */
+  providerManyAccounts?: boolean;
+  /** provider-many-accounts-v2: as `providerManyAccounts`, with the v2 account shape. */
+  providerManyAccountsV2?: boolean;
+  /** routine-results-whatsapp-v1: a routine result keeps its WhatsApp delivery. Passed as above. */
+  routineResultsWhatsApp?: boolean;
+  /** storage-workflow-files-v1: a storage list keeps workflow files. Passed as `channelAttention` is. */
+  storageWorkflowFiles?: boolean;
 }
 
 export interface TeamSideRouteCodec {
@@ -98,10 +122,20 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const pictured = options?.channelPicture && status < 400 ? withChannelPicture(path, isolated, value) : isolated;
     const browser = options?.channelBrowser && status < 400 ? withChannelBrowser(path, pictured, value) : pictured;
     const seen = options?.channelSeenSubtasks && status < 400 ? withChannelSeenSubtasks(path, browser, value) : browser;
-    const waits = options?.channelTaskWaits && status < 400 ? withChannelTaskWaits(path, seen, value) : seen;
+    const waited =
+      status >= 400
+        ? seen
+        : options?.channelTaskWaitsV2
+          ? withChannelTaskWaitsV2(path, seen, value, options.channelTaskStarts === true)
+          : options?.channelTaskWaits
+            ? withChannelTaskWaits(path, seen, value, options.channelTaskStarts === true)
+            : seen;
+    const waits = options?.channelTaskStarts && status < 400 ? withChannelTaskStarts(path, waited, value) : waited;
+    const multiSelect =
+      options?.promptMultiSelect && status < 400 ? withChannelPromptMultiSelect(path, waits, value) : waits;
     return options?.channelAttention && status < 400 && isChannelAttentionRoute(path)
-      ? withChannelAttention(path, waits, value)
-      : waits;
+      ? withChannelAttention(path, multiSelect, value)
+      : multiSelect;
   },
 };
 /** The image route of channel-picture-v1. Its channel answer is the answer of a channel command. */
@@ -122,7 +156,21 @@ const MCP_CODEC: TeamSideRouteCodec = {
   response: (path, status, value, options) =>
     options?.mcpManyServers ? mcpManyServersResponse(path, status, value) : mcpResponse(path, status, value),
 };
-const STORAGE_CODEC: TeamSideRouteCodec = { request: storageRequest, response: storageResponse };
+const STORAGE_CODEC: TeamSideRouteCodec = {
+  request: storageRequest,
+  response: (path, status, value, options) => {
+    const projected = storageResponse(path, status, value);
+    return options?.storageWorkflowFiles && status < 400 ? withStorageWorkflowFiles(path, projected, value) : projected;
+  },
+};
+const ATTACHMENT_PREVIEW_SIDE_CODEC: TeamSideRouteCodec = {
+  request: (_path, value) => ATTACHMENT_PREVIEW_CODEC.request(value),
+  response: (_path, status, value) => ATTACHMENT_PREVIEW_CODEC.response(status, value),
+};
+const AGENT_TURN_RETRY_SIDE_CODEC: TeamSideRouteCodec = {
+  request: (_path, value) => AGENT_TURN_RETRY_CODEC.request(value),
+  response: (_path, status, value) => AGENT_TURN_RETRY_CODEC.response(status, value),
+};
 
 /** The side-protocol codec that owns `path`, or `null` when the negotiated protocol's adapter does. */
 export function teamSideRouteCodec(path: string): TeamSideRouteCodec | null {
@@ -130,20 +178,42 @@ export function teamSideRouteCodec(path: string): TeamSideRouteCodec | null {
   if (isChannelPictureRoute(path)) return CHANNEL_PICTURE_CODEC;
   if (isMcpRoute(path)) return MCP_CODEC;
   if (isStorageRoute(path)) return STORAGE_CODEC;
+  if (isAttachmentPreviewRoute(path)) return ATTACHMENT_PREVIEW_SIDE_CODEC;
+  if (isAgentTurnRetryRoute(path)) return AGENT_TURN_RETRY_SIDE_CODEC;
   const admin = optionalRouteCodec(path);
   return admin
     ? {
         request: (path, value, options) => {
-          const projected = admin.request(value);
+          const manyAccounts = options?.providerManyAccountsV2
+            ? providerManyAccountsV2Request(path)
+            : options?.providerManyAccounts
+              ? providerManyAccountsRequest(path)
+              : null;
+          const projected = manyAccounts ? manyAccounts(value) : admin.request(value);
           const keyed = options?.providerApiKeyVendor ? withProviderApiKeyVendor(path, projected, value) : projected;
           return options?.providerApiKeyClearVendor ? withProviderApiKeyClearVendor(path, keyed, value) : keyed;
         },
         response: (path, status, value, options) => {
-          const projected =
-            options?.mcpManyServers && status < 400 && isMcpSignInListRoute(path)
+          const manyAccounts =
+            status >= 400
+              ? null
+              : options?.providerManyAccountsV2
+                ? providerManyAccountsV2Response(path)
+                : options?.providerManyAccounts
+                  ? providerManyAccountsResponse(path)
+                  : null;
+          const projected = manyAccounts
+            ? manyAccounts(value)
+            : options?.mcpManyServers && status < 400 && isMcpSignInListRoute(path)
               ? mcpManySignInsResponse(value)
-              : admin.response(status, value);
-          return options?.agentTaskUiBlocks && status < 400 ? withAgentTaskUiBlocks(path, projected, value) : projected;
+              : options?.routineResultsWhatsApp && status < 400 && isRoutineResultsRoute(path)
+                ? routineResultsWhatsAppResponse(path, value)
+                : admin.response(status, value);
+          const withBlocks =
+            options?.agentTaskUiBlocks && status < 400 ? withAgentTaskUiBlocks(path, projected, value) : projected;
+          return options?.promptMultiSelect && status < 400
+            ? withAgentTaskPromptMultiSelect(path, withBlocks, value)
+            : withBlocks;
         },
       }
     : null;

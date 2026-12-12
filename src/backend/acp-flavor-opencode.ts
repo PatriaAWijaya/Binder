@@ -1,6 +1,7 @@
 import { RequestError, type SessionUpdate } from "@agentclientprotocol/sdk";
 import { isFreeOpencodeModel } from "@openbot/contracts/ipc";
 import { type SourceMessages, sourceText } from "@openbot/i18n/source";
+import { createOpenBotLogger } from "@openbot/logging";
 import type { CauseCode } from "@openbot/telemetry";
 import { type AcpCustomEndpoint, type AcpFlavor, shownFailureDetail } from "./acp-flavor";
 import {
@@ -9,8 +10,11 @@ import {
   isImageTooSmallDiagnostic,
   isUnreadableContentDiagnostic,
   isUsageLimitDiagnostic,
+  requestOverTokensPerMinute,
 } from "./agent/provider-diagnostics";
 import { isRecord } from "./protocol";
+
+const logger = createOpenBotLogger("acp-flavor-opencode");
 
 /**
  * OpenCode 2.2.5 to 2.3.0 wait 300 s for a model's response headers, the stall limit, then retry.
@@ -77,6 +81,16 @@ export const OPENCODE_INTERNAL_FAILURE = "Internal error: Internal service failu
 
 export function isOpenCodeInternalFailure(error: unknown): boolean {
   return error instanceof RequestError && error.code === -32603 && error.message === OPENCODE_INTERNAL_FAILURE;
+}
+
+const OPENCODE_STORAGE_FAILURE = /\bFailed to execute statement\b|\bdatabase is locked\b/u;
+
+function isOpenCodeStorageFailure(error: unknown): boolean {
+  if (!(error instanceof RequestError) || error.code !== -32603) return false;
+  const data = isRecord(error.data) ? error.data : {};
+  if (data.errorName !== undefined && data.errorName !== "unknown") return false;
+  if (OPENCODE_STORAGE_FAILURE.test(error.message)) return true;
+  return typeof data.details === "string" && OPENCODE_STORAGE_FAILURE.test(data.details);
 }
 
 /**
@@ -222,6 +236,13 @@ function openCodeRequestFailure(
     log(`OpenCode request does not fit the model's context window: ${reason}`);
     return sourceText("error.provider.opencodeContextTooSmall");
   }
+  const tokensPerMinute = requestOverTokensPerMinute(reason);
+  if (tokensPerMinute) {
+    logger.warn("One OpenCode request is larger than the provider's tokens-per-minute limit.", {
+      reason: redact(reason),
+    });
+    return sourceText("error.provider.opencodeTokensPerMinuteTooSmall", tokensPerMinute);
+  }
   // OpenCode 2 names a provider's 5xx `provider.internal`, with text such as "Provider request failed
   // with HTTP 504" or the provider's own reason, which the OpenCode 1 texts above do not match (#10129).
   // It names a model that it cannot find or set up `provider.no-route` ("Model unavailable: …").
@@ -293,6 +314,10 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
       });
     if (isOpenCodeServiceFailure(error) || isOpenCodeInternalFailure(error) || isOpenCodeServerLost(error))
       return sourceText("error.provider.opencodeServiceFailure");
+    if (isOpenCodeStorageFailure(error)) {
+      logger.warn("OpenCode could not write its session storage.", { detail: redact(detail) });
+      return sourceText("error.provider.opencodeStorageFailure");
+    }
     return openCodeRequestFailure(error, detail, redact, log);
   },
   failureCause: openCodeFailureCause,
@@ -339,6 +364,7 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   // OpenCode 2.3.0 keeps a session's MCP servers for its directory after `session/close`. Each new
   // chat or subagent added more stdio servers that nothing stopped (#9254). BINDER starts and ends them.
   relayStdioMcpServers: true,
+  computerUseSessionProcesses: true,
   // OpenCode 2.2.5 sends each subagent's session as `opencode/session/child_update` when the client
   // asks. Without it, the subagent's tool calls showed as the parent's, and nothing told when it ended.
   childSessionUpdates: true,

@@ -1,4 +1,3 @@
-import { canAdministerServer } from "@openbot/contracts/ipc";
 // The embedded browser, driven from a remote client: its tabs, and who is holding the wheel.
 //
 // Every handler forwards straight to `BrowserHost`. The validation here is only about the wire -
@@ -6,6 +5,7 @@ import { canAdministerServer } from "@openbot/contracts/ipc";
 // all is the browser host's decision, made the same way for a local caller.
 
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
+import { type BrowserControlState, type BrowserTab, canAdministerServer, type TeamRole } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import {
@@ -41,11 +41,73 @@ import { nullableString, parseBrowserBounds, pathIdentifier, readJson, stringFie
 export interface BrowserRouteDependencies {
   browser: TeamApiBrowser;
   browserView?: TeamApiBrowserView | undefined;
+  blockedAgentIds: () => ReadonlySet<string>;
+}
+
+const TEAM_BROWSER_TAB_TITLE_LIMIT = 2_000;
+
+export function teamBrowserTabs(tabs: BrowserTab[]): BrowserTab[] {
+  return tabs.every(fitsTeamBrowserTab) ? tabs : tabs.map(teamBrowserTab);
+}
+
+function teamBrowserTab(tab: BrowserTab): BrowserTab {
+  if (fitsTeamBrowserTab(tab)) return tab;
+  return {
+    ...tab,
+    title: tab.title.length > TEAM_BROWSER_TAB_TITLE_LIMIT ? wholeCharactersCut(tab.title) : tab.title,
+    url: tab.url.length > INPUT_LIMITS.browserUrl ? urlOrigin(tab.url) : tab.url,
+  };
+}
+
+function fitsTeamBrowserTab(tab: BrowserTab): boolean {
+  return tab.title.length <= TEAM_BROWSER_TAB_TITLE_LIMIT && tab.url.length <= INPUT_LIMITS.browserUrl;
+}
+
+function wholeCharactersCut(text: string): string {
+  let cut = "";
+  for (const { segment } of new Intl.Segmenter().segment(text)) {
+    if (cut.length + segment.length > TEAM_BROWSER_TAB_TITLE_LIMIT) break;
+    cut += segment;
+  }
+  return cut;
+}
+
+function urlOrigin(url: string): string {
+  const origin = URL.parse(url)?.origin;
+  return origin && origin !== "null" ? origin : "";
+}
+
+export function hiddenTabTest(
+  browser: Pick<TeamApiBrowser, "isPrivate" | "listTabs">,
+  role: TeamRole | null | undefined,
+  blockedAgentIds: () => ReadonlySet<string>,
+  owners?: ReadonlyMap<string, string | null>,
+): (tabId: string) => boolean {
+  if (canAdministerServer(role)) return () => false;
+  let blocked: ReadonlySet<string> | undefined;
+  let tabOwners = owners;
+  return (tabId) => {
+    if (browser.isPrivate(tabId)) return true;
+    blocked ??= blockedAgentIds();
+    if (blocked.size === 0) return false;
+    tabOwners ??= new Map(browser.listTabs().map((tab) => [tab.id, tab.ownerAgentId]));
+    const owner = tabOwners.get(tabId);
+    return typeof owner === "string" && blocked.has(owner);
+  };
+}
+
+export function visibleControlState(
+  state: BrowserControlState,
+  hidden: (tabId: string) => boolean,
+): BrowserControlState {
+  return state.sessions.some((session) => session.tabId !== null && hidden(session.tabId))
+    ? { sessions: state.sessions.filter((session) => session.tabId === null || !hidden(session.tabId)) }
+    : state;
 }
 
 export async function routeBrowser(
   context: TeamApiRequestContext,
-  { browser, browserView }: BrowserRouteDependencies,
+  { browser, browserView, blockedAgentIds }: BrowserRouteDependencies,
 ): Promise<RouteOutcome> {
   const { method, url, request, member, sessionId, capabilities, json, empty } = context;
   // A private tab holds an administrator's MCP sign-in (`mcp-sign-in-v1`). A member could watch the
@@ -58,16 +120,13 @@ export async function routeBrowser(
   };
 
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.browser.tabs) {
-    return json(
-      200,
-      browser.listTabs().filter((tab) => !hidden(tab.id)),
-    );
+    return json(200, teamBrowserTabs(browser.listTabs().filter((tab) => !hidden(tab.id))));
   }
   // Behind `browser-navigation`. A client without it reads the tab list and has to guess which tab
   // is active until the first `browser-changed` event arrives.
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.browser.display) {
     const display = browser.getDisplayState();
-    const tabs = display.tabs.filter((tab) => !hidden(tab.id));
+    const tabs = teamBrowserTabs(display.tabs.filter((tab) => !hidden(tab.id)));
     const activeTabId = tabs.some((tab) => tab.id === display.activeTabId) ? display.activeTabId : null;
     return json(200, { tabs, activeTabId });
   }
@@ -78,17 +137,18 @@ export async function routeBrowser(
     const body = await readJson(request);
     const focus = body.focus ?? false;
     if (!isBoolean(focus)) throw new HttpError(400, "focus must be a boolean.");
-    return json(
-      201,
-      await runCauseEffect(
-        browser.open(
-          stringField(body, "url", false, INPUT_LIMITS.browserUrl),
-          nullableString(body, "ownerThreadId"),
-          nullableString(body, "ownerAgentId"),
-          focus,
-        ),
+    const ownerAgentId = nullableString(body, "ownerAgentId");
+    if (ownerAgentId !== null && blockedAgentIds().has(ownerAgentId))
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    const opened = await runCauseEffect(
+      browser.open(
+        stringField(body, "url", false, INPUT_LIMITS.browserUrl),
+        nullableString(body, "ownerThreadId"),
+        ownerAgentId,
+        focus,
       ),
     );
+    return json(201, teamBrowserTab(opened));
   }
   if (method === "POST" && url.pathname === TEAM_API_ROUTES.browser.activate) {
     const body = await readJson(request);

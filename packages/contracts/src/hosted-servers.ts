@@ -188,6 +188,9 @@ export interface HostedServerSummary {
   updatedAt: string;
   /** The storage of the server in GB. An account server from before this field sends none: see `serverStorageGb`. */
   storageGb?: number;
+  restoring?: boolean;
+  movingTo?: BillingPlanId;
+  dataKeptUntil?: number | null;
 }
 
 /**
@@ -647,4 +650,15 @@ export function serverInstallEvent(message: ConversationMessage): ServerInstallE
   } catch {
     return null;
   }
+}
+
+export const HOSTED_PLAN_MACHINE: Readonly<Record<BillingPlanId, HostedPlanMachine>> = {
+  starter: { vcpu: 4, memoryGb: 6 },
+  standard: { vcpu: 6, memoryGb: 16 },
+  pro: { vcpu: 8, memoryGb: 24 },
+};
+
+export interface HostedPlanMachine {
+  vcpu: number;
+  memoryGb: number;
 }

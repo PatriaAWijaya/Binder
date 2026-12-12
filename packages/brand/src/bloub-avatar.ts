@@ -198,7 +198,7 @@ export function bloubAvatarProfile(
   return {
     shape: silhouette,
     expression,
-    color: color ?? (hue === null ? PASTEL_AUTOMATIC_COLORS[automaticColor(seed)] : PASTEL_HUE_COLORS[hue]),
+    color: avatarHeadColor(seed, hue, color),
   };
 }
 
@@ -222,18 +222,6 @@ export function avatarHeadColor(seed: string, hue: AvatarHue | null, color: Avat
  * `@norbert_bodziony/bloub/plush` in this colour and cropped to the fur.
  */
 export type ServerPlushColor = (typeof AUTOMATIC_COLORS)[number];
-
-/** The pastel body colour of each automatic colour: the same pastel as its hue. */
-const PASTEL_AUTOMATIC_COLORS: Readonly<Record<ServerPlushColor, string>> = {
-  rouge: "#fdb1a7",
-  orange: "#fbc093",
-  ambre: "#f5ce86",
-  vert: "#9de4bc",
-  turquoise: "#8bd6c0",
-  bleu: "#abd1ff",
-  violet: "#c9bdfe",
-  rose: "#fba4d8",
-};
 
 export function serverPlushColor(serverId: string): ServerPlushColor {
   return automaticColor(serverId);

@@ -62,6 +62,7 @@ import {
   isProviderAccountId,
   isReasoningEffort,
   isSidebarLayoutSnapshot,
+  isWorkflowBuilderAgentId,
   nearestAvatarHue,
   providerForLegacyModel,
   type SaveAgentProfileResult,
@@ -185,6 +186,13 @@ const CLAUDE_FAST_MODE_RESET_COMMAND_ID = "agent-fast-mode:claude-reset:v1";
 
 const logger = createOpenBotLogger("agent-store");
 
+export class AgentHostLimitError extends Error {
+  constructor(limit: number) {
+    super(sourceText("error.agent.hostLimit", { limit }));
+    this.name = "AgentHostLimitError";
+  }
+}
+
 // Windows answers `EBUSY` or `EPERM` while a file in the tree is still open: a provider process that
 // is exiting after its session closed, an antivirus scan or the search indexer. Node retries these
 // codes with a growing delay, about 8 seconds in total, before the deletion reports a failure. The
@@ -240,6 +248,19 @@ export class AgentStore {
   /** The account defaults that an agent with no value of its own follows; see `AGENT_DEFAULT_KEYS`. */
   agentDefaults(): AgentDefaults {
     return this.#agentDefaults();
+  }
+
+  agentLimit(): number {
+    return INPUT_LIMITS.agents;
+  }
+
+  agentCount(): number {
+    return this.#state.agents.filter((agent) => !isWorkflowBuilderAgentId(agent.id)).length;
+  }
+
+  #requireRoomForAgent(): void {
+    const limit = this.agentLimit();
+    if (this.agentCount() >= limit) throw new AgentHostLimitError(limit);
   }
 
   get database(): OpenBotDatabase {
@@ -1183,9 +1204,7 @@ export class AgentStore {
         yield* storedIO(() => mkdir(existing.workspacePath, { recursive: true, mode: 0o700 }));
         return { ...existing };
       }
-      if (this.#state.agents.length >= INPUT_LIMITS.agents) {
-        throw new Error(sourceText("error.agent.hostLimit", { limit: INPUT_LIMITS.agents }));
-      }
+      if (!isWorkflowBuilderAgentId(id)) this.#requireRoomForAgent();
 
       const record = this.#createRecord(id, name ?? titleFromId(id), title ?? "Local teammate");
       this.#state.agents.push(record);

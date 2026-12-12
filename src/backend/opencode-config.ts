@@ -35,6 +35,8 @@ export interface CustomProviderConfig {
   readonly format?: CustomProviderFormat;
   /** How the endpoint authenticates. Absent: Bearer token, as before the choice existed. */
   readonly authMode?: CustomProviderAuthMode;
+  /** Model ids that must not be offered reasoning variants. */
+  readonly withoutReasoning?: readonly string[];
 }
 
 /**
@@ -91,6 +93,7 @@ interface OpenCodeModelEntry {
    * capabilities (`packages/core/src/v1/config/migrate.ts`).
    */
   readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
+  readonly provider?: { readonly npm: string };
 }
 
 /** One entry under OpenCode's own `provider` key, keyed there by the endpoint's id. */
@@ -232,6 +235,16 @@ function isAzureOpenAiV1(provider: CustomProviderConfig): boolean {
   );
 }
 
+function usesResponsesApi(provider: CustomProviderConfig): boolean {
+  const url = URL.parse(provider.baseUrl);
+  if (!provider.apiKey || url?.protocol !== "https:") return false;
+  if (url.hostname === "api.openai.com") return url.pathname === "/v1" || url.pathname === "/v1/";
+  return (
+    (url.hostname.endsWith(".openai.azure.com") || url.hostname.endsWith(".services.ai.azure.com")) &&
+    (url.pathname === "/openai/v1" || url.pathname === "/openai/v1/")
+  );
+}
+
 function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
   const anthropic = anthropicBaseUrl(provider.baseUrl);
   const authMode: CustomProviderAuthMode = provider.authMode ?? DEFAULT_CUSTOM_PROVIDER_AUTH_MODE;
@@ -247,8 +260,13 @@ function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
    */
   const keyAsHeader = authMode === "x-api-key" && anthropic === null;
   const headers = keyAsHeader ? customProviderAuthHeaders(provider) : provider.headers;
+  const npm = anthropic
+    ? OPENCODE_ANTHROPIC_NPM
+    : isAzureOpenAiV1(provider) || usesResponsesApi(provider)
+      ? OPENCODE_OPENAI_NPM
+      : OPENCODE_COMPATIBLE_NPM;
   return {
-    npm: anthropic ? OPENCODE_ANTHROPIC_NPM : isAzureOpenAiV1(provider) ? OPENCODE_OPENAI_NPM : OPENCODE_COMPATIBLE_NPM,
+    npm,
     name: provider.name,
     options: {
       baseURL: anthropic ?? provider.baseUrl,
@@ -262,7 +280,15 @@ function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
         ? { headers: Object.fromEntries(headers.map((header) => [header.name, header.value])) }
         : {}),
     },
-    models: Object.fromEntries(provider.models.map((model) => [model.id, modelEntry(model)])),
+    models: Object.fromEntries(
+      provider.models.map((model) => [
+        model.id,
+        {
+          ...modelEntry(model, provider.withoutReasoning?.includes(model.id) === true),
+          provider: { npm },
+        },
+      ]),
+    ),
   };
 }
 
@@ -291,14 +317,14 @@ export function customModelOutputLimit(model: CustomProviderModel, contextWindow
   return model.maxOutput ?? Math.min(DEFAULT_OUTPUT_LIMIT, Math.floor(contextWindow / 2));
 }
 
-function modelEntry(model: CustomProviderModel): OpenCodeModelEntry {
+function modelEntry(model: CustomProviderModel, withoutReasoning = false): OpenCodeModelEntry {
   return {
     name: model.name,
     // With no window, the entry keeps OpenCode's own defaults, and a saved cap is not written.
     ...(model.contextWindow === undefined
       ? {}
       : { limit: { context: model.contextWindow, output: customModelOutputLimit(model, model.contextWindow) } }),
-    ...(model.reasoningEfforts === undefined
+    ...(withoutReasoning || model.reasoningEfforts === undefined
       ? {}
       : {
           variants: Object.fromEntries(model.reasoningEfforts.map((effort) => [effort, { reasoningEffort: effort }])),

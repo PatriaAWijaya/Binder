@@ -52,6 +52,7 @@ export const messages = {
   "app.rail.label": "Pagine",
   "app.rail.website": "Sito web di BINDER",
   "app.rail.agents": "Agenti",
+  "app.rail.dashboard": "Dashboard",
   "app.rail.schedule": "Pianificazione",
   "app.rail.tasks": "Attività",
   "app.rail.workflows": "Flussi di lavoro",

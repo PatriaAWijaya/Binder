@@ -88,6 +88,17 @@ export const messages = {
   "error.remote.requestFailed": "A solicitação remota falhou.",
   "error.remote.pinnedKeyMissing": "O computador anfitrião remoto não tem uma chave de dispositivo fixada.",
   "error.remote.hostDidNotConnect": "O computador anfitrião WebRTC não se conectou.",
+  "error.remote.hostKeyMissing":
+    "O BINDER não pode verificar este servidor porque a chave de segurança dele está ausente ou mudou. Peça ao proprietário do servidor para verificá-lo.",
+  "error.remote.connectionNotStarted":
+    "O BINDER não conseguiu iniciar a conexão com este servidor. Se isso continuar, feche o BINDER e abra-o novamente.",
+  "error.remote.connectionServiceUnreachable":
+    "Este computador não consegue acessar o serviço de conexão do BINDER. Verifique a conexão com a internet. O BINDER se reconecta automaticamente.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Este dispositivo não consegue acessar o serviço de conexão do BINDER. Verifique a conexão com a internet e a VPN. O BINDER se reconecta automaticamente.",
+  "error.remote.serverAnswerTimeout": "O servidor não respondeu a tempo. O BINDER se reconecta automaticamente.",
+  "error.remote.signInConnectionClosed":
+    "A conexão com o servidor foi fechada durante o início da sessão. Se isso continuar, verifique se a data e a hora estão corretas no servidor e neste dispositivo.",
   "error.remote.connectionCancelled": "A conexão remota foi cancelada.",
   "error.remote.hostDisconnected": "O computador anfitrião WebRTC se desconectou.",
   "error.remote.eventGap": "Há uma lacuna na sequência de eventos do computador anfitrião.",
@@ -189,6 +200,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Não foi possível estabelecer uma conexão direta com o computador anfitrião. Um firewall, VPN ou proxy pode bloqueá-la.",
   "error.remote.iceDisconnected": "A conexão direta com o computador anfitrião foi perdida.",
+  "error.remote.webrtcBlocked":
+    "Este dispositivo bloqueia a conexão de que o BINDER precisa. Se o Modo de Isolamento estiver ativado, desative-o para o BINDER em Ajustes > Privacidade e Segurança > Modo de Isolamento.",
   "error.remote.directoryUnreachable": "O BINDER não conseguiu acessar o serviço do BINDER. Verifique sua conexão.",
   "error.remote.directoryTimeout": "O serviço do BINDER não respondeu a tempo. Tente novamente.",
   "error.remote.inviteAlreadyUsed": "Este convite já foi usado. Peça um novo convite.",

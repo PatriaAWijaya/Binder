@@ -50,6 +50,23 @@ interface HostBindingRow {
 
 const SESSION_ACTIVITY_UPDATE_INTERVAL_MS = 15 * 60_000;
 
+export const CLOSE_ACCOUNT_USER_SQL = `UPDATE users
+  SET email = ?3, identity_key = ?4, name = NULL, avatar_url = NULL, chat_color = NULL, analytics_enabled = 0,
+      deletion_scheduled_at = NULL, deletion_lease_until = NULL, deletion_attempts = 0, deleted_at = ?2, updated_at = ?2
+  WHERE id = ?1 AND deleted_at IS NULL AND deletion_scheduled_at IS NOT NULL`;
+
+export const STOP_CLOSED_ACCOUNT_EVENTS_SQL = `UPDATE billing_analytics_events
+  SET status = 'rejected', next_attempt_at = 0, claimed_at = NULL, claim_token = NULL,
+      last_error = 'profile_deleted', updated_at = ?2
+  WHERE profile_id = ?1 AND status IN ('pending', 'sending', 'uncertain', 'rejected')`;
+
+export const CLEAR_CLOSED_ACCOUNT_EVENTS_SQL =
+  "UPDATE billing_analytics_events SET profile_id = NULL WHERE profile_id = ?";
+
+export function deletedAccountEmail(userId: string): string {
+  return `deleted-${userId}@deleted.openbot.invalid`;
+}
+
 class AuthDatabase extends Context.Service<AuthDatabase, D1Database>()("auth-api/D1AuthRepository/Database") {}
 export class AuthStoreError extends Schema.TaggedError<AuthStoreError>()("AuthStoreError", {
   message: Schema.String,
@@ -1014,6 +1031,36 @@ export class D1AuthRepository implements AuthRepository {
           .first<{ id: string }>(),
       );
       return result !== null;
+    },
+    (operation) => operation.pipe(Effect.provide(this.#layer)),
+  ).bind(this);
+
+  readonly closeAccount = Effect.fn("D1AuthRepository.closeAccount")(
+    function* (
+      this: D1AuthRepository,
+      userId: string,
+      now: number,
+    ): Effect.fn.Return<void, AuthStoreError, AuthDatabase> {
+      const database = yield* AuthDatabase;
+      // BINDER has no watch sessions, account activity days, or remote session push:
+      // revoking the session rows is the whole session end here.
+      yield* storeCall(() =>
+        database
+          .prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL")
+          .bind(now, userId)
+          .run(),
+      );
+      yield* storeCall(() =>
+        database.batch([
+          database
+            .prepare("UPDATE mobile_connect_links SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL")
+            .bind(now, userId),
+          database.prepare("DELETE FROM company_sign_in_identities WHERE user_id = ?").bind(userId),
+          database.prepare(STOP_CLOSED_ACCOUNT_EVENTS_SQL).bind(userId, now),
+          database.prepare(CLEAR_CLOSED_ACCOUNT_EVENTS_SQL).bind(userId),
+          database.prepare(CLOSE_ACCOUNT_USER_SQL).bind(userId, now, deletedAccountEmail(userId), `deleted:${userId}`),
+        ]),
+      );
     },
     (operation) => operation.pipe(Effect.provide(this.#layer)),
   ).bind(this);

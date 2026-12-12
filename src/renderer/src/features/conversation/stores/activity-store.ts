@@ -6,6 +6,7 @@ import {
   agentStepActivity,
 } from "@openbot/contracts/ipc";
 import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
+import { sourceText } from "@openbot/i18n/source";
 import type { AgentProfile } from "@openbot/ui/data";
 import { type AgentActivityLabel, nextAgentActivityLabel } from "@openbot/ui/features/conversation/AgentActivity";
 import {
@@ -18,7 +19,8 @@ import { createEffect, createMemo, createSignal, onCleanup, untrack } from "soli
 import { agentConversationKey } from "../conversation-keys";
 import type { ConversationProps } from "../conversation-types";
 
-/** A turn with nothing from its provider for this long shows that it waits, not that it works. */
+const UNNAMED_STEP_PROGRESS = sourceText("status.agent.toolStepWorking");
+const STEP_RESULT_PROGRESS = sourceText("status.agent.toolResultReviewing");
 const PROVIDER_SILENT_AFTER_MS = 60_000;
 /** With no network, a turn with nothing from its provider for this long shows that it cannot get a reply. */
 const OFFLINE_SILENT_AFTER_MS = 5_000;
@@ -65,7 +67,8 @@ export function createActivityStore(deps: ActivityStoreDeps) {
   /** The channel work of this very agent, which the chat has no turn of its own to show. */
   const heldByOwnChannelWork = createMemo(() => {
     const hold = deps.props.queue?.hold;
-    if (!hold || hold.agentId !== deps.props.agent?.id) return null;
+    if (hold?.reason !== "channel-task") return null;
+    if (hold.agentId !== deps.props.agent?.id) return null;
     return deps.props.activeTurnId ? null : hold;
   });
   const activeActivityId = createMemo(() => {
@@ -109,6 +112,34 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     }
     return null;
   });
+  const naturalStyle = () => !deps.props.channel && deps.props.responseStyle === "natural";
+  const reviewingStep = () => agentStepActivity(deps.props.activityKind) === "reviewing";
+  const lastStepProgress = createMemo<{ turn: string; detail: string | null } | null>((previous) => {
+    const turn = `${deps.props.agent?.id ?? ""}:${deps.props.activeTurnId ?? ""}`;
+    if (!reviewingStep()) return { turn, detail: deps.props.activityDetail?.trim() ?? null };
+    return previous?.turn === turn ? previous : null;
+  });
+  const reviewingUnnamedStep = createMemo(
+    () =>
+      naturalStyle() &&
+      reviewingStep() &&
+      !deps.props.activityRunning &&
+      deps.props.activityDetail?.trim() === STEP_RESULT_PROGRESS &&
+      lastStepProgress()?.detail === UNNAMED_STEP_PROGRESS,
+  );
+  const turnAnswerShown = createMemo(() => {
+    const turnId = deps.props.activeTurnId;
+    if (!turnId) return false;
+    const messages = deps.props.messages;
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (message?.turnId !== turnId || message.author !== "agent") continue;
+      if (message.kind === "plan" || message.kind === "subagents" || message.kind === "thinking") continue;
+      return message.itemType !== "commentary" && message.body.trim().length > 0;
+    }
+    return false;
+  });
+  const thinkingAfterStep = createMemo(() => reviewingUnnamedStep() && !turnAnswerShown());
   const activeActivityDetail = createMemo(() => {
     // A card on screen stops the turn until the user acts, so the last tool step is not what happens now (#3707).
     if (deps.props.prompt) return currentText().t("chat.activity.waitingForAnswer");
@@ -116,6 +147,7 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     if (deps.props.browserTakeover) return currentText().t("chat.activity.waitingForBrowser");
     const hold = heldByOwnChannelWork();
     if (hold) return currentText().t("chat.activity.workingIn", { channel: hold.channelName });
+    if (reviewingUnnamedStep()) return null;
     const progress = deps.props.activityDetail?.trim();
     // The agent's own commentary is shown as plain text, without its Markdown marks (#3425); the host's
     // progress text is in the host's source English and is read here in the user's language.
@@ -357,6 +389,7 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     activeActivityId,
     activeActivityDetail,
     activeStepActivity,
+    thinkingAfterStep,
     agentActivity,
     activityLabel,
     runningTurnRuntime,

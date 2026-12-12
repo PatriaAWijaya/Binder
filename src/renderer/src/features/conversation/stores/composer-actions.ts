@@ -46,7 +46,8 @@ import type { PendingSend, PendingSendStore } from "./pending-send-store";
 // Each member reads the interface language when it is called.
 const { t, errorMessage } = currentText();
 
-/** A message that a voice conversation sends. */
+export type ComposerContextHold = "uploading" | "upload-failed" | "voice" | "agent" | "key" | "sending" | "too-long";
+
 export interface VoiceSend {
   /** What the user said, as a draft of this computer. Only the local server keeps it. */
   recordingDraftId: string | undefined;
@@ -1040,10 +1041,40 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     void submitMessage();
   }
 
-  /**
-   * An ACP provider has no steer request, so its queued messages wait for the turn to end (#3689). A
-   * custom agent steers when its model reports it (#4977).
-   */
+  function contextSendHold() {
+    if (deps.attachmentBusy()) return "uploading";
+    if (deps.uploadFailed()) return "upload-failed";
+    if (deps.voicePhase() !== "idle") return "voice";
+    if (!deps.agentReady()) return "agent";
+    if (deps.submitting()) return "sending";
+    return undefined;
+  }
+
+  function submitComposerWithContext(
+    context: string,
+    onSent: () => void,
+    onHeld: (hold: ComposerContextHold) => void,
+  ): boolean {
+    if (deps.currentEditingDeliveryId() || composerAnswersPrompt()) return false;
+    const hold = contextSendHold();
+    if (hold) {
+      onHeld(hold);
+      return true;
+    }
+    const draft = copyComposerDraft(deps.currentDraft());
+    const text = draft.text.trim() ? `${draft.text.trimEnd()}\n\n${context}` : context;
+    if (expandComposerMentions(text).length > INPUT_LIMITS.messageText) {
+      deps.setComposerError(t("error.agent.messageTooLong"), deps.currentTarget());
+      onHeld("too-long");
+      return true;
+    }
+    void submitMessage({ ...draft, text }, undefined, draft).then((sent) => {
+      if (sent) onSent();
+      else onHeld("sending");
+    });
+    return true;
+  }
+
   function agentSteers(): boolean {
     return !deps.props.agent || agentSteersTurns(deps.props.agent, deps.props.modelOptions);
   }
@@ -1115,6 +1146,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     reorderPresentedQueue,
     submitMessage,
     submitComposer,
+    submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,
     sendSelectionInstruction,

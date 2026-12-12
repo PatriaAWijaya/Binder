@@ -469,3 +469,7 @@ export function latestTurnAnswer(
 ): ConversationMessage | undefined {
   return [...messages].reverse().find((message) => message.turnId === turnId && isAgentAnswer(message));
 }
+
+export function routineQuietStepsItemId(turnId: string): string {
+  return `${turnId}:quiet-steps`;
+}

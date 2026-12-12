@@ -603,7 +603,7 @@ async function handleSignal(state: PeerState, message: SignalServerMessage): Pro
     if (!client.peerConnection) createPeerConnection(client, client.iceServers);
     return;
   }
-  if (state.role === "host" && !state.signalHost && message.connectionId) {
+  if (state.role === "host" && !state.signalHost && "connectionId" in message && message.connectionId) {
     const client = [...state.clients.values()].find((peer) => peer.connectionId === message.connectionId);
     if (client) {
       let deadline = 0;

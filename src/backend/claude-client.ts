@@ -11,6 +11,7 @@ import {
   type CanUseTool,
   createSdkMcpServer,
   type ElicitationResult,
+  type HookCallbackMatcher,
   type ModelInfo,
   type OnElicitation,
   type Options,
@@ -116,6 +117,7 @@ import {
   type AccountReadResult,
   type AppServerNotification,
   type AppServerRequest,
+  bindingWindow,
   CLAUDE_API_KEY_ACCOUNT_TYPE,
   CLAUDE_CLI_API_KEY_ACCOUNT_TYPE,
   getString,
@@ -899,6 +901,29 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return this.#running;
   }
 
+  #contextAfterCompaction(threadId: string): HookCallbackMatcher {
+    return {
+      matcher: "compact",
+      hooks: [
+        async (input) => {
+          if (input.hook_event_name !== "SessionStart" || input.source !== "compact" || input.agent_id) return {};
+          const additionalContext = this.#turnContext.restoreAfterCompaction(threadId);
+          return { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } };
+        },
+      ],
+    };
+  }
+
+  #queryHooks(config: ThreadConfig, threadId: string): Pick<Options, "hooks"> {
+    const hooks: NonNullable<Options["hooks"]> = {
+      ...(config.workspaceOnly
+        ? claudeWorkspaceHooks(config.cwd, config.additionalDirectories, config.excludedFolders)
+        : {}),
+      ...(config.profileGeneration ? {} : { SessionStart: [this.#contextAfterCompaction(threadId)] }),
+    };
+    return Object.keys(hooks).length > 0 ? { hooks } : {};
+  }
+
   start(): void {
     if (this.#running) return;
     if (this.#scope.state._tag === "Closed") this.#scope = Scope.makeUnsafe();
@@ -1644,12 +1669,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
               ? { settings: flagSettings }
               : {}),
           ...(sandbox && !settingsFile ? { sandbox } : {}),
-          ...(config.workspaceOnly
-            ? {
-                hooks: claudeWorkspaceHooks(config.cwd, config.additionalDirectories, config.excludedFolders),
-                managedSettings: CLAUDE_WORKSPACE_MANAGED_SETTINGS,
-              }
-            : {}),
+          ...this.#queryHooks(config, threadId),
+          ...(config.workspaceOnly ? { managedSettings: CLAUDE_WORKSPACE_MANAGED_SETTINGS } : {}),
           ...(plugins.length ? { plugins } : {}),
           mcpServers,
           env: {
@@ -3483,7 +3504,10 @@ function claudeRateLimits(value: unknown, model: string | null): AccountRateLimi
   }
   const rateLimits = value.rate_limits;
   const primary = claudeUsageWindow(rateLimits.five_hour, 300);
-  const secondary = claudeUsageWindow(rateLimits[claudeWeeklyKey(rateLimits, model)], 10_080);
+  const secondary = claudeBlockingWindow([
+    ...claudeWeeklyKeys(model).map((key) => claudeUsageWindow(rateLimits[key], CLAUDE_WEEK_MINS)),
+    ...claudeModelScopedWindows(rateLimits.model_scoped, model),
+  ]);
   if (!primary && !secondary) return { rateLimits: null, rateLimitsByLimitId: null };
   return {
     rateLimits: { limitId: "claude", primary, secondary },
@@ -3491,11 +3515,50 @@ function claudeRateLimits(value: unknown, model: string | null): AccountRateLimi
   };
 }
 
+const CLAUDE_WEEK_MINS = 10_080;
+
+function claudeWeeklyKeys(model: string | null): string[] {
+  const name = model?.toLowerCase() ?? "";
+  if (name.includes("opus")) return ["seven_day_opus", "seven_day"];
+  if (name.includes("sonnet")) return ["seven_day_sonnet", "seven_day"];
+  return ["seven_day"];
+}
+
+type ClaudeUsageWindow = AccountRateLimitWindowResult & { usedPercent: number; resetsAt: number | null };
+
+function claudeBlockingWindow(candidates: readonly (ClaudeUsageWindow | null | undefined)[]): ClaudeUsageWindow | null {
+  const now = Date.now() / 1_000;
+  const present = candidates.filter((window): window is ClaudeUsageWindow => Boolean(window));
+  const running = present.filter((window) => window.resetsAt !== null && window.resetsAt > now);
+  let chosen: ClaudeUsageWindow | null = null;
+  for (const window of running.length > 0 ? running : present) chosen = chosen ? bindingWindow(chosen, window) : window;
+  return chosen;
+}
+
 /** The weekly window a reading shows: the one of the model's family when Claude reports it, else the overall one. */
 function claudeWeeklyKey(rateLimits: DynamicRecord, model: string | null): string {
   const name = model?.toLowerCase() ?? "";
   const familyKey = name.includes("opus") ? "seven_day_opus" : name.includes("sonnet") ? "seven_day_sonnet" : null;
   return familyKey && claudeUsageWindow(rateLimits[familyKey], 10_080) ? familyKey : "seven_day";
+}
+
+function claudeModelScopedWindows(value: unknown, model: string | null): ClaudeUsageWindow[] {
+  const modelWords = claudeNameWords(model ?? "");
+  if (!Array.isArray(value) || modelWords.length === 0) return [];
+  return value.flatMap((bucket) => {
+    if (!isDynamicRecord(bucket) || !isString(bucket.display_name)) return [];
+    const bucketWords = claudeNameWords(bucket.display_name);
+    if (bucketWords.length === 0 || !bucketWords.every((word) => modelWords.includes(word))) return [];
+    const window = claudeUsageWindow(bucket, CLAUDE_WEEK_MINS);
+    return window ? [window] : [];
+  });
+}
+
+function claudeNameWords(name: string): string[] {
+  return name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 0 && word !== "claude");
 }
 
 /**
@@ -3523,14 +3586,14 @@ function claudePushedWindows(
  * The event sends `utilization` as a fraction of 1, where the usage reading sends a percent. A value above 1 is
  * usage past the cap, so it is kept, as a reading keeps a percent above 100.
  */
-function claudePushedWindow(value: unknown, windowDurationMins: number): AccountRateLimitWindowResult | null {
+function claudePushedWindow(value: unknown, windowDurationMins: number): ClaudeUsageWindow | null {
   if (!isDynamicRecord(value)) return null;
   const utilization = numberValue(value.utilization);
   if (utilization === null || utilization < 0) return null;
   return { usedPercent: utilization * 100, windowDurationMins, resetsAt: claudeResetSeconds(value.resetsAt) };
 }
 
-function claudeUsageWindow(value: unknown, windowDurationMins: number): AccountRateLimitWindowResult | null {
+function claudeUsageWindow(value: unknown, windowDurationMins: number): ClaudeUsageWindow | null {
   if (!isDynamicRecord(value)) return null;
   const usedPercent = numberValue(value.utilization) ?? numberValue(value.percent);
   if (usedPercent === null) return null;

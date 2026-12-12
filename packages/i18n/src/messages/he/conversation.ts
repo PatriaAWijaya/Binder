@@ -180,6 +180,7 @@ export const messages = {
   "conversation.tasks.page.took": "לקח את ״{title}״",
   "conversation.tasks.page.undo": "ביטול",
   "conversation.tasks.panel.answerInChat": "מענה בצ'אט",
+  "conversation.tasks.panel.openInChat": "פתיחה בצ'אט",
   "conversation.tasks.panel.answerTitle": "{name} ממתין לתשובה שלך בצ'אט",
   "conversation.tasks.section.needsYou": "דורש את תשומת לבך",
   "conversation.tasks.section.waiting": "ממתין",

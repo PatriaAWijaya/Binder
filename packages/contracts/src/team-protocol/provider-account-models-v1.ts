@@ -56,3 +56,14 @@ export const PROVIDER_ACCOUNT_MODELS_CODECS: ReadonlyMap<string, OptionalRouteCo
     ),
   ],
 ]);
+
+export const providerAccountModelWire = fields(
+  {
+    id: string(160),
+    name: string(160),
+    description: string(2_000),
+    defaultReasoningEffort: effort,
+    supportedReasoningEfforts: list(effort, 16),
+  },
+  { reasoningEffortConfigurable: boolean, fastServiceTier: string(64), ultrafastServiceTier: string(64) },
+);

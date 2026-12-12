@@ -52,6 +52,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "로그인 시도가 너무 많아요. 나중에 다시 시도해 주세요.",
   "error.team.clientUpdateRequired": "이 호스트에 연결하기 전에 이 BINDER 클라이언트를 업데이트해 주세요.",
   "error.team.hostUpdateRequired": "연결하기 전에 호스트의 BINDER을 업데이트해 주세요.",
+  "error.team.serverSafeMode": "이 서버에서 BINDER이 시작되지 않아 안전 모드로 실행 중입니다.",
+  "error.team.serverSafeModeNewerDatabase":
+    "이 서버의 BINDER {version}은(는) 데이터를 열 수 없습니다. 더 새로운 BINDER 버전이 데이터를 저장했기 때문입니다. 서버에 더 새로운 BINDER 릴리스를 설치하면 해결됩니다.",
+  "error.team.serverSafeModeStartFailed":
+    "이 서버의 BINDER {version}은(는) 여러 번 시작에 실패한 후 중지되었습니다. 서버에 더 새로운 BINDER 릴리스를 설치하면 해결됩니다.",
   "error.team.sidebarLayoutUnavailable": "사이드바 레이아웃을 사용할 수 없어요.",
   "error.team.providersUnsupported": "이 연결에서는 제공자 설정을 지원하지 않아요.",
   "error.team.providerNotManaged": "BINDER은 이 제공자의 CLI를 관리하지 않아요.",
@@ -59,6 +64,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "이 연결은 채널의 새 대화나 압축을 지원하지 않습니다.",
   "error.team.channelPictureUnsupported": "이 연결에서는 채널 사진을 지원하지 않아요.",
   "error.team.channelDeleteUnsupported": "이 연결에서는 채널 삭제를 지원하지 않아요.",
+  "error.team.routineCheckScriptsUnsupported": "이 연결은 루틴 확인 스크립트를 지원하지 않아요.",
   "error.team.historyDeleteUnsupported": "이 연결에서는 기록 삭제를 지원하지 않아요.",
   "error.team.channelTaskCancelUnsupported": "이 연결에서는 채널 작업 취소를 지원하지 않아요.",
   "error.team.membersCannotDeleteChannels": "멤버는 채널을 삭제할 수 없어요.",
@@ -101,6 +107,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "이 연결에서는 사이드 질문을 지원하지 않아요.",
   "error.team.liveVoiceUnsupported":
     "이 서버는 Codex 라이브 음성을 지원하지 않아요. 서버를 실행하는 컴퓨터에서 BINDER을 업데이트해 주세요.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "이 서버는 Gemini 라이브 음성을 지원하지 않아요. 서버를 실행하는 컴퓨터에서 BINDER을 업데이트해 주세요.",
   "error.team.routineFlowsUnsupported":
     "이 서버는 루틴 플로우를 지원하지 않아요. 서버를 실행하는 컴퓨터에서 BINDER을 업데이트해 주세요.",
   "error.team.routineCanvasTooLarge":
@@ -123,12 +131,17 @@ export const messages = {
   "error.team.routineResultsUnsupported": "이 연결에서는 루틴 결과 전송 위치를 지원하지 않아요.",
   "error.team.agentMemoryLimitUnsupported": "이 연결에서는 에이전트 메모리 한도를 지원하지 않아요.",
   "error.team.agentFoldersUnsupported": "이 연결에서는 에이전트 폴더를 지원하지 않아요.",
+  "error.team.channelFoldersUnsupported": "이 연결에서는 채널 폴더를 지원하지 않아요.",
   "error.team.folderUnavailable": "이 폴더는 호스트 컴퓨터에서 사용할 수 없어요.",
   "error.team.memoryReviewUnsupported": "이 연결에서는 메모리 검토를 지원하지 않아요.",
   "error.team.skillLearningUnsupported": "이 연결은 스킬 학습을 지원하지 않습니다.",
   "error.team.browsingMemoryUnsupported": "이 연결은 브라우징 학습을 지원하지 않습니다.",
   "error.team.claudeUserSetupUnsupported": "이 연결은 Claude Code 설정 스위치를 지원하지 않아요.",
   "error.team.claudeCompactWindowUnsupported": "이 연결은 Claude 압축 크기를 지원하지 않아요.",
+  "error.team.contextCompactionSizesUnsupported": "이 연결은 이 제공자의 압축 크기를 지원하지 않아요.",
+  "error.team.mediaApprovalCreditsInvalid": "0에서 100,000 사이의 정수로 크레딧을 입력해 주세요.",
+  "error.team.googleAppsUsageUnsupported": "이 연결은 Google 앱 사용량을 지원하지 않아요.",
+  "error.team.googleAppsLimitInvalid": "0에서 100,000 사이의 정수로 크레딧을 입력하거나 한도를 꺼 주세요.",
   "error.team.providerEnvironmentUnsupported": "이 연결은 공급자 변수를 지원하지 않아요.",
   "error.team.modelVisibilityUnsupported": "이 연결에서는 모델 목록을 지원하지 않아요.",
   "error.team.providerDefaultUnsupported": "이 연결에서는 기본 제공자를 지원하지 않아요.",
@@ -182,6 +195,7 @@ export const messages = {
   "error.team.signInRelayUsed": "이 로그인은 이미 전송되었어요.",
   "error.team.signInRelayMismatch": "이 주소는 이 로그인에서 만든 주소가 아니에요.",
   "error.team.signInRelayLinkUnknown": "이 서버의 어떤 에이전트도 이 로그인 링크를 표시하지 않았어요.",
+  "error.team.hostSharedInstructionsUnsupported": "이 연결은 내 소개와 규칙을 지원하지 않아요.",
   "error.team.hostPersonalityUnsupported": "이 연결은 서버 성격을 지원하지 않아요.",
   "error.team.agentWaitsUnsupported": "이 연결에서는 열린 대기를 지원하지 않아요.",
   "error.team.pendingApprovalUnsupported": "이 연결에서는 승인 요청 전체를 읽을 수 없어요.",
@@ -191,4 +205,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "이 연결에서는 백그라운드 프로세스를 지원하지 않아요.",
   "error.team.providerUseUnsupported": "이 연결에서는 제공자를 켜고 끌 수 없어요.",
   "error.team.providerUseInvalid": "이 제공자에는 켜기/끄기 스위치가 없어요.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "이 서버는 미디어 승인에서 모델 선택을 지원하지 않습니다. 서버의 BINDER을 업데이트하세요.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -126,7 +126,6 @@ export const messages = {
   "vault.request.addLogin": "Tambah login",
   "vault.request.addCard": "Tambah kartu",
   "vault.request.addContact": "Tambah alamat",
-  "vault.request.addApiKey": "Tambah kunci API",
   "vault.request.apiKeyPrivate": "Masuk ke Brankas Anda, bukan ke chat.",
   "vault.request.saved": "Tersimpan di Brankas",
   "vault.twoStep.title": "Kode dua langkah",

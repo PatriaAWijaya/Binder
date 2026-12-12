@@ -84,6 +84,11 @@ const DEFAULT_ON_ZONES = new Set(Object.values(DEFAULT_ON_TIME_ZONES).flat());
  * True when both the region of the operating system and its time zone are in a country above. A
  * system with the United States region and the Berlin time zone gets the clear box.
  */
-export function analyticsOnByDefault(countryCode: string, timeZone: string | undefined): boolean {
-  return Object.hasOwn(DEFAULT_ON_TIME_ZONES, countryCode) && timeZone !== undefined && DEFAULT_ON_ZONES.has(timeZone);
+export function analyticsOnByDefault(countryCode: string | undefined, timeZone: string | undefined): boolean {
+  return (
+    countryCode !== undefined &&
+    Object.hasOwn(DEFAULT_ON_TIME_ZONES, countryCode) &&
+    timeZone !== undefined &&
+    DEFAULT_ON_ZONES.has(timeZone)
+  );
 }

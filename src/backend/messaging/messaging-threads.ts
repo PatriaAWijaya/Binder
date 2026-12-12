@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
 import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversation-narration";
 import type {
@@ -11,6 +12,7 @@ import {
   CONVERSATION_PLAN_ITEM_TYPE,
   CONVERSATION_SUBAGENTS_ITEM_TYPE,
   MESSAGING_LIMITS,
+  NO_ANSWER_NOTICE_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import type { DiscordEmbed } from "@openbot/contracts/signal-protocol/discord-api";
 import { sourceText } from "@openbot/i18n/source";
@@ -86,7 +88,7 @@ export interface MessagingReceiveInput {
 }
 
 export type MessagingReceiveResult =
-  | { status: "queued"; link: MessagingLink; deliveryId: string; waiting: boolean }
+  | { status: "queued"; link: MessagingLink; deliveryId: string; waiting: boolean; merged?: true }
   | { status: "duplicate" }
   | { status: "busy"; link: MessagingLink };
 
@@ -274,6 +276,7 @@ export interface MessagingThreadsHooks {
    * agent's progress lines. Null with the Classic style: the conversation sees only "Working".
    */
   progressUpdates(agentId: string): AgentProviderRef | null;
+  appendSystemMessage(agentId: string, threadId: string | null, message: ConversationMessage): void;
 }
 
 /**
@@ -283,6 +286,7 @@ export interface MessagingThreadsHooks {
 const logger = createOpenBotLogger("messaging-threads");
 const AGENT_QUEUE_LIMIT = 20;
 const AUTHOR_QUEUE_LIMIT = 2;
+const EMPTY_MESSAGE_TEXT = "(The message has no text.)";
 const CONTEXT_TIMEOUT_MS = 5_000;
 const HISTORY_TIMEOUT_MS = 15_000;
 const HISTORY_NO_ANSWER = "The platform did not answer, or it limits reads now. Try again in a minute.";
@@ -304,6 +308,7 @@ export const PLATFORM_NAMES: Record<MessagingPlatform, string> = {
   discord: "Discord",
   telegram: "Telegram",
   whatsapp: "WhatsApp",
+  "whatsapp-agent": "WhatsApp",
 };
 
 /**
@@ -778,14 +783,24 @@ export class MessagingThreads {
     const byAuthor = pending.filter(
       (context) => this.#mailbox.messagingOrigin(context.delivery.id)?.authorId === input.origin.authorId,
     );
-    if (pending.length >= AGENT_QUEUE_LIMIT || byAuthor.length >= AUTHOR_QUEUE_LIMIT) return { status: "busy", link };
+    if (pending.length >= AGENT_QUEUE_LIMIT || byAuthor.length >= AUTHOR_QUEUE_LIMIT) {
+      const merged = yield* this.#mergeIntoWaiting(agentId, link, input, byAuthor);
+      if (merged) return merged;
+      yield* threadsStep(() =>
+        this.noteUndelivered(
+          link.linkId,
+          sourceText("status.messaging.requestRefused", { name: input.origin.authorName }),
+        ),
+      ).pipe(Effect.catch(() => Effect.sync(() => logger.warn("A refused messaging request was not noted."))));
+      return { status: "busy", link };
+    }
     const waiting = this.#hooks.busy(agentId, link.linkId);
     const receipt = yield* this.#mailbox
       .enqueue({
         sender: { kind: "user" },
         messaging: { ...input.origin, linkId: link.linkId },
         recipientAgentIds: [agentId],
-        text: input.text || "(The message has no text.)",
+        text: input.text || EMPTY_MESSAGE_TEXT,
         sourcePaths: input.sourcePaths,
         idempotencyKey: input.idempotencyKey,
       })
@@ -799,6 +814,59 @@ export class MessagingThreads {
     this.#hooks.schedule(agentId);
     return { status: "queued", link, deliveryId, waiting };
   });
+
+  readonly #mergeIntoWaiting = Effect.fn("MessagingThreads.mergeIntoWaiting")(function* (
+    this: MessagingThreads,
+    agentId: string,
+    link: MessagingLink,
+    input: MessagingReceiveInput,
+    byAuthor: readonly DeliveryContext[],
+  ): Effect.fn.Return<MessagingReceiveResult | null, MessagingThreadFailed> {
+    const target = byAuthor.findLast(
+      (context) =>
+        context.delivery.status === "queued" &&
+        this.#mailbox.messagingOrigin(context.delivery.id)?.linkId === link.linkId,
+    );
+    if (!target) return null;
+    const quote = input.origin.replyTo;
+    const added = [
+      quote ? `(In reply to ${quote.authorName}: ${quote.text.slice(0, REPLY_CHARACTERS)})` : "",
+      input.text,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const merged = yield* this.#mailbox
+      .mergeIntoQueuedMessaging({
+        agentId,
+        deliveryId: target.delivery.id,
+        joinText: (current) =>
+          [current === EMPTY_MESSAGE_TEXT ? "" : current, added].filter(Boolean).join("\n\n") || EMPTY_MESSAGE_TEXT,
+        sourcePaths: input.sourcePaths,
+        idempotencyKey: input.idempotencyKey,
+        platformMessageId: input.origin.platformMessageId,
+        mentioned: input.origin.mentioned === true,
+      })
+      .pipe(toMessagingThreadFailed);
+    if (!merged) return null;
+    yield* threadsStep(() => this.store.touch(link.linkId));
+    this.#hooks.queueChanged(agentId);
+    this.#hooks.schedule(agentId);
+    return { status: "queued", link, deliveryId: target.delivery.id, waiting: false, merged: true };
+  });
+
+  noteUndelivered(linkId: string, text: string): void {
+    const link = this.store.link(linkId);
+    if (!link) return;
+    this.#hooks.appendSystemMessage(link.agentId, this.#hooks.ownChat(link.threadId) ? null : link.threadId, {
+      id: randomUUID(),
+      author: "system",
+      source: "system",
+      status: "completed",
+      createdAt: new Date().toISOString(),
+      itemType: NO_ANSWER_NOTICE_ITEM_TYPE,
+      text,
+    });
+  }
 
   /** The execution thread of a messaging delivery, or null for any other delivery. */
   threadForDelivery(deliveryId: string): string | null {

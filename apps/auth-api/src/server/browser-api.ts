@@ -14,6 +14,7 @@ import { type DynamicRecord, isBoolean, isNumber, isString } from "@openbot/cont
 import { sourceText } from "@openbot/i18n/source";
 import { Cause, Effect } from "effect";
 import { type AccountAttribution, requestFirstTouch } from "./account-attribution";
+import type { AccountDeletion } from "./account-deletion";
 import { type AuthService, AuthServiceError, readAnalyticsAnswer, readChatColor } from "./auth-service";
 import { AvatarUploadError, readAvatarUpload, removeAccountAvatar, storeAccountAvatar } from "./avatar-storage";
 import { BILLING_UNAVAILABLE_STATE, BillingError, type BillingService } from "./billing-service";
@@ -49,6 +50,7 @@ export interface BrowserApiServices {
     | "verifyEmailCode"
     | "authenticate"
     | "enforceTeamInviteRateLimit"
+    | "ensureReceivesMail"
     | "updateAnalytics"
     | "updateChatColor"
     | "updateName"
@@ -90,6 +92,7 @@ export interface BrowserApiServices {
     BillingService,
     "getState" | "createPortal" | "buyStorage" | "getBillingDetails" | "setBillingDetails" | "license"
   > | null;
+  accountDeletion: () => AccountDeletion;
   avatarBucket: () => ObjectStore;
   hostedSites: () => Pick<HostedSiteService, "list" | "delete">;
   sourceIp: (request: Request) => string;
@@ -150,6 +153,11 @@ function browserSessionToken(request: Request): string | null {
 
 const METHODS: ReadonlySet<string> = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const AVATAR_PATH = "v1/me/avatar";
+const ACCOUNT_DELETION_ACTIONS: Partial<Record<string, "status" | "schedule" | "cancel">> = {
+  GET: "status",
+  POST: "schedule",
+  DELETE: "cancel",
+};
 
 /**
  * Every write sends JSON, except an avatar upload, which sends the image bytes as the bearer route
@@ -424,6 +432,10 @@ const handleAccount = Effect.fn("BrowserApi.handleAccount")(function* (
     return json(yield* removeAccountAvatar(services.auth, services.avatarBucket(), token, user));
   if (path === "v1/me/sessions" && request.method === "GET")
     return json({ sessions: yield* services.auth.listAccountSessions(token) });
+  if (path === "v1/me/deletion") {
+    const action = ACCOUNT_DELETION_ACTIONS[request.method];
+    if (action) return json(yield* services.accountDeletion()[action](user.id));
+  }
   // The install command of a self-hosted server. Never log the claim.
   if (path === "v2/server-claims" && request.method === "POST")
     return json(yield* services.auth.createServerClaimForUser(user.id));

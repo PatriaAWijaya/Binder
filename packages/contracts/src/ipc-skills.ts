@@ -421,3 +421,35 @@ export function decodeSaveSkillSuggestionResult(value: unknown): SaveSkillSugges
   if (!isDynamicRecord(value) || !isBoolean(value.saved)) throw new Error("Invalid skill suggestion result.");
   return { saved: value.saved };
 }
+
+export interface DeleteLibrarySkillsInput {
+  skillIds: string[];
+}
+
+export const LIBRARY_SKILL_DELETE_LIMIT = 100;
+
+export interface LibrarySkill {
+  id: string;
+  name: string;
+  description: string;
+  agentIds: string[];
+}
+
+export function decodeLibrarySkillList(value: unknown): LibrarySkill[] {
+  return decodeLibrarySkills(decodeRecord(value, "library skill list").skills);
+}
+
+export function decodeLibrarySkills(value: unknown): LibrarySkill[] {
+  if (!Array.isArray(value)) throw new Error("Invalid library skill list.");
+  return value.map((item) => {
+    const skill = decodeRecord(item, "library skill");
+    if (!Array.isArray(skill.agentIds) || !skill.agentIds.every(isString))
+      throw new Error("Invalid library skill agents.");
+    return {
+      id: requiredString(skill, "id"),
+      name: requiredString(skill, "name"),
+      description: isString(skill.description) ? skill.description : "",
+      agentIds: [...skill.agentIds],
+    };
+  });
+}

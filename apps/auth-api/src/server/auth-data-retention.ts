@@ -1,6 +1,8 @@
 import { Context, Effect, Layer, Schema } from "effect";
+import { mailBounceSuppressionCutoff, mailRecipientDayCutoff } from "./mail-guard";
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60_000;
+const MAIL_DELIVERY_EVENT_RETENTION_MS = 8 * 24 * 60 * 60_000;
 
 export interface AuthRetentionResult {
   challenges: number;
@@ -12,83 +14,83 @@ export interface AuthRetentionResult {
   mobileConnectLinks: number;
   serverClaims: number;
   companySignIn: number;
+  mailGuard: number;
 }
 
 interface AuthRetentionOperation {
   name: keyof AuthRetentionResult;
-  sql: string;
-  cutoff: number;
+  table: string;
+  where: string;
+  parameters: number[];
 }
 
-function authRetentionOperations(now: number): AuthRetentionOperation[] {
+function expiredBefore(
+  name: keyof AuthRetentionResult,
+  table: string,
+  column: string,
+  cutoff: number,
+): AuthRetentionOperation {
+  return { name, table, where: `${column} <= ?`, parameters: [cutoff] };
+}
+
+function markedBefore(
+  name: keyof AuthRetentionResult,
+  table: string,
+  column: string,
+  cutoff: number,
+): AuthRetentionOperation {
+  return { name, table, where: `${column} IS NOT NULL AND ${column} <= ?`, parameters: [cutoff] };
+}
+
+export function authRetentionOperations(now: number): AuthRetentionOperation[] {
   return [
-    {
-      name: "challenges",
-      sql: "DELETE FROM email_login_challenges WHERE expires_at <= ?",
-      cutoff: now,
-    },
+    expiredBefore("challenges", "email_login_challenges", "expires_at", now),
     {
       name: "sessions",
-      sql: "DELETE FROM auth_sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL",
-      cutoff: now,
+      table: "auth_sessions",
+      where: "expires_at <= ? OR revoked_at IS NOT NULL",
+      parameters: [now],
     },
-    {
-      name: "rateLimits",
-      sql: "DELETE FROM auth_rate_limits WHERE window_start <= ?",
-      cutoff: now - RATE_LIMIT_WINDOW_MS,
-    },
+    expiredBefore("rateLimits", "auth_rate_limits", "window_start", now - RATE_LIMIT_WINDOW_MS),
     {
       name: "teamTickets",
-      sql: "DELETE FROM team_auth_tickets WHERE expires_at <= ? OR consumed_at IS NOT NULL",
-      cutoff: now,
+      table: "team_auth_tickets",
+      where: "expires_at <= ? OR consumed_at IS NOT NULL",
+      parameters: [now],
     },
-    {
-      name: "remoteSessions",
-      sql: "DELETE FROM remote_sessions WHERE expires_at <= ?",
-      cutoff: now - 10 * 60_000,
-    },
-    {
-      name: "remoteSessions",
-      sql: "DELETE FROM remote_sessions WHERE ended_at IS NOT NULL AND ended_at <= ?",
-      cutoff: now - 10 * 60_000,
-    },
-    {
-      name: "remoteInvites",
-      sql: "DELETE FROM remote_invites WHERE expires_at <= ?",
-      cutoff: now - 24 * 60 * 60_000,
-    },
-    {
-      name: "remoteInvites",
-      sql: "DELETE FROM remote_invites WHERE used_at IS NOT NULL AND used_at <= ?",
-      cutoff: now - 24 * 60 * 60_000,
-    },
-    {
-      name: "remoteInvites",
-      sql: "DELETE FROM remote_invites WHERE revoked_at IS NOT NULL AND revoked_at <= ?",
-      cutoff: now - 24 * 60 * 60_000,
-    },
+    expiredBefore("remoteSessions", "remote_sessions", "expires_at", now - 10 * 60_000),
+    markedBefore("remoteSessions", "remote_sessions", "ended_at", now - 10 * 60_000),
+    expiredBefore("remoteInvites", "remote_invites", "expires_at", now - 24 * 60 * 60_000),
+    markedBefore("remoteInvites", "remote_invites", "used_at", now - 24 * 60 * 60_000),
+    markedBefore("remoteInvites", "remote_invites", "revoked_at", now - 24 * 60 * 60_000),
     // A revoked link signs in no phone. Revoke finds the phones it signed in by host, not by this row.
-    {
-      name: "mobileConnectLinks",
-      sql: "DELETE FROM mobile_connect_links WHERE revoked_at IS NOT NULL AND revoked_at <= ?",
-      cutoff: now,
-    },
+    markedBefore("mobileConnectLinks", "mobile_connect_links", "revoked_at", now),
     {
       name: "serverClaims",
-      sql: "DELETE FROM server_claims WHERE expires_at <= ? OR redeemed_at IS NOT NULL",
-      cutoff: now,
+      table: "server_claims",
+      where: "expires_at <= ? OR redeemed_at IS NOT NULL",
+      parameters: [now],
     },
+    expiredBefore("companySignIn", "company_sign_in_flows", "expires_at", now),
     {
       name: "companySignIn",
-      sql: "DELETE FROM company_sign_in_flows WHERE expires_at <= ?",
-      cutoff: now,
+      table: "company_sign_in_codes",
+      where: "expires_at <= ? OR redeemed_at IS NOT NULL",
+      parameters: [now],
     },
+    expiredBefore("mailGuard", "mail_recipient_days", "day", mailRecipientDayCutoff(now)),
+    expiredBefore("mailGuard", "mail_delivery_events", "occurred_at", now - MAIL_DELIVERY_EVENT_RETENTION_MS),
     {
-      name: "companySignIn",
-      sql: "DELETE FROM company_sign_in_codes WHERE expires_at <= ? OR redeemed_at IS NOT NULL",
-      cutoff: now,
+      name: "mailGuard",
+      table: "mail_suppressions",
+      where: "reason = 'bounce' AND updated_at <= ?",
+      parameters: [mailBounceSuppressionCutoff(now)],
     },
   ];
+}
+
+export function authRetentionSelect(operation: AuthRetentionOperation): string {
+  return `SELECT rowid FROM ${operation.table} WHERE ${operation.where} LIMIT ?`;
 }
 
 class AuthRetentionDatabase extends Context.Service<AuthRetentionDatabase, D1Database>()(
@@ -103,7 +105,12 @@ const prune = Effect.fn("AuthRetention.prune")(function* (now: number) {
   const database = yield* AuthRetentionDatabase;
   const operations = authRetentionOperations(now);
   const results = yield* Effect.tryPromise({
-    try: () => database.batch(operations.map((operation) => database.prepare(operation.sql).bind(operation.cutoff))),
+    try: () =>
+      database.batch(
+        operations.map((operation) =>
+          database.prepare(`DELETE FROM ${operation.table} WHERE ${operation.where}`).bind(...operation.parameters),
+        ),
+      ),
     catch: () => new AuthRetentionError({ message: "Account data retention failed." }),
   });
   const deleted: AuthRetentionResult = {
@@ -116,6 +123,7 @@ const prune = Effect.fn("AuthRetention.prune")(function* (now: number) {
     mobileConnectLinks: 0,
     serverClaims: 0,
     companySignIn: 0,
+    mailGuard: 0,
   };
   for (const [index, operation] of operations.entries()) {
     deleted[operation.name] += results[index]?.meta.changes ?? 0;

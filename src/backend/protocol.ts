@@ -93,6 +93,8 @@ export interface AppServerRequest {
 }
 
 /** The account type of Claude's own sign-in when it runs on the saved key, with no claude.ai account. */
+export const PROVIDER_STOPPED_WAITING = "provider-stopped-waiting";
+
 export const CLAUDE_API_KEY_ACCOUNT_TYPE = "claude-api-key";
 
 /**

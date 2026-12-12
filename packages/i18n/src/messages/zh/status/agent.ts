@@ -138,6 +138,8 @@ export const messages = {
   "status.agent.vaultField.email": "邮箱地址",
   "status.agent.nextStepContinues": "助手在下一步之前停下了。继续工作（{current}/{limit}）。",
   "status.agent.planContinues": "计划还有未完成的步骤。助手继续工作（{current}/{limit}）。",
+  "status.agent.restartStopped": "助手完成前 BINDER 已重新启动。发送消息即可继续。",
+  "status.agent.restartContinues": "助手完成前 BINDER 已重新启动。助手将继续工作。",
   "status.agent.compactionContinues": "助手压缩上下文时连接中断。助手将继续工作。",
   "status.agent.providerExitContinues": "助手在完成回答前停止了。助手将继续工作。",
   "status.agent.branchTitle": "分支聊天",

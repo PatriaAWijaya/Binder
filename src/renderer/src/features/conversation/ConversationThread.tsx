@@ -28,8 +28,11 @@ import type { ConversationThreads } from "./conversation-types";
 import { useThreadMarketplaceSuggestionCard } from "./MarketplaceSuggestionChatCard";
 import { useThreadMcpSignInCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction } from "./message-backdrop";
+import { classicThreadRows, naturalThreadRows } from "./narration-rows";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
+import { withQuestionContext } from "./stores/scroll-store";
 import { createTurnSteps } from "./turn-steps";
+import { createTurnStreamHold } from "./turn-stream-hold";
 
 /** The open side thread of the agent, in the place of the agent's own chat and its message box. */
 export function ConversationThread() {
@@ -101,8 +104,16 @@ export function ConversationThread() {
     [],
     { key: "id" },
   );
-  // The thread gets only the latest progress line of a running turn, so its steps are the thoughts,
-  // and after the turn the tool steps of its stored trace.
+  const streamHeld = createTurnStreamHold(() => props.threads?.open?.activeTurnId);
+  const shownMessages = createMemo(() =>
+    withQuestionContext(
+      props.responseStyle === "natural"
+        ? naturalThreadRows(messages, props.agent?.provider, streamHeld)
+        : classicThreadRows(messages, props.agent?.provider),
+      messages,
+      props.prompt?.turnId,
+    ),
+  );
   const turnSteps = createTurnSteps({
     messages: () => messages,
     lines: () => undefined,
@@ -280,7 +291,7 @@ export function ConversationThread() {
             limit={current().threads.limit}
             agent={current().agent}
             agents={props.agents}
-            messages={messages}
+            messages={shownMessages()}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}

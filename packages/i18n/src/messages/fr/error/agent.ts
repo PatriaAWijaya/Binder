@@ -204,4 +204,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows a renvoyé une image vide. Demandez à l’utilisateur de déverrouiller l’ordinateur et de fermer le contenu protégé. Une stratégie de l’organisation peut aussi bloquer la capture d’écran.",
   "error.agent.screenCaptureFailed": "La capture d’écran a échoué. Réessayez.",
+  "error.agent.searchTimedOut": "La recherche a pris trop de temps. Utilisez des mots plus précis et réessayez.",
+  "error.agent.searchBusy": "Trop de recherches sont en cours. Réessayez dans un instant.",
 } as const satisfies PartialTranslation<typeof source>;

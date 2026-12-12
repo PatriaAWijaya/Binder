@@ -17,6 +17,11 @@ import {
   GITHUB_SIGNATURE_PATTERN,
 } from "@openbot/contracts/signal-protocol/github-route";
 import {
+  GOOGLE_MCP_DAILY_UNITS_HEADER,
+  GOOGLE_MCP_UNITS_TODAY_HEADER,
+  GOOGLE_OAUTH_TOKEN_PATH,
+} from "@openbot/contracts/signal-protocol/google-oauth";
+import {
   WEBHOOK_DELIVERY_BODY_BYTES_LIMIT,
   type WebhookDeliveryStatus,
 } from "@openbot/contracts/signal-protocol/messages";
@@ -52,11 +57,18 @@ import { z } from "zod";
 import type { RemoteApiConfig } from "./config";
 import { type DiscordApi, type DiscordUpload, decodeDiscordApiRequest } from "./discord-api";
 import type { SignalEntry } from "./entry";
+import {
+  decodeGoogleOAuthTokenRequest,
+  exchangeGoogleToken,
+  GOOGLE_OAUTH_REQUEST_BYTES_LIMIT,
+  googleAppsOverLimit,
+  googleOAuthError,
+} from "./google-oauth";
 import { SLACK_DELIVERY_BODY_BYTES_LIMIT, type SlackDeliveryKind } from "./protocol";
 import {
   type SignalService,
   type SignalSocket,
-  type SignalTokens,
+  SignalTokens,
   type SlackDeliveryResponse,
   WEBHOOK_ANSWER_STATUSES,
   type WebhookAnswerStatus,
@@ -69,6 +81,7 @@ import type { TurnRelays } from "./turn-relays";
 const SLACK_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/u;
 const SLACK_RETRY_REASON_PATTERN = /^[a-z0-9_]{1,64}$/u;
 const DISCORD_SESSION_PATTERN = /^Bearer ([A-Za-z0-9_-]{43})$/u;
+const TICKET_BEARER_PATTERN = /^Bearer ([A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,512})$/u;
 // A JSON call holds at most 2,000 characters of text, five buttons and 10 embeds: 6,000 characters
 // of embed text and 60 links of up to 2,048 characters. At 6 bytes for each escaped text character
 // and 3 for each link character, that is less than 450 KB.
@@ -397,6 +410,60 @@ export function createRemoteApiApp(
           return discordError(result.failure.status, result.failure.code, result.failure.retryAfterMs);
         }
         return Response.json(result.success, { headers: { "Cache-Control": "no-store" } });
+      },
+      { parse: "none" },
+    )
+    .post(
+      GOOGLE_OAUTH_TOKEN_PATH,
+      async ({ request }) => {
+        const ticket = TICKET_BEARER_PATTERN.exec(request.headers.get("authorization") ?? "")?.[1];
+        const verified = ticket
+          ? await runtime.runPromise(
+              Effect.gen(function* () {
+                const tokens = yield* SignalTokens;
+                return yield* tokens.verifyTicket(ticket);
+              }).pipe(Effect.result),
+            )
+          : null;
+        const claims = verified && Result.isSuccess(verified) ? verified.success : null;
+        const caller = claims ? signal.acceptGoogleTokenRequest(claims) : "unauthorized";
+        if (!claims || caller !== "ok") {
+          await request.body?.cancel();
+          return caller === "rate_limited" ? googleOAuthError(429, caller) : googleOAuthError(401, "unauthorized");
+        }
+        const google = config.google;
+        if (!google) {
+          await request.body?.cancel();
+          return googleOAuthError(503, "unavailable");
+        }
+        if ((request.headers.get("content-type") ?? "").split(";", 1)[0]?.trim().toLowerCase() !== "application/json") {
+          await request.body?.cancel();
+          return googleOAuthError(400, "invalid_request");
+        }
+        const body = await readBody(request, GOOGLE_OAUTH_REQUEST_BYTES_LIMIT);
+        const input = body ? decodeGoogleOAuthTokenRequest(body) : null;
+        if (!input) return googleOAuthError(400, "invalid_request");
+        const quota = signal.googleMcpQuota(claims, input.usage);
+        const apps = input.apps;
+        const receipt = apps?.receipt;
+        const paidCredits =
+          apps && receipt
+            ? await runtime.runPromise(
+                Effect.gen(function* () {
+                  const tokens = yield* SignalTokens;
+                  if (!tokens.verifyGoogleAppsReceipt) return 0;
+                  return yield* tokens.verifyGoogleAppsReceipt(receipt, claims.hostId, apps.month);
+                }).pipe(Effect.orElseSucceed(() => 0)),
+              )
+            : 0;
+        const answer = quota.overLimit
+          ? googleOAuthError(429, "daily_limit")
+          : apps && googleAppsOverLimit(apps.calls, paidCredits)
+            ? googleOAuthError(429, "monthly_limit")
+            : await exchangeGoogleToken(google, input, request.signal);
+        answer.headers.set(GOOGLE_MCP_DAILY_UNITS_HEADER, String(quota.dailyUnits));
+        if (quota.unitsToday !== null) answer.headers.set(GOOGLE_MCP_UNITS_TODAY_HEADER, String(quota.unitsToday));
+        return answer;
       },
       { parse: "none" },
     )

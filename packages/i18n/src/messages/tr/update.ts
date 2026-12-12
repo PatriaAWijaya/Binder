@@ -43,7 +43,7 @@ export const messages = {
   // Bu bilgisayarın kullanıcısının istediği yeniden başlatma. Hiçbir çalışma kalmayana kadar bekler.
   "update.idleRestart.relaunchTitle": "Ajanlar boştayken BINDER yeniden başlatılır",
   "update.idleRestart.updateTitle": "Ajanlar boştayken BINDER güncellemeyi yükler",
-  "update.idleRestart.description": "Yeni rutin çalıştırmaları yeniden başlatmaya kadar bekler.",
+  "update.idleRestart.description": "Rutinler o zamana kadar çalışmaya devam eder.",
   "update.idleRestart.waitingFor": "{reasons} bekleniyor.",
   "update.idleRestart.cancel": "Yeniden başlatmayı iptal et",
   "update.idleRestart.cancelFailed": "Yeniden başlatma iptal edilemedi.",

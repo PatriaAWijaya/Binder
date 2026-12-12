@@ -243,6 +243,17 @@ export const messages = {
     "서버가 로그인한 계정을 거부했어요. 이 계정이 서비스를 사용할 수 있는지 확인하세요. 다른 계정을 사용하려면 로그아웃한 다음 다시 로그인하세요.",
   "error.backend.mcpSignInClientRefused":
     "로그인을 완료할 때 로그인 서버가 BINDER을 받아들이지 않았어요. 다시 로그인하세요. BINDER이 서버에 다시 등록해요.",
+  "error.backend.googleMcpDailyLimit":
+    "{service}이(가) 이 Google 계정의 오늘 BINDER 한도에 도달했어요. 내일 다시 사용할 수 있어요.",
+  "error.backend.googleMcpLimited": "Google이 {service} 사용을 잠시 제한했어요. 나중에 다시 시도하세요.",
+  "error.backend.googleAppsLimitReached":
+    "{service}이(가) 멈췄어요: 이 서버가 Google 앱의 월간 크레딧 한도를 다 썼어요. 소유자나 관리자가 서버 설정 > Google 앱에서 한도를 바꿀 수 있어요.",
+  "error.backend.googleAppsNoCredits":
+    "{service}이(가) 멈췄어요: 이 서버에 Google 앱을 더 호출할 크레딧이 부족해요. 소유자나 관리자가 서버 설정 > Google 앱에서 크레딧을 구매할 수 있어요.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "지금은 BINDER이 {service} 호출에 쓸 크레딧을 받을 수 없어요. 나중에 다시 시도해 주세요.",
+  "error.backend.googleAppsMonthlyLimit":
+    "이 서버는 이번 달에 남은 유료 Google 앱 호출이 없어요. 크레딧을 추가한 다음 다시 시도해 주세요.",
   "error.backend.mcpSignInAppRefused":
     "로그인 서버가 이 서버의 로그인 앱을 받아들이지 않았어요. 로그인 앱의 클라이언트 ID와 클라이언트 시크릿을 확인한 후 다시 로그인하세요.",
   "error.backend.mcpCommandNotFound": "명령을 찾을 수 없어요: {command}",
@@ -261,6 +272,7 @@ export const messages = {
     "이 서버에 로그인해야 하는데, BINDER은 https로만 로그인해요. URL을 {url}(으)로 변경하세요.",
   "error.backend.mcpSignInCancelled": "로그인이 취소되었어요.",
   "error.backend.mcpSignInTimedOut": "브라우저에서 로그인을 마치지 않았어요.",
+  "error.backend.mcpSignInRefused": "로그인 페이지에서 접근을 거부했어요. 다시 로그인하세요.",
   "error.backend.mcpSignInResponseTimedOut": "로그인 응답이 제시간에 도착하지 않았어요.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER이 이 서버의 로그인 정보를 읽을 수 없었어요. 서버 주소를 확인한 후 다시 시도해 주세요.",
@@ -288,6 +300,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER이 지금 이 MCP 서버의 로그인을 갱신하지 못했어요. 로그인은 유지되며 다음 요청에서 다시 시도해요. 이 오류가 계속되면 사용자는 BINDER에서 이 서버에서 로그아웃한 다음 다시 로그인할 수 있어요.",
   "error.backend.mcpServerUnreachable": "BINDER이 서버에 연결할 수 없었어요. URL과 네트워크를 확인하세요.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER이 이 서버의 보안 인증서를 신뢰하지 않아요. BINDER을 실행하는 컴퓨터가 이 인증서를 신뢰하는지 확인하세요. BINDER을 시작한 후에 신뢰하도록 설정했다면, 그 컴퓨터에서 BINDER을 종료하고 다시 여세요.",
   "error.backend.mcpLocalServerOff":
     "이 컴퓨터의 {address}에서 응답하는 서버가 없어요. 서버를 시작하거나 서버를 실행하는 앱에서 켠 후 다시 시도해 주세요.",
   "error.backend.mcpServerBlocked":
@@ -323,6 +337,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "읽기 경계를 더 이상 사용할 수 없어요.",
   "error.backend.sharedFileOutside": "공유 파일은 공유 디렉터리 안에 있어야 해요.",
   "error.backend.sharedPathIsFolder": "공유 경로가 파일이 아니라 폴더예요.",
+  "error.backend.pathIsFolder":
+    "이 링크는 파일이 아니라 폴더를 가리킵니다. 폴더 안의 파일 링크를 에이전트에게 요청하세요.",
   "error.backend.sharedPathNotFile": "공유 경로가 파일이 아니에요.",
   "error.backend.workspaceFileOutside": "워크스페이스 파일은 에이전트 워크스페이스 안에 있어야 해요.",
   "error.backend.workspacePathNotFile": "워크스페이스 경로가 파일이 아니에요.",
@@ -401,6 +417,8 @@ export const messages = {
   "error.backend.mcpServerHttpCredentials": "서버가 {status}(으)로 응답했어요. API 키나 다른 자격 증명을 확인하세요.",
   "error.backend.mcpServerHttpUrl":
     "서버가 {status}(으)로 응답했어요. URL을 확인하세요. 링크가 잘못되었거나 만료되었거나 삭제되었을 수 있어요.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host}에서 BINDER을 실행하는 컴퓨터의 네트워크 연결을 차단하고 있어요. 다시 로그인해도 해결되지 않아요. 나중에 다시 시도하거나 다른 네트워크를 사용하세요.",
   "error.backend.mcpServerBearerKey":
     "이 서버는 로그인이 아니라 API 키를 사용해요. 헤더에서 키를 Authorization으로, 값을 Bearer, 공백, API 키 순서로 입력하세요.",
   "error.backend.mcpSignInAppUrl": "로그인 앱에는 올바른 서버 URL이 필요해요.",
@@ -435,4 +453,11 @@ export const messages = {
     "이 에이전트에는 열린 작업이 {count}개 있어요. 작업 하나를 닫은 후 다른 작업을 시작하거나 여세요.",
   "error.backend.taskRemoteUnsupported": "작업은 이 컴퓨터의 에이전트에서만 사용할 수 있어요.",
   "error.backend.taskStartFailed": "BINDER이 작업을 시작할 수 없었어요. 대신 이 턴에서 작업을 처리하세요.",
+  "error.backend.dashboardCardLimit": "대시보드에는 카드를 {limit}개까지만 둘 수 있어요.",
+  "error.backend.dashboardCardGone": "카드가 없거나 이미 삭제되었어요.",
+  "error.backend.dashboardCardSize": "카드를 이 크기로 할 수 없어요.",
+  "error.backend.dashboardChart": "카드의 차트가 올바르지 않아요.",
+  "error.backend.dashboardContent": "카드 제목이나 내용이 비어 있거나 너무 길어요.",
+  "error.backend.dashboardRefresh": "자동 업데이트에는 명령과 10초에서 1일 사이의 간격이 필요해요.",
+  "error.backend.googleSignInUnavailable": "BINDER이 Google 로그인을 완료하지 못했어요. 나중에 다시 시도하세요.",
 } as const satisfies PartialTranslation<typeof source>;

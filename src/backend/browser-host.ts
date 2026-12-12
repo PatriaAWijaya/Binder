@@ -722,6 +722,7 @@ export class BrowserHost {
   readonly #idleTabSweep: NodeJS.Timeout;
   readonly #awakeTabGraceMs: number;
   readonly #webPreferences: ReturnType<typeof browserWebPreferences>;
+  readonly #serviceWorkerPreload: string | undefined;
 
   constructor(
     window: BrowserWindow,
@@ -752,6 +753,7 @@ export class BrowserHost {
       quitShortcut?: (input: Input) => boolean;
       /** The tab preload, which makes the page values that bot checks read agree with Chrome. */
       pagePreload?: string;
+      serviceWorkerPreload?: string;
       /** Shorter sleep timing for `scripts/browser-steps-e2e.ts`. */
       tabSleep?: { sweepMs: number; awakeGraceMs: number };
       /** The memories of an agent about the site of a page host, which its snapshots show. */
@@ -785,6 +787,7 @@ export class BrowserHost {
     this.#siteMemories = options.siteMemories ?? (() => []);
     this.#userBrowsing = options.userBrowsing ?? null;
     this.#webPreferences = browserWebPreferences(options.pagePreload);
+    this.#serviceWorkerPreload = options.serviceWorkerPreload;
     this.#downloadsRoot = downloadsRoot;
     this.#statePath = statePath;
     this.#stateWritePath = statePath;
@@ -3817,10 +3820,20 @@ export class BrowserHost {
     return view;
   }
 
+  #registerServiceWorkerPreload(target: Session): void {
+    const filePath = this.#serviceWorkerPreload;
+    if (filePath === undefined) return;
+    const registered = target
+      .getPreloadScripts()
+      .some((script) => script.type === "service-worker" && script.filePath === filePath);
+    if (!registered) target.registerPreloadScript({ type: "service-worker", filePath });
+  }
+
   #configureSession(target: Session): void {
     // Use the installed Chromium identity for pages, frames and workers.
     // The request policy keeps the Google account compatibility exception.
     // Service workers read the process fallback instead of the session, so it changes too.
+    this.#registerServiceWorkerPreload(target);
     app.userAgentFallback = sessionBrowserUserAgent(app.userAgentFallback);
     target.setUserAgent(sessionBrowserUserAgent(target.getUserAgent()), preferredBrowserLanguageCodes());
     const hintRequests = new BrowserHintRequests();
@@ -5311,4 +5324,9 @@ function uniqueDownloadPath(root: string, name: string, reserved: Set<string>): 
     const candidate = join(root, suffix === 1 ? name : `${stem} (${suffix})${extension}`);
     if (!reserved.has(candidate) && !existsSync(candidate)) return candidate;
   }
+}
+
+export interface AgentScriptTab {
+  tabId: string | null;
+  ownerAgentId: string | null;
 }

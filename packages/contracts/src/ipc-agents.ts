@@ -171,7 +171,7 @@ export interface AgentBackupModels {
   /** True: the agent switches at once to the first available model in `order`. False: it asks first. */
   automatic: boolean;
   /** The models to try, first to last. */
-  order: AgentModelChoice[];
+  order: AgentBackupModelChoice[];
 }
 
 export function isAgentModelChoice(value: unknown): value is AgentModelChoice {
@@ -237,7 +237,7 @@ export function isAgentBackupModels(value: unknown): value is AgentBackupModels 
     isBoolean(value.automatic) &&
     Array.isArray(value.order) &&
     value.order.length <= AGENT_BACKUP_MODEL_LIMIT &&
-    value.order.every(isAgentModelChoice)
+    value.order.every(isAgentBackupModelChoice)
   );
 }
 
@@ -581,4 +581,20 @@ export interface AvatarImageInput {
 export interface SetAgentAvatarInput {
   agentId: string;
   image: AvatarImageInput | null;
+}
+
+export interface AgentBackupModelChoice extends AgentModelChoice {
+  reasoningEffort?: AgentReasoningEffort | undefined;
+}
+
+export function agentMemoryEnabled(agent: { memory?: boolean | undefined }): boolean {
+  return agent.memory !== false;
+}
+
+export function isAgentBackupModelChoice(value: unknown): value is AgentBackupModelChoice {
+  return (
+    isAgentModelChoice(value) &&
+    isDynamicRecord(value) &&
+    (value.reasoningEffort === undefined || isReasoningEffort(value.reasoningEffort))
+  );
 }

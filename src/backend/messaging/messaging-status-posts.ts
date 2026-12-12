@@ -16,6 +16,7 @@ const PendingFinal = Schema.Struct({
   text: Schema.String,
   /** The reaction that shows on the person's message, or null for a follow-up turn. */
   reaction: Schema.NullOr(Schema.Literals(["done", "stopped", "failed"])),
+  clearsReceived: Schema.optional(Schema.Boolean),
 });
 export type PendingFinal = typeof PendingFinal.Type;
 
@@ -25,6 +26,7 @@ const StatusPost = Schema.Struct({
   messageId: Schema.NullOr(Schema.String),
   stopToken: Schema.NullOr(Schema.String),
   final: Schema.optional(PendingFinal),
+  mergedMessageIds: Schema.optional(Schema.Array(Schema.String)),
 });
 export type StatusPost = typeof StatusPost.Type;
 

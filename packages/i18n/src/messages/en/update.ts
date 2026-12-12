@@ -46,7 +46,7 @@ export const messages = defineMessages("update", {
   // A restart that the user of this computer asked for. It waits until no work runs.
   "update.idleRestart.relaunchTitle": "BINDER restarts when the agents are idle",
   "update.idleRestart.updateTitle": "BINDER installs the update when the agents are idle",
-  "update.idleRestart.description": "New routine runs wait until the restart.",
+  "update.idleRestart.description": "Routines continue to run until then.",
   "update.idleRestart.waitingFor": "Waiting for {reasons}.",
   "update.idleRestart.cancel": "Cancel restart",
   "update.idleRestart.cancelFailed": "The restart could not be cancelled.",

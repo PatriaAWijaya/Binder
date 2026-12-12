@@ -25,7 +25,14 @@ import { formatMessageTime } from "../../../app-message-projection";
 import { groupAgentMessageMarkers, markOpenAgentMessages, teammateTurnAnswers } from "../agent-message-timeline";
 import type { ConversationProps, ConversationTarget } from "../conversation-types";
 import { summarizeHostedSiteMessages } from "../hosted-site-timeline";
-import { narrationRows, placeTurnRowsByTime, placeUpdatesAfterSteers } from "../narration-rows";
+import {
+  type NarrationItemFilter,
+  narrationRows,
+  placeTurnRowsByTime,
+  placeUpdatesAfterSteers,
+  progressOrVisualUpdate,
+  visualUpdate,
+} from "../narration-rows";
 import {
   expandRoutineRunGroups,
   groupRoutineRunMarkers,
@@ -36,11 +43,13 @@ import {
   summarizeRoutineRunMessages,
 } from "../routine-run-timeline";
 import { groupSkillInstallMarkers } from "../skill-install-timeline";
-import { isTurnAnswer } from "../turn-steps";
+import { isTurnAnswer, turnAnswers } from "../turn-steps";
+import { heldWhileWritten } from "../turn-stream-hold";
 import { conversationOwnerId } from "./composer-store";
 
 /** How long a message sent while a question card is open waits for the host to close the card. */
 const PROMPT_SEND_HOLD_MS = 2000;
+const LATEST_REST_MS = 1500;
 
 interface ScrollElements {
   scrollElement: () => HTMLDivElement | undefined;
@@ -67,12 +76,15 @@ export interface ScrollStoreDeps {
   handedOverRowKeys: () => ReadonlyMap<string, string>;
   elements: ScrollElements;
   sticky: ScrollStickyState;
+  drawLatestFirst: () => boolean;
+  keepsLoadedRows: () => boolean;
 }
 
 export function createScrollStore(deps: ScrollStoreDeps) {
   const scrollFades = createScrollFades();
   const [virtualScrollMargin, setVirtualScrollMargin] = createSignal(0);
   const [showScrollToLatest, setShowScrollToLatest] = createSignal(false);
+  const [latestScrollAt, setLatestScrollAt] = createSignal<number | null>(null);
   const [atHistoryBoundary, setAtHistoryBoundary] = createSignal(false);
   const [unreadDividerVisible, setUnreadDividerVisible] = createSignal(false);
   const [newMessageCount, setNewMessageCount] = createSignal(0);
@@ -117,21 +129,19 @@ export function createScrollStore(deps: ScrollStoreDeps) {
         times.set(message.turnId, message.createdAt);
     return times;
   });
-  /*
-   * In Natural, a member's progress notes show as its own messages, as in an agent chat: a member can
-   * say "I'll check the shared folder first" and then answer. Each note waits until it is complete
-   * (`held`), so it enters as one bubble and does not grow.
-   */
-  const progressRows = (thinking: AgentMessage): AgentMessage[] => {
+  const answerTexts = createMemo(() => turnAnswers(deps.props.messages));
+  const progressRows = (thinking: AgentMessage, shownItem: NarrationItemFilter): AgentMessage[] => {
     const channel = deps.props.channel;
-    if (!channel) return narrationRows(thinking, deps.props.agent?.provider);
-    // A channel row names its member, so the member's provider tells its narration from its thinking.
+    if (!channel) return narrationRows(thinking, deps.props.agent?.provider, shownItem, answerTexts());
     const answeredAt = thinking.turnId ? channelAnswerTimes().get(thinking.turnId) : undefined;
-    return narrationRows(thinking, channel.author(thinking).agent?.provider).filter(
+    return turnNarration(thinking, shownItem).filter(
       (row) => !answeredAt || !row.createdAt || row.createdAt <= answeredAt,
     );
   };
-  /** The agents that write in the channel now. Their text that still arrives waits until it is complete. */
+  const turnProvider = (thinking: AgentMessage) =>
+    deps.props.channel ? deps.props.channel.author(thinking).agent?.provider : deps.props.agent?.provider;
+  const turnNarration = (thinking: AgentMessage, shownItem: NarrationItemFilter): AgentMessage[] =>
+    narrationRows(thinking, turnProvider(thinking), shownItem, answerTexts());
   const channelWriters = createMemo(() => new Set(deps.props.channel?.workers().map((worker) => worker.id) ?? []));
   /*
    * An agent chat can keep an answer "streaming" after its turn ends, as when a joined server misses
@@ -183,7 +193,7 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     const turnRowsList: AgentMessage[][] = [];
     const listed = deps.props.messages.flatMap((message) => {
       if (message.kind === "thinking") {
-        const rows = progressUpdates ? progressRows(message) : [];
+        const rows = progressRows(message, progressUpdates ? progressOrVisualUpdate : visualUpdate);
         const showsSteps =
           message.turnId && !thinkingRowHiddenTurns().has(message.turnId) && message.items?.some((item) => item.trim());
         const turnRows = showsSteps ? [...rows, message] : rows;
@@ -479,8 +489,27 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     // A chat that follows the latest message is on its way down: a new row is taller than 80px for
     // the frames before the follow lands, and the button must not flash over it.
     setShowScrollToLatest(remaining > 80 && !deps.sticky.getStickToLatest());
+    setLatestScrollAt(remaining <= 80 && deps.sticky.getStickToLatest() ? performance.now() : null);
     if (remaining <= 80) clearNewMessages();
   }
+
+  createEffect(
+    () =>
+      deps.props.loaded &&
+      !deps.props.activeTurnId &&
+      !deps.props.loadingOlder &&
+      !deps.props.discontinuous &&
+      !deps.keepsLoadedRows()
+        ? latestScrollAt()
+        : null,
+    (scrolledAt) => {
+      if (scrolledAt === null) return;
+      const timer = setTimeout(() => {
+        if (deps.sticky.getStickToLatest()) deps.props.onRestAtLatest?.(deps.sticky.getStickToLatest);
+      }, LATEST_REST_MS);
+      return () => clearTimeout(timer);
+    },
+  );
 
   function updateVirtualScrollMargin(): void {
     setVirtualScrollMargin(calculateChatScrollMargin(deps.elements.scrollElement(), deps.elements.virtualRoot()));
@@ -598,17 +627,6 @@ export function createScrollStore(deps: ScrollStoreDeps) {
 /** How long an agent chat waits after a turn ends before it shows text that is still marked "streaming". */
 const STALE_STREAM_MS = 3_000;
 
-/** Agent text that the host still writes. A plan, the subagents, a card and an image show while they run. */
-function heldWhileWritten(message: AgentMessage): boolean {
-  return (
-    message.author === "agent" &&
-    message.streaming === true &&
-    message.kind === "text" &&
-    !message.imageGeneration &&
-    !message.videoGeneration
-  );
-}
-
 /** The ids Claude and the ACP agents give a turn's thinking, beside its narration, as `REASONING_ID` in the backend. */
 const THINKING_ITEM_ID = /:(?:reasoning|thought(?::\d+)?)$/u;
 
@@ -617,7 +635,7 @@ const THINKING_ITEM_ID = /:(?:reasoning|thought(?::\d+)?)$/u;
  * its turn. Those words are narration, which the steps hold, but the question is often about them,
  * such as a draft to approve (#4897). After the answer they are only in the steps again.
  */
-function withQuestionContext(
+export function withQuestionContext(
   shown: AgentMessage[],
   messages: readonly AgentMessage[],
   turnId: string | undefined,

@@ -1,3 +1,4 @@
+import { parseHealthRequest, type UiBlockHealthRequest } from "./health";
 import { INPUT_LIMITS } from "./input-limits";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import type { AgentPromptQuestion, ConversationMessageSender } from "./ipc-conversation-messages";
@@ -338,6 +339,8 @@ export interface ConversationUiBlock {
    * sets it. Not on the `ui-blocks-v1` wire: a remote client shows the form.
    */
   apiKey?: true;
+  location?: true;
+  health?: UiBlockHealthRequest;
 }
 
 /** The field of the `request_api_key` form that selects who can use the key: all agents or the asking agent. */
@@ -841,6 +844,9 @@ function readConversationUiBlock(value: unknown): ConversationUiBlock {
   if (record.vault !== undefined) block.vault = readVaultRequest(spec, record.vault);
   // Only a look: a wrong value drops the key, not the block.
   if (record.apiKey === true && spec.type === "form") block.apiKey = true;
+  if (record.location === true && spec.type === "form") block.location = true;
+  const health = spec.type === "form" ? parseHealthRequest(record.health) : null;
+  if (health) block.health = health;
   return block;
 }
 
@@ -1226,3 +1232,7 @@ export function uiBlockOutcomeText(
   }
   return clip(text, UI_BLOCK_LIMITS.outcome);
 }
+
+export const UI_HEALTH_FIELD_ID = "health";
+
+export const UI_LOCATION_FIELD_ID = "location";

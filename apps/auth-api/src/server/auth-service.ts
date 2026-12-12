@@ -10,11 +10,15 @@ import {
   ONE_TIME_CODE_LENGTH,
   validateProfileName,
 } from "@openbot/contracts/validation";
+import { sourceText } from "@openbot/i18n/source";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 import { type AccountAnalytics, type AccountSurface, NO_ACCOUNT_ANALYTICS } from "./account-analytics";
 import type { AccountAttribution } from "./account-attribution";
 import { randomToken, sha256 } from "./crypto";
 import type { AuthStoreError } from "./d1-auth-repository";
+import { acceptEveryMailDomain, type MailDomainCheck } from "./mail-domain";
+import { allowEveryRecipient, type MailGuard } from "./mail-guard";
+import { mailDomainTypo } from "./mail-typo";
 import type { RemoteFailure } from "./remote-control-plane";
 import { PERSISTENT_SESSION_EXPIRES_AT } from "./session-policy";
 import {
@@ -50,6 +54,7 @@ interface AuthServiceOptions {
   repository: AuthRepository;
   delivery: EmailCodeDelivery | null;
   exposeDevelopmentCode?: boolean;
+  storeReviewSignIn?: StoreReviewSignIn | null;
   now?: () => number;
   flushSessionRevocations?: () => Effect.Effect<void, RemoteFailure>;
   profileChanged?: (userId: string) => Effect.Effect<void, RemoteFailure>;
@@ -58,6 +63,13 @@ interface AuthServiceOptions {
   attribution?: AccountAttribution;
   /** True when the email's domain signs in at its company provider, which then replaces email codes. */
   usesCompanySignIn?: (email: string) => Effect.Effect<boolean, AuthOperationError>;
+  receivesMail?: MailDomainCheck | undefined;
+  mailGuard?: MailGuard | undefined;
+}
+
+export interface StoreReviewSignIn {
+  email: string;
+  code: string;
 }
 
 export interface EmailSignInStart {
@@ -80,12 +92,15 @@ class AuthDependencies extends Context.Service<
     repository: AuthRepository;
     delivery: EmailCodeDelivery | null;
     exposeDevelopmentCode: boolean;
+    storeReviewSignIn: StoreReviewSignIn | null;
     now: () => number;
     flushSessionRevocations: () => Effect.Effect<void, RemoteFailure>;
     profileChanged: (userId: string) => Effect.Effect<void, RemoteFailure>;
     analytics: AccountAnalytics;
     attribution: AccountAttribution | null;
     usesCompanySignIn: (email: string) => Effect.Effect<boolean, AuthOperationError>;
+    receivesMail: MailDomainCheck;
+    mailGuard: MailGuard;
   }
 >()("@openbot/auth-api/AuthDependencies") {}
 
@@ -122,12 +137,15 @@ export class AuthService {
       repository: options.repository,
       delivery: options.delivery,
       exposeDevelopmentCode: options.exposeDevelopmentCode ?? false,
+      storeReviewSignIn: options.storeReviewSignIn ?? null,
       now: options.now ?? Date.now,
       flushSessionRevocations: options.flushSessionRevocations ?? (() => Effect.void),
       profileChanged: options.profileChanged ?? (() => Effect.void),
       analytics: options.analytics ?? NO_ACCOUNT_ANALYTICS,
       attribution: options.attribution ?? null,
       usesCompanySignIn: options.usesCompanySignIn ?? (() => Effect.succeed(false)),
+      receivesMail: options.receivesMail ?? acceptEveryMailDomain,
+      mailGuard: options.mailGuard ?? allowEveryRecipient,
     });
   }
 
@@ -192,9 +210,13 @@ export class AuthService {
         );
       }
 
-      const code = dependencies.exposeDevelopmentCode
-        ? yield* developmentOneTimeCode(challengeId)
-        : generateOneTimeCode();
+      // The store review address gets its fixed code with no mail sent, so the mail
+      // domain and guard checks that protect delivery do not apply to it.
+      const storeReviewCode = storeReviewCodeFor(dependencies.storeReviewSignIn, email);
+      if (!storeReviewCode) yield* admitSignInCode(dependencies, email, now);
+      const code =
+        storeReviewCode ??
+        (dependencies.exposeDevelopmentCode ? yield* developmentOneTimeCode(challengeId) : generateOneTimeCode());
       const expiresAt = now + CHALLENGE_TTL_MS;
       const codeHash = yield* sha256(normalizeOneTimeCode(code));
       const sourceIpHash = yield* sha256(normalizeSourceIp(sourceIp));
@@ -214,7 +236,9 @@ export class AuthService {
       }
       const delivery = dependencies.delivery;
       const deliveryResult = yield* Effect.result(
-        delivery ? delivery.send({ email, code, expiresAt }).pipe(Effect.mapError(safeDeliveryError)) : Effect.void,
+        delivery && storeReviewCode === null
+          ? delivery.send({ email, code, expiresAt }).pipe(Effect.mapError(safeDeliveryError))
+          : Effect.void,
       );
       if (Result.isFailure(deliveryResult)) {
         const deliveryError = deliveryResult.failure;
@@ -232,6 +256,7 @@ export class AuthService {
           );
         }
         yield* dependencies.repository.completeEmailChallengeDelivery(challengeHash, "failed", dependencies.now());
+        yield* dependencies.mailGuard.releaseSignInCode(email, now);
         return yield* emailDeliveryFailure(deliveryError, "BINDER could not send the sign-in code.");
       }
       yield* dependencies.repository.completeEmailChallengeDelivery(challengeHash, "sent", dependencies.now());
@@ -516,6 +541,16 @@ export class AuthService {
     },
     (operation) => operation.pipe(Effect.mapError(authFailure), Effect.provide(this.#layer)),
   ).bind(this);
+
+  readonly ensureReceivesMail = Effect.fn("AuthService.ensureReceivesMail")(
+    function* (recipientEmail: string): Effect.fn.Return<void, AuthWorkflowFailure, AuthDependencies> {
+      const dependencies = yield* AuthDependencies;
+      const email = yield* authValidate(() => normalizeEmail(recipientEmail));
+      yield* ensureMailDomain(dependencies, email);
+      if (yield* dependencies.mailGuard.isSuppressed(email, dependencies.now())) return yield* undeliverableEmail();
+    },
+    (operation) => operation.pipe(Effect.mapError(authFailure), Effect.provide(this.#layer)),
+  );
 
   readonly enforceTeamTunnelRateLimit = Effect.fn("AuthService.enforceTeamTunnelRateLimit")(
     function* (
@@ -931,6 +966,33 @@ export class AuthService {
   });
 }
 
+const ensureMailDomain = Effect.fn("AuthService.ensureMailDomain")(function* (
+  dependencies: Pick<AuthDependencies["Service"], "receivesMail">,
+  email: string,
+) {
+  const typo = mailDomainTypo(email);
+  if (typo?.known) return yield* invalidEmail(typo.suggestion);
+  if (!(yield* dependencies.receivesMail(email))) return yield* invalidEmail(typo?.suggestion);
+});
+
+const admitSignInCode = Effect.fn("AuthService.admitSignInCode")(function* (
+  dependencies: Pick<AuthDependencies["Service"], "receivesMail" | "mailGuard">,
+  email: string,
+  now: number,
+) {
+  yield* ensureMailDomain(dependencies, email);
+  const admission = yield* dependencies.mailGuard.admitSignInCode(email, now);
+  if (admission.kind === "suppressed") return yield* undeliverableEmail();
+  if (admission.kind === "daily_limit") {
+    return yield* new AuthServiceError(
+      429,
+      "rate_limited",
+      "Too many sign-in attempts. Try again later.",
+      admission.retryAfterSeconds,
+    );
+  }
+});
+
 function safeDeliveryError(error: unknown): string {
   return isEmailDeliveryFailure(error) ? error.message : "unknown_delivery_error";
 }
@@ -958,9 +1020,10 @@ export class AuthServiceError extends Schema.TaggedError<AuthServiceError>()("Au
   code: Schema.String,
   message: Schema.String,
   retryAfterSeconds: Schema.optional(Schema.Number),
+  suggestion: Schema.optional(Schema.String),
 }) {
-  constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
-    super({ status, code, message, retryAfterSeconds });
+  constructor(status: number, code: string, message: string, retryAfterSeconds?: number, suggestion?: string) {
+    super({ status, code, message, retryAfterSeconds, suggestion });
   }
 }
 
@@ -1003,11 +1066,28 @@ function normalizeOneTimeCode(value: string): string {
   return normalized;
 }
 
+function invalidEmail(suggestion?: string): AuthServiceError {
+  return new AuthServiceError(400, "invalid_email", "Enter a valid email address.", undefined, suggestion);
+}
+
+function undeliverableEmail(): AuthServiceError {
+  return new AuthServiceError(422, "email_undeliverable", sourceText("error.auth.emailUndeliverable"));
+}
+
+function storeReviewCodeFor(review: StoreReviewSignIn | null, email: string): string | null {
+  return review?.email === email ? review.code : null;
+}
+
+export function readStoreReviewSignIn(email: string | undefined, code: string | undefined): StoreReviewSignIn | null {
+  if (!email || !code) return null;
+  const normalizedEmail = normalizeEmailAddress(email);
+  const normalizedCode = normalizeSharedOneTimeCode(code);
+  return normalizedEmail && normalizedCode ? { email: normalizedEmail, code: normalizedCode } : null;
+}
+
 export function normalizeEmail(value: string): string {
   const normalized = normalizeEmailAddress(value);
-  if (!normalized) {
-    throw new AuthServiceError(400, "invalid_email", "Enter a valid email address.");
-  }
+  if (!normalized) throw invalidEmail();
   return normalized;
 }
 

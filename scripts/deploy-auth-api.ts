@@ -59,6 +59,8 @@ async function main(): Promise<void> {
   await putOptionalSecretSet("APNS_PRIVATE_KEY", "APNS_KEY_ID");
   // The Android notification relay stays off until the Firebase service account key is in the environment.
   await putOptionalSecret("FCM_SERVICE_ACCOUNT");
+  await putOptionalSecret("NEAR_INTENTS_PARTNER_KEY");
+  await putOptionalSecret("RESEND_WEBHOOK_SECRET");
   await run(wranglerExecutable, ["d1", "migrations", "apply", "DB", "--remote", ...environmentArgs], {
     label: "Remote D1 migrations",
   });

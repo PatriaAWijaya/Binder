@@ -16,6 +16,7 @@ import {
   COMPUTER_USE_MCP_SERVER_NAME,
   DEFAULT_AGENT_MEMORY_LIMIT,
   DEFAULT_RESPONSE_STYLE,
+  type HostSharedInstructions,
   OPENBOT_COMMIT_TRAILER,
   type ResponseStyle,
   workspaceAccessEnforced,
@@ -212,6 +213,7 @@ export interface DeveloperInstructionOptions {
   instructionsFileInTurns?: boolean;
   /** How the agent talks while it works (the server personality). Omitted, the default style. */
   responseStyle?: ResponseStyle;
+  sharedInstructions?: HostSharedInstructions;
   /**
    * The background memory review runs. It keeps a correction of how the agent does a kind of task, as
    * a skill or a memory, so the agent does not save it in its own turn and the review does not undo it.
@@ -242,6 +244,40 @@ function instructionsFileSection(file: PromptInstructionsFile | null | undefined
 }
 
 const INSTRUCTIONS_FILE_BLOCK_START = "<openbot_agent_instructions>";
+
+function sharedInstructionText(text: string): string {
+  return redactText(text.trim()).replace(
+    /<(\/?(?:openbot_agent_context|agent_profile|(?:openbot_)?(?:agent_instructions|about_user|rules_for_every_agent)))/giu,
+    "&lt;$1",
+  );
+}
+
+export function sharedInstructionsSection(
+  shared: HostSharedInstructions | undefined,
+  instructionsFileName: AgentInstructionFileName,
+): string[] {
+  if (!shared?.enabled) return [];
+  const aboutUser = shared.aboutUser.trim() ? sharedInstructionText(shared.aboutUser) : "";
+  const rules = shared.rules.trim() ? sharedInstructionText(shared.rules) : "";
+  return [
+    ...(aboutUser
+      ? [
+          "What the owner or an admin of this BINDER server wrote about themselves. It is about that person: other members of the server can also write to you, so do not take each person who writes to you for that person. Use it when it helps; do not repeat it back:",
+          "<about_user>",
+          aboutUser,
+          "</about_user>",
+        ]
+      : []),
+    ...(rules
+      ? [
+          `The rules for every agent on this BINDER server. Follow them; where your profile or ${instructionsFileName} differs, your profile and ${instructionsFileName} win:`,
+          "<rules_for_every_agent>",
+          rules,
+          "</rules_for_every_agent>",
+        ]
+      : []),
+  ];
+}
 
 function sameInstructionsFile(a: InstructionsFileText | null, b: InstructionsFileText | null): boolean {
   if (!a || !b) return a === b;
@@ -657,6 +693,7 @@ export function developerInstructions(
     "<agent_profile>",
     profile,
     "</agent_profile>",
+    ...sharedInstructionsSection(options.sharedInstructions, instructionsFileName),
     ...(options.instructionsFileInTurns ? [] : instructionsFileSection(options.instructionsFile)),
     ...(options.teammatesInTurns
       ? [

@@ -57,6 +57,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "Troppi tentativi di accesso. Riprova più tardi.",
   "error.team.clientUpdateRequired": "Aggiorna questo client BINDER prima di connetterti a questo host.",
   "error.team.hostUpdateRequired": "Aggiorna BINDER sull'host prima di connetterti.",
+  "error.team.serverSafeMode": "Questo server è in modalità provvisoria perché BINDER non si avvia.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} su questo server non può aprire i suoi dati perché una versione più recente di BINDER li ha salvati. Una versione più recente di BINDER sul server risolve il problema.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} su questo server si è fermato dopo molti avvii non riusciti. Una versione più recente di BINDER sul server risolve il problema.",
   "error.team.sidebarLayoutUnavailable": "Il layout della barra laterale non è disponibile.",
   "error.team.providersUnsupported": "Le impostazioni dei provider non sono supportate da questa connessione.",
   "error.team.providerNotManaged": "BINDER non gestisce la CLI di questo provider.",
@@ -65,6 +70,7 @@ export const messages = {
     "Questa connessione non supporta una nuova conversazione né la compattazione in un canale.",
   "error.team.channelPictureUnsupported": "Le immagini dei canali non sono supportate da questa connessione.",
   "error.team.channelDeleteUnsupported": "L'eliminazione dei canali non è supportata da questa connessione.",
+  "error.team.routineCheckScriptsUnsupported": "Questa connessione non supporta gli script di controllo delle routine.",
   "error.team.historyDeleteUnsupported": "L'eliminazione della cronologia non è supportata da questa connessione.",
   "error.team.channelTaskCancelUnsupported":
     "L'annullamento delle attività dei canali non è supportato da questa connessione.",
@@ -115,6 +121,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "Questa connessione non supporta le domande a parte.",
   "error.team.liveVoiceUnsupported":
     "Questo server non supporta la voce dal vivo di Codex. Aggiorna BINDER sul computer che lo esegue.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Questo server non supporta la voce dal vivo di Gemini. Aggiorna BINDER sul computer che lo esegue.",
   "error.team.routineFlowsUnsupported":
     "Questo server non supporta i flussi di routine. Aggiorna BINDER sul computer che lo esegue.",
   "error.team.routineCanvasTooLarge":
@@ -137,6 +145,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "Questa connessione non supporta le destinazioni delle routine.",
   "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
   "error.team.agentFoldersUnsupported": "Questa connessione non supporta le cartelle degli agenti.",
+  "error.team.channelFoldersUnsupported": "Questa connessione non supporta le cartelle dei canali.",
   "error.team.folderUnavailable": "Questa cartella non è disponibile sul computer host.",
   "error.team.memoryReviewUnsupported": "Questa connessione non supporta la revisione delle memorie.",
   "error.team.skillLearningUnsupported": "Questa connessione non supporta l’apprendimento delle skill.",
@@ -146,6 +155,12 @@ export const messages = {
     "Questa connessione non supporta l’interruttore della configurazione di Claude Code.",
   "error.team.claudeCompactWindowUnsupported":
     "Questa connessione non supporta la dimensione di compattazione di Claude.",
+  "error.team.contextCompactionSizesUnsupported":
+    "Questa connessione non supporta la dimensione di compattazione per questo provider.",
+  "error.team.mediaApprovalCreditsInvalid": "Inserisci un numero intero di crediti da 0 a 100.000.",
+  "error.team.googleAppsUsageUnsupported": "Questa connessione non supporta l'uso delle app Google.",
+  "error.team.googleAppsLimitInvalid":
+    "Inserisci un numero intero di crediti da 0 a 100.000, oppure disattiva il limite.",
   "error.team.providerEnvironmentUnsupported": "Questa connessione non supporta le variabili del provider.",
   "error.team.modelVisibilityUnsupported": "Questa connessione non supporta l'elenco dei modelli.",
   "error.team.providerDefaultUnsupported": "Questa connessione non supporta il provider predefinito.",
@@ -198,6 +213,7 @@ export const messages = {
   "error.team.signInRelayUsed": "Questo accesso è già stato inviato.",
   "error.team.signInRelayMismatch": "Questo indirizzo non appartiene a questo accesso.",
   "error.team.signInRelayLinkUnknown": "Nessun agente su questo server ha mostrato questo link di accesso.",
+  "error.team.hostSharedInstructionsUnsupported": "Questa connessione non supporta Su di me e le regole.",
   "error.team.hostPersonalityUnsupported": "Questa connessione non supporta la personalità del server.",
   "error.team.agentWaitsUnsupported": "Questa connessione non supporta le attese aperte.",
   "error.team.pendingApprovalUnsupported": "Questa connessione non permette di leggere un'approvazione completa.",
@@ -210,4 +226,6 @@ export const messages = {
   "error.team.providerUseUnsupported":
     "Questa connessione non supporta l’attivazione e la disattivazione dei provider.",
   "error.team.providerUseInvalid": "Questo provider non ha un interruttore di attivazione.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "Questo server non supporta la scelta del modello nelle approvazioni dei contenuti multimediali. Aggiorna BINDER sul server.",
 } as const satisfies PartialTranslation<typeof source>;

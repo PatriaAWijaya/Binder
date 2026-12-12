@@ -149,6 +149,7 @@ export interface ListedCustomEndpoint {
   provider: CustomProviderHarness;
   /** True while the provider has not read the last save: it reads it after its current task stops. */
   loading: boolean;
+  waitsForAgents?: readonly string[];
 }
 
 /** Where the user adds or changes a custom endpoint. An agent cannot do it. */
@@ -163,6 +164,11 @@ interface CustomEndpointModels {
   omittedModels?: number;
   /** Why the endpoint lists no model now. */
   message?: string;
+}
+
+function endpointWaitMessage(runner: string, agents: readonly string[]): string {
+  const owners = agents.length > 0 ? `the chats of ${agents.join(", ")}` : "its chats";
+  return `${runner} still has background work (a background command or subagent) in ${owners}. ${runner} reads the last change of this endpoint when that work stops, up to 30 minutes after it goes quiet. A restart of ${runner} in ${FIX_IN} reads it now and stops that work.`;
 }
 
 /**
@@ -187,6 +193,8 @@ function customEndpointModels(
     const listed = matching.slice(0, SHORT_LIST_LENGTH).map((model) => model.id);
     let message: string | undefined;
     if (!canRun) message = `${runner} runs this endpoint and cannot run now. The user fixes it in ${FIX_IN}.`;
+    else if (endpoint.loading && endpoint.waitsForAgents)
+      message = endpointWaitMessage(runner, endpoint.waitsForAgents);
     else if (endpoint.loading)
       message = `${runner} reads the last change of this endpoint after its current task stops.`;
     else if (own.length === 0)
@@ -497,6 +505,35 @@ export function agentReasoningEffort(
  * now. Like `create_agent`, a model or an effort that is not listed is an error that names the valid
  * values. A new model keeps the agent's effort when it supports it, else takes the model's default.
  */
+export interface AccountModelLists {
+  agentModels(choice: Pick<AgentModelChoice, "provider" | "providerAccountId">): AgentModelOption[];
+  poolModel?(provider: AgentProvider, model: string): AgentModelOption | undefined;
+}
+
+export function requestedAccount(
+  target: Pick<AgentSummary, "provider" | "providerAccountId">,
+  provider: AgentProvider,
+  providerAccountId: string | null | undefined,
+): string | undefined {
+  if (providerAccountId !== undefined) return providerAccountId ?? undefined;
+  return provider === target.provider ? target.providerAccountId : undefined;
+}
+
+export function requestModels(
+  target: Pick<AgentSummary, "provider" | "providerAccountId">,
+  request: Pick<ModelRequest, "provider" | "model"> & { providerAccountId?: string | null | undefined },
+  lists: AccountModelLists,
+): AgentModelOption[] {
+  const provider = request.provider ?? target.provider;
+  const models = lists.agentModels({
+    provider,
+    providerAccountId: requestedAccount(target, provider, request.providerAccountId),
+  });
+  const pooled =
+    !request.providerAccountId && request.model !== undefined ? lists.poolModel?.(provider, request.model) : undefined;
+  return pooled ? [...models, pooled] : models;
+}
+
 export function requestedRuntime(
   target: Pick<AgentSummary, "provider" | "model" | "reasoningEffort">,
   request: ModelRequest,

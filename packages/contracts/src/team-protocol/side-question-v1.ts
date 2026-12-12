@@ -49,3 +49,5 @@ export function decodeSideQuestionResponse(value: unknown): string {
     throw new Error("Invalid side question answer.");
   return value.answer;
 }
+
+export const SIDE_QUESTION_THREADS_CAPABILITY = "side-question-threads-v1";

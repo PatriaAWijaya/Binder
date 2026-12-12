@@ -7,6 +7,8 @@ export const messages = defineMessages("status.messaging", {
   // It names no product: WhatsApp posts it from the owner's own number, also in a group.
   "status.messaging.queued": "Waiting for an earlier request to finish. The answer comes here.",
   "status.messaging.busy": "Too many requests are waiting. Try again later.",
+  "status.messaging.requestRefused":
+    "A message from {name} did not reach the agent because too many requests were waiting. Send it again when the agent is free.",
   "status.messaging.failed": "BINDER could not finish this request. The BINDER host has the details.",
   "status.messaging.noAnswer": "BINDER finished without a written answer.",
   "status.messaging.noAgent": "No agent can answer here yet. Add the Slack Orchestrator in BINDER.",

@@ -410,7 +410,7 @@ export const messages = defineMessages("connector", {
     "Only your “Message yourself” chat and the people you allow can write. Other people get no reply. When it is off, BINDER replies to unknown people with a code.",
   "connector.whatsapp.workingMessage": "“Working on it…” message",
   "connector.whatsapp.workingMessageDescription":
-    "BINDER posts it while the agent works, then replaces it with the answer. A request that waits for an earlier request gets a waiting message too. Turn off to post only the answer.",
+    "BINDER posts it while the agent works, then replaces it with the answer. A request that waits for an earlier request gets a waiting message too. Only your “Message yourself” chat gets these messages. Other chats and groups do not get them. Turn off to post only the answer.",
   "connector.whatsapp.statusReactions": "Status reactions",
   "connector.whatsapp.statusReactionsDescription":
     "BINDER reacts with 👀 when a message arrives and with ✅ when the answer is ready. Turn off to send no reactions.",

@@ -7,6 +7,7 @@ import { createMarketplaceNavigation } from "@openbot/ui/features/marketplace/ma
 import { McpConnectDialog } from "@openbot/ui/features/settings/McpConnectDialog";
 import { McpSignInPageDialog, McpSignInRelayDialog } from "@openbot/ui/features/settings/McpSignInPage";
 import { PluginUninstallDialog } from "@openbot/ui/features/settings/PluginUninstallDialog";
+import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { McpServerControls } from "../servers/McpServerControls";
@@ -41,6 +42,7 @@ export interface MarketplaceModalProps extends MarketplaceControllerProps {
   initialListing?: MarketplaceListingLink | undefined;
   /** Runs after the modal consumes `initialListing`, as `onInitialPluginSlugConsumed` does. */
   onInitialListingConsumed?: (() => void) | undefined;
+  onBack?: ((back: SettingsPageBack | null) => void) | undefined;
 }
 
 /** The Marketplace on this computer's or a joined server's data, with the dialogs it opens. */
@@ -190,9 +192,13 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
 
   return (
     <>
-      <Marketplace model={controller.model} nav={nav} open={props.open} onOpenChange={props.onOpenChange} />
-      {/* The confirmation and the connect step are beside the Marketplace: each is one decision
-          over the page it was started from, not a part of that page. */}
+      <Marketplace
+        model={controller.model}
+        nav={nav}
+        open={props.open}
+        onOpenChange={props.onOpenChange}
+        onBack={props.onBack}
+      />
       <Show when={controller.uninstalling()} keyed>
         {(plugin) => (
           <PluginUninstallDialog

@@ -32,7 +32,7 @@ import { useUiErrors } from "../../ui-errors";
 import { useAuth } from "../account/account-context";
 import { useAgentTasks } from "../agent-tasks/agent-tasks-context";
 import { useAgentReadTracking } from "../agents/agent-read-tracking";
-import { appendLatestRuntimeMessages, attentionKey } from "../agents/agent-runtime-snapshot";
+import { attentionKey } from "../agents/agent-runtime-snapshot";
 import { useAgents } from "../agents/agents-context";
 import { useChannels } from "../channels/channels-context";
 import { useServers } from "../servers/servers-context";
@@ -59,6 +59,7 @@ import {
 import type { ConversationMessagePins, SendMessageResult } from "./conversation-types";
 import { useDirectMessages } from "./direct-messages-context";
 import { noteSocialFollowMessageSent } from "./social-follow-prompt";
+import { absentSentMessageIds } from "./stores/pending-send-store";
 
 type ConversationDeltaEvent = Extract<AgentEvent, { type: "conversation-delta" }>;
 
@@ -68,6 +69,13 @@ const LATEST_PAGE_SIZE = 50;
  * message and queued messages none, so a page needs more than a page of the thread.
  */
 const INACTIVE_SNAPSHOT_TAIL = LATEST_PAGE_SIZE * 4;
+const OPEN_CHAT_RETAINED_MESSAGES = LATEST_PAGE_SIZE * 3;
+const RUNTIME_REPLY_READ_ATTEMPTS = 2;
+
+type MissingMessageReads = Map<
+  string,
+  { messageId: string; attempts: number; reading: Promise<readonly string[]> | null }
+>;
 
 function trimToLatestPage(conversation: ConversationState): void {
   if (conversation.messages.length <= LATEST_PAGE_SIZE) return;
@@ -161,6 +169,7 @@ const Conversation = createSimpleContext({
       setPresentedPromptResolutions,
       submittedPromptRequests,
       setSubmittedPromptRequests,
+      activeTurns,
       setActiveTurns,
       setTurnProgress,
     } = useTurns();
@@ -221,6 +230,11 @@ const Conversation = createSimpleContext({
     const heldUnreadAgentChats = new Set<string>();
 
     let cancelConversationFrame: (() => void) | undefined;
+    let runtimeRepliesToCheck: AgentRuntimeSnapshot["latestMessages"] = [];
+    let cancelRuntimeReplyFrame: (() => void) | undefined;
+    const runtimeReplyReads: MissingMessageReads = new Map();
+    const sentMessageReads: MissingMessageReads = new Map();
+    const latestPageSize = (_agentId: string, _remote: boolean) => LATEST_PAGE_SIZE;
 
     /**
      * Runs `run` at the next frame. A hidden or minimized window gets no frames, but the agent dock above
@@ -350,35 +364,83 @@ const Conversation = createSimpleContext({
     // Main adds text to a message before it sends the buffered delta, so the preview can hold text
     // that the first delta also holds. A message added from the preview starts with an empty raw body.
     function applyRuntimeMessages(messages: AgentRuntimeSnapshot["latestMessages"]): void {
-      // The draft includes pending page writes from this event batch. Outside
-      // the setter, store keys can precede their committed conversation values.
-      setConversations((current) => {
-        // Most snapshots repeat messages that are loaded. Only a new message, or an agent that is not
-        // open and holds more than a page, has work.
-        const pending = messages.filter((message) => {
-          const loaded = current[message.agentId]?.messages;
-          if (!loaded?.some((candidate) => candidate.id === message.id)) return true;
-          return message.agentId !== activeAgentId() && loaded.length > LATEST_PAGE_SIZE;
+      runtimeRepliesToCheck = messages;
+      cancelRuntimeReplyFrame ??= onNextFrame(readMissingRuntimeReplies);
+    }
+
+    function readMissingRuntimeReplies(): void {
+      cancelRuntimeReplyFrame = undefined;
+      applyPendingConversations();
+      const replies = runtimeRepliesToCheck;
+      runtimeRepliesToCheck = [];
+      for (const reply of replies) void readMissingMessages(reply.agentId, [reply.id], runtimeReplyReads);
+    }
+
+    function readMissingSentMessages(
+      agentId: string,
+      messageIds: readonly string[],
+      sentSince: number,
+    ): Promise<readonly string[]> {
+      return readMissingMessages(agentId, messageIds, sentMessageReads, sentSince);
+    }
+
+    function readMissingMessages(
+      agentId: string,
+      messageIds: readonly string[],
+      reads: MissingMessageReads,
+      sentSince?: number,
+    ): Promise<readonly string[]> {
+      const conversation = conversations[agentId];
+      if (conversation?.loaded !== true || conversation.windowMode === "around") return Promise.resolve([]);
+      const loadedIds = new Set(conversation.messages.map((message) => message.id));
+      const missing = messageIds.filter((messageId) => !loadedIds.has(messageId));
+      if (missing.length === 0) return Promise.resolve([]);
+      const key = missing.join("\n");
+      const tried = reads.get(agentId);
+      const attempts = tried?.messageId === key ? tried.attempts : 0;
+      if (tried?.reading) return tried.reading;
+      if (attempts >= RUNTIME_REPLY_READ_ATTEMPTS) return Promise.resolve([]);
+      return readLatestPageFor(agentId, missing, attempts, reads, sentSince);
+    }
+
+    function readLatestPageFor(
+      agentId: string,
+      messageIds: readonly string[],
+      attempts: number,
+      reads: MissingMessageReads,
+      sentSince: number | undefined,
+    ): Promise<readonly string[]> {
+      const messageId = messageIds.join("\n");
+      const server = activeServer();
+      if (server?.kind === "remote" && server.state !== "online") return Promise.resolve([]);
+      const serverId = activeServerId();
+      const request = conversationPageRequests.get(agentId) ?? 0;
+      const finish = (failed: boolean) => {
+        if (reads.get(agentId)?.messageId !== messageId) return;
+        reads.set(agentId, { messageId, attempts: failed ? attempts + 1 : attempts, reading: null });
+      };
+      const reading = conversationPort()
+        .agent.readConversationPage(
+          { agentId, anchor: { type: "latest" }, limit: latestPageSize(agentId, server?.kind === "remote") },
+          serverId,
+        )
+        .then((page) => {
+          if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== request) {
+            finish(false);
+            return [];
+          }
+          const pageIds = new Set(page.messages.map((message) => message.id));
+          const applied = messageIds.some((id) => pageIds.has(id)) && applyConversationPage(page, "latest", "latest");
+          if (applied && agentId !== activeAgentId()) pruneInactiveAgentHistory(agentId);
+          finish(!applied);
+          return sentSince === undefined ? [] : absentSentMessageIds(page, messageIds, sentSince);
+        })
+        .catch(() => {
+          finish(true);
+          return [];
         });
-        if (pending.length === 0) return;
-        const agentIds = new Set(pending.map((message) => message.agentId));
-        const currentMessages: Record<string, ConversationState["messages"]> = {};
-        for (const agentId of agentIds) {
-          const loaded = current[agentId]?.messages;
-          if (loaded) currentMessages[agentId] = loaded;
-        }
-        const next = appendLatestRuntimeMessages(currentMessages, pending);
-        for (const message of pending) {
-          if (currentMessages[message.agentId]?.some((candidate) => candidate.id === message.id)) continue;
-          if (!next[message.agentId]?.some((candidate) => candidate.id === message.id)) continue;
-          rawAgentMessageBodies.set(agentMessageKey(message.agentId, message.id), "");
-        }
-        for (const agentId of agentIds) {
-          current[agentId] ??= { messages: [] };
-          current[agentId].messages = next[agentId] ?? [];
-          if (agentId !== activeAgentId()) trimToLatestPage(current[agentId]);
-        }
-      });
+      reads.set(agentId, { messageId, attempts, reading });
+      return reading;
     }
 
     function applyConversationReads(reads: Record<string, ConversationReadState>): void {
@@ -1000,6 +1062,30 @@ const Conversation = createSimpleContext({
       updateConversation(agentId, trimToLatestPage);
     }
 
+    function releasesOlderMessages(agentId: string): boolean {
+      const conversation = conversations[agentId];
+      if (!conversation?.loaded || conversation.loading || conversation.olderLoading || activeTurns()[agentId]) {
+        return false;
+      }
+      if (conversation.windowMode === "around" || (conversation.read?.unreadCount ?? 0) > 0) return false;
+      return conversation.messages.length > OPEN_CHAT_RETAINED_MESSAGES;
+    }
+
+    async function releaseOlderAgentMessages(stillAtLatest: () => boolean, agentId = activeAgent()?.id): Promise<void> {
+      if (!agentId || !releasesOlderMessages(agentId)) return;
+      const request = conversationPageRequests.get(agentId);
+      const page = await conversationPort()
+        .agent.readConversationPage({
+          agentId,
+          anchor: { type: "latest" },
+          limit: latestPageSize(agentId, activeServer()?.kind === "remote"),
+        })
+        .catch(() => null);
+      if (!page || !scopeIsCurrent() || conversationPageRequests.get(agentId) !== request) return;
+      if (!stillAtLatest() || activeAgent()?.id !== agentId || !releasesOlderMessages(agentId)) return;
+      applyConversationPage(page, "replace", "latest");
+    }
+
     async function loadLatestAgentMessages(agentId: string): Promise<void> {
       const request = (conversationPageRequests.get(agentId) ?? 0) + 1;
       conversationPageRequests.set(agentId, request);
@@ -1381,6 +1467,8 @@ const Conversation = createSimpleContext({
       applyConversationPage,
       loadOlderAgentMessages,
       loadLatestAgentMessages,
+      readMissingSentMessages,
+      releaseOlderAgentMessages,
       loadAgentMessagePage,
       pruneInactiveAgentHistory,
       markReplyCompleted,

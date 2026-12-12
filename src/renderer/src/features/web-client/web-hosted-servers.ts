@@ -79,6 +79,9 @@ export function createWebHostedServerCalls(
     },
     openCheckout: async (serverId) =>
       open(await request(serverPath(serverId, "checkout"), parseHostedServerCheckout, { body: "{}" })),
+    async openCustomCheckout() {
+      throw new Error(errorMessage(null));
+    },
     wake: (serverId) => request(serverPath(serverId, "wake"), parseHostedServerSummary, { body: "{}" }),
     restart: (serverId) => request(serverPath(serverId, "restart"), parseHostedServerSummary, { body: "{}" }),
     async delete({ serverId, confirmName }) {

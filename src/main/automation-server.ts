@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type AgentDefaults,
+  type AgentModelChoice,
   type AgentModelOption,
   type AgentSummary,
   agentAutomationAllowed,
@@ -25,7 +26,13 @@ import { RoutineInputError } from "@openbot/team-client/routine-schedule";
 import { Effect, Exit, Schema, Scope, Semaphore } from "effect";
 import { AgentSettingsRefused } from "../backend/agent/agent-settings-refused";
 import { InactiveAttentionRequest } from "../backend/agent/inactive-attention-request";
-import { type ModelRequest, requestedRuntime } from "../backend/agent/model-tools";
+import {
+  type ModelRequest,
+  type ProviderStatusRow,
+  requestedRuntime,
+  requestModels,
+  requireRunnableChange,
+} from "../backend/agent/model-tools";
 import type { AgentLifecycleFailed, AgentService } from "../backend/agent-service";
 import { writeFileAtomically } from "../backend/atomic-json-file";
 import { AUTOMATION_HEADERS_FILE, AUTOMATION_TOKEN_FILE, AUTOMATION_URL_FILE } from "../backend/automation-command";
@@ -69,12 +76,13 @@ export interface AutomationServerOptions {
   root: string;
   listAgents: () => readonly Pick<
     AgentSummary,
-    "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort"
+    "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort" | "providerAccountId"
   >[];
   /** The account defaults; an agent with no automation setting of its own follows them. */
   agentDefaults: () => AgentDefaults;
-  /** The models that the provider CLIs list now. */
-  listModels: () => AgentModelOption[];
+  agentModels: (choice: Pick<AgentModelChoice, "provider" | "providerAccountId">) => AgentModelOption[];
+  poolModel: (provider: AgentModelOption["provider"], model: string) => AgentModelOption | undefined;
+  providerStatuses: () => readonly ProviderStatusRow[];
   listRoutines: (agentId: string) => readonly Pick<Routine, "id" | "name" | "active">[];
   runRoutine: (input: {
     agentId: string;
@@ -294,11 +302,16 @@ export class AutomationServer {
     const agent = this.#requireAgent(agentId);
     if (route === "settings") {
       const { runtime, providerAccountId } = settingsRequest(value);
-      // The same resolution as the agent's `update_profile` tool: a model names its provider, and an
-      // effort that the new model does not support is refused or replaced by the model's default.
+      const statuses = this.#options.providerStatuses();
+      const requested = requestedRuntime(
+        agent,
+        runtime,
+        requestModels(agent, { ...runtime, providerAccountId }, this.#options),
+      );
+      requireRunnableChange(agent, requested, statuses);
       const input: UpdateAgentInput = {
         agentId,
-        ...requestedRuntime(agent, runtime, this.#options.listModels()),
+        ...requested,
         ...(providerAccountId === undefined ? {} : { providerAccountId }),
       };
       const updated = await runCauseEffect(this.#options.updateAgent(input));

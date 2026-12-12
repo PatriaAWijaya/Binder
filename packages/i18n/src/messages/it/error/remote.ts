@@ -83,6 +83,17 @@ export const messages = {
   "error.remote.requestFailed": "La richiesta remota non è riuscita.",
   "error.remote.pinnedKeyMissing": "L'host remoto non ha una chiave del dispositivo fissata.",
   "error.remote.hostDidNotConnect": "L'host WebRTC non si è collegato.",
+  "error.remote.hostKeyMissing":
+    "BINDER non può verificare questo server perché la sua chiave di sicurezza manca o è cambiata. Chiedi al proprietario del server di controllarlo.",
+  "error.remote.connectionNotStarted":
+    "BINDER non è riuscito ad avviare la connessione a questo server. Se il problema continua, chiudi BINDER e riaprilo.",
+  "error.remote.connectionServiceUnreachable":
+    "Questo computer non riesce a raggiungere il servizio di connessione di BINDER. Controlla la sua connessione a Internet. BINDER si riconnette automaticamente.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Questo dispositivo non riesce a raggiungere il servizio di connessione di BINDER. Controlla la sua connessione a Internet e la VPN. BINDER si riconnette automaticamente.",
+  "error.remote.serverAnswerTimeout": "Il server non ha risposto in tempo. BINDER si riconnette automaticamente.",
+  "error.remote.signInConnectionClosed":
+    "La connessione al server si è chiusa durante l’accesso. Se succede ancora, verifica che data e ora siano corrette sul server e su questo dispositivo.",
   "error.remote.connectionCancelled": "La connessione remota è stata annullata.",
   "error.remote.hostDisconnected": "L'host WebRTC si è disconnesso.",
   "error.remote.eventGap": "La sequenza di eventi dell'host presenta un'interruzione.",
@@ -181,6 +192,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Non è stato possibile stabilire una connessione diretta con l'host. Un firewall, una VPN o un proxy possono bloccarla.",
   "error.remote.iceDisconnected": "La connessione diretta con l'host è andata persa.",
+  "error.remote.webrtcBlocked":
+    "Questo dispositivo blocca la connessione di cui BINDER ha bisogno. Se la modalità di isolamento è attiva, disattivala per BINDER in Impostazioni > Privacy e sicurezza > Modalità di isolamento.",
   "error.remote.directoryUnreachable":
     "BINDER non è riuscito a raggiungere il servizio BINDER. Controlla la connessione.",
   "error.remote.directoryTimeout": "Il servizio BINDER non ha risposto in tempo. Riprova.",

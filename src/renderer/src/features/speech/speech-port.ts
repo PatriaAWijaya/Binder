@@ -8,6 +8,7 @@ export interface SpeechPort {
   voice: Pick<
     BINDERDesktopApi["voice"],
     | "getSpeechSettings"
+    | "getGeminiLiveStatus"
     | "setSpeechSettings"
     | "getSpeechModelStatus"
     | "downloadSpeechModel"

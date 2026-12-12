@@ -56,6 +56,7 @@ import {
   MAX_TARGET_CANDIDATES,
   pageContainsText,
   type SemanticMatch,
+  SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE,
   type SnapshotTarget,
   semanticAxMatches,
   type TargetCandidateText,
@@ -108,6 +109,7 @@ export const SNAPSHOT_NAVIGATED_MESSAGE = "Page navigated during the browser sna
 
 const ACTION_TIMEOUT_MS = 10_000;
 const WAIT_TIMEOUT_MS = 30_000;
+const SNAPSHOT_CONTROL_RESERVE_MS = 2_500;
 const MAX_RESULT_BYTES = 64 * 1024;
 const DOCUMENT_ID_PROPERTY = "__openbot_browser_document_id__";
 const MAX_SNAPSHOT_FRAMES = 12;
@@ -1080,7 +1082,16 @@ export class BrowserCdpEngine {
         this.#forgetTargetSession(stringValue(params.sessionId));
       }
     });
-    contents.debugger.on("detach", () => this.#clearDebuggerSessions());
+    contents.debugger.on("detach", () => {
+      this.#clearDebuggerSessions();
+      this.#restoreEmulation();
+    });
+  }
+
+  #restoreEmulation(): void {
+    if (!this.#environment) return;
+    if (this.#disposed || this.#closing || this.#contents.isDestroyed()) return;
+    Effect.runFork(this.#leaseEffect(() => Effect.void, false).pipe(Effect.ignore));
   }
 
   #forgetTargetSession(sessionId: string): void {
@@ -1097,10 +1108,12 @@ export class BrowserCdpEngine {
       Effect.gen({ self: this }, function* () {
         let navigationGeneration = this.#navigationGeneration;
         const documentGeneration = this.#documentGeneration;
+        const controlDeadline =
+          context.deadline - Math.min(SNAPSHOT_CONTROL_RESERVE_MS, (context.deadline - Date.now()) / 4);
         const collect = () =>
           Effect.all(
             [
-              collectBoundedSnapshot(send, this.#snapshotTargets(), context.revision, true),
+              collectBoundedSnapshot(send, this.#snapshotTargets(), context.revision, true, undefined, controlDeadline),
               collectFocus(send).pipe(Effect.catch(() => Effect.succeed(null))),
             ],
             { concurrency: "unbounded" },
@@ -1132,6 +1145,7 @@ export class BrowserCdpEngine {
         );
         if (
           challenge === null &&
+          !parsed.controlsIncomplete &&
           (busyWait || emptyWait) &&
           settleBudget > 0 &&
           navigationGeneration === this.#navigationGeneration
@@ -1141,7 +1155,10 @@ export class BrowserCdpEngine {
           if (!settled && busyWait) this.#settleTimedOutDocument = documentGeneration;
           // A page that loads often sets its URL with history.replaceState. That keeps the document.
           if (documentGeneration === this.#documentGeneration) navigationGeneration = this.#navigationGeneration;
-          if (navigationGeneration === this.#navigationGeneration) [parsed, focus] = yield* collect();
+          if (navigationGeneration === this.#navigationGeneration) {
+            const [settledParsed, settledFocus] = yield* collect();
+            if (!settledParsed.controlsIncomplete) [parsed, focus] = [settledParsed, settledFocus];
+          }
         }
         if (navigationGeneration !== this.#navigationGeneration) {
           return yield* browserFailure(new Error(SNAPSHOT_NAVIGATED_MESSAGE));
@@ -1157,6 +1174,7 @@ export class BrowserCdpEngine {
           text: parsed.text,
           elements: parsed.elements,
           truncated: parsed.truncated,
+          ...(parsed.controlsIncomplete ? { elementsNote: SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE } : {}),
           focus,
           diagnostics: context.diagnostics,
           actions: context.actions,
@@ -1174,7 +1192,8 @@ export class BrowserCdpEngine {
           parsed.hasRoot &&
           !snapshot.loading &&
           /^https?:/u.test(snapshot.url);
-        const lowCoverage = (parsed.elements.length < 3 && parsed.text.length > 200) || emptyPage;
+        const lowCoverage =
+          !parsed.controlsIncomplete && ((parsed.elements.length < 3 && parsed.text.length > 200) || emptyPage);
         const recommendImage = parsed.hasVisualSurface || parsed.hasFrame || lowCoverage;
         const imageReason = parsed.hasVisualSurface
           ? "canvas-or-video"

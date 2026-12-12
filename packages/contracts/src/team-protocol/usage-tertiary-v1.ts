@@ -2,6 +2,7 @@ import { isAccountUsageWindow } from "../ipc-agent-status";
 import { isDynamicRecord } from "../runtime-values";
 import { TEAM_API_ROUTES } from "../team-api-routes";
 import { scopedUsageRoute } from "./current-adapter-routes";
+import { teamRoutePathname } from "./route-pathname";
 import type { TeamProtocolV8BaseJsonObject, TeamProtocolV8BaseJsonValue } from "./v8-base";
 
 /**
@@ -26,8 +27,7 @@ export const TEAM_USAGE_TERTIARY_CAPABILITY = "usage-tertiary-v1";
 /** The two usage routes whose response is a usage reading. */
 export function isUsageRoute(method: string, path: string): boolean {
   return (
-    (method === "GET" && new URL(path, "http://openbot.invalid").pathname === TEAM_API_ROUTES.agents.usage) ||
-    scopedUsageRoute(method, path)
+    (method === "GET" && teamRoutePathname(path) === TEAM_API_ROUTES.agents.usage) || scopedUsageRoute(method, path)
   );
 }
 

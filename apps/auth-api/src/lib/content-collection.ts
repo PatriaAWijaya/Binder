@@ -25,6 +25,13 @@ export interface CollectionArticle {
   /** `YYYY-MM-DD`, set only when the body changed meaningfully after publication. */
   updatedAt?: string;
   author: string;
+  /** The words drawn into the article artwork, when they differ from the title. */
+  imageHeadline?: ContentImageHeadline;
+}
+
+export interface ContentImageHeadline {
+  topic: string;
+  lines: readonly [string, string];
 }
 
 export interface ContentCollection<Id extends CollectionId = CollectionId> {

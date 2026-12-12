@@ -52,6 +52,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "יותר מדי ניסיונות התחברות. אפשר לנסות שוב מאוחר יותר.",
   "error.team.clientUpdateRequired": "יש לעדכן את לקוח BINDER הזה לפני ההתחברות למארח הזה.",
   "error.team.hostUpdateRequired": "יש לעדכן את BINDER במארח לפני ההתחברות.",
+  "error.team.serverSafeMode": "השרת הזה במצב בטוח כי BINDER לא מופעל בו.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} בשרת הזה לא יכול לפתוח את הנתונים שלו, כי גרסה חדשה יותר של BINDER שמרה אותם. גרסה חדשה יותר של BINDER בשרת תפתור את זה.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} בשרת הזה נעצר אחרי שההפעלה נכשלה פעמים רבות. גרסה חדשה יותר של BINDER בשרת תפתור את זה.",
   "error.team.sidebarLayoutUnavailable": "פריסת סרגל הצד אינה זמינה.",
   "error.team.providersUnsupported": "הגדרות ספקים אינן נתמכות בחיבור הזה.",
   "error.team.providerNotManaged": "BINDER אינו מנהל את ה-CLI של הספק הזה.",
@@ -59,6 +64,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "החיבור הזה אינו תומך בשיחה חדשה או בדחיסה בערוץ.",
   "error.team.channelPictureUnsupported": "תמונות ערוץ אינן נתמכות בחיבור הזה.",
   "error.team.channelDeleteUnsupported": "מחיקת ערוצים אינה נתמכת בחיבור הזה.",
+  "error.team.routineCheckScriptsUnsupported": "החיבור הזה לא תומך בסקריפטי בדיקה של שגרות.",
   "error.team.historyDeleteUnsupported": "מחיקת היסטוריה אינה נתמכת בחיבור הזה.",
   "error.team.channelTaskCancelUnsupported": "ביטול משימות ערוץ אינו נתמך בחיבור הזה.",
   "error.team.membersCannotDeleteChannels": "חברים אינם יכולים למחוק ערוצים.",
@@ -99,6 +105,8 @@ export const messages = {
   "error.team.threadMessageSearchUnsupported": "חיפוש בשרשורים צדדיים אינו נתמך בחיבור הזה.",
   "error.team.sideQuestionUnsupported": "שאלות צד אינן נתמכות בחיבור הזה.",
   "error.team.liveVoiceUnsupported": "השרת הזה אינו תומך בקול החי של Codex. יש לעדכן את BINDER במחשב שמריץ אותו.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "השרת הזה אינו תומך בקול החי של Gemini. יש לעדכן את BINDER במחשב שמריץ אותו.",
   "error.team.routineFlowsUnsupported": "השרת הזה אינו תומך בתהליכי שגרה. יש לעדכן את BINDER במחשב שמריץ אותו.",
   "error.team.routineCanvasTooLarge":
     "קנבס השגרה הזה גדול מדי לשליחה למכשיר הזה. יש לקצר את הוראות השגרה במחשב שמריץ את השרת.",
@@ -120,6 +128,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "יעדי שגרות אינם נתמכים בחיבור הזה.",
   "error.team.agentMemoryLimitUnsupported": "מגבלת הזיכרון של הסוכן אינה נתמכת בחיבור הזה.",
   "error.team.agentFoldersUnsupported": "תיקיות סוכנים אינן נתמכות בחיבור הזה.",
+  "error.team.channelFoldersUnsupported": "תיקיות ערוצים אינן נתמכות בחיבור הזה.",
   "error.team.folderUnavailable": "התיקייה הזו אינה זמינה במחשב המארח.",
   "error.team.memoryReviewUnsupported": "סקירת הזיכרון אינה נתמכת בחיבור הזה.",
   "error.team.skillLearningUnsupported": "החיבור הזה אינו תומך בלמידת מיומנויות.",
@@ -127,6 +136,10 @@ export const messages = {
   "error.team.promptCacheTtlUnsupported": "זמן מטמון ההנחיות אינו נתמך בחיבור הזה.",
   "error.team.claudeUserSetupUnsupported": "החיבור הזה לא תומך במתג ההגדרות של Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "החיבור הזה לא תומך בגודל הכיווץ של Claude.",
+  "error.team.contextCompactionSizesUnsupported": "החיבור הזה לא תומך בגודל הכיווץ של הספק הזה.",
+  "error.team.mediaApprovalCreditsInvalid": "יש להזין מספר שלם של קרדיטים בין 0 ל־100,000.",
+  "error.team.googleAppsUsageUnsupported": "החיבור הזה לא תומך בשימוש באפליקציות של Google.",
+  "error.team.googleAppsLimitInvalid": "יש להזין מספר שלם של קרדיטים בין 0 ל־100,000, או לכבות את המגבלה.",
   "error.team.providerEnvironmentUnsupported": "החיבור הזה לא תומך במשתני ספק.",
   "error.team.modelVisibilityUnsupported": "רשימת המודלים אינה נתמכת בחיבור הזה.",
   "error.team.providerDefaultUnsupported": "ספק ברירת המחדל אינו נתמך בחיבור הזה.",
@@ -181,6 +194,7 @@ export const messages = {
   "error.team.signInRelayUsed": "ההתחברות הזו כבר נשלחה.",
   "error.team.signInRelayMismatch": "הכתובת הזו אינה מההתחברות הזו.",
   "error.team.signInRelayLinkUnknown": "אף סוכן בשרת הזה לא הציג את קישור ההתחברות הזה.",
+  "error.team.hostSharedInstructionsUnsupported": "החיבור הזה לא תומך בעליי ובכללים.",
   "error.team.hostPersonalityUnsupported": "אישיות השרת אינה נתמכת בחיבור הזה.",
   "error.team.agentWaitsUnsupported": "החיבור הזה לא תומך בהמתנות פתוחות.",
   "error.team.pendingApprovalUnsupported": "החיבור הזה לא תומך בקריאת בקשת אישור מלאה.",
@@ -190,4 +204,5 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "החיבור הזה לא תומך בתהליכי רקע.",
   "error.team.providerUseUnsupported": "החיבור הזה לא תומך בהפעלה ובכיבוי של ספקים.",
   "error.team.providerUseInvalid": "לספק הזה אין מתג הפעלה וכיבוי.",
+  "error.team.mediaApprovalChoiceUnsupported": "השרת הזה לא תומך בבחירת מודל באישורי מדיה. יש לעדכן את BINDER בשרת.",
 } as const satisfies PartialTranslation<typeof source>;

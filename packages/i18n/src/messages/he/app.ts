@@ -51,6 +51,7 @@ export const messages = {
   "app.rail.label": "דפים",
   "app.rail.website": "אתר BINDER",
   "app.rail.agents": "סוכנים",
+  "app.rail.dashboard": "לוח מחוונים",
   "app.rail.schedule": "לוח זמנים",
   "app.rail.tasks": "משימות",
   "app.rail.workflows": "תהליכי עבודה",

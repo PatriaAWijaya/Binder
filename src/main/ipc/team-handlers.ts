@@ -1,4 +1,6 @@
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type HostStatus, LOCAL_SERVER_ID, type ServerSummary } from "@openbot/contracts/ipc";
+import { OWNER_TRANSFER_CAPABILITY } from "@openbot/contracts/team-protocol/owner-transfer-v1";
 import { Effect } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { HostService } from "../host-service";
@@ -8,6 +10,7 @@ import type { RemoteServerManager } from "../remote-server-manager";
 import { agentRequest } from "./agent-inputs";
 import { handler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
 import { routeToServer } from "./route-to-server";
+import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import {
   parseCreateTeamInvite,
   parseDirectTyping,
@@ -24,6 +27,7 @@ import {
   parseRemoteDesktopTest,
   parseReorderServers,
   parseSendDirectMessage,
+  parseSetServerHidden,
   parseSetServerMuted,
   parseSetServerNotificationLevel,
   parseSetTeamTyping,
@@ -33,8 +37,17 @@ import { stringPayload } from "./validation";
 
 interface TeamIpcDependencies {
   host: HostService;
-  /** Null in a local server, in server mode and on a hosted server. */
   localServers: LocalServers | null;
+  ownerTransfers?: {
+    pendingOwnerTransfer(
+      serverId: string,
+    ): Effect.Effect<import("@openbot/contracts/owner-transfer").OwnerTransfer | null, { readonly cause: unknown }>;
+    startOwnerTransfer(
+      serverId: string,
+      email: string,
+    ): Effect.Effect<import("@openbot/contracts/owner-transfer").OwnerTransfer, { readonly cause: unknown }>;
+    cancelOwnerTransfer(serverId: string): Effect.Effect<void, { readonly cause: unknown }>;
+  };
   remoteDesktop: RemoteDesktopManager;
   remoteServers: RemoteServerManager;
   takePendingInvite: () => string | null;
@@ -43,10 +56,18 @@ interface TeamIpcDependencies {
 export function teamIpcHandlers({
   host,
   localServers,
+  ownerTransfers,
   remoteDesktop,
   remoteServers,
   takePendingInvite,
 }: TeamIpcDependencies): Pick<IpcGroupHandlers, "servers" | "host" | "remoteDesktop"> {
+  const ownerTransferUnsupported = (): never => {
+    throw new Error("This host does not support an owner transfer.");
+  };
+  const ownerTransferHost = (serverId: string): string => {
+    if (!remoteServers.supportsCapability(serverId, OWNER_TRANSFER_CAPABILITY)) ownerTransferUnsupported();
+    return serverId;
+  };
   return {
     servers: {
       setMuted: payloadHandler(parseSetServerMuted, ({ serverId, muted, durationMs }) =>
@@ -54,6 +75,9 @@ export function teamIpcHandlers({
           withLocalHostSummary(servers, host.getStatus()),
         ),
       ),
+      setHidden: payloadHandler(parseSetServerHidden, () => {
+        throw new Error("Hiding a server is not available in this build.");
+      }),
       setNotificationLevel: payloadHandler(parseSetServerNotificationLevel, ({ serverId, level }) =>
         runCauseEffect(remoteServers.setNotificationLevel(serverId, level)).then((servers) =>
           withLocalHostSummary(servers, host.getStatus()),
@@ -74,8 +98,6 @@ export function teamIpcHandlers({
       previewInvite: payloadHandler(parseJoinServer, (request) => runCauseEffect(remoteServers.previewInvite(request))),
       takePendingInvite: handler(takePendingInvite),
       login: payloadHandler(parseLoginServer, (request) => runCauseEffect(remoteServers.login(request))),
-      // A stopped server on this computer has no process to connect to, so Retry starts it. Only this
-      // computer can start its own child processes: web and mobile clients only reconnect.
       retryConnection: payloadHandler(stringPayload("serverId"), (serverId) =>
         runCauseEffect(
           (localServers?.startStopped(serverId) ?? Effect.succeed(null)).pipe(
@@ -117,6 +139,27 @@ export function teamIpcHandlers({
       createInvite: payloadHandler(agentRequest(parseCreateTeamInvite), ({ serverId, payload }) =>
         runCauseEffect(remoteServers.createInvite(serverId, payload)),
       ),
+      getOwnerTransfer: scopedQueryHandler({
+        local: ownerTransferUnsupported,
+        remote: (serverId) =>
+          ownerTransfers
+            ? runCauseEffect(ownerTransfers.pendingOwnerTransfer(ownerTransferHost(serverId)))
+            : ownerTransferUnsupported(),
+      }),
+      startOwnerTransfer: scopedHandler(stringPayload("email", INPUT_LIMITS.email), {
+        local: ownerTransferUnsupported,
+        remote: (email, serverId) =>
+          ownerTransfers
+            ? runCauseEffect(ownerTransfers.startOwnerTransfer(ownerTransferHost(serverId), email))
+            : ownerTransferUnsupported(),
+      }),
+      cancelOwnerTransfer: scopedQueryHandler({
+        local: ownerTransferUnsupported,
+        remote: (serverId) =>
+          ownerTransfers
+            ? runCauseEffect(ownerTransfers.cancelOwnerTransfer(ownerTransferHost(serverId)))
+            : ownerTransferUnsupported(),
+      }),
       setTyping: payloadHandler(parseSetTeamTyping, (parsed) =>
         routeToServer<void>(remoteServers.activeServerId, {
           local: () => host.setTyping(parsed),

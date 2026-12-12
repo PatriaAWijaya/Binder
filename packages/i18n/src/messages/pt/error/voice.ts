@@ -12,6 +12,8 @@ export const messages = {
   "error.voice.prepareRequired":
     "A transcrição de voz local está indisponível. Execute `bun run voice:prepare` e reinicie o BINDER.",
   "error.voice.transcriptionFailed": "O BINDER não conseguiu transcrever esta gravação.",
+  "error.voice.videoModelMissing":
+    "Nenhum modelo de reconhecimento de fala para gravações está configurado em Configurações → Voz.",
   "error.voice.cloud.keyRequired": "Adicione sua chave de API da {provider} em Configurações → Voz.",
   "error.voice.cloud.keyRejected": "A {provider} não aceitou a chave de API. Confira a chave em Configurações → Voz.",
   "error.voice.cloud.quotaExceeded": "Sua cota da {provider} acabou.",
@@ -36,4 +38,16 @@ export const messages = {
   "error.voice.live.refused":
     "A OpenAI recusou iniciar a voz ao vivo. Tente novamente mais tarde ou desative a voz ao vivo em Definições para falar por voz.",
   "error.voice.live.off": "A voz ao vivo do Codex está desativada. Ative-a em Definições → Voz.",
+  "error.voice.geminiLive.off": "A voz ao vivo do Gemini está desativada. Ative-a em Configurações → Voz.",
+  "error.voice.geminiLive.serverKeyRequired":
+    "Este servidor não tem uma chave de API do Gemini. O proprietário ou um administrador a adiciona em Configurações do servidor → Padrões dos agentes.",
+  "error.voice.geminiLive.serverKeyRejected":
+    "O Google não aceitou a chave de API do Gemini deste servidor. O proprietário ou um administrador a altera em Configurações do servidor → Padrões dos agentes.",
+  "error.voice.geminiLive.unavailable": "Esta chave de API do Gemini não pode usar o Gemini 4 Live.",
+  "error.voice.geminiLive.failed": "Não foi possível iniciar a voz ao vivo do Gemini: {reason}",
+  "error.voice.geminiLive.badAnswer": "O Google enviou uma resposta que o BINDER não consegue ler. Tente novamente.",
+  "error.voice.geminiLive.connectionLost":
+    "A voz ao vivo do Gemini perdeu a conexão. Ative o microfone para iniciá-la de novo.",
+  "error.voice.server.modelUnsupported":
+    "{host} não consegue transcrever com {model}. Em Definições → Voz, escolha outro modelo de ditado para o servidor de voz.",
 } as const satisfies PartialTranslation<typeof source>;

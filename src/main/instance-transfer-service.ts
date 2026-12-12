@@ -79,6 +79,7 @@ import {
   type SidebarPinKind,
   type UpdateAgentInput,
   type UpdateHostIdentityInput,
+  withoutWorkflowBuilder,
 } from "@openbot/contracts/ipc";
 import {
   type EventRoutine,
@@ -385,7 +386,7 @@ export class InstanceTransferService {
     this: InstanceTransferService,
   ): Effect.fn.Return<InstanceTransferSummary, ArchiveOperationError> {
     const agents: InstanceTransferAgent[] = [];
-    for (const agent of this.options.agents.listAgents()) {
+    for (const agent of withoutWorkflowBuilder(this.options.agents.listAgents())) {
       // The counts are a preview: a folder that cannot be read stops the export, not this screen,
       // so an export without files stays possible.
       const files = yield* workspaceFiles(agent.workspacePath).pipe(Effect.orElseSucceed(() => []));
@@ -429,7 +430,7 @@ export class InstanceTransferService {
     limits: ArchiveLimits = ARCHIVE,
     exporter?: string,
   ): Effect.fn.Return<PreparedExport, ArchiveOperationError> {
-    const all = this.options.agents.listAgents();
+    const all = withoutWorkflowBuilder(this.options.agents.listAgents());
     const selected = input.agentIds.map((id) => all.find((agent) => agent.id === id));
     if (selected.some((agent) => !agent))
       return yield* archiveFailure(new Error(sourceText("error.import.agentNotInExport")));
@@ -1204,10 +1205,9 @@ export class InstanceTransferService {
     const selected = staged.manifest.agents.filter((agent) => input.keys.includes(agent.key));
     if (selected.length !== input.keys.length)
       return yield* archiveFailure(new Error(sourceText("error.import.agentNotInExport")));
-    if (this.options.agents.listAgents().length + selected.length > INPUT_LIMITS.agents)
-      return yield* archiveFailure(
-        new Error(sourceText("error.import.serverAgentLimit", { limit: INPUT_LIMITS.agents })),
-      );
+    const agentLimit = INPUT_LIMITS.agents;
+    if (withoutWorkflowBuilder(this.options.agents.listAgents()).length + selected.length > agentLimit)
+      return yield* archiveFailure(new Error(sourceText("error.import.serverAgentLimit", { limit: agentLimit })));
     // The file can change after `stage`, so only the same central directory is accepted. Each entry
     // is checked against its size and CRC there when it is read.
     const archive = yield* readArchiveEffect(staged.path, staged.limits);

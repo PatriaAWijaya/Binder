@@ -1,4 +1,5 @@
 import type {
+  AccountDeletionStatus,
   AccountSession,
   AppAppearancePreference,
   AppInfo,
@@ -13,6 +14,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { describe, expect, it } from "vitest";
 import {
+  decodeAccountDeletionStatus,
   decodeAccountSessions,
   decodeAnalyticsPreference,
   decodeAppAppearancePreference,
@@ -21,13 +23,14 @@ import {
   decodeAppLanguagePreference,
   decodeApprovalAutomationPreference,
   decodeAppSetupState,
+  decodeBillingPlanChangePreview,
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
-  decodeCrmStudioStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
   decodeCustomAgentUsage,
+  decodeCustomServerCheckoutResult,
   decodeDetectedModelServers,
   decodeDiscoverModelsResult,
   decodeHostedServer,
@@ -101,7 +104,6 @@ const codeSent = {
   resendAvailableAt: 1,
 } satisfies CentralAuthState;
 
-// Each value is what main sends, typed as its contract, so it must come back unchanged.
 const voiceServer = {
   address: "http://studio.local:8000/v1",
   hasApiKey: true,
@@ -115,6 +117,8 @@ const voiceServer = {
 };
 
 const valid: [string, (value: unknown) => unknown, unknown][] = [
+  ["an opened custom server checkout", decodeCustomServerCheckoutResult, { opened: true }],
+  ["a custom server checkout with no link", decodeCustomServerCheckoutResult, { opened: false }],
   [
     "app behavior with a quit guard",
     decodeAppBehaviorPreference,
@@ -124,12 +128,22 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
       keepAwake: null,
       keepAwakeOnBattery: null,
       quitGuard: "always",
+      useGpu: false,
+      useGpuAtStart: true,
     },
   ],
   [
     "app behavior with no quit guard",
     decodeAppBehaviorPreference,
-    { launchAtLogin: true, keepRunningInBackground: false, keepAwake: null, keepAwakeOnBattery: null, quitGuard: null },
+    {
+      launchAtLogin: true,
+      keepRunningInBackground: false,
+      keepAwake: null,
+      keepAwakeOnBattery: null,
+      quitGuard: null,
+      useGpu: null,
+      useGpuAtStart: null,
+    },
   ],
   ["a voice server", decodeVoiceServerSettings, voiceServer],
   ["no voice server", decodeVoiceServerSettings, null],
@@ -146,13 +160,13 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
   [
     "app info",
     decodeAppInfo,
-    { name: "BINDER", version: "1.0.0", platform: "darwin", variant: "dev" } satisfies AppInfo,
+    { name: "OpenBot", version: "1.0.0", platform: "darwin", variant: "dev" } satisfies AppInfo,
   ],
   [
     "app info with an install ID",
     decodeAppInfo,
     {
-      name: "BINDER",
+      name: "OpenBot",
       version: "1.0.0",
       platform: "darwin",
       variant: "production",
@@ -163,7 +177,7 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     "app info drawn on the CPU",
     decodeAppInfo,
     {
-      name: "BINDER",
+      name: "OpenBot",
       version: "1.0.0",
       platform: "linux",
       variant: "production",
@@ -174,7 +188,7 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     "app info on a Mac set to a 24-hour clock",
     decodeAppInfo,
     {
-      name: "BINDER",
+      name: "OpenBot",
       version: "1.0.0",
       platform: "darwin",
       variant: "production",
@@ -183,8 +197,6 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["sent message stats", decodeSentMessageStats, { firstSentAt: "2026-11-01T09:30:00.000Z", sentCount: 12 }],
   ["sent message stats before the first message", decodeSentMessageStats, { firstSentAt: null, sentCount: 0 }],
-  ["CRM Studio active", decodeCrmStudioStatus, { state: "active", reason: null }],
-  ["CRM Studio inactive", decodeCrmStudioStatus, { state: "inactive", reason: "unreachable" }],
   [
     "setup state",
     decodeAppSetupState,
@@ -310,7 +322,15 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     decodeCentralAuthState,
     { status: "error", issue: { code: "offline", message: "No network." } } satisfies CentralAuthState,
   ],
-  ["Mobile Connect ticket", decodeMobileConnectTicket, { qrData: "binder://mobile-connect", expiresAt: 1 }],
+  [
+    "account error with an email suggestion",
+    decodeCentralAuthState,
+    {
+      status: "error",
+      issue: { code: "invalid_email", message: "Enter a valid email address.", suggestion: "ada@gmail.com" },
+    } satisfies CentralAuthState,
+  ],
+  ["Mobile Connect ticket", decodeMobileConnectTicket, { qrData: "openbot://mobile-connect", expiresAt: 1 }],
   [
     "connected devices",
     decodeMobileConnectedDevices,
@@ -325,6 +345,16 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
       { sessionId: "session-1", name: "Mac", kind: "desktop", current: true, connectedAt: 1, lastActiveAt: 2 },
     ] satisfies AccountSession[],
   ],
+  [
+    "an account deletion that is not scheduled",
+    decodeAccountDeletionStatus,
+    { scheduledAt: null, blockers: { paidPlans: 1, sharedServers: 0 } } satisfies AccountDeletionStatus,
+  ],
+  [
+    "a scheduled account deletion",
+    decodeAccountDeletionStatus,
+    { scheduledAt: 1_800_000_000_000, blockers: { paidPlans: 0, sharedServers: 0 } } satisfies AccountDeletionStatus,
+  ],
   ["update status", decodeUpdateStatus, updateStatus],
   ["host-managed update status", decodeUpdateStatus, { ...updateStatus, managedByHost: true } satisfies UpdateStatus],
   [
@@ -337,7 +367,11 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     decodeUpdateStatus,
     { ...updateStatus, phase: "downloading", requiredVersion: "0.70.0" } satisfies UpdateStatus,
   ],
-  ["update preference", decodeUpdatePreference, { autoDownload: true, allowRemoteUpdates: true, autoInstall: false }],
+  [
+    "update preference",
+    decodeUpdatePreference,
+    { autoDownload: true, allowRemoteUpdates: true, autoInstall: false, earlyAccess: true },
+  ],
   ["notification preference", decodeNotificationPreference, { desktopNotifications: true, messagePreview: false }],
   [
     "opened notification",
@@ -359,7 +393,6 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
   ["custom agents", decodeCustomAgents, [customAgent, { ...customAgent, id: "qwen", resolvedCommand: null }]],
   ["a custom agent with a usage prompt", decodeCustomAgents, [{ ...customAgent, usagePrompt: "/usage" }]],
   [
-    // The released acp-registry-v1 install codec keeps only the fields that it knew.
     "a registry install result with no usage prompt",
     decodeCustomAgentResult,
     {
@@ -377,6 +410,8 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
 ];
 
 const malformed: [string, (value: unknown) => unknown, unknown][] = [
+  ["a custom server checkout without a result", decodeCustomServerCheckoutResult, {}],
+  ["a custom server checkout with a text result", decodeCustomServerCheckoutResult, { opened: "yes" }],
   [
     "an unknown quit guard",
     decodeAppBehaviorPreference,
@@ -393,25 +428,45 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
     decodeAppBehaviorPreference,
     { launchAtLogin: true, keepRunningInBackground: false, keepAwake: null, keepAwakeOnBattery: null },
   ],
+  [
+    "a GPU choice that is not a switch",
+    decodeAppBehaviorPreference,
+    {
+      launchAtLogin: true,
+      keepRunningInBackground: false,
+      keepAwake: null,
+      keepAwakeOnBattery: null,
+      quitGuard: null,
+      useGpu: "off",
+      useGpuAtStart: true,
+    },
+  ],
   ["sent message stats with a negative count", decodeSentMessageStats, { firstSentAt: null, sentCount: -1 }],
-  ["CRM Studio active with a reason", decodeCrmStudioStatus, { state: "active", reason: "timeout" }],
-  ["CRM Studio with an unknown state", decodeCrmStudioStatus, { state: "connected", reason: null }],
   [
     "app info with an install ID that is not text",
     decodeAppInfo,
-    { name: "BINDER", version: "1.0.0", platform: "darwin", variant: "production", analyticsInstallId: 1 },
+    { name: "OpenBot", version: "1.0.0", platform: "darwin", variant: "production", analyticsInstallId: 1 },
   ],
   [
     "app info with a software rendering flag that is not a boolean",
     decodeAppInfo,
-    { name: "BINDER", version: "1.0.0", platform: "linux", variant: "production", softwareRendering: "yes" },
+    { name: "OpenBot", version: "1.0.0", platform: "linux", variant: "production", softwareRendering: "yes" },
   ],
   [
     "app info with an unknown hour cycle",
     decodeAppInfo,
-    { name: "BINDER", version: "1.0.0", platform: "darwin", variant: "production", hourCycle: "h24" },
+    { name: "OpenBot", version: "1.0.0", platform: "darwin", variant: "production", hourCycle: "h24" },
   ],
-  // The key never comes back to the renderer, so a record that carries one fails closed.
+  [
+    "app info with an unknown agent dock screen support",
+    decodeAppInfo,
+    { name: "OpenBot", version: "1.0.0", platform: "linux", variant: "production", aboveAppsSupport: "no-composer" },
+  ],
+  [
+    "app info with a Dynamic Island availability that is not a boolean",
+    decodeAppInfo,
+    { name: "OpenBot", version: "1.0.0", platform: "linux", variant: "production", dynamicIslandUnavailable: "yes" },
+  ],
   ["a voice server with its key", decodeVoiceServerSettings, { ...voiceServer, apiKey: "sk-secret" }],
   [
     "a voice server that dictates with no model",
@@ -429,7 +484,11 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
     decodeVoiceServerProbe,
     { ok: true, models: { transcription: [""], speech: [], voices: [] } },
   ],
-  ["app info on an unknown platform", decodeAppInfo, { name: "BINDER", version: "1", platform: "aix", variant: "dev" }],
+  [
+    "app info on an unknown platform",
+    decodeAppInfo,
+    { name: "OpenBot", version: "1", platform: "aix", variant: "dev" },
+  ],
   [
     "setup state with an unknown provider",
     decodeAppSetupState,
@@ -557,16 +616,25 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
   ["opened workflow notification without a workflow", decodeWorkflowNotificationOpenedEvent, { serverId: "local" }],
   ["a chat window without an agent", decodeChatWindowTargets, [{ serverId: "local" }]],
   ["chat windows that are not a list", decodeChatWindowTargets, { serverId: "local", agentId: "agent-1" }],
-  // A scan row never carries a credential, so one that does is refused with the whole list.
   ["a detected server with a key", decodeDetectedModelServers, [{ ...detectedServer, apiKey: "sk-x" }]],
   ["a detected server with headers", decodeDetectedModelServers, [{ ...detectedServer, headers: [] }]],
-  // A custom agent summary never carries an environment value, so one that does is refused with the whole list.
   ["a custom agent with its environment", decodeCustomAgents, [{ ...customAgent, env: [] }]],
   ["a custom agent with its ciphertext", decodeCustomAgents, [{ ...customAgent, secret: "c2VhbGVk" }]],
   ["a custom agent with a value", decodeCustomAgents, [{ ...customAgent, value: "sk-x" }]],
   ["a custom agent with a two-line usage prompt", decodeCustomAgents, [{ ...customAgent, usagePrompt: "/usage\nrm" }]],
   ["custom agent usage of an invalid id", decodeCustomAgentUsage, [{ id: "Not An Id", text: "42%" }]],
   ["custom agent usage with no text", decodeCustomAgentUsage, [{ id: "devin", text: null }]],
+  ["an account deletion with no blockers", decodeAccountDeletionStatus, { scheduledAt: null }],
+  [
+    "an account deletion with a negative blocker count",
+    decodeAccountDeletionStatus,
+    { scheduledAt: null, blockers: { paidPlans: -1, sharedServers: 0 } },
+  ],
+  [
+    "an account deletion with a text date",
+    decodeAccountDeletionStatus,
+    { scheduledAt: "2027-01-07", blockers: { paidPlans: 0, sharedServers: 0 } },
+  ],
   [
     "an account analytics answer that is not a yes or a no",
     decodeCentralAuthState,
@@ -611,8 +679,6 @@ describe("app decoding", () => {
 
 const AGENT_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
-// A Marketplace link began in a URL a web page chose. Only an agent id or a skill slug of the right
-// form reaches the renderer, with no other field; anything else is no link at all.
 describe("pending Marketplace listing", () => {
   it.each([
     ["an agent", { kind: "agent", id: AGENT_ID }],
@@ -647,9 +713,6 @@ describe("pending Marketplace listing", () => {
   });
 });
 
-// The storage of a hosted server comes from the account server, and a client shows it as a number of
-// GB. Only a whole number of 1 or more reaches the renderer. Another value is left out, so the server
-// and its plan still show, with the storage of the plan table.
 describe("server storage", () => {
   const server = {
     deletionScheduledAt: null,
@@ -702,5 +765,96 @@ describe("server storage", () => {
   ])("leaves out a storage that is %s", (_name, storageGb) => {
     expect(decodeHostedServer({ ...server, storageGb })).toEqual(server);
     expect(decodeBillingState(state(storageGb))).toEqual(state());
+  });
+
+  it("keeps the plan options and a scheduled plan, and leaves out the ones it does not know", () => {
+    const options = [
+      { plan: "starter", amount: 900 },
+      { plan: "standard", amount: null },
+      { plan: "mega", amount: 100 },
+      { plan: "pro", amount: -1 },
+    ];
+    expect(
+      decodeBillingState({
+        available: true,
+        hasCustomer: true,
+        servers: [{ ...plan, planOptions: options, scheduledPlan: "pro" }],
+      }),
+    ).toEqual({
+      available: true,
+      hasCustomer: true,
+      servers: [
+        {
+          ...plan,
+          planOptions: [
+            { plan: "starter", amount: 900 },
+            { plan: "standard", amount: null },
+          ],
+          scheduledPlan: "pro",
+        },
+      ],
+    });
+    expect(
+      decodeBillingState({ available: true, hasCustomer: true, servers: [{ ...plan, scheduledPlan: "<b>" }] }),
+    ).toEqual(state());
+  });
+
+  it("keeps a known move state and drops any other", () => {
+    for (const move of ["pending", "requested"]) {
+      expect(decodeBillingState({ available: true, hasCustomer: true, servers: [{ ...plan, move }] })).toEqual({
+        available: true,
+        hasCustomer: true,
+        servers: [{ ...plan, move }],
+      });
+    }
+    for (const move of ["now", true, 1, null]) {
+      expect(decodeBillingState({ available: true, hasCustomer: true, servers: [{ ...plan, move }] })).toEqual(state());
+    }
+  });
+});
+
+describe("plan change preview decoding", () => {
+  const upgrade = {
+    kind: "upgrade",
+    plan: "pro",
+    charge: 4000,
+    credit: 2000,
+    tax: 0,
+    amountDue: 2000,
+    nextAmount: 10000,
+    periodEnd: 1_800_000_000_000,
+    prorationDate: 1_790_000_000,
+  };
+
+  it("keeps an upgrade, a downgrade and a kept plan", () => {
+    expect(decodeBillingPlanChangePreview(upgrade)).toEqual(upgrade);
+    expect(
+      decodeBillingPlanChangePreview({
+        kind: "downgrade",
+        plan: "starter",
+        nextAmount: 3000,
+        periodEnd: null,
+        charge: 9,
+      }),
+    ).toEqual({ kind: "downgrade", plan: "starter", nextAmount: 3000, periodEnd: null });
+    expect(decodeBillingPlanChangePreview({ kind: "keep", plan: "standard", nextAmount: null, periodEnd: 5 })).toEqual({
+      kind: "keep",
+      plan: "standard",
+      nextAmount: null,
+      periodEnd: 5,
+    });
+  });
+
+  it.each([
+    ["an unknown kind", { ...upgrade, kind: "refund" }],
+    ["an unknown plan", { ...upgrade, plan: "mega" }],
+    ["a negative charge", { ...upgrade, charge: -1 }],
+    ["a fraction of a cent", { ...upgrade, amountDue: 10.5 }],
+    ["text for the tax", { ...upgrade, tax: "0" }],
+    ["no proration date", { ...upgrade, prorationDate: undefined }],
+    ["a proration date that is zero", { ...upgrade, prorationDate: 0 }],
+    ["a period end that is text", { ...upgrade, periodEnd: "soon" }],
+  ])("refuses an upgrade with %s", (_name, value) => {
+    expect(() => decodeBillingPlanChangePreview(value)).toThrow("Invalid plan change response.");
   });
 });

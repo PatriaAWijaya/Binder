@@ -192,4 +192,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows가 빈 이미지를 반환했어요. 사용자에게 컴퓨터 잠금을 해제하고 보호된 콘텐츠를 닫도록 요청하세요. 조직의 정책이 화면 캡처를 막을 수도 있어요.",
   "error.agent.screenCaptureFailed": "화면 캡처에 실패했어요. 다시 시도해 주세요.",
+  "error.agent.searchTimedOut": "검색이 너무 오래 걸렸어요. 더 구체적인 단어로 다시 시도해 주세요.",
+  "error.agent.searchBusy": "지금 실행 중인 검색이 너무 많아요. 잠시 후 다시 시도해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

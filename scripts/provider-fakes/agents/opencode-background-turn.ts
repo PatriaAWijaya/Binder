@@ -1,20 +1,4 @@
-// The `opencode acp` of `opencode-background-turn-e2e.ts`. OpenCode 2.2.0 sends session updates only
-// for the execution that a prompt starts. When a background subagent ends, OpenCode answers it in a
-// turn of its own: that turn reaches only its store, the session's `updatedAt` in `session/list`
-// changes, and `session/load` replays it (#3406). This fake keeps each session's history the same way.
-//
-// A prompt with `steps` writes text, calls a tool, and then writes the answer in two steps, each a
-// message of its own with no tool call between them, as OpenCode 2.2.0 can. A prompt with
-// `background` also starts a subagent that stays running, or with `shell` a shell command in the
-// background, whose result has a `shellID` and no `sessionID`, as in OpenCode 2.2.7 (#7713). Its turn comes in parts, each at a
-// `session/list`: first a tool call that runs, then, after the test creates the file named after the
-// session in the folder `FAKE_RELEASE`, the tool's end and an answer with no text yet. The answer's
-// text then comes in two more parts, as a replay can find a message that grows. A prompt with
-// `child` starts a background subagent that reports in `opencode/session/child_update` and works on
-// for `FAKE_CHILD_MS`. As OpenCode 2.2.7 and 2.3.0 do, the fake sends no more updates of that
-// subagent after a `session/load` (#8352). The background turn starts when the subagent ends. Any
-// other prompt answers `pong`.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionUpdate } from "@agentclientprotocol/sdk";
 import { type AcpPeer, logEntry, serveFakeAcpAgent } from "../acp-agent";
@@ -23,6 +7,9 @@ const MODEL = "opencode/big-pickle";
 const RELEASE = process.env.FAKE_RELEASE ?? "";
 /** Longer than two polls of the watch, so that a watch that loads the session does it in this time. */
 const CHILD_MS = Number(process.env.FAKE_CHILD_MS ?? 5_000);
+const HANG_LOAD = process.env.FAKE_HANG_LOAD === "1";
+const HANG_RESUME = process.env.FAKE_HANG_RESUME === "1";
+const HOLD_NEW = process.env.FAKE_HOLD_NEW ?? "";
 const CHILD_METHOD = "opencode/session/child_update";
 const NL = "\n";
 
@@ -137,6 +124,11 @@ serveFakeAcpAgent({
       authMethods: [],
     }),
   "session/new": (request, peer) => {
+    if (HOLD_NEW && existsSync(HOLD_NEW) && (request.params.cwd ?? "").startsWith(readFileSync(HOLD_NEW, "utf8"))) {
+      logEntry({ event: "new-held", cwd: request.params.cwd ?? "" });
+      setInterval(() => peer.update("ses_other", text("other", "")), 100);
+      return;
+    }
     count += 1;
     const session: Session = {
       id: `ses_${process.pid}_${count}`,
@@ -173,10 +165,18 @@ serveFakeAcpAgent({
       peer.fail(request, { code: -32002, message: "Resource not found" });
       return;
     }
+    if (HANG_LOAD) {
+      logEntry({ event: "load-held", session: session.id });
+      return;
+    }
     logEntry({ event: "load", session: session.id });
     session.followsChildren = false;
     for (const update of session.history) peer.update(session.id, update);
     peer.reply(request, {});
+  },
+  "session/resume": (request, peer) => {
+    logEntry({ event: HANG_RESUME ? "resume-held" : "resume", session: request.params.sessionId ?? "" });
+    if (!HANG_RESUME) peer.reply(request, {});
   },
   "session/prompt": (request, peer) => {
     const session = sessions.get(request.params.sessionId ?? "");
@@ -185,6 +185,7 @@ serveFakeAcpAgent({
       return;
     }
     session.prompts += 1;
+    logEntry({ event: "prompt", session: session.id });
     const turn = `msg_${session.prompts}`;
     const prompt = request.params.prompt?.map((part) => part.text ?? "").join("") ?? "";
     session.history.push({

@@ -69,6 +69,8 @@ const FAILED_REQUEST_REASON_LIMIT = 2_000;
 const FAILED_REQUEST_KEY_PREFIX = "failed-request:";
 /** The key of the result that BINDER relays when a requested turn ends. Stored keys use it. */
 export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
+const RESTARTED_RESULT_KEY_PREFIX = "restarted-result:";
+const RESTARTED_TURN_KEY_PREFIX = "restarted-turn:";
 /** A welcome in these states is still to come, so the queue reports it (`QueueSnapshot.welcome`). */
 const WELCOME_PENDING_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["queued", "starting", "running"]);
 /**
@@ -80,8 +82,20 @@ export interface MessagingOrigin {
   authorId: string;
   authorName: string;
   platformMessageId: string;
+  mergedMessageIds?: string[];
+  mentioned?: boolean;
   /** The person's message that this one replies to, given to the agent as context. */
   replyTo?: { authorName: string; text: string; sentAt: string };
+}
+
+export interface MessagingMergeInput {
+  agentId: string;
+  deliveryId: string;
+  joinText: (current: string) => string;
+  sourcePaths: readonly string[];
+  idempotencyKey: string;
+  platformMessageId: string;
+  mentioned: boolean;
 }
 
 interface StoredMessage {
@@ -182,6 +196,11 @@ interface StoredDelivery {
   planContinuation?: PlanContinuationMarker;
 }
 
+export interface FailedTurnEvidence {
+  readonly lines: readonly string[];
+  readonly unblock: string;
+}
+
 /** A delivery that waits for its automatic plan continuation. It is queued, but not in the queue the user sees. */
 function waitsForPlanContinuation(delivery: StoredDelivery): boolean {
   return delivery.status === "queued" && delivery.planContinuation?.queued === true;
@@ -255,6 +274,8 @@ export interface DeliveryContext {
   channelId?: string;
   /** The side thread that an agent sent the message from. */
   senderTaskId?: string;
+  restarted?: boolean;
+  restartedTurnId?: string;
 }
 
 const EMPTY_STATE: StoredState = {
@@ -620,6 +641,18 @@ export class MailboxStore {
           (answer) => isAnswer(answer) && answer.sender.agentId === agentId && answer.replyToMessageId === request.id,
         ),
     );
+  }
+
+  /** Whether a side thread still waits for this agent's answer to the request. */
+  heldByTask(agentId: string, requestId: string): boolean {
+    return this.sideThreadWaitsFor(agentId, requestId);
+  }
+
+  /** The requests this agent sent from the task that still wait for an answer. */
+  openRequestsHeldByTask(agentId: string, taskId: string): string[] {
+    return this.awaitedThreadRequests()
+      .filter((request) => request.senderAgentId === agentId && request.taskId === taskId)
+      .map((request) => request.messageId);
   }
 
   /**
@@ -1744,6 +1777,7 @@ export class MailboxStore {
           turnId:
             storedDelivery.planContinuation?.turnIds[0] ??
             storedDelivery.resumeAfterUsageLimit?.previousTurnIds[0] ??
+            (message.sender.kind === "user" ? this.#restartedTurnId(storedDelivery) : undefined) ??
             storedDelivery.turnId ??
             undefined,
           author: message.sender.kind === "agent" ? "agent" : "user",
@@ -2478,6 +2512,8 @@ export class MailboxStore {
     taskOpen: (taskId: string) => boolean,
     agentExists: (agentId: string) => boolean,
     recovered = false,
+    temporary = false,
+    evidence: FailedTurnEvidence | null = null,
   ): Effect.fn.Return<string | null, StoredStateFailure> {
     const delivery = this.#state.deliveries.find((candidate) => candidate.id === deliveryId);
     const request = delivery && this.#state.messages.find((message) => message.id === delivery.messageId);
@@ -2502,22 +2538,30 @@ export class MailboxStore {
       return null;
     const answerTaskId = this.answerTaskId(teammateId, request.id, [requesterId]);
     const taskId = answerTaskId && taskOpen(answerTaskId) ? answerTaskId : undefined;
+    const reason = (delivery.error ?? "The provider gave no reason.").slice(0, FAILED_REQUEST_REASON_LIMIT);
+    const workEvidence = outcome === "failed" && evidence && evidence.lines.length > 0 ? evidence : null;
     yield* this.enqueue({
       sender: { kind: "agent", agentId: teammateId },
       recipientAgentIds: [requesterId],
       text: [
         "Status: blocked",
-        outcome === "failed"
-          ? `Result: BINDER note, not written by this teammate: the request failed before the teammate answered. ${(delivery.error ?? "The provider gave no reason.").slice(0, FAILED_REQUEST_REASON_LIMIT)}`
-          : steered
-            ? "Result: BINDER note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
-            : "Result: BINDER note, not written by this teammate: the teammate's turn stopped when BINDER or its provider restarted, before the teammate answered. Part of the work can be done.",
-        "Evidence: none",
-        outcome === "failed"
-          ? "Unblock: The user must fix the cause, then ask for the request again."
-          : steered
-            ? "Unblock: Send the request again if you still need the result."
-            : "Unblock: Check what the teammate already did, then send the request again if you still need the result.",
+        workEvidence
+          ? `Result: BINDER note, not written by this teammate: the teammate's turn failed after it did work, before the teammate sent a result. Part of the work can be done. ${reason}`
+          : outcome === "failed"
+            ? `Result: BINDER note, not written by this teammate: the request failed before the teammate answered. ${reason}`
+            : steered
+              ? "Result: BINDER note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
+              : "Result: BINDER note, not written by this teammate: the teammate's turn stopped when BINDER or its provider restarted, before the teammate answered. Part of the work can be done.",
+        `Evidence: ${workEvidence ? workEvidence.lines.join(" ") : "none"}`,
+        workEvidence
+          ? `Unblock: ${workEvidence.unblock}`
+          : outcome === "failed" && temporary
+            ? "Unblock: The failure can be temporary. Send the request again one time if you still need the result. If it fails again, tell the user."
+            : outcome === "failed"
+              ? "Unblock: The user must fix the cause, then ask for the request again."
+              : steered
+                ? "Unblock: Send the request again if you still need the result."
+                : "Unblock: Check what the teammate already did, then send the request again if you still need the result.",
       ].join("\n"),
       replyToMessageId: request.id,
       ...(taskId ? { taskId } : {}),
@@ -3068,10 +3112,106 @@ export class MailboxStore {
     }
   }, Effect.uninterruptible);
 
+  #messageById(id: string | null | undefined): StoredMessage | undefined {
+    return id ? this.#state.messages.find((message) => message.id === id) : undefined;
+  }
+
+  #deliveryById(id: string): StoredDelivery | undefined {
+    return this.#state.deliveries.find((delivery) => delivery.id === id);
+  }
+
+  #agentDelivery(agentId: string, deliveryId: string): StoredDelivery | undefined {
+    const delivery = this.#deliveryById(deliveryId);
+    return delivery?.recipientAgentId === agentId ? delivery : undefined;
+  }
+
+  #deliveriesOfMessage(messageId: string): readonly StoredDelivery[] {
+    return this.#state.deliveries.filter((delivery) => delivery.messageId === messageId);
+  }
+
+  #rememberIdempotencyKey(key: string, messageId: string): void {
+    this.#state.idempotency[key] = messageId;
+  }
+
+  outgoingRequestStatus(
+    delivery: Pick<QueueDelivery, "id" | "messageId" | "recipientAgentId" | "status">,
+    expectsReply: boolean,
+  ): QueueDeliveryStatus {
+    if (!expectsReply) return delivery.status;
+    if (delivery.status === "completed")
+      return this.heldByTask(delivery.recipientAgentId, delivery.messageId) ? "running" : "completed";
+    const working = delivery.status === "starting" || delivery.status === "running";
+    return working && this.#answeredRequest(delivery.id) ? "completed" : delivery.status;
+  }
+
   /**
    * A held delivery keeps its place. `listQueue` reports it now, so a caller may send its id with
    * the rest; both that list and one without it are accepted, and neither moves the held message.
    */
+
+  mergeIntoQueuedMessaging(input: MessagingMergeInput): Effect.Effect<boolean, StoredStateFailure> {
+    return Effect.gen({ self: this }, function* () {
+      const delivery = this.#agentDelivery(input.agentId, input.deliveryId);
+      if (delivery?.status !== "queued" || delivery.editId || this.#queueUpdates.has(delivery.id)) return false;
+      const message = this.#messageById(delivery.messageId);
+      const origin = message?.messaging;
+      const text = message ? input.joinText(message.text) : "";
+      if (
+        !message ||
+        !origin ||
+        message.attachments.length + input.sourcePaths.length > MAX_ATTACHMENTS ||
+        text.length > INPUT_LIMITS.messageText ||
+        input.idempotencyKey.length > INPUT_LIMITS.identifier
+      )
+        return false;
+      this.#queueUpdates.add(delivery.id);
+      return yield* this.#mergeIntoQueuedMessaging(input, text, delivery, message, origin).pipe(
+        Effect.ensuring(Effect.sync(() => this.#queueUpdates.delete(delivery.id))),
+      );
+    }).pipe(Effect.uninterruptible);
+  }
+
+  #mergeIntoQueuedMessaging = Effect.fn("MailboxStore.mergeIntoQueuedMessaging")(function* (
+    this: MailboxStore,
+    input: MessagingMergeInput,
+    text: string,
+    delivery: StoredDelivery,
+    message: StoredMessage,
+    origin: MessagingOrigin,
+  ): Effect.fn.Return<boolean, StoredStateFailure> {
+    const added = yield* this.#files
+      .commitMessageTransfer(
+        `${message.id}-merge-${randomUUID()}`,
+        message.sender,
+        this.#deliveriesOfMessage(message.id).map((candidate) => candidate.recipientAgentId),
+        message.id,
+        new Date().toISOString(),
+        [...input.sourcePaths],
+      )
+      .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
+    const previous = { text: message.text, attachments: message.attachments, messaging: message.messaging };
+    message.text = text;
+    message.attachments = [...message.attachments, ...added];
+    message.messaging = {
+      ...origin,
+      mergedMessageIds: [...(origin.mergedMessageIds ?? []), input.platformMessageId],
+      ...(input.mentioned || origin.mentioned ? { mentioned: true } : {}),
+    };
+    this.#rememberIdempotencyKey(input.idempotencyKey, message.id);
+    this.#changes.messageIds.add(message.id);
+    this.#changes.deliveryIds.add(delivery.id);
+    try {
+      this.#persist("message.updated", `mailbox:message-merged:${delivery.id}:${randomUUID()}`);
+    } catch (cause) {
+      message.text = previous.text;
+      message.attachments = previous.attachments;
+      if (previous.messaging) message.messaging = previous.messaging;
+      this.forgetIdempotencyKey(input.idempotencyKey);
+      yield* this.#files.removeAttachmentDirectories(added.map((attachment) => attachment.path)).pipe(Effect.ignore);
+      return yield* new StoredStateFailure({ cause });
+    }
+    return true;
+  });
 
   reorderQueue = Effect.fn("MailboxStore.reorderQueue")(function* (
     this: MailboxStore,
@@ -3236,6 +3376,47 @@ export class MailboxStore {
    * A delivery whose turn ended with open plan steps, back in the queue for one more turn. It keeps
    * the turn id until that turn starts, and the queue shows it as running.
    */
+  requeueAfterRestart = Effect.fn("MailboxStore.requeueAfterRestart")(function* (
+    this: MailboxStore,
+    deliveryId: string,
+    routineRetry: boolean,
+    personRetry = false,
+  ): Effect.fn.Return<boolean, StoredStateFailure> {
+    const delivery = this.#state.deliveries.find((candidate) => candidate.id === deliveryId);
+    const message = delivery && this.#state.messages.find((candidate) => candidate.id === delivery.messageId);
+    const key = `${RESTARTED_RESULT_KEY_PREFIX}${deliveryId}`;
+    const teammateResult =
+      message?.sender.kind === "agent" &&
+      message.replyToMessageId !== null &&
+      message.expectsReply === false &&
+      !message.channelId;
+    if (
+      !delivery ||
+      !message ||
+      (delivery.status !== "starting" && delivery.status !== "running") ||
+      !(routineRetry
+        ? message.sender.kind === "routine"
+        : personRetry
+          ? message.sender.kind === "user" && !message.channelId
+          : teammateResult) ||
+      this.#state.idempotency[key] !== undefined
+    )
+      return false;
+    const turnKey =
+      delivery.status === "running" && delivery.turnId
+        ? `${RESTARTED_TURN_KEY_PREFIX}${deliveryId}:${delivery.turnId}`
+        : null;
+    this.#rememberIdempotencyKey(key, message.id);
+    if (turnKey) this.#rememberIdempotencyKey(turnKey, message.id);
+    const requeued = yield* Effect.result(this.requeueRefused(deliveryId));
+    if (Result.isFailure(requeued)) {
+      this.forgetIdempotencyKey(key);
+      if (turnKey) this.forgetIdempotencyKey(turnKey);
+      return yield* requeued.failure;
+    }
+    return true;
+  }, Effect.uninterruptible).bind(this);
+
   requeueForPlan = Effect.fn("MailboxStore.requeueForPlan")(function* (
     this: MailboxStore,
     deliveryId: string,
@@ -3729,18 +3910,38 @@ export class MailboxStore {
     }
   }, Effect.uninterruptible).bind(this);
 
+  #restarted(delivery: StoredDelivery): boolean {
+    return (
+      this.#state.idempotency[`${RESTARTED_RESULT_KEY_PREFIX}${delivery.id}`] !== undefined &&
+      !delivery.resumeAfterUsageLimit &&
+      !delivery.planContinuation
+    );
+  }
+
+  #restartedTurnId(delivery: StoredDelivery): string | undefined {
+    if (!this.#restarted(delivery)) return undefined;
+    const turnKeyPrefix = `${RESTARTED_TURN_KEY_PREFIX}${delivery.id}:`;
+    return Object.keys(this.#state.idempotency)
+      .find((key) => key.startsWith(turnKeyPrefix))
+      ?.slice(turnKeyPrefix.length);
+  }
+
   #context(
     delivery: StoredDelivery,
     positions?: ReadonlyMap<string, number>,
     messages?: ReadonlyMap<string, StoredMessage>,
   ): DeliveryContext {
     const message = this.#requireMessage(delivery.messageId, messages);
+    const restarted = this.#restarted(delivery);
+    const restartedTurnId = this.#restartedTurnId(delivery);
     return {
       delivery: this.#publicDelivery(delivery, positions, message),
       ...(delivery.resumeAfterUsageLimit ? { resumeAfterUsageLimit: delivery.resumeAfterUsageLimit } : {}),
       ...(delivery.planContinuation ? { planContinuation: delivery.planContinuation } : {}),
       ...(message.channelId ? { channelId: message.channelId } : {}),
       ...(message.senderTaskId ? { senderTaskId: message.senderTaskId } : {}),
+      ...(restarted ? { restarted } : {}),
+      ...(restartedTurnId ? { restartedTurnId } : {}),
       managedAttachments: message.attachments.map((attachment) => ({
         ...toAttachmentSummary(attachment),
         path: attachment.path,
@@ -4123,6 +4324,8 @@ function isMessagingOrigin(value: unknown): value is MessagingOrigin {
     isString(value.authorId) &&
     isString(value.authorName) &&
     isString(value.platformMessageId) &&
+    (value.mergedMessageIds === undefined ||
+      (Array.isArray(value.mergedMessageIds) && value.mergedMessageIds.every(isString))) &&
     (value.replyTo === undefined ||
       (isRecord(value.replyTo) &&
         isString(value.replyTo.authorName) &&

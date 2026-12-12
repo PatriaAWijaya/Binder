@@ -1,4 +1,4 @@
-import { APP_LOGO_MARK_PATH, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
+import { APP_LOGO_CORNER, APP_LOGO_EYE_POINTS, APP_LOGO_SIZE } from "@openbot/brand/app-logo-shape";
 import { heatLevel, heatmapMonths, heatmapWeeks, type ProfileStats } from "@openbot/team-client/profile-stats";
 import {
   ClipOp,
@@ -9,16 +9,13 @@ import {
   type SkFont,
   type SkFontMgr,
   Skia,
+  StrokeCap,
+  StrokeJoin,
 } from "@shopify/react-native-skia";
 import { File, Paths } from "expo-file-system";
 import { APP_FONT } from "@/shared/lib/app-font";
+import { nameInitials } from "@/shared/lib/name-initials";
 import { currentText } from "@/shared/lib/text";
-
-/*
- * The image of the desktop Share dialog, drawn the same way: the account, the last 26 weeks of
- * activity and four numbers, on the light paper surface. Nothing leaves the phone unless the user
- * sends the file from the share sheet.
- */
 
 const WIDTH = 1200;
 const HEIGHT = 690;
@@ -28,9 +25,7 @@ const AVATAR = 88;
 const LOGO = 56;
 const GRID = { top: 222, gap: 6 };
 const TILES = { top: 548, height: 96, gap: 16, radius: 20 };
-/** The opacity of each heatmap level; level 0 is the text colour, the others the accent. */
 const LEVEL_ALPHA = [0.07, 0.32, 0.55, 0.78, 1] as const;
-/** `--openbot-accent-soft`: the accent at this opacity, behind the initials. */
 const ACCENT_SOFT_ALPHA = 0.16;
 
 export interface ProfileShareColors {
@@ -40,6 +35,7 @@ export interface ProfileShareColors {
   border: string;
   accent: string;
   logo: string;
+  logoEye: string;
 }
 
 export interface ProfileShareAccount {
@@ -61,7 +57,6 @@ function textWidth(text: string, typeface: SkFont): number {
   return typeface.measureText(text).width;
 }
 
-/** The text, cut with an ellipsis to fit `width`. */
 function ellipsize(text: string, typeface: SkFont, width: number): string {
   if (textWidth(text, typeface) <= width) return text;
   let end = text.length;
@@ -69,18 +64,6 @@ function ellipsize(text: string, typeface: SkFont, width: number): string {
   return `${text.slice(0, end).trimEnd()}…`;
 }
 
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/u)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "O"
-  );
-}
-
-/** The account photo; a photo that does not load gives its place to the initials. */
 async function loadPhoto(url: string) {
   try {
     return Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(url));
@@ -89,14 +72,34 @@ async function loadPhoto(url: string) {
   }
 }
 
+function eyePath(points: string) {
+  const values = points.split(" ").map(Number);
+  const path = Skia.PathBuilder.Make();
+  for (let index = 0; index + 1 < values.length; index += 2) {
+    const x = values[index] ?? 0;
+    const y = values[index + 1] ?? 0;
+    if (index === 0) path.moveTo(x, y);
+    else path.lineTo(x, y);
+  }
+  return path.build();
+}
+
 function drawLogo(canvas: SkCanvas, x: number, y: number, colors: ProfileShareColors): void {
   const scale = LOGO / APP_LOGO_SIZE;
-  const path = Skia.Path.MakeFromSVGString(APP_LOGO_MARK_PATH);
-  if (!path) return;
   canvas.save();
   canvas.translate(x, y);
   canvas.scale(scale, scale);
-  canvas.drawPath(path, fill(colors.logo));
+  canvas.drawRRect(
+    Skia.RRectXY(Skia.XYWHRect(0, 0, APP_LOGO_SIZE, APP_LOGO_SIZE), APP_LOGO_CORNER, APP_LOGO_CORNER),
+    fill(colors.logo),
+  );
+  const stroke = fill(colors.logoEye);
+  stroke.setStyle(PaintStyle.Stroke);
+  stroke.setStrokeWidth(9.5);
+  stroke.setStrokeCap(StrokeCap.Round);
+  stroke.setStrokeJoin(StrokeJoin.Round);
+  canvas.drawPath(eyePath(APP_LOGO_EYE_POINTS.left), stroke);
+  canvas.drawPath(eyePath(APP_LOGO_EYE_POINTS.right), stroke);
   canvas.restore();
 }
 
@@ -131,7 +134,7 @@ async function drawHeader(
   } else {
     canvas.drawRect(Skia.XYWHRect(PAD, PAD, AVATAR, AVATAR), fill(colors.accent, ACCENT_SOFT_ALPHA));
     const initialsFont = font(32, "600");
-    const text = initials(account.name);
+    const text = nameInitials(account.name);
     canvas.drawText(text, cx - textWidth(text, initialsFont) / 2, cy + 11, fill(colors.accent), initialsFont);
   }
   canvas.restore();
@@ -144,7 +147,6 @@ async function drawHeader(
   drawLogo(canvas, WIDTH - PAD - LOGO, PAD + (AVATAR - LOGO) / 2, colors);
 }
 
-/** The last `WEEKS` columns of the year, Sunday at the top, with the month above its first week. */
 function drawWeeks(
   canvas: SkCanvas,
   days: ProfileStats<{ id: string }>["days"],
@@ -224,11 +226,6 @@ function drawTiles(
   });
 }
 
-/**
- * Draws the activity image and saves it as a PNG file in the cache. The caller deletes the file.
- * Android does not give the fonts of the app to the system font manager, so the caller passes the
- * Inter files in `appFonts`. Without them, Skia uses the system font.
- */
 export async function renderProfileShareImage(
   account: ProfileShareAccount,
   stats: ProfileStats<{ id: string }>,

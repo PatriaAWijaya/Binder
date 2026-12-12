@@ -7,6 +7,7 @@ import {
   type DictationKeyProvider,
   ELEVENLABS_SPEECH_VOICES,
   ELEVENLABS_VOICE_MODEL_ID,
+  GEMINI_LIVE_PROVIDER_NAME,
   isElevenLabsSpeechVoice,
   isSpeechVoice,
   isVoiceModelId,
@@ -20,6 +21,7 @@ import {
   type SpeechModelId,
   type SpeechSpeed,
   type SpeechVoice,
+  VOICE_KEY_PROVIDER_NAMES,
   VOICE_MODELS,
   VOICE_TURN_PAUSES,
   type VoiceLanguage,
@@ -446,7 +448,7 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
           <Show when={cloudProvider()} keyed>
             {(provider) => (
               <VoiceKeyRow
-                provider={provider}
+                providerName={VOICE_KEY_PROVIDER_NAMES[provider]}
                 saved={cloudKeySaved()}
                 onSave={(key) => saveCloudKey(provider, key)}
                 onRemove={() => removeCloudKey(provider)}
@@ -528,16 +530,6 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
             mount={props.selectMount}
           />
           {/* Keyed: a new provider gets an empty key field, so a draft key is not saved for the other provider. */}
-          <Show when={speechCloud()?.provider} keyed>
-            {(provider) => (
-              <VoiceKeyRow
-                provider={provider}
-                saved={speechKeySaved(provider)}
-                onSave={(key) => props.store.saveSpeechApiKey(provider, key)}
-                onRemove={() => void props.store.removeSpeechApiKey(provider)}
-              />
-            )}
-          </Show>
           <SwitchField
             data-settings-row="settings.voice.speech.readReplies.title"
             checked={speech().settings?.readReplies ?? false}
@@ -618,6 +610,16 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
               </Select>
             </ItemActions>
           </Item>
+          <Show when={speechCloud()?.provider} keyed>
+            {(provider) => (
+              <VoiceKeyRow
+                providerName={VOICE_KEY_PROVIDER_NAMES[provider]}
+                saved={speechKeySaved(provider)}
+                onSave={(key) => props.store.saveSpeechApiKey(provider, key)}
+                onRemove={() => void props.store.removeSpeechApiKey(provider)}
+              />
+            )}
+          </Show>
         </ItemGroup>
       </SettingsSection>
 
@@ -654,6 +656,7 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
             <Item class="settings-modal-row">
               <ItemContent>
                 <ItemTitle>{t("settings.voice.speech.voice.title")}</ItemTitle>
+                <ItemDescription>{t("settings.voice.speech.voice.description")}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <Select<LiveVoiceChoice>
@@ -679,6 +682,22 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
                 </Select>
               </ItemActions>
             </Item>
+          </Show>
+          <SwitchField
+            data-settings-row="settings.voice.geminiLive.title"
+            checked={speech().settings?.geminiLive ?? false}
+            disabled={!speech().settings}
+            onChange={(checked) => props.store.setGeminiLive(checked)}
+            label={t("settings.voice.geminiLive.title")}
+            description={t("settings.voice.geminiLive.description")}
+          />
+          <Show when={speech().settings?.geminiLive}>
+            <VoiceKeyRow
+              providerName={GEMINI_LIVE_PROVIDER_NAME}
+              saved={props.store.state.geminiLiveKey}
+              onSave={(key) => props.store.saveGeminiLiveKey(key)}
+              onRemove={() => void props.store.removeGeminiLiveKey()}
+            />
           </Show>
         </ItemGroup>
       </SettingsSection>

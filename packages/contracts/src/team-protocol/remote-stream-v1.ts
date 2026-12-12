@@ -73,3 +73,5 @@ function identifier(value: unknown): value is string {
 }
 
 import { isDynamicRecord, isNumber, isString } from "../runtime-values";
+
+export const REMOTE_DESKTOP_MAX_SIGNAL_BYTES = 1024 * 1024;

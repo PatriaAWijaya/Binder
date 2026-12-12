@@ -1,4 +1,5 @@
 import { feedbackSentIssue } from "@openbot/contracts/feedback";
+import { googleAppsStopEvent } from "@openbot/contracts/google-apps-stop-events";
 import { serverInstallEvent } from "@openbot/contracts/hosted-servers";
 import type {
   ClientAgentSummary,
@@ -524,6 +525,8 @@ function chatActionMarker(
   if (suggestion) return { kind: "marketplace-suggestion", appId: suggestion.appId, timestamp: message.createdAt };
   const settingLink = settingLinkEvent(message);
   if (settingLink) return { kind: "setting-link", settingId: settingLink.settingId, timestamp: message.createdAt };
+  const googleAppsStop = googleAppsStopEvent(message);
+  if (googleAppsStop) return { kind: "google-apps-stop", ...googleAppsStop, timestamp: message.createdAt };
   const skillSuggestion = skillSuggestionEvent(message);
   if (skillSuggestion) return { ...skillSuggestion, kind: "skill-suggestion", timestamp: message.createdAt };
   const signIn = mcpSignInEvent(message);

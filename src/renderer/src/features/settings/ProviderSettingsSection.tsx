@@ -554,7 +554,7 @@ export interface HostProviderSettings {
   offProviders?: readonly AgentProviderId[] | undefined;
   /** The names of the agents that use each provider. A provider with one stays on. */
   providerUsers?: Partial<Record<AgentProviderId, readonly string[]>> | undefined;
-  /** The names of the agents that use each account, by provider and account. */
+  providerEndpointWaits?: Partial<Record<AgentProviderId, readonly string[]>> | undefined;
   providerAccountUsers?: Partial<Record<AgentProviderId, Readonly<Record<string, readonly string[]>>>> | undefined;
   /** Adds, names and removes provider accounts on the computer that runs the providers. */
   accountActions?: ProviderAccountActions | undefined;
@@ -663,6 +663,9 @@ export function HostProviderSettingsPanel(
     },
     get providerUsers() {
       return props.providerUsers;
+    },
+    get providerEndpointWaits() {
+      return props.providerEndpointWaits;
     },
     get providerAccountUsers() {
       return props.providerAccountUsers;

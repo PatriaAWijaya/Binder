@@ -248,6 +248,7 @@ async function start(): Promise<void> {
       },
       listDisplays: () => controller.listDisplays(),
       drag: (rendererId, phase) => controller.drag(rendererId, phase),
+      setExtent: (rendererId, extent) => controller.setExtent(rendererId, extent),
     },
     setXWayland: () => Effect.void,
   });

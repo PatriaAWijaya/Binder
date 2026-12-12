@@ -53,6 +53,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "محاولات تسجيل دخول كثيرة جدًا. أعد المحاولة لاحقًا.",
   "error.team.clientUpdateRequired": "حدّث عميل BINDER هذا قبل الاتصال بهذا المضيف.",
   "error.team.hostUpdateRequired": "حدّث BINDER على المضيف قبل الاتصال.",
+  "error.team.serverSafeMode": "هذا الخادم في الوضع الآمن لأن BINDER لا يبدأ عليه.",
+  "error.team.serverSafeModeNewerDatabase":
+    "لا يستطيع BINDER {version} على هذا الخادم فتح بياناته، لأن إصدارًا أحدث من BINDER حفظها. يحل إصدار أحدث من BINDER على الخادم هذه المشكلة.",
+  "error.team.serverSafeModeStartFailed":
+    "توقف BINDER {version} على هذا الخادم بعد فشل بدئه مرات عديدة. يحل إصدار أحدث من BINDER على الخادم هذه المشكلة.",
   "error.team.sidebarLayoutUnavailable": "تخطيط الشريط الجانبي غير متاح.",
   "error.team.providersUnsupported": "إعدادات المزوّد غير مدعومة في هذا الاتصال.",
   "error.team.providerNotManaged": "لا يدير BINDER واجهة CLI لهذا المزوّد.",
@@ -60,6 +65,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "هذا الاتصال لا يدعم محادثة جديدة أو الضغط في قناة.",
   "error.team.channelPictureUnsupported": "صور القنوات غير مدعومة في هذا الاتصال.",
   "error.team.channelDeleteUnsupported": "حذف القنوات غير مدعوم في هذا الاتصال.",
+  "error.team.routineCheckScriptsUnsupported": "هذا الاتصال لا يدعم نصوص فحص المهام الدورية.",
   "error.team.historyDeleteUnsupported": "حذف السجل غير مدعوم في هذا الاتصال.",
   "error.team.channelTaskCancelUnsupported": "إلغاء مهام القنوات غير مدعوم في هذا الاتصال.",
   "error.team.membersCannotDeleteChannels": "لا يمكن للأعضاء حذف القنوات.",
@@ -100,6 +106,7 @@ export const messages = {
   "error.team.threadMessageSearchUnsupported": "البحث في المحادثات الجانبية غير مدعوم في هذا الاتصال.",
   "error.team.sideQuestionUnsupported": "الأسئلة الجانبية غير مدعومة في هذا الاتصال.",
   "error.team.liveVoiceUnsupported": "لا يدعم هذا الخادم صوت Codex المباشر. حدّث BINDER على الحاسوب الذي يشغّله.",
+  "error.team.geminiLiveVoiceUnsupported": "لا يدعم هذا الخادم صوت Gemini المباشر. حدّث BINDER على الحاسوب الذي يشغّله.",
   "error.team.routineFlowsUnsupported": "لا يدعم هذا الخادم تدفقات المهام الدورية. حدّث BINDER على الحاسوب الذي يشغّله.",
   "error.team.routineCanvasTooLarge":
     "لوحة هذه المهمة الدورية كبيرة جدًا لإرسالها إلى هذا الجهاز. اختصر تعليمات المهمة الدورية على الحاسوب الذي يشغّل الخادم.",
@@ -121,6 +128,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "وجهات المهام الدورية غير مدعومة في هذا الاتصال.",
   "error.team.agentMemoryLimitUnsupported": "حد ذاكرة الوكيل غير مدعوم في هذا الاتصال.",
   "error.team.agentFoldersUnsupported": "مجلدات الوكيل غير مدعومة في هذا الاتصال.",
+  "error.team.channelFoldersUnsupported": "مجلدات القناة غير مدعومة في هذا الاتصال.",
   "error.team.folderUnavailable": "هذا المجلد غير متاح على حاسوب المضيف.",
   "error.team.memoryReviewUnsupported": "مراجعة الذاكرة غير مدعومة في هذا الاتصال.",
   "error.team.skillLearningUnsupported": "تعلّم المهارات غير مدعوم في هذا الاتصال.",
@@ -128,6 +136,10 @@ export const messages = {
   "error.team.promptCacheTtlUnsupported": "مدة ذاكرة التخزين المؤقت للموجّه غير مدعومة في هذا الاتصال.",
   "error.team.claudeUserSetupUnsupported": "هذا الاتصال لا يدعم مفتاح إعداد Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "هذا الاتصال لا يدعم حجم ضغط Claude.",
+  "error.team.contextCompactionSizesUnsupported": "هذا الاتصال لا يدعم حجم الضغط لهذا المزود.",
+  "error.team.mediaApprovalCreditsInvalid": "أدخل عددًا صحيحًا من الأرصدة من 0 إلى 100,000.",
+  "error.team.googleAppsUsageUnsupported": "هذا الاتصال لا يدعم استخدام تطبيقات Google.",
+  "error.team.googleAppsLimitInvalid": "أدخل عددًا صحيحًا من الأرصدة من 0 إلى 100,000، أو أوقف الحد.",
   "error.team.providerEnvironmentUnsupported": "لا يدعم هذا الاتصال متغيرات المزوّد.",
   "error.team.modelVisibilityUnsupported": "قائمة النماذج غير مدعومة في هذا الاتصال.",
   "error.team.providerDefaultUnsupported": "المزوّد الافتراضي غير مدعوم في هذا الاتصال.",
@@ -183,6 +195,7 @@ export const messages = {
   "error.team.signInRelayUsed": "أُرسل تسجيل الدخول هذا بالفعل.",
   "error.team.signInRelayMismatch": "هذا العنوان ليس من تسجيل الدخول هذا.",
   "error.team.signInRelayLinkUnknown": "لم يعرض أي وكيل على هذا الخادم رابط تسجيل الدخول هذا.",
+  "error.team.hostSharedInstructionsUnsupported": "هذا الاتصال لا يدعم نبذة عني والقواعد.",
   "error.team.hostPersonalityUnsupported": "هذا الاتصال لا يدعم شخصية الخادم.",
   "error.team.agentWaitsUnsupported": "هذا الاتصال لا يدعم الانتظارات المفتوحة.",
   "error.team.pendingApprovalUnsupported": "هذا الاتصال لا يدعم قراءة طلب الموافقة كاملًا.",
@@ -192,4 +205,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "هذا الاتصال لا يدعم العمليات في الخلفية.",
   "error.team.providerUseUnsupported": "هذا الاتصال لا يدعم تشغيل المزوّدين وإيقافهم.",
   "error.team.providerUseInvalid": "هذا المزوّد ليس له مفتاح تشغيل وإيقاف.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "هذا الخادم لا يدعم اختيار النموذج في موافقات الوسائط. حدّث BINDER على الخادم.",
 } as const satisfies PartialTranslation<typeof source>;

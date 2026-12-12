@@ -8,6 +8,7 @@
 import { AGENT_PROVIDERS, type AgentProviderId } from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
 import type { AgentReasoningEffort } from "./ipc-agent-identity";
+import { isAgentModel } from "./ipc-agent-identity";
 import { isBoundedString } from "./ipc-bounded-values";
 import { isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
 
@@ -405,4 +406,37 @@ export function customProviderOfModel<T extends { readonly id: string }>(
 /** A header name is compared case-insensitively, the way HTTP does. */
 export function isCustomProviderHeaderName(value: unknown): value is string {
   return isString(value) && value.length > 0 && CUSTOM_PROVIDER_HEADER_NAME_PATTERN.test(value);
+}
+
+export function customModelKey(providerId: string, modelId: string): string {
+  return composedCustomModelId(providerId, modelId).slice(providerId.length + 1);
+}
+
+export function encodedModelId(prefix: string, value: string): string {
+  const plain = `${prefix}${value}`;
+  return isAgentModel(plain) && !value.startsWith(ENCODED_MODEL)
+    ? plain
+    : `${prefix}${ENCODED_MODEL}${base64Url(value)}`;
+}
+
+export function isCustomProviderModelEfforts(value: unknown): value is CustomProviderReasoningEffort[] {
+  return (Array.isArray(value) && value.length === 0) || isCustomProviderReasoningEfforts(value);
+}
+
+export function savedCustomModelId(
+  endpointId: string,
+  harness: CustomProviderHarness | undefined,
+  modelId: string,
+): string {
+  return (harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS) === "pi"
+    ? encodedModelId(`${endpointId}/`, modelId)
+    : composedCustomModelId(endpointId, modelId);
+}
+
+const ENCODED_MODEL = "b64:";
+
+function base64Url(value: string): string {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(value)) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }

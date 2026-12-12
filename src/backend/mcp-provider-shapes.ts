@@ -111,7 +111,9 @@ type McpDropReason =
   | "name_conflict"
   | "provider_limit"
   | "unusable"
-  | "failed_to_start";
+  | "failed_to_start"
+  | "unsupported_schema"
+  | "schema_check_pending";
 
 /** One server a provider did not get, named so the user can be told which one and why. */
 export interface McpServerDrop {

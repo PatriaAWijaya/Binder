@@ -1,3 +1,4 @@
+import { type AgentProviderId, isAgentProvider } from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import type { ConversationMessage } from "./ipc-conversation-messages";
@@ -384,4 +385,41 @@ export function isContextResetMarker(message: ConversationMessage): boolean {
     message.status === "completed" &&
     message.itemType === CONTEXT_RESET_ITEM_TYPE
   );
+}
+
+export const NO_ANSWER_NOTICE_ITEM_TYPE = "no-answer-notice";
+
+export const PLAN_STOPPED_ID_SUFFIX = ":plan-stopped";
+
+export const SIGN_IN_FAILURE_ITEM_TYPE_PREFIX = "sign-in-failure:";
+
+export const TURN_FAILURE_NOTICE_ITEM_TYPE = "turn-failure-notice";
+
+export function isNoAnswerNotice(message: ConversationMessage): boolean {
+  return (
+    message.author === "system" &&
+    message.source === "system" &&
+    message.status === "completed" &&
+    message.itemType === NO_ANSWER_NOTICE_ITEM_TYPE
+  );
+}
+
+export function isPlanStoppedNotice(message: ConversationMessage): boolean {
+  return isPlanContinuationMarker(message) && message.id.endsWith(PLAN_STOPPED_ID_SUFFIX);
+}
+
+export function isTurnFailureNotice(message: ConversationMessage): boolean {
+  return (
+    message.author === "system" &&
+    message.source === "system" &&
+    message.status === "completed" &&
+    message.itemType === TURN_FAILURE_NOTICE_ITEM_TYPE
+  );
+}
+
+export function signInFailureProvider(message: ConversationMessage): AgentProviderId | null {
+  if (message.author !== "system" || message.source !== "system" || message.status !== "completed") return null;
+  if (!message.itemType?.startsWith(SIGN_IN_FAILURE_ITEM_TYPE_PREFIX)) return null;
+  const provider = message.itemType.slice(SIGN_IN_FAILURE_ITEM_TYPE_PREFIX.length);
+  return isAgentProvider(provider) ? provider : null;
 }

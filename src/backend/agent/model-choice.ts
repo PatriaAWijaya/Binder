@@ -80,6 +80,7 @@ export function creationModel(
   input: Pick<CreateAgentInput, "provider" | "model">,
   models: AgentModelOption[],
   providers: readonly AgentProviderStatus[] = [],
+  startable: (model: AgentModelOption) => boolean = () => true,
 ): ModelChoice | null {
   const { provider, model: requestedId } = input;
   if (provider === undefined && requestedId === undefined) return null;
@@ -94,8 +95,10 @@ export function creationModel(
     return { provider: model.provider, model };
   }
   if (provider === undefined) return null;
+  const offered = models.filter(startable);
   const model =
-    models.find((candidate) => candidate.provider === provider && candidate.id === defaultProviderModel(provider)) ??
+    offered.find((candidate) => candidate.provider === provider && candidate.id === defaultProviderModel(provider)) ??
+    offered.find((candidate) => candidate.provider === provider) ??
     models.find((candidate) => candidate.provider === provider) ??
     null;
   if (!model) throw new Error(sourceText("error.provider.noModelNamed", { provider: providerLabel(provider) }));

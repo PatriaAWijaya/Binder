@@ -145,7 +145,7 @@ const Agents = createSimpleContext({
      */
     const hostAccounts = createHostAccounts({
       serverId: createMemo(() => remoteAdminServer(activeServer(), PROVIDER_ACCOUNTS_CAPABILITY)?.id),
-      accounts: (serverId) => agentsPort().providerAdmin.accounts(serverId),
+      accounts: (serverId) => agentsPort().providerAdmin.accounts("all", serverId),
       usage: (serverId) => agentsPort().providerAdmin.accountUsage(serverId),
       applied: (host) => {
         for (const profile of agentList()) {

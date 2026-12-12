@@ -51,6 +51,7 @@ export const messages = {
   "app.rail.label": "Страницы",
   "app.rail.website": "Сайт BINDER",
   "app.rail.agents": "Агенты",
+  "app.rail.dashboard": "Панель",
   "app.rail.schedule": "Расписание",
   "app.rail.tasks": "Задачи",
   "app.rail.workflows": "Рабочие процессы",

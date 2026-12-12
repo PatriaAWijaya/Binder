@@ -252,6 +252,17 @@ export const messages = {
     "Сервер отклонил аккаунт, с которым вы вошли. Проверьте, что у этого аккаунта есть доступ к сервису. Чтобы использовать другой аккаунт, выйдите и войдите снова.",
   "error.backend.mcpSignInClientRefused":
     "Сервер входа не принял BINDER при завершении входа. Войдите снова: BINDER заново зарегистрируется на сервере.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} достиг сегодняшнего лимита BINDER для этого аккаунта Google. Сервис снова заработает завтра.",
+  "error.backend.googleMcpLimited": "Google временно ограничил использование {service}. Повторите попытку позже.",
+  "error.backend.googleAppsLimitReached":
+    "{service} остановлен: этот сервер использовал месячный лимит кредитов на приложения Google. Владелец или администратор может изменить лимит в разделе Настройки сервера > Приложения Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} остановлен: у этого сервера недостаточно кредитов для новых вызовов приложений Google. Владелец или администратор может купить кредиты в разделе Настройки сервера > Приложения Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER сейчас не может получить кредиты для вызовов {service}. Повторите попытку позже.",
+  "error.backend.googleAppsMonthlyLimit":
+    "У этого сервера в этом месяце не осталось оплаченных вызовов приложений Google. Добавьте кредиты и повторите попытку.",
   "error.backend.mcpSignInAppRefused":
     "Сервер входа не принял приложение входа этого сервера. Проверьте ID клиента и секрет клиента приложения входа, затем войдите снова.",
   "error.backend.mcpCommandNotFound": "Команда не найдена: {command}",
@@ -270,6 +281,7 @@ export const messages = {
     "Этот сервер просит войти, а BINDER входит только по https. Измените URL на {url}.",
   "error.backend.mcpSignInCancelled": "Вход отменён.",
   "error.backend.mcpSignInTimedOut": "Вход в браузере не был завершён.",
+  "error.backend.mcpSignInRefused": "Страница входа отказала в доступе. Войдите снова.",
   "error.backend.mcpSignInResponseTimedOut": "Ответ на вход не пришёл вовремя.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER не удалось прочитать сведения о входе для этого сервера. Проверьте адрес сервера и повторите попытку.",
@@ -298,6 +310,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER не смог сейчас обновить вход на этот MCP-сервер. Вход сохранён, следующий запрос попробует снова. Если ошибка повторяется, пользователь может выйти из сервера в BINDER и войти снова.",
   "error.backend.mcpServerUnreachable": "BINDER не смог связаться с сервером. Проверьте URL и сеть.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER не доверяет сертификату безопасности этого сервера. Убедитесь, что компьютер, на котором работает BINDER, доверяет ему. Если вы сделали его доверенным после запуска BINDER, закройте BINDER на этом компьютере и откройте снова.",
   "error.backend.mcpLocalServerOff":
     "На этом компьютере по адресу {address} не отвечает ни один сервер. Запустите сервер или включите его в приложении, которое его запускает, и повторите попытку.",
   "error.backend.mcpServerBlocked":
@@ -333,6 +347,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "Граница прочитанного больше недоступна.",
   "error.backend.sharedFileOutside": "Общий файл должен находиться внутри общего каталога.",
   "error.backend.sharedPathIsFolder": "Общий путь — это папка, а не файл.",
+  "error.backend.pathIsFolder":
+    "Эта ссылка ведёт на папку, а не на файл. Попросите агента дать ссылку на файл в этой папке.",
   "error.backend.sharedPathNotFile": "Общий путь не является файлом.",
   "error.backend.workspaceFileOutside":
     "Файл рабочего пространства должен находиться внутри рабочего пространства агента.",
@@ -415,6 +431,8 @@ export const messages = {
   "error.backend.mcpServerHttpCredentials": "Сервер ответил {status}. Проверьте API-ключ или другие учётные данные.",
   "error.backend.mcpServerHttpUrl":
     "Сервер ответил {status}. Проверьте URL. Ссылка может быть неверной, устаревшей или удалённой.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} блокирует подключения из сети компьютера, на котором работает BINDER. Повторный вход не поможет. Повторите попытку позже или используйте другую сеть.",
   "error.backend.mcpServerBearerKey":
     "Этот сервер использует ключ API, а не вход. В разделе «Заголовки» укажите ключ Authorization, а в значении — Bearer, пробел и ваш ключ API.",
   "error.backend.mcpSignInAppUrl": "Для приложения входа нужен правильный URL сервера.",
@@ -452,4 +470,11 @@ export const messages = {
     "У этого агента открыто задач: {count}. Закройте задачу, затем начните или откройте другую.",
   "error.backend.taskRemoteUnsupported": "Задачи доступны только для агентов на этом компьютере.",
   "error.backend.taskStartFailed": "BINDER не удалось запустить задачу. Выполните работу в этом ходе.",
+  "error.backend.dashboardCardLimit": "На Панели может быть только {limit} карточек.",
+  "error.backend.dashboardCardGone": "Карточка не существует или уже удалена.",
+  "error.backend.dashboardCardSize": "Карточка не может быть такого размера.",
+  "error.backend.dashboardChart": "Диаграмма на карточке недопустима.",
+  "error.backend.dashboardContent": "Заголовок или содержимое карточки пустые или слишком длинные.",
+  "error.backend.dashboardRefresh": "Для автоматического обновления нужны команда и интервал от 10 секунд до 1 дня.",
+  "error.backend.googleSignInUnavailable": "BINDER не удалось завершить вход в Google. Повторите попытку позже.",
 } as const satisfies PartialTranslation<typeof source>;

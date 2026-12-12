@@ -696,6 +696,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         timer: startRemoteRequestDeadline(
           timeoutMs,
           () => this.#lastAnswerAt.get(hostId) ?? 0,
+          () => 0,
           () => {
             this.#pending.delete(requestId);
             reject(new TeamWebRtcRequestError(504, "remote_timeout", sourceText("error.remote.requestTimeout")));

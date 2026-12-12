@@ -56,6 +56,7 @@ export class AcpConnection {
   #ended: Deferred.Deferred<ProcessEnd> | null = null;
   #stopping = false;
   #lastOutputAt = 0;
+  #lastStdoutAt = 0;
   readonly #stoppedProcesses = new WeakSet<ChildProcessWithoutNullStreams>();
   constructor(private readonly options: AcpConnectionOptions) {}
   get running(): boolean {
@@ -67,6 +68,9 @@ export class AcpConnection {
   /** `Date.now()` when the process last wrote to its output or its error stream, or when it started. */
   get lastOutputAt(): number {
     return this.#lastOutputAt;
+  }
+  get lastStdoutAt(): number {
+    return this.#lastStdoutAt;
   }
   get connection(): ClientSideConnection | null {
     return this.#connection;
@@ -100,7 +104,10 @@ export class AcpConnection {
     const wrote = () => {
       this.#lastOutputAt = Date.now();
     };
-    child.stdout.on("data", wrote);
+    child.stdout.on("data", () => {
+      wrote();
+      this.#lastStdoutAt = this.#lastOutputAt;
+    });
     child.stderr.on("data", wrote);
     registerProviderProcess(child, this.options.provider);
     // A start that times out says nothing of the process. These lines show whether it ran, how long

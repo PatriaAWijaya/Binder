@@ -12,7 +12,7 @@ import { isBoundedString, isIdentifier, isNullableBoundedString } from "./ipc-bo
 import { isBoolean, isDynamicRecord, isOneOf } from "./runtime-values";
 import { TELEGRAM_ROUTE_CHATS_LIMIT } from "./signal-protocol/telegram-route";
 
-export const MESSAGING_PLATFORMS = ["slack", "discord", "telegram", "whatsapp"] as const;
+export const MESSAGING_PLATFORMS = ["slack", "discord", "telegram", "whatsapp", "whatsapp-agent"] as const;
 export type MessagingPlatform = (typeof MESSAGING_PLATFORMS)[number];
 /**
  * The platforms that a joined server manages through `connectors-v1`, whose codec is frozen. A
@@ -316,6 +316,16 @@ export interface WhatsAppSender {
   id: string;
   kind: "contact" | "group";
   name: string;
+  /**
+   * True when the sender can read but not give work. Absent when the host cannot set it (a joined
+   * server without `whatsapp-read-only-v1`): the client then shows no switch.
+   */
+  readOnly?: boolean;
+  /**
+   * True when every message of the group reaches the agents, not only a mention. Absent when the
+   * host cannot set it (a joined server without `whatsapp-every-message-v1`).
+   */
+  everyMessage?: boolean;
 }
 
 /** A person who wrote to a dedicated WhatsApp number and waits for the owner. */
@@ -445,7 +455,9 @@ export function isWhatsAppSender(value: unknown): value is WhatsAppSender {
     (value.kind === "contact"
       ? WHATSAPP_NUMBER.test(value.id)
       : value.kind === "group" && WHATSAPP_GROUP.test(value.id)) &&
-    isBoundedString(value.name, MESSAGING_LIMITS.name)
+    isBoundedString(value.name, MESSAGING_LIMITS.name) &&
+    (value.readOnly === undefined || isBoolean(value.readOnly)) &&
+    (value.everyMessage === undefined || isBoolean(value.everyMessage))
   );
 }
 
@@ -608,3 +620,138 @@ export function parseWhatsAppRequestCode(value: unknown): string | null {
   const code = value.trim().toUpperCase();
   return WHATSAPP_CODE.test(code) ? code : null;
 }
+
+export interface ConnectWhatsAppAgentInput {
+  token: string;
+  agentId: string;
+  replaceWorkspaceId: string | null;
+}
+
+export interface ConnectWhatsAppAgentResult {
+  workspaceId: string;
+}
+
+export interface SetWhatsAppGroupEveryMessageInput {
+  workspaceId: string;
+  groupId: string;
+  everyMessage: boolean;
+}
+
+export interface SetWhatsAppSenderReadOnlyInput {
+  workspaceId: string;
+  senderId: string;
+  readOnly: boolean;
+}
+
+export const WHATSAPP_AGENT_LIMIT = 5;
+
+export type WhatsAppAgentOverview = MessagingOverview;
+
+export interface WhatsAppAgentWorkspaceInput {
+  workspaceId: string;
+}
+
+export interface WhatsAppEveryMessageList {
+  numbers: { workspaceId: string; everyMessage: string[] }[];
+}
+
+export interface WhatsAppReadOnlyList {
+  numbers: { workspaceId: string; readOnly: string[] }[];
+}
+
+export function decodeHostWhatsAppAgentOverview(value: unknown): WhatsAppAgentOverview {
+  if (!isWhatsAppAgentOverview(value)) throw new Error("Invalid WhatsApp response.");
+  return value;
+}
+
+export function isConnectWhatsAppAgentResult(value: unknown): value is ConnectWhatsAppAgentResult {
+  return isDynamicRecord(value) && isIdentifier(value.workspaceId);
+}
+
+export function isWhatsAppAgentOverview(value: unknown): value is WhatsAppAgentOverview {
+  return (
+    isMessagingOverview(value) && value.connections.every((connection) => connection.platform === "whatsapp-agent")
+  );
+}
+
+export function isWhatsAppEveryMessageList(value: unknown): value is WhatsAppEveryMessageList {
+  return (
+    isDynamicRecord(value) &&
+    Array.isArray(value.numbers) &&
+    value.numbers.length <= MESSAGING_LIMITS.connections &&
+    value.numbers.every(
+      (entry: unknown) =>
+        isDynamicRecord(entry) &&
+        isIdentifier(entry.workspaceId) &&
+        Array.isArray(entry.everyMessage) &&
+        entry.everyMessage.length <= MESSAGING_LIMITS.allowedSenders &&
+        entry.everyMessage.every((id: unknown) => isBoundedString(id, 128)),
+    )
+  );
+}
+
+export function isWhatsAppReadOnlyList(value: unknown): value is WhatsAppReadOnlyList {
+  return (
+    isDynamicRecord(value) &&
+    Array.isArray(value.numbers) &&
+    value.numbers.length <= MESSAGING_LIMITS.connections &&
+    value.numbers.every(
+      (entry: unknown) =>
+        isDynamicRecord(entry) &&
+        isIdentifier(entry.workspaceId) &&
+        Array.isArray(entry.readOnly) &&
+        entry.readOnly.length <= MESSAGING_LIMITS.allowedSenders &&
+        entry.readOnly.every((id: unknown) => isBoundedString(id, 128)),
+    )
+  );
+}
+
+export function parseWhatsAppAgentToken(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  return WHATSAPP_AGENT_TOKEN.test(token) ? token : null;
+}
+
+export function withWhatsAppEveryMessage(
+  overview: WhatsAppOverview,
+  settings: WhatsAppEveryMessageList | null,
+): WhatsAppOverview {
+  if (!settings) return overview;
+  const values = new Map(settings.numbers.map((entry) => [entry.workspaceId, new Set(entry.everyMessage)]));
+  return {
+    ...overview,
+    accounts: overview.accounts.map((account) => {
+      const everyMessage = values.get(account.workspaceId);
+      return everyMessage
+        ? {
+            ...account,
+            allowedSenders: account.allowedSenders.map((sender) =>
+              sender.kind === "group" ? { ...sender, everyMessage: everyMessage.has(sender.id) } : sender,
+            ),
+          }
+        : account;
+    }),
+  };
+}
+
+export function withWhatsAppReadOnly(
+  overview: WhatsAppOverview,
+  settings: WhatsAppReadOnlyList | null,
+): WhatsAppOverview {
+  if (!settings) return overview;
+  const values = new Map(settings.numbers.map((entry) => [entry.workspaceId, new Set(entry.readOnly)]));
+  return {
+    ...overview,
+    accounts: overview.accounts.map((account) => {
+      const readOnly = values.get(account.workspaceId);
+      return readOnly
+        ? {
+            ...account,
+            allowedSenders: account.allowedSenders.map((sender) => ({ ...sender, readOnly: readOnly.has(sender.id) })),
+          }
+        : account;
+    }),
+  };
+}
+
+const WHATSAPP_AGENT_TOKEN = /^[\x21-\x7e]{16,2048}$/u;

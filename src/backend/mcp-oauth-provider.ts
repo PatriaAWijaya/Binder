@@ -56,6 +56,8 @@ import { sourceText } from "@openbot/i18n/source";
 import type { Logger } from "@openbot/logging";
 import { z } from "zod";
 import { runCauseEffect } from "./effect-boundary";
+import { type GoogleSignIn, withGoogleTokenBroker } from "./google-mcp-sign-in";
+import type { GoogleMcpUsage } from "./google-mcp-usage";
 import { readLimitedBody } from "./limited-body";
 import {
   type AddressLookup,
@@ -196,6 +198,7 @@ export interface McpOAuthOptions {
   logger?: Pick<Logger, "warn">;
   /** Resolves the host names of OAuth endpoints. See `secureOAuthFetch`. */
   lookup?: AddressLookup;
+  googleSignIn?: GoogleSignIn | undefined;
 }
 
 /**
@@ -329,6 +332,7 @@ export interface McpOAuthAuthority {
   saveSignInApp: (url: string, app: McpOAuthAppInput) => Effect.Effect<boolean, McpOperationError>;
   /** Drops the sign-in app and the tokens it earned. Answers whether there was one. */
   removeSignInApp: (url: string) => Effect.Effect<boolean, McpOperationError>;
+  readonly googleMcpUsage?: GoogleMcpUsage | undefined;
 }
 
 export class McpOAuth implements McpOAuthAuthority {
@@ -365,10 +369,12 @@ export class McpOAuth implements McpOAuthAuthority {
    * removal reads complete before credentials can return to disk.
    */
   readonly #generations = new Map<string, number>();
+  readonly googleMcpUsage: GoogleMcpUsage | undefined;
 
   constructor(options: McpOAuthOptions) {
     const refusal = describeUnusableRedirectUrl(options.redirectUrl);
     if (refusal) throw new Error(refusal);
+    this.googleMcpUsage = options.googleSignIn?.usage;
     this.#options = options;
   }
 
@@ -484,8 +490,10 @@ export class McpOAuth implements McpOAuthAuthority {
 
   /** The fetch of one exchange for this server. */
   #fetch(key: string, signal: AbortSignal): FetchLike {
-    const { lookup } = this.#options;
-    return secureOAuthFetch({ signal, resource: mcpOAuthServerUrl(key), ...(lookup ? { lookup } : {}) });
+    const { lookup, googleSignIn } = this.#options;
+    const resource = mcpOAuthServerUrl(key);
+    const fetch = secureOAuthFetch({ signal, resource, ...(lookup ? { lookup } : {}) });
+    return googleSignIn ? withGoogleTokenBroker(fetch, googleSignIn, signal, { account: key, resource }) : fetch;
   }
 
   readonly #awaitRefresh = Effect.fn("McpOAuth.awaitRefresh")((exchange: Fiber.Fiber<McpRefreshOutcome>) =>
@@ -903,6 +911,7 @@ export class McpOAuth implements McpOAuthAuthority {
       legacyIssuer: legacyIssuer(stored),
       hasUnboundCredentials: hasUnboundCredentials(stored),
       unansweredRedirectUrl,
+      googleSignIn: this.#options.googleSignIn,
     });
   }
 }
@@ -926,6 +935,7 @@ interface ClientProviderOptions {
   hasUnboundCredentials: boolean;
   /** The address the last sign-in of this server opened the browser with and got no grant back on. */
   unansweredRedirectUrl?: string | undefined;
+  googleSignIn?: GoogleSignIn | undefined;
 }
 
 /**
@@ -1531,6 +1541,11 @@ class McpOAuthClientProvider implements OAuthClientProvider {
             ? withAppScope(authorizationUrl, app)
             : withOfflineAccess(authorizationUrl, this.#discoveryState?.authorizationServerMetadata),
         );
+        const google = this.#options.googleSignIn;
+        if (google && url.searchParams.get("client_id") === google.clientId) {
+          yield* google.prepare().pipe(Effect.mapError((cause) => mcpFailure(cause)));
+          if (this.#options.isAbandoned()) return;
+        }
         yield* mcpCall(() => this.#options.openExternal(url.toString()));
         this.#openedRedirectUrl = url.searchParams.get("redirect_uri");
       }),

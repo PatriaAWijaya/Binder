@@ -81,6 +81,17 @@ export const messages = {
   "error.remote.requestFailed": "원격 요청에 실패했어요.",
   "error.remote.pinnedKeyMissing": "원격 호스트에 고정된 기기 키가 없어요.",
   "error.remote.hostDidNotConnect": "WebRTC 호스트가 연결되지 않았어요.",
+  "error.remote.hostKeyMissing":
+    "보안 키가 없거나 변경되어 BINDER이 이 서버를 확인할 수 없어요. 서버 소유자에게 서버를 확인해 달라고 요청하세요.",
+  "error.remote.connectionNotStarted":
+    "BINDER이 이 서버와 연결을 시작하지 못했어요. 문제가 계속되면 BINDER을 종료하고 다시 여세요.",
+  "error.remote.connectionServiceUnreachable":
+    "이 컴퓨터가 BINDER 연결 서비스에 연결할 수 없어요. 인터넷 연결을 확인하세요. BINDER이 자동으로 다시 연결해요.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "이 기기가 BINDER 연결 서비스에 연결할 수 없어요. 인터넷 연결과 VPN을 확인하세요. BINDER이 자동으로 다시 연결해요.",
+  "error.remote.serverAnswerTimeout": "서버가 제때 응답하지 않았어요. BINDER이 자동으로 다시 연결해요.",
+  "error.remote.signInConnectionClosed":
+    "로그인 중에 서버 연결이 끊겼어요. 계속 그러면 서버와 이 기기의 날짜와 시간이 맞는지 확인하세요.",
   "error.remote.connectionCancelled": "원격 연결이 취소되었어요.",
   "error.remote.hostDisconnected": "WebRTC 호스트의 연결이 끊어졌어요.",
   "error.remote.eventGap": "호스트 이벤트 순서에 누락이 있어요.",
@@ -179,6 +190,8 @@ export const messages = {
     "Signal이 이 연결에 사용할 릴레이 서버를 보내지 않았어요. 나중에 다시 시도해 주세요.",
   "error.remote.iceFailed": "호스트에 직접 연결할 수 없어요. 방화벽, VPN 또는 프록시가 연결을 막고 있을 수 있어요.",
   "error.remote.iceDisconnected": "호스트와의 직접 연결이 끊어졌어요.",
+  "error.remote.webrtcBlocked":
+    "이 기기가 BINDER에 필요한 연결을 차단합니다. 차단 모드가 켜져 있으면 설정 > 개인정보 보호 및 보안 > 차단 모드에서 BINDER에 대해 끄세요.",
   "error.remote.directoryUnreachable": "BINDER이 BINDER 서비스에 연결할 수 없어요. 연결 상태를 확인해 주세요.",
   "error.remote.directoryTimeout": "BINDER 서비스가 제때 응답하지 않았어요. 다시 시도해 주세요.",
   "error.remote.inviteAlreadyUsed": "이미 사용된 초대예요. 새 초대를 요청해 주세요.",
