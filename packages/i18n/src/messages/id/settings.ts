@@ -331,6 +331,13 @@ export const messages = {
   "settings.servers.install.description": "Pasang server di komputer lain dan tambahkan ke akun ini.",
   "settings.servers.showLocal.description": "Tampilkan lagi server di komputer ini sesudah disembunyikan.",
   "settings.servers.activeTitle": "Server aktif: {name}",
+  "settings.servers.allTitle": "Semua company",
+  "settings.servers.activeBadge": "Aktif",
+  "settings.servers.cannotRemove": "Company ini tidak bisa dihapus dari aplikasi ini",
+  "settings.servers.localServer": "Ini company di komputer ini dan tetap berada di sini",
+  "settings.servers.cleanupTitle": "Bersihkan company yang tidak lagi dipakai",
+  "settings.servers.cleanupDescription":
+    "Company offline atau bermasalah yang bisa dihapus: {count}. Hapus satu per satu di daftar bawah",
   "settings.tab.billing.title": "Penagihan",
   "settings.tab.billing.description": "Lisensi, paket company, metode pembayaran, dan faktur.",
   "settings.tab.hostedServers.title": "Company hosting",

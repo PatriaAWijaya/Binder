@@ -17,7 +17,7 @@ import {
   serverCanRestart,
 } from "@openbot/ui/features/servers/ServerActionItems";
 import { addServerLabel } from "@openbot/ui/features/servers/ServerRail";
-import { Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { useI18n } from "../../i18n-context";
 import { useServerActions } from "../servers/server-actions";
 import { useServers } from "../servers/servers-context";
@@ -25,14 +25,16 @@ import { useServers } from "../servers/servers-context";
 /**
  * The Servers tab of the app settings (Q14-(a)): the BINDER-only server items that left the
  * company dropdown live here. Adding a server (the add, create-local and install rows, and
- * showing the hidden local computer again) and the actions of the active server: its
- * settings, hide, restart, leave, remove and delete, each shown only when the same guard
- * as the menu allows it. Mute and notification levels stay in the Notifications tab.
+ * showing the hidden local computer again), the list of every company with its honest
+ * status and the remove, delete and leave actions its guards allow, and the actions of the
+ * active server: its settings, hide, restart, leave, remove and delete, each shown only when
+ * the same guard as the menu allows it. Mute and notification levels stay in the
+ * Notifications tab.
  */
 export function SettingsServersTab() {
   const i18n = useI18n();
   const actions = useServerActions();
-  const { activeServer } = useServers();
+  const { activeServer, servers } = useServers();
   const createLocal = () => actions.addMenuCreateLocal();
   const installServer = () => actions.addMenuInstallServer();
   const hiddenLocal = () => actions.hiddenLocal();
@@ -48,6 +50,41 @@ export function SettingsServersTab() {
   const addLabel = () =>
     addServerLabel({ addCreatesServer: actions.addCreatesServer(), onCreateLocal: actions.addMenuCreateLocal() });
   const callbacks = () => actions.callbacks;
+
+  type ServerItem = ReturnType<typeof servers>[number];
+
+  /** A sleeping or waking hosted server says so; otherwise the plain connection state. */
+  const statusLabel = (server: ServerItem) => {
+    if (server.hostedSleep === "sleeping") return i18n.t("server.state.sleeping");
+    if (server.hostedSleep === "waking") return i18n.t("server.state.waking");
+    switch (server.state) {
+      case "online":
+        return i18n.t("server.state.online");
+      case "connecting":
+        return i18n.t("server.state.connecting");
+      case "offline":
+        return i18n.t("server.state.offline");
+      case "error":
+        return i18n.t("server.state.error");
+      case "incompatible":
+        return i18n.t("server.state.incompatible");
+    }
+  };
+
+  const canLeave = (server: ServerItem) => serverCanLeave(server, callbacks());
+  const canRemove = (server: ServerItem) => serverCanRemove(server, callbacks());
+  const canDelete = (server: ServerItem) => serverCanDelete(server, callbacks());
+  const hasNoExit = (server: ServerItem) => !canLeave(server) && !canRemove(server) && !canDelete(server);
+
+  /** Broken or unreachable companies the user may remove or delete (never sleeping ones). */
+  const cleanupCount = () =>
+    servers().filter(
+      (server) =>
+        (server.state === "error" || server.state === "offline") &&
+        server.hostedSleep === undefined &&
+        (canRemove(server) || canDelete(server)),
+    ).length;
+
   return (
     <>
       <SettingsSection title={i18n.t("settings.servers.addTitle")}>
@@ -112,6 +149,82 @@ export function SettingsServersTab() {
           </Show>
         </ItemGroup>
       </SettingsSection>
+      <Show when={servers().length > 0}>
+        <SettingsSection title={i18n.t("settings.servers.allTitle")}>
+          <ItemGroup class="settings-modal-card">
+            <Show when={cleanupCount() > 0}>
+              <Item data-settings-row="settings.servers.cleanup" class="settings-modal-row">
+                <ItemContent>
+                  <ItemTitle>{i18n.t("settings.servers.cleanupTitle")}</ItemTitle>
+                  <ItemDescription>
+                    {i18n.t("settings.servers.cleanupDescription", { count: cleanupCount() })}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            </Show>
+            <For each={servers()}>
+              {(server) => (
+                <Item data-settings-row={`server.${server.id}`} class="settings-modal-row">
+                  <ItemContent>
+                    <ItemTitle>
+                      {server.name}
+                      <Show when={server.active}>
+                        <span class="settings-servers-badge">{i18n.t("settings.servers.activeBadge")}</span>
+                      </Show>
+                    </ItemTitle>
+                    <ItemDescription>{statusLabel(server)}</ItemDescription>
+                    <Show when={hasNoExit(server)}>
+                      <ItemDescription>
+                        {server.kind === "local"
+                          ? i18n.t("settings.servers.localServer")
+                          : i18n.t("settings.servers.cannotRemove")}
+                      </ItemDescription>
+                    </Show>
+                  </ItemContent>
+                  <ItemActions>
+                    <Show when={canLeave(server)}>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        class="settings-servers-action"
+                        aria-label={`${i18n.t("common.leave")} ${server.name}`}
+                        onClick={(event) => callbacks().onLeave?.(server.id, event.currentTarget)}
+                      >
+                        {i18n.t("common.leave")}
+                      </Button>
+                    </Show>
+                    <Show when={canRemove(server)}>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        class="settings-servers-action"
+                        aria-label={`${i18n.t("common.remove")} ${server.name}`}
+                        onClick={(event) => callbacks().onRemove?.(server.id, event.currentTarget)}
+                      >
+                        {i18n.t("common.remove")}
+                      </Button>
+                    </Show>
+                    <Show when={canDelete(server)}>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        class="settings-servers-action"
+                        aria-label={`${i18n.t("common.delete")} ${server.name}`}
+                        onClick={(event) => callbacks().onDelete?.(server.id, event.currentTarget)}
+                      >
+                        {i18n.t("common.delete")}
+                      </Button>
+                    </Show>
+                  </ItemActions>
+                </Item>
+              )}
+            </For>
+          </ItemGroup>
+        </SettingsSection>
+      </Show>
       <Show when={activeServer()}>
         {(server) => (
           <SettingsSection title={i18n.t("settings.servers.activeTitle", { name: server().name })}>

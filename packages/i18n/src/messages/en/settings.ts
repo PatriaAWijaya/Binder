@@ -336,6 +336,13 @@ export const messages = defineMessages("settings", {
   "settings.servers.install.description": "Install a server on another computer and add it to this account.",
   "settings.servers.showLocal.description": "Show the server on this computer again after hiding it.",
   "settings.servers.activeTitle": "Active server: {name}",
+  "settings.servers.allTitle": "All companies",
+  "settings.servers.activeBadge": "Active",
+  "settings.servers.cannotRemove": "This company cannot be removed from this app",
+  "settings.servers.localServer": "This is the company on this computer and it stays here",
+  "settings.servers.cleanupTitle": "Clean up companies you no longer use",
+  "settings.servers.cleanupDescription":
+    "Offline or broken companies you can remove: {count}. Remove them one by one below",
   "settings.tab.billing.title": "Billing",
   "settings.tab.billing.description": "License, company plans, payment method and invoices.",
   "settings.tab.hostedServers.title": "Hosted companies",

@@ -150,3 +150,16 @@
 .voice-server-dialog .voice-server-line .settings-modal-select {
   width: 100%;
 }
+
+/* Servers tab rows: the remove, delete and leave actions keep a 44px target. */
+.settings-servers-action {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.settings-servers-badge {
+  margin-inline-start: var(--openbot-space-2);
+  font-size: var(--openbot-text-sm);
+  font-weight: var(--openbot-weight-medium);
+  opacity: 0.7;
+}
