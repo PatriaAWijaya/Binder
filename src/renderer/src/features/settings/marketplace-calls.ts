@@ -36,6 +36,8 @@ export interface MarketplaceCalls {
   /** `serverId` absent: this computer, which is also the only place an installed agent is updated. */
   addAgent: (input: InstallMarketplaceAgentInput, serverId: string | undefined) => Promise<AddedAgent>;
   openUrl: (url: string) => Promise<void>;
+  /** Reads whether CRM Studio answers on this computer. Absent: this client cannot ask main. */
+  checkCrmStudio?: (() => Promise<import("@openbot/contracts/ipc").CrmStudioStatus>) | undefined;
   /** A sign-in that a joined server relays to this computer's browser. Absent: this client cannot take one. */
   signInRelay?: MarketplaceSignInRelay | undefined;
   /** Asks macOS on this computer for Automation access to Apple apps. Absent: this client cannot. */
@@ -84,6 +86,7 @@ export function desktopMarketplaceCalls(): MarketplaceCalls {
     addAgent: async (input, serverId) =>
       serverId ? port.agent.addMarketplaceAgent(input, serverId) : (await port.marketplaceAgents.install(input)).agent,
     openUrl: (url) => appPort().openUrl(url),
+    checkCrmStudio: () => appPort().checkCrmStudio(),
     signInRelay: {
       page: (url, serverId) => port.agent.mcpSignInRelay({ url }, serverId),
       open: (url, serverId) => port.agent.openMcpSignInRelay({ url }, serverId),

@@ -2111,6 +2111,8 @@ export function createMarketplaceController(
     copyLink,
     copyListingLink,
     openUrl: openPluginUrl,
+    checkCrmStudio: () =>
+      calls().checkCrmStudio?.() ?? Promise.resolve({ state: "inactive", reason: "unreachable" } as const),
     connector,
 
     error,

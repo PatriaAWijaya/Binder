@@ -20,6 +20,7 @@ export interface AppPort {
   getSentMessageStats: BINDERDesktopApi["getSentMessageStats"];
   reportRendererTiming: BINDERDesktopApi["reportRendererTiming"];
   openUrl: BINDERDesktopApi["openUrl"];
+  checkCrmStudio: BINDERDesktopApi["checkCrmStudio"];
   openChatWindow: BINDERDesktopApi["openChatWindow"];
   getChatWindows: BINDERDesktopApi["getChatWindows"];
   onChatWindows: BINDERDesktopApi["onChatWindows"];

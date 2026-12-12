@@ -41,6 +41,7 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmStudioStatus,
   CUSTOM_AGENT_LIMITS,
   type CustomAgentCheckResult,
   type CustomAgentResult,
@@ -201,6 +202,19 @@ export function decodeSentMessageStats(value: unknown): SentMessageStats {
   const sentCount = requiredNumber(stats, "sentCount");
   if (!Number.isSafeInteger(sentCount) || sentCount < 0) throw new Error("Invalid sentCount.");
   return { firstSentAt: nullableString(stats, "firstSentAt"), sentCount };
+}
+
+export function decodeCrmStudioStatus(value: unknown): CrmStudioStatus {
+  const status = decodeRecord(value, "CRM Studio status");
+  const { state, reason } = status;
+  if (state !== "active" && state !== "inactive" && state !== "failed") {
+    throw new Error("Invalid CRM Studio state.");
+  }
+  if (reason !== null && reason !== "unreachable" && reason !== "wrong-service" && reason !== "timeout") {
+    throw new Error("Invalid CRM Studio reason.");
+  }
+  if (state === "active" && reason !== null) throw new Error("Invalid CRM Studio reason for an active state.");
+  return { state, reason };
 }
 
 export function decodeAppSetupState(value: unknown): AppSetupState {

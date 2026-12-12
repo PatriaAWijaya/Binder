@@ -586,6 +586,17 @@ export interface SentMessageStats {
   sentCount: number;
 }
 
+/**
+ * Whether the CRM Studio web UI answers on this computer, as the main process read it. The
+ * renderer cannot fetch localhost under its CSP, so the launch button asks main first and only
+ * opens the page when Studio is really there.
+ */
+export interface CrmStudioStatus {
+  state: "active" | "inactive" | "failed";
+  /** Why it is not active. Null when active. */
+  reason: "unreachable" | "wrong-service" | "timeout" | null;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

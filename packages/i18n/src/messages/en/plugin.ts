@@ -7,6 +7,15 @@ export const messages = defineMessages("plugin", {
   "plugin.link.terms": "Terms of Service",
   "plugin.copyLink": "Copy link",
   "plugin.launchCrmStudio": "Launch CRM Studio",
+  "plugin.crmStudio.active": "CRM Studio is running",
+  "plugin.crmStudio.inactive": "CRM Studio is not running",
+  "plugin.crmStudio.failed": "CRM Studio did not answer",
+  "plugin.crmStudio.checking": "Checking CRM Studio",
+  "plugin.crmStudio.inactiveDescription":
+    "CRM Studio is not running on this computer, so there is no Studio page to open. Start CRM Studio, then check again.",
+  "plugin.crmStudio.failedDescription":
+    "Something answered on the Studio port, but it was not CRM Studio. Close that app or restart CRM Studio, then check again.",
+  "plugin.crmStudio.retry": "Check again",
   "plugin.askPrompt": "Ask {name}: {prompt}",
   "plugin.section.skills": "Skills",
   "plugin.section.information": "Information",

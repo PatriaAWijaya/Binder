@@ -8,3 +8,6 @@
 - Settings, Servers now lists every company, including offline and broken ones, each with a visible
   remove, delete, or leave button when the existing guards allow it. Companies that cannot be
   removed say why in plain words.
+- Launch CRM Studio now checks through the main process whether Studio really answers on this
+  computer. When it does not, the page says CRM Studio is not running and offers a recheck instead
+  of opening an empty browser page. The Connected label no longer claims more than was checked.

@@ -186,6 +186,7 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmStudioStatus,
   ExportResult,
   ExternalDestination,
   HostDefaultProvider,
@@ -906,6 +907,8 @@ export const IPC_ENDPOINTS = {
     // Read only. The social toast asks for it to know how long and how much the user used BINDER.
     getSentMessageStats: request<undefined, SentMessageStats>()("app:get-sent-message-stats"),
     openUrl: request<string, void>()("app:open-url"),
+    // The CRM Studio launch check. Main reads the Studio health endpoint on this computer.
+    checkCrmStudio: request<undefined, CrmStudioStatus>()("app:check-crm-studio"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",
