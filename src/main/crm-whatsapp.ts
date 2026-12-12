@@ -12,6 +12,8 @@
 //   `WHATSAPP_SWAGGER_ENABLED=false` turn them off.
 // - Endpoints used here: `GET /ping`, `GET /api/sessions`,
 //   `GET /api/sessions/:session`, `POST /api/sessions`,
+//   `POST /api/sessions/:session/start`, `POST /api/sessions/:session/logout`,
+//   `DELETE /api/sessions/:session`,
 //   `GET /api/:session/auth/qr?format=raw`, `POST /api/sendText`,
 //   `GET /api/:session/groups`, `GET /api/:session/groups/:id/participants`,
 //   `GET /api/:session/chats/:chatId/messages`. Session webhook config
@@ -312,6 +314,25 @@ export class CrmWhatsappGateway {
     const body = await this.#request(`/api/${encodeURIComponent(this.#session)}/auth/qr?format=raw`);
     if (isRecord(body) && typeof body.value === "string" && body.value) return body.value;
     return null;
+  }
+
+  /** Starts a session that already exists. Pairing data stays, so no QR is needed when it is still valid. */
+  async startExistingSession(): Promise<WhatsappSessionStatus> {
+    await this.#request(`/api/sessions/${encodeURIComponent(this.#session)}/start`, { method: "POST" });
+    return this.sessionStatus();
+  }
+
+  /**
+   * Logs the session out of WhatsApp. The linked device is removed on the
+   * phone and the pairing data is cleared. The session config stays.
+   */
+  async logoutSession(): Promise<void> {
+    await this.#request(`/api/sessions/${encodeURIComponent(this.#session)}/logout`, { method: "POST" });
+  }
+
+  /** Deletes the session and its config. A later link creates a fresh session. */
+  async deleteSession(): Promise<void> {
+    await this.#request(`/api/sessions/${encodeURIComponent(this.#session)}`, { method: "DELETE" });
   }
 
   /** Sends one text message. The guard runs before any HTTP dispatch. */

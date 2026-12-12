@@ -56,6 +56,7 @@ import {
   type ChatWindowTarget,
   type CrmStudioServiceStatus,
   type CrmStudioStatus,
+  type CrmWhatsappLinkStatus,
   CUSTOM_AGENT_LIMITS,
   type CustomAgentCheckResult,
   type CustomAgentResult,
@@ -1041,4 +1042,44 @@ export function decodeCrmStudioStatus(value: unknown): CrmStudioStatus {
     return { id: service.id, state: service.state, reason: service.reason };
   });
   return { state, reason, services: decoded };
+}
+
+const CRM_WHATSAPP_LINK_STATES = ["unlinked", "waiting-scan", "connected", "disconnected", "failed"] as const;
+const CRM_WHATSAPP_LINK_REASONS = [
+  "gateway-inactive",
+  "gateway-unreachable",
+  "session-failed",
+  "passkey-required",
+  "unlink-incomplete",
+  "unknown",
+] as const;
+
+/**
+ * Strict decoder for the WhatsApp link payload. Exactly three fields cross:
+ * state, reason, and the QR text while waiting for a scan. Any extra field,
+ * a reason outside the failed state, a QR outside waiting-scan, or an
+ * oversized QR rejects the whole payload, so no key, token, or path can ride
+ * along under a new name.
+ */
+export function decodeCrmWhatsappLinkStatus(value: unknown): CrmWhatsappLinkStatus {
+  const status = decodeRecord(value, "CRM WhatsApp link status");
+  const keys = Object.keys(status).sort();
+  if (keys.length !== 3 || keys[0] !== "qr" || keys[1] !== "reason" || keys[2] !== "state") {
+    throw new Error("Invalid CRM WhatsApp link fields.");
+  }
+  const { state, reason, qr } = status;
+  if (!isOneOf(CRM_WHATSAPP_LINK_STATES, state)) throw new Error("Invalid CRM WhatsApp link state.");
+  if (state === "failed") {
+    if (!isOneOf(CRM_WHATSAPP_LINK_REASONS, reason)) throw new Error("Invalid CRM WhatsApp link reason.");
+  } else if (reason !== null) {
+    throw new Error("Invalid CRM WhatsApp link reason for this state.");
+  }
+  if (state === "waiting-scan") {
+    if (qr !== null && (!isString(qr) || qr.length === 0 || qr.length > 4096)) {
+      throw new Error("Invalid CRM WhatsApp QR.");
+    }
+  } else if (qr !== null) {
+    throw new Error("Invalid CRM WhatsApp QR for this state.");
+  }
+  return { state, reason, qr };
 }

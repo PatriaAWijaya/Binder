@@ -21,7 +21,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { CrmStudioReason, CrmStudioStatus } from "@openbot/contracts/ipc";
+import type { CrmStudioReason, CrmStudioStatus, CrmWhatsappLinkStatus } from "@openbot/contracts/ipc";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import {
   type CrmDatabase,
@@ -104,6 +104,8 @@ export interface CrmStudioRuntimeOptions {
   whatsappSendMode?: WhatsappSendMode;
   whatsappTestNumbers?: readonly string[];
   onWhatsappMessage?: (message: WhatsappMessage) => void;
+  /** How often the main process re-reads a connected or waiting WhatsApp link. Tests shorten it. */
+  whatsappWatchIntervalMs?: number;
   log?: (message: string) => void;
 }
 
@@ -241,6 +243,11 @@ export class CrmStudioRuntime {
   #mutex: Promise<unknown> = Promise.resolve();
   #pendingRestore: Uint8Array | undefined;
   #listeners = new Set<(status: CrmStudioStatus) => void>();
+  #whatsappLinkListeners = new Set<(status: CrmWhatsappLinkStatus) => void>();
+  #whatsappMutex: Promise<unknown> = Promise.resolve();
+  #lastWhatsappLink: { state: CrmWhatsappLinkStatus["state"]; reason: CrmWhatsappLinkStatus["reason"] } | null = null;
+  #whatsappWatchTimer: ReturnType<typeof setInterval> | null = null;
+  #whatsappWatchBusy = false;
 
   constructor(options: CrmStudioRuntimeOptions) {
     this.#options = options;
@@ -281,6 +288,192 @@ export class CrmStudioRuntime {
   /** Main process WhatsApp client, or null while inactive. Never exposed to the renderer. */
   whatsapp(): CrmWhatsappGateway | null {
     return this.#activation?.whatsapp ?? null;
+  }
+
+  /**
+   * WhatsApp link changes for the renderer. The event payload carries state
+   * and a reason code only. The QR text is a pairing credential, so it goes
+   * only to the window that asked for the status or the QR.
+   */
+  onWhatsappLinkStatus(listener: (status: CrmWhatsappLinkStatus) => void): () => void {
+    this.#whatsappLinkListeners.add(listener);
+    return () => this.#whatsappLinkListeners.delete(listener);
+  }
+
+  /** The current WhatsApp link state, read from the gateway. Never throws. */
+  whatsappLinkStatus(): Promise<CrmWhatsappLinkStatus> {
+    return this.#serializeWhatsapp(async () => (await this.#readWhatsappLink()).payload);
+  }
+
+  /** The current link state with a fresh QR while waiting for a scan. Never throws. */
+  whatsappLinkQr(): Promise<CrmWhatsappLinkStatus> {
+    return this.whatsappLinkStatus();
+  }
+
+  /**
+   * Starts linking, only on this explicit call. Activation never creates a
+   * session. A stopped session restarts and keeps its pairing when WhatsApp
+   * still accepts it. A failed session is logged out, deleted, and created
+   * fresh, so the QR that follows is new. Never throws.
+   */
+  startWhatsappLink(): Promise<CrmWhatsappLinkStatus> {
+    return this.#serializeWhatsapp(async () => {
+      const current = await this.#readWhatsappLink();
+      const client = this.#activation?.whatsapp;
+      if (!client || current.payload.state === "connected" || current.payload.state === "waiting-scan") {
+        return current.payload;
+      }
+      if (current.payload.reason === "gateway-inactive" || current.payload.reason === "gateway-unreachable") {
+        return current.payload;
+      }
+      try {
+        if (current.raw === "NOT_CREATED") {
+          await client.startSession();
+        } else if (current.raw === "STOPPED") {
+          // Create re-applies the webhook config. When the gateway refuses an
+          // existing session, start the session that is already there.
+          await client.startSession().catch(() => client.startExistingSession());
+        } else {
+          await client.logoutSession().catch(() => undefined);
+          await client.deleteSession().catch(() => undefined);
+          await client.startSession();
+        }
+      } catch {
+        return this.#recordWhatsappLink({ state: "failed", reason: "gateway-unreachable", qr: null });
+      }
+      return (await this.#readWhatsappLink()).payload;
+    });
+  }
+
+  /**
+   * Unlinks WhatsApp: logout removes the linked device on the phone, then
+   * the session is deleted. CRM data is not touched. Linking again needs a
+   * new scan. Never throws.
+   */
+  disconnectWhatsappLink(): Promise<CrmWhatsappLinkStatus> {
+    return this.#serializeWhatsapp(async () => {
+      const current = await this.#readWhatsappLink();
+      const client = this.#activation?.whatsapp;
+      if (!client || current.raw === "NOT_CREATED") return current.payload;
+      if (current.payload.reason === "gateway-inactive" || current.payload.reason === "gateway-unreachable") {
+        return current.payload;
+      }
+      let loggedOut = true;
+      try {
+        await client.logoutSession();
+      } catch {
+        loggedOut = false;
+      }
+      try {
+        await client.deleteSession();
+      } catch {
+        // The delete did not land. Report the state the gateway really has.
+        return (await this.#readWhatsappLink()).payload;
+      }
+      if (!loggedOut) {
+        // The session is gone here, but the phone may still list the linked
+        // device. Say so instead of claiming a clean unlink.
+        return this.#recordWhatsappLink({ state: "failed", reason: "unlink-incomplete", qr: null });
+      }
+      return (await this.#readWhatsappLink()).payload;
+    });
+  }
+
+  #serializeWhatsapp<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.#whatsappMutex.then(work, work);
+    this.#whatsappMutex = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * Reads the session from the gateway and maps it to the honest link state.
+   * Every gateway error becomes a reason code. No error text, key, token, or
+   * path crosses into the payload.
+   */
+  async #readWhatsappLink(): Promise<{ payload: CrmWhatsappLinkStatus; raw: string }> {
+    const service = this.snapshot().services?.find((entry) => entry.id === "crm-whatsapp");
+    const client = this.#activation?.whatsapp;
+    if (!client || service?.state !== "active") {
+      return {
+        payload: this.#recordWhatsappLink({ state: "failed", reason: "gateway-inactive", qr: null }),
+        raw: "NOT_CREATED",
+      };
+    }
+    let raw: string;
+    try {
+      raw = (await client.sessionStatus()).status;
+    } catch {
+      return {
+        payload: this.#recordWhatsappLink({ state: "failed", reason: "gateway-unreachable", qr: null }),
+        raw: "UNKNOWN",
+      };
+    }
+    switch (raw) {
+      case "NOT_CREATED":
+        return { payload: this.#recordWhatsappLink({ state: "unlinked", reason: null, qr: null }), raw };
+      case "WORKING":
+        return { payload: this.#recordWhatsappLink({ state: "connected", reason: null, qr: null }), raw };
+      case "STOPPED":
+        return { payload: this.#recordWhatsappLink({ state: "disconnected", reason: null, qr: null }), raw };
+      case "STARTING":
+      case "SCAN_QR_CODE": {
+        const qr = await client.qr().catch(() => null);
+        if (qr !== null && qr.length > 4096) {
+          return { payload: this.#recordWhatsappLink({ state: "failed", reason: "unknown", qr: null }), raw };
+        }
+        return { payload: this.#recordWhatsappLink({ state: "waiting-scan", reason: null, qr }), raw };
+      }
+      case "FAILED":
+        return { payload: this.#recordWhatsappLink({ state: "failed", reason: "session-failed", qr: null }), raw };
+      case "PASSKEY_REQUIRED":
+      case "PASSKEY_CONFIRMATION_REQUIRED":
+        return { payload: this.#recordWhatsappLink({ state: "failed", reason: "passkey-required", qr: null }), raw };
+      default:
+        return { payload: this.#recordWhatsappLink({ state: "failed", reason: "unknown", qr: null }), raw };
+    }
+  }
+
+  /**
+   * Records one link payload, emits the change event without the QR when the
+   * state or reason changed, and keeps the watcher only while the link is
+   * waiting or connected. The watcher is how a phone-side unlink or a
+   * gateway failure reaches the panel after the scan polling has stopped.
+   */
+  #recordWhatsappLink(payload: CrmWhatsappLinkStatus): CrmWhatsappLinkStatus {
+    const last = this.#lastWhatsappLink;
+    this.#lastWhatsappLink = { state: payload.state, reason: payload.reason };
+    if (!last || last.state !== payload.state || last.reason !== payload.reason) {
+      const event: CrmWhatsappLinkStatus = { state: payload.state, reason: payload.reason, qr: null };
+      for (const listener of [...this.#whatsappLinkListeners]) {
+        try {
+          listener(event);
+        } catch {
+          // A broken listener must not break linking.
+        }
+      }
+    }
+    if (payload.state === "waiting-scan" || payload.state === "connected") this.#startWhatsappWatcher();
+    else this.#stopWhatsappWatcher();
+    return payload;
+  }
+
+  #startWhatsappWatcher(): void {
+    if (this.#whatsappWatchTimer || !this.#activation) return;
+    this.#whatsappWatchTimer = setInterval(() => {
+      if (this.#whatsappWatchBusy) return;
+      this.#whatsappWatchBusy = true;
+      void this.#serializeWhatsapp(async () => (await this.#readWhatsappLink()).payload)
+        .catch(() => undefined)
+        .finally(() => {
+          this.#whatsappWatchBusy = false;
+        });
+    }, this.#options.whatsappWatchIntervalMs ?? 15_000);
+    this.#whatsappWatchTimer.unref?.();
+  }
+
+  #stopWhatsappWatcher(): void {
+    if (this.#whatsappWatchTimer) clearInterval(this.#whatsappWatchTimer);
+    this.#whatsappWatchTimer = null;
   }
 
   studioUrl(): string | null {
@@ -533,6 +726,13 @@ export class CrmStudioRuntime {
     if (this.#expiryTimer) {
       clearInterval(this.#expiryTimer);
       this.#expiryTimer = null;
+    }
+    this.#stopWhatsappWatcher();
+    // The gateway is going down. A panel that showed waiting or connected
+    // hears the honest state instead of keeping a stale one. The session
+    // itself stays in the gateway store and returns on the next activation.
+    if (this.#lastWhatsappLink?.state === "waiting-scan" || this.#lastWhatsappLink?.state === "connected") {
+      this.#recordWhatsappLink({ state: "failed", reason: "gateway-inactive", qr: null });
     }
     const activation = this.#activation;
     this.#activation = null;

@@ -287,6 +287,18 @@ function mockCrmActivation(next?: "inactive" | "active") {
   } as const;
 }
 
+/** The preview WhatsApp link snapshot. Waiting carries a sample QR text. */
+let mockCrmWhatsappLinkState: "unlinked" | "waiting-scan" = "unlinked";
+function mockCrmWhatsappLink(next?: "unlinked" | "waiting-scan") {
+  if (next) mockCrmWhatsappLinkState = next;
+  const state = mockCrmWhatsappLinkState;
+  return {
+    state,
+    reason: null,
+    qr: state === "waiting-scan" ? "BINDER-PREVIEW-QR" : null,
+  } as const;
+}
+
 export interface MockOpenBotOptions
   extends MockProviderRuntimeOptions,
     MockVoiceOptions,
@@ -1805,6 +1817,11 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     recoverCrmActivation: async () => mockCrmActivation("active"),
     openCrmStudio: async () => mockCrmActivation(),
     onCrmActivationStatus: () => () => undefined,
+    getCrmWhatsappLink: async () => mockCrmWhatsappLink(),
+    startCrmWhatsappLink: async () => mockCrmWhatsappLink("waiting-scan"),
+    getCrmWhatsappQr: async () => mockCrmWhatsappLink(),
+    disconnectCrmWhatsappLink: async () => mockCrmWhatsappLink("unlinked"),
+    onCrmWhatsappLinkStatus: () => () => undefined,
     voice: mockVoice.voice,
     workflows: (() => {
       const workflows = mockWorkflows(

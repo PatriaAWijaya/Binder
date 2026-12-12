@@ -11,6 +11,7 @@ import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDia
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
+import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
 import {
@@ -56,7 +57,15 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
       form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
       controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
     }),
-    () => <CrmActivationSection />,
+    // Local surface only, gated in the marketplace model: activation and
+    // WhatsApp linking control services on this computer. A joined server
+    // and the web client keep the previous CRM surface.
+    () => (
+      <div class="crm-local-panels">
+        <CrmActivationSection />
+        <CrmWhatsappSection />
+      </div>
+    ),
   );
   const skillConfirmTitle = (confirm: PendingSkillConfirm) =>
     t(confirm.kind === "replace" ? "skill.confirm.replaceTitle" : "skill.confirm.removeTitle");

@@ -15,6 +15,8 @@ const apiKey = process.env.WAHA_API_KEY ?? "";
 interface FakeSession {
   name: string;
   status: string;
+  paired: boolean;
+  qrVersion: number;
   webhookUrl: string | null;
   webhookHeaders: Record<string, string>;
 }
@@ -89,6 +91,21 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     }
     return reply(response, 200, { webhookStatus });
   }
+  if (path === "/__test/session" && request.method === "POST") {
+    const body = await readJson(request);
+    const session = [...sessions.values()][0];
+    if (!session) return reply(response, 404, { error: "no session" });
+    if (typeof body.status === "string") session.status = body.status;
+    if (typeof body.paired === "boolean") session.paired = body.paired;
+    if (body.rotateQr === true) session.qrVersion += 1;
+    return reply(response, 200, { name: session.name, status: session.status, paired: session.paired });
+  }
+  if (path === "/__test/contains-secret" && request.method === "POST") {
+    const body = await readJson(request);
+    const text = typeof body.text === "string" ? body.text : "";
+    const secrets = [apiKey, ...[...sessions.values()].flatMap((session) => Object.values(session.webhookHeaders))];
+    return reply(response, 200, { contains: secrets.some((secret) => secret.length > 0 && text.includes(secret)) });
+  }
   // Dashboard and Swagger stay off, as configured for the real sidecar.
   if (path === "/" || path.startsWith("/dashboard")) return reply(response, 404, { error: "not found" });
   if (request.headers["x-api-key"] !== apiKey) return reply(response, 401, { error: "unauthorized" });
@@ -112,9 +129,12 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         if (typeof header.name === "string" && typeof header.value === "string") headers[header.name] = header.value;
       }
     }
+    const existing = sessions.get(name);
     const session: FakeSession = {
       name,
-      status: "SCAN_QR_CODE",
+      status: existing?.paired ? "WORKING" : "SCAN_QR_CODE",
+      paired: existing?.paired ?? false,
+      qrVersion: existing?.qrVersion ?? 1,
       webhookUrl: first && typeof first.url === "string" ? first.url : null,
       webhookHeaders: headers,
     };
@@ -127,10 +147,30 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (!session) return reply(response, 404, { error: "session not found" });
     return reply(response, 200, { name: session.name, status: session.status });
   }
+  const actionMatch = /^\/api\/sessions\/([^/]+)\/(start|stop|logout)$/u.exec(path);
+  if (actionMatch && request.method === "POST") {
+    const session = sessions.get(decodeURIComponent(actionMatch[1] ?? ""));
+    if (!session) return reply(response, 404, { error: "session not found" });
+    const action = actionMatch[2];
+    if (action === "start") session.status = session.paired ? "WORKING" : "SCAN_QR_CODE";
+    if (action === "stop") session.status = "STOPPED";
+    if (action === "logout") {
+      session.paired = false;
+      session.status = "STOPPED";
+    }
+    return reply(response, 200, { name: session.name, status: session.status });
+  }
+  if (sessionMatch && request.method === "DELETE") {
+    const name = decodeURIComponent(sessionMatch[1] ?? "");
+    if (!sessions.delete(name)) return reply(response, 404, { error: "session not found" });
+    return reply(response, 200, { name, status: "STOPPED" });
+  }
   const qrMatch = /^\/api\/([^/]+)\/auth\/qr$/u.exec(path);
   if (qrMatch) {
-    if (!sessions.has(decodeURIComponent(qrMatch[1] ?? ""))) return reply(response, 404, { error: "no session" });
-    return reply(response, 200, { value: "FAKE-QR-PAYLOAD" });
+    const session = sessions.get(decodeURIComponent(qrMatch[1] ?? ""));
+    if (!session) return reply(response, 404, { error: "no session" });
+    const value = session.qrVersion <= 1 ? "FAKE-QR-PAYLOAD" : `FAKE-QR-PAYLOAD-${session.qrVersion}`;
+    return reply(response, 200, { value });
   }
   if (path === "/api/sendText" && request.method === "POST") {
     const body = await readJson(request);

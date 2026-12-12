@@ -27,6 +27,11 @@ export interface AppPort {
   recoverCrmActivation: BINDERDesktopApi["recoverCrmActivation"];
   openCrmStudio: BINDERDesktopApi["openCrmStudio"];
   onCrmActivationStatus: BINDERDesktopApi["onCrmActivationStatus"];
+  getCrmWhatsappLink: BINDERDesktopApi["getCrmWhatsappLink"];
+  startCrmWhatsappLink: BINDERDesktopApi["startCrmWhatsappLink"];
+  getCrmWhatsappQr: BINDERDesktopApi["getCrmWhatsappQr"];
+  disconnectCrmWhatsappLink: BINDERDesktopApi["disconnectCrmWhatsappLink"];
+  onCrmWhatsappLinkStatus: BINDERDesktopApi["onCrmWhatsappLinkStatus"];
   openChatWindow: BINDERDesktopApi["openChatWindow"];
   getChatWindows: BINDERDesktopApi["getChatWindows"];
   onChatWindows: BINDERDesktopApi["onChatWindows"];

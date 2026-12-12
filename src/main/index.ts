@@ -1968,6 +1968,13 @@ if (!hasSingleInstanceLock) {
           sendToRenderer(window, IPC_ENDPOINTS.app.crmActivationStatus, status);
         }
       });
+      // WhatsApp link changes go to every window. The payload carries state
+      // and a reason code only, never the QR.
+      built.crmStudio.onWhatsappLinkStatus((status) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          sendToRenderer(window, IPC_ENDPOINTS.app.crmWhatsappLinkStatus, status);
+        }
+      });
       // The CEO skill pack syncs to the active CEO at startup: a CEO contracted before this
       // feature shipped never sees another contract event, so the start is the trigger that
       // installs the missing pack skills. The sync runs in the background and never fails the

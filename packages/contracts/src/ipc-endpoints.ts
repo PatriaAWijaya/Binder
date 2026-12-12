@@ -222,6 +222,7 @@ import type {
   ComputerUseState,
   CrmStudioReason,
   CrmStudioStatus,
+  CrmWhatsappLinkStatus,
   EmailWindowTarget,
   ExportResult,
   ExternalDestination,
@@ -1086,6 +1087,15 @@ export const IPC_ENDPOINTS = {
     recoverCrmActivation: request<CrmStudioReason, CrmStudioStatus>()("app:recover-crm-activation"),
     openCrmStudio: request<undefined, CrmStudioStatus>()("app:open-crm-studio"),
     crmActivationStatus: event<CrmStudioStatus>()("app:crm-activation-status"),
+    // Local WhatsApp linking for CRM Studio. The gateway and its session store run on
+    // this computer, so these endpoints are local only and a joined server never
+    // answers them. The payload carries state, a reason code, and the QR text to draw
+    // while waiting for a scan. The event never carries the QR.
+    getCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:get-crm-whatsapp-link"),
+    startCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:start-crm-whatsapp-link"),
+    getCrmWhatsappQr: request<undefined, CrmWhatsappLinkStatus>()("app:get-crm-whatsapp-qr"),
+    disconnectCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:disconnect-crm-whatsapp-link"),
+    crmWhatsappLinkStatus: event<CrmWhatsappLinkStatus>()("app:crm-whatsapp-link-status"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

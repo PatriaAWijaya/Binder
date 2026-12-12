@@ -630,6 +630,34 @@ export interface CrmStudioStatus {
   services?: CrmStudioServiceStatus[];
 }
 
+/**
+ * The WhatsApp link state on this computer, as the main process read it from
+ * the bundled gateway. Linking is local only: the gateway and its session
+ * store run on this computer, so a joined server never answers these.
+ */
+export type CrmWhatsappLinkState = "unlinked" | "waiting-scan" | "connected" | "disconnected" | "failed";
+
+/** Plain failure reasons for the WhatsApp link. Each one has one recovery action in the panel. */
+export type CrmWhatsappLinkReason =
+  | "gateway-inactive"
+  | "gateway-unreachable"
+  | "session-failed"
+  | "passkey-required"
+  | "unlink-incomplete"
+  | "unknown";
+
+export interface CrmWhatsappLinkStatus {
+  state: CrmWhatsappLinkState;
+  /** Why linking failed. Non-null only in the failed state. Never a message, path, or secret. */
+  reason: CrmWhatsappLinkReason | null;
+  /**
+   * The raw QR text to draw, only while waiting for a scan. The QR is itself
+   * a pairing credential, so it goes only to the window that asked. The
+   * status change event always carries null here.
+   */
+  qr: string | null;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

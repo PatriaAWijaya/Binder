@@ -332,6 +332,14 @@ export function appIpcHandlers({
         if (url) await openLink(url);
         return crmStudio.snapshot();
       }),
+      // Local only: the WhatsApp gateway and its session store run on this
+      // computer. A joined server keeps its own CRM surface and never
+      // answers these. Payloads carry state, a reason code, and the QR text
+      // while waiting for a scan. No key, token, or path crosses.
+      getCrmWhatsappLink: handler(() => crmStudio.whatsappLinkStatus()),
+      startCrmWhatsappLink: handler(() => crmStudio.startWhatsappLink()),
+      getCrmWhatsappQr: handler(() => crmStudio.whatsappLinkQr()),
+      disconnectCrmWhatsappLink: handler(() => crmStudio.disconnectWhatsappLink()),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

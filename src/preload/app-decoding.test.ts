@@ -27,6 +27,7 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmWhatsappLinkStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
   decodeCustomAgentUsage,
@@ -856,5 +857,45 @@ describe("plan change preview decoding", () => {
     ["a period end that is text", { ...upgrade, periodEnd: "soon" }],
   ])("refuses an upgrade with %s", (_name, value) => {
     expect(() => decodeBillingPlanChangePreview(value)).toThrow("Invalid plan change response.");
+  });
+});
+
+describe("CRM WhatsApp link decoding", () => {
+  it("keeps each honest state", () => {
+    expect(decodeCrmWhatsappLinkStatus({ state: "unlinked", reason: null, qr: null })).toEqual({
+      state: "unlinked",
+      reason: null,
+      qr: null,
+    });
+    expect(decodeCrmWhatsappLinkStatus({ state: "waiting-scan", reason: null, qr: "QR-TEXT" })).toEqual({
+      state: "waiting-scan",
+      reason: null,
+      qr: "QR-TEXT",
+    });
+    expect(decodeCrmWhatsappLinkStatus({ state: "connected", reason: null, qr: null })).toEqual({
+      state: "connected",
+      reason: null,
+      qr: null,
+    });
+    expect(decodeCrmWhatsappLinkStatus({ state: "failed", reason: "session-failed", qr: null })).toEqual({
+      state: "failed",
+      reason: "session-failed",
+      qr: null,
+    });
+  });
+
+  it.each([
+    ["an extra field", { state: "connected", reason: null, qr: null, apiKey: "secret" }],
+    ["a missing field", { state: "connected", reason: null }],
+    ["an unknown state", { state: "working", reason: null, qr: null }],
+    ["a reason outside failed", { state: "connected", reason: "unknown", qr: null }],
+    ["no reason when failed", { state: "failed", reason: null, qr: null }],
+    ["an unknown reason", { state: "failed", reason: "boom", qr: null }],
+    ["a QR outside waiting-scan", { state: "connected", reason: null, qr: "QR-TEXT" }],
+    ["an empty QR", { state: "waiting-scan", reason: null, qr: "" }],
+    ["an oversized QR", { state: "waiting-scan", reason: null, qr: "x".repeat(4097) }],
+    ["a QR that is not text", { state: "waiting-scan", reason: null, qr: 7 }],
+  ])("refuses a payload with %s", (_name, value) => {
+    expect(() => decodeCrmWhatsappLinkStatus(value)).toThrow();
   });
 });

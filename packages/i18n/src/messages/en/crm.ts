@@ -398,4 +398,53 @@ export const messages = defineMessages("crm", {
   "crm.activation.studio.waiting": "Waiting replies",
   "crm.activation.studio.empty":
     "The database is not answering yet. Go back to the app and check the CRM Studio status.",
+
+  // Local WhatsApp linking. The gateway runs on this computer.
+  "crm.whatsapp.title": "WhatsApp on this computer",
+  "crm.whatsapp.description": "Link WhatsApp so CRM Studio can use your number from this computer.",
+  "crm.whatsapp.statusHeading": "Link status",
+  "crm.whatsapp.status.unlinked": "Not linked",
+  "crm.whatsapp.status.waitingScan": "Waiting for scan",
+  "crm.whatsapp.status.connected": "Connected",
+  "crm.whatsapp.status.disconnected": "Disconnected",
+  "crm.whatsapp.status.failed": "Linking failed",
+  "crm.whatsapp.statusDescription.unlinked":
+    "WhatsApp is not linked yet. Press the button below, then scan the QR code with your phone.",
+  "crm.whatsapp.statusDescription.waitingScan": "The QR code is ready to scan. It renews itself when it expires.",
+  "crm.whatsapp.statusDescription.connected": "WhatsApp is connected and ready for CRM Studio.",
+  "crm.whatsapp.statusDescription.disconnected": "The WhatsApp link is disconnected. Connect again to continue.",
+  "crm.whatsapp.statusDescription.failed":
+    "WhatsApp could not be linked. Read the reason, then press the recovery button.",
+  "crm.whatsapp.waitingPreparing": "The QR code is being prepared. Please wait a moment.",
+  "crm.whatsapp.stepsHeading": "How to link",
+  "crm.whatsapp.step.open": "Open WhatsApp on your phone.",
+  "crm.whatsapp.step.linked": "Choose Linked Devices, then Link a Device.",
+  "crm.whatsapp.step.scan": "Point your phone camera at the QR code below.",
+  "crm.whatsapp.qrLabel": "QR code to link WhatsApp",
+  "crm.whatsapp.qrPreparing": "The QR code is being prepared.",
+  "crm.whatsapp.qrExpired": "The QR code stopped renewing. Press Refresh QR Code to continue.",
+  "crm.whatsapp.action.link": "Link WhatsApp",
+  "crm.whatsapp.action.reconnect": "Connect Again",
+  "crm.whatsapp.action.refreshQr": "Refresh QR Code",
+  "crm.whatsapp.action.unlink": "Unlink WhatsApp",
+  "crm.whatsapp.action.confirmUnlink": "Yes, Unlink",
+  "crm.whatsapp.action.cancel": "Cancel",
+  "crm.whatsapp.action.cancelLinking": "Cancel Linking",
+  "crm.whatsapp.action.busy": "Working",
+  "crm.whatsapp.confirmUnlink": "The link will be removed. You will need to scan a QR code again to link again.",
+  "crm.whatsapp.reason.gatewayInactive": "CRM Studio is not active yet. Turn CRM Studio on above, then check again.",
+  "crm.whatsapp.reason.gatewayUnreachable": "The WhatsApp service did not answer. Keep the app open, then check again.",
+  "crm.whatsapp.reason.sessionFailed": "The WhatsApp session stopped working. Link again with a new QR code.",
+  "crm.whatsapp.reason.passkeyRequired":
+    "WhatsApp asks for an extra security step that cannot be done here. Link again to try once more.",
+  "crm.whatsapp.reason.unlinkIncomplete":
+    "The link on this computer is removed. Check Linked Devices on your phone and remove this device if it is still listed.",
+  "crm.whatsapp.reason.unknown":
+    "Linking failed for a reason that is not known yet. Link again and ask for help if it keeps failing.",
+  "crm.whatsapp.recovery.gatewayInactive": "Check Again",
+  "crm.whatsapp.recovery.gatewayUnreachable": "Check Again",
+  "crm.whatsapp.recovery.sessionFailed": "Link WhatsApp Again",
+  "crm.whatsapp.recovery.passkeyRequired": "Link WhatsApp Again",
+  "crm.whatsapp.recovery.unlinkIncomplete": "Check Again",
+  "crm.whatsapp.recovery.unknown": "Link WhatsApp Again",
 });
