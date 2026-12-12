@@ -23,7 +23,6 @@ import { WORKFLOWS_SYNC_COLLECTION } from "@openbot/contracts/team-protocol/sync
 import { WORKFLOW_BUILDER_CAPABILITY } from "@openbot/contracts/team-protocol/workflow-builder-v1";
 import { WORKFLOW_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/workflow-folders-v1";
 import {
-  WORKFLOW_PRESENCE_CAPABILITY,
   WORKFLOW_SPOT_EVENT,
   type WorkflowSpotEvent,
   type WorkflowSpotInput,
@@ -184,7 +183,8 @@ export function desktopWorkflowHost(serverId: string, server: () => ServerSummar
     mediaSupported() && (local() || serverSupportsCapability(server(), WORKFLOWS_MEDIA_SIZE_CAPABILITY));
   const agentFilesSupported = () => local() || serverSupportsCapability(server(), WORKFLOWS_AGENT_FILES_CAPABILITY);
   const foldersSupported = () => local() || serverSupportsCapability(server(), WORKFLOW_FOLDERS_CAPABILITY);
-  const presenceSupported = () => local() || serverSupportsCapability(server(), WORKFLOW_PRESENCE_CAPABILITY);
+  // Presence spots have no transport wired in this build: the action stays hidden.
+  const presenceSupported = () => false;
   const hostGitHub = hostGitHubConnectorPort(() => (githubSupported() ? serverId : undefined));
   const mediaUrl = (attachmentId: string) =>
     local()
