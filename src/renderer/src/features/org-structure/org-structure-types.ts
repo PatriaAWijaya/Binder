@@ -83,6 +83,8 @@ export interface OrgStructureNode {
   name: string;
   /** The org role of an agent node, or null for a division node. */
   orgRole: CompanyOrgRole | null;
+  /** The agent picture fields, so the card draws the same avatar as every other surface. */
+  avatar: Pick<AgentProfile, "avatarSeed" | "avatarHue" | "avatarColor" | "avatarUrl"> | null;
   /** The model the card shows: the contract model for the CEO, the agent model otherwise. */
   model: string | null;
   provider: AgentProviderRef | null;
@@ -174,6 +176,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
       divisionId: null,
       name: ceoOrgNode.name,
       orgRole: "ceo",
+      avatar: profile ?? null,
       model: ceoOrgNode.contractModel ?? profile?.model ?? company.ceoModel ?? null,
       provider: profile?.provider ?? null,
       isCeo: true,
@@ -208,6 +211,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
       divisionId: division.id,
       name: division.name,
       orgRole: null,
+      avatar: null,
       model: null,
       provider: null,
       isCeo: false,
@@ -247,6 +251,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
       divisionId,
       name: orgNode.name,
       orgRole: member?.orgRole ?? null,
+      avatar: profile ?? null,
       model: profile?.model ?? null,
       provider: profile?.provider ?? null,
       isCeo: false,
@@ -288,6 +293,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
       divisionId: null,
       name: proposal.title,
       orgRole: null,
+      avatar: null,
       model: null,
       provider: null,
       isCeo: false,
@@ -325,6 +331,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
       divisionId: approvedDivision?.targetId ?? null,
       name: proposal.title,
       orgRole: "division_head",
+      avatar: null,
       model: proposal.targetModel,
       provider:
         proposal.targetProvider !== null && isAgentProviderRef(proposal.targetProvider)
@@ -376,6 +383,7 @@ export function buildOrgStructure(input: OrgStructureInput): OrgStructureModel {
         divisionId: orgNode.divisionId,
         name: orgNode.name,
         orgRole: memberByAgentId.get(orgNode.agentId)?.orgRole ?? null,
+        avatar: profile ?? null,
         model: profile?.model ?? null,
         provider: profile?.provider ?? null,
         isCeo: false,

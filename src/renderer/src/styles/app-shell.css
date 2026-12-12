@@ -2713,6 +2713,56 @@ textarea {
 
 /* A photo shows as the mobile app shows it: the image cropped to a circle, with no ring, border or
    background added, so its edge and colours stay as the person chose them. */
+/* Embun: the body breathes and the nub sways with a phase lag, transform only. The loop
+   runs only while the avatar is gated animated, and reduced motion stops it outright while
+   the pose stays readable standing still. The outline ring follows the body path the same
+   way it follows the Bloub silhouette. */
+.embun-avatar-svg .embun-body {
+  stroke: var(--agent-avatar-outline, transparent);
+  stroke-width: calc(var(--agent-avatar-outline-width, 1.5px) * 2);
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  vector-effect: non-scaling-stroke;
+}
+
+.embun-animated .embun-body-anim {
+  transform-box: view-box;
+  transform-origin: 32px 56px;
+  animation: embun-breathe 3.6s ease-in-out infinite;
+}
+
+.embun-animated .embun-nub-anim {
+  transform-box: view-box;
+  animation: embun-sway 3.6s ease-in-out -0.35s infinite;
+}
+
+@keyframes embun-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.025);
+  }
+}
+
+@keyframes embun-sway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .embun-animated .embun-body-anim,
+  .embun-animated .embun-nub-anim {
+    animation: none;
+  }
+}
+
 .agent-avatar-custom {
   overflow: hidden;
 }

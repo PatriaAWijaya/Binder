@@ -1,6 +1,12 @@
 import { BloubBot, type ExpressionId, POSES } from "@norbert_bodziony/bloub";
 import { PlushBot, type PlushState, type PlushTransition } from "@norbert_bodziony/bloub/plush";
 import { type AvatarMood, avatarMoodPresentation, type ShapeSafeStateId } from "@openbot/brand/bloub-avatar-motion";
+import {
+  EMBUN_POSE_FOR_MOOD,
+  type EmbunPose,
+  type EmbunRole,
+  resolveGeneratedAvatarKind,
+} from "@openbot/brand/embun-avatar";
 import type { AgentStepActivity, AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
 import { prefersReducedMotion } from "@openbot/ui/utils";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
@@ -16,6 +22,7 @@ import type { AgentProfile } from "../../data";
 import { documentFocused } from "../../document-focus";
 import { documentSoftwareRendering } from "../../document-rendering";
 import { observeOnScreen } from "../../on-screen";
+import { EmbunAvatar } from "./EmbunAvatar";
 
 // Cap avatar animation at 30fps: uncapped bloub clocks measured 30% renderer / 24% GPU
 // for two visible avatars. The shape is 24-40px, so the eye cannot see the difference.
@@ -161,6 +168,14 @@ interface AgentAvatarProps {
    * with larger eyes. 1 is the default size. A photo avatar ignores it.
    */
   eyeScale?: number;
+  /**
+   * The Embun role mark: a plain agent, a division head with a small bead, or a CEO with a
+   * taller nub and a gold bead. It shows only on the generated Embun. A custom picture and a
+   * picked Bloub face keep drawing as they did.
+   */
+  embunRole?: EmbunRole;
+  /** The Embun pose by name. Without it the mood chooses the pose. */
+  embunPose?: EmbunPose;
   class?: string;
   style?: Record<string, string>;
 }
@@ -212,6 +227,8 @@ export function AgentAvatar(props: AgentAvatarProps) {
           workingFaces={props.workingFaces === true}
           activity={props.activity ?? null}
           eyeScale={props.eyeScale}
+          embunRole={props.embunRole ?? "agent"}
+          embunPose={props.embunPose}
           class={className()}
           style={props.style}
         />
@@ -249,6 +266,8 @@ function GeneratedAvatar(props: {
   workingFaces: boolean;
   activity: AgentStepActivity | null;
   eyeScale?: number | undefined;
+  embunRole: EmbunRole;
+  embunPose?: EmbunPose | undefined;
   class: string;
   style?: Record<string, string> | undefined;
 }) {
@@ -303,6 +322,17 @@ function GeneratedAvatar(props: {
   // plush. It shows each mood with the flat faces, and a busy one breathes. It has no orbit rings, as
   // the plush has none.
   const flat = createMemo(() => avatarStyleForSeed(props.seed) === "flat");
+  // Embun is the generated default. A shape or expression preview and a seed that carries a
+  // picked Bloub face keep drawing Bloub, so a choice already made stays on screen.
+  const embun = createMemo(
+    () =>
+      resolveGeneratedAvatarKind({
+        seed: props.seed,
+        shapePreview: props.shape !== undefined,
+        expressionPreview: props.expression !== undefined,
+      }) === "embun",
+  );
+  const embunPose = (): EmbunPose => props.embunPose ?? (hovered() ? "listening" : EMBUN_POSE_FOR_MOOD[props.mood]);
   const flatAppearance = createMemo(
     () => {
       const presentation = avatarMoodPresentation(props.mood);
@@ -482,35 +512,49 @@ function GeneratedAvatar(props: {
   return (
     <span
       ref={element}
-      class={`${props.class} agent-avatar-bloub`}
+      class={`${props.class} ${embun() ? "agent-avatar-embun" : "agent-avatar-bloub"}`}
       style={spanStyle()}
       data-avatar="generated"
       data-mood={props.mood}
       data-breathe={flatBreathe()}
       aria-hidden="true"
     >
-      <Show when={flat()} fallback={plushAvatar()}>
-        <Show
-          when={!reducedMotion()}
-          fallback={
-            <Show when={flatAppearance()} keyed>
-              {(frozen) => (
-                <BloubBot
-                  size={100}
-                  shape={frozen.shape}
-                  color={frozen.color}
-                  expression={frozen.expression}
-                  state={frozen.state}
-                  frozenAt={POSES[frozen.state]}
-                  ariaLabel=""
-                  class="bloub-avatar-svg"
-                />
-              )}
+      <Show
+        when={embun()}
+        fallback={
+          <Show when={flat()} fallback={plushAvatar()}>
+            <Show
+              when={!reducedMotion()}
+              fallback={
+                <Show when={flatAppearance()} keyed>
+                  {(frozen) => (
+                    <BloubBot
+                      size={100}
+                      shape={frozen.shape}
+                      color={frozen.color}
+                      expression={frozen.expression}
+                      state={frozen.state}
+                      frozenAt={POSES[frozen.state]}
+                      ariaLabel=""
+                      class="bloub-avatar-svg"
+                    />
+                  )}
+                </Show>
+              }
+            >
+              {flatAvatar()}
             </Show>
-          }
-        >
-          {flatAvatar()}
-        </Show>
+          </Show>
+        }
+      >
+        <EmbunAvatar
+          seed={props.seed}
+          hue={props.hue}
+          color={props.color}
+          role={props.embunRole}
+          pose={embunPose()}
+          animated={animated() && !reducedMotion()}
+        />
       </Show>
     </span>
   );

@@ -1,5 +1,6 @@
 import { BloubBot, POSES } from "@norbert_bodziony/bloub";
 import type { AvatarMood } from "@openbot/brand/bloub-avatar-motion";
+import { EMBUN_POSES, type EmbunRole } from "@openbot/brand/embun-avatar";
 import { Button } from "@openbot/ui";
 import { bloubAvatarProfile } from "@openbot/ui/bloub-avatar";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
@@ -206,6 +207,65 @@ export const PersonAvatars: AgentStory = {
       {STORY_PRESENCE.members.slice(0, 3).map((member) => (
         <TeamPersonAvatar member={member} large />
       ))}
+    </div>
+  ),
+};
+
+const EMBUN_ROLES = ["ceo", "head", "agent"] as const satisfies readonly EmbunRole[];
+
+/**
+ * Embun, the generated default: nine poses across the three roles, then the same agent at
+ * 16 and 32 px. The nub carries the pose, the CEO nub stands taller with a gold bead, the
+ * division head wears a small dark bead, and a plain agent is plain. The silhouette and the
+ * two eyes are what must read at 16 px.
+ */
+export const Embun: AgentStory = {
+  render: () => (
+    <div
+      class="grid gap-6 p-8"
+      style={{ background: "var(--openbot-bg-canvas)", color: "var(--openbot-text-primary)" }}
+    >
+      {EMBUN_ROLES.map((role) => (
+        <section class="grid gap-3" aria-label={`Embun ${role} poses`}>
+          <strong class="text-sm capitalize">{role}</strong>
+          <div class="flex items-end gap-5">
+            {EMBUN_POSES.map((pose) => (
+              <div class="grid justify-items-center gap-2">
+                <AgentAvatar
+                  seed="story-embun"
+                  hue={215}
+                  embunRole={role}
+                  embunPose={pose}
+                  motion="hover"
+                  style={{ width: "48px", height: "48px" }}
+                />
+                <small style={{ color: "var(--openbot-text-muted)" }}>{pose}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+      <section class="grid gap-3" aria-label="Embun small sizes">
+        <strong class="text-sm">16 and 32 px</strong>
+        <div class="flex items-end gap-5">
+          {EMBUN_ROLES.map((role) =>
+            [16, 32].map((size) => (
+              <div class="grid justify-items-center gap-2">
+                <AgentAvatar
+                  seed="story-embun"
+                  hue={215}
+                  embunRole={role}
+                  motion="hover"
+                  style={{ width: `${size}px`, height: `${size}px` }}
+                />
+                <small style={{ color: "var(--openbot-text-muted)" }}>
+                  {role} {size}
+                </small>
+              </div>
+            )),
+          )}
+        </div>
+      </section>
     </div>
   ),
 };
