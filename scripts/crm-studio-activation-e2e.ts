@@ -2,7 +2,7 @@
  * End to end proof for local CRM Studio activation, on synthetic data only.
  *
  * Covers: licence refusal starts nothing, owner exemption, a valid signed
- * licence code, activation of all five services in graph order, the Studio
+ * licence code, activation of all six services in graph order, the Studio
  * page and MCP counts through the database gateway, gateway scope and auth
  * refusals, redacted service logs, a fresh install with no operator account,
  * and a clean stop. Writes a JSON report and exits nonzero on any failure.
@@ -84,6 +84,26 @@ const studioText = () => ({
   empty: "Not answering",
 });
 const hostPath = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
+const whatsappBuildDir = await mkdtemp(join(tmpdir(), "crm-whatsapp-build-"));
+await Bun.build({
+  entrypoints: [join(import.meta.dir, "..", "src", "main", "crm-whatsapp-launcher.ts")],
+  target: "node",
+  format: "cjs",
+  outdir: whatsappBuildDir,
+  naming: "launcher.cjs",
+});
+await Bun.build({
+  entrypoints: [join(import.meta.dir, "crm-whatsapp-fake-gateway.ts")],
+  target: "node",
+  format: "cjs",
+  outdir: whatsappBuildDir,
+  naming: "fake.cjs",
+});
+const whatsappOptions = {
+  whatsappEntryPath: join(whatsappBuildDir, "fake.cjs"),
+  whatsappLauncherPath: join(whatsappBuildDir, "launcher.cjs"),
+  whatsappExecPath: "node",
+};
 
 async function waitFor(label: string, read: () => Promise<boolean>, timeoutMs = 30_000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
@@ -106,6 +126,7 @@ const runtimeA = new CrmStudioRuntime({
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   licencePublicKeyHex: publicKeyHex,
+  ...whatsappOptions,
 });
 const refused = await runtimeA.activate();
 check(
@@ -127,14 +148,14 @@ await writeFile(
 );
 const active = await runtimeA.retry();
 check(
-  "valid licence activates all five services",
+  "valid licence activates all six services",
   active.state === "active" && active.services?.every((service) => service.state === "active") === true,
   JSON.stringify(active.services),
 );
 check(
   "service graph order",
   JSON.stringify(active.services?.map((service) => service.id)) ===
-    JSON.stringify(["crm-database", "crm-worker", "crm-gateway", "crm-studio-ui", "crm-mcp"]),
+    JSON.stringify(["crm-database", "crm-worker", "crm-gateway", "crm-whatsapp", "crm-studio-ui", "crm-mcp"]),
 );
 
 // 2. Studio page and MCP counts read through the gateway. Fresh install is empty.
@@ -192,6 +213,7 @@ const runtimeB = new CrmStudioRuntime({
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   licencePublicKeyHex: publicKeyHex,
+  ...whatsappOptions,
 });
 const ownerActive = await runtimeB.activate();
 check("owner activates without licence", ownerActive.state === "active", JSON.stringify(ownerActive.services));

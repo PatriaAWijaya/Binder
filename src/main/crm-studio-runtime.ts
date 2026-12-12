@@ -7,9 +7,11 @@
 // if it controlled the joined host.
 //
 // Graph, in start order: crm-database (in process), crm-worker (child),
-// crm-gateway (the in process database gateway endpoint), crm-studio-ui
-// (child), crm-mcp (child). The WhatsApp gateway is a later stage and is not
-// built here. Children reach the database only through the gateway.
+// crm-gateway (the in process database gateway endpoint), crm-whatsapp (the
+// WAHA NOWEB sidecar child), crm-studio-ui (child), crm-mcp (child).
+// Children reach the database only through the gateway. Activation starts
+// the WhatsApp gateway process only; it creates no session and pairs no
+// number.
 //
 // The licence gate runs before any service starts. A refusal starts nothing
 // and reports `license-expired`. Status payloads carry state, reason codes,
@@ -33,16 +35,37 @@ import {
 } from "../../plugins/crm-studio/foundation/supervisor/index";
 import { CrmDatabaseGateway } from "./crm-database-gateway";
 import { type CrmLicenceCipher, checkCrmLicence } from "./crm-licence";
+import {
+  CrmWhatsappGateway,
+  loadOrCreateWhatsappApiKey,
+  type WhatsappMessage,
+  WhatsappSendGuard,
+  type WhatsappSendMode,
+  WhatsappWebhookReceiver,
+  whatsappSidecarEnv,
+} from "./crm-whatsapp";
 
-const CRM_SERVICE_IDS = ["crm-database", "crm-worker", "crm-gateway", "crm-studio-ui", "crm-mcp"] as const;
+const CRM_SERVICE_IDS = [
+  "crm-database",
+  "crm-worker",
+  "crm-gateway",
+  "crm-whatsapp",
+  "crm-studio-ui",
+  "crm-mcp",
+] as const;
 export type CrmServiceId = (typeof CRM_SERVICE_IDS)[number];
 
 interface CrmChildSpawnInput {
   serviceId: string;
   port: number;
-  /** First stdin line for the host: role, gateway port and token, Studio text. */
-  configLine: string;
+  /** First stdin line for the host: role, gateway port and token, Studio text. Null for the WhatsApp sidecar, which reads its environment only. */
+  configLine: string | null;
   env: Record<string, string>;
+  /** Entry override. The WhatsApp sidecar runs its launcher; other children run the service host. */
+  entryPath?: string;
+  cwd?: string;
+  /** Executable override for the node spawner. Electron utilityProcess ignores it. */
+  execPath?: string;
   onLine: (stream: "stdout" | "stderr", line: string) => void;
 }
 
@@ -67,6 +90,20 @@ export interface CrmStudioRuntimeOptions {
   licencePublicKeyHex?: string;
   /** The existing secure store cipher. The stored licence code is sealed with it. */
   licenceCipher?: CrmLicenceCipher;
+  /**
+   * The WAHA entry (`dist/main.js`) and its loopback launcher. A null entry
+   * means the bundle is absent; the WhatsApp service then fails honestly
+   * instead of reporting a gateway that is not there.
+   */
+  whatsappEntryPath?: string | null;
+  whatsappLauncherPath?: string;
+  /** System node for development and tests. Packaged runs use utilityProcess. */
+  whatsappExecPath?: string;
+  whatsappSessionName?: string;
+  /** Send guard. Test mode with the configured numbers is the app default. */
+  whatsappSendMode?: WhatsappSendMode;
+  whatsappTestNumbers?: readonly string[];
+  onWhatsappMessage?: (message: WhatsappMessage) => void;
   log?: (message: string) => void;
 }
 
@@ -145,14 +182,16 @@ export class CrmServiceLogWriter {
 /** Plain child process spawner for tests and development. The app injects utilityProcess. */
 export function createNodeChildSpawner(hostPath: string, execPath: string = process.execPath): CrmChildSpawner {
   return (input) => {
-    const child = spawn(execPath, [hostPath], {
+    const child = spawn(input.execPath ?? execPath, [input.entryPath ?? hostPath], {
+      cwd: input.cwd,
       env: { ...process.env, ...input.env, BINDER_SERVICE_PORT: String(input.port) },
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
     if (child.stdout) attachLineReader(child.stdout, (line) => input.onLine("stdout", line));
     if (child.stderr) attachLineReader(child.stderr, (line) => input.onLine("stderr", line));
-    child.stdin?.write(`${input.configLine}\n`);
+    if (input.configLine !== null) child.stdin?.write(`${input.configLine}\n`);
+    else child.stdin?.end();
     const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => {
       child.on("exit", (code, signal) => resolve({ code, signal }));
       child.on("error", () => resolve({ code: null, signal: null }));
@@ -185,6 +224,10 @@ interface ActivationState {
   supervisor: Supervisor | null;
   tokens: Map<string, string>;
   databaseError: string | null;
+  whatsappApiKey: string;
+  whatsapp: CrmWhatsappGateway;
+  webhook: WhatsappWebhookReceiver;
+  webhookSecret: string;
 }
 
 export class CrmStudioRuntime {
@@ -233,6 +276,11 @@ export class CrmStudioRuntime {
   /** The loopback port of one active child service, or null. */
   servicePort(serviceId: CrmServiceId): number | null {
     return this.#activation?.supervisor?.getService(serviceId)?.port ?? null;
+  }
+
+  /** Main process WhatsApp client, or null while inactive. Never exposed to the renderer. */
+  whatsapp(): CrmWhatsappGateway | null {
+    return this.#activation?.whatsapp ?? null;
   }
 
   studioUrl(): string | null {
@@ -346,6 +394,37 @@ export class CrmStudioRuntime {
     await mkdir(join(root, "backups"), { recursive: true, mode: 0o700 });
     await mkdir(join(root, "runtime"), { recursive: true, mode: 0o700 });
     await mkdir(join(root, "logs"), { recursive: true, mode: 0o700 });
+    await mkdir(join(root, "whatsapp", "files"), { recursive: true, mode: 0o700 });
+
+    const whatsappApiKey = await loadOrCreateWhatsappApiKey(root, this.#options.licenceCipher);
+    registerSecretValue(whatsappApiKey);
+    const webhookSecret = randomBytes(32).toString("base64url");
+    registerSecretValue(webhookSecret);
+    const webhook = new WhatsappWebhookReceiver({
+      secret: webhookSecret,
+      onMessage: (message) => {
+        this.#logs.write("crm-whatsapp", "stdout", `whatsapp message received (${message.body.length} chars)`);
+        this.#options.onWhatsappMessage?.(message);
+      },
+      log: (message) => this.#logs.write("crm-whatsapp", "stderr", message),
+    });
+    await webhook.start();
+    const whatsapp = new CrmWhatsappGateway({
+      baseUrl: () => {
+        const port = this.#activation?.supervisor?.getService("crm-whatsapp")?.port;
+        return port ? `http://127.0.0.1:${port}` : null;
+      },
+      apiKey: () => this.#activation?.whatsappApiKey ?? null,
+      sessionName: this.#options.whatsappSessionName,
+      guard: new WhatsappSendGuard({
+        mode: this.#options.whatsappSendMode ?? "test",
+        testNumbers: this.#options.whatsappTestNumbers ?? [],
+      }),
+      webhook: () => {
+        const url = webhook.url;
+        return url ? { url, secret: webhookSecret } : null;
+      },
+    });
 
     const restoreFrom = this.#pendingRestore;
     this.#pendingRestore = undefined;
@@ -379,6 +458,10 @@ export class CrmStudioRuntime {
       supervisor: null,
       tokens,
       databaseError: null,
+      whatsappApiKey,
+      whatsapp,
+      webhook,
+      webhookSecret,
     };
     const definitions = this.#definitions(activation, gatewayPort);
     const supervisor = new Supervisor(definitions);
@@ -455,6 +538,7 @@ export class CrmStudioRuntime {
     this.#activation = null;
     if (!activation) return;
     await activation.supervisor?.stop().catch(() => undefined);
+    await activation.webhook.stop().catch(() => undefined);
     await activation.gateway.close().catch(() => undefined);
     await this.#logs.flush();
   }
@@ -606,6 +690,53 @@ export class CrmStudioRuntime {
         },
         startTimeoutMs: 30_000,
         healthIntervalMs: 10_000,
+        restart,
+      },
+      {
+        id: "crm-whatsapp",
+        dependsOn: ["crm-database", "crm-gateway"],
+        adapter: {
+          spawn: (_definition: ServiceDefinition, context: { port?: number; env: Record<string, string> }) => {
+            const entryPath = this.#options.whatsappEntryPath ?? null;
+            const launcherPath = this.#options.whatsappLauncherPath;
+            if (!entryPath || !launcherPath) {
+              throw new Error("WhatsApp gateway bundle is not present in this installation");
+            }
+            return this.#options.spawnChild({
+              serviceId: "crm-whatsapp",
+              port: context.port ?? 0,
+              configLine: null,
+              entryPath: launcherPath,
+              execPath: this.#options.whatsappExecPath,
+              cwd: join(this.#options.rootDir, "whatsapp"),
+              env: {
+                ...context.env,
+                ...whatsappSidecarEnv({
+                  rootDir: this.#options.rootDir,
+                  port: context.port ?? 0,
+                  apiKey: activation.whatsappApiKey,
+                  entryPath,
+                }),
+              },
+              onLine: (stream, line) => this.#logs.write("crm-whatsapp", stream, line),
+            });
+          },
+        },
+        needsPort: true,
+        healthCheck: async (context: { port?: number }) => {
+          if (!context.port) return false;
+          const probe = new CrmWhatsappGateway({
+            baseUrl: () => `http://127.0.0.1:${context.port}`,
+            apiKey: () => activation.whatsappApiKey,
+            guard: new WhatsappSendGuard({ mode: "test", testNumbers: [] }),
+          });
+          return probe.health();
+        },
+        startTimeoutMs: 120_000,
+        healthPollMs: 500,
+        healthIntervalMs: 10_000,
+        healthFailureThreshold: 3,
+        stopTimeoutMs: 15_000,
         restart,
       },
       {

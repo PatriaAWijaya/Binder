@@ -9,16 +9,18 @@ import { attachLineReader, type CrmChildSpawner } from "./crm-studio-runtime";
 
 export function createElectronChildSpawner(): CrmChildSpawner {
   return (input) => {
-    const child = utilityProcess.fork(join(__dirname, "crm-service-host.js"), [], {
+    const child = utilityProcess.fork(input.entryPath ?? join(__dirname, "crm-service-host.js"), [], {
       serviceName: `BINDER ${input.serviceId}`,
       stdio: ["ignore", "pipe", "pipe"],
+      cwd: input.cwd,
       env: { ...process.env, ...input.env, BINDER_SERVICE_PORT: String(input.port) },
     });
     if (child.stdout) attachLineReader(child.stdout, (line) => input.onLine("stdout", line));
     if (child.stderr) attachLineReader(child.stderr, (line) => input.onLine("stderr", line));
     // The config travels by message, never by environment, so the gateway
-    // token stays out of the child environment.
-    child.postMessage(JSON.parse(input.configLine));
+    // token stays out of the child environment. The WhatsApp sidecar has no
+    // config line; its API key travels in its environment only.
+    if (input.configLine !== null) child.postMessage(JSON.parse(input.configLine));
     const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => {
       child.once("exit", (code) => resolve({ code, signal: null }));
     });

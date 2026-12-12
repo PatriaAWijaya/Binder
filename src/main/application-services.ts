@@ -1509,6 +1509,20 @@ export async function createApplicationServices({
       empty: language.translate("crm.activation.studio.empty"),
     }),
     licenceCipher: safeStorageCipher("error.app.secretStorageUnavailable"),
+    // The WAHA bundle ships in resources once packaging lands. Until then a
+    // development entry can be named explicitly; without either, the
+    // WhatsApp service fails honestly and activation reports the failure.
+    whatsappEntryPath: (() => {
+      const packaged = join(process.resourcesPath, "waha", "dist", "main.js");
+      if (app.isPackaged && existsSync(packaged)) return packaged;
+      const development = process.env.BINDER_WAHA_ENTRY;
+      return development && existsSync(development) ? development : null;
+    })(),
+    whatsappLauncherPath: join(__dirname, "crm-whatsapp-launcher.js"),
+    whatsappTestNumbers: (process.env.BINDER_CRM_WHATSAPP_TEST_NUMBERS ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
     log: (message) => logger.info(message),
   });
   teardown.push(TEARDOWN_ORDER.crmStudio, "the local CRM Studio runtime", () => crmStudio.stop());

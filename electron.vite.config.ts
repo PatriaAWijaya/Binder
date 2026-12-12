@@ -51,6 +51,8 @@ export default defineConfig({
           "voice-speech-host": resolve("src/main/voice-speech-host.ts"),
           // The bundled CRM child services (worker, Studio UI, MCP) are their own processes.
           "crm-service-host": resolve("src/main/crm-service-host.ts"),
+          // The WhatsApp sidecar launcher forces loopback, then loads WAHA by path.
+          "crm-whatsapp-launcher": resolve("src/main/crm-whatsapp-launcher.ts"),
         },
       },
     },
