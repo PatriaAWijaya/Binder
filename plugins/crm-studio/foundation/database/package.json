@@ -1,0 +1,17 @@
+{
+  "name": "@binder/crm-database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Layanan database PGlite pintu tunggal untuk CRM Studio (Tahap 2 fondasi bundling).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "e2e": "bun scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-pgvector": "0.1.3"
+  }
+}
