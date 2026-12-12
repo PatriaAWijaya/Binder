@@ -12,7 +12,12 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 const FORBIDDEN: readonly { pattern: string; reason: string }[] = [
-  { pattern: "install.sh", reason: "terminal install instructions must not reach users" },
+  // The bare word install.sh also appears in third-party skill documents
+  // inside the skill catalog, where it describes excluded installer scripts.
+  // The forbidden shape is the instruction to run one, which is what the
+  // CRM Studio page used to tell users.
+  { pattern: "run install.sh", reason: "terminal install instructions must not reach users" },
+  { pattern: "install the package first", reason: "terminal install instructions must not reach users" },
   { pattern: "Find 10 restaurants in Surabaya", reason: "CRM pilot tester prompt" },
   { pattern: "restaurants in Surabaya", reason: "CRM pilot tester content" },
   { pattern: "mitra fajar", reason: "tester company name from the owner account" },
