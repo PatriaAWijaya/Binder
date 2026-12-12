@@ -1,11 +1,14 @@
 // Narrow smoke for the activation machine and controller.
-// Run with bun from the repo root: bun src/renderer/src/features/crm/activation/activation-smoke.ts
-// It lives in this folder while the frame is standalone. It moves to scripts at integration time.
+// Run with bun from the repo root: bun scripts/crm-activation-smoke.ts
 // Prints one PASS or FAIL line per case plus a JSON summary.
 // Exit code is 1 on any failure.
 
-import { activationError, activationFixtureText, createFakeActivationPort } from "./activation-fixtures";
-import type { ActivationState, ActivationStatus } from "./activation-machine";
+import {
+  activationError,
+  activationFixtureText,
+  createFakeActivationPort,
+} from "../src/renderer/src/features/crm/activation/activation-fixtures";
+import type { ActivationState, ActivationStatus } from "../src/renderer/src/features/crm/activation/activation-machine";
 import {
   ACTIVATION_REASONS,
   createActivationController,
@@ -15,7 +18,7 @@ import {
   reasonCodeOf,
   recoveryKindFor,
   transitionActivation,
-} from "./activation-machine";
+} from "../src/renderer/src/features/crm/activation/activation-machine";
 
 // This script runs under bun and never enters the renderer bundle.
 declare const process: { stdout: { write(text: string): void }; exitCode: number };

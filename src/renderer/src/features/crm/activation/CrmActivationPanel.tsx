@@ -1,34 +1,20 @@
-// Standalone Tahap 2 frame. No page imports this file yet.
-// Text comes from props until the i18n catalog keys land after the rebase decision.
-// The local css import moves to the app stylesheet at integration time.
-import "./activation.css";
+// The CRM Studio activation panel. Text and the port come from props. The
+// stylesheet loads from the app stylesheet cascade.
 
 import { Button } from "@openbot/ui";
 import type { JSX } from "@solidjs/web";
 import { createStore, createUniqueId, onSettled, Show } from "solid-js";
 import {
-  type ActivationReasonCode,
   type ActivationState,
-  type ActivationStatus,
+  type CrmActivationReasonText,
+  type CrmActivationText,
   createActivationController,
   primaryActionFor,
 } from "./activation-machine";
+
+export type { CrmActivationText } from "./activation-machine";
+
 import type { ActivationPort } from "./activation-port";
-
-export interface CrmActivationReasonText {
-  message: string;
-  recoveryLabel: string;
-}
-
-export interface CrmActivationText {
-  title: string;
-  description: string;
-  statusHeading: string;
-  statusLabel: Record<ActivationStatus, string>;
-  statusDescription: Record<ActivationStatus, string>;
-  actionLabel: { activate: string; starting: string; open: string };
-  reasonText: Record<ActivationReasonCode, CrmActivationReasonText>;
-}
 
 export interface CrmActivationPanelProps {
   port: ActivationPort;

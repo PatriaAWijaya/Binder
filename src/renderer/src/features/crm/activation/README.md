@@ -1,10 +1,11 @@
 # CRM activation frame (Tahap 2)
 
 One-button activation for CRM Studio: four honest statuses, one primary
-action, one recovery action per failure reason. This folder is a standalone
-frame. No page imports it yet. Integration waits for the rebase decision, so
-this folder touches no released page, no global stylesheet, and no i18n
-catalog.
+action, one recovery action per failure reason. `CrmActivationSection.tsx`
+connects the panel to the local IPC runtime and supplies English or
+Indonesian text from `crm.activation.*`. The panel appears only on the local
+CRM Studio page because the bundled services run on this computer. Joined
+servers and web clients keep the previous surface.
 
 ## Files
 
@@ -15,7 +16,7 @@ catalog.
 | `CrmActivationPanel.tsx` | Standalone SolidJS panel. Text and port come from props. |
 | `activation.css` | Local styles. Design tokens only, plus the 44px button height. |
 | `activation-fixtures.ts` | Story and test fixture. Example Indonesian text and a fake port. |
-| `activation-smoke.ts` | Narrow smoke for the machine and controller. Run with bun. |
+| `CrmActivationSection.tsx` | Local IPC port, i18n text, and panel placement. |
 | `CrmActivationPanel.test.tsx` | Narrow DOM proof. Behavior assertions only. |
 
 ## State machine
@@ -113,9 +114,9 @@ the shared `Button` loading state blocks activation and keeps focus.
 
 ## Text map (status to words)
 
-The fixture `activationFixtureText` is the example map in Indonesian. It is
-fixture text only. Production words come from the i18n catalog at
-integration time, in the shape of `CrmActivationText`:
+The fixture `activationFixtureText` is the example map in Indonesian for
+stories and tests. Production words come from the i18n catalog in the shape
+of `CrmActivationText`:
 
 - `statusLabel`: inactive "Belum aktif", starting "Sedang menyalakan",
   active "Aktif", failed "Gagal menyala".
@@ -131,7 +132,8 @@ integration time, in the shape of `CrmActivationText`:
 From the repo root:
 
 ```sh
-bun src/renderer/src/features/crm/activation/activation-smoke.ts
+bun scripts/crm-activation-smoke.ts
+bun scripts/crm-studio-activation-e2e.ts
 bun run test:desktop -- src/renderer/src/features/crm/activation/CrmActivationPanel.test.tsx --maxWorkers=1
 bun run typecheck:renderer
 ./node_modules/.bin/biome check --write --max-diagnostics=none src/renderer/src/features/crm/activation/
@@ -143,53 +145,17 @@ dispose. The DOM test proves the four statuses render with their words, the
 failed reason and recovery button show, starting blocks a second click, and
 recovery calls `recover` with the reason code.
 
-Repo test policy prefers E2E smoke scripts under `scripts/` and permits
-Vitest files only for protected areas. Both test files live in this folder
-only while the frame is standalone and the write territory is this folder.
-At integration time, move the smoke to `scripts/` and delete the DOM test or
-fold it into the integration E2E.
+The machine smoke lives under `scripts/`. The DOM test remains beside the
+panel as a narrow behavior proof. The integrated runtime proof is
+`scripts/crm-studio-activation-e2e.ts` on synthetic data.
 
-## Integration points (after the rebase decision)
+## Integration state
 
-1. Renderer: import `CrmActivationPanel` in the CRM plugin surface that
-   replaces the `install.sh` information text. Build the real
-   `ActivationPort` next to `crm-port.ts`: `getStatus` from the supervisor
-   health check, `activate` and `retry` from the supervisor start call,
-   `recover` for backup restore and license renewal, `open` for the Studio
-   panel, `subscribe` from supervisor status events.
-2. Styles: move the `activation.css` import into `src/renderer/src/styles.css`
-   in cascade order and delete the local import in the panel. The local
-   import exists only so the standalone frame renders in tests and stories.
-3. Story: add a story under `src/renderer/stories/` that renders the panel
-   with `activationFixtureText` and `createFakeActivationPort`, one story per
-   status. Stories stay in that folder by repo rule.
-4. Contracts: when the supervisor lands, add `starting` and the new reason
-   codes to the IPC status contract. Keep `unreachable`, `wrong-service`,
-   and `timeout` spelled as they are. Map contract values to
-   `ActivationState` in the port adapter, not in the panel.
-5. Joined servers: activation is local to this computer (bundled services),
-   so the panel belongs on the local surface only. State that reason at the
-   gate when the page wires it.
-
-## i18n points (after the rebase decision)
-
-This session does not edit the catalogs. At integration time:
-
-1. Add keys to the `crm` area in
-   `packages/i18n/src/messages/en/crm.ts`, for example
-   `crm.activation.title`, `crm.activation.description`,
-   `crm.activation.statusHeading`, `crm.activation.status.inactive`,
-   `crm.activation.status.starting`, `crm.activation.status.active`,
-   `crm.activation.status.failed`, one `crm.activation.statusDescription.*`
-   per status, `crm.activation.action.activate`,
-   `crm.activation.action.starting`, `crm.activation.action.open`, and per
-   reason code `crm.activation.reason.<code>` plus
-   `crm.activation.recovery.<code>`.
-2. Build `CrmActivationText` at the call site from `useText()` in
-   `@openbot/ui/text`, mapping status and reason codes to keys, not to text.
-   The panel keeps receiving plain strings through props, so no panel change
-   is needed.
-3. Add translations or record the keys in `packages/i18n/untranslated.json`
-   per `docs/i18n.md`, then run `bun run i18n:check`.
-4. English is the catalog source. The Indonesian fixture sentences are the
-   plain-language reference for meaning, not catalog input.
+The local page imports `CrmActivationSection`, which builds the real port
+from `app:get-crm-activation`, `app:activate-crm`,
+`app:retry-crm-activation`, `app:recover-crm-activation`,
+`app:open-crm-studio`, and the `app:crm-activation-status` event. Preload
+decodes every status payload. `activation.css` is imported by
+`src/renderer/src/styles.css`. Stories cover inactive, starting, active,
+and failed. English and Indonesian keys live under `crm.activation.*`.
+Other locales are recorded as untranslated until translated.

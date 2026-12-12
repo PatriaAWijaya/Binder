@@ -356,6 +356,12 @@ export interface MarketplaceModel {
    * client that cannot ask, such as the web client on a joined server.
    */
   checkCrmStudio?: (() => Promise<CrmStudioStatus>) | undefined;
+  /**
+   * The local CRM Studio activation panel. Present only on this computer,
+   * because the bundled services run here. Absent for a joined server and in
+   * the web client, which keep the current CRM surface.
+   */
+  crmActivationPanel?: (() => JSX.Element) | undefined;
   /** The connector of a `connector` app. */
   connector: (id: ConnectorId) => MarketplaceConnector | undefined;
 

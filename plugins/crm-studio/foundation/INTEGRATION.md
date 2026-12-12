@@ -1,6 +1,6 @@
 # CRM foundation integration interface
 
-Status: standalone Tahap 2 modules. Nothing in this document is wired into the released app yet. The rebase position still waits for Patria. Integration after that verdict connects these contracts. It does not rewrite the modules.
+Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, six Python MCP skill servers, and the WhatsApp gateway remain held for their own stages.
 
 ## Modules
 
@@ -10,7 +10,7 @@ Status: standalone Tahap 2 modules. Nothing in this document is wired into the r
 | Supervisor | `plugins/crm-studio/foundation/supervisor/` | Service order, health checks, bounded restart, rollback, honest aggregate status |
 | Activation frame | `src/renderer/src/features/crm/activation/` | Four status states, one primary action, plain recovery reasons, injected port and text |
 
-## Ownership after integration
+## Ownership
 
 The Electron main process owns one CRM foundation runtime for the local computer. It creates the database service and the supervisor. It registers the supervisor services in dependency order. It stops them in reverse order during app shutdown. It calls the supervisor synchronous child cleanup only on the final exit path.
 
@@ -49,7 +49,7 @@ Health checks are real requests or real database queries. A process that only ex
 
 ## Database access for other processes
 
-Python workers, MCP servers, and Studio UI must not open the PGlite files. The main process exposes one local database gateway after integration. The gateway accepts a small versioned request shape and forwards it to `database.client(name)`.
+Python workers, MCP servers, and Studio UI must not open the PGlite files. The main process exposes one local database gateway. The gateway accepts a small versioned request shape and forwards it to `database.client(name)`.
 
 ```ts
 type CrmDatabaseRequest =
@@ -63,7 +63,7 @@ The gateway transport is a local socket or an authenticated loopback endpoint ch
 
 Dump and restore stay main process operations. The renderer may request them through narrow commands. It never receives a file path that it can choose freely.
 
-## IPC contract to add
+## IPC contract
 
 Extend the released `CrmStudioStatus` instead of creating a second status vocabulary. Keep old reason codes. Add `starting` and the new reason codes from the activation catalog.
 
@@ -106,7 +106,7 @@ Activation checks the annual channel licence before any service starts. The owne
 
 ## Renderer connection
 
-Build the real activation port from the IPC commands. Map the IPC snapshot to `ActivationState` without renaming reason codes. Supply `CrmActivationText` from i18n keys under `crm.activation.*`. Move `activation.css` into the renderer style cascade. Add the panel to the local CRM surface and replace the old information text. Add one story per status from the existing fixtures. Move the machine smoke to `scripts/` and merge the DOM test into the integration E2E, as the activation README records.
+The activation port is built from the IPC commands in `CrmActivationSection.tsx`. It maps the IPC snapshot to `ActivationState` without renaming reason codes and supplies `CrmActivationText` from i18n keys under `crm.activation.*` in English and Indonesian. Other locales are recorded in `packages/i18n/untranslated.json`. `activation.css` is imported by the renderer style cascade. The panel replaces the old launch status on the local CRM Studio page only. Joined servers and web clients keep the previous surface. One story exists per status. The machine smoke lives at `scripts/crm-activation-smoke.ts`. The DOM panel test remains beside the panel as a narrow proof, and `scripts/crm-studio-activation-e2e.ts` proves the integrated runtime on synthetic data.
 
 The panel keeps one primary action. Inactive shows activate. Starting shows a busy action and blocks a second press. Active shows open. Failed shows the one recovery action for the reason.
 
@@ -118,19 +118,17 @@ Restart is bounded. A service that keeps failing ends in failed state. The super
 
 ## Packaging points
 
-Add the PGlite and pgvector packages to the app dependency graph only during integration. Unpack WASM assets where Electron packaging requires it. Measure the installer again after that change. Bundle the Python runtime, gateway, Studio UI, and MCP servers in their own stages. The foundation modules have no installer side effect today.
+PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. Python runtime packaging remains a later stage. The current Studio UI child serves a local counts page, the worker polls queue counts and sends nothing, and the MCP child serves read only health and counts tools.
 
-## Integration sequence after the rebase verdict
+## Integration state
 
-1. Reapply or merge these standalone folders first. They have no main process edits.
-2. Add database and supervisor construction to the main process behind a local only gate.
-3. Add the database gateway for bundled workers and MCP servers.
-4. Add IPC contract, preload decoding, and renderer port.
-5. Add i18n keys and the panel to the local CRM surface.
-6. Register gateway, Studio UI, worker, and MCP services as their stages land.
-7. Run clean install and upgrade gates on Mac after Patria activates the Mac.
-8. Run Windows CI smoke. Record plainly that Windows user experience remains unproven without a real Windows machine.
+1. Database and supervisor construction is in the main process behind a local only gate.
+2. The versioned authenticated loopback database gateway serves worker, Studio UI, and MCP children. They do not open PGlite files.
+3. IPC contract, preload decoding, status event, renderer port, i18n, and local panel are wired.
+4. The five service graph is registered in dependency order with reverse stop and partial rollback.
+5. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
+6. Windows user experience remains unproven without a real Windows machine.
 
 ## Deliberately held
 
-Main process wiring, IPC contract changes, preload decoding, i18n catalog keys, page placement, licence enforcement, database gateway transport, child log capture with redaction, gateway session handling, Studio UI serving, Python runtime packaging, data migration from the live Postgres stack, and installer packaging. Each item waits for the rebase order or its own stage.
+Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, WhatsApp gateway session handling, Python runtime packaging, the full three column Studio UI, six Python MCP skill servers and agent registration, channel dispatch, and a licence code entry screen. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.

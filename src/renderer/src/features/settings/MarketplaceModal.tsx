@@ -10,6 +10,7 @@ import { PluginUninstallDialog } from "@openbot/ui/features/settings/PluginUnins
 import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
+import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
 import {
@@ -49,10 +50,14 @@ export interface MarketplaceModalProps extends MarketplaceControllerProps {
 export function MarketplaceModal(props: MarketplaceModalProps) {
   const { t } = useText();
   const nav = createMarketplaceNavigation();
-  const controller = createMarketplaceController(props, (tools) => ({
-    form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
-    controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
-  }));
+  const controller = createMarketplaceController(
+    props,
+    (tools) => ({
+      form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
+      controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
+    }),
+    () => <CrmActivationSection />,
+  );
   const skillConfirmTitle = (confirm: PendingSkillConfirm) =>
     t(confirm.kind === "replace" ? "skill.confirm.replaceTitle" : "skill.confirm.removeTitle");
   const skillConfirmBody = (confirm: PendingSkillConfirm) =>

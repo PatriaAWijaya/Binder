@@ -355,4 +355,47 @@ export const messages = defineMessages("crm", {
   "crm.source.disconnectTitle": "Disconnect {source}?",
   "crm.source.disconnectBody":
     "BINDER stops the sync and deletes the key. The imported rows stay, and you can change them.",
+
+  // Local CRM Studio activation. The bundled services run on this computer.
+  "crm.activation.title": "CRM Studio on this computer",
+  "crm.activation.description":
+    "Turn CRM Studio on from this button. Every service runs inside the app on this computer. No terminal and no separate download.",
+  "crm.activation.statusHeading": "Status",
+  "crm.activation.status.inactive": "Not active",
+  "crm.activation.status.starting": "Turning on",
+  "crm.activation.status.active": "Active",
+  "crm.activation.status.failed": "Did not turn on",
+  "crm.activation.statusDescription.inactive": "CRM Studio is not running yet. Press the button below to turn it on.",
+  "crm.activation.statusDescription.starting": "CRM Studio is being prepared. Please wait a moment.",
+  "crm.activation.statusDescription.active": "CRM Studio is running and ready to use.",
+  "crm.activation.statusDescription.failed":
+    "CRM Studio could not turn on. Read the reason, then press the recovery button.",
+  "crm.activation.action.activate": "Turn on CRM Studio",
+  "crm.activation.action.starting": "Turning on",
+  "crm.activation.action.open": "Open CRM Studio",
+  "crm.activation.reason.unreachable": "CRM Studio did not answer. Keep the app open, then try again.",
+  "crm.activation.reason.wrongService":
+    "Another service is using the path CRM Studio needs. Close that other app, then try again.",
+  "crm.activation.reason.timeout": "CRM Studio took too long to answer. Wait a moment, then try again.",
+  "crm.activation.reason.portInUse": "Another app is using the port CRM Studio needs. Close that app, then try again.",
+  "crm.activation.reason.storageFull": "Storage is almost full. Free some space, then try again.",
+  "crm.activation.reason.dataUnreadable": "The old data cannot be opened. A backup copy is available to restore.",
+  "crm.activation.reason.licenseExpired": "The licence has ended or is missing. Renew the licence, then try again.",
+  "crm.activation.reason.unknown":
+    "CRM Studio did not turn on for a reason that is not known yet. Try again and ask for help if it keeps failing.",
+  "crm.activation.recovery.unreachable": "Try again",
+  "crm.activation.recovery.wrongService": "Closed, try again",
+  "crm.activation.recovery.timeout": "Try again",
+  "crm.activation.recovery.portInUse": "Closed, try again",
+  "crm.activation.recovery.storageFull": "Freed, try again",
+  "crm.activation.recovery.dataUnreadable": "Restore the backup copy",
+  "crm.activation.recovery.licenseExpired": "Licence renewed, try again",
+  "crm.activation.recovery.unknown": "Try again",
+  "crm.activation.studio.title": "CRM Studio",
+  "crm.activation.studio.description": "Your local CRM database on this computer.",
+  "crm.activation.studio.leads": "Leads",
+  "crm.activation.studio.campaigns": "Campaigns",
+  "crm.activation.studio.waiting": "Waiting replies",
+  "crm.activation.studio.empty":
+    "The database is not answering yet. Go back to the app and check the CRM Studio status.",
 });

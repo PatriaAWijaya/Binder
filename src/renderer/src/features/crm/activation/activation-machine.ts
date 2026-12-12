@@ -62,7 +62,7 @@ export type ActivationEvent =
 
 // Reason is kept only for status failed. A failed state always has a reason.
 // The same object is returned when it is already normal.
-export function normalizeActivationState(state: ActivationState): ActivationState {
+function normalizeActivationState(state: ActivationState): ActivationState {
   if (state.status === "failed") {
     if (state.reason !== null) return state;
     return { status: "failed", reason: "unknown" };
@@ -104,7 +104,7 @@ export function transitionActivation(state: ActivationState, event: ActivationEv
   }
 }
 
-export type ActivationPrimaryActionKind = "activate" | "starting" | "open" | "recover";
+type ActivationPrimaryActionKind = "activate" | "starting" | "open" | "recover";
 
 export interface ActivationPrimaryAction {
   kind: ActivationPrimaryActionKind;
@@ -273,4 +273,20 @@ export function createActivationController(
       unsubscribePort?.();
     },
   };
+}
+
+export interface CrmActivationReasonText {
+  message: string;
+  recoveryLabel: string;
+}
+
+/** Every word the activation panel shows, supplied by the caller from i18n. */
+export interface CrmActivationText {
+  title: string;
+  description: string;
+  statusHeading: string;
+  statusLabel: Record<ActivationStatus, string>;
+  statusDescription: Record<ActivationStatus, string>;
+  actionLabel: { activate: string; starting: string; open: string };
+  reasonText: Record<ActivationReasonCode, CrmActivationReasonText>;
 }

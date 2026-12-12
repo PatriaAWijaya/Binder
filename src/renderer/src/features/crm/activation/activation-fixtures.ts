@@ -2,10 +2,9 @@
 // Example Indonesian text lives here, never in production code.
 // Production text comes from the i18n catalog at integration time.
 
-import type { ActivationReasonCode, ActivationState } from "./activation-machine";
+import type { ActivationReasonCode, ActivationState, CrmActivationText } from "./activation-machine";
 import { INACTIVE_ACTIVATION, transitionActivation } from "./activation-machine";
 import type { ActivationPort } from "./activation-port";
-import type { CrmActivationText } from "./CrmActivationPanel";
 
 export const activationFixtureText: CrmActivationText = {
   title: "CRM Studio",
@@ -65,7 +64,7 @@ export const activationFixtureText: CrmActivationText = {
   },
 };
 
-export type FakeActivationOutcome = ActivationState | Error | Promise<ActivationState>;
+type FakeActivationOutcome = ActivationState | Error | Promise<ActivationState>;
 
 export interface FakeActivationPortOptions {
   status?: ActivationState;
@@ -74,7 +73,7 @@ export interface FakeActivationPortOptions {
   recoverOutcome?: FakeActivationOutcome;
 }
 
-export interface FakeActivationCalls {
+interface FakeActivationCalls {
   getStatus: number;
   activate: number;
   retry: number;
