@@ -77,6 +77,9 @@ if (treeStatus !== "") {
   throw new Error("The working tree is not clean. Commit or stash your changes, then prepare the release.");
 }
 
+// No tester or personal content ships: the bundle content gate must pass before a version moves.
+execFileSync("bun", ["scripts/check-bundle-content.ts"], { stdio: "inherit" });
+
 const versionSources = await Promise.all(target.versionFiles.map((path) => readFile(path, "utf8")));
 const versions = versionSources.map((source, index) => fileVersion(source, target.versionFiles[index] ?? ""));
 const currentVersion = versions[0] ?? "";
