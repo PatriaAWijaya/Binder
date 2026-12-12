@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Il catalogo di skill incluso è ora definitivo, con 751 skill.",
+          "Le divisioni nascono con un modello. Il CEO ne consiglia uno e la scheda di approvazione ti permette di confermarlo o cambiarlo.",
+          "Il programma di installazione per Windows si compila di nuovo, quindi gli installer per Windows, macOS e Linux vengono rilasciati dallo stesso albero dei sorgenti."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Vedi il workflow dell’azienda come un controllo in tempo reale: un pannello sopra la tela elenca le attività in corso, in attesa, completate e non riuscite per l’azienda e per ogni divisione.",
           "Le attività ora appaiono come nodi sotto ogni agente sulla tela dei workflow, con il loro stato e un filtro per nascondere le attività completate.",
           "CRM Studio ora è un plugin del Marketplace: raccogli, segmenta, prepara bozze, invia e fai follow-up da un unico Studio, con sei plugin MCP e un pulsante di avvio una volta collegato.",
-          "L’app ora include il catalogo di 754 skill, con dati azionari IDX in tempo reale, storytelling strutturato ad anello e operazioni di filiale virtuale.",
+          "L’app ora include il catalogo di 774 skill, con dati azionari IDX in tempo reale, storytelling strutturato ad anello e operazioni di filiale virtuale.",
           "Quattordici skill di UI di ibelick entrano nel catalogo del Marketplace.",
           "Il catalogo del Marketplace ora elenca le sei skill di CRM Studio in una nuova categoria Marketing."
         ]

@@ -135,6 +135,10 @@ jobs:
         if: env.CODE == 'true'
         run: bun run check:assets
 
+      - name: Check shipped content for tester data
+        if: env.CODE == 'true'
+        run: bun run check:bundle-content
+
       - name: Check Markdown links and anchors
         run: bun run check:doc-links
 

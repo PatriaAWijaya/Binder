@@ -34,7 +34,7 @@ import {
   TriangleAlert,
 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
 import { ProviderAccountRenameField } from "../../components/ProviderAccountList";
 import { type ConnectorDetail, ConnectorDetailPanel, connectorDescription } from "../connectors/ConnectorDetailPanel";
 import type { ConnectorId } from "../connectors/connectors";
@@ -71,6 +71,14 @@ const STATUS_LABEL = {
   idle: "marketplace.app.notConnected",
 } as const satisfies Record<MarketplaceAppStatus, string>;
 
+type CrmStudioState = "active" | "inactive" | "failed";
+
+const CRM_STUDIO_LABEL = {
+  active: "plugin.crmStudio.active",
+  inactive: "plugin.crmStudio.inactive",
+  failed: "plugin.crmStudio.failed",
+} as const;
+
 function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
   const { t } = useText();
   const model = () => props.scope.model;
@@ -106,21 +114,60 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     };
   };
 
+  /** Only CRM Studio while connected, and only when the host offers the main process check. */
+  const canCheck = () =>
+    props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG && !!model().checkCrmStudio;
+  /** Null means the first check has not answered yet. */
+  const [crmState, setCrmState] = createSignal<CrmStudioState | null>(null);
+  const [checking, setChecking] = createSignal(false);
+  let latestCheck = 0;
+  const runCheck = async () => {
+    const pending = model().checkCrmStudio?.();
+    if (!pending) return;
+    const id = ++latestCheck;
+    setChecking(true);
+    let next: CrmStudioState;
+    try {
+      next = (await pending).state;
+    } catch {
+      next = "failed";
+    }
+    if (id !== latestCheck) return;
+    setCrmState(next);
+    setChecking(false);
+  };
+  onSettled(() => {
+    if (canCheck()) void runCheck();
+  });
+
+  const statusLabel = () => {
+    if (!canCheck()) return t(STATUS_LABEL[props.app.status]);
+    const state = crmState();
+    if (checking() || state === null) return t("plugin.crmStudio.checking");
+    return t(CRM_STUDIO_LABEL[state]);
+  };
+  const crmProblem = (): "inactive" | "failed" | undefined => {
+    if (!canCheck()) return undefined;
+    const state = crmState();
+    return state === "inactive" || state === "failed" ? state : undefined;
+  };
+  const launch = () => {
+    if (!canCheck() || crmState() === "active") model().openUrl(CRM_STUDIO_URL);
+    else void runCheck();
+  };
+
   return (
     <IntegrationPage
       class="marketplace-plugin-page"
       logo={<AppMark app={props.app} />}
       name={props.app.name}
       status={props.app.status}
-      statusLabel={t(STATUS_LABEL[props.app.status])}
+      statusLabel={statusLabel()}
       subtitle={props.app.tagline}
       actions={
         <>
-          {/* No reachability check before the open: the renderer CSP does not allow a fetch to
-              localhost, so a check would always fail; a main-side check would need a new IPC
-              channel. The browser says so when Studio is down. */}
           <Show when={props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
-            <Button type="button" variant="default" size="sm" onClick={() => model().openUrl(CRM_STUDIO_URL)}>
+            <Button type="button" variant="default" size="sm" onClick={launch}>
               <ExternalLink aria-hidden="true" />
               {t("plugin.launchCrmStudio")}
             </Button>
@@ -147,31 +194,63 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
         </Show>
       }
       alert={
-        <Show when={props.app.status === "attention"}>
-          <Alert tone="warning" role="alert">
-            <AlertIcon>
-              <TriangleAlert />
-            </AlertIcon>
-            <AlertContent>
-              <Show
-                when={refused()}
-                fallback={
-                  <>
-                    <AlertTitle>{t("marketplace.app.partialTitle", { name: props.app.name })}</AlertTitle>
-                    <AlertDescription>{t("marketplace.app.partialDescription")}</AlertDescription>
-                  </>
-                }
-              >
-                {(app) => (
-                  <>
-                    <AlertTitle>{t("marketplace.app.signInTitle", { name: app().name })}</AlertTitle>
-                    <AlertDescription>{t("marketplace.app.signInDescription", { name: app().name })}</AlertDescription>
-                  </>
-                )}
-              </Show>
-            </AlertContent>
-          </Alert>
-        </Show>
+        <>
+          <Show when={crmProblem()}>
+            {(state) => (
+              <Alert tone="warning" role="alert">
+                <AlertIcon>
+                  <TriangleAlert />
+                </AlertIcon>
+                <AlertContent>
+                  <AlertTitle>
+                    {state() === "inactive" ? t("plugin.crmStudio.inactive") : t("plugin.crmStudio.failed")}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {state() === "inactive"
+                      ? t("plugin.crmStudio.inactiveDescription")
+                      : t("plugin.crmStudio.failedDescription")}
+                  </AlertDescription>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={checking()}
+                    onClick={() => void runCheck()}
+                  >
+                    {t("plugin.crmStudio.retry")}
+                  </Button>
+                </AlertContent>
+              </Alert>
+            )}
+          </Show>
+          <Show when={props.app.status === "attention"}>
+            <Alert tone="warning" role="alert">
+              <AlertIcon>
+                <TriangleAlert />
+              </AlertIcon>
+              <AlertContent>
+                <Show
+                  when={refused()}
+                  fallback={
+                    <>
+                      <AlertTitle>{t("marketplace.app.partialTitle", { name: props.app.name })}</AlertTitle>
+                      <AlertDescription>{t("marketplace.app.partialDescription")}</AlertDescription>
+                    </>
+                  }
+                >
+                  {(app) => (
+                    <>
+                      <AlertTitle>{t("marketplace.app.signInTitle", { name: app().name })}</AlertTitle>
+                      <AlertDescription>
+                        {t("marketplace.app.signInDescription", { name: app().name })}
+                      </AlertDescription>
+                    </>
+                  )}
+                </Show>
+              </AlertContent>
+            </Alert>
+          </Show>
+        </>
       }
       details={
         <AppInformation

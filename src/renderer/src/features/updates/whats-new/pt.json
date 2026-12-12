@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "O catálogo de habilidades incluído agora está finalizado, com 751 habilidades.",
+          "As divisões já nascem com um modelo. O CEO recomenda um, e o cartão de aprovação permite confirmá-lo ou alterá-lo.",
+          "O instalador do Windows volta a ser compilado, então os instaladores de Windows, macOS e Linux saem da mesma árvore."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Veja o fluxo de trabalho da empresa como um controle ao vivo: um painel acima do canvas lista as tarefas em execução, em espera, concluídas e com falha da empresa e de cada divisão.",
           "As tarefas agora aparecem como nós sob cada agente no canvas do fluxo de trabalho, com o status e um filtro para ocultar as tarefas concluídas.",
           "O CRM Studio agora é um plugin da Loja: colete, segmente, crie rascunhos, envie e faça o acompanhamento em um só Studio, com seis plugins MCP e um botão de lançamento depois de conectado.",
-          "O app agora traz o catálogo de 754 habilidades, com dados ao vivo de ações IDX, storytelling em estrutura de loop e operações de filiais virtuais.",
+          "O app agora traz o catálogo de 774 habilidades, com dados ao vivo de ações IDX, storytelling em estrutura de loop e operações de filiais virtuais.",
           "Quatorze habilidades de interface entram no catálogo da Loja, vindas de ibelick.",
           "O catálogo da Loja agora lista as seis habilidades do CRM Studio em uma nova categoria Marketing."
         ]

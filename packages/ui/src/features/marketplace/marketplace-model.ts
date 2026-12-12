@@ -1,5 +1,6 @@
 import type {
   ClientAgentSummary,
+  CrmStudioStatus,
   GithubSkillSource,
   InstalledSkill,
   MarketplaceAgentDetail,
@@ -350,6 +351,11 @@ export interface MarketplaceModel {
   /** Copies the shared link of an agent or a skill. */
   copyListingLink: (link: MarketplaceListingLink) => void;
   openUrl: (url: string) => void;
+  /**
+   * Reads whether CRM Studio answers on this computer, through the main process. Absent on a
+   * client that cannot ask, such as the web client on a joined server.
+   */
+  checkCrmStudio?: (() => Promise<CrmStudioStatus>) | undefined;
   /** The connector of a `connector` app. */
   connector: (id: ConnectorId) => MarketplaceConnector | undefined;
 

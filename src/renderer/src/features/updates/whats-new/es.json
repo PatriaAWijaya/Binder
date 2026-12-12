@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "El catálogo de habilidades incluido ya es definitivo, con 751 habilidades.",
+          "Las divisiones nacen con un modelo. El CEO recomienda uno y la tarjeta de aprobación te permite confirmarlo o cambiarlo.",
+          "El instalador de Windows vuelve a compilarse, así que los instaladores de Windows, macOS y Linux se publican desde el mismo árbol."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Consulta el flujo de trabajo de la empresa como un control en vivo: un panel sobre el lienzo enumera las tareas en curso, en espera, completadas y fallidas de la empresa y de cada división.",
           "Las tareas ahora aparecen como nodos debajo de cada agente en el lienzo del flujo de trabajo, con su estado y un filtro para ocultar las tareas completadas.",
           "CRM Studio ahora es un plugin de Marketplace: busca, segmenta, redacta borradores, envía y haz seguimiento desde un solo Studio, con seis plugins MCP y un botón de lanzamiento una vez conectado.",
-          "La app ahora incluye el catálogo de 754 habilidades, con datos bursátiles de IDX en vivo, storytelling con estructura de bucle y operaciones de sucursales virtuales.",
+          "La app ahora incluye el catálogo de 774 habilidades, con datos bursátiles de IDX en vivo, storytelling con estructura de bucle y operaciones de sucursales virtuales.",
           "Catorce habilidades de UI de ibelick se suman al catálogo de Marketplace.",
           "El catálogo de Marketplace ahora muestra las seis habilidades de CRM Studio en una nueva categoría de Marketing."
         ]

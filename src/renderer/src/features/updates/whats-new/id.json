@@ -39,6 +39,21 @@
     "version": "0.72.0"
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Katalog skill bawaan kini final dengan 751 skill.",
+          "Divisi dibuat dengan sebuah model. CEO merekomendasikan satu model, dan kartu persetujuan memungkinkan Anda mengonfirmasi atau mengubahnya.",
+          "Installer Windows kini bisa dibuild lagi, sehingga installer Windows, macOS, dan Linux dirilis dari source tree yang sama."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -49,7 +64,7 @@
           "Lihat alur kerja perusahaan sebagai kontrol langsung: panel di atas kanvas menampilkan tugas yang sedang berjalan, menunggu, selesai, dan gagal untuk perusahaan dan setiap divisi.",
           "Tugas kini tampil sebagai node di bawah setiap agen di kanvas alur kerja, lengkap dengan statusnya dan filter untuk menyembunyikan tugas yang selesai.",
           "CRM Studio kini menjadi plugin Marketplace: cari prospek, segmentasikan, buat draf, kirim, dan tindak lanjuti dari satu Studio, dengan enam plugin MCP dan tombol luncurkan setelah terhubung.",
-          "Aplikasi kini menyertakan katalog 754 skill, termasuk data saham IDX langsung, storytelling berstruktur loop, dan operasi cabang virtual.",
+          "Aplikasi kini menyertakan katalog 774 skill, termasuk data saham IDX langsung, storytelling berstruktur loop, dan operasi cabang virtual.",
           "Empat belas skill UI dari ibelick bergabung ke katalog Marketplace.",
           "Katalog Marketplace kini menampilkan enam skill CRM Studio dalam kategori Marketing baru."
         ]

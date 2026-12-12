@@ -24,6 +24,7 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmStudioStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
   decodeCustomAgentUsage,
@@ -182,6 +183,8 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["sent message stats", decodeSentMessageStats, { firstSentAt: "2026-11-01T09:30:00.000Z", sentCount: 12 }],
   ["sent message stats before the first message", decodeSentMessageStats, { firstSentAt: null, sentCount: 0 }],
+  ["CRM Studio active", decodeCrmStudioStatus, { state: "active", reason: null }],
+  ["CRM Studio inactive", decodeCrmStudioStatus, { state: "inactive", reason: "unreachable" }],
   [
     "setup state",
     decodeAppSetupState,
@@ -391,6 +394,8 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
     { launchAtLogin: true, keepRunningInBackground: false, keepAwake: null, keepAwakeOnBattery: null },
   ],
   ["sent message stats with a negative count", decodeSentMessageStats, { firstSentAt: null, sentCount: -1 }],
+  ["CRM Studio active with a reason", decodeCrmStudioStatus, { state: "active", reason: "timeout" }],
+  ["CRM Studio with an unknown state", decodeCrmStudioStatus, { state: "connected", reason: null }],
   [
     "app info with an install ID that is not text",
     decodeAppInfo,

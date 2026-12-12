@@ -1776,6 +1776,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "The bundled skill catalog is now final at 751 skills.",
+          "Divisions are born with a model. The CEO recommends one, and the approval card lets you confirm or change it.",
+          "The Windows installer builds again, so Windows, macOS and Linux installers ship from the same tree."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -1786,7 +1801,7 @@
           "See the company workflow as a live control: a panel above the canvas lists the running, waiting, completed and failed tasks for the company and each division.",
           "Tasks now appear as nodes under each agent on the workflow canvas, with their status and a filter to hide completed tasks.",
           "CRM Studio is now a Marketplace plugin: scrape, segment, draft, send and follow up from one Studio, with six MCP plugins and a launch button once connected.",
-          "The app now ships the 754-skill catalog, including live IDX stock data, loop-structured storytelling and virtual branch operations.",
+          "The app now ships the 774-skill catalog, including live IDX stock data, loop-structured storytelling and virtual branch operations.",
           "Fourteen UI skills join the Marketplace catalog from ibelick.",
           "The Marketplace catalog now lists the six CRM Studio skills in a new Marketing category."
         ]

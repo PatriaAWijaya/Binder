@@ -8,6 +8,25 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-12
+
+### Fixed
+
+- The CRM Studio Marketplace page no longer shows the pilot tester prompt or terminal install
+  instructions. The example prompts are generic for any business, and the description says plainly
+  when CRM Studio is not running on this computer.
+- A new release gate scans the shipped plugin catalog for tester and personal content and fails the
+  release when it finds any.
+- Settings, Servers now lists every company, including offline and broken ones, each with a visible
+  remove, delete, or leave button when the existing guards allow it. Companies that cannot be
+  removed say why in plain words.
+- Launch CRM Studio now checks through the main process whether Studio really answers on this
+  computer. When it does not, the page says CRM Studio is not running and offers a recheck instead
+  of opening an empty browser page. The Connected label no longer claims more than was checked.
+- Release leftovers corrected: the whats-new notes now say 774 skills, the missing 0.1.3 whats-new
+  entry exists in every language, the README no longer promises builds the 0.1.4 release does not
+  have, and the changelog lost its draft markers and gained the workflow mirror entries.
+
 ## [0.1.4] - 2026-12-10
 
 ### Added
@@ -22,12 +41,18 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
   the running, waiting, completed and failed task counts for the company and for each division, the
   agents with no task yet, and the blocked items (what, who, since when, and why), and a blocked row
   focuses its node on the canvas. A task that waits in the queue too long (over 24 hours), a task that
-  failed or was interrupted, a failed run, a wait for an answer past the draft 48-hour threshold, a
-  task that failed twice in a row (draft), and a usage limit that did not recover after its reset time
+  failed or was interrupted, a failed run, a wait for an answer past the 48-hour threshold, a
+  task that failed twice in a row, and a usage limit that did not recover after its reset time
   all count as blocked; an agent with no task never counts as blocked. A working task node now pulses
   on the canvas, and a queued task node shows its hold reason as text (for example "Waiting — Usage
   limit reached"). The running progress of a task shows in the panel, not on the node, so the graph is
   not rewritten on every progress tick.
+- Hiring a CEO now puts the CEO in the organisation structure and at the start of the company
+  workflow at the same time. A division or agent the CEO proposes appears in both places once the
+  user approves it, and work inside one division creates workflow steps without a new division.
+- The workflow canvas mirrors the organisation as it changes: approved divisions stand as
+  containers on the canvas, their agents sit inside them, and a proposal that waits for approval
+  stays off the canvas until it is approved.
 - The company workflow now shows the tasks of each agent as task nodes below the agent, with an edge
   from the agent to each task, and no new division appears for them. A task node shows the task title
   and its status (Working, Waiting, Not started, Completed, Failed, Stopped, or Closed), with the
