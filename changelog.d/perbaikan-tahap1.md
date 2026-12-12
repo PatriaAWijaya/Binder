@@ -11,3 +11,6 @@
 - Launch CRM Studio now checks through the main process whether Studio really answers on this
   computer. When it does not, the page says CRM Studio is not running and offers a recheck instead
   of opening an empty browser page. The Connected label no longer claims more than was checked.
+- Release leftovers corrected: the whats-new notes now say 774 skills, the missing 0.1.3 whats-new
+  entry exists in every language, the README no longer promises builds the 0.1.4 release does not
+  have, and the changelog lost its draft markers and gained the workflow mirror entries.

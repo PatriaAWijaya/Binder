@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Pakete dahil beceri kataloğu artık 751 beceriyle kesinleşti.",
+          "Bölümler bir modelle birlikte oluşturulur. CEO bir model önerir, onay kartı ise bunu onaylamanıza veya değiştirmenize olanak tanır.",
+          "Windows yükleyicisi yeniden derleniyor; böylece Windows, macOS ve Linux yükleyicileri aynı kaynak ağacından yayımlanıyor."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Şirketin iş akışını canlı bir kontrol olarak görün: tuvalin üstündeki panel, şirketin ve her bölümün çalışan, bekleyen, tamamlanan ve başarısız olan görevlerini listeler.",
           "Görevler artık iş akışı tuvalinde her ajanın altında düğüm olarak görünür; durumları ve tamamlanan görevleri gizleyen bir filtre de vardır.",
           "CRM Studio artık bir Pazaryeri eklentisidir: tek bir Studio'dan potansiyel müşteri toplayın, segmentlere ayırın, taslak hazırlayın, gönderin ve takibini yapın; altı MCP eklentisi ve bağlandıktan sonra bir başlatma düğmesi vardır.",
-          "Uygulama artık 754 becerilik kataloğu sunar; canlı IDX borsa verileri, döngü yapılı hikâye anlatımı ve sanal şube işlemleri dahildir.",
+          "Uygulama artık 774 becerilik kataloğu sunar; canlı IDX borsa verileri, döngü yapılı hikâye anlatımı ve sanal şube işlemleri dahildir.",
           "On dört arayüz becerisi ibelick'ten Pazaryeri kataloğuna katılır.",
           "Pazaryeri kataloğu artık altı CRM Studio becerisini yeni bir Marketing kategorisinde listeler."
         ]

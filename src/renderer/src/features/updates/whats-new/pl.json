@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Wbudowany katalog umiejętności jest już ostateczny i liczy 751 umiejętności.",
+          "Działy powstają z przypisanym modelem. CEO poleca jeden, a karta zatwierdzenia pozwala go potwierdzić lub zmienić.",
+          "Instalator systemu Windows znów się buduje, więc instalatory dla Windows, macOS i Linux są wydawane z tego samego drzewa źródłowego."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Zobacz przepływ pracy firmy jako bieżące sterowanie: panel nad kanwą pokazuje uruchomione, oczekujące, ukończone i nieudane zadania firmy i każdego działu.",
           "Zadania pojawiają się teraz jako węzły pod każdym agentem na kanwie przepływu pracy, ze swoim statusem i filtrem ukrywającym ukończone zadania.",
           "CRM Studio jest teraz wtyczką Marketplace: zbieraj leady, segmentuj, twórz szkice, wysyłaj i kontynuuj kontakt z jednego Studio, z sześcioma wtyczkami MCP i przyciskiem uruchamiania po połączeniu.",
-          "Aplikacja zawiera teraz katalog 754 umiejętności, w tym dane giełdowe IDX na żywo, opowiadanie historii w strukturze pętli i wirtualne operacje oddziałów.",
+          "Aplikacja zawiera teraz katalog 774 umiejętności, w tym dane giełdowe IDX na żywo, opowiadanie historii w strukturze pętli i wirtualne operacje oddziałów.",
           "Czternaście umiejętności interfejsu dołączają do katalogu Marketplace od ibelick.",
           "Katalog Marketplace zawiera teraz sześć umiejętności CRM Studio w nowej kategorii Marketing."
         ]

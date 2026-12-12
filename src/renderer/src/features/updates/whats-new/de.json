@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Der mitgelieferte Skill-Katalog ist jetzt mit 751 Skills final.",
+          "Divisionen werden mit einem Modell erstellt. Der CEO empfiehlt eines, und über die Genehmigungskarte kannst du es bestätigen oder ändern.",
+          "Der Windows-Installer lässt sich wieder bauen, sodass die Installer für Windows, macOS und Linux aus demselben Quellbaum stammen."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Sieh den Workflow des Unternehmens als Live-Steuerung: Ein Panel über dem Canvas listet die laufenden, wartenden, abgeschlossenen und fehlgeschlagenen Aufgaben für das Unternehmen und jede Abteilung.",
           "Aufgaben erscheinen jetzt als Knoten unter jedem Agenten auf dem Workflow-Canvas, mit ihrem Status und einem Filter, der abgeschlossene Aufgaben ausblendet.",
           "CRM Studio ist jetzt ein Marketplace-Plugin: Sammle Daten, segmentiere, erstelle Entwürfe, sende und verfolge aus einem Studio, mit sechs MCP-Plugins und einer Start-Schaltfläche, sobald es verbunden ist.",
-          "Die App liefert jetzt den Katalog mit 754 Fähigkeiten, darunter Live-Aktiendaten von IDX, Storytelling mit Schleifenstruktur und virtuelle Filialabläufe.",
+          "Die App liefert jetzt den Katalog mit 774 Fähigkeiten, darunter Live-Aktiendaten von IDX, Storytelling mit Schleifenstruktur und virtuelle Filialabläufe.",
           "Vierzehn UI-Fähigkeiten von ibelick kommen zum Marketplace-Katalog dazu.",
           "Der Marketplace-Katalog listet jetzt die sechs CRM-Studio-Fähigkeiten in einer neuen Kategorie Marketing."
         ]

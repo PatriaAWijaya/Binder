@@ -46,8 +46,8 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 | Windows 10 or newer (x64) | `BINDER-0.1.4-x64.exe` | Open the installer and follow the steps. |
 | Linux (x64) | `BINDER-0.1.4-x86_64.AppImage` | `chmod +x` the AppImage and run it. |
 
-The Releases page also has the other builds (macOS Intel, Linux arm64, the ZIP update files, and
-the macOS Host package) and the SHA256 checksums.
+The 0.1.4 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
+file, Host package, or checksum file in this release.
 
 These builds are unsigned (ad-hoc). macOS shows a Gatekeeper warning on first open and Windows
 shows a SmartScreen warning. Both are expected for an unsigned build. On macOS, open the app anyway
@@ -72,7 +72,7 @@ See the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for th
   direction and divisions. Assign Model to Role controls which model each role uses. The CEO model
   must differ from every Head of Division model. Two divisions may share one model.
 - **Marketplace** — Install Skills, Agents, and Apps from the Marketplace. Skills are instruction
-  packs that teach an agent a reusable workflow. The bundled catalog holds 751 skills, including
+  packs that teach an agent a reusable workflow. The bundled catalog holds 774 skills, including
   the 106-skill CEO pack that installs on the CEO agent at contract. Apps connect tools and
   services that agents use, as MCP servers. Marketplace content is installed into the local app.
   Your data stays on your computer.

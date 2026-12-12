@@ -648,6 +648,21 @@
     ]
   },
   {
+    "version": "0.1.3",
+    "date": "2026-12-03",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "De meegeleverde skillcatalogus is nu definitief met 751 skills.",
+          "Divisies worden met een model geboren. De CEO raadt er een aan, en met de goedkeuringskaart kun je dit bevestigen of wijzigen.",
+          "De Windows-installer wordt weer gebouwd, dus installers voor Windows, macOS en Linux worden vanuit dezelfde source tree geleverd."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-10",
     "notices": [],
@@ -658,7 +673,7 @@
           "Bekijk de workflow van het bedrijf als live sturing: een paneel boven het canvas toont de lopende, wachtende, voltooide en mislukte taken van het bedrijf en van elke divisie.",
           "Taken verschijnen nu als knooppunten onder elke agent op het workflowcanvas, met hun status en een filter om voltooide taken te verbergen.",
           "CRM Studio is nu een Marktplaats-plug-in: verzamel leads, segmenteer, stel concepten op, verstuur en volg op vanuit één Studio, met zes MCP-plugins en een startknop zodra je verbonden bent.",
-          "De app levert nu de catalogus met 754 vaardigheden, met live IDX-beursdata, storytelling in lusstructuur en virtuele filiaaloperaties.",
+          "De app levert nu de catalogus met 774 vaardigheden, met live IDX-beursdata, storytelling in lusstructuur en virtuele filiaaloperaties.",
           "Veertien UI-vaardigheden komen via ibelick in de Marktplaats-catalogus.",
           "De Marktplaats-catalogus toont nu de zes CRM Studio-vaardigheden in een nieuwe categorie Marketing."
         ]

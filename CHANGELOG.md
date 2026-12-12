@@ -22,12 +22,18 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
   the running, waiting, completed and failed task counts for the company and for each division, the
   agents with no task yet, and the blocked items (what, who, since when, and why), and a blocked row
   focuses its node on the canvas. A task that waits in the queue too long (over 24 hours), a task that
-  failed or was interrupted, a failed run, a wait for an answer past the draft 48-hour threshold, a
-  task that failed twice in a row (draft), and a usage limit that did not recover after its reset time
+  failed or was interrupted, a failed run, a wait for an answer past the 48-hour threshold, a
+  task that failed twice in a row, and a usage limit that did not recover after its reset time
   all count as blocked; an agent with no task never counts as blocked. A working task node now pulses
   on the canvas, and a queued task node shows its hold reason as text (for example "Waiting — Usage
   limit reached"). The running progress of a task shows in the panel, not on the node, so the graph is
   not rewritten on every progress tick.
+- Hiring a CEO now puts the CEO in the organisation structure and at the start of the company
+  workflow at the same time. A division or agent the CEO proposes appears in both places once the
+  user approves it, and work inside one division creates workflow steps without a new division.
+- The workflow canvas mirrors the organisation as it changes: approved divisions stand as
+  containers on the canvas, their agents sit inside them, and a proposal that waits for approval
+  stays off the canvas until it is approved.
 - The company workflow now shows the tasks of each agent as task nodes below the agent, with an edge
   from the agent to each task, and no new division appears for them. A task node shows the task title
   and its status (Working, Waiting, Not started, Completed, Failed, Stopped, or Closed), with the
