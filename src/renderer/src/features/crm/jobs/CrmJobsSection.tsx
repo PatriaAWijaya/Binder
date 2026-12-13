@@ -14,6 +14,8 @@ function createCrmJobsPort(): JobsPort {
     getJobs: () => port.getCrmJobs(),
     scrapeAll: () => port.scrapeAllCrmJobs(),
     cancelJob: (jobId) => port.cancelCrmJob({ jobId }),
+    getScrapeReset: () => port.getCrmScrapeReset(),
+    resetScrape: () => port.resetCrmScrape(),
   };
 }
 
@@ -38,6 +40,21 @@ export function CrmJobsSection(): JSX.Element {
     cancel: t("crm.jobs.cancel"),
     cancelDone: t("crm.jobs.cancelDone"),
     cancelFailed: t("crm.jobs.cancelFailed"),
+    resetTitle: t("crm.jobs.resetTitle"),
+    resetHelp: t("crm.jobs.resetHelp"),
+    resetButton: t("crm.jobs.resetButton"),
+    resetConfirmTitle: t("crm.jobs.resetConfirmTitle"),
+    resetConfirmSummary: (queued, paused, history) => t("crm.jobs.resetConfirmSummary", { queued, paused, history }),
+    resetConfirmUntouched: t("crm.jobs.resetConfirmUntouched"),
+    resetRunningNote: (running) => t("crm.jobs.resetRunningNote", { running }),
+    resetConfirmButton: t("crm.jobs.resetConfirmButton"),
+    resetCancelButton: t("crm.jobs.resetCancelButton"),
+    resetBusy: t("crm.jobs.resetBusy"),
+    resetDone: (cancelledQueued, cancelledPaused, history) =>
+      t("crm.jobs.resetDone", { cancelledQueued, cancelledPaused, history }),
+    resetNothing: t("crm.jobs.resetNothing"),
+    resetRunningOnly: (running) => t("crm.jobs.resetRunningOnly", { running }),
+    resetFailed: t("crm.jobs.resetFailed"),
     column: {
       job: t("crm.jobs.column.job"),
       source: t("crm.jobs.column.source"),
@@ -80,6 +97,7 @@ export function CrmJobsSection(): JSX.Element {
     },
     reasonLabel: {
       scrape_awaiting_verdict: t("crm.jobs.reason.scrapeAwaitingVerdict"),
+      scrape_reset: t("crm.jobs.reason.scrapeReset"),
       enrichment_awaiting_verdict: t("crm.jobs.reason.enrichmentAwaitingVerdict"),
       dispatch_refused_empty_allowlist: t("crm.jobs.reason.dispatchRefusedEmptyAllowlist"),
       dispatch_via_main_only: t("crm.jobs.reason.dispatchViaMainOnly"),

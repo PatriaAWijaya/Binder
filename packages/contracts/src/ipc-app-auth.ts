@@ -984,6 +984,7 @@ export type CrmJobState = "antre" | "berjalan" | "jeda" | "selesai" | "gagal" | 
 /** Stable reason codes. Each one has one plain sentence in the panel. */
 export type CrmJobReason =
   | "scrape_awaiting_verdict"
+  | "scrape_reset"
   | "enrichment_awaiting_verdict"
   | "dispatch_refused_empty_allowlist"
   | "dispatch_via_main_only"
@@ -1081,6 +1082,42 @@ export interface CrmCancelJobInput {
 export interface CrmCancelJobResult {
   done: boolean;
   reason: "inactive" | "not-found" | "not-queued" | "unknown" | null;
+}
+
+/**
+ * The group scrape state on this computer, for the reset confirmation.
+ * Queued and paused scrape jobs are what a reset cancels. A running scrape
+ * job is counted and never cancelled by reset. History is the finished
+ * scrape jobs that stay readable. Counts only. No payload crosses.
+ */
+export interface CrmScrapeResetStatus {
+  state: CrmStudioDataState;
+  /** Scrape jobs waiting in antre. Reset cancels these. */
+  queued: number;
+  /** Scrape jobs parked in jeda. Reset cancels these. */
+  paused: number;
+  /** Scrape jobs running now. Reset never cancels these. */
+  running: number;
+  /** Finished scrape jobs in selesai, gagal, or dibatalkan. Kept as history. */
+  history: number;
+}
+
+/**
+ * One group scrape reset. Queued and paused scrape jobs become dibatalkan
+ * with the scrape_reset reason, so their targets are free for scrape all
+ * again and finished history stays readable. Leads, segments, campaigns,
+ * drafts, and the WhatsApp session are never touched. Nothing is sent.
+ * History counts the finished scrape jobs after the reset.
+ */
+export interface CrmResetScrapeResult {
+  done: boolean;
+  reason: "inactive" | "nothing-to-reset" | "running-only" | "unknown" | null;
+  cancelledQueued: number;
+  cancelledPaused: number;
+  /** Scrape jobs still running after the reset. Never cancelled by reset. */
+  running: number;
+  /** Finished scrape jobs after the reset, kept as history. */
+  history: number;
 }
 
 /**

@@ -747,6 +747,25 @@ export const messages = defineMessages("crm", {
   "crm.jobs.cancel": "Cancel job",
   "crm.jobs.cancelDone": "The queued job was cancelled.",
   "crm.jobs.cancelFailed": "This job could not be cancelled. It may no longer be queued.",
+  "crm.jobs.resetTitle": "Reset group scrape",
+  "crm.jobs.resetHelp":
+    "Cancels scrape jobs that are waiting in the queue or paused. Finished jobs stay in your history. Your leads, segments, campaigns and drafts are not changed. Your WhatsApp session, pairing and QR code are not changed. Nothing is sent and no data is taken. A scrape job that is running now is not cancelled. After the reset, the Scrape all button can queue the same sources and groups again.",
+  "crm.jobs.resetButton": "Reset group scrape",
+  "crm.jobs.resetConfirmTitle": "Reset group scrape?",
+  "crm.jobs.resetConfirmSummary":
+    "Queued jobs to cancel: {queued}. Paused jobs to cancel: {paused}. Finished jobs kept in history: {history}.",
+  "crm.jobs.resetConfirmUntouched":
+    "Your leads, segments, campaigns, drafts and WhatsApp session will not be changed. Nothing will be sent and no data will be taken.",
+  "crm.jobs.resetRunningNote": "Running scrape jobs: {running}. They will keep running and will not be cancelled.",
+  "crm.jobs.resetConfirmButton": "Reset now",
+  "crm.jobs.resetCancelButton": "Go back",
+  "crm.jobs.resetBusy": "Resetting scrape jobs...",
+  "crm.jobs.resetDone":
+    "Reset complete. Queued jobs cancelled: {cancelledQueued}. Paused jobs cancelled: {cancelledPaused}. Finished jobs kept in history: {history}.",
+  "crm.jobs.resetNothing": "Nothing to reset. There are no queued or paused scrape jobs.",
+  "crm.jobs.resetRunningOnly": "Nothing to reset. Running scrape jobs: {running}. They are not cancelled.",
+  "crm.jobs.resetFailed":
+    "The reset could not be completed. Please try again. Your leads, campaigns and WhatsApp session were not touched.",
   "crm.jobs.source.maps": "Google Maps",
   "crm.jobs.source.waGroup": "WhatsApp group",
   "crm.jobs.source.fbGroup": "Facebook group",
@@ -774,6 +793,7 @@ export const messages = defineMessages("crm", {
   "crm.jobs.status.gagal": "Failed",
   "crm.jobs.status.dibatalkan": "Cancelled",
   "crm.jobs.reason.scrapeAwaitingVerdict": "Waiting for your decision. No data is taken yet.",
+  "crm.jobs.reason.scrapeReset": "Cancelled by scrape reset",
   "crm.jobs.reason.enrichmentAwaitingVerdict": "Waiting for your decision. No data is added yet.",
   "crm.jobs.reason.dispatchRefusedEmptyAllowlist": "Not sent. The allowed list is empty.",
   "crm.jobs.reason.dispatchViaMainOnly": "Not sent. Messages can only go out through the main channel.",

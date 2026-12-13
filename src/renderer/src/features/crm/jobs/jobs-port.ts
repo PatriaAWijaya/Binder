@@ -8,7 +8,9 @@ import type {
   CrmJobReason,
   CrmJobState,
   CrmJobsStatus,
+  CrmResetScrapeResult,
   CrmScrapeAllResult,
+  CrmScrapeResetStatus,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 
@@ -18,7 +20,9 @@ export type {
   CrmJobReason,
   CrmJobState,
   CrmJobsStatus,
+  CrmResetScrapeResult,
   CrmScrapeAllResult,
+  CrmScrapeResetStatus,
   CrmScrapeSource,
 };
 
@@ -29,6 +33,10 @@ export interface JobsPort {
   scrapeAll(): Promise<CrmScrapeAllResult>;
   /** Cancel one queued job by id. */
   cancelJob(jobId: string): Promise<CrmCancelJobResult>;
+  /** The group scrape state for the reset confirmation. Counts only. */
+  getScrapeReset(): Promise<CrmScrapeResetStatus>;
+  /** Reset the group scrape state. Counts and a plain reason only. */
+  resetScrape(): Promise<CrmResetScrapeResult>;
 }
 
 export interface CrmJobsText {
@@ -49,6 +57,20 @@ export interface CrmJobsText {
   cancel: string;
   cancelDone: string;
   cancelFailed: string;
+  resetTitle: string;
+  resetHelp: string;
+  resetButton: string;
+  resetConfirmTitle: string;
+  resetConfirmSummary: (queued: number, paused: number, history: number) => string;
+  resetConfirmUntouched: string;
+  resetRunningNote: (running: number) => string;
+  resetConfirmButton: string;
+  resetCancelButton: string;
+  resetBusy: string;
+  resetDone: (cancelledQueued: number, cancelledPaused: number, history: number) => string;
+  resetNothing: string;
+  resetRunningOnly: (running: number) => string;
+  resetFailed: string;
   column: { job: string; source: string; status: string; reason: string; attempts: string; action: string };
   kindLabel: Record<CrmJobKind, string>;
   sourceLabel: Record<CrmScrapeSource, string>;

@@ -37,8 +37,10 @@ import type {
   CrmMigrationStatus,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeResetStatus,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -77,8 +79,11 @@ import {
   type CrmEnqueueResult,
   cancelCrmJob,
   emptyCrmJobsStatus,
+  emptyCrmScrapeResetStatus,
   enqueueCrmJob,
   readCrmJobsStatus,
+  readCrmScrapeResetStatus,
+  resetCrmScrape,
   scrapeAllCrmJobs,
 } from "./crm-jobs";
 import {
@@ -587,6 +592,49 @@ export class CrmStudioRuntime {
     } catch {
       this.#options.log?.("crm job cancel failed");
       return { done: false, reason: "unknown" };
+    }
+  }
+
+  /**
+   * The group scrape state for the reset confirmation on the local page.
+   * Counts only. While CRM Studio is not active the counts stay zero.
+   * Never throws.
+   */
+  async scrapeResetStatus(): Promise<CrmScrapeResetStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmScrapeResetStatus(this.#studioDataState());
+    try {
+      return await readCrmScrapeResetStatus(query);
+    } catch {
+      this.#options.log?.("crm scrape reset status read failed");
+      return emptyCrmScrapeResetStatus("failed");
+    }
+  }
+
+  /**
+   * Resets the group scrape state from the local page through the narrow
+   * studio write token. Queued and paused scrape jobs cancel in one atomic
+   * update. A running scrape job is counted and never cancelled. Leads,
+   * segments, campaigns, drafts, and the WhatsApp session are never
+   * touched. Nothing is sent and no network call is made. While CRM Studio
+   * is not active the result says so and nothing changes. Never throws.
+   */
+  async resetScrape(): Promise<CrmResetScrapeResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    const empty = { cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 0 };
+    if (!query || !execute) return { done: false, reason: "inactive", ...empty };
+    try {
+      const result = await resetCrmScrape(query, execute);
+      this.#options.log?.(
+        result.done
+          ? `crm scrape reset cancelledQueued=${result.cancelledQueued} cancelledPaused=${result.cancelledPaused} running=${result.running}`
+          : `crm scrape reset refused: ${result.reason}`,
+      );
+      return result;
+    } catch {
+      this.#options.log?.("crm scrape reset failed");
+      return { done: false, reason: "unknown", ...empty };
     }
   }
 

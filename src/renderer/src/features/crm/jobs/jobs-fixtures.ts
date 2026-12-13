@@ -1,6 +1,14 @@
 // Fixtures for the job queue panel test. Synthetic data only.
 
-import type { CrmCancelJobResult, CrmJobsStatus, CrmJobsText, CrmScrapeAllResult, JobsPort } from "./jobs-port";
+import type {
+  CrmCancelJobResult,
+  CrmJobsStatus,
+  CrmJobsText,
+  CrmResetScrapeResult,
+  CrmScrapeAllResult,
+  CrmScrapeResetStatus,
+  JobsPort,
+} from "./jobs-port";
 
 export const jobsFixtureText: CrmJobsText = {
   title: "Antrean pekerjaan",
@@ -23,6 +31,26 @@ export const jobsFixtureText: CrmJobsText = {
   cancel: "Batalkan pekerjaan",
   cancelDone: "Pekerjaan yang antre sudah dibatalkan.",
   cancelFailed: "Pekerjaan ini tidak bisa dibatalkan. Pekerjaan mungkin sudah tidak antre.",
+  resetTitle: "Reset scrape grup",
+  resetHelp:
+    "Membatalkan pekerjaan scrape yang menunggu dalam antrean atau sedang dijeda. Pekerjaan yang sudah selesai tetap ada di riwayat. Lead, segmen, kampanye, dan draf Anda tidak diubah. Sesi WhatsApp, pemasangan, dan kode QR tidak diubah. Tidak ada pesan yang dikirim dan tidak ada data yang diambil. Pekerjaan scrape yang sedang berjalan tidak dibatalkan. Setelah reset, tombol Scrape semua bisa memasukkan sumber dan grup yang sama ke antrean lagi.",
+  resetButton: "Reset scrape grup",
+  resetConfirmTitle: "Reset scrape grup?",
+  resetConfirmSummary: (queued, paused, history) =>
+    `Pekerjaan antrean yang dibatalkan: ${queued}. Pekerjaan dijeda yang dibatalkan: ${paused}. Pekerjaan selesai yang tetap di riwayat: ${history}.`,
+  resetConfirmUntouched:
+    "Lead, segmen, kampanye, draf, dan sesi WhatsApp Anda tidak akan diubah. Tidak ada pesan yang dikirim dan tidak ada data yang diambil.",
+  resetRunningNote: (running) =>
+    `Pekerjaan scrape yang sedang berjalan: ${running}. Pekerjaan itu akan tetap berjalan dan tidak dibatalkan.`,
+  resetConfirmButton: "Reset sekarang",
+  resetCancelButton: "Kembali",
+  resetBusy: "Sedang mereset pekerjaan scrape...",
+  resetDone: (cancelledQueued, cancelledPaused, history) =>
+    `Reset selesai. Pekerjaan antrean yang dibatalkan: ${cancelledQueued}. Pekerjaan dijeda yang dibatalkan: ${cancelledPaused}. Pekerjaan selesai yang tetap di riwayat: ${history}.`,
+  resetNothing: "Tidak ada yang perlu direset. Tidak ada pekerjaan scrape yang menunggu atau dijeda.",
+  resetRunningOnly: (running) =>
+    `Tidak ada yang perlu direset. Pekerjaan scrape yang sedang berjalan: ${running}. Pekerjaan itu tidak dibatalkan.`,
+  resetFailed: "Reset belum berhasil. Silakan coba lagi. Lead, kampanye, dan sesi WhatsApp Anda tidak disentuh.",
   column: {
     job: "Pekerjaan",
     source: "Sumber atau grup",
@@ -65,6 +93,7 @@ export const jobsFixtureText: CrmJobsText = {
   },
   reasonLabel: {
     scrape_awaiting_verdict: "Menunggu keputusan Anda. Belum ada data yang diambil.",
+    scrape_reset: "Dibatalkan oleh reset scrape.",
     enrichment_awaiting_verdict: "Menunggu keputusan Anda. Belum ada data yang ditambahkan.",
     dispatch_refused_empty_allowlist: "Tidak dikirim. Daftar yang diizinkan masih kosong.",
     dispatch_via_main_only: "Tidak dikirim. Pesan hanya bisa keluar lewat saluran utama.",
@@ -148,10 +177,29 @@ export const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
 
 export const CANCEL_RESULT: CrmCancelJobResult = { done: true, reason: null };
 
+export const SCRAPE_RESET_STATUS: CrmScrapeResetStatus = {
+  state: "active",
+  queued: 2,
+  paused: 1,
+  running: 0,
+  history: 3,
+};
+
+export const RESET_SCRAPE_RESULT: CrmResetScrapeResult = {
+  done: true,
+  reason: null,
+  cancelledQueued: 2,
+  cancelledPaused: 1,
+  running: 0,
+  history: 6,
+};
+
 export function createFakeJobsPort(status: CrmJobsStatus = ACTIVE_JOBS): JobsPort {
   return {
     getJobs: async () => status,
     scrapeAll: async () => SCRAPE_ALL_RESULT,
     cancelJob: async () => CANCEL_RESULT,
+    getScrapeReset: async () => SCRAPE_RESET_STATUS,
+    resetScrape: async () => RESET_SCRAPE_RESULT,
   };
 }

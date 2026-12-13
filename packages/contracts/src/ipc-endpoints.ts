@@ -233,8 +233,10 @@ import type {
   CrmMigrationStatus,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeResetStatus,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -1152,6 +1154,12 @@ export const IPC_ENDPOINTS = {
     scrapeAllCrmJobs: request<undefined, CrmScrapeAllResult>()("app:scrape-all-crm-jobs"),
     // Cancel one queued job. A job id only.
     cancelCrmJob: request<CrmCancelJobInput, CrmCancelJobResult>()("app:cancel-crm-job"),
+    // The group scrape state for the reset confirmation. Counts only.
+    getCrmScrapeReset: request<undefined, CrmScrapeResetStatus>()("app:get-crm-scrape-reset"),
+    // Reset the group scrape state. The renderer sends nothing. Queued and
+    // paused scrape jobs cancel. Leads, drafts, and the WhatsApp session
+    // stay untouched. Nothing is sent and no network call is made.
+    resetCrmScrape: request<undefined, CrmResetScrapeResult>()("app:reset-crm-scrape"),
     // Campaign batches. Local only. Batch rows, honest states, counts.
     getCrmBatches: request<undefined, CrmBatchesStatus>()("app:get-crm-batches"),
     // Plan sequential batches with the recorded batch size. Nothing is sent.

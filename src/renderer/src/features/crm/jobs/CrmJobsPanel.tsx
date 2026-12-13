@@ -1,7 +1,9 @@
 // The job queue panel. Jobs run one by one on this computer. Drafts stop at
 // drafts and nothing is sent. Scrape jobs wait for a decision in jeda.
 // One primary action queues one scrape job per registered source or group.
-// A queued job can cancel. Counts and plain reasons only.
+// A queued job can cancel. The group scrape reset cancels queued and paused
+// scrape jobs after an inline confirmation and never touches leads, drafts,
+// or the WhatsApp session. Counts and plain reasons only.
 
 import { Button } from "@openbot/ui";
 import type { JSX } from "@solidjs/web";
@@ -12,6 +14,7 @@ import type {
   CrmJobState,
   CrmJobsStatus,
   CrmJobsText,
+  CrmScrapeResetStatus,
   CrmScrapeSource,
   JobsPort,
 } from "./jobs-port";
@@ -27,6 +30,9 @@ export function CrmJobsPanel(props: { port: JobsPort; text: CrmJobsText; initial
     notice: string | null;
     noticeFailed: boolean;
     cancelling: string | null;
+    resetStatus: CrmScrapeResetStatus | null;
+    resetConfirming: boolean;
+    resetBusy: boolean;
   }>({
     status: props.initialStatus ?? null,
     busy: false,
@@ -35,6 +41,9 @@ export function CrmJobsPanel(props: { port: JobsPort; text: CrmJobsText; initial
     notice: null,
     noticeFailed: false,
     cancelling: null,
+    resetStatus: null,
+    resetConfirming: false,
+    resetBusy: false,
   });
 
   const load = async (): Promise<void> => {
@@ -116,6 +125,74 @@ export function CrmJobsPanel(props: { port: JobsPort; text: CrmJobsText; initial
     }
   };
 
+  // The confirmation summary is read fresh when the reset opens, so the
+  // counts the user approves are the counts at that moment.
+  const openReset = async (): Promise<void> => {
+    setState((draft) => {
+      draft.resetBusy = true;
+      draft.notice = null;
+      draft.noticeFailed = false;
+    });
+    try {
+      const next = await props.port.getScrapeReset();
+      setState((draft) => {
+        draft.resetStatus = next;
+        draft.resetConfirming = next.state === "active";
+        if (next.state !== "active") {
+          draft.notice = props.text.resetFailed;
+          draft.noticeFailed = true;
+        }
+      });
+    } catch {
+      setState((draft) => {
+        draft.notice = props.text.resetFailed;
+        draft.noticeFailed = true;
+      });
+    } finally {
+      setState((draft) => {
+        draft.resetBusy = false;
+      });
+    }
+  };
+
+  const resetScrape = async (): Promise<void> => {
+    setState((draft) => {
+      draft.resetBusy = true;
+      draft.notice = null;
+      draft.noticeFailed = false;
+    });
+    try {
+      const result = await props.port.resetScrape();
+      setState((draft) => {
+        draft.resetConfirming = false;
+        if (result.done) {
+          draft.notice = props.text.resetDone(result.cancelledQueued, result.cancelledPaused, result.history);
+          draft.noticeFailed = false;
+        } else if (result.reason === "nothing-to-reset") {
+          draft.notice = props.text.resetNothing;
+          draft.noticeFailed = false;
+        } else if (result.reason === "running-only") {
+          draft.notice = props.text.resetRunningOnly(result.running);
+          draft.noticeFailed = false;
+        } else {
+          draft.notice = props.text.resetFailed;
+          draft.noticeFailed = true;
+        }
+      });
+    } catch {
+      setState((draft) => {
+        draft.resetConfirming = false;
+        draft.notice = props.text.resetFailed;
+        draft.noticeFailed = true;
+      });
+    } finally {
+      setState((draft) => {
+        draft.resetBusy = false;
+      });
+      await load();
+    }
+  };
+
   onSettled(() => {
     if (!props.initialStatus) void load();
   });
@@ -171,6 +248,46 @@ export function CrmJobsPanel(props: { port: JobsPort; text: CrmJobsText; initial
                     >
                       {notice()}
                     </p>
+                  )}
+                </Show>
+              </div>
+              <div class="crm-jobs-reset">
+                <h3 class="crm-jobs-counts-heading">{props.text.resetTitle}</h3>
+                <p class="crm-jobs-description">{props.text.resetHelp}</p>
+                <Show
+                  when={state.resetConfirming && state.resetStatus}
+                  fallback={
+                    <Button variant="outline" size="lg" disabled={state.resetBusy} onClick={() => void openReset()}>
+                      {state.resetBusy ? props.text.resetBusy : props.text.resetButton}
+                    </Button>
+                  }
+                >
+                  {(reset) => (
+                    <fieldset class="crm-jobs-reset-confirm">
+                      <legend>{props.text.resetConfirmTitle}</legend>
+                      <p>{props.text.resetConfirmSummary(reset().queued, reset().paused, reset().history)}</p>
+                      <Show when={reset().running > 0}>
+                        <p>{props.text.resetRunningNote(reset().running)}</p>
+                      </Show>
+                      <p>{props.text.resetConfirmUntouched}</p>
+                      <div class="crm-jobs-reset-actions">
+                        <Button size="lg" disabled={state.resetBusy} onClick={() => void resetScrape()}>
+                          {state.resetBusy ? props.text.resetBusy : props.text.resetConfirmButton}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          disabled={state.resetBusy}
+                          onClick={() =>
+                            setState((draft) => {
+                              draft.resetConfirming = false;
+                            })
+                          }
+                        >
+                          {props.text.resetCancelButton}
+                        </Button>
+                      </div>
+                    </fieldset>
                   )}
                 </Show>
               </div>

@@ -63,8 +63,10 @@ import {
   type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
   type CrmPlanBatchesResult,
+  type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
+  type CrmScrapeResetStatus,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
   type CrmStudioLeadRow,
@@ -1569,6 +1571,7 @@ const CRM_JOB_KINDS = [
 const CRM_JOB_STATES = ["antre", "berjalan", "jeda", "selesai", "gagal", "dibatalkan"] as const;
 const CRM_JOB_REASONS = [
   "scrape_awaiting_verdict",
+  "scrape_reset",
   "enrichment_awaiting_verdict",
   "dispatch_refused_empty_allowlist",
   "dispatch_via_main_only",
@@ -1702,6 +1705,71 @@ export function decodeCrmScrapeAllResult(value: unknown): CrmScrapeAllResult {
   if (targets !== queued + duplicates + overLimit) throw new Error("Invalid CRM scrape all counts.");
   if (!result.done && targets !== 0) throw new Error("Invalid CRM scrape all refusal.");
   return { done: result.done, reason: result.reason, targets, queued, duplicates, overLimit };
+}
+
+/**
+ * Strict decoder for the group scrape state. Exact fields and counts only.
+ * Outside the active state every count is zero.
+ */
+export function decodeCrmScrapeResetStatus(value: unknown): CrmScrapeResetStatus {
+  const status = decodeRecord(value, "CRM scrape reset status");
+  exactKeys(status, ["state", "queued", "paused", "running", "history"], "CRM scrape reset status");
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM scrape reset state.");
+  }
+  const decoded = {
+    state: status.state,
+    queued: countValue(status.queued, "CRM scrape reset queued"),
+    paused: countValue(status.paused, "CRM scrape reset paused"),
+    running: countValue(status.running, "CRM scrape reset running"),
+    history: countValue(status.history, "CRM scrape reset history"),
+  };
+  if (
+    decoded.state !== "active" &&
+    (decoded.queued !== 0 || decoded.paused !== 0 || decoded.running !== 0 || decoded.history !== 0)
+  ) {
+    throw new Error("Invalid CRM scrape reset outside the active state.");
+  }
+  return decoded;
+}
+
+/**
+ * Strict decoder for one group scrape reset. Exact fields and counts only.
+ * A done reset cancelled at least one job and has no reason. A refused
+ * reset cancelled nothing and names the plain reason.
+ */
+export function decodeCrmResetScrapeResult(value: unknown): CrmResetScrapeResult {
+  const result = decodeRecord(value, "CRM reset scrape result");
+  exactKeys(
+    result,
+    ["done", "reason", "cancelledQueued", "cancelledPaused", "running", "history"],
+    "CRM reset scrape result",
+  );
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM reset scrape done.");
+  if (
+    result.reason !== null &&
+    !isOneOf(["inactive", "nothing-to-reset", "running-only", "unknown"] as const, result.reason)
+  ) {
+    throw new Error("Invalid CRM reset scrape reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM reset scrape state.");
+  const cancelledQueued = countValue(result.cancelledQueued, "CRM reset scrape cancelled queued");
+  const cancelledPaused = countValue(result.cancelledPaused, "CRM reset scrape cancelled paused");
+  const running = countValue(result.running, "CRM reset scrape running");
+  const history = countValue(result.history, "CRM reset scrape history");
+  if (result.done && cancelledQueued + cancelledPaused === 0) {
+    throw new Error("Invalid CRM reset scrape empty done.");
+  }
+  if (!result.done && cancelledQueued + cancelledPaused !== 0) {
+    throw new Error("Invalid CRM reset scrape refused counts.");
+  }
+  if (result.reason === "running-only" && running === 0) {
+    throw new Error("Invalid CRM reset scrape running only.");
+  }
+  if ((result.reason === "inactive" || result.reason === "unknown") && (running !== 0 || history !== 0)) {
+    throw new Error("Invalid CRM reset scrape refusal.");
+  }
+  return { done: result.done, reason: result.reason, cancelledQueued, cancelledPaused, running, history };
 }
 
 /** Strict decoder for one job cancel. A plain reason only. */

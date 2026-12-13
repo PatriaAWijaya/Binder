@@ -378,6 +378,9 @@ export function appIpcHandlers({
       // Scrape all and cancel. Local only. Counts and a plain reason only.
       scrapeAllCrmJobs: handler(() => crmStudio.scrapeAllJobs()),
       cancelCrmJob: payloadHandler(parseCrmCancelJobInput, (input) => crmStudio.cancelJob(input)),
+      // Group scrape reset. Local only. Counts and a plain reason only.
+      getCrmScrapeReset: handler(() => crmStudio.scrapeResetStatus()),
+      resetCrmScrape: handler(() => crmStudio.resetScrape()),
       // Campaign batches. Local only. Batch rows, honest states, counts.
       getCrmBatches: handler(() => crmStudio.batchesStatus()),
       planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),

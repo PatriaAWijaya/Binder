@@ -1873,6 +1873,21 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       overLimit: 0,
     }),
     cancelCrmJob: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmScrapeReset: async () => ({
+      state: "inactive" as const,
+      queued: 0,
+      paused: 0,
+      running: 0,
+      history: 0,
+    }),
+    resetCrmScrape: async () => ({
+      done: false,
+      reason: "inactive" as const,
+      cancelledQueued: 0,
+      cancelledPaused: 0,
+      running: 0,
+      history: 0,
+    }),
     getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
     planCrmBatches: async () => ({
       done: false,

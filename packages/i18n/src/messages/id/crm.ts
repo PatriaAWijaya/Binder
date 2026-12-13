@@ -761,6 +761,27 @@ export const messages = {
   "crm.jobs.cancel": "Batalkan pekerjaan",
   "crm.jobs.cancelDone": "Pekerjaan yang antre sudah dibatalkan.",
   "crm.jobs.cancelFailed": "Pekerjaan ini tidak bisa dibatalkan. Pekerjaan mungkin sudah tidak antre.",
+  "crm.jobs.resetTitle": "Reset scrape grup",
+  "crm.jobs.resetHelp":
+    "Membatalkan pekerjaan scrape yang menunggu dalam antrean atau sedang dijeda. Pekerjaan yang sudah selesai tetap ada di riwayat. Lead, segmen, kampanye, dan draf Anda tidak diubah. Sesi WhatsApp, pemasangan, dan kode QR tidak diubah. Tidak ada pesan yang dikirim dan tidak ada data yang diambil. Pekerjaan scrape yang sedang berjalan tidak dibatalkan. Setelah reset, tombol Scrape semua bisa memasukkan sumber dan grup yang sama ke antrean lagi.",
+  "crm.jobs.resetButton": "Reset scrape grup",
+  "crm.jobs.resetConfirmTitle": "Reset scrape grup?",
+  "crm.jobs.resetConfirmSummary":
+    "Pekerjaan antrean yang dibatalkan: {queued}. Pekerjaan dijeda yang dibatalkan: {paused}. Pekerjaan selesai yang tetap di riwayat: {history}.",
+  "crm.jobs.resetConfirmUntouched":
+    "Lead, segmen, kampanye, draf, dan sesi WhatsApp Anda tidak akan diubah. Tidak ada pesan yang dikirim dan tidak ada data yang diambil.",
+  "crm.jobs.resetRunningNote":
+    "Pekerjaan scrape yang sedang berjalan: {running}. Pekerjaan itu akan tetap berjalan dan tidak dibatalkan.",
+  "crm.jobs.resetConfirmButton": "Reset sekarang",
+  "crm.jobs.resetCancelButton": "Kembali",
+  "crm.jobs.resetBusy": "Sedang mereset pekerjaan scrape...",
+  "crm.jobs.resetDone":
+    "Reset selesai. Pekerjaan antrean yang dibatalkan: {cancelledQueued}. Pekerjaan dijeda yang dibatalkan: {cancelledPaused}. Pekerjaan selesai yang tetap di riwayat: {history}.",
+  "crm.jobs.resetNothing": "Tidak ada yang perlu direset. Tidak ada pekerjaan scrape yang menunggu atau dijeda.",
+  "crm.jobs.resetRunningOnly":
+    "Tidak ada yang perlu direset. Pekerjaan scrape yang sedang berjalan: {running}. Pekerjaan itu tidak dibatalkan.",
+  "crm.jobs.resetFailed":
+    "Reset belum berhasil. Silakan coba lagi. Lead, kampanye, dan sesi WhatsApp Anda tidak disentuh.",
   "crm.jobs.source.maps": "Google Maps",
   "crm.jobs.source.waGroup": "Grup WhatsApp",
   "crm.jobs.source.fbGroup": "Grup Facebook",
@@ -788,6 +809,7 @@ export const messages = {
   "crm.jobs.status.gagal": "Gagal",
   "crm.jobs.status.dibatalkan": "Dibatalkan",
   "crm.jobs.reason.scrapeAwaitingVerdict": "Menunggu keputusan Anda. Belum ada data yang diambil.",
+  "crm.jobs.reason.scrapeReset": "Dibatalkan oleh reset scrape",
   "crm.jobs.reason.enrichmentAwaitingVerdict": "Menunggu keputusan Anda. Belum ada data yang ditambahkan.",
   "crm.jobs.reason.dispatchRefusedEmptyAllowlist": "Tidak dikirim. Daftar yang diizinkan masih kosong.",
   "crm.jobs.reason.dispatchViaMainOnly": "Tidak dikirim. Pesan hanya bisa keluar lewat saluran utama.",

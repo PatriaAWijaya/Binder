@@ -36,8 +36,10 @@ import {
   decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
   decodeCrmPlanBatchesResult,
+  decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
+  decodeCrmScrapeResetStatus,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
@@ -1294,6 +1296,80 @@ describe("CRM cancel job decoding", () => {
     ["a path field", { done: true, reason: null, path: "/tmp/x" }],
   ])("refuses a result with %s", (_name, value) => {
     expect(() => decodeCrmCancelJobResult(value)).toThrow();
+  });
+});
+
+describe("CRM scrape reset decoding", () => {
+  it("keeps an active status and honest reset results", () => {
+    expect(decodeCrmScrapeResetStatus({ state: "active", queued: 2, paused: 1, running: 0, history: 3 }).paused).toBe(
+      1,
+    );
+    expect(
+      decodeCrmScrapeResetStatus({ state: "inactive", queued: 0, paused: 0, running: 0, history: 0 }).history,
+    ).toBe(0);
+    expect(
+      decodeCrmResetScrapeResult({
+        done: true,
+        reason: null,
+        cancelledQueued: 2,
+        cancelledPaused: 1,
+        running: 0,
+        history: 6,
+      }).cancelledPaused,
+    ).toBe(1);
+    expect(
+      decodeCrmResetScrapeResult({
+        done: false,
+        reason: "nothing-to-reset",
+        cancelledQueued: 0,
+        cancelledPaused: 0,
+        running: 0,
+        history: 6,
+      }).reason,
+    ).toBe("nothing-to-reset");
+    expect(
+      decodeCrmResetScrapeResult({
+        done: false,
+        reason: "running-only",
+        cancelledQueued: 0,
+        cancelledPaused: 0,
+        running: 1,
+        history: 6,
+      }).running,
+    ).toBe(1);
+  });
+
+  it.each([
+    ["counts while inactive", { state: "inactive", queued: 1, paused: 0, running: 0, history: 0 }],
+    ["a token field", { state: "active", queued: 0, paused: 0, running: 0, history: 0, token: "secret" }],
+    ["a negative count", { state: "active", queued: -1, paused: 0, running: 0, history: 0 }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmScrapeResetStatus(value)).toThrow();
+  });
+
+  it.each([
+    [
+      "a done reset that cancelled nothing",
+      { done: true, reason: null, cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 3 },
+    ],
+    [
+      "a refusal that cancelled a job",
+      { done: false, reason: "nothing-to-reset", cancelledQueued: 1, cancelledPaused: 0, running: 0, history: 3 },
+    ],
+    [
+      "running only with no running job",
+      { done: false, reason: "running-only", cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 3 },
+    ],
+    [
+      "an unknown reason",
+      { done: false, reason: "boom", cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 0 },
+    ],
+    [
+      "a path field",
+      { done: true, reason: null, cancelledQueued: 1, cancelledPaused: 0, running: 0, history: 3, path: "/tmp/x" },
+    ],
+  ])("refuses a result with %s", (_name, value) => {
+    expect(() => decodeCrmResetScrapeResult(value)).toThrow();
   });
 });
 

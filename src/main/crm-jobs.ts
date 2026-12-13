@@ -12,7 +12,9 @@ import type {
   CrmJobRow,
   CrmJobState,
   CrmJobsStatus,
+  CrmResetScrapeResult,
   CrmScrapeAllResult,
+  CrmScrapeResetStatus,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
@@ -36,6 +38,7 @@ export const CRM_JOB_KINDS: readonly CrmJobKind[] = [
 
 const JOB_REASON_LIST: readonly CrmJobReason[] = [
   "scrape_awaiting_verdict",
+  "scrape_reset",
   "enrichment_awaiting_verdict",
   "dispatch_refused_empty_allowlist",
   "dispatch_via_main_only",
@@ -130,6 +133,30 @@ const SCRAPE_ALL_INSERT_SQL =
 const CANCEL_JOB_SQL =
   "UPDATE scrape_jobs SET status = 'dibatalkan', galat = NULL, selesai = now(), pid = NULL " +
   "WHERE id = $1::uuid AND status = 'antre' RETURNING id::text AS id";
+
+// The group scrape state for the reset confirmation. History is every
+// finished scrape job. Counts only, no payload.
+const SCRAPE_RESET_COUNT_SQL =
+  "SELECT (count(*) FILTER (WHERE status = 'antre'))::int AS queued, " +
+  "(count(*) FILTER (WHERE status = 'jeda'))::int AS paused, " +
+  "(count(*) FILTER (WHERE status = 'berjalan'))::int AS running, " +
+  "(count(*) FILTER (WHERE status IN ('selesai', 'gagal', 'dibatalkan')))::int AS history " +
+  "FROM scrape_jobs WHERE job_jenis = 'scrape'";
+
+// One atomic update cancels every queued and paused scrape job and counts
+// each prior state from the rows it really changed, so a runner claim in
+// flight can never be overwritten and the counts stay honest. The rows keep
+// their parameter, so history keeps source and group and the target marker
+// stops blocking scrape all because dedup only reads active states. A
+// running scrape job is never cancelled here. The statement starts with
+// UPDATE scrape_jobs for the studio write allowlist.
+// The right side of SET reads the old row, so resetFrom records the prior
+// state on the row itself and RETURNING gives the exact split.
+const SCRAPE_RESET_SQL =
+  "UPDATE scrape_jobs SET status = 'dibatalkan', galat = 'scrape_reset', selesai = now(), pid = NULL, " +
+  "parameter = coalesce(parameter, '{}'::jsonb) || jsonb_build_object('resetFrom', status) " +
+  "WHERE job_jenis = 'scrape' AND status IN ('antre', 'jeda') " +
+  "RETURNING parameter->>'resetFrom' AS prior";
 
 export type CrmEnqueueResult =
   | { ok: true; jobId: string; status: "antre" }
@@ -281,5 +308,61 @@ export async function cancelCrmJob(
     return { done: false, reason: found.length === 0 ? "not-found" : "not-queued" };
   } catch {
     return { done: false, reason: "unknown" };
+  }
+}
+
+export function emptyCrmScrapeResetStatus(state: "inactive" | "failed"): CrmScrapeResetStatus {
+  return { state, queued: 0, paused: 0, running: 0, history: 0 };
+}
+
+/** The group scrape state for the reset confirmation. Counts only. */
+export async function readCrmScrapeResetStatus(query: CrmJobQuery): Promise<CrmScrapeResetStatus> {
+  const rows = await query(SCRAPE_RESET_COUNT_SQL, []);
+  return {
+    state: "active",
+    queued: toCount(rows[0]?.queued),
+    paused: toCount(rows[0]?.paused),
+    running: toCount(rows[0]?.running),
+    history: toCount(rows[0]?.history),
+  };
+}
+
+/**
+ * Resets the group scrape state. Queued and paused scrape jobs become
+ * dibatalkan with the scrape_reset reason in one atomic update, so their
+ * targets are free for scrape all again and finished history stays
+ * readable with its source and group. A running scrape job is counted and
+ * never cancelled. Leads, segments, campaigns, drafts, and the WhatsApp
+ * session are never touched. Nothing is sent and no network call is made.
+ * A reset with nothing queued or paused answers honestly. Running the
+ * reset again after a clean reset changes nothing.
+ */
+export async function resetCrmScrape(query: CrmJobQuery, execute: CrmJobExecute): Promise<CrmResetScrapeResult> {
+  try {
+    const updated = await execute(SCRAPE_RESET_SQL, []);
+    const cancelledQueued = updated.filter((row) => row.prior === "antre").length;
+    const cancelledPaused = updated.filter((row) => row.prior === "jeda").length;
+    const after = await readCrmScrapeResetStatus(query);
+    const cancelled = cancelledQueued + cancelledPaused;
+    if (cancelled === 0) {
+      return {
+        done: false,
+        reason: after.running > 0 ? "running-only" : "nothing-to-reset",
+        cancelledQueued: 0,
+        cancelledPaused: 0,
+        running: after.running,
+        history: after.history,
+      };
+    }
+    return {
+      done: true,
+      reason: null,
+      cancelledQueued,
+      cancelledPaused,
+      running: after.running,
+      history: after.history,
+    };
+  } catch {
+    return { done: false, reason: "unknown", cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 0 };
   }
 }

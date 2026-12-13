@@ -67,3 +67,39 @@ it("cancel button shows only on a queued job and reports done", () =>
     fireEvent.click(first);
     expect(await screen.findByText(text.cancelDone)).toBeTruthy();
   }));
+
+it("reset asks inline confirmation with the summary before it runs", () =>
+  scenario(async () => {
+    render(() => <CrmJobsPanel port={createFakeJobsPort()} text={text} initialStatus={ACTIVE_JOBS} />);
+    const open = await screen.findByRole("button", { name: text.resetButton });
+    fireEvent.click(open);
+    expect(await screen.findByText(text.resetConfirmTitle)).toBeTruthy();
+    expect(await screen.findByText(text.resetConfirmSummary(2, 1, 3))).toBeTruthy();
+    expect(await screen.findByText(text.resetConfirmUntouched)).toBeTruthy();
+    const confirm = await screen.findByRole("button", { name: text.resetConfirmButton });
+    fireEvent.click(confirm);
+    expect(await screen.findByText(text.resetDone(2, 1, 6))).toBeTruthy();
+  }));
+
+it("reset with nothing queued or paused answers honestly", () =>
+  scenario(async () => {
+    const port = {
+      ...createFakeJobsPort(),
+      getScrapeReset: async () => ({ state: "active" as const, queued: 0, paused: 0, running: 0, history: 6 }),
+      resetScrape: async () => ({
+        done: false,
+        reason: "nothing-to-reset" as const,
+        cancelledQueued: 0,
+        cancelledPaused: 0,
+        running: 0,
+        history: 6,
+      }),
+    };
+    render(() => <CrmJobsPanel port={port} text={text} initialStatus={ACTIVE_JOBS} />);
+    const open = await screen.findByRole("button", { name: text.resetButton });
+    fireEvent.click(open);
+    expect(await screen.findByText(text.resetConfirmSummary(0, 0, 6))).toBeTruthy();
+    const confirm = await screen.findByRole("button", { name: text.resetConfirmButton });
+    fireEvent.click(confirm);
+    expect(await screen.findByText(text.resetNothing)).toBeTruthy();
+  }));

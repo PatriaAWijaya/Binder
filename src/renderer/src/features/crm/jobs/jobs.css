@@ -96,3 +96,27 @@
   gap: var(--openbot-space-2);
   justify-items: start;
 }
+.crm-jobs-reset {
+  display: grid;
+  gap: var(--openbot-space-2);
+  justify-items: start;
+}
+.crm-jobs-reset-confirm {
+  display: grid;
+  gap: var(--openbot-space-2);
+  margin: 0;
+  padding: var(--openbot-space-4);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  font-size: var(--openbot-text-lg);
+  line-height: 1.5;
+}
+.crm-jobs-reset-confirm legend {
+  padding: 0 var(--openbot-space-2);
+  font-weight: var(--openbot-weight-semibold);
+}
+.crm-jobs-reset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-3);
+}
