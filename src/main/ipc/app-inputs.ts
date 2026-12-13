@@ -17,6 +17,7 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmCancelJobInput,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -778,6 +779,13 @@ export function parseCrmStudioDraftInput(input: unknown): CrmStudioDraftInput {
   if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio draft action.");
   exactInputKeys(input, ["draftId"], "Invalid CRM Studio draft action.");
   return { draftId: crmUuid(input.draftId, "Invalid CRM Studio draft action.") };
+}
+
+/** One queued job to cancel: a job id. Nothing else. */
+export function parseCrmCancelJobInput(input: unknown): CrmCancelJobInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM job cancel.");
+  exactInputKeys(input, ["jobId"], "Invalid CRM job cancel.");
+  return { jobId: crmUuid(input.jobId, "Invalid CRM job cancel.") };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

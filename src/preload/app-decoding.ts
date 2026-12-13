@@ -54,11 +54,13 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmCancelJobResult,
   type CrmJobsStatus,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
   type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
+  type CrmScrapeAllResult,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
   type CrmStudioLeadRow,
@@ -1581,6 +1583,17 @@ const CRM_JOB_REASONS = [
   "unknown",
 ] as const;
 const CRM_JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CRM_SCRAPE_SOURCES = [
+  "maps",
+  "wa_group",
+  "fb_group",
+  "tg_group",
+  "telegram",
+  "instagram",
+  "threads",
+  "tiktok",
+  "facebook",
+] as const;
 
 function jobIso(value: unknown, label: string): string {
   if (typeof value !== "string" || value.length > 40) throw new Error(`Invalid ${label}.`);
@@ -1617,18 +1630,33 @@ export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
   if (sum !== counts.total) throw new Error("Invalid CRM job counts total.");
   const jobs = boundedList(status.jobs, 20, "CRM jobs", (entry) => {
     const job = decodeRecord(entry, "CRM job");
-    exactKeys(job, ["id", "kind", "state", "reason", "attempts", "createdAt", "finishedAt"], "CRM job");
+    exactKeys(
+      job,
+      ["id", "kind", "source", "group", "state", "reason", "attempts", "createdAt", "finishedAt"],
+      "CRM job",
+    );
     if (typeof job.id !== "string" || !CRM_JOB_ID.test(job.id)) throw new Error("Invalid CRM job id.");
     if (!isOneOf(CRM_JOB_KINDS, job.kind)) throw new Error("Invalid CRM job kind.");
     if (!isOneOf(CRM_JOB_STATES, job.state)) throw new Error("Invalid CRM job state.");
     if (job.reason !== null && !isOneOf(CRM_JOB_REASONS, job.reason)) {
       throw new Error("Invalid CRM job reason.");
     }
+    if (job.source !== null && !isOneOf(CRM_SCRAPE_SOURCES, job.source)) {
+      throw new Error("Invalid CRM job source.");
+    }
+    if (job.group !== null && (typeof job.group !== "string" || job.group.length === 0 || job.group.length > 120)) {
+      throw new Error("Invalid CRM job group.");
+    }
+    if (job.kind !== "scrape" && (job.source !== null || job.group !== null)) {
+      throw new Error("Invalid CRM job target.");
+    }
     const attempts = countValue(job.attempts, "CRM job attempts");
     if (attempts > 100) throw new Error("Invalid CRM job attempts.");
     return {
       id: job.id,
       kind: job.kind,
+      source: job.source,
+      group: job.group,
       state: job.state,
       reason: job.reason,
       attempts,
@@ -1640,4 +1668,39 @@ export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
     throw new Error("Invalid CRM jobs outside the active state.");
   }
   return { state: status.state, jobs, counts };
+}
+
+/**
+ * Strict decoder for one scrape all press. Exact fields, counts only, and
+ * the counts must add up. A done press has no reason. A refused press names
+ * inactive or unknown and queues nothing.
+ */
+export function decodeCrmScrapeAllResult(value: unknown): CrmScrapeAllResult {
+  const result = decodeRecord(value, "CRM scrape all result");
+  exactKeys(result, ["done", "reason", "targets", "queued", "duplicates", "overLimit"], "CRM scrape all result");
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM scrape all done.");
+  if (result.reason !== null && !isOneOf(["inactive", "unknown"] as const, result.reason)) {
+    throw new Error("Invalid CRM scrape all reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM scrape all state.");
+  const targets = countValue(result.targets, "CRM scrape all targets");
+  const queued = countValue(result.queued, "CRM scrape all queued");
+  const duplicates = countValue(result.duplicates, "CRM scrape all duplicates");
+  const overLimit = countValue(result.overLimit, "CRM scrape all over limit");
+  if (queued > 20) throw new Error("Invalid CRM scrape all cap.");
+  if (targets !== queued + duplicates + overLimit) throw new Error("Invalid CRM scrape all counts.");
+  if (!result.done && targets !== 0) throw new Error("Invalid CRM scrape all refusal.");
+  return { done: result.done, reason: result.reason, targets, queued, duplicates, overLimit };
+}
+
+/** Strict decoder for one job cancel. A plain reason only. */
+export function decodeCrmCancelJobResult(value: unknown): CrmCancelJobResult {
+  const result = decodeRecord(value, "CRM cancel job result");
+  exactKeys(result, ["done", "reason"], "CRM cancel job result");
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM cancel job done.");
+  if (result.reason !== null && !isOneOf(["inactive", "not-found", "not-queued", "unknown"] as const, result.reason)) {
+    throw new Error("Invalid CRM cancel job reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM cancel job state.");
+  return { done: result.done, reason: result.reason };
 }

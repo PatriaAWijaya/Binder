@@ -23,12 +23,15 @@ import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type {
+  CrmCancelJobInput,
+  CrmCancelJobResult,
   CrmJobsStatus,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginReason,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -55,7 +58,14 @@ import {
   Supervisor,
 } from "../../plugins/crm-studio/foundation/supervisor/index";
 import { CrmDatabaseGateway } from "./crm-database-gateway";
-import { type CrmEnqueueResult, emptyCrmJobsStatus, enqueueCrmJob, readCrmJobsStatus } from "./crm-jobs";
+import {
+  type CrmEnqueueResult,
+  cancelCrmJob,
+  emptyCrmJobsStatus,
+  enqueueCrmJob,
+  readCrmJobsStatus,
+  scrapeAllCrmJobs,
+} from "./crm-jobs";
 import {
   type CrmLicenceCipher,
   type CrmLicenceInfo,
@@ -513,6 +523,52 @@ export class CrmStudioRuntime {
     } catch {
       this.#options.log?.("crm jobs status read failed");
       return emptyCrmJobsStatus("failed");
+    }
+  }
+
+  /**
+   * One press of scrape all on the local page. Queues one scrape job per
+   * registered source or group in local leads through the narrow studio
+   * write token. Counts only come back. Queued scrape jobs park in jeda in
+   * the runner with no network call. While CRM Studio is not active the
+   * result says so and nothing changes. Never throws.
+   */
+  async scrapeAllJobs(): Promise<CrmScrapeAllResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) {
+      return { done: false, reason: "inactive", targets: 0, queued: 0, duplicates: 0, overLimit: 0 };
+    }
+    try {
+      const result = await scrapeAllCrmJobs(query, execute);
+      this.#options.log?.(
+        result.done
+          ? `crm scrape all queued=${result.queued} duplicates=${result.duplicates} overLimit=${result.overLimit}`
+          : "crm scrape all refused: unknown",
+      );
+      return result;
+    } catch {
+      this.#options.log?.("crm scrape all failed");
+      return { done: false, reason: "unknown", targets: 0, queued: 0, duplicates: 0, overLimit: 0 };
+    }
+  }
+
+  /**
+   * Cancels one queued job from the local page. Only an antre job can
+   * cancel. While CRM Studio is not active the result says so and nothing
+   * changes. Never throws. No error text, token, or path crosses.
+   */
+  async cancelJob(input: CrmCancelJobInput): Promise<CrmCancelJobResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive" };
+    try {
+      const result = await cancelCrmJob(query, execute, input.jobId);
+      this.#options.log?.(result.done ? "crm job cancelled" : `crm job cancel refused: ${result.reason}`);
+      return result;
+    } catch {
+      this.#options.log?.("crm job cancel failed");
+      return { done: false, reason: "unknown" };
     }
   }
 

@@ -56,6 +56,7 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmCancelJobInput,
   parseCrmStudioDraftInput,
   parseCrmStudioLeadInput,
   parseCrmStudioLeadSegmentInput,
@@ -371,6 +372,9 @@ export function appIpcHandlers({
       getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
       // The job queue. Local only. States, reasons, and counts only.
       getCrmJobs: handler(() => crmStudio.jobsStatus()),
+      // Scrape all and cancel. Local only. Counts and a plain reason only.
+      scrapeAllCrmJobs: handler(() => crmStudio.scrapeAllJobs()),
+      cancelCrmJob: payloadHandler(parseCrmCancelJobInput, (input) => crmStudio.cancelJob(input)),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

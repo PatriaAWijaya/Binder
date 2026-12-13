@@ -10,7 +10,11 @@ import type { CrmJobsText, JobsPort } from "./jobs-port";
 
 function createCrmJobsPort(): JobsPort {
   const port = appPort();
-  return { getJobs: () => port.getCrmJobs() };
+  return {
+    getJobs: () => port.getCrmJobs(),
+    scrapeAll: () => port.scrapeAllCrmJobs(),
+    cancelJob: (jobId) => port.cancelCrmJob({ jobId }),
+  };
 }
 
 export function CrmJobsSection(): JSX.Element {
@@ -24,11 +28,34 @@ export function CrmJobsSection(): JSX.Element {
     inactive: t("crm.jobs.inactive"),
     failed: t("crm.jobs.failed"),
     countsHeading: t("crm.jobs.countsHeading"),
+    scrapeAll: t("crm.jobs.scrapeAll"),
+    scrapeAllHelp: t("crm.jobs.scrapeAllHelp"),
+    scrapeAllBusy: t("crm.jobs.scrapeAllBusy"),
+    scrapeAllResult: (queued, targets, duplicates, overLimit) =>
+      t("crm.jobs.scrapeAllResult", { queued, targets, duplicates, overLimit }),
+    scrapeAllNone: t("crm.jobs.scrapeAllNone"),
+    scrapeAllFailed: t("crm.jobs.scrapeAllFailed"),
+    cancel: t("crm.jobs.cancel"),
+    cancelDone: t("crm.jobs.cancelDone"),
+    cancelFailed: t("crm.jobs.cancelFailed"),
     column: {
       job: t("crm.jobs.column.job"),
+      source: t("crm.jobs.column.source"),
       status: t("crm.jobs.column.status"),
       reason: t("crm.jobs.column.reason"),
       attempts: t("crm.jobs.column.attempts"),
+      action: t("crm.jobs.column.action"),
+    },
+    sourceLabel: {
+      maps: t("crm.jobs.source.maps"),
+      wa_group: t("crm.jobs.source.waGroup"),
+      fb_group: t("crm.jobs.source.fbGroup"),
+      tg_group: t("crm.jobs.source.tgGroup"),
+      telegram: t("crm.jobs.source.telegram"),
+      instagram: t("crm.jobs.source.instagram"),
+      threads: t("crm.jobs.source.threads"),
+      tiktok: t("crm.jobs.source.tiktok"),
+      facebook: t("crm.jobs.source.facebook"),
     },
     kindLabel: {
       segment: t("crm.jobs.kind.segment"),

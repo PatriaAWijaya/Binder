@@ -44,6 +44,8 @@ export interface AppPort {
   rejectCrmStudioDraft: BINDERDesktopApi["rejectCrmStudioDraft"];
   getCrmMcpPlugins: BINDERDesktopApi["getCrmMcpPlugins"];
   getCrmJobs: BINDERDesktopApi["getCrmJobs"];
+  scrapeAllCrmJobs: BINDERDesktopApi["scrapeAllCrmJobs"];
+  cancelCrmJob: BINDERDesktopApi["cancelCrmJob"];
   getCrmMigration: BINDERDesktopApi["getCrmMigration"];
   importCrmMigration: BINDERDesktopApi["importCrmMigration"];
   restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];

@@ -1,6 +1,6 @@
 // Fixtures for the job queue panel test. Synthetic data only.
 
-import type { CrmJobsStatus, CrmJobsText, JobsPort } from "./jobs-port";
+import type { CrmCancelJobResult, CrmJobsStatus, CrmJobsText, CrmScrapeAllResult, JobsPort } from "./jobs-port";
 
 export const jobsFixtureText: CrmJobsText = {
   title: "Antrean pekerjaan",
@@ -12,7 +12,36 @@ export const jobsFixtureText: CrmJobsText = {
   inactive: "Antrean pekerjaan sedang tidak aktif.",
   failed: "Pekerjaan tidak bisa dimuat. Silakan coba lagi.",
   countsHeading: "Pekerjaan menurut status",
-  column: { job: "Pekerjaan", status: "Status", reason: "Alasan", attempts: "Percobaan" },
+  scrapeAll: "Scrape semua sumber terdaftar",
+  scrapeAllHelp:
+    "Satu pekerjaan per sumber atau grup terdaftar di prospek Anda, maksimal 20 pekerjaan baru per tekan. Pekerjaan berjalan satu per satu. Belum ada data yang diambil.",
+  scrapeAllBusy: "Mengantrekan pekerjaan scrape",
+  scrapeAllResult: (queued, targets, duplicates, overLimit) =>
+    `Diantrekan ${queued} dari ${targets} sumber atau grup terdaftar. Dilewati ${duplicates} yang sudah aktif dan ${overLimit} di atas batas untuk tekan berikutnya.`,
+  scrapeAllNone: "Belum ada sumber atau grup terdaftar di prospek Anda.",
+  scrapeAllFailed: "Pekerjaan scrape tidak bisa diantrekan. Silakan coba lagi.",
+  cancel: "Batalkan pekerjaan",
+  cancelDone: "Pekerjaan yang antre sudah dibatalkan.",
+  cancelFailed: "Pekerjaan ini tidak bisa dibatalkan. Pekerjaan mungkin sudah tidak antre.",
+  column: {
+    job: "Pekerjaan",
+    source: "Sumber atau grup",
+    status: "Status",
+    reason: "Alasan",
+    attempts: "Percobaan",
+    action: "Aksi",
+  },
+  sourceLabel: {
+    maps: "Google Maps",
+    wa_group: "Grup WhatsApp",
+    fb_group: "Grup Facebook",
+    tg_group: "Grup Telegram",
+    telegram: "Telegram",
+    instagram: "Instagram",
+    threads: "Threads",
+    tiktok: "TikTok",
+    facebook: "Facebook",
+  },
   kindLabel: {
     segment: "Segmen",
     "score-tag": "Tag skor",
@@ -68,6 +97,8 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
     {
       id: "11111111-1111-4111-8111-111111111111",
       kind: "scrape",
+      source: "wa_group",
+      group: "Grup Sintetis Satu",
       state: "jeda",
       reason: "scrape_awaiting_verdict",
       attempts: 1,
@@ -77,6 +108,8 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
     {
       id: "22222222-2222-4222-8222-222222222222",
       kind: "segment",
+      source: null,
+      group: null,
       state: "selesai",
       reason: null,
       attempts: 1,
@@ -86,6 +119,8 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
     {
       id: "33333333-3333-4333-8333-333333333333",
       kind: "whatsapp-dispatch",
+      source: null,
+      group: null,
       state: "gagal",
       reason: "dispatch_refused_empty_allowlist",
       attempts: 1,
@@ -96,6 +131,21 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
   counts: { antre: 0, berjalan: 0, jeda: 1, selesai: 1, gagal: 1, dibatalkan: 0, total: 3 },
 };
 
+export const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
+  done: true,
+  reason: null,
+  targets: 3,
+  queued: 2,
+  duplicates: 1,
+  overLimit: 0,
+};
+
+export const CANCEL_RESULT: CrmCancelJobResult = { done: true, reason: null };
+
 export function createFakeJobsPort(status: CrmJobsStatus = ACTIVE_JOBS): JobsPort {
-  return { getJobs: async () => status };
+  return {
+    getJobs: async () => status,
+    scrapeAll: async () => SCRAPE_ALL_RESULT,
+    cancelJob: async () => CANCEL_RESULT,
+  };
 }

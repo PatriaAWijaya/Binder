@@ -30,6 +30,8 @@ type CrmGatewayScope = "read" | "write" | "studio-write";
 
 /** The only write statements the Studio action token may run. */
 const STUDIO_WRITE_PREFIXES = [
+  "INSERT INTO scrape_jobs",
+  "UPDATE scrape_jobs",
   "INSERT INTO lead_stages",
   "UPDATE lead_stages",
   "INSERT INTO lead_segments",

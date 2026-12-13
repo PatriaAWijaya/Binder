@@ -91,3 +91,8 @@
   display: flex;
   gap: var(--openbot-space-2);
 }
+.crm-jobs-scrape-all {
+  display: grid;
+  gap: var(--openbot-space-2);
+  justify-items: start;
+}

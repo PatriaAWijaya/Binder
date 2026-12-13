@@ -5,12 +5,15 @@
 // database and never crosses IPC.
 
 import type {
+  CrmCancelJobResult,
   CrmJobCounts,
   CrmJobKind,
   CrmJobReason,
   CrmJobRow,
   CrmJobState,
   CrmJobsStatus,
+  CrmScrapeAllResult,
+  CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 
@@ -58,6 +61,69 @@ const JOB_STATES: readonly CrmJobState[] = ["antre", "berjalan", "jeda", "selesa
 const JOB_STATE_MAP: ReadonlyMap<string, CrmJobState> = new Map(JOB_STATES.map((state) => [state, state]));
 
 const MAX_PAYLOAD_BYTES = 256 * 1024;
+
+/** Scrape sources scrape all can queue. A fixed list, never renderer input. */
+export const CRM_SCRAPE_SOURCES: readonly CrmScrapeSource[] = [
+  "maps",
+  "wa_group",
+  "fb_group",
+  "tg_group",
+  "telegram",
+  "instagram",
+  "threads",
+  "tiktok",
+  "facebook",
+];
+const SCRAPE_SOURCE_MAP: ReadonlyMap<string, CrmScrapeSource> = new Map(
+  CRM_SCRAPE_SOURCES.map((source) => [source, source]),
+);
+
+/** New jobs one scrape all press can queue. The runner stays sequential. */
+export const CRM_SCRAPE_ALL_CAP = 20;
+
+const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Constant list with no user input, so inline literals are safe here.
+const SOURCES_SQL = CRM_SCRAPE_SOURCES.map((source) => `'${source}'`).join(", ");
+
+// One registered target is one distinct source and group pair in local
+// leads. An empty group name counts as no group.
+const TARGETS_SQL =
+  "SELECT s.sumber AS sumber, s.grup AS grup, s.sumber || ':' || coalesce(s.grup, '') AS target_key " +
+  "FROM (SELECT DISTINCT l.sumber AS sumber, nullif(btrim(l.asal_grup), '') AS grup " +
+  `FROM leads l WHERE l.sumber IN (${SOURCES_SQL})) s`;
+
+// Needs alias t with a target_key column. An active duplicate already waits,
+// runs, or parks in jeda for the same target.
+const ACTIVE_DUPLICATE_SQL =
+  "EXISTS (SELECT 1 FROM scrape_jobs j WHERE j.job_jenis = 'scrape' " +
+  "AND j.parameter->>'targetKey' = t.target_key " +
+  "AND j.status IN ('antre', 'berjalan', 'jeda'))";
+
+const SCRAPE_ALL_COUNT_SQL =
+  "SELECT count(*)::int AS targets, " +
+  `(count(*) FILTER (WHERE ${ACTIVE_DUPLICATE_SQL}))::int AS duplicates ` +
+  `FROM (${TARGETS_SQL}) t`;
+
+// One statement dedups, ranks, limits, and inserts, so a second press or a
+// restart mid queue can never make the same active job twice. Targets never
+// scraped come first, then the oldest last job. The statement starts with
+// INSERT INTO scrape_jobs for the studio write allowlist.
+const SCRAPE_ALL_INSERT_SQL =
+  "INSERT INTO scrape_jobs (job_jenis, sumber, mode, parameter, status) " +
+  "SELECT 'scrape', c.sumber, 'scrape-all', " +
+  "jsonb_build_object('source', c.sumber, 'group', c.grup, 'targetKey', c.target_key, 'origin', 'scrape-all'), " +
+  "'antre' FROM (" +
+  "SELECT t.sumber AS sumber, t.grup AS grup, t.target_key AS target_key, " +
+  "(SELECT max(j2.dibuat) FROM scrape_jobs j2 WHERE j2.job_jenis = 'scrape' " +
+  "AND j2.parameter->>'targetKey' = t.target_key) AS terakhir " +
+  `FROM (${TARGETS_SQL}) t WHERE NOT ${ACTIVE_DUPLICATE_SQL}) c ` +
+  "ORDER BY c.terakhir ASC NULLS FIRST, c.target_key ASC LIMIT $1::int " +
+  "RETURNING id::text AS id";
+
+const CANCEL_JOB_SQL =
+  "UPDATE scrape_jobs SET status = 'dibatalkan', galat = NULL, selesai = now(), pid = NULL " +
+  "WHERE id = $1::uuid AND status = 'antre' RETURNING id::text AS id";
 
 export type CrmEnqueueResult =
   | { ok: true; jobId: string; status: "antre" }
@@ -132,7 +198,10 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
   const rows = await query(
     "SELECT id::text AS id, job_jenis, status, galat, " +
       "coalesce((progres->>'attempts')::int, 0) AS attempts, " +
-      "dibuat::text AS dibuat, selesai::text AS selesai " +
+      "dibuat::text AS dibuat, selesai::text AS selesai, " +
+      `CASE WHEN job_jenis = 'scrape' AND sumber IN (${SOURCES_SQL}) THEN sumber END AS source, ` +
+      "CASE WHEN job_jenis = 'scrape' AND jsonb_typeof(parameter->'group') = 'string' " +
+      "THEN nullif(left(parameter->>'group', 120), '') END AS grup " +
       "FROM scrape_jobs ORDER BY urutan DESC LIMIT 20",
     [],
   );
@@ -146,6 +215,8 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
     jobs.push({
       id: row.id,
       kind,
+      source: typeof row.source === "string" ? (SCRAPE_SOURCE_MAP.get(row.source) ?? null) : null,
+      group: typeof row.grup === "string" && row.grup.length > 0 ? row.grup.slice(0, 120) : null,
       state,
       reason: toReason(row.galat),
       attempts: Math.min(toCount(row.attempts), 100),
@@ -154,4 +225,55 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
     });
   }
   return { state: "active", jobs, counts };
+}
+
+/**
+ * Queues one scrape job per registered source or group in local leads.
+ * At most CRM_SCRAPE_ALL_CAP new jobs per press. An active duplicate in
+ * antre, berjalan, or jeda is skipped and counted. Targets past the cap
+ * stay for a later press because only non duplicate targets are ranked.
+ * The insert is one statement, so dedup holds across presses and across a
+ * restart mid queue. Queued scrape jobs park in jeda in the runner with no
+ * network call until Patria decides the scrape path. Nothing is sent.
+ */
+export async function scrapeAllCrmJobs(query: CrmJobQuery, execute: CrmJobExecute): Promise<CrmScrapeAllResult> {
+  try {
+    const rows = await query(SCRAPE_ALL_COUNT_SQL, []);
+    const targets = toCount(rows[0]?.targets);
+    const fresh = Math.max(0, targets - toCount(rows[0]?.duplicates));
+    const overLimit = Math.max(0, fresh - CRM_SCRAPE_ALL_CAP);
+    let queued = 0;
+    if (fresh > 0) {
+      const inserted = await execute(SCRAPE_ALL_INSERT_SQL, [CRM_SCRAPE_ALL_CAP]);
+      queued = inserted.length;
+    }
+    // Keep targets equal to queued plus duplicates plus overLimit.
+    const duplicates = Math.max(0, targets - queued - overLimit);
+    return { done: true, reason: null, targets, queued, duplicates, overLimit };
+  } catch {
+    return { done: false, reason: "unknown", targets: 0, queued: 0, duplicates: 0, overLimit: 0 };
+  }
+}
+
+/**
+ * Cancels one queued job. Only an antre job can cancel. The status guard in
+ * the update keeps the cancel honest against a runner claim in flight. A
+ * job in any other state keeps its state and the result says not-queued.
+ */
+export async function cancelCrmJob(
+  query: CrmJobQuery,
+  execute: CrmJobExecute,
+  jobId: string,
+): Promise<CrmCancelJobResult> {
+  if (typeof jobId !== "string" || !JOB_ID_PATTERN.test(jobId)) {
+    return { done: false, reason: "not-found" };
+  }
+  try {
+    const updated = await execute(CANCEL_JOB_SQL, [jobId]);
+    if (updated.length > 0) return { done: true, reason: null };
+    const found = await query("SELECT status FROM scrape_jobs WHERE id = $1::uuid", [jobId]);
+    return { done: false, reason: found.length === 0 ? "not-found" : "not-queued" };
+  } catch {
+    return { done: false, reason: "unknown" };
+  }
 }

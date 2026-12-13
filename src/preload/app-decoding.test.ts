@@ -27,11 +27,13 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmCancelJobResult,
   decodeCrmJobsStatus,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
   decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
+  decodeCrmScrapeAllResult,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
@@ -1206,6 +1208,8 @@ describe("CRM jobs decoding", () => {
   const job = {
     id: "11111111-1111-4111-8111-111111111111",
     kind: "scrape",
+    source: "wa_group",
+    group: "Grup Sintetis Satu",
     state: "jeda",
     reason: "scrape_awaiting_verdict",
     attempts: 1,
@@ -1227,6 +1231,9 @@ describe("CRM jobs decoding", () => {
     ["a token field", { state: "active", jobs: [job], counts, token: "secret" }],
     ["a path in a job", { state: "active", jobs: [{ ...job, path: "/tmp/x" }], counts }],
     ["an unknown kind", { state: "active", jobs: [{ ...job, kind: "send-all" }], counts }],
+    ["an unknown source", { state: "active", jobs: [{ ...job, source: "csv" }], counts }],
+    ["a group on a segment job", { state: "active", jobs: [{ ...job, kind: "segment" }], counts }],
+    ["a group past 120 chars", { state: "active", jobs: [{ ...job, group: "x".repeat(121) }], counts }],
     ["an unknown state", { state: "active", jobs: [{ ...job, state: "done" }], counts }],
     ["an unknown reason", { state: "active", jobs: [{ ...job, reason: "boom" }], counts }],
     ["a bad id", { state: "active", jobs: [{ ...job, id: "job-1" }], counts }],
@@ -1238,5 +1245,49 @@ describe("CRM jobs decoding", () => {
     ],
   ])("refuses a status with %s", (_name, value) => {
     expect(() => decodeCrmJobsStatus(value)).toThrow();
+  });
+});
+
+describe("CRM scrape all decoding", () => {
+  it("keeps a done press and an inactive refusal", () => {
+    expect(
+      decodeCrmScrapeAllResult({ done: true, reason: null, targets: 23, queued: 20, duplicates: 1, overLimit: 2 })
+        .queued,
+    ).toBe(20);
+    expect(
+      decodeCrmScrapeAllResult({ done: false, reason: "inactive", targets: 0, queued: 0, duplicates: 0, overLimit: 0 })
+        .reason,
+    ).toBe("inactive");
+  });
+
+  it.each([
+    ["counts that do not add up", { done: true, reason: null, targets: 3, queued: 1, duplicates: 1, overLimit: 0 }],
+    ["a queue past the cap", { done: true, reason: null, targets: 21, queued: 21, duplicates: 0, overLimit: 0 }],
+    [
+      "a done press with a reason",
+      { done: true, reason: "unknown", targets: 0, queued: 0, duplicates: 0, overLimit: 0 },
+    ],
+    ["a refusal with targets", { done: false, reason: "inactive", targets: 1, queued: 0, duplicates: 1, overLimit: 0 }],
+    [
+      "a token field",
+      { done: true, reason: null, targets: 0, queued: 0, duplicates: 0, overLimit: 0, token: "secret" },
+    ],
+  ])("refuses a result with %s", (_name, value) => {
+    expect(() => decodeCrmScrapeAllResult(value)).toThrow();
+  });
+});
+
+describe("CRM cancel job decoding", () => {
+  it("keeps a done cancel and a not queued refusal", () => {
+    expect(decodeCrmCancelJobResult({ done: true, reason: null }).done).toBe(true);
+    expect(decodeCrmCancelJobResult({ done: false, reason: "not-queued" }).reason).toBe("not-queued");
+  });
+
+  it.each([
+    ["an unknown reason", { done: false, reason: "boom" }],
+    ["a done cancel with a reason", { done: true, reason: "unknown" }],
+    ["a path field", { done: true, reason: null, path: "/tmp/x" }],
+  ])("refuses a result with %s", (_name, value) => {
+    expect(() => decodeCrmCancelJobResult(value)).toThrow();
   });
 });

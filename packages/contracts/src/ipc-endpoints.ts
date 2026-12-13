@@ -220,11 +220,14 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmCancelJobInput,
+  CrmCancelJobResult,
   CrmJobsStatus,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -1136,6 +1139,11 @@ export const IPC_ENDPOINTS = {
     // The CRM job queue. Local only. Latest jobs, states, reasons, counts.
     // The payload, token, path, and loopback address never cross.
     getCrmJobs: request<undefined, CrmJobsStatus>()("app:get-crm-jobs"),
+    // Scrape all queues one job per registered source or group. The renderer
+    // sends nothing. Counts only come back. No network call is made.
+    scrapeAllCrmJobs: request<undefined, CrmScrapeAllResult>()("app:scrape-all-crm-jobs"),
+    // Cancel one queued job. A job id only.
+    cancelCrmJob: request<CrmCancelJobInput, CrmCancelJobResult>()("app:cancel-crm-job"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

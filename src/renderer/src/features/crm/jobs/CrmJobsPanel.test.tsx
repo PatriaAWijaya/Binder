@@ -1,6 +1,6 @@
 // Narrow DOM proof for the job queue panel. Behavior assertions only.
 
-import { cleanup, render, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, it } from "vitest";
 import { CrmJobsPanel } from "./CrmJobsPanel";
 import { ACTIVE_JOBS, createFakeJobsPort, INACTIVE_JOBS, jobsFixtureText } from "./jobs-fixtures";
@@ -39,4 +39,31 @@ it("empty active queue shows the empty sentence", () =>
     render(() => <CrmJobsPanel port={createFakeJobsPort(empty)} text={text} initialStatus={empty} />);
     expect(await screen.findByText(text.empty)).toBeTruthy();
     expect(await screen.findByText(text.countsHeading)).toBeTruthy();
+  }));
+
+it("scrape all press shows the honest counts", () =>
+  scenario(async () => {
+    render(() => <CrmJobsPanel port={createFakeJobsPort()} text={text} initialStatus={ACTIVE_JOBS} />);
+    const button = await screen.findByRole("button", { name: text.scrapeAll });
+    fireEvent.click(button);
+    expect(await screen.findByText(text.scrapeAllResult(2, 3, 1, 0))).toBeTruthy();
+  }));
+
+it("cancel button shows only on a queued job and reports done", () =>
+  scenario(async () => {
+    const queued = {
+      ...ACTIVE_JOBS,
+      jobs: ACTIVE_JOBS.jobs.map((job, index) =>
+        index === 0 ? { ...job, state: "antre" as const, reason: null, attempts: 0, finishedAt: null } : job,
+      ),
+      counts: { antre: 1, berjalan: 0, jeda: 0, selesai: 1, gagal: 1, dibatalkan: 0, total: 3 },
+    };
+    render(() => <CrmJobsPanel port={createFakeJobsPort(queued)} text={text} initialStatus={queued} />);
+    const buttons = await screen.findAllByRole("button", { name: text.cancel });
+    expect(buttons.length).toBe(1);
+    expect(await screen.findByText("Grup Sintetis Satu")).toBeTruthy();
+    const first = buttons[0];
+    if (!first) throw new Error("cancel button missing");
+    fireEvent.click(first);
+    expect(await screen.findByText(text.cancelDone)).toBeTruthy();
   }));

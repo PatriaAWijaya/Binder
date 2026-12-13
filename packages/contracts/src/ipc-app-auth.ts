@@ -1002,9 +1002,25 @@ export type CrmJobReason =
   | "internal_error"
   | "unknown";
 
+/** Scrape sources the scrape all action can queue. Fixed list, no free text. */
+export type CrmScrapeSource =
+  | "maps"
+  | "wa_group"
+  | "fb_group"
+  | "tg_group"
+  | "telegram"
+  | "instagram"
+  | "threads"
+  | "tiktok"
+  | "facebook";
+
 export interface CrmJobRow {
   id: string;
   kind: CrmJobKind;
+  /** Registered source of a scrape job. Null for every other kind. */
+  source: CrmScrapeSource | null;
+  /** Registered group name of a scrape job, at most 120 chars. Null when none. */
+  group: string | null;
   state: CrmJobState;
   /** A plain code, never a message, path, or payload. */
   reason: CrmJobReason | null;
@@ -1029,6 +1045,36 @@ export interface CrmJobsStatus {
   /** The newest jobs first, at most 20. Empty outside the active state. */
   jobs: CrmJobRow[];
   counts: CrmJobCounts;
+}
+
+/**
+ * One press of scrape all. One job is queued per registered source or group
+ * found in local leads, at most 20 new jobs per press. An active duplicate
+ * in antre, berjalan, or jeda is skipped and counted. Targets past the cap
+ * stay for a later press. Queued scrape jobs park in jeda with no network.
+ */
+export interface CrmScrapeAllResult {
+  done: boolean;
+  reason: "inactive" | "unknown" | null;
+  /** Registered sources or groups found in local leads. */
+  targets: number;
+  /** New jobs queued by this press. */
+  queued: number;
+  /** Targets skipped because an active job already exists. */
+  duplicates: number;
+  /** Targets left for a later press because of the cap. */
+  overLimit: number;
+}
+
+/** One queued job to cancel. A job id only. */
+export interface CrmCancelJobInput {
+  jobId: string;
+}
+
+/** Cancel result. Only an antre job can cancel. */
+export interface CrmCancelJobResult {
+  done: boolean;
+  reason: "inactive" | "not-found" | "not-queued" | "unknown" | null;
 }
 
 export type ExternalDestination =
