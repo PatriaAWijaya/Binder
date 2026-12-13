@@ -107,7 +107,11 @@ jobs:
         run: |
           set -euo pipefail
           node --version
-          npm install
+          # --legacy-peer-deps: @liaoliaots/nestjs-redis@9 declares a peer on
+          # @nestjs/common@^9 while WAHA pins ^11. The proven local tree runs
+          # that exact combination, and plain npm install refuses it
+          # (ERESOLVE, windows run 49103846610).
+          npm install --legacy-peer-deps
           rm -rf node_modules/whatsapp-web.js/node_modules/puppeteer-core
           npm run build
 

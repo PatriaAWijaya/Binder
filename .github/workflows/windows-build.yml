@@ -108,7 +108,11 @@ jobs:
           PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
         run: |
           node --version
-          npm install
+          # --legacy-peer-deps: @liaoliaots/nestjs-redis@9 declares a peer on
+          # @nestjs/common@^9 while WAHA pins ^11. The proven local tree runs
+          # that exact combination, and plain npm install refuses it
+          # (ERESOLVE, run 49103846610).
+          npm install --legacy-peer-deps
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue node_modules/whatsapp-web.js/node_modules/puppeteer-core
           npm run build
