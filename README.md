@@ -45,9 +45,9 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,529,094 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,688,538 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,083,956 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,559,373 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,719,519 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,141,769 bytes) | `chmod +x` the AppImage and run it. |
 
 The 0.1.6 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
 file, Host package, or checksum file in this release.
