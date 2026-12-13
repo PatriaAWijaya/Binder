@@ -188,7 +188,11 @@ export function CrmScrapePanel(props: {
       d.confirmingForce = false;
     });
     try {
-      const next = await props.port.setSettings({ forceEnabled, intervalMs: current.intervalMs });
+      const next = await props.port.setSettings({
+        forceEnabled,
+        forceConfirmed: forceEnabled,
+        intervalMs: current.intervalMs,
+      });
       setState((d) => {
         d.settings = next;
       });
@@ -218,7 +222,11 @@ export function CrmScrapePanel(props: {
       d.busy = "interval";
     });
     try {
-      const next = await props.port.setSettings({ forceEnabled: current.forceEnabled, intervalMs });
+      const next = await props.port.setSettings({
+        forceEnabled: current.forceEnabled,
+        forceConfirmed: current.forceConfirmed,
+        intervalMs,
+      });
       setState((d) => {
         d.settings = next;
         d.interval = next.intervalMs != null ? String(next.intervalMs) : "";

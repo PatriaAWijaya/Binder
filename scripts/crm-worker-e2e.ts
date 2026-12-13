@@ -311,22 +311,12 @@ async function proveDevelopment(root: string, info: SeedInfo): Promise<void> {
       detailOf([seg1, seg2]),
     );
 
-    // 5. Campaign run in no-send mode. The second run must skip both leads.
+    // 5. Campaign run is retired. It refuses and points at batches.
     const run1 = await runtime.workerJob({ kind: "campaign-run", campaignId, limit: 20 });
-    const run1r = resultOf(run1);
-    const run2 = await runtime.workerJob({ kind: "campaign-run", campaignId, limit: 20 });
-    const run2r = resultOf(run2);
     check(
-      "campaign-run no-send drafted 2, rerun skipped 2",
-      okOf(run1) &&
-        run1r.mode === "no-send" &&
-        Number(run1r.drafted) === 2 &&
-        Number(run1r.skipped) === 0 &&
-        Number(run1r.sent) === 0 &&
-        Number(run2r.drafted) === 0 &&
-        Number(run2r.skipped) === 2 &&
-        Number(run2r.sent) === 0,
-      detailOf([run1, run2]),
+      "campaign-run retired refusal use_campaign_batch",
+      !okOf(run1) && errorOf(run1) === "use_campaign_batch",
+      detailOf([run1]),
     );
 
     // 6. Follow-up draft. A blocked lead must be refused.
@@ -371,11 +361,11 @@ async function proveDevelopment(root: string, info: SeedInfo): Promise<void> {
       `total=${String(asRecord(listing).total)} A=${scoreOf(rowA)} B=${scoreOf(rowB)}`,
     );
 
-    // 9. The overview must list three drafts: two from the campaign, one follow-up.
+    // 9. The overview lists one draft: the follow-up. Campaign run is retired.
     const overview = asRecord(await runtime.studioOverview());
     check(
-      "studioOverview drafts length 3",
-      asArray(overview.drafts).length === 3,
+      "studioOverview drafts length 1",
+      asArray(overview.drafts).length === 1,
       `drafts=${asArray(overview.drafts).length}`,
     );
 
@@ -408,7 +398,7 @@ async function proveDevelopment(root: string, info: SeedInfo): Promise<void> {
     // 13. The health counters must match the jobs above.
     const health2 = asRecord(await runtime.workerHealth());
     const jobs = asRecord(health2.jobs);
-    check("health jobs done >= 8, refused 1", Number(jobs.done) >= 8 && Number(jobs.refused) === 1, detailOf(jobs));
+    check("health jobs done >= 7, refused 1", Number(jobs.done) >= 7 && Number(jobs.refused) === 1, detailOf(jobs));
 
     // 14. After stop, the worker port must be closed. This proves no orphan process.
     const workerPort = runtime.servicePort("crm-worker");

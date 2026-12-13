@@ -598,7 +598,17 @@ export class CrmStudioRuntime {
     const query = this.#studioQuery();
     if (!query) return emptyCrmJobsStatus(this.#studioDataState());
     try {
-      return await readCrmJobsStatus(query);
+      const status = await readCrmJobsStatus(query);
+      const health = await this.workerHealth();
+      if (health) {
+        const name = health.runner.health;
+        status.runner = {
+          health: name === "ok" || name === "degraded" || name === "down" ? name : "unknown",
+          pollFailures: Math.min(Math.max(0, health.runner.pollFailures), 100000),
+          backoffMs: Math.min(Math.max(0, health.runner.backoffMs), 60000),
+        };
+      }
+      return status;
     } catch {
       this.#options.log?.("crm jobs status read failed");
       return emptyCrmJobsStatus("failed");
@@ -1824,7 +1834,7 @@ export class CrmStudioRuntime {
         healthCheck: async () => {
           if (activation.databaseError) return false;
           const health = await activation.database.health().catch(() => null);
-          return health?.status === "ok" && health.appTableCount === 20;
+          return health?.status === "ok" && health.appTableCount === 23;
         },
         startTimeoutMs: 120_000,
         healthPollMs: 250,

@@ -59,7 +59,7 @@ async function main(): Promise<void> {
       const health = await seed.health();
       checks.check(
         "schema v20 with 20 application tables",
-        health.schemaVersion === 20 && health.appTableCount === 20,
+        health.schemaVersion === 21 && health.appTableCount === 23,
         JSON.stringify(health),
       );
       const columns = await seed.query<{ column_name: string }>(

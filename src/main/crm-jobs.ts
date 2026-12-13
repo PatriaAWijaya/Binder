@@ -39,6 +39,7 @@ export const CRM_JOB_KINDS: readonly CrmJobKind[] = [
   "whatsapp-dispatch",
   "scrape",
   "enrichment",
+  "posting",
 ];
 
 const JOB_REASON_LIST: readonly CrmJobReason[] = [
@@ -70,6 +71,17 @@ const JOB_REASON_LIST: readonly CrmJobReason[] = [
   "batch_kill_switch",
   "batch_quiet_hours",
   "batch_waiting_previous",
+  "batch_previous_failed",
+  "batch_global_kill_switch",
+  "lead_optout",
+  "use_campaign_batch",
+  "posting_not_connected",
+  "posting_kill_switch",
+  "posting_cap_reached",
+  "posting_retry",
+  "posting_outside_window",
+  "posting_missed",
+  "posting_failed",
   "invalid_input",
   "invalid_csv",
   "too_many",
@@ -151,7 +163,7 @@ const SCRAPE_ALL_INSERT_SQL =
 
 const CANCEL_JOB_SQL =
   "UPDATE scrape_jobs SET status = 'dibatalkan', galat = NULL, selesai = now(), pid = NULL " +
-  "WHERE id = $1::uuid AND status = 'antre' RETURNING id::text AS id";
+  "WHERE id = $1::uuid AND status IN ('antre', 'jeda') RETURNING id::text AS id";
 
 // The group scrape state for the reset confirmation. History is every
 // finished scrape job. Counts only, no payload.
@@ -186,6 +198,7 @@ export function emptyCrmJobsStatus(state: "inactive" | "failed"): CrmJobsStatus 
     state,
     jobs: [],
     counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
+    runner: { health: "unknown", pollFailures: 0, backoffMs: 0 },
   };
 }
 
@@ -358,7 +371,7 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
       result: kind === "scrape" || kind === "enrichment" ? toScrapeResult(row.progres) : null,
     });
   }
-  return { state: "active", jobs, counts };
+  return { state: "active", jobs, counts, runner: { health: "unknown", pollFailures: 0, backoffMs: 0 } };
 }
 
 /**
@@ -385,13 +398,16 @@ export async function scrapeAllCrmJobs(query: CrmJobQuery, execute: CrmJobExecut
     // Keep targets equal to queued plus duplicates plus overLimit.
     const duplicates = Math.max(0, targets - queued - overLimit);
     return { done: true, reason: null, targets, queued, duplicates, overLimit };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown", targets: 0, queued: 0, duplicates: 0, overLimit: 0 };
   }
 }
 
 /**
- * Cancels one queued job. Only an antre job can cancel. The status guard in
+ * Cancels one queued or parked job. An antre or jeda job can cancel, so a
+ * parked batch always has an exit. The status guard in
  * the update keeps the cancel honest against a runner claim in flight. A
  * job in any other state keeps its state and the result says not-queued.
  */
@@ -408,7 +424,9 @@ export async function cancelCrmJob(
     if (updated.length > 0) return { done: true, reason: null };
     const found = await query("SELECT status FROM scrape_jobs WHERE id = $1::uuid", [jobId]);
     return { done: false, reason: found.length === 0 ? "not-found" : "not-queued" };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown" };
   }
 }
@@ -464,13 +482,15 @@ export async function resetCrmScrape(query: CrmJobQuery, execute: CrmJobExecute)
       running: after.running,
       history: after.history,
     };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown", cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 0 };
   }
 }
 
 export function emptyCrmScrapeSettingsStatus(state: "inactive" | "failed"): CrmScrapeSettingsStatus {
-  return { state, forceEnabled: false, forceChangedAt: null, intervalMs: null };
+  return { state, forceEnabled: false, forceConfirmed: false, forceChangedAt: null, intervalMs: null };
 }
 
 /** Polite manual interval bounds. Random mode uses 2000 to 8000. */
@@ -488,7 +508,8 @@ export function isValidCrmScrapeInterval(value: unknown): value is number | null
 }
 
 const SETTINGS_READ_SQL =
-  "SELECT force_enabled, force_changed_at::text AS force_changed_at, interval_ms " + "FROM scrape_consent WHERE id = 1";
+  "SELECT force_enabled, force_confirmed, force_changed_at::text AS force_changed_at, interval_ms " +
+  "FROM scrape_consent WHERE id = 1";
 
 // One upsert records the force choice and the manual interval. The legacy
 // granted columns stay in step so old history stays readable. The change
@@ -498,25 +519,26 @@ const SETTINGS_READ_SQL =
 // scrape on for itself.
 const SETTINGS_SET_SQL =
   "INSERT INTO scrape_consent (id, granted, granted_at, revoked_at, updated_at, " +
-  "force_enabled, force_changed_at, interval_ms) " +
+  "force_enabled, force_confirmed, force_changed_at, interval_ms) " +
   "VALUES (1, $1::boolean, CASE WHEN $1::boolean THEN now() END, " +
-  "CASE WHEN $1::boolean THEN NULL ELSE now() END, now(), $1::boolean, now(), $2::int) " +
+  "CASE WHEN $1::boolean THEN NULL ELSE now() END, now(), $1::boolean, $1::boolean AND $3::boolean, now(), $2::int) " +
   "ON CONFLICT (id) DO UPDATE SET granted = EXCLUDED.granted, " +
   "granted_at = CASE WHEN EXCLUDED.granted AND NOT scrape_consent.granted " +
   "THEN now() ELSE scrape_consent.granted_at END, " +
   "revoked_at = CASE WHEN EXCLUDED.granted THEN NULL " +
   "WHEN scrape_consent.granted THEN now() ELSE scrape_consent.revoked_at END, " +
-  "force_enabled = EXCLUDED.force_enabled, " +
+  "force_enabled = EXCLUDED.force_enabled, force_confirmed = EXCLUDED.force_confirmed, " +
   "force_changed_at = CASE WHEN EXCLUDED.force_enabled IS DISTINCT FROM scrape_consent.force_enabled " +
   "THEN now() ELSE scrape_consent.force_changed_at END, " +
   "interval_ms = EXCLUDED.interval_ms, updated_at = now() " +
-  "RETURNING force_enabled, force_changed_at::text AS force_changed_at, interval_ms";
+  "RETURNING force_enabled, force_confirmed, force_changed_at::text AS force_changed_at, interval_ms";
 
 function toSettingsStatus(row: DynamicRecord | undefined): CrmScrapeSettingsStatus {
   const interval = row?.interval_ms;
   return {
     state: "active",
     forceEnabled: row?.force_enabled === true,
+    forceConfirmed: row?.force_enabled === true && row?.force_confirmed === true,
     forceChangedAt: toIso(row?.force_changed_at),
     intervalMs: isValidCrmScrapeInterval(interval) ? interval : null,
   };
@@ -539,9 +561,14 @@ export async function setCrmScrapeSettings(
   execute: CrmJobExecute,
   input: CrmScrapeSettingsInput,
 ): Promise<CrmScrapeSettingsStatus> {
-  if (typeof input.forceEnabled !== "boolean" || !isValidCrmScrapeInterval(input.intervalMs)) {
+  if (
+    typeof input.forceEnabled !== "boolean" ||
+    typeof input.forceConfirmed !== "boolean" ||
+    (input.forceEnabled && !input.forceConfirmed) ||
+    !isValidCrmScrapeInterval(input.intervalMs)
+  ) {
     throw new Error("invalid scrape settings");
   }
-  const rows = await execute(SETTINGS_SET_SQL, [input.forceEnabled, input.intervalMs]);
+  const rows = await execute(SETTINGS_SET_SQL, [input.forceEnabled, input.intervalMs, input.forceConfirmed]);
   return toSettingsStatus(rows[0]);
 }

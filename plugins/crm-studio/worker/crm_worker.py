@@ -39,7 +39,9 @@ class State:
         self.done = 0
         self.refused = 0
         self.runner = {"claimed": 0, "done": 0, "failed": 0, "paused": 0,
-                       "recovered": 0, "cycles": 0, "maxCycle": 0, "running": None}
+                       "recovered": 0, "cycles": 0, "maxCycle": 0, "running": None,
+                       "pollFailures": 0, "heartbeatFailures": 0,
+                       "health": "ok", "backoffMs": 0}
 
     def add(self, done: int = 0, refused: int = 0) -> None:
         with self.lock:
@@ -162,6 +164,19 @@ def parse_config(line: str) -> Row:
             if key in api and (not _is_int(api[key])
                                or not lo <= api[key] <= hi):
                 raise ValueError("scrapeApi." + key)
+    posting = cfg.get("posting")
+    if posting is not None:
+        if not isinstance(posting, dict):
+            raise ValueError("posting")
+        mock = posting.get("postingMockUrl")
+        if mock is not None and (not isinstance(mock, str) or len(mock) > 200
+                                 or not (mock.startswith("http://127.0.0.1:")
+                                         or mock.startswith("http://[::1]:"))):
+            raise ValueError("posting.postingMockUrl")
+        for key, lo, hi in (("mockTimeoutMs", 100, 60000),):
+            if key in posting and (not _is_int(posting[key])
+                                   or not lo <= posting[key] <= hi):
+                raise ValueError("posting." + key)
     direct = cfg.get("scrapeDirect")
     if direct is not None:
         if not isinstance(direct, dict):
@@ -364,67 +379,112 @@ def job_score_tag(job: Row) -> Row:
 
 
 INSERT_DRAFT_SQL = ("INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status) "
-                    "VALUES($1::uuid,$2::uuid,'keluar',$3,'whatsapp','draf') RETURNING id::text AS id")
+                    "VALUES($1::uuid,$2::uuid,'keluar',$3,'whatsapp','draf') "
+                    "ON CONFLICT DO NOTHING RETURNING id::text AS id")
+
+# ---------- Shared send gate ----------
+# One gate for every outbound send: the global kill switch and the daily
+# cap per channel per WIB day in gerbang_kirim and kirim_harian. Posting
+# claims here. A future batch dispatch claims at this same point. There
+# is no second cap. The claim is one atomic statement made immediately
+# before the send attempt, after every park check, so a parked send is
+# never counted and a failed attempt is counted. A claim is never
+# refunded: a process that dies after claiming may have sent.
+
+def wib_date(epoch: float) -> str:
+    """WIB calendar date for an epoch. WIB is UTC+7 with no daylight saving."""
+    from datetime import datetime, timedelta, timezone
+
+    return (datetime.fromtimestamp(epoch, timezone.utc)
+            + timedelta(hours=7)).date().isoformat()
+
+
+def send_gate_state(channel: str, epoch: float) -> Row:
+    """Read the gate without claiming. Kill switch, cap, and used today."""
+    rows = query(
+        "SELECT g.kill_switch AS kill_switch, g.cap_harian AS cap_harian, "
+        "(SELECT coalesce(sum(k.jumlah),0)::int FROM kirim_harian k "
+        "WHERE k.channel=$1 AND k.tanggal_wib=$2::date) AS used "
+        "FROM gerbang_kirim g WHERE g.id=1", [channel, wib_date(epoch)])
+    if not rows:
+        return {"killSwitch": True, "cap": 0, "used": 0}
+    cap = rows[0].get("cap_harian")
+    used = rows[0].get("used")
+    return {"killSwitch": rows[0].get("kill_switch") is True,
+            "cap": cap if _is_int(cap) else 0,
+            "used": used if _is_int(used) else 0}
+
+
+CLAIM_SEND_SQL = (
+    "INSERT INTO kirim_harian (channel, akun_key, tanggal_wib, jumlah) "
+    "SELECT $1, 'default', $2::date, 1 FROM gerbang_kirim g "
+    "WHERE g.id=1 AND NOT g.kill_switch AND g.cap_harian >= 1 "
+    "ON CONFLICT (channel, akun_key, tanggal_wib) "
+    "DO UPDATE SET jumlah = kirim_harian.jumlah + 1 "
+    "WHERE kirim_harian.jumlah < (SELECT cap_harian FROM gerbang_kirim WHERE id=1) "
+    "AND NOT (SELECT kill_switch FROM gerbang_kirim WHERE id=1) "
+    "RETURNING jumlah")
+
+
+def claim_send(channel: str, epoch: float) -> bool:
+    """Claim one send against the shared cap. False means park, not fail."""
+    return bool(execute(CLAIM_SEND_SQL, [channel, wib_date(epoch)]))
+
+
+def global_kill_switch() -> bool:
+    rows = query("SELECT kill_switch FROM gerbang_kirim WHERE id=1", [])
+    return not rows or rows[0].get("kill_switch") is True
 
 
 def job_draft_followup(job: Row) -> Row:
-    """Save one follow-up draft message. It is never sent."""
+    """Save one follow-up draft message. It is never sent.
+
+    Held, blocked, and opt out leads are refused. One lead keeps one
+    active draft per channel across every source: a second draft is
+    skipped and reported as deduped, never written.
+    """
     lead_id = get_uuid(job, "leadId")
     campaign_id = get_uuid(job, "campaignId", required=False)
     body = get_str(job, "body", 2000, required=False)
-    rows = query("SELECT l.nama AS nama, l.tertahan AS tertahan, ls.kategori AS kategori FROM leads l "
-                 "LEFT JOIN lead_stages ls ON ls.lead_id=l.id WHERE l.id=$1::uuid LIMIT 1", [lead_id])
+    rows = query("SELECT l.nama AS nama, l.tertahan AS tertahan, ls.kategori AS kategori, "
+                 "EXISTS (SELECT 1 FROM messages o WHERE o.lead_id=l.id "
+                 "AND o.arah='masuk' AND o.intent='berhenti') AS optout "
+                 "FROM leads l LEFT JOIN lead_stages ls ON ls.lead_id=l.id "
+                 "WHERE l.id=$1::uuid LIMIT 1", [lead_id])
     if not rows:
         raise JobError("lead_not_found")
     if rows[0].get("tertahan"):
         raise JobError("lead_held")
     if rows[0].get("kategori") == "blokir":
         raise JobError("lead_blocked")
+    if rows[0].get("optout"):
+        raise JobError("lead_optout")
     if body is None:
         body = f"Halo {rows[0].get('nama') or ''}, ini draf pesan tindak lanjut. Pesan ini belum dikirim."[:2000]
-    # A rerun after a worker restart must not make a second draft.
-    same = query("SELECT id::text AS id FROM messages WHERE lead_id=$1::uuid "
-                 "AND campaign_id IS NOT DISTINCT FROM $2::uuid AND arah='keluar' "
-                 "AND status='draf' AND isi=$3 LIMIT 1", [lead_id, campaign_id, body])
-    if same:
-        return {"draftId": same[0]["id"], "status": "draf", "sent": False, "deduped": True}
+    active = query("SELECT id::text AS id FROM messages WHERE lead_id=$1::uuid "
+                   "AND channel='whatsapp' AND arah='keluar' "
+                   "AND status IN ('draf','antrean') LIMIT 1", [lead_id])
+    if active:
+        return {"draftId": active[0]["id"], "status": "draf", "sent": False,
+                "deduped": True, "skipped": 1}
     draft = execute(INSERT_DRAFT_SQL, [lead_id, campaign_id, body])
-    return {"draftId": draft[0]["id"], "status": "draf", "sent": False}
+    if not draft:
+        active = query("SELECT id::text AS id FROM messages WHERE lead_id=$1::uuid "
+                       "AND channel='whatsapp' AND arah='keluar' "
+                       "AND status IN ('draf','antrean') LIMIT 1", [lead_id])
+        return {"draftId": active[0]["id"] if active else None, "status": "draf",
+                "sent": False, "deduped": True, "skipped": 1}
+    return {"draftId": draft[0]["id"], "status": "draf", "sent": False, "skipped": 0}
 
 
 def job_campaign_run(job: Row) -> Row:
-    """Make draft messages for a campaign. This job never sends."""
-    campaign_id = get_uuid(job, "campaignId")
-    limit = job.get("limit", 20)
-    if not _is_int(limit) or not 1 <= limit <= 100:
-        raise JobError("invalid_input")
-    camp = query("SELECT nama, segment_id::text AS segment_id, status FROM campaigns "
-                 "WHERE id=$1::uuid LIMIT 1", [campaign_id])
-    if not camp:
-        raise JobError("campaign_not_found")
-    if not camp[0].get("segment_id"):
-        raise JobError("campaign_has_no_segment")
-    leads = query("SELECT l.id::text AS id, l.nama AS nama FROM leads l "
-                  "JOIN lead_segments s ON s.lead_id=l.id "
-                  "LEFT JOIN lead_stages ls ON ls.lead_id=l.id "
-                  "WHERE s.segment_id=$1::uuid AND coalesce(ls.kategori,'cold') <> 'blokir' AND NOT l.tertahan "
-                  "AND l.telepon IS NOT NULL ORDER BY l.skor DESC NULLS LAST LIMIT $2",
-                  [camp[0]["segment_id"], limit])
-    drafted = skipped = 0
-    for lead in leads:
-        exists = query("SELECT 1 AS x FROM messages WHERE lead_id=$1::uuid AND campaign_id=$2::uuid "
-                       "AND status='draf' LIMIT 1", [lead["id"], campaign_id])
-        if exists:
-            skipped += 1
-            continue
-        text = (f"Halo {lead.get('nama') or ''}, kami dari kampanye {camp[0].get('nama') or ''}. "
-                "Ini draf pesan dan belum dikirim.")[:2000]
-        gateway_call("transaction", statements=[
-            {"sql": INSERT_DRAFT_SQL, "params": [lead["id"], campaign_id, text]},
-            {"sql": "UPDATE lead_stages SET campaign_id=$2::uuid WHERE lead_id=$1::uuid",
-             "params": [lead["id"], campaign_id]}])
-        drafted += 1
-    return {"campaignId": campaign_id, "mode": "no-send", "drafted": drafted, "skipped": skipped, "sent": 0}
+    """Retired. Campaign drafts go through campaign batches only.
+
+    The old direct run bypassed batch approval, the kill switches, quiet
+    hours, and the eligible rules, so it now refuses honestly and points
+    at the batch path. Nothing is drafted and nothing is sent.
+    """
+    raise JobError("use_campaign_batch", 409, {"sent": False, "drafted": 0})
 
 
 # ---------- Campaign batches ----------
@@ -490,17 +550,18 @@ BATCH_COUNTS_SQL = (
     "AND (l.tertahan OR coalesce(ls.kategori,'cold')='tunda')))::int AS refused_held, "
     f"(count(*) FILTER (WHERE NOT {OPTOUT_SQL} AND NOT l.tertahan "
     "AND coalesce(ls.kategori,'cold') IN ('cold','warm','hot') AND l.telepon IS NOT NULL "
-    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.campaign_id=$2::uuid "
-    "AND d.lead_id=l.id AND d.arah='keluar' AND d.status='draf')))::int AS eligible "
+    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.lead_id=l.id AND d.arah='keluar' "
+    "AND d.status IN ('draf','antrean') "
+    "AND d.channel=(SELECT channel FROM campaigns WHERE id=$2::uuid))))::int AS eligible "
     + SEGMENT_LEADS_SQL)
 BATCH_DRAFT_SQL = (
-    "INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status,batch_no) "
-    "SELECT l.id,$2::uuid,'keluar',$4,$5,'draf',$6::int "
+    "INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status,batch_no,rule_hash) "
+    "SELECT l.id,$2::uuid,'keluar',$4,$5,'draf',$6::int,$7 "
     + SEGMENT_LEADS_SQL
     + f"AND NOT l.tertahan AND coalesce(ls.kategori,'cold') IN ('cold','warm','hot') "
     f"AND l.telepon IS NOT NULL AND NOT {OPTOUT_SQL} "
-    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.campaign_id=$2::uuid "
-    "AND d.lead_id=l.id AND d.arah='keluar' AND d.status='draf') "
+    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.lead_id=l.id AND d.arah='keluar' "
+    "AND d.status IN ('draf','antrean') AND d.channel=$5) "
     "ORDER BY l.skor DESC NULLS LAST, l.id ASC LIMIT $3::int "
     "RETURNING lead_id::text AS lead_id")
 
@@ -530,6 +591,8 @@ def job_campaign_batch(job: Row) -> Row:
     if not isinstance(aturan, dict):
         aturan = {}
     base = {"campaignId": campaign_id, "batchNo": batch_no, "batchSize": batch_size, "sent": 0}
+    if global_kill_switch():
+        raise BatchPark("batch_global_kill_switch", base)
     if aturan.get("killSwitch") is True or camp.get("status") == "berhenti":
         raise BatchPark("batch_kill_switch", base)
     if aturan.get("approvedRuleHash") != rule_hash:
@@ -539,7 +602,11 @@ def job_campaign_batch(job: Row) -> Row:
                      "AND parameter->>'campaignId'=$1 "
                      "AND (parameter->>'batchNo')::int=$2::int LIMIT 1",
                      [campaign_id, batch_no - 1])
-        if not prev or prev[0].get("status") != "selesai":
+        if not prev or prev[0].get("status") in ("gagal", "dibatalkan"):
+            # A dead chain ends here. The batch fails honestly instead of
+            # parking forever behind a previous batch that will never run.
+            raise JobError("batch_previous_failed", 409, {**base, "sent": 0})
+        if prev[0].get("status") != "selesai":
             raise BatchPark("batch_waiting_previous", base)
     quiet, next_window = quiet_state(now_epoch())
     if quiet:
@@ -554,7 +621,8 @@ def job_campaign_batch(job: Row) -> Row:
         text = (f"Halo, kami dari kampanye {camp.get('nama') or ''}. "
                 "Ini draf pesan dan belum dikirim.")[:2000]
         rows = execute(BATCH_DRAFT_SQL, [camp["segment_id"], campaign_id, remaining,
-                                         text, camp.get("channel") or "whatsapp", batch_no])
+                                         text, camp.get("channel") or "whatsapp", batch_no,
+                                         rule_hash])
         drafted_new = len(rows)
     execute("UPDATE lead_stages SET campaign_id=$1::uuid WHERE lead_id IN "
             "(SELECT lead_id FROM messages WHERE campaign_id=$1::uuid "
@@ -828,15 +896,16 @@ def route_plan(source: str | None) -> tuple[str, list[Row]]:
 
 def scrape_settings() -> Row:
     """Recorded force choice and manual interval. Missing row means off."""
-    rows = query("SELECT force_enabled, interval_ms FROM scrape_consent "
-                 "WHERE id=1", [])
+    rows = query("SELECT force_enabled, force_confirmed, interval_ms "
+                 "FROM scrape_consent WHERE id=1", [])
     if not rows:
-        return {"forceEnabled": False, "intervalMs": None}
+        return {"forceEnabled": False, "forceConfirmed": False, "intervalMs": None}
     interval = rows[0].get("interval_ms")
     if not (_is_int(interval)
             and _MANUAL_INTERVAL_MS[0] <= interval <= _MANUAL_INTERVAL_MS[1]):
         interval = None
     return {"forceEnabled": rows[0].get("force_enabled") is True,
+            "forceConfirmed": rows[0].get("force_confirmed") is True,
             "intervalMs": interval}
 
 
@@ -972,7 +1041,7 @@ class Fetcher:
         """Choose the interval for this request and wait for the slot."""
         settings = scrape_settings()
         self.result["forceEnabled"] = settings["forceEnabled"]
-        if not settings["forceEnabled"]:
+        if not (settings["forceEnabled"] and settings["forceConfirmed"]):
             raise ScrapePark("scrape_force_required", self.snapshot())
         manual = settings["intervalMs"]
         if manual is not None:
@@ -2551,7 +2620,7 @@ def job_enrichment(job: Row) -> Row:
         raise JobError("enrichment_no_website", extra=result)
     settings = scrape_settings()
     fetcher.result["forceEnabled"] = settings["forceEnabled"]
-    if not settings["forceEnabled"]:
+    if not (settings["forceEnabled"] and settings["forceConfirmed"]):
         result = fetcher.snapshot()
         result.update(base)
         raise ScrapePark("scrape_force_required", result)
@@ -2704,7 +2773,7 @@ def release_parked_scrape() -> int:
         "UPDATE scrape_jobs " + _RELEASE_SET + _RELEASE_WHERE +
         "galat IN ('scrape_force_required','scrape_consent_required') "
         "AND EXISTS (SELECT 1 FROM scrape_consent WHERE id=1 "
-        "AND force_enabled)" + _RELEASE_RET, [])
+        "AND force_enabled AND force_confirmed)" + _RELEASE_RET, [])
     c = execute(
         "UPDATE scrape_jobs " + _RELEASE_SET + _RELEASE_WHERE +
         "galat='scrape_host_cooldown' AND progres->>'nextWindow' ~ "
@@ -2767,7 +2836,10 @@ CLAIM_SQL = (
     "RETURNING id::text AS id, job_jenis, sumber, mode, parameter, progres, urutan")
 FINISH_SQL = (
     "UPDATE scrape_jobs SET status=$3, galat=$4, selesai=now(), pid=NULL, "
-    "progres=coalesce(progres,'{}'::jsonb) || $5::jsonb "
+    "progres=(coalesce(progres,'{}'::jsonb) || $5::jsonb) || "
+    "jsonb_build_object('attempts', greatest("
+    "coalesce((progres->>'attempts')::int,0) "
+    "- CASE WHEN $3='jeda' THEN 1 ELSE 0 END, 0)) "
     "WHERE id=$1::uuid AND status='berjalan' AND progres->>'claim'=$2 "
     "RETURNING id::text AS id")
 HEARTBEAT_SQL = (
@@ -2777,14 +2849,15 @@ HEARTBEAT_SQL = (
     "RETURNING id::text AS id")
 RECOVER_SQL = (
     "UPDATE scrape_jobs SET "
-    "status=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "status=CASE WHEN coalesce((progres->>'interupsi')::int,0) + 1 < $1::int "
     "THEN 'antre' ELSE 'gagal' END, "
-    "galat=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "galat=CASE WHEN coalesce((progres->>'interupsi')::int,0) + 1 < $1::int "
     "THEN NULL ELSE 'worker_interrupted' END, "
-    "selesai=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "selesai=CASE WHEN coalesce((progres->>'interupsi')::int,0) + 1 < $1::int "
     "THEN NULL ELSE now() END, pid=NULL, dibuat=now(), "
     "progres=(coalesce(progres,'{}'::jsonb) - 'claim') || jsonb_build_object("
-    "'recovered',coalesce((progres->>'recovered')::int,0)+1) "
+    "'recovered',coalesce((progres->>'recovered')::int,0)+1,"
+    "'interupsi',coalesce((progres->>'interupsi')::int,0)+1) "
     "WHERE status='berjalan' AND ($2::double precision IS NULL OR "
     "coalesce((progres->>'heartbeat')::double precision,0) "
     "< extract(epoch from now()) - $2::double precision) "
@@ -2819,8 +2892,10 @@ def recover_jobs(stale_seconds: float | None) -> int:
     """Requeue or fail berjalan rows from a dead or hung runner.
 
     Handlers are idempotent or deduped, so a requeued job makes no double
-    draft and no double lead. At the attempt limit the job fails with
-    worker_interrupted. No job hangs in berjalan forever.
+    draft and no double lead. Interruptions count separately from claim
+    attempts, and parking refunds the claim attempt, so a parked job
+    never burns its attempts. At the interruption limit the job fails
+    with worker_interrupted. No job hangs in berjalan forever.
     """
     rows = execute(RECOVER_SQL, [runner_cfg()["maxAttempts"], stale_seconds])
     if rows:
@@ -2836,10 +2911,16 @@ def _finish(job_id: str, claim: str, status: str, galat: str | None, patch: Row)
 
 def _heartbeat(job_id: str, claim: str, stop: threading.Event, owner: threading.Thread) -> None:
     """Keep the heartbeat fresh. Flag the owner thread if the claim is lost."""
+    failures = 0
     while not stop.wait(2.0):
         try:
             rows = execute(HEARTBEAT_SQL, [job_id, claim])
-        except (GatewayError, JobError):
+        except (GatewayError, JobError) as exc:
+            failures += 1
+            _bump("heartbeatFailures")
+            if failures == 1 or failures % 15 == 0:
+                log(f"crm-worker heartbeat failed job={job_id} "
+                    f"failures={failures} error={type(exc).__name__}")
             continue
         if not rows:
             # Pause, cancel, or recovery took the job. The handler stops at
@@ -2913,7 +2994,9 @@ def execute_queued(row: Row, claim: str) -> None:
     except GatewayError:
         if _finish(job_id, claim, "gagal", "gateway_unavailable", {"result": {"sent": 0}}):
             _bump("failed")
-    except Exception:
+    except Exception as exc:
+        log(f"crm-worker job failed job={job_id} kind={kind} "
+            f"error={type(exc).__name__}: {str(exc)[:300]}")
         if _finish(job_id, claim, "gagal", "internal_error", {"result": {"sent": 0}}):
             _bump("failed")
     finally:
@@ -2925,6 +3008,7 @@ def runner_loop(stop: threading.Event) -> None:
     """Claim and run queued jobs one by one, bounded per cycle."""
     cfg = runner_cfg()
     order = 0
+    poll_failures = 0
     started = False
     last_stale = 0.0
     last_sweep_check: float | None = None
@@ -2950,6 +3034,18 @@ def runner_loop(stop: threading.Event) -> None:
                     "AND galat='batch_quiet_hours' "
                     "AND coalesce((progres->>'nextWindow')::double precision,0) <= $1::double precision",
                     [now_epoch()])
+            execute("UPDATE scrape_jobs j SET status='gagal', "
+                    "galat='batch_previous_failed', selesai=now() "
+                    "WHERE j.job_jenis='campaign-batch' AND j.status='jeda' "
+                    "AND j.galat='batch_waiting_previous' AND NOT EXISTS ("
+                    "SELECT 1 FROM scrape_jobs p WHERE p.job_jenis='campaign-batch' "
+                    "AND p.parameter->>'campaignId'=j.parameter->>'campaignId' "
+                    "AND (p.parameter->>'batchNo')::int=(j.parameter->>'batchNo')::int-1 "
+                    "AND p.status NOT IN ('gagal','dibatalkan'))", [])
+            execute("UPDATE scrape_jobs SET status='antre', galat=NULL, dibuat=now() "
+                    "WHERE job_jenis='campaign-batch' AND status='jeda' "
+                    "AND galat='batch_global_kill_switch' AND EXISTS ("
+                    "SELECT 1 FROM gerbang_kirim WHERE id=1 AND NOT kill_switch)", [])
             execute("UPDATE scrape_jobs j SET status='antre', galat=NULL, dibuat=now() "
                     "WHERE j.job_jenis='campaign-batch' AND j.status='jeda' "
                     "AND j.galat='batch_waiting_previous' AND EXISTS ("
@@ -2972,16 +3068,31 @@ def runner_loop(stop: threading.Event) -> None:
                 _bump("claimed")
                 execute_queued(rows[0], claim)
             _bump("cycles")
+            poll_failures = 0
             with STATE.lock:
                 STATE.runner["maxCycle"] = max(int(STATE.runner["maxCycle"]), claimed)
+                STATE.runner["pollFailures"] = 0
+                STATE.runner["health"] = "ok"
+                STATE.runner["backoffMs"] = 0
             if claimed == 0:
                 stop.wait(cfg["pollMs"] / 1000.0)
-        except (GatewayError, JobError):
-            # Gateway not ready yet, or a claim race. Wait and try again.
-            stop.wait(cfg["pollMs"] / 1000.0)
-        except Exception:
-            log("crm-worker runner cycle failed")
-            stop.wait(cfg["pollMs"] / 1000.0)
+        except Exception as exc:
+            # Bounded staged backoff. The health state stays visible in
+            # the job status instead of a silent tight retry loop.
+            poll_failures += 1
+            stage = 1 if poll_failures <= 2 else 3 if poll_failures <= 5 \
+                else 6 if poll_failures <= 10 else 12
+            backoff_ms = min(cfg["pollMs"] * stage, 60000)
+            with STATE.lock:
+                STATE.runner["pollFailures"] = poll_failures
+                STATE.runner["health"] = ("degraded" if poll_failures < 11
+                                           else "down")
+                STATE.runner["backoffMs"] = backoff_ms
+            if poll_failures in (1, 3, 6, 11) or poll_failures % 10 == 0:
+                log(f"crm-worker runner poll failed failures={poll_failures} "
+                    f"backoffMs={backoff_ms} error={type(exc).__name__}: "
+                    f"{str(exc)[:200]}")
+            stop.wait(backoff_ms / 1000.0)
 
 
 # ---------- Poll thread ----------
@@ -3111,7 +3222,9 @@ class Handler(BaseHTTPRequestHandler):
         except GatewayError:
             self._send(500, {"ok": False, "error": "gateway_unavailable"})
             return
-        except Exception:
+        except Exception as exc:
+            log(f"crm-worker request failed kind={job.get('kind')} "
+                f"error={type(exc).__name__}: {str(exc)[:300]}")
             self._send(500, {"ok": False, "error": "internal_error"})
             return
         STATE.add(done=1)

@@ -64,15 +64,28 @@ const SEGMENT_COUNT_SQL =
   "WHERE id = $1::uuid RETURNING id::text AS id";
 
 const APPROVE_DRAFT_SQL =
-  "UPDATE messages SET status = 'antrean' " +
+  "UPDATE messages SET status = 'antrean', catatan_antrean = $2 " +
   "WHERE id = $1::uuid AND status = 'draf' AND arah = 'keluar' " +
   "AND EXISTS (SELECT 1 FROM leads l LEFT JOIN lead_stages ls ON ls.lead_id = l.id " +
-  "WHERE l.id = messages.lead_id AND NOT l.tertahan AND coalesce(ls.kategori, 'cold') <> 'blokir') " +
+  "WHERE l.id = messages.lead_id AND NOT l.tertahan AND coalesce(ls.kategori, 'cold') <> 'blokir' " +
+  "AND NOT EXISTS (SELECT 1 FROM messages o WHERE o.lead_id = l.id AND o.arah = 'masuk' AND o.intent = 'berhenti')) " +
+  "AND NOT EXISTS (SELECT 1 FROM gerbang_kirim g WHERE g.id = 1 AND g.kill_switch) " +
+  "AND (messages.campaign_id IS NULL OR messages.rule_hash IS NULL OR EXISTS (" +
+  "SELECT 1 FROM campaigns c WHERE c.id = messages.campaign_id " +
+  "AND c.aturan->>'approvedRuleHash' = messages.rule_hash)) " +
   "RETURNING id::text AS id";
 
 const APPROVE_DIAGNOSE_SQL =
-  "SELECT m.status AS status, m.arah AS arah, l.id::text AS lead_id, coalesce(l.tertahan, false) AS tertahan, " +
-  "coalesce(ls.kategori, 'cold') AS kategori " +
+  "SELECT m.status AS status, m.arah AS arah, m.channel AS channel, m.rule_hash AS rule_hash, " +
+  "l.id::text AS lead_id, coalesce(l.tertahan, false) AS tertahan, " +
+  "coalesce(ls.kategori, 'cold') AS kategori, " +
+  "EXISTS (SELECT 1 FROM messages o WHERE o.lead_id = m.lead_id AND o.arah = 'masuk' " +
+  "AND o.intent = 'berhenti') AS optout, " +
+  "EXISTS (SELECT 1 FROM gerbang_kirim g WHERE g.id = 1 AND g.kill_switch) AS kill_switch, " +
+  "(SELECT c.aturan->>'approvedRuleHash' FROM campaigns c WHERE c.id = m.campaign_id) AS approved_hash, " +
+  "(SELECT g.cap_harian FROM gerbang_kirim g WHERE g.id = 1) AS cap_harian, " +
+  "(SELECT coalesce(sum(k.jumlah), 0)::int FROM kirim_harian k WHERE k.channel = m.channel " +
+  "AND k.tanggal_wib = $2::date) AS cap_used " +
   "FROM messages m LEFT JOIN leads l ON l.id = m.lead_id " +
   "LEFT JOIN lead_stages ls ON ls.lead_id = m.lead_id " +
   "WHERE m.id = $1::uuid";
@@ -146,7 +159,9 @@ export async function setCrmStudioLeadStage(
     const rows = await execute(UPSERT_STAGE_SQL, [leadId, stage, alasan]);
     if (rows.length === 0) return refused("lead-not-found");
     return done();
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm studio action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return refused("unknown");
   }
 }
@@ -172,7 +187,9 @@ export async function addCrmStudioLeadSegment(
     const counted = await refreshSegmentCount(execute, segmentId);
     if (!counted) return refused("segment-not-found");
     return done();
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm studio action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return refused("unknown");
   }
 }
@@ -196,13 +213,21 @@ export async function removeCrmStudioLeadSegment(
     const counted = await refreshSegmentCount(execute, segmentId);
     if (!counted) return refused("segment-not-found");
     return done();
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm studio action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return refused("unknown");
   }
 }
 
-// Approve one draft. The draft moves to the queue state antrean.
-// The update is atomic and checks the lead hold and block state.
+// Approve one draft. The draft moves to the queue state antrean. This is
+// the draft message approval only. It never replaces the batch rule
+// approval or the posting schedule approval, and neither replaces it.
+// Optout, the global kill switch, and a campaign rule that changed since
+// the batch made the draft refuse plainly. Quiet hours and a full daily
+// cap do not refuse and do not pass silently: the queue row carries an
+// honest hold note and dispatch decides again at the shared send gate.
+// Approving never sends. The queue has no dispatch consumer yet.
 export async function approveCrmStudioDraft(
   query: CrmStudioQuery,
   execute: CrmStudioExecute,
@@ -211,22 +236,37 @@ export async function approveCrmStudioDraft(
   try {
     const draftId = input.draftId;
     if (!isUuid(draftId)) return refused("invalid-input");
-    const updated = await execute(APPROVE_DRAFT_SQL, [draftId]);
-    if (updated.length > 0) return done();
-    // No row changed. Find the reason.
-    const rows = await query(APPROVE_DIAGNOSE_SQL, [draftId]);
+    const now = new Date();
+    const wib = new Date(now.getTime() + 7 * 3600_000);
+    const tanggalWib = wib.toISOString().slice(0, 10);
+    const hourWib = wib.getUTCHours();
+    const rows = await query(APPROVE_DIAGNOSE_SQL, [draftId, tanggalWib]);
     const row = rows[0];
     if (row === undefined) return refused("draft-not-found");
     if (readText(row, "status") !== "draf" || readText(row, "arah") !== "keluar") {
       return refused("draft-not-pending");
     }
-    if (readText(row, "lead_id") === null) {
-      return refused("lead-not-found");
-    }
+    if (readText(row, "lead_id") === null) return refused("lead-not-found");
+    if (readBool(row, "optout")) return refused("lead-optout");
+    if (readBool(row, "kill_switch")) return refused("kill-switch");
     if (readBool(row, "tertahan")) return refused("lead-held");
     if (readText(row, "kategori") === "blokir") return refused("lead-blocked");
+    const ruleHash = readText(row, "rule_hash");
+    if (ruleHash !== null && readText(row, "approved_hash") !== ruleHash) {
+      return refused("rule-changed");
+    }
+    const cap = typeof row.cap_harian === "number" ? row.cap_harian : Number(row.cap_harian ?? 100);
+    const used = typeof row.cap_used === "number" ? row.cap_used : Number(row.cap_used ?? 0);
+    const holds: string[] = [];
+    if (hourWib >= 21 || hourWib < 8) holds.push("jam tenang 21.00 sampai 08.00 WIB");
+    if (Number.isFinite(cap) && used >= cap) holds.push("cap harian channel penuh hari ini");
+    const note = holds.length > 0 ? `Disetujui, ditahan di antrean: ${holds.join("; ")}.` : null;
+    const updated = await execute(APPROVE_DRAFT_SQL, [draftId, note]);
+    if (updated.length > 0) return done();
     return refused("unknown");
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm studio approve draft failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return refused("unknown");
   }
 }
@@ -251,7 +291,9 @@ export async function rejectCrmStudioDraft(
       return refused("draft-not-pending");
     }
     return refused("unknown");
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm studio action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return refused("unknown");
   }
 }

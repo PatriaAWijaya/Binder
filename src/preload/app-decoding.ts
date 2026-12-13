@@ -1496,6 +1496,9 @@ const CRM_STUDIO_ACTION_REASONS = [
   "reason-required",
   "lead-held",
   "lead-blocked",
+  "lead-optout",
+  "kill-switch",
+  "rule-changed",
   "draft-not-pending",
   "already-in-segment",
   "not-in-segment",
@@ -1581,6 +1584,7 @@ const CRM_JOB_KINDS = [
   "whatsapp-dispatch",
   "scrape",
   "enrichment",
+  "posting",
 ] as const;
 const CRM_JOB_STATES = ["antre", "berjalan", "jeda", "selesai", "gagal", "dibatalkan"] as const;
 const CRM_JOB_REASONS = [
@@ -1612,6 +1616,17 @@ const CRM_JOB_REASONS = [
   "batch_kill_switch",
   "batch_quiet_hours",
   "batch_waiting_previous",
+  "batch_previous_failed",
+  "batch_global_kill_switch",
+  "lead_optout",
+  "use_campaign_batch",
+  "posting_not_connected",
+  "posting_kill_switch",
+  "posting_cap_reached",
+  "posting_retry",
+  "posting_outside_window",
+  "posting_missed",
+  "posting_failed",
   "invalid_input",
   "invalid_csv",
   "too_many",
@@ -1728,7 +1743,7 @@ function jobIso(value: unknown, label: string): string {
  */
 export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
   const status = decodeRecord(value, "CRM jobs status");
-  exactKeys(status, ["state", "jobs", "counts"], "CRM jobs status");
+  exactKeys(status, ["state", "jobs", "counts", "runner"], "CRM jobs status");
   if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
     throw new Error("Invalid CRM jobs state.");
   }
@@ -1785,7 +1800,18 @@ export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
   if (status.state !== "active" && (jobs.length !== 0 || counts.total !== 0)) {
     throw new Error("Invalid CRM jobs outside the active state.");
   }
-  return { state: status.state, jobs, counts };
+  const runnerRecord = decodeRecord(status.runner, "CRM runner health");
+  exactKeys(runnerRecord, ["health", "pollFailures", "backoffMs"], "CRM runner health");
+  if (!isOneOf(["ok", "degraded", "down", "unknown"] as const, runnerRecord.health)) {
+    throw new Error("Invalid CRM runner health.");
+  }
+  const runner = {
+    health: runnerRecord.health,
+    pollFailures: countValue(runnerRecord.pollFailures, "CRM runner poll failures"),
+    backoffMs: countValue(runnerRecord.backoffMs, "CRM runner backoff"),
+  };
+  if (runner.backoffMs > 60000) throw new Error("Invalid CRM runner backoff.");
+  return { state: status.state, jobs, counts, runner };
 }
 
 /**
@@ -1884,11 +1910,16 @@ export function decodeCrmResetScrapeResult(value: unknown): CrmResetScrapeResult
  */
 export function decodeCrmScrapeSettingsStatus(value: unknown): CrmScrapeSettingsStatus {
   const status = decodeRecord(value, "CRM scrape settings status");
-  exactKeys(status, ["state", "forceEnabled", "forceChangedAt", "intervalMs"], "CRM scrape settings status");
+  exactKeys(
+    status,
+    ["state", "forceEnabled", "forceConfirmed", "forceChangedAt", "intervalMs"],
+    "CRM scrape settings status",
+  );
   if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
     throw new Error("Invalid CRM scrape settings state.");
   }
   if (typeof status.forceEnabled !== "boolean") throw new Error("Invalid CRM scrape settings force.");
+  if (typeof status.forceConfirmed !== "boolean") throw new Error("Invalid CRM scrape settings confirmation.");
   const forceChangedAt =
     status.forceChangedAt === null ? null : jobIso(status.forceChangedAt, "CRM scrape settings change time");
   const intervalMs = status.intervalMs;
@@ -1898,10 +1929,19 @@ export function decodeCrmScrapeSettingsStatus(value: unknown): CrmScrapeSettings
   ) {
     throw new Error("Invalid CRM scrape settings interval.");
   }
-  if (status.state !== "active" && (status.forceEnabled || forceChangedAt !== null || intervalMs !== null)) {
+  if (
+    status.state !== "active" &&
+    (status.forceEnabled || status.forceConfirmed || forceChangedAt !== null || intervalMs !== null)
+  ) {
     throw new Error("Invalid CRM scrape settings outside the active state.");
   }
-  return { state: status.state, forceEnabled: status.forceEnabled, forceChangedAt, intervalMs };
+  return {
+    state: status.state,
+    forceEnabled: status.forceEnabled,
+    forceConfirmed: status.forceConfirmed,
+    forceChangedAt,
+    intervalMs,
+  };
 }
 
 const CRM_CREDENTIAL_SOURCE_ORDER = [
@@ -2023,6 +2063,8 @@ const CRM_BATCH_REASONS = [
   "batch_kill_switch",
   "batch_quiet_hours",
   "batch_waiting_previous",
+  "batch_previous_failed",
+  "batch_global_kill_switch",
   "unknown",
 ] as const;
 

@@ -78,10 +78,10 @@ export interface CrmLicenceGateOptions {
   /** The `<userData>/crm-studio` directory. The licence file sits inside it. */
   rootDir: string;
   /**
-   * The signed in account name or email, read at check time. The owner account
-   * is exempt from the licence, as in `lisensi.py` (`CRM_OWNER_AKUN`, default
-   * `patria`). A name or an email local part that matches counts, so the
-   * BINDER account of the owner passes without a code.
+   * The signed in account name or email, read at check time. The owner is
+   * exempt from the licence. The owner source is the same as the payment
+   * gate: CRM_OWNER_EMAIL as a full email when configured, else only the
+   * exact account name patria. An email local part never counts.
    */
   accountName: () => string | null;
   /** Test seam: a throwaway public key, hex. Production reads the embedded key. */
@@ -92,16 +92,16 @@ export interface CrmLicenceGateOptions {
   cipher?: CrmLicenceCipher;
 }
 
-function ownerAccount(): string {
-  return (process.env.CRM_OWNER_AKUN ?? "patria").trim().toLowerCase();
-}
-
 function isOwner(account: string | null): boolean {
   if (!account) return false;
-  const owner = ownerAccount();
-  if (!owner) return false;
   const value = account.trim().toLowerCase();
-  return value === owner || value.split("@")[0] === owner;
+  const configured = (process.env.CRM_OWNER_EMAIL ?? "").trim().toLowerCase();
+  // One owner source, the same as the payment gate: the full owner email
+  // when configured. Without it only the exact account name patria
+  // counts. An email local part never counts, so patria@contoh.com is
+  // refused and the real owner email is not locked out by its local part.
+  if (configured) return value === configured;
+  return value === "patria";
 }
 
 function base32Decode(text: string): Buffer {

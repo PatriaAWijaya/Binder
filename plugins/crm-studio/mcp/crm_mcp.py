@@ -466,7 +466,9 @@ def lead_or_error(lead_id: str) -> dict:
     rows = query(
         "SELECT l.id::text AS id, l.nama, l.telepon, l.email, l.website, "
         "l.kota, l.kategori, l.sumber, l.rating, l.jumlah_ulasan, l.skor, "
-        "l.tertahan AS tertahan, ls.kategori AS stage "
+        "l.tertahan AS tertahan, ls.kategori AS stage, "
+        "EXISTS (SELECT 1 FROM messages o WHERE o.lead_id = l.id "
+        "AND o.arah = 'masuk' AND o.intent = 'berhenti') AS optout "
         "FROM leads l LEFT JOIN lead_stages ls ON ls.lead_id = l.id "
         "WHERE l.id = $1::uuid LIMIT 1",
         [lead_id],
@@ -1108,6 +1110,25 @@ def _stage_of(lead):
     return st or "cold"
 
 
+def _draft_guard(lead, channel):
+    # Held, blocked, and opt out leads never get a draft. One lead keeps
+    # one active draft per channel across every source. Returns the
+    # active draft id when a second draft must be skipped, else None.
+    if lead.get("tertahan"):
+        raise ToolError("lead_held", "This lead is held back, no draft can be made.")
+    if _stage_of(lead) == "blokir":
+        raise ToolError("lead_blocked", "This lead is blocked, no draft can be made.")
+    if lead.get("optout"):
+        raise ToolError("lead_optout", "This lead asked to stop, no draft can be made.")
+    rows = query(
+        "SELECT id::text AS id FROM messages WHERE lead_id = $1::uuid "
+        "AND channel = $2 AND arah = 'keluar' AND status IN ('draf', 'antrean') LIMIT 1",
+        [lead["id"], channel],
+    )
+    row = _first(rows)
+    return row.get("id") if row else None
+
+
 def _first(rows):
     if isinstance(rows, list) and rows:
         return rows[0]
@@ -1236,10 +1257,10 @@ def tool_summarize_thread(args):
 def tool_draft_followup(args):
     lead_id = get_uuid(args, "lead_id", required=True)
     lead = lead_or_error(lead_id)
-    if lead.get("tertahan"):
-        raise ToolError("lead_held", "This lead is held back, no follow-up can be drafted.")
-    if _stage_of(lead) == "blokir":
-        raise ToolError("lead_blocked", "This lead is blocked, no follow-up can be drafted.")
+    active = _draft_guard(lead, "whatsapp")
+    if active:
+        return {"lead_id": lead_id, "draft_id": active, "status": "draf",
+                "sent": False, "deduped": True, "skipped": 1}
     provider = get_str(args, "provider", 32, required=False) or "template"
     if provider not in ("template", "ollama"):
         raise ToolError("invalid_argument", "provider must be template or ollama")
@@ -1257,7 +1278,8 @@ def tool_draft_followup(args):
     isi = " ".join(lines)
     draft_id = _insert_id(
         "INSERT INTO messages (lead_id, arah, isi, channel, status, waktu) "
-        "VALUES ($1::uuid, 'keluar', $2, 'whatsapp', 'draf', now()) RETURNING id::text AS id",
+        "VALUES ($1::uuid, 'keluar', $2, 'whatsapp', 'draf', now()) "
+        "ON CONFLICT DO NOTHING RETURNING id::text AS id",
         [lead_id, isi],
     )
     out = {
@@ -1294,18 +1316,20 @@ def _send(channel, args):
     lead_id = get_uuid(args, "lead_id", required=True)
     lead = lead_or_error(lead_id)
     isi = get_str(args, "isi", 4000)
-    if lead.get("tertahan"):
-        raise ToolError("lead_held", "This lead is held back, nothing was sent.")
-    if _stage_of(lead) == "blokir":
-        raise ToolError("lead_blocked", "This lead is blocked, nothing was sent.")
+    active = _draft_guard(lead, channel)
     dry_run = get_bool(args, "dry_run", True)
     if not dry_run:
         # Always raises, no draft is written
         dispatch_refusal()
+    if active:
+        return {"lead_id": lead_id, "channel": channel, "status": "draf",
+                "sent": False, "dry_run": True, "draft_id": active,
+                "deduped": True, "skipped": 1}
     campaign_id = get_uuid(args, "campaign_id", required=False)
     draft_id = _insert_id(
         "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, waktu) "
-        "VALUES ($1::uuid, $2::uuid, 'keluar', $3, $4, 'draf', now()) RETURNING id::text AS id",
+        "VALUES ($1::uuid, $2::uuid, 'keluar', $3, $4, 'draf', now()) "
+        "ON CONFLICT DO NOTHING RETURNING id::text AS id",
         [lead_id, campaign_id, isi, channel],
     )
     return {
@@ -1359,43 +1383,22 @@ def campaign_or_error(campaign_id):
 
 
 def tool_start_campaign(args):
+    # Retired as a draft maker. It bypassed batch approval, the kill
+    # switches, quiet hours, and the eligible rules. Campaign drafts go
+    # through campaign batches in Studio, where approval binds to the
+    # rule hash. Send mode keeps the dispatch refusal.
     cid = get_uuid(args, "campaign_id", required=True)
-    camp = campaign_or_error(cid)
+    campaign_or_error(cid)
     mode = get_str(args, "mode", 32, required=False) or "dry-run"
     if mode not in ("dry-run", "send"):
         raise ToolError("invalid_argument", "mode must be dry-run or send")
     if mode == "send":
         dispatch_refusal()
-    if not camp.get("segment_id"):
-        raise ToolError("campaign_has_no_segment", "This campaign has no segment.")
-    leads = query(
-        "SELECT l.id::text AS id, l.nama AS nama FROM leads l "
-        "JOIN lead_segments s ON s.lead_id = l.id "
-        "LEFT JOIN lead_stages ls ON ls.lead_id = l.id "
-        "WHERE s.segment_id = $1::uuid AND COALESCE(ls.kategori, 'cold') <> 'blokir' AND NOT l.tertahan "
-        "AND l.telepon IS NOT NULL ORDER BY l.skor DESC NULLS LAST LIMIT 100",
-        [camp["segment_id"]],
+    raise ToolError(
+        "use_campaign_batch",
+        "Campaign drafts run through campaign batches in Studio. "
+        "Nothing was drafted and nothing was sent.",
     )
-    drafted = 0
-    skipped = 0
-    for lead in leads:
-        exists = query(
-            "SELECT 1 AS x FROM messages WHERE campaign_id = $1::uuid AND lead_id = $2::uuid "
-            "AND status = 'draf' LIMIT 1",
-            [cid, lead["id"]],
-        )
-        if exists:
-            skipped += 1
-            continue
-        isi = "Halo %s, kami dari kampanye %s. Apakah Anda tertarik untuk mengetahui lebih lanjut?" % (
-            lead.get("nama") or "Kak", camp.get("nama") or "")
-        execute(
-            "INSERT INTO messages (lead_id, campaign_id, arah, isi, channel, status, waktu) "
-            "VALUES ($1::uuid, $2::uuid, 'keluar', $3, $4, 'draf', now())",
-            [lead["id"], cid, isi, camp.get("channel") or "whatsapp"],
-        )
-        drafted += 1
-    return {"campaign_id": cid, "mode": "dry-run", "drafted": drafted, "skipped": skipped, "sent": 0}
 
 
 def tool_pause_campaign(args):

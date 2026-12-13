@@ -171,8 +171,19 @@ try {
   check("decoder refuses a payload with a code field", decoderRefused);
 
   // 5. The owner account is exempt. No code is asked for or saved.
+  // Without CRM_OWNER_EMAIL only the exact name patria counts. An email
+  // local part never counts. With it, only the full owner email counts.
+  delete process.env.CRM_OWNER_EMAIL;
+  const localPart = runtimeFor(await freshRoot(), "patria@contoh.com");
+  check("patria@contoh.com is not owner", (await localPart.licenceStatus()).state === "none");
+  process.env.CRM_OWNER_EMAIL = "wijaya.patria@gmail.com";
+  const fullEmail = runtimeFor(await freshRoot(), "wijaya.patria@gmail.com");
+  check("full owner email is owner", (await fullEmail.licenceStatus()).state === "owner");
+  const nameWithEnv = runtimeFor(await freshRoot(), "patria");
+  check("exact patria refused while env set", (await nameWithEnv.licenceStatus()).state === "none");
+  delete process.env.CRM_OWNER_EMAIL;
   const ownerRoot = await freshRoot();
-  const owner = runtimeFor(ownerRoot, "patria@example.com");
+  const owner = runtimeFor(ownerRoot, "patria");
   const ownerStatus = await owner.licenceStatus();
   check("owner reads as owner", ownerStatus.state === "owner" && ownerStatus.tier === null);
   const ownerSave = await owner.saveLicence(validCode);

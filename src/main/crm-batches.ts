@@ -36,8 +36,8 @@ const COUNTS_SQL =
   "AND (l.tertahan OR coalesce(ls.kategori,'cold')='tunda')))::int AS refused_held, " +
   `(count(*) FILTER (WHERE NOT ${OPTOUT_SQL} AND NOT l.tertahan ` +
   "AND coalesce(ls.kategori,'cold') IN ('cold','warm','hot') AND l.telepon IS NOT NULL " +
-  "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.campaign_id=$2::uuid " +
-  "AND d.lead_id=l.id AND d.arah='keluar' AND d.status='draf')))::int AS eligible " +
+  "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.lead_id=l.id AND d.arah='keluar' " +
+  "AND d.status IN ('draf', 'antrean') AND d.channel = (SELECT channel FROM campaigns WHERE id=$2::uuid))))::int AS eligible " +
   "FROM leads l JOIN lead_segments s ON s.lead_id=l.id " +
   "LEFT JOIN lead_stages ls ON ls.lead_id=l.id WHERE s.segment_id=$1::uuid";
 
@@ -171,7 +171,9 @@ export async function planCrmBatches(
       refusedBlocked: toCount(counts.refused_blocked),
       refusedOptout: toCount(counts.refused_optout),
     };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown", ...empty };
   }
 }
@@ -194,7 +196,9 @@ export async function approveCrmBatches(
     await writeAturan(execute, campaign.id, { approvedRuleHash: ruleHash });
     await requeueParked(execute, campaign.id, "batch_awaiting_approval");
     return { done: true, reason: null };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown" };
   }
 }
@@ -212,7 +216,9 @@ export async function setCrmKillSwitch(
     await writeAturan(execute, campaign.id, { killSwitch: input.on });
     if (!input.on) await requeueParked(execute, campaign.id, "batch_kill_switch");
     return { done: true, reason: null };
-  } catch {
+  } catch (error) {
+    process.stderr.write(`crm main action failed ${error instanceof Error ? error.name : "unknown"}
+`);
     return { done: false, reason: "unknown" };
   }
 }
@@ -231,7 +237,9 @@ function batchState(
     galat === "batch_awaiting_approval" ||
     galat === "batch_kill_switch" ||
     galat === "batch_quiet_hours" ||
-    galat === "batch_waiting_previous"
+    galat === "batch_waiting_previous" ||
+    galat === "batch_previous_failed" ||
+    galat === "batch_global_kill_switch"
       ? galat
       : galat
         ? "unknown"

@@ -60,6 +60,8 @@ export function CrmBatchesSection(): JSX.Element {
       batch_kill_switch: t("crm.batches.reasonKill"),
       batch_quiet_hours: t("crm.batches.reasonQuiet"),
       batch_waiting_previous: t("crm.batches.reasonPrevious"),
+      batch_previous_failed: t("crm.batches.reasonPreviousFailed"),
+      batch_global_kill_switch: t("crm.batches.reasonGlobalKill"),
       unknown: t("crm.batches.reasonUnknown"),
     },
   };

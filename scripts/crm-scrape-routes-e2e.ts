@@ -197,7 +197,7 @@ async function main(): Promise<void> {
     );
 
     // 3. Turn force on. Parked jobs release and fetch the fixture.
-    const granted = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    const granted = record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }));
     const oldDone = await waitJob(oldScrape, "selesai");
     const freshDone = await waitJob(fresh, "selesai");
     const freshResult = await resultOf(fresh);
@@ -222,7 +222,9 @@ async function main(): Promise<void> {
     );
 
     // 4. Turning force on twice keeps the first change time.
-    const grantedAgain = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    const grantedAgain = record(
+      await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }),
+    );
     checks.check(
       "second force on keeps change time",
       grantedAgain.forceEnabled && grantedAgain.forceChangedAt === granted.forceChangedAt,
@@ -274,7 +276,9 @@ async function main(): Promise<void> {
 
     // 7. Force off. The next direct job parks again, mock unchanged.
     const okBefore = hit("/ok");
-    const revoked = record(await rt.setScrapeSettings({ forceEnabled: false, intervalMs: null }));
+    const revoked = record(
+      await rt.setScrapeSettings({ forceEnabled: false, forceConfirmed: false, intervalMs: null }),
+    );
     const afterRevoke = await enqueue({ kind: "scrape", source: "maps", url: `${base}/ok` });
     const revokeParked = afterRevoke !== "" && (await waitJob(afterRevoke, "jeda", "scrape_force_required"));
     checks.check(
@@ -287,7 +291,7 @@ async function main(): Promise<void> {
     );
 
     // 8. Force on again, then 429 stops and the host cools down.
-    record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }));
     const releasedAgain = await waitJob(afterRevoke, "selesai");
     const limitedJob = await enqueue({ kind: "scrape", source: "maps", url: `${base2}/limited` });
     const limitedDone = limitedJob !== "" && (await waitJob(limitedJob, "gagal", "scrape_rate_limited"));

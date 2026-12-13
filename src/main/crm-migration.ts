@@ -332,12 +332,14 @@ export function parsePgDump(text: string): Map<string, DumpTable> {
     if (buf.trim() === "") buf = "";
   }
   if (buf.trim() !== "" || st.mode !== "none") fail("invalid-dump", "Unterminated statement");
-  // The scrape consent never travels with a dump. Old dumps carry the
-  // 18 data tables from before payment applications and still import:
-  // that table reads as empty. A consent table in a new dump is read
-  // and ignored, so local consent keeps its own value.
+  // The scrape consent and the send gate never travel with a dump. Old
+  // dumps from before payment applications or scheduled posts still
+  // import: those tables read as empty. A consent table in a new dump
+  // is read and ignored, so local consent keeps its own value.
   for (const t of DATA_TABLES) {
-    if (t !== "pengajuan_pembayaran" && !tables.has(t)) fail("unsupported-dump", `Missing table: ${t}`);
+    if (t !== "pengajuan_pembayaran" && t !== "jadwal_posting" && !tables.has(t)) {
+      fail("unsupported-dump", `Missing table: ${t}`);
+    }
   }
   return tables;
 }
@@ -362,6 +364,7 @@ const INSERT_ORDER: readonly string[] = [
   "antrean_balasan",
   "panggilan_suara",
   "pengajuan_pembayaran",
+  "jadwal_posting",
 ];
 
 interface SnapshotFile {
@@ -561,10 +564,10 @@ function validateSnapshot(value: unknown): SnapshotFile {
   const tables: Record<string, DumpTable> = {};
   for (const name of DATA_TABLES) {
     const t = rawTables[name];
-    // A snapshot from before schema v20 has no payment applications.
-    // It restores with that table empty, and its table count reads as
-    // the current application table count.
-    if (t === undefined && name === "pengajuan_pembayaran") {
+    // A snapshot from before schema v20 or v21 has no payment
+    // applications or scheduled posts. It restores with those tables
+    // empty, and its table count reads as the current count.
+    if (t === undefined && (name === "pengajuan_pembayaran" || name === "jadwal_posting")) {
       tables[name] = { columns: [], rows: [] };
       counts.tables = APP_TABLES.length;
       continue;

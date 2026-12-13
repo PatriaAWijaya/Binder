@@ -60,6 +60,10 @@ export interface CrmWorkerHealth {
     cycles: number;
     maxCycle: number;
     running: string | null;
+    pollFailures: number;
+    heartbeatFailures: number;
+    health: string;
+    backoffMs: number;
   };
 }
 
@@ -229,6 +233,10 @@ export async function readCrmWorkerHealth(port: number): Promise<CrmWorkerHealth
         cycles: numberField(runner, "cycles"),
         maxCycle: numberField(runner, "maxCycle"),
         running: typeof runner.running === "string" ? runner.running : null,
+        pollFailures: numberField(runner, "pollFailures"),
+        heartbeatFailures: numberField(runner, "heartbeatFailures"),
+        health: typeof runner.health === "string" ? runner.health : "unknown",
+        backoffMs: numberField(runner, "backoffMs"),
       },
     };
   } catch {

@@ -905,6 +905,9 @@ export type CrmStudioActionReason =
   | "reason-required"
   | "lead-held"
   | "lead-blocked"
+  | "lead-optout"
+  | "kill-switch"
+  | "rule-changed"
   | "draft-not-pending"
   | "already-in-segment"
   | "not-in-segment"
@@ -984,7 +987,8 @@ export type CrmJobKind =
   | "scrape-contract"
   | "whatsapp-dispatch"
   | "scrape"
-  | "enrichment";
+  | "enrichment"
+  | "posting";
 
 /** Queue states, in the words the database stores. */
 export type CrmJobState = "antre" | "berjalan" | "jeda" | "selesai" | "gagal" | "dibatalkan";
@@ -1019,6 +1023,17 @@ export type CrmJobReason =
   | "batch_kill_switch"
   | "batch_quiet_hours"
   | "batch_waiting_previous"
+  | "batch_previous_failed"
+  | "batch_global_kill_switch"
+  | "lead_optout"
+  | "use_campaign_batch"
+  | "posting_not_connected"
+  | "posting_kill_switch"
+  | "posting_cap_reached"
+  | "posting_retry"
+  | "posting_outside_window"
+  | "posting_missed"
+  | "posting_failed"
   | "invalid_input"
   | "invalid_csv"
   | "too_many"
@@ -1123,6 +1138,13 @@ export interface CrmJobsStatus {
   /** The newest jobs first, at most 20. Empty outside the active state. */
   jobs: CrmJobRow[];
   counts: CrmJobCounts;
+  /** Runner health. Consecutive poll failures back off in bounded stages
+   * and stay visible here instead of retrying silently. */
+  runner: {
+    health: "ok" | "degraded" | "down" | "unknown";
+    pollFailures: number;
+    backoffMs: number;
+  };
 }
 
 /**
@@ -1204,6 +1226,9 @@ export interface CrmScrapeSettingsStatus {
   state: CrmStudioDataState;
   /** True only when the user turned force scrape on. */
   forceEnabled: boolean;
+  /** True only after a fresh explicit confirmation in the panel. A legacy
+   * granted choice never confirms itself. Direct scrape needs both. */
+  forceConfirmed: boolean;
   /** When the force choice last changed, or null when never chosen. */
   forceChangedAt: string | null;
   /** Manual interval in milliseconds, or null for random per request. */
@@ -1213,6 +1238,8 @@ export interface CrmScrapeSettingsStatus {
 /** One force scrape change from the local page. No token. */
 export interface CrmScrapeSettingsInput {
   forceEnabled: boolean;
+  /** The explicit confirmation that comes with turning force on. */
+  forceConfirmed: boolean;
   /** Null for random, else a polite manual interval in milliseconds. */
   intervalMs: number | null;
 }
@@ -1304,6 +1331,8 @@ export type CrmBatchReason =
   | "batch_kill_switch"
   | "batch_quiet_hours"
   | "batch_waiting_previous"
+  | "batch_previous_failed"
+  | "batch_global_kill_switch"
   | "unknown"
   | null;
 

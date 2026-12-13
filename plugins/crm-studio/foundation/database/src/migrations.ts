@@ -31,6 +31,9 @@ export const APP_TABLES: readonly string[] = [
   "panggilan_suara",
   "scrape_consent",
   "pengajuan_pembayaran",
+  "gerbang_kirim",
+  "kirim_harian",
+  "jadwal_posting",
 ];
 
 /**
@@ -38,7 +41,9 @@ export const APP_TABLES: readonly string[] = [
  * decision, so it never travels with imported or restored data. A restore
  * can never regrant a revoked consent.
  */
-export const DATA_TABLES: readonly string[] = APP_TABLES.filter((name) => name !== "scrape_consent");
+export const DATA_TABLES: readonly string[] = APP_TABLES.filter(
+  (name) => name !== "scrape_consent" && name !== "gerbang_kirim" && name !== "kirim_harian",
+);
 
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -140,6 +145,11 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 20,
     name: "pengajuan_pembayaran",
     sql: "-- Migrasi CRM Studio 020. Pengajuan pembayaran lisensi.\n-- Dashboard pembayaran hanya dibuka owner lewat gate sesi auth-api\n-- di proses utama. Tabel ini data aplikasi dan ikut dump serta\n-- snapshot. Tanpa kolom data rekening, tanpa kode lisensi, tanpa\n-- berkas bukti. Jumlah tabel aplikasi menjadi 20.\nCREATE TABLE IF NOT EXISTS pengajuan_pembayaran (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    ref TEXT NOT NULL UNIQUE,\n    tier TEXT NOT NULL,\n    kontak TEXT NOT NULL,\n    pesan TEXT,\n    status TEXT NOT NULL DEFAULT 'menunggu' CHECK (status IN ('menunggu', 'terverifikasi', 'ditolak')),\n    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n    decided_at TIMESTAMPTZ\n);\nCREATE INDEX IF NOT EXISTS idx_pengajuan_pembayaran_created ON pengajuan_pembayaran (created_at DESC, id DESC);\n",
+  },
+  {
+    version: 21,
+    name: "gerbang_kirim_jadwal_posting",
+    sql: "-- Migrasi CRM Studio 021. Gerbang kirim bersama, jadwal posting, dan\n-- perbaikan audit konsistensi 13 Des 2026. Satu gerbang untuk semua\n-- kirim keluar: kill switch global dan cap harian per channel per hari\n-- WIB. Cap diklaim atomik tepat sebelum percobaan kirim, jadi parkir\n-- sebelum kirim tidak terhitung dan gagal sesudah percobaan terhitung.\n-- gerbang_kirim dan kirim_harian keadaan keselamatan lokal, tidak ikut\n-- dump atau snapshot. jadwal_posting data aplikasi dan ikut dump.\n-- Jumlah tabel aplikasi menjadi 23.\nCREATE TABLE IF NOT EXISTS gerbang_kirim (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    kill_switch BOOLEAN NOT NULL DEFAULT FALSE,\n    cap_harian INTEGER NOT NULL DEFAULT 100 CHECK (cap_harian >= 0 AND cap_harian <= 100000),\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\nINSERT INTO gerbang_kirim (id, kill_switch, cap_harian) VALUES (1, FALSE, 100) ON CONFLICT (id) DO NOTHING;\nCREATE TABLE IF NOT EXISTS kirim_harian (\n    channel TEXT NOT NULL,\n    akun_key TEXT NOT NULL DEFAULT 'default',\n    tanggal_wib DATE NOT NULL,\n    jumlah INTEGER NOT NULL DEFAULT 0 CHECK (jumlah >= 0),\n    PRIMARY KEY (channel, akun_key, tanggal_wib)\n);\nCREATE TABLE IF NOT EXISTS jadwal_posting (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    channel TEXT NOT NULL CHECK (channel IN ('threads', 'telegram', 'whatsapp')),\n    target TEXT NOT NULL,\n    isi TEXT NOT NULL,\n    media_nama TEXT,\n    waktu_terbit TIMESTAMPTZ NOT NULL,\n    status TEXT NOT NULL DEFAULT 'draf' CHECK (status IN ('draf', 'menunggu', 'menerbitkan', 'terbit', 'gagal', 'dibatalkan', 'terlewat')),\n    hasil JSONB NOT NULL DEFAULT '{}',\n    galat TEXT,\n    percobaan INTEGER NOT NULL DEFAULT 0 CHECK (percobaan >= 0),\n    dibuat TIMESTAMPTZ NOT NULL DEFAULT now(),\n    diubah TIMESTAMPTZ NOT NULL DEFAULT now()\n);\nCREATE UNIQUE INDEX IF NOT EXISTS jadwal_posting_aktif_uniq ON jadwal_posting (channel, target, md5(isi), waktu_terbit) WHERE status IN ('draf', 'menunggu', 'menerbitkan');\nCREATE INDEX IF NOT EXISTS idx_jadwal_posting_jatuh_tempo ON jadwal_posting (status, waktu_terbit);\nALTER TABLE scrape_consent ADD COLUMN IF NOT EXISTS force_confirmed BOOLEAN NOT NULL DEFAULT FALSE;\nUPDATE scrape_consent SET force_confirmed = FALSE WHERE id = 1;\nALTER TABLE messages ADD COLUMN IF NOT EXISTS rule_hash TEXT;\nALTER TABLE messages ADD COLUMN IF NOT EXISTS catatan_antrean TEXT;\nUPDATE messages m SET status = 'ditolak' WHERE m.arah = 'keluar' AND m.status IN ('draf', 'antrean')\n  AND EXISTS (SELECT 1 FROM messages n WHERE n.lead_id = m.lead_id AND n.channel = m.channel\n    AND n.arah = 'keluar' AND n.status IN ('draf', 'antrean')\n    AND (n.waktu > m.waktu OR (n.waktu = m.waktu AND n.id > m.id)));\nCREATE UNIQUE INDEX IF NOT EXISTS messages_satu_draf_aktif ON messages (lead_id, channel) WHERE arah = 'keluar' AND status IN ('draf', 'antrean');\n",
   },
 ];
 

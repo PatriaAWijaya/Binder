@@ -506,18 +506,12 @@ async function main(): Promise<void> {
 
     // 12. crm-dashboard.
     await step("12", async () => {
-      const first = asRecord(
-        (await tool("crm-dashboard", "start_campaign", { campaign_id: seed.campaignId, mode: "dry-run" })).data,
-      );
+      const first = await tool("crm-dashboard", "start_campaign", { campaign_id: seed.campaignId, mode: "dry-run" });
       check(
-        "12 start_campaign dry-run sent 0 drafted 2",
-        first.sent === 0 && first.drafted === 2,
-        JSON.stringify(first),
+        "12 start_campaign retired use_campaign_batch",
+        first.isError && first.text.includes("use_campaign_batch"),
+        first.text,
       );
-      const second = asRecord(
-        (await tool("crm-dashboard", "start_campaign", { campaign_id: seed.campaignId, mode: "dry-run" })).data,
-      );
-      check("12 rerun drafted 0 skipped 2", second.drafted === 0 && second.skipped === 2, JSON.stringify(second));
       const live = await tool("crm-dashboard", "start_campaign", { campaign_id: seed.campaignId, mode: "send" });
       check(
         "12 start_campaign send refused",
@@ -527,8 +521,8 @@ async function main(): Promise<void> {
       const stats = asRecord((await tool("crm-dashboard", "campaign_stats", { campaign_id: seed.campaignId })).data);
       const row = asRecord(asArray(stats.campaigns)[0]);
       check(
-        "12 campaign_stats draf >= 2 terkirim 0",
-        asNumber(row.draf) >= 2 && asNumber(row.terkirim) === 0,
+        "12 campaign_stats draf 0 terkirim 0",
+        asNumber(row.draf) === 0 && asNumber(row.terkirim) === 0,
         JSON.stringify(stats),
       );
       const pause = asRecord((await tool("crm-dashboard", "pause_campaign", { campaign_id: seed.campaignId })).data);

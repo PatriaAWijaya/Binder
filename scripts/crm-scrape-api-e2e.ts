@@ -485,7 +485,7 @@ async function main(): Promise<void> {
     );
 
     // 8. Force on releases the parked job to direct scrape.
-    record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }));
     const directDone = await waitJob(parkJob, "selesai");
     const directResult = await resultOf(parkJob);
     checks.check(

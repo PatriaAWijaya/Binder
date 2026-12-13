@@ -271,7 +271,7 @@ async function main(): Promise<void> {
 
     // 2. Force on. The listing extracts five candidates. One is new and
     // enters Cold. Duplicate, held, blocked, and opt out stay untouched.
-    const on = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    const on = record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }));
     const listingDone = await waitJob(listing, "selesai");
     const listingResult = await resultOf(listing);
     checks.check(
@@ -391,7 +391,7 @@ async function main(): Promise<void> {
     );
 
     // 9. Manual interval is recorded and measured between requests.
-    record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: 2000 }));
+    record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: 2000 }));
     const manualStart = Date.now();
     const manual = await enqueue({ kind: "enrichment", preset: "Hemat", batas: 50, lead_ids: manualIds });
     const manualDone = manual !== "" && (await waitJob(manual, "selesai"));
@@ -411,7 +411,7 @@ async function main(): Promise<void> {
 
     // 10. Empty interval draws random per request inside the range and
     // does not repeat one fixed pattern across the sample.
-    record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
+    record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: null }));
     const randomJob = await enqueue({ kind: "enrichment", preset: "Hemat", batas: 50, lead_ids: randomIds });
     const randomDone = randomJob !== "" && (await waitJob(randomJob, "selesai"));
     const randomResult = await resultOf(randomJob);
@@ -432,7 +432,7 @@ async function main(): Promise<void> {
     // 11. An aggressive manual interval is refused by the settings path.
     let refused = false;
     try {
-      const bad = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: 500 }));
+      const bad = record(await rt.setScrapeSettings({ forceEnabled: true, forceConfirmed: true, intervalMs: 500 }));
       refused = bad.intervalMs !== 500;
     } catch {
       refused = true;
@@ -459,7 +459,7 @@ async function main(): Promise<void> {
 
     // 13. Force off again parks the next job with no new request.
     const singleBefore = hit("/single");
-    record(await rt.setScrapeSettings({ forceEnabled: false, intervalMs: null }));
+    record(await rt.setScrapeSettings({ forceEnabled: false, forceConfirmed: false, intervalMs: null }));
     const afterOff = await enqueue({ kind: "scrape", source: "maps", url: `${base}/single` });
     const afterOffParked = afterOff !== "" && (await waitJob(afterOff, "jeda", "scrape_force_required"));
     checks.check(

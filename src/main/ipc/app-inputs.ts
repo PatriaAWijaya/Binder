@@ -829,8 +829,11 @@ export function parseCrmKillSwitchInput(input: unknown): CrmKillSwitchInput {
  */
 export function parseCrmScrapeSettingsInput(input: unknown): CrmScrapeSettingsInput {
   if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape settings.");
-  exactInputKeys(input, ["forceEnabled", "intervalMs"], "Invalid CRM scrape settings.");
-  if (typeof input.forceEnabled !== "boolean") throw new Error("Invalid CRM scrape settings.");
+  exactInputKeys(input, ["forceEnabled", "forceConfirmed", "intervalMs"], "Invalid CRM scrape settings.");
+  if (typeof input.forceEnabled !== "boolean" || typeof input.forceConfirmed !== "boolean") {
+    throw new Error("Invalid CRM scrape settings.");
+  }
+  if (input.forceEnabled && !input.forceConfirmed) throw new Error("Invalid CRM scrape settings.");
   const interval = input.intervalMs;
   if (
     interval !== null &&
@@ -838,7 +841,7 @@ export function parseCrmScrapeSettingsInput(input: unknown): CrmScrapeSettingsIn
   ) {
     throw new Error("Invalid CRM scrape settings.");
   }
-  return { forceEnabled: input.forceEnabled, intervalMs: interval };
+  return { forceEnabled: input.forceEnabled, forceConfirmed: input.forceConfirmed, intervalMs: interval };
 }
 
 const CRM_CREDENTIAL_SOURCES: readonly CrmScrapeCredentialSource[] = [

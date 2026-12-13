@@ -186,7 +186,8 @@ async function main(): Promise<void> {
         rowOf(heldJob)?.reason === "lead_held" &&
         rowOf(blockedJob)?.state === "gagal" &&
         rowOf(blockedJob)?.reason === "lead_blocked" &&
-        rowOf(campaignJob)?.state === "selesai" &&
+        rowOf(campaignJob)?.state === "gagal" &&
+        rowOf(campaignJob)?.reason === "use_campaign_batch" &&
         rowOf(importJob)?.state === "selesai" &&
         rowOf(dispatchJob)?.state === "gagal" &&
         rowOf(dispatchJob)?.reason === "dispatch_refused_empty_allowlist" &&
@@ -213,8 +214,8 @@ async function main(): Promise<void> {
     const dispatchResult = asRecord((await progresOf(dispatchJob)).result);
     const scrapeResult = asRecord((await progresOf(scrapeContractJob)).result);
     checks.check(
-      "campaign drafts only, import dedup, dispatch sent 0, scrape network false",
-      campaignResult.drafted === 2 &&
+      "campaign run retired drafted 0, import dedup, dispatch sent 0, scrape network false",
+      campaignResult.drafted === 0 &&
         campaignResult.sent === 0 &&
         importResult.inserted === 2 &&
         importResult.skipped === 1 &&
@@ -228,8 +229,8 @@ async function main(): Promise<void> {
     const campaignRow = asRecord(asArray(stats.data.campaigns)[0]);
     const overview = record(await rt.studioOverview());
     checks.check(
-      "campaign sent 0 with 2 drafts, funnel total 6",
-      campaignRow.terkirim === 0 && campaignRow.draf === 2 && overview.funnel.total === 6,
+      "campaign sent 0 with 0 drafts, funnel total 6",
+      campaignRow.terkirim === 0 && campaignRow.draf === 0 && overview.funnel.total === 6,
       `terkirim=${String(campaignRow.terkirim)} draf=${String(campaignRow.draf)} total=${overview.funnel.total}`,
     );
 

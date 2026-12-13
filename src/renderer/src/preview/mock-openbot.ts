@@ -1880,6 +1880,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       state: "inactive" as const,
       jobs: [],
       counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
+      runner: { health: "unknown", pollFailures: 0, backoffMs: 0 },
     }),
     scrapeAllCrmJobs: async () => ({
       done: false,
@@ -1908,12 +1909,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     getCrmScrapeSettings: async () => ({
       state: "inactive" as const,
       forceEnabled: false,
+      forceConfirmed: false,
       forceChangedAt: null,
       intervalMs: null,
     }),
     setCrmScrapeSettings: async () => ({
       state: "inactive" as const,
       forceEnabled: false,
+      forceConfirmed: false,
       forceChangedAt: null,
       intervalMs: null,
     }),

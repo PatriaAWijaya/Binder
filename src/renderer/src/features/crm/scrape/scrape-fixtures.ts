@@ -97,6 +97,7 @@ export const scrapeFixtureText: CrmScrapeText = {
 export const SCRAPE_SETTINGS: CrmScrapeSettingsStatus = {
   state: "active",
   forceEnabled: false,
+  forceConfirmed: false,
   forceChangedAt: null,
   intervalMs: null,
 };
@@ -130,6 +131,7 @@ export function createFakeScrapePort(state: FakeScrapeState): ScrapePort {
       state.settings = {
         state: "active",
         forceEnabled: input.forceEnabled,
+        forceConfirmed: input.forceEnabled && input.forceConfirmed,
         forceChangedAt: "2026-12-13T08:00:00.000Z",
         intervalMs: input.intervalMs,
       };

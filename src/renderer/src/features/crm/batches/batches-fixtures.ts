@@ -42,6 +42,8 @@ export const batchesFixtureText: CrmBatchesText = {
     batch_kill_switch: "Kill switch sedang aktif.",
     batch_quiet_hours: "Sedang jam tenang.",
     batch_waiting_previous: "Batch sebelumnya belum selesai.",
+    batch_previous_failed: "Batch sebelumnya gagal, dibatalkan, atau tidak ada.",
+    batch_global_kill_switch: "Ditahan. Kill switch global sedang aktif.",
     unknown: "Alasan tidak tersedia.",
   },
 };

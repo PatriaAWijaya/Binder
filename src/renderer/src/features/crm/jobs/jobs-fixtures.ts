@@ -82,6 +82,7 @@ export const jobsFixtureText: CrmJobsText = {
     "whatsapp-dispatch": "Kirim WhatsApp",
     scrape: "Scraping",
     enrichment: "Pengayaan data",
+    posting: "Posting terjadwal",
   },
   stateLabel: {
     antre: "Antre",
@@ -120,6 +121,17 @@ export const jobsFixtureText: CrmJobsText = {
     batch_kill_switch: "Ditahan. Kill switch sedang aktif.",
     batch_quiet_hours: "Ditahan. Jam tenang pukul 21.00 sampai 08.00 WIB.",
     batch_waiting_previous: "Menunggu batch sebelumnya selesai.",
+    batch_previous_failed: "Batch sebelumnya gagal, dibatalkan, atau tidak ada.",
+    batch_global_kill_switch: "Ditahan. Kill switch global sedang aktif.",
+    lead_optout: "Prospek ini minta berhenti.",
+    use_campaign_batch: "Gunakan batch campaign. Tidak ada draf yang dibuat.",
+    posting_not_connected: "Channel belum terhubung. Posting ditahan.",
+    posting_kill_switch: "Ditahan. Kill switch global sedang aktif.",
+    posting_cap_reached: "Ditahan. Cap harian channel ini sudah penuh.",
+    posting_retry: "Menunggu coba lagi sesudah galat sementara.",
+    posting_outside_window: "Ditahan. Posting pukul 09.00 sampai 20.00 WIB.",
+    posting_missed: "Terlewat. Menunggu keputusan Anda.",
+    posting_failed: "Posting tidak bisa diterbitkan.",
     invalid_input: "Ada data yang tidak valid.",
     invalid_csv: "File CSV tidak valid.",
     too_many: "Jumlah item dalam pekerjaan ini terlalu banyak.",
@@ -175,6 +187,7 @@ export const INACTIVE_JOBS: CrmJobsStatus = {
   state: "inactive",
   jobs: [],
   counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
+  runner: { health: "unknown", pollFailures: 0, backoffMs: 0 },
 };
 
 export const ACTIVE_JOBS: CrmJobsStatus = {
@@ -231,6 +244,7 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
     },
   ],
   counts: { antre: 0, berjalan: 0, jeda: 1, selesai: 1, gagal: 1, dibatalkan: 0, total: 3 },
+  runner: { health: "ok", pollFailures: 0, backoffMs: 0 },
 };
 
 export const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
