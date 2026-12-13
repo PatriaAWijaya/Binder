@@ -1888,6 +1888,18 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       running: 0,
       history: 0,
     }),
+    getCrmScrapeConsent: async () => ({
+      state: "inactive" as const,
+      granted: false,
+      grantedAt: null,
+      revokedAt: null,
+    }),
+    setCrmScrapeConsent: async () => ({
+      state: "inactive" as const,
+      granted: false,
+      grantedAt: null,
+      revokedAt: null,
+    }),
     getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
     planCrmBatches: async () => ({
       done: false,

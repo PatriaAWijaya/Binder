@@ -66,6 +66,7 @@ import {
   type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
+  type CrmScrapeConsentStatus,
   type CrmScrapeResetStatus,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
@@ -1573,6 +1574,17 @@ const CRM_JOB_REASONS = [
   "scrape_awaiting_verdict",
   "scrape_reset",
   "enrichment_awaiting_verdict",
+  "scrape_consent_required",
+  "scrape_host_cooldown",
+  "scrape_rate_limited",
+  "scrape_blocked",
+  "scrape_no_target",
+  "scrape_http_error",
+  "scrape_fetch_failed",
+  "scrape_linkedin_manual_only",
+  "scrape_response_too_large",
+  "enrichment_no_website",
+  "enrichment_not_implemented",
   "dispatch_refused_empty_allowlist",
   "dispatch_via_main_only",
   "lead_held",
@@ -1770,6 +1782,27 @@ export function decodeCrmResetScrapeResult(value: unknown): CrmResetScrapeResult
     throw new Error("Invalid CRM reset scrape refusal.");
   }
   return { done: result.done, reason: result.reason, cancelledQueued, cancelledPaused, running, history };
+}
+
+/**
+ * Strict decoder for the direct scrape consent. Exact fields, state and
+ * times only. Outside the active state nothing reads as granted, so a
+ * stale consent never opens direct scrape. No token can ride along.
+ */
+export function decodeCrmScrapeConsentStatus(value: unknown): CrmScrapeConsentStatus {
+  const status = decodeRecord(value, "CRM scrape consent status");
+  exactKeys(status, ["state", "granted", "grantedAt", "revokedAt"], "CRM scrape consent status");
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM scrape consent state.");
+  }
+  if (typeof status.granted !== "boolean") throw new Error("Invalid CRM scrape consent granted.");
+  const grantedAt = status.grantedAt === null ? null : jobIso(status.grantedAt, "CRM scrape consent grant time");
+  const revokedAt = status.revokedAt === null ? null : jobIso(status.revokedAt, "CRM scrape consent revoke time");
+  if (status.state !== "active" && (status.granted || grantedAt !== null || revokedAt !== null)) {
+    throw new Error("Invalid CRM scrape consent outside the active state.");
+  }
+  if (status.granted && revokedAt !== null) throw new Error("Invalid CRM scrape consent revoked while granted.");
+  return { state: status.state, granted: status.granted, grantedAt, revokedAt };
 }
 
 /** Strict decoder for one job cancel. A plain reason only. */

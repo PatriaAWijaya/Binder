@@ -8,6 +8,7 @@ import {
   APP_TABLES,
   type CrmDatabase,
   createCrmDatabase,
+  DATA_TABLES,
   type SqlRow,
 } from "../plugins/crm-studio/foundation/database/src/index";
 import { CrmMigration, parsePgDump } from "../src/main/crm-migration";
@@ -68,7 +69,9 @@ async function dumpFromDatabase(db: CrmDatabase): Promise<string> {
     "SELECT pg_catalog.set_config('search_path', '', false);",
     "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;",
   ];
-  for (const table of APP_TABLES) {
+  // An old dump carries the 18 data tables. The scrape consent is a
+  // local decision and never travels with a dump.
+  for (const table of DATA_TABLES) {
     // Column names come from the schema of our own synthetic database.
     const colRows = rowsOf(
       await db.query<Row>(
@@ -257,7 +260,7 @@ const record = <T>(p: T): T => {
   payloads.push(p);
   return p;
 };
-const EXPECTED = { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 18 };
+const EXPECTED = { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 19 };
 type Counts = typeof EXPECTED;
 const FIELDS: (keyof Counts)[] = ["leads", "segments", "leadSegments", "sent", "pilotCoordinates", "held", "tables"];
 function countsEqual(a: Counts | null | undefined, b: Counts): boolean {
@@ -301,7 +304,7 @@ async function goodCounts(db: CrmDatabase, name: string, leads: number, sent: nu
 
 // Unit: parser
 {
-  const others = APP_TABLES.filter((t) => t !== "segments");
+  const others = DATA_TABLES.filter((t) => t !== "segments");
   const text = [
     "SET statement_timeout = 0;",
     `INSERT INTO public.segments (id, nama) VALUES ('${uuid(1000)}', 'Pilot Sintetis');`,
@@ -312,7 +315,7 @@ async function goodCounts(db: CrmDatabase, name: string, leads: number, sent: nu
     "parse: segment row nama",
     parsed.get("segments")?.rows[0]?.nama === "Pilot Sintetis" && parsed.get("segments")?.rows[0]?.id === uuid(1000),
   );
-  check("parse: 18 tables", parsed.size === 18 && APP_TABLES.every((t) => parsed.has(t)));
+  check("parse: 18 data tables, consent not required", parsed.size === 18 && DATA_TABLES.every((t) => parsed.has(t)));
 }
 
 // Scenario A
@@ -350,7 +353,7 @@ check(
     c1.leadSegments === 276 &&
     c1.sent === 2 &&
     c1.held === 18 &&
-    c1.tables === 18,
+    c1.tables === 19,
 );
 check("A: similarity equals source", (await similarityTop(db)) === sourceSimilarity);
 check("A: embeddings 183", (await scalar(db, "SELECT count(embedding) AS n FROM leads")) === 183);
@@ -374,7 +377,7 @@ check(
       sent: 0,
       pilotCoordinates: 0,
       held: 0,
-      tables: 18,
+      tables: 19,
     }),
 );
 db = await openDb(targetRoot);

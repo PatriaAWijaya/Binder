@@ -14,6 +14,7 @@ import type {
   CrmJobsStatus,
   CrmResetScrapeResult,
   CrmScrapeAllResult,
+  CrmScrapeConsentStatus,
   CrmScrapeResetStatus,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
@@ -40,6 +41,17 @@ const JOB_REASON_LIST: readonly CrmJobReason[] = [
   "scrape_awaiting_verdict",
   "scrape_reset",
   "enrichment_awaiting_verdict",
+  "scrape_consent_required",
+  "scrape_host_cooldown",
+  "scrape_rate_limited",
+  "scrape_blocked",
+  "scrape_no_target",
+  "scrape_http_error",
+  "scrape_fetch_failed",
+  "scrape_linkedin_manual_only",
+  "scrape_response_too_large",
+  "enrichment_no_website",
+  "enrichment_not_implemented",
   "dispatch_refused_empty_allowlist",
   "dispatch_via_main_only",
   "lead_held",
@@ -266,8 +278,9 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
  * antre, berjalan, or jeda is skipped and counted. Targets past the cap
  * stay for a later press because only non duplicate targets are ranked.
  * The insert is one statement, so dedup holds across presses and across a
- * restart mid queue. Queued scrape jobs park in jeda in the runner with no
- * network call until Patria decides the scrape path. Nothing is sent.
+ * restart mid queue. Queued scrape jobs run through the route plan in the
+ * runner. A job with no target address fails honestly and takes no data.
+ * Nothing is sent.
  */
 export async function scrapeAllCrmJobs(query: CrmJobQuery, execute: CrmJobExecute): Promise<CrmScrapeAllResult> {
   try {
@@ -365,4 +378,52 @@ export async function resetCrmScrape(query: CrmJobQuery, execute: CrmJobExecute)
   } catch {
     return { done: false, reason: "unknown", cancelledQueued: 0, cancelledPaused: 0, running: 0, history: 0 };
   }
+}
+
+export function emptyCrmScrapeConsentStatus(state: "inactive" | "failed"): CrmScrapeConsentStatus {
+  return { state, granted: false, grantedAt: null, revokedAt: null };
+}
+
+const CONSENT_READ_SQL =
+  "SELECT granted, granted_at::text AS granted_at, revoked_at::text AS revoked_at " +
+  "FROM scrape_consent WHERE id = 1";
+
+// One upsert records the consent. Granting twice keeps the first grant
+// time. Revoking keeps the grant time and stamps the revoke time. The
+// statement starts with INSERT INTO scrape_consent for the studio write
+// allowlist. Only the main process token may run it.
+const CONSENT_SET_SQL =
+  "INSERT INTO scrape_consent (id, granted, granted_at, revoked_at, updated_at) " +
+  "VALUES (1, $1::boolean, CASE WHEN $1::boolean THEN now() END, NULL, now()) " +
+  "ON CONFLICT (id) DO UPDATE SET granted = EXCLUDED.granted, " +
+  "granted_at = CASE WHEN EXCLUDED.granted AND NOT scrape_consent.granted " +
+  "THEN now() ELSE scrape_consent.granted_at END, " +
+  "revoked_at = CASE WHEN EXCLUDED.granted THEN NULL " +
+  "WHEN scrape_consent.granted THEN now() ELSE scrape_consent.revoked_at END, " +
+  "updated_at = now() " +
+  "RETURNING granted, granted_at::text AS granted_at, revoked_at::text AS revoked_at";
+
+function toConsentStatus(row: DynamicRecord | undefined): CrmScrapeConsentStatus {
+  return {
+    state: "active",
+    granted: row?.granted === true,
+    grantedAt: toIso(row?.granted_at),
+    revokedAt: toIso(row?.revoked_at),
+  };
+}
+
+/** The recorded direct scrape consent. A missing row reads as not granted. */
+export async function readCrmScrapeConsent(query: CrmJobQuery): Promise<CrmScrapeConsentStatus> {
+  const rows = await query(CONSENT_READ_SQL, []);
+  return toConsentStatus(rows[0]);
+}
+
+/**
+ * Grants or revokes direct scrape consent in one upsert. The runner
+ * releases parked consent jobs on its next cycle after a grant. After a
+ * revoke, later direct jobs park again. Nothing is sent.
+ */
+export async function setCrmScrapeConsent(execute: CrmJobExecute, granted: boolean): Promise<CrmScrapeConsentStatus> {
+  const rows = await execute(CONSENT_SET_SQL, [granted]);
+  return toConsentStatus(rows[0]);
 }

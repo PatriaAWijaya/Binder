@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { APP_TABLES, LATEST_SCHEMA_VERSION, MIGRATIONS } from "./migrations";
 
-export { APP_TABLES, LATEST_SCHEMA_VERSION } from "./migrations";
+export { APP_TABLES, DATA_TABLES, LATEST_SCHEMA_VERSION } from "./migrations";
 
 // ---------------------------------------------------------------------------
 // Tipe publik
@@ -93,7 +93,7 @@ export interface CrmDatabase {
 // Utilitas internal
 // ---------------------------------------------------------------------------
 
-const EXPECTED_APP_TABLE_COUNT = 18;
+const EXPECTED_APP_TABLE_COUNT = 19;
 
 const METADATA_SQL =
   "CREATE TABLE IF NOT EXISTS crm_schema_migrations (" +

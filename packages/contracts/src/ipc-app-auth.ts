@@ -986,6 +986,17 @@ export type CrmJobReason =
   | "scrape_awaiting_verdict"
   | "scrape_reset"
   | "enrichment_awaiting_verdict"
+  | "scrape_consent_required"
+  | "scrape_host_cooldown"
+  | "scrape_rate_limited"
+  | "scrape_blocked"
+  | "scrape_no_target"
+  | "scrape_http_error"
+  | "scrape_fetch_failed"
+  | "scrape_linkedin_manual_only"
+  | "scrape_response_too_large"
+  | "enrichment_no_website"
+  | "enrichment_not_implemented"
   | "dispatch_refused_empty_allowlist"
   | "dispatch_via_main_only"
   | "lead_held"
@@ -1058,7 +1069,8 @@ export interface CrmJobsStatus {
  * One press of scrape all. One job is queued per registered source or group
  * found in local leads, at most 20 new jobs per press. An active duplicate
  * in antre, berjalan, or jeda is skipped and counted. Targets past the cap
- * stay for a later press. Queued scrape jobs park in jeda with no network.
+ * stay for a later press. Queued scrape jobs run through the route plan.
+ * A job with no target address fails honestly and takes no data.
  */
 export interface CrmScrapeAllResult {
   done: boolean;
@@ -1118,6 +1130,27 @@ export interface CrmResetScrapeResult {
   running: number;
   /** Finished scrape jobs after the reset, kept as history. */
   history: number;
+}
+
+/**
+ * The recorded risk consent for direct scrape on this computer. Direct
+ * scrape is the last route after the official API and Apify. Without
+ * this consent a job that falls to direct scrape parks and takes no
+ * data. The consent can be revoked at any time. Times only, no token.
+ */
+export interface CrmScrapeConsentStatus {
+  state: CrmStudioDataState;
+  /** True only when the user granted direct scrape and has not revoked it. */
+  granted: boolean;
+  /** When consent was first granted in this grant period, or null. */
+  grantedAt: string | null;
+  /** When consent was last revoked, or null while granted or never asked. */
+  revokedAt: string | null;
+}
+
+/** One consent change from the local page. A boolean only. */
+export interface CrmScrapeConsentInput {
+  granted: boolean;
 }
 
 /**

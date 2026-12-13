@@ -100,13 +100,13 @@ async function main(): Promise<void> {
     };
     await scrapeJob(1, "antre", null);
     await scrapeJob(2, "antre", null);
-    await scrapeJob(3, "jeda", "scrape_awaiting_verdict");
-    await scrapeJob(4, "jeda", "scrape_awaiting_verdict");
+    await scrapeJob(3, "jeda", "scrape_consent_required");
+    await scrapeJob(4, "jeda", "scrape_consent_required");
     await scrapeJob(5, "selesai", null);
     await scrapeJob(6, "gagal", "internal_error");
     await seed.execute(
       "INSERT INTO scrape_jobs (job_jenis, sumber, mode, parameter, status, galat) VALUES " +
-        "('enrichment', 'worker', 'antre-runner', '{}'::jsonb, 'jeda', 'enrichment_awaiting_verdict')",
+        "('enrichment', 'worker', 'antre-runner', '{}'::jsonb, 'jeda', NULL)",
       [],
     );
     await seed.execute(

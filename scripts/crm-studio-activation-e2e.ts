@@ -259,7 +259,7 @@ const gatewayCall = async (
 const health = await gatewayCall("mcp-token-e2e", { version: 1, kind: "health" });
 check(
   "gateway health versioned",
-  health.status === 200 && recordAt(health.body, "result").appTableCount === 18,
+  health.status === 200 && recordAt(health.body, "result").appTableCount === 19,
   JSON.stringify(health.body.result),
 );
 const operators = await gatewayCall("mcp-token-e2e", {

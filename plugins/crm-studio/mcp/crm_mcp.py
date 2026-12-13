@@ -6,7 +6,8 @@ and crm-dashboard.
 
 Rules of this runtime:
 - The database is reached only through gateway v1 on loopback.
-- There is no outbound network access.
+- Outbound scrape runs in the worker only, through the route plan.
+- Direct scrape needs the recorded user consent.
 - There is no channel dispatch; send tools only produce dry runs.
 - A licence gate is checked on every tools/call.
 """
@@ -767,7 +768,9 @@ def tool_scrape_start(args):
         "sumber": sumber,
         "status": "antre",
         "network": False,
-        "note": "Queued only. The bundled runtime makes no outbound scrape request yet.",
+        "note": "Queued. The runner uses the official API, then Apify, then "
+                "direct scrape with recorded user consent. A job with no "
+                "target address fails honestly and takes no data.",
     }
 
 

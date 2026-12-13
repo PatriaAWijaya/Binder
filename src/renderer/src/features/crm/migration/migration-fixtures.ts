@@ -76,7 +76,7 @@ const COUNTS: CrmMigrationCounts = {
   sent: 2,
   pilotCoordinates: 71,
   held: 18,
-  tables: 18,
+  tables: 19,
 };
 
 export const IDLE_NO_BACKUP: CrmMigrationStatus = {

@@ -1,7 +1,7 @@
 // CRM job runner end to end proof. Synthetic data only.
 // Jobs queue through the main process and through MCP. The worker runner
 // claims them one by one from scrape_jobs. Drafts stop at drafts, scrape
-// parks in jeda with no network, and dispatch is refused. Sent stays 0.
+// runs through the route plan, and dispatch is refused. Sent stays 0.
 // Temp dirs only, removed at the end. No live stack is touched.
 // Usage: bun scripts/crm-job-runner-e2e.ts
 
@@ -190,8 +190,8 @@ async function main(): Promise<void> {
         rowOf(importJob)?.state === "selesai" &&
         rowOf(dispatchJob)?.state === "gagal" &&
         rowOf(dispatchJob)?.reason === "dispatch_refused_empty_allowlist" &&
-        rowOf(scrapeContractJob)?.state === "jeda" &&
-        rowOf(scrapeContractJob)?.reason === "scrape_awaiting_verdict",
+        rowOf(scrapeContractJob)?.state === "selesai" &&
+        rowOf(scrapeContractJob)?.reason === null,
       afterBatch.jobs.map((job) => `${job.kind}:${job.state}:${job.reason ?? "-"}`).join(" "),
     );
 
@@ -270,15 +270,16 @@ async function main(): Promise<void> {
       `state=${cancelledRow?.state}`,
     );
 
-    // 8. Scrape through MCP parks in jeda awaiting verdict, network false.
+    // 8. Scrape through MCP with no target address fails honestly.
+    // No consent is asked and no network request is made.
     const scrapeStart = await tool("scrape", "scrape_start", { sumber: "maps", keyword: "resto", kota: "Surabaya" });
     const scrapeId = typeof scrapeStart.data.job_id === "string" ? scrapeStart.data.job_id : "";
-    const scrapeParked = scrapeId !== "" && (await waitState(scrapeId, ["jeda"]));
+    const scrapeParked = scrapeId !== "" && (await waitState(scrapeId, ["gagal"]));
     const scrapeRow = scrapeId ? await jobRow(scrapeId) : null;
     const scrapeProgres = scrapeId ? await progresOf(scrapeId) : {};
     checks.check(
-      "MCP scrape parks jeda awaiting verdict network false",
-      scrapeParked && scrapeRow?.reason === "scrape_awaiting_verdict" && scrapeProgres.network === false,
+      "MCP scrape no target fails honest network false",
+      scrapeParked && scrapeRow?.reason === "scrape_no_target" && scrapeProgres.network === false,
       `state=${scrapeRow?.state} reason=${scrapeRow?.reason}`,
     );
     if (scrapeId) await tool("scrape", "scrape_cancel", { job_id: scrapeId });

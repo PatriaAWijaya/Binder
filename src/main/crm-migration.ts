@@ -9,6 +9,7 @@ import type { CrmMigrationCounts, CrmMigrationReason, CrmMigrationStatus } from 
 import {
   APP_TABLES,
   type CrmDatabase,
+  DATA_TABLES,
   type SqlRow,
   type TransactionClient,
 } from "../../plugins/crm-studio/foundation/database/src/index";
@@ -331,7 +332,10 @@ export function parsePgDump(text: string): Map<string, DumpTable> {
     if (buf.trim() === "") buf = "";
   }
   if (buf.trim() !== "" || st.mode !== "none") fail("invalid-dump", "Unterminated statement");
-  for (const t of APP_TABLES) {
+  // The scrape consent never travels with a dump. Old dumps carry the
+  // 18 data tables and still import. A consent table in a new dump is
+  // read and ignored, so local consent keeps its own value.
+  for (const t of DATA_TABLES) {
     if (!tables.has(t)) fail("unsupported-dump", `Missing table: ${t}`);
   }
   return tables;
@@ -553,7 +557,7 @@ function validateSnapshot(value: unknown): SnapshotFile {
   const rawTables = value.tables;
   if (!isRecord(rawTables)) fail("invalid-dump", "Invalid snapshot tables");
   const tables: Record<string, DumpTable> = {};
-  for (const name of APP_TABLES) {
+  for (const name of DATA_TABLES) {
     const t = rawTables[name];
     if (!isRecord(t) || !Array.isArray(t.columns) || !Array.isArray(t.rows)) {
       fail("invalid-dump", `Invalid table ${name}`);
@@ -656,7 +660,7 @@ export class CrmMigration {
         list.push(String(row.column_name));
         byTable.set(t, list);
       }
-      for (const table of APP_TABLES) {
+      for (const table of DATA_TABLES) {
         const quoted = `"${String(table).replace(/"/g, '""')}"`;
         const columns = byTable.get(String(table)) ?? [];
         const result = await tx.query(`SELECT * FROM ${quoted}`);

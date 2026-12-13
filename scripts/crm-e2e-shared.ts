@@ -159,6 +159,7 @@ export function makeRuntime(input: {
   workerRuntime?: CrmWorkerRuntime | null;
   whatsappWatchIntervalMs?: number;
   crmJobRunner?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmJobRunner"];
+  crmScrape?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmScrape"];
 }): CrmStudioRuntime {
   const hostPath = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
   const options: ConstructorParameters<typeof CrmStudioRuntime>[0] = {
@@ -179,6 +180,9 @@ export function makeRuntime(input: {
   }
   if (input.crmJobRunner !== undefined) {
     options.crmJobRunner = input.crmJobRunner;
+  }
+  if (input.crmScrape !== undefined) {
+    options.crmScrape = input.crmScrape;
   }
   return new CrmStudioRuntime(options);
 }

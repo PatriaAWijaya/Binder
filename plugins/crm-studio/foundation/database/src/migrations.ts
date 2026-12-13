@@ -29,7 +29,15 @@ export const APP_TABLES: readonly string[] = [
   "pemicu_panggilan",
   "antrean_balasan",
   "panggilan_suara",
+  "scrape_consent",
 ];
+
+/**
+ * Tables a dump or snapshot carries. The scrape consent is a local user
+ * decision, so it never travels with imported or restored data. A restore
+ * can never regrant a revoked consent.
+ */
+export const DATA_TABLES: readonly string[] = APP_TABLES.filter((name) => name !== "scrape_consent");
 
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -116,6 +124,11 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 17,
     name: "tunda_sweep",
     sql: "-- Migrasi CRM Studio 017. Sweep Tunda 14 hari.\n-- Satu sweep adalah satu job tunda-sweep di scrape_jobs, terjadwal di\n-- runner dan manual dari panel Studio. Jumlah tabel tetap 18.\n-- Lead Tunda jatuh tempo kembali Cold flag atensi plus satu draf\n-- tindak lanjut. Kunci episode di messages.asal unik supaya sweep\n-- ulang dan restart tengah sweep tidak menggandakan draf.\n-- Paling banyak satu job sweep aktif dan satu sweep terjadwal per\n-- slot 6 jam.\nDO $$ DECLARE c text; BEGIN SELECT conname INTO c FROM pg_constraint WHERE conrelid = 'scrape_jobs'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%job_jenis%'; IF c IS NOT NULL THEN EXECUTE format('ALTER TABLE scrape_jobs DROP CONSTRAINT %I', c); END IF; END $$;\nALTER TABLE scrape_jobs ADD CONSTRAINT scrape_jobs_job_jenis_check CHECK (job_jenis IN ('scrape', 'enrichment', 'segment', 'score-tag', 'draft-followup', 'campaign-run', 'campaign-batch', 'tunda-sweep', 'import-csv', 'scrape-contract', 'whatsapp-dispatch'));\nCREATE UNIQUE INDEX IF NOT EXISTS idx_messages_tunda_episode ON messages (asal) WHERE asal LIKE 'tunda-sweep:%';\nCREATE UNIQUE INDEX IF NOT EXISTS idx_scrape_jobs_tunda_active ON scrape_jobs (job_jenis) WHERE job_jenis = 'tunda-sweep' AND status IN ('antre', 'berjalan', 'jeda');\nCREATE UNIQUE INDEX IF NOT EXISTS idx_scrape_jobs_tunda_slot ON scrape_jobs ((parameter->>'slot')) WHERE job_jenis = 'tunda-sweep' AND mode = 'jadwal';\nCREATE INDEX IF NOT EXISTS idx_lead_stages_tunda_due ON lead_stages (updated_at, lead_id) WHERE kategori = 'tunda';\n",
+  },
+  {
+    version: 18,
+    name: "scrape_consent",
+    sql: "-- Migrasi CRM Studio 018. Persetujuan risiko scrape langsung.\n-- Satu baris id 1. granted false berarti scrape langsung belum boleh jalan.\n-- Job yang jatuh ke jalur langsung parkir jeda scrape_consent_required.\n-- Persetujuan bisa dicabut. Pencabutan tidak menghapus riwayat waktu.\n-- Tabel ini keputusan lokal pengguna. Impor dump dan pulihkan snapshot\n-- tidak membawanya, jadi pulihan tidak pernah memberi persetujuan lagi.\n-- Jumlah tabel aplikasi menjadi 19.\nCREATE TABLE IF NOT EXISTS scrape_consent (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    granted BOOLEAN NOT NULL DEFAULT FALSE,\n    granted_at TIMESTAMPTZ,\n    revoked_at TIMESTAMPTZ,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\nINSERT INTO scrape_consent (id, granted) VALUES (1, FALSE) ON CONFLICT (id) DO NOTHING;\n",
   },
 ];
 

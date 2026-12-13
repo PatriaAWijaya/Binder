@@ -236,6 +236,8 @@ import type {
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeConsentInput,
+  CrmScrapeConsentStatus,
   CrmScrapeResetStatus,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -1160,6 +1162,12 @@ export const IPC_ENDPOINTS = {
     // paused scrape jobs cancel. Leads, drafts, and the WhatsApp session
     // stay untouched. Nothing is sent and no network call is made.
     resetCrmScrape: request<undefined, CrmResetScrapeResult>()("app:reset-crm-scrape"),
+    // The recorded risk consent for direct scrape. Local only. State and
+    // times only. No token crosses.
+    getCrmScrapeConsent: request<undefined, CrmScrapeConsentStatus>()("app:get-crm-scrape-consent"),
+    // Grant or revoke direct scrape consent. A boolean only. Revoking
+    // parks later direct jobs again. Nothing is sent.
+    setCrmScrapeConsent: request<CrmScrapeConsentInput, CrmScrapeConsentStatus>()("app:set-crm-scrape-consent"),
     // Campaign batches. Local only. Batch rows, honest states, counts.
     getCrmBatches: request<undefined, CrmBatchesStatus>()("app:get-crm-batches"),
     // Plan sequential batches with the recorded batch size. Nothing is sent.

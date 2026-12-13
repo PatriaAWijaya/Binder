@@ -40,6 +40,8 @@ import type {
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeConsentInput,
+  CrmScrapeConsentStatus,
   CrmScrapeResetStatus,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -79,12 +81,15 @@ import {
   type CrmEnqueueResult,
   cancelCrmJob,
   emptyCrmJobsStatus,
+  emptyCrmScrapeConsentStatus,
   emptyCrmScrapeResetStatus,
   enqueueCrmJob,
   readCrmJobsStatus,
+  readCrmScrapeConsent,
   readCrmScrapeResetStatus,
   resetCrmScrape,
   scrapeAllCrmJobs,
+  setCrmScrapeConsent,
 } from "./crm-jobs";
 import {
   type CrmLicenceCipher,
@@ -229,6 +234,21 @@ export interface CrmStudioRuntimeOptions {
     maxAttempts?: number;
     /** Synthetic clock for quiet hours and sweep proof. Tests only. */
     clockIso?: string;
+  };
+  /**
+   * Scrape route presence flags and direct limits for the Python worker.
+   * Presence only, never a token. Production passes nothing in group 1,
+   * so the official API and Apify read as not connected. Tests inject
+   * flags and an exact allowHosts fixture entry. The worker validates
+   * every bound again.
+   */
+  crmScrape?: {
+    officialApiSources?: readonly string[];
+    apifyConnected?: boolean;
+    minIntervalMs?: number;
+    timeoutMs?: number;
+    maxBytes?: number;
+    allowHosts?: readonly string[];
   };
   onMcpServersChanged?: () => void;
   log?: (message: string) => void;
@@ -516,7 +536,7 @@ export class CrmStudioRuntime {
   /**
    * Queues one job for the worker runner. Main process only: no IPC
    * endpoint reaches this. The runner runs jobs one by one. Draft jobs stop
-   * at drafts, scrape jobs park in jeda, and dispatch is refused. The
+   * at drafts, scrape jobs run through the route plan, and dispatch is refused. The
    * payload is stored in the database and never crosses IPC. Never throws.
    */
   async enqueueWorkerJob(job: CrmWorkerJob): Promise<CrmEnqueueResult> {
@@ -552,8 +572,8 @@ export class CrmStudioRuntime {
   /**
    * One press of scrape all on the local page. Queues one scrape job per
    * registered source or group in local leads through the narrow studio
-   * write token. Counts only come back. Queued scrape jobs park in jeda in
-   * the runner with no network call. While CRM Studio is not active the
+   * write token. Counts only come back. Queued scrape jobs run through
+   * the route plan in the runner. While CRM Studio is not active the
    * result says so and nothing changes. Never throws.
    */
   async scrapeAllJobs(): Promise<CrmScrapeAllResult> {
@@ -635,6 +655,41 @@ export class CrmStudioRuntime {
     } catch {
       this.#options.log?.("crm scrape reset failed");
       return { done: false, reason: "unknown", ...empty };
+    }
+  }
+
+  /**
+   * The recorded risk consent for direct scrape. State and times only.
+   * While CRM Studio is not active the consent reads as not granted.
+   * Never throws. No token crosses.
+   */
+  async scrapeConsent(): Promise<CrmScrapeConsentStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmScrapeConsentStatus(this.#studioDataState());
+    try {
+      return await readCrmScrapeConsent(query);
+    } catch {
+      this.#options.log?.("crm scrape consent read failed");
+      return emptyCrmScrapeConsentStatus("failed");
+    }
+  }
+
+  /**
+   * Grants or revokes direct scrape consent through the narrow studio
+   * write token. The runner releases parked consent jobs after a grant.
+   * After a revoke, later direct jobs park again. Nothing is sent.
+   * Never throws.
+   */
+  async setScrapeConsent(input: CrmScrapeConsentInput): Promise<CrmScrapeConsentStatus> {
+    const execute = this.#studioExecute();
+    if (!execute) return emptyCrmScrapeConsentStatus(this.#studioDataState());
+    try {
+      const result = await setCrmScrapeConsent(execute, input.granted);
+      this.#options.log?.(`crm scrape consent granted=${result.granted}`);
+      return result;
+    } catch {
+      this.#options.log?.("crm scrape consent write failed");
+      return emptyCrmScrapeConsentStatus("failed");
     }
   }
 
@@ -1589,7 +1644,7 @@ export class CrmStudioRuntime {
         healthCheck: async () => {
           if (activation.databaseError) return false;
           const health = await activation.database.health().catch(() => null);
-          return health?.status === "ok" && health.appTableCount === 18;
+          return health?.status === "ok" && health.appTableCount === 19;
         },
         startTimeoutMs: 120_000,
         healthPollMs: 250,
@@ -1619,6 +1674,22 @@ export class CrmStudioRuntime {
                 allowlist: [...(this.#options.whatsappTestNumbers ?? [])],
               },
               jobRunner: { ...(this.#options.crmJobRunner ?? {}) },
+              scrapeRoutes: {
+                officialApiSources: [...(this.#options.crmScrape?.officialApiSources ?? [])],
+                apifyConnected: this.#options.crmScrape?.apifyConnected === true,
+              },
+              scrapeDirect: {
+                ...(this.#options.crmScrape?.minIntervalMs !== undefined
+                  ? { minIntervalMs: this.#options.crmScrape.minIntervalMs }
+                  : {}),
+                ...(this.#options.crmScrape?.timeoutMs !== undefined
+                  ? { timeoutMs: this.#options.crmScrape.timeoutMs }
+                  : {}),
+                ...(this.#options.crmScrape?.maxBytes !== undefined
+                  ? { maxBytes: this.#options.crmScrape.maxBytes }
+                  : {}),
+                allowHosts: [...(this.#options.crmScrape?.allowHosts ?? [])],
+              },
             });
             return this.#options.spawnChild({
               serviceId: "crm-worker",

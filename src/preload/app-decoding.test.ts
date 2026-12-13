@@ -39,6 +39,7 @@ import {
   decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
+  decodeCrmScrapeConsentStatus,
   decodeCrmScrapeResetStatus,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
@@ -981,7 +982,7 @@ describe("CRM migration decoding", () => {
   const done = {
     state: "done",
     hasBackup: true,
-    counts: { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 18 },
+    counts: { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 19 },
     reason: null,
   };
   const idle = { state: "idle", hasBackup: false, counts: null, reason: null };
@@ -1231,6 +1232,10 @@ describe("CRM jobs decoding", () => {
       "scrape_awaiting_verdict",
     );
     expect(decodeCrmJobsStatus({ state: "inactive", jobs: [], counts: zero }).counts.total).toBe(0);
+    expect(
+      decodeCrmJobsStatus({ state: "active", jobs: [{ ...job, reason: "scrape_consent_required" }], counts }).jobs[0]
+        ?.reason,
+    ).toBe("scrape_consent_required");
   });
 
   it.each([
@@ -1370,6 +1375,35 @@ describe("CRM scrape reset decoding", () => {
     ],
   ])("refuses a result with %s", (_name, value) => {
     expect(() => decodeCrmResetScrapeResult(value)).toThrow();
+  });
+});
+
+describe("CRM scrape consent decoding", () => {
+  const granted = {
+    state: "active",
+    granted: true,
+    grantedAt: "2026-12-13T03:00:00.000Z",
+    revokedAt: null,
+  };
+
+  it("keeps granted, revoked, and inactive consent", () => {
+    expect(decodeCrmScrapeConsentStatus(granted).granted).toBe(true);
+    expect(
+      decodeCrmScrapeConsentStatus({ ...granted, granted: false, revokedAt: "2026-12-13T04:00:00.000Z" }).revokedAt,
+    ).toBe("2026-12-13T04:00:00.000Z");
+    expect(
+      decodeCrmScrapeConsentStatus({ state: "inactive", granted: false, grantedAt: null, revokedAt: null }).granted,
+    ).toBe(false);
+  });
+
+  it.each([
+    ["a token field", { ...granted, token: "secret" }],
+    ["granted while inactive", { ...granted, state: "inactive" }],
+    ["revoked while granted", { ...granted, revokedAt: "2026-12-13T04:00:00.000Z" }],
+    ["a bad grant time", { ...granted, grantedAt: "tomorrow" }],
+    ["a granted string", { ...granted, granted: "yes" }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmScrapeConsentStatus(value)).toThrow();
   });
 });
 

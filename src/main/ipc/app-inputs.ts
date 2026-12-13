@@ -21,6 +21,7 @@ import type {
   CrmCancelJobInput,
   CrmKillSwitchInput,
   CrmPlanBatchesInput,
+  CrmScrapeConsentInput,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -815,6 +816,14 @@ export function parseCrmKillSwitchInput(input: unknown): CrmKillSwitchInput {
   exactInputKeys(input, ["campaignId", "on"], "Invalid CRM kill switch.");
   if (typeof input.on !== "boolean") throw new Error("Invalid CRM kill switch.");
   return { campaignId: crmUuid(input.campaignId, "Invalid CRM kill switch."), on: input.on };
+}
+
+/** Direct scrape consent: one boolean. Nothing else. */
+export function parseCrmScrapeConsentInput(input: unknown): CrmScrapeConsentInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape consent.");
+  exactInputKeys(input, ["granted"], "Invalid CRM scrape consent.");
+  if (typeof input.granted !== "boolean") throw new Error("Invalid CRM scrape consent.");
+  return { granted: input.granted };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

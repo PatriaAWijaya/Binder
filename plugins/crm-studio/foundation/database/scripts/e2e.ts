@@ -90,7 +90,7 @@ async function main(): Promise<void> {
   const h1 = await db.health();
   check(
     "Start segar dan health ok",
-    h1.status === "ok" && h1.schemaVersion === LATEST_SCHEMA_VERSION && h1.appTableCount === 18,
+    h1.status === "ok" && h1.schemaVersion === LATEST_SCHEMA_VERSION && h1.appTableCount === 19,
     `status=${h1.status}, schemaVersion=${h1.schemaVersion}, appTableCount=${h1.appTableCount}`,
   );
 
@@ -103,8 +103,8 @@ async function main(): Promise<void> {
   const found = allTables.filter((t) => appSet.has(t)).sort();
   const expected = [...APP_TABLES].sort();
   check(
-    "Tepat 18 tabel aplikasi",
-    found.length === 18 && expected.length === 18 && found.every((t, i) => t === expected[i]),
+    "Tepat 19 tabel aplikasi",
+    found.length === 19 && expected.length === 19 && found.every((t, i) => t === expected[i]),
     `ditemukan=${found.length}, diharapkan=${expected.length}`,
   );
   check(
@@ -258,20 +258,20 @@ async function main(): Promise<void> {
   const backups3 = listBackups();
   check(
     "Restart dan migrasi idempoten",
-    leads3 === 383 && ver3 === 13 && mig3 === 13 && backups3.length === 0,
+    leads3 === 383 && ver3 === 18 && mig3 === 18 && backups3.length === 0,
     `leads=${leads3}, schemaVersion=${ver3}, migrasi=${mig3}, cadangan=${backups3.length}`,
   );
   await db3.stop();
   await db3.start();
   const leads3b = await scalar(db3, "SELECT count(*) AS v FROM leads");
   const ver3b = await db3.schemaVersion();
-  check("Start ulang objek yang sama", leads3b === 383 && ver3b === 13, `leads=${leads3b}, schemaVersion=${ver3b}`);
+  check("Start ulang objek yang sama", leads3b === 383 && ver3b === 18, `leads=${leads3b}, schemaVersion=${ver3b}`);
   await db3.stop();
 
   // 13. cadangan sebelum migrasi
   const db4 = open({ dataDir });
   await db4.start();
-  await db4.execute("DELETE FROM crm_schema_migrations WHERE version IN (12, 13)");
+  await db4.execute("DELETE FROM crm_schema_migrations WHERE version IN (17, 18)");
   await db4.stop();
   const db5 = open({ dataDir, backupDir });
   await db5.start();
@@ -282,7 +282,7 @@ async function main(): Promise<void> {
   const fileSize = files[0] ? fs.statSync(path.join(backupDir, files[0])).size : 0;
   check(
     "Cadangan sebelum migrasi",
-    ver5 === 13 && leads5 === 383 && mig5 === 13 && files.length === 1 && fileSize > 0,
+    ver5 === 18 && leads5 === 383 && mig5 === 18 && files.length === 1 && fileSize > 0,
     `schemaVersion=${ver5}, leads=${leads5}, migrasi=${mig5}, fileCadangan=${files.length}, ukuran=${fileSize} byte`,
   );
   await db5.stop();

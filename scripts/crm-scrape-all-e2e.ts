@@ -166,31 +166,31 @@ async function main(): Promise<void> {
       JSON.stringify({ pressAfterRestart, counts: statusAfterRestart.counts }),
     );
 
-    // 7. The queue drains to jeda. No job runs twice, none sends.
+    // 7. The queue drains through the route plan. Source jobs carry no
+    // target address yet, so each fails honestly with no network request
+    // and no consent asked. No job runs twice, none sends.
     const drained = await waitFor(
-      "scrape queue drained to jeda",
+      "scrape queue drained to gagal no target",
       async () => {
         const status = record(await rt2.jobsStatus());
-        return status.counts.antre === 0 && status.counts.berjalan === 0 && status.counts.jeda === 23;
+        return status.counts.antre === 0 && status.counts.berjalan === 0 && status.counts.gagal === 23;
       },
       90000,
     );
     const statusDrained = record(await rt2.jobsStatus());
     checks.check(
-      "23 scrape jobs park jeda, 1 cancelled, sweep done, none failed",
+      "23 scrape jobs fail no target, 1 cancelled, sweep done, none parked",
       drained &&
-        statusDrained.counts.jeda === 23 &&
+        statusDrained.counts.jeda === 0 &&
         statusDrained.counts.dibatalkan === 1 &&
-        statusDrained.counts.gagal === 0 &&
+        statusDrained.counts.gagal === 23 &&
         statusDrained.counts.selesai === 1 &&
-        statusDrained.jobs
-          .filter((job) => job.state === "jeda")
-          .every((job) => job.reason === "scrape_awaiting_verdict"),
+        statusDrained.jobs.filter((job) => job.state === "gagal").every((job) => job.reason === "scrape_no_target"),
       JSON.stringify(statusDrained.counts),
     );
 
     // 8. Cancel refusals stay honest after the drain.
-    const jedaJob = statusDrained.jobs.find((job) => job.state === "jeda");
+    const jedaJob = statusDrained.jobs.find((job) => job.state === "gagal");
     const cancelJeda = jedaJob
       ? record(await rt2.cancelJob({ jobId: jedaJob.id }))
       : { done: false, reason: "unknown" as const };
@@ -199,7 +199,7 @@ async function main(): Promise<void> {
       ? record(await rt2.cancelJob({ jobId: newestQueued.id }))
       : { done: false, reason: "unknown" as const };
     checks.check(
-      "cancel jeda, unknown, and cancelled jobs refused honestly",
+      "cancel finished, unknown, and cancelled jobs refused honestly",
       !cancelJeda.done &&
         cancelJeda.reason === "not-queued" &&
         !cancelUnknown.done &&
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
     }
     const overview = record(await rt2.studioOverview());
     checks.check(
-      "parked scrape network false, no drafts, lead total unchanged",
+      "no target scrape network false, no drafts, lead total unchanged",
       networkFalse && overview.drafts.length === 0 && overview.funnel.total === 25,
       `networkFalse=${networkFalse} drafts=${overview.drafts.length} total=${overview.funnel.total}`,
     );

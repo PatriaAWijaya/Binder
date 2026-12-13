@@ -39,7 +39,16 @@ const STUDIO_WRITE_PREFIXES = [
   "UPDATE segments",
   "UPDATE messages",
   "UPDATE campaigns",
+  "INSERT INTO scrape_consent",
+  "UPDATE scrape_consent",
 ] as const;
+
+/**
+ * Only the Studio action token may write the scrape consent. The worker
+ * and MCP tokens read it through queries. An agent must never grant its
+ * own consent through a child token.
+ */
+const CONSENT_WRITE_RE = /\b(?:insert\s+into|update|delete\s+from)\s+scrape_consent\b/i;
 
 function isStudioWrite(sql: string): boolean {
   const text = sql.trimStart();
@@ -184,6 +193,13 @@ export class CrmDatabaseGateway {
       if (!checked) return send(400, { ok: false, error: "invalid_request" });
       if (client.scope === "read" && (checked.kind === "execute" || checked.kind === "transaction")) {
         return send(403, { ok: false, error: "read_only" });
+      }
+      if (client.scope !== "studio-write") {
+        const statements =
+          checked.kind === "execute" ? [checked] : checked.kind === "transaction" ? checked.statements : [];
+        if (statements.some((statement) => CONSENT_WRITE_RE.test(statement.sql))) {
+          return send(403, { ok: false, error: "consent_write_only" });
+        }
       }
       if (client.scope === "studio-write") {
         const statements =
