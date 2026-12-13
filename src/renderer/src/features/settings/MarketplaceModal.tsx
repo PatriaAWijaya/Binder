@@ -12,6 +12,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
 import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
+import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
 import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
@@ -59,14 +60,15 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
       controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
     }),
     // Local surface only, gated in the marketplace model: activation, the
-    // licence screen, and WhatsApp linking control services on this
-    // computer. A joined server
-    // and the web client keep the previous CRM surface.
+    // licence screen, WhatsApp linking, and the Studio surface control or
+    // read services on this computer. A joined server and the web client
+    // keep the previous CRM surface.
     () => (
       <div class="crm-local-panels">
         <CrmActivationSection />
         <CrmLicenceSection />
         <CrmWhatsappSection />
+        <CrmStudioSection />
       </div>
     ),
   );

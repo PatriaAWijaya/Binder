@@ -56,6 +56,8 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmStudioLeadInput,
+  parseCrmStudioLeadsInput,
   parseCrmStudioReason,
   parseExternalDestination,
   parseExternalLinkPreference,
@@ -345,6 +347,12 @@ export function appIpcHandlers({
       // before it is sealed. A wrong code changes nothing.
       getCrmLicence: handler(() => crmStudio.licenceStatus()),
       saveCrmLicence: payloadHandler(stringPayload("licence code", 1024), (code) => crmStudio.saveLicence(code)),
+      // The Studio surface inside the app. Local only. The renderer names a
+      // stage filter, a campaign id, or a lead id, checked before dispatch.
+      // SQL is fixed in the main process and reads through the gateway.
+      getCrmStudioOverview: handler(() => crmStudio.studioOverview()),
+      getCrmStudioLeads: payloadHandler(parseCrmStudioLeadsInput, (input) => crmStudio.studioLeads(input)),
+      getCrmStudioLead: payloadHandler(parseCrmStudioLeadInput, (input) => crmStudio.studioLead(input.leadId)),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

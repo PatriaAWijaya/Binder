@@ -222,6 +222,11 @@ import type {
   ComputerUseState,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmStudioLeadDetail,
+  CrmStudioLeadInput,
+  CrmStudioLeads,
+  CrmStudioLeadsInput,
+  CrmStudioOverview,
   CrmStudioReason,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
@@ -1103,6 +1108,11 @@ export const IPC_ENDPOINTS = {
     // person typed, checked in the main process before it is sealed.
     getCrmLicence: request<undefined, CrmLicenceStatus>()("app:get-crm-licence"),
     saveCrmLicence: request<string, CrmLicenceSaveResult>()("app:save-crm-licence"),
+    // The CRM Studio surface inside the app. Local only. The renderer names a
+    // stage filter, a campaign id, or a lead id. SQL never crosses IPC.
+    getCrmStudioOverview: request<undefined, CrmStudioOverview>()("app:get-crm-studio-overview"),
+    getCrmStudioLeads: request<CrmStudioLeadsInput, CrmStudioLeads>()("app:get-crm-studio-leads"),
+    getCrmStudioLead: request<CrmStudioLeadInput, CrmStudioLeadDetail>()("app:get-crm-studio-lead"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

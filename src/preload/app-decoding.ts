@@ -56,6 +56,10 @@ import {
   type ChatWindowTarget,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
+  type CrmStudioLeadDetail,
+  type CrmStudioLeadRow,
+  type CrmStudioLeads,
+  type CrmStudioOverview,
   type CrmStudioServiceStatus,
   type CrmStudioStatus,
   type CrmWhatsappLinkStatus,
@@ -1160,4 +1164,224 @@ export function decodeCrmLicenceSaveResult(value: unknown): CrmLicenceSaveResult
     throw new Error("Invalid CRM licence save result for a refused code.");
   }
   return { saved, refusal, status };
+}
+
+const CRM_STUDIO_DATA_STATES = ["active", "inactive", "failed"] as const;
+const CRM_STUDIO_STAGES = ["cold", "warm", "hot", "tunda", "blokir"] as const;
+
+function exactKeys(value: DynamicRecord, keys: readonly string[], label: string): void {
+  const found = Object.keys(value).sort();
+  const wanted = [...keys].sort();
+  if (found.length !== wanted.length || found.some((key, index) => key !== wanted[index])) {
+    throw new Error(`Invalid ${label} fields.`);
+  }
+}
+
+function boundedText(value: unknown, max: number, label: string): string {
+  if (!isString(value) || value.length > max) throw new Error(`Invalid ${label}.`);
+  return value;
+}
+
+function nullableBoundedText(value: unknown, max: number, label: string): string | null {
+  if (value === null) return null;
+  return boundedText(value, max, label);
+}
+
+function countValue(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`Invalid ${label}.`);
+  }
+  return value;
+}
+
+function boundedList<T>(value: unknown, max: number, label: string, decode: (entry: unknown) => T): T[] {
+  if (!Array.isArray(value) || value.length > max) throw new Error(`Invalid ${label}.`);
+  return value.map(decode);
+}
+
+/**
+ * Strict decoders for the Studio surface payloads. Exact fields at every
+ * level, bounded text and lists, stage words from the fixed set, and empty
+ * lists outside the active state. An extra field rejects the whole payload,
+ * so no token, licence code, or data path can ride along under a new name.
+ */
+export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
+  const overview = decodeRecord(value, "CRM Studio overview");
+  exactKeys(overview, ["state", "funnel", "segments", "campaigns", "drafts"], "CRM Studio overview");
+  const { state } = overview;
+  if (!isOneOf(CRM_STUDIO_DATA_STATES, state)) throw new Error("Invalid CRM Studio data state.");
+  const funnel = decodeRecord(overview.funnel, "CRM Studio funnel");
+  exactKeys(funnel, ["cold", "warm", "hot", "tunda", "blokir", "invalid", "total"], "CRM Studio funnel");
+  const segments = boundedList(overview.segments, 200, "CRM Studio segments", (entry) => {
+    const segment = decodeRecord(entry, "CRM Studio segment");
+    exactKeys(segment, ["id", "name", "leadCount"], "CRM Studio segment");
+    return {
+      id: boundedText(segment.id, 64, "CRM Studio segment id"),
+      name: boundedText(segment.name, 300, "CRM Studio segment name"),
+      leadCount: countValue(segment.leadCount, "CRM Studio segment lead count"),
+    };
+  });
+  const campaigns = boundedList(overview.campaigns, 200, "CRM Studio campaigns", (entry) => {
+    const campaign = decodeRecord(entry, "CRM Studio campaign");
+    exactKeys(campaign, ["id", "name", "channel", "status", "segmentName", "leadCount"], "CRM Studio campaign");
+    return {
+      id: boundedText(campaign.id, 64, "CRM Studio campaign id"),
+      name: boundedText(campaign.name, 300, "CRM Studio campaign name"),
+      channel: boundedText(campaign.channel, 60, "CRM Studio campaign channel"),
+      status: boundedText(campaign.status, 60, "CRM Studio campaign status"),
+      segmentName: nullableBoundedText(campaign.segmentName, 300, "CRM Studio campaign segment"),
+      leadCount: countValue(campaign.leadCount, "CRM Studio campaign lead count"),
+    };
+  });
+  const drafts = boundedList(overview.drafts, 100, "CRM Studio drafts", (entry) => {
+    const draft = decodeRecord(entry, "CRM Studio draft");
+    exactKeys(draft, ["id", "leadId", "leadName", "campaignName", "channel", "body", "createdAt"], "CRM Studio draft");
+    return {
+      id: boundedText(draft.id, 64, "CRM Studio draft id"),
+      leadId: boundedText(draft.leadId, 64, "CRM Studio draft lead"),
+      leadName: boundedText(draft.leadName, 300, "CRM Studio draft lead name"),
+      campaignName: nullableBoundedText(draft.campaignName, 300, "CRM Studio draft campaign"),
+      channel: boundedText(draft.channel, 60, "CRM Studio draft channel"),
+      body: boundedText(draft.body, 4000, "CRM Studio draft body"),
+      createdAt: boundedText(draft.createdAt, 64, "CRM Studio draft time"),
+    };
+  });
+  const decodedFunnel = {
+    cold: countValue(funnel.cold, "CRM Studio funnel cold"),
+    warm: countValue(funnel.warm, "CRM Studio funnel warm"),
+    hot: countValue(funnel.hot, "CRM Studio funnel hot"),
+    tunda: countValue(funnel.tunda, "CRM Studio funnel tunda"),
+    blokir: countValue(funnel.blokir, "CRM Studio funnel blokir"),
+    invalid: countValue(funnel.invalid, "CRM Studio funnel invalid"),
+    total: countValue(funnel.total, "CRM Studio funnel total"),
+  };
+  if (state !== "active" && (segments.length > 0 || campaigns.length > 0 || drafts.length > 0)) {
+    throw new Error("Invalid CRM Studio overview for this state.");
+  }
+  return { state, funnel: decodedFunnel, segments, campaigns, drafts };
+}
+
+function decodeCrmStudioLeadRow(value: unknown): CrmStudioLeadRow {
+  const lead = decodeRecord(value, "CRM Studio lead");
+  exactKeys(
+    lead,
+    [
+      "id",
+      "name",
+      "phone",
+      "otherPhone",
+      "email",
+      "website",
+      "social",
+      "address",
+      "city",
+      "category",
+      "score",
+      "source",
+      "stage",
+      "campaignId",
+      "campaignName",
+      "validPhone",
+    ],
+    "CRM Studio lead",
+  );
+  const stage = lead.stage === null ? null : isOneOf(CRM_STUDIO_STAGES, lead.stage) ? lead.stage : undefined;
+  if (stage === undefined) throw new Error("Invalid CRM Studio lead stage.");
+  if (typeof lead.validPhone !== "boolean") throw new Error("Invalid CRM Studio lead phone validity.");
+  return {
+    id: boundedText(lead.id, 64, "CRM Studio lead id"),
+    name: boundedText(lead.name, 300, "CRM Studio lead name"),
+    phone: nullableBoundedText(lead.phone, 40, "CRM Studio lead phone"),
+    otherPhone: nullableBoundedText(lead.otherPhone, 40, "CRM Studio lead other phone"),
+    email: nullableBoundedText(lead.email, 320, "CRM Studio lead email"),
+    website: nullableBoundedText(lead.website, 500, "CRM Studio lead website"),
+    social: nullableBoundedText(lead.social, 500, "CRM Studio lead social"),
+    address: nullableBoundedText(lead.address, 500, "CRM Studio lead address"),
+    city: nullableBoundedText(lead.city, 200, "CRM Studio lead city"),
+    category: nullableBoundedText(lead.category, 200, "CRM Studio lead category"),
+    score: countValue(lead.score, "CRM Studio lead score"),
+    source: boundedText(lead.source, 100, "CRM Studio lead source"),
+    stage,
+    campaignId: nullableBoundedText(lead.campaignId, 64, "CRM Studio lead campaign"),
+    campaignName: nullableBoundedText(lead.campaignName, 300, "CRM Studio lead campaign name"),
+    validPhone: lead.validPhone,
+  };
+}
+
+export function decodeCrmStudioLeads(value: unknown): CrmStudioLeads {
+  const result = decodeRecord(value, "CRM Studio leads");
+  exactKeys(result, ["state", "total", "leads"], "CRM Studio leads");
+  const { state } = result;
+  if (!isOneOf(CRM_STUDIO_DATA_STATES, state)) throw new Error("Invalid CRM Studio data state.");
+  const leads = boundedList(result.leads, 500, "CRM Studio leads list", decodeCrmStudioLeadRow);
+  const total = countValue(result.total, "CRM Studio leads total");
+  if (state !== "active" && (leads.length > 0 || total !== 0)) {
+    throw new Error("Invalid CRM Studio leads for this state.");
+  }
+  if (total < leads.length) throw new Error("Invalid CRM Studio leads total.");
+  return { state, total, leads };
+}
+
+export function decodeCrmStudioLeadDetail(value: unknown): CrmStudioLeadDetail {
+  const result = decodeRecord(value, "CRM Studio lead detail");
+  exactKeys(result, ["state", "lead"], "CRM Studio lead detail");
+  const { state } = result;
+  if (!isOneOf(CRM_STUDIO_DATA_STATES, state)) throw new Error("Invalid CRM Studio data state.");
+  if (result.lead === null) return { state, lead: null };
+  if (state !== "active") throw new Error("Invalid CRM Studio lead detail for this state.");
+  const lead = decodeRecord(result.lead, "CRM Studio lead detail lead");
+  exactKeys(
+    lead,
+    [
+      "id",
+      "name",
+      "phone",
+      "otherPhone",
+      "email",
+      "website",
+      "social",
+      "address",
+      "city",
+      "category",
+      "score",
+      "source",
+      "stage",
+      "campaignId",
+      "campaignName",
+      "validPhone",
+      "reason",
+      "cta",
+      "conversationStep",
+      "segments",
+      "messages",
+      "updatedAt",
+    ],
+    "CRM Studio lead detail lead",
+  );
+  const { reason, cta, conversationStep, segments, messages, updatedAt, ...row } = lead;
+  return {
+    state,
+    lead: {
+      ...decodeCrmStudioLeadRow(row),
+      reason: nullableBoundedText(reason, 1000, "CRM Studio lead reason"),
+      cta: nullableBoundedText(cta, 500, "CRM Studio lead cta"),
+      conversationStep: countValue(conversationStep, "CRM Studio lead conversation step"),
+      segments: boundedList(segments, 50, "CRM Studio lead segments", (entry) =>
+        boundedText(entry, 300, "CRM Studio lead segment name"),
+      ),
+      messages: boundedList(messages, 20, "CRM Studio lead messages", (entry) => {
+        const message = decodeRecord(entry, "CRM Studio lead message");
+        exactKeys(message, ["id", "direction", "channel", "status", "body", "at"], "CRM Studio lead message");
+        return {
+          id: boundedText(message.id, 64, "CRM Studio lead message id"),
+          direction: boundedText(message.direction, 20, "CRM Studio lead message direction"),
+          channel: boundedText(message.channel, 60, "CRM Studio lead message channel"),
+          status: boundedText(message.status, 60, "CRM Studio lead message status"),
+          body: boundedText(message.body, 4000, "CRM Studio lead message body"),
+          at: boundedText(message.at, 64, "CRM Studio lead message time"),
+        };
+      }),
+      updatedAt: nullableBoundedText(updatedAt, 64, "CRM Studio lead updated time"),
+    },
+  };
 }

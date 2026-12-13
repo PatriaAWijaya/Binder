@@ -1,0 +1,177 @@
+// The local CRM Studio surface on the plugin page, below the activation,
+// licence, and WhatsApp panels. It builds the real port from the IPC
+// commands and the panel text from the i18n catalog. The data is local to
+// this computer because the bundled services run on this computer. The
+// marketplace model only offers this section on the local surface, never
+// for a joined server or the web client, which keep the previous CRM
+// surface.
+
+import { useText } from "@openbot/ui/text";
+import type { JSX } from "@solidjs/web";
+import { appPort } from "../../../app-port";
+import { CrmStudioPanel, type CrmStudioText } from "./CrmStudioPanel";
+import type { StudioPort } from "./studio-port";
+
+function createCrmStudioPort(): StudioPort {
+  const port = appPort();
+  return {
+    getOverview: () => port.getCrmStudioOverview(),
+    getLeads: (input) => port.getCrmStudioLeads(input),
+    getLead: (leadId) => port.getCrmStudioLead({ leadId }),
+  };
+}
+
+export function CrmStudioSection(): JSX.Element {
+  const { t, format } = useText();
+  const channelLabel = (value: string): string => {
+    switch (value) {
+      case "whatsapp":
+        return t("crm.studio.channel.whatsapp");
+      case "telegram":
+        return t("crm.studio.channel.telegram");
+      case "messenger":
+        return t("crm.studio.channel.messenger");
+      case "instagram":
+        return t("crm.studio.channel.instagram");
+      default:
+        return value;
+    }
+  };
+  const campaignStatusLabel = (value: string): string => {
+    switch (value) {
+      case "draft":
+        return t("crm.studio.campaignStatus.draft");
+      case "berjalan":
+        return t("crm.studio.campaignStatus.running");
+      case "berhenti":
+        return t("crm.studio.campaignStatus.stopped");
+      case "selesai":
+        return t("crm.studio.campaignStatus.done");
+      default:
+        return value;
+    }
+  };
+  const directionLabel = (value: string): string => {
+    if (value === "keluar") return t("crm.studio.direction.out");
+    if (value === "masuk") return t("crm.studio.direction.in");
+    return value;
+  };
+  const messageStatusLabel = (value: string): string => {
+    switch (value) {
+      case "draf":
+        return t("crm.studio.messageStatus.draft");
+      case "terkirim":
+        return t("crm.studio.messageStatus.sent");
+      case "dibaca":
+        return t("crm.studio.messageStatus.read");
+      case "dibalas":
+        return t("crm.studio.messageStatus.replied");
+      case "gagal":
+        return t("crm.studio.messageStatus.failed");
+      default:
+        return value;
+    }
+  };
+  const text: CrmStudioText = {
+    title: t("crm.studio.title"),
+    description: t("crm.studio.description"),
+    loading: t("crm.studio.loading"),
+    inactiveTitle: t("crm.studio.inactiveTitle"),
+    inactiveBody: t("crm.studio.inactiveBody"),
+    failedTitle: t("crm.studio.failedTitle"),
+    failedBody: t("crm.studio.failedBody"),
+    refresh: t("crm.studio.refresh"),
+    funnelHeading: t("crm.studio.funnelHeading"),
+    totalLeads: t("crm.studio.totalLeads"),
+    stageLabel: {
+      all: t("crm.studio.stage.all"),
+      cold: t("crm.studio.stage.cold"),
+      warm: t("crm.studio.stage.warm"),
+      hot: t("crm.studio.stage.hot"),
+      tunda: t("crm.studio.stage.tunda"),
+      blokir: t("crm.studio.stage.blokir"),
+      invalid: t("crm.studio.stage.invalid"),
+      none: t("crm.studio.stage.none"),
+    },
+    leadsHeading: t("crm.studio.leadsHeading"),
+    stageFilterLabel: t("crm.studio.stageFilterLabel"),
+    campaignFilterLabel: t("crm.studio.campaignFilterLabel"),
+    allCampaigns: t("crm.studio.allCampaigns"),
+    leadCount: (shown, total) => t("crm.studio.leadCount", { shown, total }),
+    column: {
+      name: t("crm.studio.column.name"),
+      stage: t("crm.studio.column.stage"),
+      campaign: t("crm.studio.column.campaign"),
+      score: t("crm.studio.column.score"),
+      phone: t("crm.studio.column.phone"),
+      otherPhone: t("crm.studio.column.otherPhone"),
+      email: t("crm.studio.column.email"),
+      website: t("crm.studio.column.website"),
+      social: t("crm.studio.column.social"),
+      address: t("crm.studio.column.address"),
+      city: t("crm.studio.column.city"),
+      category: t("crm.studio.column.category"),
+      source: t("crm.studio.column.source"),
+      action: t("crm.studio.column.action"),
+    },
+    viewDetail: t("crm.studio.viewDetail"),
+    detailHeading: t("crm.studio.detailHeading"),
+    closeDetail: t("crm.studio.closeDetail"),
+    detailLoading: t("crm.studio.detailLoading"),
+    detailMissing: t("crm.studio.detailMissing"),
+    field: {
+      phone: t("crm.studio.column.phone"),
+      otherPhone: t("crm.studio.column.otherPhone"),
+      email: t("crm.studio.column.email"),
+      website: t("crm.studio.column.website"),
+      social: t("crm.studio.column.social"),
+      address: t("crm.studio.column.address"),
+      city: t("crm.studio.column.city"),
+      category: t("crm.studio.column.category"),
+      source: t("crm.studio.column.source"),
+      stage: t("crm.studio.column.stage"),
+      campaign: t("crm.studio.column.campaign"),
+      score: t("crm.studio.column.score"),
+      reason: t("crm.studio.field.reason"),
+      cta: t("crm.studio.field.cta"),
+      conversationStep: t("crm.studio.field.conversationStep"),
+      segments: t("crm.studio.field.segments"),
+      updatedAt: t("crm.studio.field.updatedAt"),
+    },
+    validPhone: t("crm.studio.validPhone"),
+    invalidPhone: t("crm.studio.invalidPhone"),
+    noValue: t("crm.studio.noValue"),
+    messagesHeading: t("crm.studio.messagesHeading"),
+    noMessages: t("crm.studio.noMessages"),
+    directionLabel,
+    messageStatusLabel,
+    segmentsHeading: t("crm.studio.segmentsHeading"),
+    segmentColumn: {
+      name: t("crm.studio.segmentColumn.name"),
+      leads: t("crm.studio.segmentColumn.leads"),
+    },
+    emptySegments: t("crm.studio.emptySegments"),
+    campaignsHeading: t("crm.studio.campaignsHeading"),
+    campaignColumn: {
+      name: t("crm.studio.campaignColumn.name"),
+      channel: t("crm.studio.campaignColumn.channel"),
+      status: t("crm.studio.campaignColumn.status"),
+      segment: t("crm.studio.campaignColumn.segment"),
+      leads: t("crm.studio.campaignColumn.leads"),
+    },
+    emptyCampaigns: t("crm.studio.emptyCampaigns"),
+    channelLabel,
+    campaignStatusLabel,
+    draftsHeading: t("crm.studio.draftsHeading"),
+    emptyDrafts: t("crm.studio.emptyDrafts"),
+    draftFor: (leadName) => t("crm.studio.draftFor", { name: leadName }),
+    emptyLeads: t("crm.studio.emptyLeads"),
+  };
+  return (
+    <CrmStudioPanel
+      port={createCrmStudioPort()}
+      text={text}
+      formatDateTime={(iso) => format.date(new Date(iso), { dateStyle: "medium", timeStyle: "short" })}
+    />
+  );
+}

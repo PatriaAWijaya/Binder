@@ -1834,6 +1834,15 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       refusal: "format" as const,
       status: { state: "none" as const, tier: null, accounts: null, expiresAt: null, reason: null },
     }),
+    getCrmStudioOverview: async () => ({
+      state: "inactive" as const,
+      funnel: { cold: 0, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 0 },
+      segments: [],
+      campaigns: [],
+      drafts: [],
+    }),
+    getCrmStudioLeads: async () => ({ state: "inactive" as const, total: 0, leads: [] }),
+    getCrmStudioLead: async () => ({ state: "inactive" as const, lead: null }),
     voice: mockVoice.voice,
     workflows: (() => {
       const workflows = mockWorkflows(

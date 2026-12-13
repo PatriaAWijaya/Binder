@@ -24,6 +24,10 @@ import { join } from "node:path";
 import type {
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmStudioLeadDetail,
+  CrmStudioLeads,
+  CrmStudioLeadsInput,
+  CrmStudioOverview,
   CrmStudioReason,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
@@ -47,6 +51,15 @@ import {
   readCrmLicenceStatus,
   saveCrmLicenceCode,
 } from "./crm-licence";
+import {
+  type CrmStudioQuery,
+  emptyCrmStudioLeadDetail,
+  emptyCrmStudioLeads,
+  emptyCrmStudioOverview,
+  readCrmStudioLead,
+  readCrmStudioLeads,
+  readCrmStudioOverview,
+} from "./crm-studio-data";
 import {
   CrmWhatsappGateway,
   loadOrCreateWhatsappApiKey,
@@ -496,6 +509,83 @@ export class CrmStudioRuntime {
   #stopWhatsappWatcher(): void {
     if (this.#whatsappWatchTimer) clearInterval(this.#whatsappWatchTimer);
     this.#whatsappWatchTimer = null;
+  }
+
+  /**
+   * The Studio surface data: funnel, segments, campaigns, and follow up
+   * drafts. Reads go through the version 1 database gateway with the
+   * crm-studio-ui read scope token, the same path the Studio child uses.
+   * SQL is fixed in crm-studio-data. While CRM Studio is not active the
+   * state says so and the lists stay empty. A read failure reports failed.
+   * No error text, token, or path crosses. Never throws.
+   */
+  async studioOverview(): Promise<CrmStudioOverview> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmStudioOverview(this.#studioDataState());
+    try {
+      return await readCrmStudioOverview(query);
+    } catch {
+      this.#options.log?.("crm studio overview read failed");
+      return emptyCrmStudioOverview("failed");
+    }
+  }
+
+  /** The lead table with the stage and campaign filters. Never throws. */
+  async studioLeads(input: CrmStudioLeadsInput): Promise<CrmStudioLeads> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmStudioLeads(this.#studioDataState());
+    try {
+      return await readCrmStudioLeads(query, input);
+    } catch {
+      this.#options.log?.("crm studio leads read failed");
+      return emptyCrmStudioLeads("failed");
+    }
+  }
+
+  /** One lead with its segments and recent messages. Never throws. */
+  async studioLead(leadId: string): Promise<CrmStudioLeadDetail> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmStudioLeadDetail(this.#studioDataState());
+    try {
+      return await readCrmStudioLead(query, leadId);
+    } catch {
+      this.#options.log?.("crm studio lead read failed");
+      return emptyCrmStudioLeadDetail("failed");
+    }
+  }
+
+  #studioDataState(): "inactive" | "failed" {
+    return this.snapshot().state === "failed" ? "failed" : "inactive";
+  }
+
+  /**
+   * One query function for the Studio surface, or null while CRM Studio is
+   * not active. The request shape is the version 1 gateway shape. The token
+   * stays in this process and in the request header only.
+   */
+  #studioQuery(): CrmStudioQuery | null {
+    if (this.snapshot().state !== "active") return null;
+    const activation = this.#activation;
+    const port = activation?.gateway.port;
+    const token = activation?.tokens.get("crm-studio-ui");
+    if (!activation || !port || !token) return null;
+    return async (sql, params) => {
+      const response = await fetch(`http://127.0.0.1:${port}/v1/database`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ version: 1, kind: "query", sql, params: [...params] }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !isRecord(body) || body.ok !== true || !isRecord(body.result)) {
+        throw new Error("crm studio gateway query failed");
+      }
+      const rows = body.result.rows;
+      if (!Array.isArray(rows) || !rows.every(isRecord)) {
+        throw new Error("crm studio gateway query failed");
+      }
+      return rows;
+    };
   }
 
   studioUrl(): string | null {

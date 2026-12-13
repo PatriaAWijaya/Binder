@@ -17,7 +17,10 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmStudioLeadInput,
+  CrmStudioLeadsInput,
   CrmStudioReason,
+  CrmStudioStageFilter,
   DeleteHostedSiteInput,
   DynamicIslandAction,
   DynamicIslandPreference,
@@ -676,6 +679,48 @@ const CRM_STUDIO_REASONS: readonly CrmStudioReason[] = [
   "license-expired",
   "unknown",
 ];
+
+const CRM_STUDIO_STAGE_FILTERS: readonly CrmStudioStageFilter[] = [
+  "all",
+  "cold",
+  "warm",
+  "hot",
+  "tunda",
+  "blokir",
+  "invalid",
+];
+
+const CRM_STUDIO_UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/u;
+
+/**
+ * The lead table filter the renderer names: one stage word and one campaign
+ * id or null. Anything else is refused before dispatch, so SQL text can
+ * never ride in as a filter value.
+ */
+export function parseCrmStudioLeadsInput(input: unknown): CrmStudioLeadsInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio leads filter.");
+  const keys = Object.keys(input).sort();
+  if (keys.length !== 2 || keys[0] !== "campaignId" || keys[1] !== "stage") {
+    throw new Error("Invalid CRM Studio leads filter.");
+  }
+  const stage = CRM_STUDIO_STAGE_FILTERS.find((candidate) => candidate === input.stage);
+  if (!stage) throw new Error("Invalid CRM Studio stage filter.");
+  if (input.campaignId !== null && (typeof input.campaignId !== "string" || !CRM_STUDIO_UUID.test(input.campaignId))) {
+    throw new Error("Invalid CRM Studio campaign filter.");
+  }
+  return { stage, campaignId: input.campaignId };
+}
+
+/** The lead the renderer names, by id only. */
+export function parseCrmStudioLeadInput(input: unknown): CrmStudioLeadInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio lead.");
+  const keys = Object.keys(input);
+  if (keys.length !== 1 || keys[0] !== "leadId") throw new Error("Invalid CRM Studio lead.");
+  if (typeof input.leadId !== "string" || !CRM_STUDIO_UUID.test(input.leadId)) {
+    throw new Error("Invalid CRM Studio lead.");
+  }
+  return { leadId: input.leadId };
+}
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */
 export function parseCrmStudioReason(input: unknown): CrmStudioReason {

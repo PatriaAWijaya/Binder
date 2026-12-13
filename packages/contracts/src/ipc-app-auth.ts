@@ -694,6 +694,134 @@ export interface CrmLicenceSaveResult {
   status: CrmLicenceStatus;
 }
 
+/**
+ * The CRM Studio surface inside the app, read from the database on this
+ * computer. Local only, like activation. The renderer names a stage filter
+ * and a campaign id. SQL never crosses IPC, and no payload carries a token,
+ * a licence code, or a data path. While CRM Studio is not active the state
+ * says so and every list is empty, so the panel never shows stale data as
+ * live data.
+ */
+export type CrmStudioStage = "cold" | "warm" | "hot" | "tunda" | "blokir";
+
+/** The stage filter of the lead table. `invalid` is the phone validity axis. */
+export type CrmStudioStageFilter = "all" | CrmStudioStage | "invalid";
+
+/** Whether Studio data could be read. `inactive` covers starting and stopped. */
+export type CrmStudioDataState = "active" | "inactive" | "failed";
+
+export interface CrmStudioFunnel {
+  cold: number;
+  warm: number;
+  hot: number;
+  tunda: number;
+  blokir: number;
+  /** Leads whose phone is empty or outside the valid number rule. */
+  invalid: number;
+  total: number;
+}
+
+export interface CrmStudioSegmentRow {
+  id: string;
+  name: string;
+  leadCount: number;
+}
+
+export interface CrmStudioCampaignRow {
+  id: string;
+  name: string;
+  channel: string;
+  status: string;
+  segmentName: string | null;
+  /** Leads this campaign handles, from `lead_stages.campaign_id`. */
+  leadCount: number;
+}
+
+export interface CrmStudioDraftRow {
+  id: string;
+  leadId: string;
+  leadName: string;
+  campaignName: string | null;
+  channel: string;
+  body: string;
+  /** ISO 8601 text. */
+  createdAt: string;
+}
+
+export interface CrmStudioOverview {
+  state: CrmStudioDataState;
+  funnel: CrmStudioFunnel;
+  segments: CrmStudioSegmentRow[];
+  campaigns: CrmStudioCampaignRow[];
+  /** Follow up drafts that wait for a person. Nothing here was sent. */
+  drafts: CrmStudioDraftRow[];
+}
+
+export interface CrmStudioLeadRow {
+  id: string;
+  name: string;
+  phone: string | null;
+  otherPhone: string | null;
+  email: string | null;
+  website: string | null;
+  /** One summary line of the social accounts, or null. */
+  social: string | null;
+  address: string | null;
+  city: string | null;
+  category: string | null;
+  score: number;
+  source: string;
+  /** Null when the lead has no stage row yet. */
+  stage: CrmStudioStage | null;
+  /** The campaign that handles the lead, from `lead_stages.campaign_id`. */
+  campaignId: string | null;
+  campaignName: string | null;
+  validPhone: boolean;
+}
+
+export interface CrmStudioLeadsInput {
+  stage: CrmStudioStageFilter;
+  /** Only leads handled by this campaign. Null reads every campaign. */
+  campaignId: string | null;
+}
+
+export interface CrmStudioLeads {
+  state: CrmStudioDataState;
+  /** Leads that match the filter, before the row limit. */
+  total: number;
+  leads: CrmStudioLeadRow[];
+}
+
+export interface CrmStudioLeadMessage {
+  id: string;
+  direction: string;
+  channel: string;
+  status: string;
+  body: string;
+  /** ISO 8601 text. */
+  at: string;
+}
+
+export interface CrmStudioLead extends CrmStudioLeadRow {
+  reason: string | null;
+  cta: string | null;
+  conversationStep: number;
+  segments: string[];
+  messages: CrmStudioLeadMessage[];
+  /** ISO 8601 text, or null when the lead has no stage row yet. */
+  updatedAt: string | null;
+}
+
+export interface CrmStudioLeadInput {
+  leadId: string;
+}
+
+export interface CrmStudioLeadDetail {
+  state: CrmStudioDataState;
+  /** Null when the lead is gone, and while CRM Studio is not active. */
+  lead: CrmStudioLead | null;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

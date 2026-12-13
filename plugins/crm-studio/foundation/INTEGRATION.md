@@ -1,6 +1,6 @@
 # CRM foundation integration interface
 
-Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, and six Python MCP skill servers remain held for their own stages.
+Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer. Tahap 4 Kelompok A adds the Studio surface inside the app: funnel summary, the lead table with stage and campaign filters, one lead detail, segments, campaigns, and follow up drafts, read through new local IPC and the version 1 database gateway with the crm-studio-ui read scope token: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, and six Python MCP skill servers remain held for their own stages.
 
 ## Modules
 
@@ -11,6 +11,7 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | Activation frame | `src/renderer/src/features/crm/activation/` | Four status states, one primary action, plain recovery reasons, injected port and text |
 | WhatsApp link panel | `src/renderer/src/features/crm/whatsapp/` | Five link states, QR drawn in the app, bounded scan polling, one primary action, plain recovery reasons, injected port and text |
 | Licence panel | `src/renderer/src/features/crm/licence/` | Five licence states, yearly prices, one code field and one primary action, plain refusal reasons, injected port and text |
+| Studio surface | `src/renderer/src/features/crm/studio/` | Funnel summary, lead table with stage and campaign filters, lead detail, segments, campaigns, follow up drafts, injected port and text |
 
 ## Ownership
 
@@ -122,6 +123,9 @@ Commands:
 | `app:disconnect-crm-whatsapp-link` | Log out and delete the WhatsApp session |
 | `app:get-crm-licence` | Return the licence state, never the code |
 | `app:save-crm-licence` | Check a typed code in full, then seal it. A wrong code changes nothing |
+| `app:get-crm-studio-overview` | Funnel counts, segments, campaigns, and follow up drafts |
+| `app:get-crm-studio-leads` | Lead table for one stage filter and one campaign or all campaigns |
+| `app:get-crm-studio-lead` | One lead with its segments and recent messages |
 
 Add a status change event after the first snapshot. Validate every payload in preload. Keep sender validation and navigation policy unchanged.
 
@@ -145,6 +149,16 @@ The panel keeps one primary action. Inactive shows activate. Starting shows a bu
 
 The WhatsApp link panel sits below the activation panel on the same local page, behind the same local only gate, with the reason written at the gate in `MarketplaceModal.tsx` and in the marketplace model. Joined servers and the web client keep the previous CRM surface and get no link panel. The panel shows the three plain steps (open WhatsApp on the phone, choose Linked Devices, point the camera), draws the QR with the existing `QrCode` component from `@openbot/ui`, and keeps one primary action per state: link, refresh QR, unlink with an inline confirm, reconnect, or the one recovery action for the failure reason. Text lives under `crm.whatsapp.*` in English and Indonesian, 42 keys per language. Other locales are recorded in `packages/i18n/untranslated.json`. One story exists per link state. The DOM panel test sits beside the panel.
 
+## Studio surface
+
+The Studio surface sits below the activation, licence, and WhatsApp panels on the same local page, behind the same local only gate. Joined servers and the web client keep the previous CRM surface and get no Studio panel. The renderer names a stage filter, a campaign id, or a lead id. SQL never crosses IPC. The main process reads through the version 1 database gateway with the `crm-studio-ui` read scope token, the same path the Studio child uses. SQL is fixed in `src/main/crm-studio-data.ts` and every value is a bound parameter. The renderer never opens the PGlite files and never calls a localhost page.
+
+One table shows the complete database. The stage filter holds Semua, Cold, Warm, Hot, Tunda, Blokir, and Tidak valid. Tidak valid is the phone validity axis: the phone is empty or outside the valid number rule, so one lead can be Cold and invalid at the same time. The campaign filter and the campaign column name the campaign that handles the lead, from `lead_stages.campaign_id`, not the campaign that produced it. Columns carry name, stage, campaign, score, phone, other phone, email, website, social media, address, city, category, and source. The table reads at most 500 rows and reports the full match count. Stage status is a word beside its colour: cold `#007cf7`, warm `#ff9412`, hot `#800000`, blokir `#444444`, held as brand tokens. Follow up drafts are outgoing messages with status `draf`. Nothing on this surface sends a message.
+
+While CRM Studio is not active, each payload state is `inactive` or `failed` and every list is empty, so the panel states the honest condition and shows no table. Stale data never reads as live data. The preload decoder is strict: exact fields at every level, bounded text and lists, stage words from the fixed set, and empty lists outside the active state. No payload carries a token, a licence code, or a data path. Text lives under `crm.studio.*` in English and Indonesian, 82 keys per language. Other locales are recorded in `packages/i18n/untranslated.json`. One story exists per data state. The DOM panel test sits beside the panel.
+
+Proof: `scripts/crm-studio-data-e2e.ts` plants synthetic leads, one segment, one campaign, and one draft in a temporary foundation database, then reads funnel, filters, detail, segments, campaigns, and drafts through the same main process methods the IPC handlers call. The live database is never touched.
+
 ## Failure and rollback
 
 A failed start stops services that already started, in reverse order. The database keeps its data and its pre migration backup. A failed migration leaves the previous schema version recorded and the backup available. The user sees one plain reason and one recovery action. Technical detail goes to redacted logs.
@@ -153,7 +167,7 @@ Restart is bounded. A service that keeps failing ends in failed state. The super
 
 ## Packaging points
 
-PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. Python runtime packaging remains a later stage. The current Studio UI child serves a local counts page, the worker polls queue counts and sends nothing, and the MCP child serves read only health and counts tools.
+PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. Python runtime packaging remains a later stage. The Studio surface inside the app reads the real database through IPC. The Studio UI child still serves a local counts page for the launch path, the worker polls queue counts and sends nothing, and the MCP child serves read only health and counts tools.
 
 The WAHA sidecar bundle is prepared by `scripts/waha-bundle.ts`. It is a build output at `resources/waha`, ignored by git, prepared on the machine that builds each platform installer from a WAHA checkout already built for that platform. The bundle keeps `dist` without the dashboard, tests, source maps, and type declarations, plus the production dependency closure for NOWEB. Chromium, puppeteer, whatsapp-web.js, and the WPP packages are dropped. The WAHA session manager loads every engine module at boot, so the WEBJS, WPP, and GOWS session modules become small stubs that refuse honestly if a session ever asks for them. The app always sets `WHATSAPP_DEFAULT_ENGINE=NOWEB` and disables the dashboard and Swagger, so the pruned dashboard is never served. Native packages for other platforms and architectures are dropped by `--platform` and `--arch`. The Apache 2.0 licence travels as `LICENSE` with a `NOTICE` that names the origin and the changes. `bundle-manifest.json` records the measured size per component.
 
@@ -169,9 +183,10 @@ Measured on this Linux x64 VM on 13 Dec 2026 from the live WAHA build, whose `di
 4. The six service graph is registered in dependency order with reverse stop and partial rollback.
 5. WhatsApp link IPC, strict preload decoding, the link state machine, the main process watcher, and the QR panel are wired on the local page only.
 6. Licence status and save IPC, strict preload decoding, and the licence panel are wired on the local page only. The WAHA bundle script and the three platform extra resource configuration are prepared without compiling.
-7. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
-8. Windows user experience remains unproven without a real Windows machine.
+7. The Studio surface is wired on the local page only: funnel, lead table with stage and campaign filters, lead detail, segments, campaigns, and follow up drafts through the gateway read scope.
+8. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
+9. Windows user experience remains unproven without a real Windows machine.
 
 ## Deliberately held
 
-Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, Python runtime packaging, the full three column Studio UI, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
+Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, Python runtime packaging, the remaining Studio actions beyond this read surface, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.

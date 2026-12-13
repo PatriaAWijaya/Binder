@@ -29,6 +29,9 @@ import {
   decodeChatWindowTargets,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
+  decodeCrmStudioLeadDetail,
+  decodeCrmStudioLeads,
+  decodeCrmStudioOverview,
   decodeCrmWhatsappLinkStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
@@ -958,5 +961,134 @@ describe("CRM licence decoding", () => {
     ["an unknown refusal", { saved: false, refusal: "boom", status: active }],
   ])("refuses a save result with %s", (_name, value) => {
     expect(() => decodeCrmLicenceSaveResult(value)).toThrow();
+  });
+});
+
+describe("CRM Studio data decoding", () => {
+  const lead = {
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "Resto Sintetis",
+    phone: "6281200000001",
+    otherPhone: null,
+    email: null,
+    website: null,
+    social: null,
+    address: null,
+    city: "Surabaya",
+    category: "restoran",
+    score: 80,
+    source: "maps",
+    stage: "cold",
+    campaignId: null,
+    campaignName: null,
+    validPhone: true,
+  };
+  const overview = {
+    state: "active",
+    funnel: { cold: 1, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 1 },
+    segments: [{ id: "seg-1", name: "Segmen", leadCount: 1 }],
+    campaigns: [
+      { id: "camp-1", name: "Campaign", channel: "whatsapp", status: "berjalan", segmentName: "Segmen", leadCount: 1 },
+    ],
+    drafts: [
+      {
+        id: "draft-1",
+        leadId: lead.id,
+        leadName: lead.name,
+        campaignName: "Campaign",
+        channel: "whatsapp",
+        body: "Draf sintetis",
+        createdAt: "2026-12-13T00:00:00.000Z",
+      },
+    ],
+  };
+
+  it("keeps the honest active and inactive payloads", () => {
+    expect(decodeCrmStudioOverview(overview)).toEqual(overview);
+    expect(
+      decodeCrmStudioOverview({
+        state: "inactive",
+        funnel: { cold: 0, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 0 },
+        segments: [],
+        campaigns: [],
+        drafts: [],
+      }).state,
+    ).toBe("inactive");
+    expect(decodeCrmStudioLeads({ state: "active", total: 1, leads: [lead] }).leads).toEqual([lead]);
+    expect(decodeCrmStudioLeads({ state: "failed", total: 0, leads: [] }).state).toBe("failed");
+    const detail = {
+      state: "active",
+      lead: {
+        ...lead,
+        reason: null,
+        cta: null,
+        conversationStep: 0,
+        segments: ["Segmen"],
+        messages: [],
+        updatedAt: null,
+      },
+    };
+    expect(decodeCrmStudioLeadDetail(detail)).toEqual(detail);
+    expect(decodeCrmStudioLeadDetail({ state: "inactive", lead: null }).lead).toBeNull();
+  });
+
+  it.each([
+    ["a token field", () => decodeCrmStudioOverview({ ...overview, token: "secret" })],
+    [
+      "a data path in a segment",
+      () => decodeCrmStudioOverview({ ...overview, segments: [{ id: "s", name: "S", leadCount: 0, path: "/data" }] }),
+    ],
+    ["leads while inactive", () => decodeCrmStudioOverview({ ...overview, state: "inactive" })],
+    [
+      "an unknown stage",
+      () => decodeCrmStudioLeads({ state: "active", total: 1, leads: [{ ...lead, stage: "baru" }] }),
+    ],
+    ["a negative score", () => decodeCrmStudioLeads({ state: "active", total: 1, leads: [{ ...lead, score: -1 }] })],
+    ["a total below the rows", () => decodeCrmStudioLeads({ state: "active", total: 0, leads: [lead] })],
+    ["rows while failed", () => decodeCrmStudioLeads({ state: "failed", total: 1, leads: [lead] })],
+    [
+      "an oversized draft body",
+      () =>
+        decodeCrmStudioOverview({
+          ...overview,
+          drafts: [{ ...overview.drafts[0], body: "x".repeat(4001) }],
+        }),
+    ],
+    [
+      "a lead while inactive",
+      () =>
+        decodeCrmStudioLeadDetail({
+          state: "inactive",
+          lead: { ...lead, reason: null, cta: null, conversationStep: 0, segments: [], messages: [], updatedAt: null },
+        }),
+    ],
+    [
+      "a message with an extra field",
+      () =>
+        decodeCrmStudioLeadDetail({
+          state: "active",
+          lead: {
+            ...lead,
+            reason: null,
+            cta: null,
+            conversationStep: 0,
+            segments: [],
+            messages: [
+              {
+                id: "m1",
+                direction: "masuk",
+                channel: "whatsapp",
+                status: "dibalas",
+                body: "Halo",
+                at: "2026-12-13T00:00:00.000Z",
+                secret: "x",
+              },
+            ],
+            updatedAt: null,
+          },
+        }),
+    ],
+  ])("refuses a payload with %s", (_name, decode) => {
+    expect(decode).toThrow();
   });
 });

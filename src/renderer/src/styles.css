@@ -22,6 +22,7 @@
 @import "./features/crm/activation/activation.css";
 @import "./features/crm/licence/licence.css";
 @import "./features/crm/whatsapp/whatsapp.css";
+@import "./features/crm/studio/studio.css";
 @import "@openbot/ui/features/agents/first-agent-setup.css";
 @import "./styles/app-shell.css";
 @import "@openbot/ui/features/sidebar/sidebar-views.css";
