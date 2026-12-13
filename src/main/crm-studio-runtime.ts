@@ -38,6 +38,11 @@ import type {
   CrmPaymentApplications,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmPostingIdInput,
+  CrmPostingInput,
+  CrmPostingResult,
+  CrmPostingStatus,
+  CrmPostingUpdateInput,
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
@@ -50,6 +55,7 @@ import type {
   CrmScrapeResetStatus,
   CrmScrapeSettingsInput,
   CrmScrapeSettingsStatus,
+  CrmSendGateInput,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -116,6 +122,16 @@ import {
 import { CrmMigration } from "./crm-migration";
 import { type CrmPaymentSession, checkCrmPaymentGate } from "./crm-payment-gate";
 import { readCrmPaymentApplications } from "./crm-payments";
+import {
+  approveCrmPosting,
+  cancelCrmPosting,
+  createCrmPosting,
+  emptyCrmPostingStatus,
+  publishNowCrmPosting,
+  readCrmPostingStatus,
+  setCrmSendGate,
+  updateCrmPosting,
+} from "./crm-posting";
 import {
   type CrmScrapeApiBases,
   type CrmScrapeCredentialStore,
@@ -284,6 +300,12 @@ export interface CrmStudioRuntimeOptions {
    * reaches this runtime.
    */
   validatePaymentSession?: () => Promise<CrmPaymentSession | null>;
+  /**
+   * Scheduled posting mock sender. Loopback only, tests only in this
+   * phase. Production passes nothing, so channels read not connected
+   * and schedules park without network.
+   */
+  crmPosting?: { postingMockUrl?: string; mockTimeoutMs?: number };
   /** Environment for the payment gate, read fresh on every call. */
   paymentEnv?: () => Record<string, string | undefined>;
   log?: (message: string) => void;
@@ -899,6 +921,67 @@ export class CrmStudioRuntime {
     } catch {
       return { done: false, reason: "unknown" };
     }
+  }
+
+  /** Scheduled posting for the local page. Never throws. */
+  async postingStatus(): Promise<CrmPostingStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmPostingStatus(this.#studioDataState());
+    try {
+      return await readCrmPostingStatus(query, {
+        mockConfigured: Boolean(this.#options.crmPosting?.postingMockUrl),
+        nowMs: this.#nowEpoch() * 1000,
+      });
+    } catch {
+      this.#options.log?.("crm posting status read failed");
+      return emptyCrmPostingStatus("failed");
+    }
+  }
+
+  /** Creates one schedule. Approve is the explicit approval. */
+  async createPosting(input: CrmPostingInput): Promise<CrmPostingResult> {
+    const execute = this.#studioExecute();
+    if (!execute) return { done: false, reason: "inactive", id: null };
+    return createCrmPosting(execute, input);
+  }
+
+  /** Approves one draft schedule. */
+  async approvePosting(input: CrmPostingIdInput): Promise<CrmPostingResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive", id: null };
+    return approveCrmPosting(query, execute, input.id);
+  }
+
+  /** Edits one schedule. Content edits return it to draft. */
+  async updatePosting(input: CrmPostingUpdateInput): Promise<CrmPostingResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive", id: null };
+    return updateCrmPosting(query, execute, input);
+  }
+
+  /** Cancels one schedule. */
+  async cancelPosting(input: CrmPostingIdInput): Promise<CrmPostingResult> {
+    const execute = this.#studioExecute();
+    if (!execute) return { done: false, reason: "inactive", id: null };
+    return cancelCrmPosting(execute, input.id);
+  }
+
+  /** Publish now from a missed schedule, inside the window only. */
+  async publishNowPosting(input: CrmPostingIdInput): Promise<CrmPostingResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive", id: null };
+    return publishNowCrmPosting(query, execute, input.id, this.#nowEpoch() * 1000);
+  }
+
+  /** Sets the global kill switch and daily cap of the shared send gate. */
+  async setSendGate(input: CrmSendGateInput): Promise<CrmPostingStatus> {
+    const execute = this.#studioExecute();
+    if (!execute) return emptyCrmPostingStatus(this.#studioDataState());
+    await setCrmSendGate(execute, input);
+    return this.postingStatus();
   }
 
   /** Now in epoch seconds. Tests inject a synthetic clock in options. */
@@ -1864,6 +1947,7 @@ export class CrmStudioRuntime {
                 allowlist: [...(this.#options.whatsappTestNumbers ?? [])],
               },
               jobRunner: { ...(this.#options.crmJobRunner ?? {}) },
+              posting: { ...(this.#options.crmPosting ?? {}) },
               scrapeRoutes: {
                 officialApiSources: [...(this.#options.crmScrape?.officialApiSources ?? [])],
                 apifyConnected: this.#options.crmScrape?.apifyConnected === true,

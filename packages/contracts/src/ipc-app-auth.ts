@@ -1459,6 +1459,91 @@ export interface CrmPaymentApplications {
   applications: CrmPaymentApplication[];
 }
 
+/**
+ * Scheduled posting on this computer. Phase 1 channels are Threads,
+ * Telegram, and WhatsApp groups. Facebook, Instagram, LinkedIn, and
+ * TikTok are not built and read as not available. A draft never
+ * publishes. Approval is explicit and separate from batch rule approval
+ * and draft message approval. The posting window is 09.00 to 20.00 WIB,
+ * an extra window inside the batch active hours 08.00 to 21.00 WIB.
+ * One shared send gate holds the global kill switch and the daily cap
+ * per channel. No platform token crosses IPC.
+ */
+export type CrmPostingChannel = "threads" | "telegram" | "whatsapp";
+export type CrmPostingUnavailableChannel = "facebook" | "instagram" | "linkedin" | "tiktok";
+export type CrmPostingState = "draf" | "menunggu" | "menerbitkan" | "terbit" | "gagal" | "dibatalkan" | "terlewat";
+
+export interface CrmPostingRow {
+  id: string;
+  channel: CrmPostingChannel;
+  target: string;
+  body: string;
+  mediaName: string | null;
+  publishAt: string;
+  state: CrmPostingState;
+  postId: string | null;
+  postUrl: string | null;
+  publishedAt: string | null;
+  late: boolean;
+  attempts: number;
+  error: string | null;
+}
+
+export interface CrmPostingChannelStatus {
+  channel: CrmPostingChannel | CrmPostingUnavailableChannel;
+  available: boolean;
+  connected: boolean;
+  capUsedToday: number;
+}
+
+export interface CrmPostingStatus {
+  state: CrmStudioDataState;
+  channels: CrmPostingChannelStatus[];
+  schedules: CrmPostingRow[];
+  gate: { killSwitch: boolean; capHarian: number };
+}
+
+export interface CrmPostingInput {
+  channel: CrmPostingChannel;
+  target: string;
+  body: string;
+  mediaName: string | null;
+  publishAt: string;
+  approve: boolean;
+}
+
+export interface CrmPostingUpdateInput {
+  id: string;
+  target: string;
+  body: string;
+  mediaName: string | null;
+  publishAt: string;
+}
+
+export interface CrmPostingIdInput {
+  id: string;
+}
+
+export interface CrmPostingResult {
+  done: boolean;
+  reason:
+    | "inactive"
+    | "invalid"
+    | "duplicate"
+    | "not-found"
+    | "not-draft"
+    | "outside-window"
+    | "media-not-allowed"
+    | "unknown"
+    | null;
+  id: string | null;
+}
+
+export interface CrmSendGateInput {
+  killSwitch: boolean;
+  capHarian: number;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

@@ -167,6 +167,7 @@ export function makeRuntime(input: {
   whatsappWatchIntervalMs?: number;
   crmJobRunner?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmJobRunner"];
   crmScrape?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmScrape"];
+  crmPosting?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmPosting"];
   licenceCipher?: ConstructorParameters<typeof CrmStudioRuntime>[0]["licenceCipher"];
   validatePaymentSession?: ConstructorParameters<typeof CrmStudioRuntime>[0]["validatePaymentSession"];
   paymentEnv?: ConstructorParameters<typeof CrmStudioRuntime>[0]["paymentEnv"];
@@ -193,6 +194,9 @@ export function makeRuntime(input: {
   }
   if (input.crmScrape !== undefined) {
     options.crmScrape = input.crmScrape;
+  }
+  if (input.crmPosting !== undefined) {
+    options.crmPosting = input.crmPosting;
   }
   if (input.licenceCipher !== undefined) {
     options.licenceCipher = input.licenceCipher;

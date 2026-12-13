@@ -41,6 +41,9 @@ const STUDIO_WRITE_PREFIXES = [
   "UPDATE campaigns",
   "INSERT INTO scrape_consent",
   "UPDATE scrape_consent",
+  "INSERT INTO jadwal_posting",
+  "UPDATE jadwal_posting",
+  "UPDATE gerbang_kirim",
 ] as const;
 
 /**

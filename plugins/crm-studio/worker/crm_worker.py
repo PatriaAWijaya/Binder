@@ -2790,12 +2790,189 @@ def job_whatsapp_dispatch(job: Row) -> Row:
     raise JobError(code, 403, {"sent": False})
 
 
+# ---------- Scheduled posting ----------
+# One schedule publishes once to one group or feed target. Drafts never
+# publish. Approval is explicit in Studio and never replaces the batch
+# rule approval or the draft message approval. The posting window is
+# 09.00 to 20.00 WIB, an extra window inside the batch active hours
+# 08.00 to 21.00 WIB. It is not the batch guard read as it stands.
+# Late means publish only when at most 60 minutes late and still inside
+# the window, else terlewat for the owner. Retry parks are exempt from
+# the 60 minute rule because the approved schedule is already running,
+# but a retry outside the window still ends terlewat. Without platform
+# credentials the channel is not connected and the schedule parks with
+# no network. The mock is the only sender in this phase: a loopback
+# POST with the schedule id as the idempotency key. The cap claim is
+# the shared send gate, once per attempt, failed attempts included.
+
+POSTING_CHANNELS = ("threads", "telegram", "whatsapp")
+POSTING_RETRY_MINUTES = (5, 15, 60)
+
+
+class PostingPark(Exception):
+    """Park a posting job in jeda with an honest reason and wake time."""
+
+    def __init__(self, code: str, extra: Row | None = None) -> None:
+        super().__init__(code)
+        self.code, self.extra = code, extra or {}
+
+
+def posting_window(epoch: float) -> bool:
+    """True inside 09.00 to 20.00 WIB."""
+    hour = int(((epoch + WIB_OFFSET_SECONDS) % 86400) // 3600)
+    return 9 <= hour < 20
+
+
+def posting_wake(epoch: float, waktu: float) -> float:
+    """Last useful wake: 60 minutes late or the 20.00 window end."""
+    wib = waktu + WIB_OFFSET_SECONDS
+    day_start = wib - (wib % 86400)
+    window_end = day_start + 20 * 3600 - WIB_OFFSET_SECONDS
+    return min(waktu + 3600 + 1, window_end + 1)
+
+
+def posting_mock() -> Row | None:
+    cfg = STATE.config if isinstance(STATE.config, dict) else {}
+    posting = cfg.get("posting")
+    if not isinstance(posting, dict):
+        return None
+    url = posting.get("postingMockUrl")
+    if not isinstance(url, str) or not url:
+        return None
+    timeout = posting.get("mockTimeoutMs")
+    return {"url": url,
+            "timeoutMs": timeout if _is_int(timeout) else 10000}
+
+
+def _posting_finish(jadwal_id: str, status: str, galat: str | None,
+                    hasil: Row) -> None:
+    execute("UPDATE jadwal_posting SET status=$2, galat=$3, "
+            "hasil=coalesce(hasil,'{}'::jsonb) || $4::jsonb, diubah=now() "
+            "WHERE id=$1::uuid", [jadwal_id, status, galat, json.dumps(hasil)])
+
+
+def job_posting(job: Row) -> Row:
+    """Publish one approved schedule once, or park or miss honestly."""
+    jadwal_id = get_uuid(job, "jadwalId")
+    rows = query("SELECT id::text AS id, channel, target, isi, media_nama, "
+                 "extract(epoch FROM waktu_terbit)::double precision AS waktu, "
+                 "status, percobaan, hasil FROM jadwal_posting "
+                 "WHERE id=$1::uuid LIMIT 1", [jadwal_id])
+    if not rows:
+        raise JobError("posting_failed", 404, {"sent": False})
+    row = rows[0]
+    status = row.get("status")
+    base = {"jadwalId": jadwal_id, "channel": row.get("channel"), "sent": False}
+    if status in ("draf", "terbit", "gagal", "dibatalkan", "terlewat"):
+        return {**base, "status": status, "noop": True}
+    now = now_epoch()
+    waktu = float(row.get("waktu") or 0)
+    percobaan = int(row.get("percobaan") or 0)
+    replay = status == "menerbitkan"
+    if not replay and now < waktu:
+        raise PostingPark("posting_outside_window",
+                          {**base, "nextWindow": int(waktu)})
+    late_seconds = now - waktu
+    retrying = percobaan > 0 and not replay
+    if not replay and not posting_window(now):
+        _posting_finish(jadwal_id, "terlewat",
+                        "Terlewat di luar jendela posting 09.00 sampai 20.00 WIB. "
+                        "Menunggu keputusan owner.",
+                        {"terlambatMenit": max(0, int(late_seconds // 60))})
+        return {**base, "status": "terlewat"}
+    if not replay and not retrying and late_seconds > 3600:
+        _posting_finish(jadwal_id, "terlewat",
+                        "Terlewat lebih dari 60 menit. Menunggu keputusan owner.",
+                        {"terlambatMenit": int(late_seconds // 60)})
+        return {**base, "status": "terlewat"}
+    wake = int(posting_wake(now, waktu)) if not retrying else int(now + 3600)
+    gate = send_gate_state(str(row.get("channel")), now)
+    if gate["killSwitch"] and not replay:
+        raise PostingPark("posting_kill_switch", {**base, "nextWindow": wake})
+    mock = posting_mock()
+    if mock is None:
+        raise PostingPark("posting_not_connected", {**base, "nextWindow": wake})
+    if not replay:
+        flipped = execute(
+            "UPDATE jadwal_posting SET status='menerbitkan', "
+            "percobaan=percobaan+1, diubah=now() "
+            "WHERE id=$1::uuid AND status='menunggu' "
+            "RETURNING percobaan", [jadwal_id])
+        if not flipped:
+            return {**base, "status": "berubah", "noop": True}
+        percobaan = int(flipped[0].get("percobaan") or percobaan + 1)
+        if not claim_send(str(row.get("channel")), now):
+            execute("UPDATE jadwal_posting SET status='menunggu', "
+                    "percobaan=greatest(percobaan-1,0), diubah=now() "
+                    "WHERE id=$1::uuid AND status='menerbitkan'", [jadwal_id])
+            state = send_gate_state(str(row.get("channel")), now)
+            code = "posting_kill_switch" if state["killSwitch"] else "posting_cap_reached"
+            raise PostingPark(code, {**base, "nextWindow": wake,
+                                     "cap": state["cap"], "used": state["used"]})
+    # Send to the loopback mock only. No redirect follows. The schedule
+    # id is the idempotency key, so a restart replay returns the same
+    # post instead of publishing twice.
+    body = json.dumps({
+        "channel": row.get("channel"), "target": row.get("target"),
+        "isi": row.get("isi"), "media": row.get("media_nama"),
+        "idempotencyKey": jadwal_id}).encode()
+    req = urllib.request.Request(
+        mock["url"], data=body, method="POST",
+        headers={"Content-Type": "application/json"})
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), _NoRedirect())
+    status_code = 0
+    payload: Row = {}
+    try:
+        with opener.open(req, timeout=mock["timeoutMs"] / 1000.0) as resp:
+            status_code = int(resp.status)
+            payload = json.loads(resp.read(1_000_000) or b"{}")
+    except urllib.error.HTTPError as exc:
+        status_code = int(exc.code)
+        try:
+            payload = json.loads(exc.read(1_000_000) or b"{}")
+        except (ValueError, OSError):
+            payload = {}
+    except (OSError, ValueError):
+        status_code = 0
+    if not isinstance(payload, dict):
+        payload = {}
+    if 200 <= status_code < 300 and payload.get("post_id"):
+        hasil = {"post_id": str(payload.get("post_id"))[:200],
+                 "url": str(payload.get("url") or "")[:500],
+                 "terbitAt": now, "terlambat": late_seconds > 60,
+                 "terlambatMenit": max(0, int(late_seconds // 60)),
+                 "percobaan": percobaan, "mock": True}
+        _posting_finish(jadwal_id, "terbit", None, hasil)
+        return {**base, "status": "terbit", "sent": True, **hasil}
+    transient = status_code == 0 or status_code == 429 or status_code >= 500
+    plain = (f"Galat sementara dari pengirim tiruan (HTTP {status_code})."
+             if transient else
+             f"Ditolak pengirim tiruan (HTTP {status_code}).")
+    if transient and percobaan <= len(POSTING_RETRY_MINUTES):
+        wait_minutes = POSTING_RETRY_MINUTES[percobaan - 1]
+        execute("UPDATE jadwal_posting SET status='menunggu', galat=$2, "
+                "hasil=coalesce(hasil,'{}'::jsonb) || $3::jsonb, diubah=now() "
+                "WHERE id=$1::uuid",
+                [jadwal_id, plain,
+                 json.dumps({"galatTerakhir": plain, "percobaan": percobaan})])
+        raise PostingPark("posting_retry",
+                          {**base, "nextWindow": int(now + wait_minutes * 60),
+                           "percobaan": percobaan})
+    _posting_finish(jadwal_id, "gagal",
+                    plain + (" Batas coba ulang tercapai." if transient else ""),
+                    {"galatTerakhir": plain, "percobaan": percobaan})
+    raise JobError("posting_failed", 502, {**base, "percobaan": percobaan})
+
+
+
 JOBS: dict[str, Callable[[Row], Row]] = {
     "segment": job_segment, "score-tag": job_score_tag, "draft-followup": job_draft_followup,
     "campaign-run": job_campaign_run, "campaign-batch": job_campaign_batch,
     "tunda-sweep": job_tunda_sweep, "import-csv": job_import_csv,
     "scrape-contract": job_scrape_contract, "whatsapp-dispatch": job_whatsapp_dispatch,
     "scrape": job_scrape, "enrichment": job_enrichment,
+    "posting": job_posting,
 }
 
 
@@ -2821,7 +2998,7 @@ RUNNER_DEFAULTS = {"pollMs": 500, "claimDelayMs": 2000, "maxPerCycle": 5,
                    "timeoutMs": 120000, "staleMs": 120000, "maxAttempts": 3}
 QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run", "campaign-batch", "tunda-sweep",
                "import-csv", "scrape-contract", "whatsapp-dispatch",
-               "scrape", "enrichment"}
+               "scrape", "enrichment", "posting"}
 
 CLAIM_SQL = (
     "UPDATE scrape_jobs SET status='berjalan', mulai=now(), selesai=NULL, "
@@ -2979,6 +3156,12 @@ def execute_queued(row: Row, claim: str) -> None:
                                if k != "nextWindow"}
         if _finish(job_id, claim, "jeda", park.code, patch):
             _bump("paused")
+    except PostingPark as park:
+        patch = {"result": {**park.extra, "sent": park.extra.get("sent") is True}}
+        if park.extra.get("nextWindow") is not None:
+            patch["nextWindow"] = park.extra["nextWindow"]
+        if _finish(job_id, claim, "jeda", park.code, patch):
+            _bump("paused")
     except BatchPark as park:
         patch = {"result": {**park.extra, "sent": 0}}
         if park.extra.get("nextWindow") is not None:
@@ -3053,6 +3236,35 @@ def runner_loop(stop: threading.Event) -> None:
                     "AND p.parameter->>'campaignId'=j.parameter->>'campaignId' "
                     "AND (p.parameter->>'batchNo')::int=(j.parameter->>'batchNo')::int-1 "
                     "AND p.status='selesai')", [])
+            # Release parked posting jobs. Time parks release at their
+            # wake time and re-evaluate, so a missed schedule becomes
+            # terlewat instead of publishing late. Kill, cap, and
+            # not-connected parks also release early when their blocker
+            # clears. The handler decides again either way.
+            execute("UPDATE scrape_jobs SET status='antre', galat=NULL, dibuat=now() "
+                    "WHERE job_jenis='posting' AND status='jeda' "
+                    "AND galat IN ('posting_outside_window','posting_retry',"
+                    "'posting_kill_switch','posting_cap_reached',"
+                    "'posting_not_connected') "
+                    "AND coalesce((progres->>'nextWindow')::double precision,0) "
+                    "<= $1::double precision", [now_epoch()])
+            execute("UPDATE scrape_jobs SET status='antre', galat=NULL, dibuat=now() "
+                    "WHERE job_jenis='posting' AND status='jeda' "
+                    "AND galat='posting_kill_switch' AND EXISTS ("
+                    "SELECT 1 FROM gerbang_kirim WHERE id=1 AND NOT kill_switch)", [])
+            for channel in POSTING_CHANNELS:
+                gate = send_gate_state(channel, now_epoch())
+                if not gate["killSwitch"] and gate["used"] < gate["cap"]:
+                    execute("UPDATE scrape_jobs j SET status='antre', galat=NULL, "
+                            "dibuat=now() WHERE j.job_jenis='posting' "
+                            "AND j.status='jeda' AND j.galat='posting_cap_reached' "
+                            "AND EXISTS (SELECT 1 FROM jadwal_posting p "
+                            "WHERE p.id=(j.parameter->>'jadwalId')::uuid "
+                            "AND p.channel=$1)", [channel])
+            if posting_mock() is not None:
+                execute("UPDATE scrape_jobs SET status='antre', galat=NULL, dibuat=now() "
+                        "WHERE job_jenis='posting' AND status='jeda' "
+                        "AND galat='posting_not_connected'", [])
             if last_sweep_check is None or now - last_sweep_check >= 60.0:
                 if schedule_tunda_sweep():
                     last_sweep_check = now
