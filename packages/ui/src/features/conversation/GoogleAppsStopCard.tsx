@@ -107,7 +107,6 @@ export function GoogleAppsStopCard(props: GoogleAppsStopCardProps) {
           agent={props.agent}
           mood={thanked() ? "responded" : "working"}
           workingFaces
-          transition="dissolve"
           motion="always"
           class="credits-hold-avatar"
         />

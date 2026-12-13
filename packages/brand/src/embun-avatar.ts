@@ -17,6 +17,19 @@ import type { AvatarMood } from "./bloub-avatar-motion";
 
 export type EmbunRole = "agent" | "head" | "ceo";
 
+/**
+ * The two Embun finishes the picker offers. `plush` is the soft Embun, with a shoulder
+ * highlight and a ground shadow. `flat` is the solid Embun, with neither. Both draw the same
+ * drop, nub and face; neither draws a shape from before Embun.
+ */
+export type EmbunFinish = "plush" | "flat";
+
+export const EMBUN_FINISHES: readonly EmbunFinish[] = ["plush", "flat"];
+
+/** The eye types the picker offers: upright oval, round, wide bean. */
+export const EMBUN_EYE_TYPES = [0, 1, 2] as const;
+export type EmbunEyeType = (typeof EMBUN_EYE_TYPES)[number];
+
 export type EmbunPose =
   | "rest"
   | "idle"
@@ -57,7 +70,7 @@ export const EMBUN_POSE_FOR_MOOD: Readonly<Record<AvatarMood, EmbunPose>> = {
 export interface EmbunParams {
   /** Body half width factor, 0.92 to 1.08. */
   belly: number;
-  /** Nub height in viewBox units, 8 to 14 before the CEO factor. */
+  /** Nub height in viewBox units, 9.5 to 15 before the CEO factor. */
   nubHeight: number;
   /** Nub lean in degrees, minus 13 to 13. */
   lean: number;
@@ -66,7 +79,7 @@ export interface EmbunParams {
   /** Half the eye distance in viewBox units. */
   eyeGap: number;
   /** 0 upright oval, 1 round, 2 wide bean. */
-  eyeType: 0 | 1 | 2;
+  eyeType: EmbunEyeType;
   glintSide: -1 | 1;
 }
 
@@ -137,6 +150,10 @@ export interface EmbunOptions {
   color?: AvatarColor | null;
   role?: EmbunRole;
   pose?: EmbunPose;
+  /** The finish. Without it the seed says: a flat seed draws flat, every other seed plush. */
+  finish?: EmbunFinish;
+  /** The eye type. Without it the seed says. */
+  eyeType?: EmbunEyeType;
   /** The drawn size in pixels. It sets the level of detail, not the geometry scale. */
   size?: number;
 }
@@ -216,7 +233,7 @@ function mulberry32(start: number): () => number {
 export function embunParams(seed: string): EmbunParams {
   const random = mulberry32(hashSeed(seed));
   const belly = 0.92 + random() * 0.16;
-  const nubHeight = 8 + random() * 6;
+  const nubHeight = 9.5 + random() * 5.5;
   const lean = -13 + random() * 26;
   const squash = random() * 0.18;
   const eyeGap = 6.4 + random() * 2.2;
@@ -249,8 +266,10 @@ export function embunGeometry(options: EmbunOptions): EmbunGeometry {
   const pose = options.pose ?? "idle";
   const size = options.size ?? 32;
   const spec = POSES[pose];
-  const params = embunParams(options.seed);
-  const hue = ((options.hue ?? embunHueForSeed(options.seed)) % 360) + 360;
+  const identity = embunSeedIdentity(options.seed);
+  const params = { ...embunParams(identity.variant), eyeType: options.eyeType ?? identity.eyeType };
+  const finish = options.finish ?? identity.finish;
+  const hue = ((options.hue ?? embunHueForSeed(identity.variant)) % 360) + 360;
   const hueDegrees = hue % 360;
 
   // A colour the owner chose draws exactly as chosen. The shade and the ink mix from it, so
@@ -439,13 +458,14 @@ export function embunGeometry(options: EmbunOptions): EmbunGeometry {
     bodyFill,
     shadeFill,
     inkFill,
-    shadow: big
-      ? { kind: "ellipse", cx, cy: 59.5, rx: f(radius * 0.92), ry: 2.6, fill: shadeFill, opacity: 0.28 }
-      : null,
+    shadow:
+      big && finish === "plush"
+        ? { kind: "ellipse", cx, cy: 59.5, rx: f(radius * 0.92), ry: 2.6, fill: shadeFill, opacity: 0.28 }
+        : null,
     bodyTransform: `rotate(${spec.bodyRot} 32 56) translate(0 ${f(56 * (1 - spec.bodyScaleY))}) scale(1 ${spec.bodyScaleY})`,
     bodyPath,
     highlight:
-      size >= 32
+      size >= 32 && finish === "plush"
         ? {
             kind: "ellipse",
             cx: f(cx - radius * 0.42),
@@ -512,35 +532,92 @@ export function embunAvatarSvg(options: EmbunOptions): string {
 }
 
 /**
- * A seed that ends in a face a person picked in the Bloub picker: `:face:` or `:flat:` plus a
- * number, or a picker candidate `:avatar:` plus batch and number. Such a seed is a choice the
- * person made, so the avatar keeps drawing that Bloub face.
+ * The seed grammar of a picked Embun: `embun:v1:<finish>:<eye>:<variant>`. The variant is
+ * hashed for the body width, the nub, the eye gap and the glint side, and it may itself
+ * contain colons, so the parser splits on the first four colons only. A seed that does not
+ * parse, including a future `embun:v2:` seed, reads as a plain variant and never throws.
+ *
+ * A seed from before Embun reads as the Embun nearest the choice it carried: the whole old
+ * seed is the variant, a `:flat:` seed keeps the flat finish, and the eye type comes from
+ * the hash. Migration 79 writes exactly that reading back as a grammar seed, so an agent
+ * draws the same Embun before and after the migration, and on a peer that still sends the
+ * old seed. A custom photo is not a seed and is never rewritten.
  */
-const PICKED_FACE_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
+const EMBUN_SEED_PATTERN = /^embun:v1:(plush|flat):([0-2]):(.+)$/;
+const LEGACY_PICKED_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
+const LEGACY_FLAT_SEED_PATTERN = /:flat:\d+$/;
+const FIRST_AGENT_SEED_PATTERN = /^first-bot(?::(?:face|flat):\d+)?$/;
 
-/**
- * A seed the first-agent flow gave an agent before Embun: `first-bot`, or a flat squircle
- * `first-bot:flat:<n>` (older: `first-bot:face:<n>`). No person picked that face; the flow
- * assigned it, so it is a default and draws Embun. The settings picker writes `<agentId>:...`
- * and an agent id is never the literal `first-bot`, so a picked face never matches this.
- */
-const FIRST_AGENT_DEFAULT_SEED_PATTERN = /^first-bot(?::(?:face|flat):\d+)?$/;
+/** The longest seed a released peer accepts (`AVATAR_SEED_PATTERN` in the contracts). */
+const AVATAR_SEED_MAX_LENGTH = 128;
 
-export type GeneratedAvatarKind = "embun" | "bloub";
-
-/**
- * Which generated avatar an agent draws when it has no custom picture. Embun is the default,
- * including the seed the first-agent flow assigned before Embun existed. A Bloub shape or
- * expression preview, and a seed that carries a picked Bloub face, keep drawing Bloub, so a
- * choice the person already made stays on screen.
- */
-export function resolveGeneratedAvatarKind(input: {
-  seed: string;
-  shapePreview: boolean;
-  expressionPreview: boolean;
-}): GeneratedAvatarKind {
-  if (input.shapePreview || input.expressionPreview) return "bloub";
-  if (FIRST_AGENT_DEFAULT_SEED_PATTERN.test(input.seed)) return "embun";
-  if (PICKED_FACE_SEED_PATTERN.test(input.seed)) return "bloub";
-  return "embun";
+export interface EmbunSeedIdentity {
+  finish: EmbunFinish;
+  eyeType: EmbunEyeType;
+  variant: string;
 }
+
+/** What a seed draws: its finish, its eye type and the variant that is hashed. */
+export function embunSeedIdentity(seed: string): EmbunSeedIdentity {
+  const parsed = EMBUN_SEED_PATTERN.exec(seed);
+  if (parsed) {
+    return {
+      finish: parsed[1] === "flat" ? "flat" : "plush",
+      eyeType: parsed[2] === "0" ? 0 : parsed[2] === "2" ? 2 : 1,
+      variant: parsed[3] ?? seed,
+    };
+  }
+  return {
+    finish: LEGACY_FLAT_SEED_PATTERN.test(seed) ? "flat" : "plush",
+    eyeType: embunParams(seed).eyeType,
+    variant: seed,
+  };
+}
+
+/** The grammar seed for one picked Embun. */
+export function embunSeedForChoice(choice: EmbunSeedIdentity): string {
+  return `embun:v1:${choice.finish}:${choice.eyeType}:${choice.variant}`;
+}
+
+/** True when a seed carries a face picked, or assigned, before Embun. */
+export function isLegacyAvatarSeed(seed: string): boolean {
+  return FIRST_AGENT_SEED_PATTERN.test(seed) || LEGACY_PICKED_SEED_PATTERN.test(seed);
+}
+
+/**
+ * The grammar seed migration 79 writes for a legacy seed: the same reading
+ * `embunSeedIdentity` already draws, written down. Null when the seed needs no rewrite:
+ * a plain seed, a grammar seed, or a legacy seed so long that the grammar form would pass
+ * the length a released peer accepts. That seed stays legacy and keeps drawing the same
+ * Embun through the reading above.
+ */
+export function migratedEmbunSeed(seed: string): string | null {
+  if (!isLegacyAvatarSeed(seed)) return null;
+  const migrated = embunSeedForChoice(embunSeedIdentity(seed));
+  return migrated.length <= AVATAR_SEED_MAX_LENGTH ? migrated : null;
+}
+
+/** One colour of the Embun picker: a hue anchor, its body colour and the hue a peer reads. */
+export interface EmbunColorChoice {
+  /** The Embun hue anchor, in degrees. */
+  anchor: number;
+  /** The body colour the anchor draws, saved as `avatarColor`. */
+  color: AvatarColor;
+  /** The nearest hue a released peer knows, saved as `avatarHue`. */
+  hue: AvatarHue;
+}
+
+/**
+ * The colours of the Embun picker: the eight hue anchors the seed chooses from, as the body
+ * colour each anchor draws. No colour from the picker before Embun is offered.
+ */
+export const EMBUN_COLOR_CHOICES: readonly EmbunColorChoice[] = [
+  { anchor: 25, color: "#d07839", hue: 30 },
+  { anchor: 65, color: "#c4d039", hue: 55 },
+  { anchor: 110, color: "#52d039", hue: 100 },
+  { anchor: 160, color: "#39d09e", hue: 150 },
+  { anchor: 210, color: "#3985d0", hue: 215 },
+  { anchor: 260, color: "#6b39d0", hue: 245 },
+  { anchor: 310, color: "#d039b7", hue: 320 },
+  { anchor: 350, color: "#d03952", hue: 0 },
+];

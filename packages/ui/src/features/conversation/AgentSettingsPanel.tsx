@@ -1,4 +1,14 @@
-import type { ExpressionId } from "@norbert_bodziony/bloub";
+import {
+  EMBUN_COLOR_CHOICES,
+  EMBUN_EYE_TYPES,
+  EMBUN_FINISHES,
+  EMBUN_POSES,
+  type EmbunEyeType,
+  type EmbunFinish,
+  embunParams,
+  embunSeedForChoice,
+  embunSeedIdentity,
+} from "@openbot/brand/embun-avatar";
 import {
   agentProviderDescriptor,
   agentProviderName,
@@ -68,21 +78,6 @@ import {
   Text,
 } from "@openbot/ui";
 import { normalizeAvatarFile } from "@openbot/ui/avatar-image";
-import {
-  AVATAR_EXPRESSIONS,
-  AVATAR_STYLES,
-  type AvatarColorChoice,
-  type AvatarStyle,
-  avatarDefaultSeed,
-  avatarHueForColor,
-  avatarSeedForFace,
-  avatarStyleForSeed,
-  bloubAvatarProfile,
-  isAvatarColorChoice,
-  PASTEL_AVATAR_COLOR_CHOICES,
-  SUPPORTED_AVATAR_SILHOUETTES,
-  type SupportedAvatarSilhouetteId,
-} from "@openbot/ui/bloub-avatar";
 import { ProviderModelPicker } from "@openbot/ui/components/ProviderModelPicker";
 import { findModelOption } from "@openbot/ui/components/provider-accounts";
 import { ResizableTextarea } from "@openbot/ui/components/ResizableTextarea";
@@ -116,7 +111,7 @@ import {
   untrack,
 } from "solid-js";
 import { useText } from "../../text";
-import { avatarColorChoiceLabel } from "../agents/avatar-hue-label";
+import { EMBUN_ANCHOR_LABEL } from "../agents/avatar-hue-label";
 import { SERVER_NOTIFICATION_LEVEL_LABELS } from "../servers/ServerActionItems";
 import { AgentChatColorRow } from "../settings/ChatColorSetting";
 import { AgentDeleteHistoryDialog } from "./AgentDeleteHistoryDialog";
@@ -485,13 +480,13 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
   const agentForeignProvider = () => foreignProvider(props.agent.provider);
   /** The provider whose capabilities apply. A foreign agent leaves `draft.runtime.provider` stale. */
   const knownProvider = () => (agentForeignProvider() === undefined ? draft.runtime.provider : undefined);
-  /** The shape, eyes and automatic colour that the saved seed draws. */
-  const avatarFace = createMemo(() => bloubAvatarProfile(draft.avatar.seed, null));
-  /** Plush or flat. The saved seed says which, so every app that knows styles draws the same one. */
-  const avatarStyle = createMemo(() => avatarStyleForSeed(draft.avatar.seed));
-  const avatarResetSeed = createMemo(() => avatarDefaultSeed(props.agent.id, avatarStyle()));
-  const avatarColorSelected = (choice: AvatarColorChoice) =>
-    isAvatarColorChoice(choice, draft.avatar.hue, draft.avatar.color);
+  /** The Embun the saved seed draws: its finish, eye type and variant. A seed from before
+   * Embun reads as the Embun nearest the choice it carried, so the picker shows that Embun. */
+  const avatarIdentity = createMemo(() => embunSeedIdentity(draft.avatar.seed));
+  const avatarVariants = createMemo(() => Array.from({ length: 12 }, (_, index) => `${props.agent.id}-${index}`));
+  const avatarResetSeed = createMemo(() =>
+    embunSeedForChoice({ finish: "plush", eyeType: embunParams(props.agent.id).eyeType, variant: props.agent.id }),
+  );
   const automaticColorSelected = () => draft.avatar.hue === null && draft.avatar.color === null;
   let avatarPickerRoot: HTMLDivElement | undefined;
   let avatarFileInput: HTMLInputElement | undefined;
@@ -795,45 +790,21 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
   }
 
   /**
-   * Saves a generated face. The automatic colour comes from the seed, so a face on the automatic colour
-   * that the new seed would colour differently keeps `color` as a chosen one. Back on the agent's own
-   * seed, a hue that only kept the colour of that seed is automatic again.
+   * Saves a picked Embun. The seed carries the finish, the eye type and the variant, so every
+   * surface draws the same Embun with no new saved field. A custom picture is removed first,
+   * as it was for a generated face before Embun: picking an Embun is picking the avatar.
    */
-  async function selectGeneratedAvatar(seed: string, color: string): Promise<void> {
-    const seedColor = bloubAvatarProfile(seed, null).color;
-    let hue: AvatarHue | null | undefined;
-    if (automaticColorSelected() && seedColor !== color) hue = avatarHueForColor(color) ?? undefined;
-    else if (
-      seed === props.agent.id &&
-      draft.avatar.color === null &&
-      draft.avatar.hue === avatarHueForColor(seedColor)
-    ) {
-      hue = null;
-    }
+  async function selectEmbun(change: {
+    finish?: EmbunFinish;
+    eyeType?: EmbunEyeType;
+    variant?: string;
+  }): Promise<void> {
+    const seed = embunSeedForChoice({ ...avatarIdentity(), ...change });
     if (avatarUrl() && !(await setCustomAvatar(null))) return;
     setDraft((state) => {
       state.avatar.seed = seed;
-      if (hue !== undefined) state.avatar.hue = hue;
     });
-    await saveAgentPatch(hue === undefined ? { avatarSeed: seed } : { avatarSeed: seed, avatarHue: hue });
-  }
-
-  /** Draws the chosen shape, eyes or style, and keeps the rest of the face. */
-  async function selectAvatarFace(change: {
-    shape?: SupportedAvatarSilhouetteId;
-    expression?: ExpressionId;
-    style?: AvatarStyle;
-  }): Promise<void> {
-    const current = avatarFace();
-    const face = { shape: change.shape ?? current.shape, expression: change.expression ?? current.expression };
-    const style = change.style ?? avatarStyle();
-    // The agent's own plush face is its ID, so Plush after Flat saves the seed that the agent had.
-    const own = bloubAvatarProfile(props.agent.id, null);
-    const seed =
-      style === "plush" && own.shape === face.shape && own.expression === face.expression
-        ? props.agent.id
-        : avatarSeedForFace(props.agent.id, face, style);
-    await selectGeneratedAvatar(seed, current.color);
+    await saveAgentPatch({ avatarSeed: seed });
   }
 
   async function selectModel(
@@ -1181,13 +1152,13 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                     </Button>
                     <div class="avatar-editor-divider" />
                     <div class="avatar-editor-heading">
-                      <span>{t("agentSettings.avatar.shape")}</span>
+                      <span>{t("agentSettings.avatar.variant")}</span>
                       <div class="avatar-editor-heading-end">
                         <SlidingTabs.Root
-                          value={avatarStyle()}
+                          value={avatarIdentity().finish}
                           onChange={(value) => {
-                            const style = AVATAR_STYLES.find((option) => option === value);
-                            if (style && style !== avatarStyle()) void selectAvatarFace({ style });
+                            const finish = EMBUN_FINISHES.find((option) => option === value);
+                            if (finish && finish !== avatarIdentity().finish) void selectEmbun({ finish });
                           }}
                         >
                           <SlidingTabs.List class="avatar-style-tabs" aria-label={t("agentSettings.avatar.style")}>
@@ -1205,12 +1176,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                               variant="outline"
                               type="button"
                               label={t("agentSettings.avatar.resetToId")}
-                              onClick={() =>
-                                void selectGeneratedAvatar(
-                                  avatarResetSeed(),
-                                  bloubAvatarProfile(props.agent.id, null).color,
-                                )
-                              }
+                              onClick={() => void selectEmbun({ ...embunSeedIdentity(avatarResetSeed()) })}
                             >
                               <RotateCcw aria-hidden="true" />
                             </IconButton>
@@ -1219,34 +1185,34 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                             variant="outline"
                             type="button"
                             label={t("agentSettings.avatar.shuffle")}
-                            onClick={() => void selectAvatarFace(randomAvatarFace(avatarFace()))}
+                            onClick={() =>
+                              void selectEmbun({ variant: randomOther(avatarVariants(), avatarIdentity().variant) })
+                            }
                           >
                             <Shuffle aria-hidden="true" />
                           </IconButton>
                         </div>
                       </div>
                     </div>
-                    <fieldset class="avatar-face-grid avatar-shape-grid" aria-label={t("agentSettings.avatar.shapes")}>
-                      <For each={SUPPORTED_AVATAR_SILHOUETTES}>
-                        {(shape, index) => (
+                    <fieldset class="avatar-face-grid" aria-label={t("agentSettings.avatar.variants")}>
+                      <For each={avatarVariants()}>
+                        {(variant, index) => (
                           <Button
                             variant="ghost"
                             type="button"
                             class={[
                               "avatar-face-choice",
-                              { "avatar-choice-selected": !avatarUrl() && avatarFace().shape === shape },
+                              { "avatar-choice-selected": !avatarUrl() && avatarIdentity().variant === variant },
                             ]}
-                            aria-label={t("agentSettings.avatar.shapeOption", { number: index() + 1 })}
-                            aria-pressed={!avatarUrl() && avatarFace().shape === shape ? "true" : "false"}
+                            aria-label={t("agentSettings.avatar.variantOption", { number: index() + 1 })}
+                            aria-pressed={!avatarUrl() && avatarIdentity().variant === variant ? "true" : "false"}
                             data-cuelume-tap="select"
-                            onClick={() => void selectAvatarFace({ shape })}
+                            onClick={() => void selectEmbun({ variant })}
                           >
                             <AgentAvatar
-                              seed={draft.avatar.seed}
+                              seed={embunSeedForChoice({ ...avatarIdentity(), variant })}
                               hue={draft.avatar.hue}
                               color={draft.avatar.color}
-                              shape={shape}
-                              transition="cut"
                             />
                           </Button>
                         )}
@@ -1260,31 +1226,49 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                       class="avatar-face-grid avatar-eyes-grid"
                       aria-label={t("agentSettings.avatar.eyesLabel")}
                     >
-                      <For each={AVATAR_EXPRESSIONS}>
-                        {(expression, index) => (
+                      <For each={EMBUN_EYE_TYPES}>
+                        {(eyeType, index) => (
                           <Button
                             variant="ghost"
                             type="button"
                             class={[
                               "avatar-face-choice",
-                              { "avatar-choice-selected": !avatarUrl() && avatarFace().expression === expression },
+                              { "avatar-choice-selected": !avatarUrl() && avatarIdentity().eyeType === eyeType },
                             ]}
                             aria-label={t("agentSettings.avatar.eyesOption", { number: index() + 1 })}
-                            aria-pressed={!avatarUrl() && avatarFace().expression === expression ? "true" : "false"}
+                            aria-pressed={!avatarUrl() && avatarIdentity().eyeType === eyeType ? "true" : "false"}
                             data-cuelume-tap="select"
-                            onClick={() => void selectAvatarFace({ expression })}
+                            onClick={() => void selectEmbun({ eyeType })}
                           >
                             <AgentAvatar
                               seed={draft.avatar.seed}
                               hue={draft.avatar.hue}
                               color={draft.avatar.color}
-                              expression={expression}
-                              transition="cut"
+                              eyeType={eyeType}
                             />
                           </Button>
                         )}
                       </For>
                     </fieldset>
+                    <div class="avatar-editor-divider" />
+                    <div class="avatar-editor-heading">
+                      <span>{t("agentSettings.avatar.poses")}</span>
+                    </div>
+                    <p class="avatar-poses-note">{t("agentSettings.avatar.posesNote")}</p>
+                    <div class="avatar-face-grid avatar-shape-grid" aria-hidden="true">
+                      <For each={EMBUN_POSES}>
+                        {(pose) => (
+                          <span class="avatar-pose-tile">
+                            <AgentAvatar
+                              seed={draft.avatar.seed}
+                              hue={draft.avatar.hue}
+                              color={draft.avatar.color}
+                              embunPose={pose}
+                            />
+                          </span>
+                        )}
+                      </For>
+                    </div>
                     <div class="avatar-editor-divider" />
                     <div class="avatar-editor-heading">
                       <span>{t("agentSettings.avatar.color")}</span>
@@ -1309,14 +1293,19 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                           {t("agentSettings.avatar.autoInitial")}
                         </span>
                       </Button>
-                      <For each={PASTEL_AVATAR_COLOR_CHOICES}>
+                      <For each={EMBUN_COLOR_CHOICES}>
                         {(option) => (
                           <Button
                             variant="ghost"
                             type="button"
-                            class={["avatar-color-choice", { "avatar-choice-selected": avatarColorSelected(option) }]}
-                            aria-label={t("agentSettings.avatar.hueColor", { hue: t(avatarColorChoiceLabel(option)) })}
-                            aria-pressed={avatarColorSelected(option) ? "true" : "false"}
+                            class={[
+                              "avatar-color-choice",
+                              { "avatar-choice-selected": draft.avatar.color === option.color },
+                            ]}
+                            aria-label={t("agentSettings.avatar.hueColor", {
+                              hue: t(EMBUN_ANCHOR_LABEL[option.anchor] ?? "agent.color.blue"),
+                            })}
+                            aria-pressed={draft.avatar.color === option.color ? "true" : "false"}
                             data-cuelume-tap="select"
                             onClick={() => {
                               setDraft((state) => {
@@ -1326,7 +1315,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                               void saveAgentPatch({ avatarHue: option.hue, avatarColor: option.color });
                             }}
                           >
-                            <span class="avatar-color-swatch" style={{ background: option.swatch }} />
+                            <span class="avatar-color-swatch" style={{ background: option.color }} />
                           </Button>
                         )}
                       </For>
@@ -1835,17 +1824,6 @@ const ACCESS_LABEL = {
   ask: "agentSettings.access.ask",
   full: "agentSettings.access.full",
 } as const satisfies Record<AgentPermissionLevel, AppTextKey>;
-
-/** Another shape and other eyes, never the ones the face has now. */
-function randomAvatarFace(current: { shape: SupportedAvatarSilhouetteId; expression: ExpressionId }): {
-  shape: SupportedAvatarSilhouetteId;
-  expression: ExpressionId;
-} {
-  return {
-    shape: randomOther(SUPPORTED_AVATAR_SILHOUETTES, current.shape),
-    expression: randomOther(AVATAR_EXPRESSIONS, current.expression),
-  };
-}
 
 function randomOther<T>(items: readonly T[], current: T): T {
   const others = items.filter((item) => item !== current);

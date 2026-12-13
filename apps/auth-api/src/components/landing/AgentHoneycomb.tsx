@@ -158,7 +158,6 @@ export function AgentHoneycomb(props: { rows: HoneycombCell[][]; stillUnder: () 
                       <AgentAvatar
                         seed={cell.tile.seed}
                         hue={null}
-                        shape="squircle"
                         motion={awake().has(cell.index) && !scrolling() ? "always" : "hover"}
                         animationOffset={scatteredPhase(cell.index)}
                         followPointer={hovered() === cell.index}

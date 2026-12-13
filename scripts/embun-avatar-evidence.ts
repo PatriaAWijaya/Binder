@@ -14,6 +14,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   EMBUN_CEO_NUB_FACTOR,
+  EMBUN_COLOR_CHOICES,
+  EMBUN_EYE_TYPES,
+  EMBUN_FINISHES,
   EMBUN_GOLD,
   EMBUN_POSE_FOR_MOOD,
   EMBUN_POSES,
@@ -21,7 +24,10 @@ import {
   embunAvatarSvg,
   embunGeometry,
   embunParams,
-  resolveGeneratedAvatarKind,
+  embunSeedForChoice,
+  embunSeedIdentity,
+  isLegacyAvatarSeed,
+  migratedEmbunSeed,
 } from "../packages/brand/src/embun-avatar";
 
 const results: Array<{ name: string; pass: boolean; detail?: string }> = [];
@@ -127,23 +133,66 @@ check(
   moodPoses.join(","),
 );
 
-// Which generated avatar draws. Embun is the default, a preview and a picked Bloub seed
-// keep Bloub.
-const kindCases: Array<[string, Parameters<typeof resolveGeneratedAvatarKind>[0], string]> = [
-  ["plain seed", { seed: "agent-1", shapePreview: false, expressionPreview: false }, "embun"],
-  ["shape preview", { seed: "agent-1", shapePreview: true, expressionPreview: false }, "bloub"],
-  ["expression preview", { seed: "agent-1", shapePreview: false, expressionPreview: true }, "bloub"],
-  ["picked face seed", { seed: "agent-1:face:3", shapePreview: false, expressionPreview: false }, "bloub"],
-  ["picked flat seed", { seed: "agent-1:flat:3", shapePreview: false, expressionPreview: false }, "bloub"],
-  ["picker candidate seed", { seed: "agent-1:avatar:2:5", shapePreview: false, expressionPreview: false }, "bloub"],
-  ["first-agent fallback seed", { seed: "first-bot", shapePreview: false, expressionPreview: false }, "embun"],
-  ["first-agent flat seed", { seed: "first-bot:flat:5", shapePreview: false, expressionPreview: false }, "embun"],
-  ["first-agent face seed", { seed: "first-bot:face:5", shapePreview: false, expressionPreview: false }, "embun"],
-  ["first-agent embun seed", { seed: "first-bot:embun:2", shapePreview: false, expressionPreview: false }, "embun"],
+// Every seed draws Embun. A legacy seed and its migrated grammar seed draw the same Embun,
+// a plain seed needs no rewrite, and a photo is not a seed.
+const legacySeeds = [
+  "first-bot",
+  "first-bot:flat:27",
+  "first-bot:face:193",
+  "agent-1:face:3",
+  "agent-1:flat:3",
+  "agent-1:avatar:2:5",
 ];
-for (const [name, input, expected] of kindCases) {
-  check(`resolve ${name}`, resolveGeneratedAvatarKind(input) === expected, expected);
+for (const legacy of legacySeeds) {
+  const migrated = migratedEmbunSeed(legacy);
+  check(
+    `legacy seed ${legacy} migrates and draws the same Embun`,
+    isLegacyAvatarSeed(legacy) &&
+      migrated !== null &&
+      embunAvatarSvg({ seed: migrated, size: 96 }) === embunAvatarSvg({ seed: legacy, size: 96 }),
+    migrated ?? "null",
+  );
 }
+check("plain seed needs no rewrite", migratedEmbunSeed("agent-1") === null && !isLegacyAvatarSeed("agent-1"));
+check(
+  "grammar seed needs no rewrite",
+  migratedEmbunSeed("embun:v1:flat:1:agent-1") === null && !isLegacyAvatarSeed("embun:v1:flat:1:agent-1"),
+);
+check(
+  "unknown embun version reads as a plain variant",
+  embunSeedIdentity("embun:v2:flat:1:agent-1").variant === "embun:v2:flat:1:agent-1",
+);
+
+// The picker offers only Embun: twelve variants, two finishes that are both Embun, three eye
+// types and eight hue anchors. No choice writes a legacy seed.
+const pickerAgent = "agent-picker";
+const variantSeeds = Array.from({ length: 12 }, (_, index) =>
+  embunSeedForChoice({ finish: "plush", eyeType: 1, variant: `${pickerAgent}-${index}` }),
+);
+check(
+  "picker variants distinct and never legacy",
+  new Set(variantSeeds.map((value) => embunAvatarSvg({ seed: value, size: 96 }))).size === 12 &&
+    variantSeeds.every((value) => !isLegacyAvatarSeed(value)),
+);
+const finishSvgs = EMBUN_FINISHES.map((finish) =>
+  embunAvatarSvg({ seed: embunSeedForChoice({ finish, eyeType: 1, variant: pickerAgent }), size: 96 }),
+);
+check("both finishes draw Embun and differ", new Set(finishSvgs).size === 2);
+check(
+  "flat finish has no highlight or shadow, plush has both",
+  embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).highlight === null &&
+    embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).shadow === null &&
+    embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).highlight !== null &&
+    embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).shadow !== null,
+);
+const eyeSvgs = EMBUN_EYE_TYPES.map((eyeType) =>
+  embunAvatarSvg({ seed: embunSeedForChoice({ finish: "plush", eyeType, variant: pickerAgent }), size: 96 }),
+);
+check("three eye types distinct", new Set(eyeSvgs).size === 3);
+check(
+  "eight colour anchors distinct",
+  EMBUN_COLOR_CHOICES.length === 8 && new Set(EMBUN_COLOR_CHOICES.map((choice) => choice.color)).size === 8,
+);
 
 const outputDirectory = process.argv[2] ?? join(process.cwd(), ".openbot-build", "embun");
 await mkdir(outputDirectory, { recursive: true });
@@ -181,6 +230,16 @@ ${roles
       `<h2>${role}</h2><div class="grid">${EMBUN_POSES.map((pose) => cell(pose, embunAvatarSvg({ seed, hue: 215, role, pose, size: 112 }))).join("")}</div>`,
   )
   .join("")}
+<h2>Picker: 12 varian Embun</h2>
+<div class="grid">${variantSeeds.map((value, index) => cell(`Varian ${index + 1}`, embunAvatarSvg({ seed: value, size: 72 }))).join("")}</div>
+<h2>Picker: finish Plush dan Flat, keduanya Embun</h2>
+<div class="grid">${EMBUN_FINISHES.map((finish) => cell(finish, embunAvatarSvg({ seed: embunSeedForChoice({ finish, eyeType: 1, variant: pickerAgent }), size: 112 }))).join("")}</div>
+<h2>Picker: 3 tipe mata Embun</h2>
+<div class="grid">${EMBUN_EYE_TYPES.map((eyeType) => cell(`Mata ${eyeType + 1}`, embunAvatarSvg({ seed: embunSeedForChoice({ finish: "plush", eyeType, variant: pickerAgent }), size: 112 }))).join("")}</div>
+<h2>Picker: 8 warna jangkar Embun</h2>
+<div class="grid">${EMBUN_COLOR_CHOICES.map((choice) => cell(`${choice.anchor} ${choice.color}`, embunAvatarSvg({ seed: pickerAgent, color: choice.color, size: 72 }))).join("")}</div>
+<h2>Seed lama menjadi Embun yang sama</h2>
+<div class="grid">${legacySeeds.map((legacy) => cell(`${legacy}<br><small>${migratedEmbunSeed(legacy) ?? ""}</small>`, embunAvatarSvg({ seed: legacy, size: 72 }))).join("")}</div>
 <h2>Uji ukuran 16 dan 32 px</h2>
 <div class="sizes">${roles
   .map((role) =>

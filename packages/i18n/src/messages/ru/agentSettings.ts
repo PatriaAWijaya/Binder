@@ -154,8 +154,6 @@ export const messages = {
   "agentSettings.avatar.style": "Стиль аватара",
   "agentSettings.avatar.stylePlush": "Плюш",
   "agentSettings.avatar.styleFlat": "Плоский",
-  "agentSettings.avatar.shapes": "Формы аватара",
-  "agentSettings.avatar.shapeOption": "Форма {number}",
   "agentSettings.avatar.eyes": "Глаза",
   "agentSettings.avatar.eyesLabel": "Глаза аватара",
   "agentSettings.avatar.eyesOption": "Глаза {number}",
