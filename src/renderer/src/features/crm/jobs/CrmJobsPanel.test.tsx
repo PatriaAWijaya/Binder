@@ -1,0 +1,42 @@
+// Narrow DOM proof for the job queue panel. Behavior assertions only.
+
+import { cleanup, render, screen } from "@solidjs/testing-library";
+import { expect, it } from "vitest";
+import { CrmJobsPanel } from "./CrmJobsPanel";
+import { ACTIVE_JOBS, createFakeJobsPort, INACTIVE_JOBS, jobsFixtureText } from "./jobs-fixtures";
+
+async function scenario(body: () => Promise<void>): Promise<void> {
+  try {
+    await body();
+  } finally {
+    cleanup();
+  }
+}
+
+const text = jobsFixtureText;
+
+it("inactive queue shows the honest state and no table", () =>
+  scenario(async () => {
+    render(() => <CrmJobsPanel port={createFakeJobsPort(INACTIVE_JOBS)} text={text} initialStatus={INACTIVE_JOBS} />);
+    expect(await screen.findByText(text.title)).toBeTruthy();
+    expect(await screen.findByText(text.inactive)).toBeTruthy();
+    expect(screen.queryByText(text.column.job)).toBeNull();
+  }));
+
+it("active queue shows kinds, states, reasons, and counts", () =>
+  scenario(async () => {
+    render(() => <CrmJobsPanel port={createFakeJobsPort()} text={text} initialStatus={ACTIVE_JOBS} />);
+    expect(await screen.findByText(text.kindLabel.scrape)).toBeTruthy();
+    expect(await screen.findByText(text.reasonLabel.scrape_awaiting_verdict)).toBeTruthy();
+    expect(await screen.findByText(text.reasonLabel.dispatch_refused_empty_allowlist)).toBeTruthy();
+    expect(screen.getAllByText(text.stateLabel.jeda).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("1").length).toBeGreaterThanOrEqual(3);
+  }));
+
+it("empty active queue shows the empty sentence", () =>
+  scenario(async () => {
+    const empty = { ...INACTIVE_JOBS, state: "active" as const };
+    render(() => <CrmJobsPanel port={createFakeJobsPort(empty)} text={text} initialStatus={empty} />);
+    expect(await screen.findByText(text.empty)).toBeTruthy();
+    expect(await screen.findByText(text.countsHeading)).toBeTruthy();
+  }));

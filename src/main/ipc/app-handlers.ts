@@ -369,6 +369,8 @@ export function appIpcHandlers({
       rejectCrmStudioDraft: payloadHandler(parseCrmStudioDraftInput, (input) => crmStudio.studioRejectDraft(input)),
       // The six CRM MCP plugins. Local only. State and tool counts only.
       getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
+      // The job queue. Local only. States, reasons, and counts only.
+      getCrmJobs: handler(() => crmStudio.jobsStatus()),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

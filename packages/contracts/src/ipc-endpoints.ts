@@ -220,6 +220,7 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmJobsStatus,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginsStatus,
@@ -1132,6 +1133,9 @@ export const IPC_ENDPOINTS = {
     rejectCrmStudioDraft: request<CrmStudioDraftInput, CrmStudioActionResult>()("app:reject-crm-studio-draft"),
     // The six CRM MCP plugins on this computer. State and tool counts only.
     getCrmMcpPlugins: request<undefined, CrmMcpPluginsStatus>()("app:get-crm-mcp-plugins"),
+    // The CRM job queue. Local only. Latest jobs, states, reasons, counts.
+    // The payload, token, path, and loopback address never cross.
+    getCrmJobs: request<undefined, CrmJobsStatus>()("app:get-crm-jobs"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

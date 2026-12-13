@@ -959,6 +959,78 @@ export interface CrmMcpPluginsStatus {
   totalTools: number;
 }
 
+/**
+ * The CRM job queue on this computer. Local only, like activation. Jobs run
+ * one by one in the worker. Drafts stop at drafts and nothing is sent.
+ * Scrape jobs park in jeda until the scrape path is decided. No token, no
+ * path, and no loopback address crosses IPC. The job payload never crosses.
+ */
+export type CrmJobKind =
+  | "segment"
+  | "score-tag"
+  | "draft-followup"
+  | "campaign-run"
+  | "import-csv"
+  | "scrape-contract"
+  | "whatsapp-dispatch"
+  | "scrape"
+  | "enrichment";
+
+/** Queue states, in the words the database stores. */
+export type CrmJobState = "antre" | "berjalan" | "jeda" | "selesai" | "gagal" | "dibatalkan";
+
+/** Stable reason codes. Each one has one plain sentence in the panel. */
+export type CrmJobReason =
+  | "scrape_awaiting_verdict"
+  | "enrichment_awaiting_verdict"
+  | "dispatch_refused_empty_allowlist"
+  | "dispatch_via_main_only"
+  | "lead_held"
+  | "lead_blocked"
+  | "lead_not_found"
+  | "campaign_not_found"
+  | "campaign_has_no_segment"
+  | "invalid_input"
+  | "invalid_csv"
+  | "too_many"
+  | "unknown_source"
+  | "unknown_job"
+  | "job_timeout"
+  | "job_claim_lost"
+  | "worker_interrupted"
+  | "gateway_unavailable"
+  | "internal_error"
+  | "unknown";
+
+export interface CrmJobRow {
+  id: string;
+  kind: CrmJobKind;
+  state: CrmJobState;
+  /** A plain code, never a message, path, or payload. */
+  reason: CrmJobReason | null;
+  /** How many times the runner claimed this job. */
+  attempts: number;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface CrmJobCounts {
+  antre: number;
+  berjalan: number;
+  jeda: number;
+  selesai: number;
+  gagal: number;
+  dibatalkan: number;
+  total: number;
+}
+
+export interface CrmJobsStatus {
+  state: CrmStudioDataState;
+  /** The newest jobs first, at most 20. Empty outside the active state. */
+  jobs: CrmJobRow[];
+  counts: CrmJobCounts;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

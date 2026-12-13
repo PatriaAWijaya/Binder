@@ -54,6 +54,7 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmJobsStatus,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
   type CrmMcpPluginsStatus,
@@ -1543,4 +1544,100 @@ export function decodeCrmMcpPluginsStatus(value: unknown): CrmMcpPluginsStatus {
     .reduce((sum, plugin) => sum + plugin.toolCount, 0);
   if (totalTools !== activeTools) throw new Error("Invalid CRM MCP total tools.");
   return { plugins, totalTools };
+}
+
+const CRM_JOB_KINDS = [
+  "segment",
+  "score-tag",
+  "draft-followup",
+  "campaign-run",
+  "import-csv",
+  "scrape-contract",
+  "whatsapp-dispatch",
+  "scrape",
+  "enrichment",
+] as const;
+const CRM_JOB_STATES = ["antre", "berjalan", "jeda", "selesai", "gagal", "dibatalkan"] as const;
+const CRM_JOB_REASONS = [
+  "scrape_awaiting_verdict",
+  "enrichment_awaiting_verdict",
+  "dispatch_refused_empty_allowlist",
+  "dispatch_via_main_only",
+  "lead_held",
+  "lead_blocked",
+  "lead_not_found",
+  "campaign_not_found",
+  "campaign_has_no_segment",
+  "invalid_input",
+  "invalid_csv",
+  "too_many",
+  "unknown_source",
+  "unknown_job",
+  "job_timeout",
+  "job_claim_lost",
+  "worker_interrupted",
+  "gateway_unavailable",
+  "internal_error",
+  "unknown",
+] as const;
+const CRM_JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function jobIso(value: unknown, label: string): string {
+  if (typeof value !== "string" || value.length > 40) throw new Error(`Invalid ${label}.`);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date.toISOString() !== value) throw new Error(`Invalid ${label}.`);
+  return value;
+}
+
+/**
+ * Strict decoder for the job queue. Exact fields at every level, at most 20
+ * jobs, known kinds, states, and reason codes only. The counts must add up
+ * to the total. Outside the active state the list is empty and counts are
+ * zero, so stale jobs never read as live. No payload, token, path, or
+ * loopback address can ride along under a new name.
+ */
+export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
+  const status = decodeRecord(value, "CRM jobs status");
+  exactKeys(status, ["state", "jobs", "counts"], "CRM jobs status");
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM jobs state.");
+  }
+  const countsRecord = decodeRecord(status.counts, "CRM job counts");
+  exactKeys(countsRecord, [...CRM_JOB_STATES, "total"], "CRM job counts");
+  const counts = {
+    antre: countValue(countsRecord.antre, "CRM job count"),
+    berjalan: countValue(countsRecord.berjalan, "CRM job count"),
+    jeda: countValue(countsRecord.jeda, "CRM job count"),
+    selesai: countValue(countsRecord.selesai, "CRM job count"),
+    gagal: countValue(countsRecord.gagal, "CRM job count"),
+    dibatalkan: countValue(countsRecord.dibatalkan, "CRM job count"),
+    total: countValue(countsRecord.total, "CRM job count"),
+  };
+  const sum = CRM_JOB_STATES.reduce((total, state) => total + counts[state], 0);
+  if (sum !== counts.total) throw new Error("Invalid CRM job counts total.");
+  const jobs = boundedList(status.jobs, 20, "CRM jobs", (entry) => {
+    const job = decodeRecord(entry, "CRM job");
+    exactKeys(job, ["id", "kind", "state", "reason", "attempts", "createdAt", "finishedAt"], "CRM job");
+    if (typeof job.id !== "string" || !CRM_JOB_ID.test(job.id)) throw new Error("Invalid CRM job id.");
+    if (!isOneOf(CRM_JOB_KINDS, job.kind)) throw new Error("Invalid CRM job kind.");
+    if (!isOneOf(CRM_JOB_STATES, job.state)) throw new Error("Invalid CRM job state.");
+    if (job.reason !== null && !isOneOf(CRM_JOB_REASONS, job.reason)) {
+      throw new Error("Invalid CRM job reason.");
+    }
+    const attempts = countValue(job.attempts, "CRM job attempts");
+    if (attempts > 100) throw new Error("Invalid CRM job attempts.");
+    return {
+      id: job.id,
+      kind: job.kind,
+      state: job.state,
+      reason: job.reason,
+      attempts,
+      createdAt: jobIso(job.createdAt, "CRM job created time"),
+      finishedAt: job.finishedAt === null ? null : jobIso(job.finishedAt, "CRM job finished time"),
+    };
+  });
+  if (status.state !== "active" && (jobs.length !== 0 || counts.total !== 0)) {
+    throw new Error("Invalid CRM jobs outside the active state.");
+  }
+  return { state: status.state, jobs, counts };
 }

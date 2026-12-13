@@ -1,6 +1,6 @@
 """CRM Studio worker: supervised sidecar for the BINDER Electron main process."""
 from __future__ import annotations
-import csv, hmac, io, json, os, signal, sys, threading, urllib.request, uuid
+import csv, hmac, io, json, os, signal, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
@@ -38,6 +38,8 @@ class State:
         self.counts: Row | None = None
         self.done = 0
         self.refused = 0
+        self.runner = {"claimed": 0, "done": 0, "failed": 0, "paused": 0,
+                       "recovered": 0, "cycles": 0, "maxCycle": 0, "running": None}
 
     def add(self, done: int = 0, refused: int = 0) -> None:
         with self.lock:
@@ -56,7 +58,8 @@ class State:
                     "runtime": cfg["runtimeLabel"] if cfg else None,
                     "python": sys.version.split()[0],
                     "counts": dict(self.counts) if self.counts else None,
-                    "jobs": {"done": self.done, "refused": self.refused}}
+                    "jobs": {"done": self.done, "refused": self.refused},
+                    "runner": dict(self.runner)}
 
 
 STATE = State()
@@ -98,6 +101,15 @@ def parse_config(line: str) -> Row:
     allow = wd.get("allowlist")
     if not isinstance(allow, list) or not all(isinstance(a, str) for a in allow):
         raise ValueError("allowlist")
+    runner = cfg.get("jobRunner")
+    if runner is not None:
+        if not isinstance(runner, dict):
+            raise ValueError("jobRunner")
+        for key, lo, hi in (("pollMs", 50, 60000), ("claimDelayMs", 0, 60000),
+                            ("maxPerCycle", 1, 50), ("timeoutMs", 100, 600000),
+                            ("staleMs", 1000, 3600000), ("maxAttempts", 1, 10)):
+            if key in runner and (not _is_int(runner[key]) or not lo <= runner[key] <= hi):
+                raise ValueError("jobRunner." + key)
     return cfg
 
 
@@ -112,9 +124,22 @@ def read_config(ready: threading.Event) -> None:
 
 # ---------- Gateway client ----------
 
+_TL = threading.local()
+
+
 def gateway_call(kind: str, sql: str | None = None, params: list[Any] | None = None,
                  statements: list[Row] | None = None) -> list[Row]:
-    """Call the database gateway and return the result rows."""
+    """Call the database gateway and return the result rows.
+
+    A queued job carries a deadline in thread local storage. The check here
+    stops the job at its next gateway call after the deadline. One call in
+    flight can still finish. That call has its own 10 second limit.
+    """
+    deadline = getattr(_TL, "deadline", None)
+    if deadline is not None and time.monotonic() > deadline:
+        raise JobError("job_timeout")
+    if owner_claim_lost.get(threading.get_ident()):
+        raise JobError("job_claim_lost")
     cfg = STATE.config
     if cfg is None:
         raise GatewayError()
@@ -282,6 +307,12 @@ def job_draft_followup(job: Row) -> Row:
         raise JobError("lead_blocked")
     if body is None:
         body = f"Halo {rows[0].get('nama') or ''}, ini draf pesan tindak lanjut. Pesan ini belum dikirim."[:2000]
+    # A rerun after a worker restart must not make a second draft.
+    same = query("SELECT id::text AS id FROM messages WHERE lead_id=$1::uuid "
+                 "AND campaign_id IS NOT DISTINCT FROM $2::uuid AND arah='keluar' "
+                 "AND status='draf' AND isi=$3 LIMIT 1", [lead_id, campaign_id, body])
+    if same:
+        return {"draftId": same[0]["id"], "status": "draf", "sent": False, "deduped": True}
     draft = execute(INSERT_DRAFT_SQL, [lead_id, campaign_id, body])
     return {"draftId": draft[0]["id"], "status": "draf", "sent": False}
 
@@ -390,6 +421,217 @@ def run_job(job: Row) -> Row:
     if fn is None:
         raise JobError("unknown_job")
     return fn(job)
+
+
+# ---------- Job queue runner ----------
+# scrape_jobs is the queue. One runner thread claims the oldest antre row in
+# one atomic UPDATE and runs it. The claim id in progres guards the finish
+# write, so a pause or cancel during the run keeps its own status and this
+# runner writes nothing over it. Scrape and enrichment never touch the
+# network here. They park in jeda until Patria decides the scrape path.
+# Held and blocked leads are refused inside the draft handlers.
+
+RUNNER_DEFAULTS = {"pollMs": 500, "claimDelayMs": 2000, "maxPerCycle": 5,
+                   "timeoutMs": 120000, "staleMs": 120000, "maxAttempts": 3}
+AWAITING_VERDICT = {"scrape": "scrape_awaiting_verdict",
+                    "enrichment": "enrichment_awaiting_verdict",
+                    "scrape-contract": "scrape_awaiting_verdict"}
+QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run",
+               "import-csv", "scrape-contract", "whatsapp-dispatch",
+               "scrape", "enrichment"}
+
+CLAIM_SQL = (
+    "UPDATE scrape_jobs SET status='berjalan', mulai=now(), selesai=NULL, "
+    "galat=NULL, pid=$1::int, progres=coalesce(progres,'{}'::jsonb) || "
+    "jsonb_build_object('claim',$2::text,'attempts',"
+    "coalesce((progres->>'attempts')::int,0)+1,"
+    "'heartbeat',extract(epoch from now()),'runnerOrder',$3::int) "
+    "WHERE status='antre' AND dibuat <= now() - ($4::int * interval '1 millisecond') "
+    "AND id=(SELECT id FROM scrape_jobs WHERE status='antre' "
+    "AND dibuat <= now() - ($4::int * interval '1 millisecond') "
+    "ORDER BY urutan ASC LIMIT 1) "
+    "RETURNING id::text AS id, job_jenis, sumber, mode, parameter, progres, urutan")
+FINISH_SQL = (
+    "UPDATE scrape_jobs SET status=$3, galat=$4, selesai=now(), pid=NULL, "
+    "progres=coalesce(progres,'{}'::jsonb) || $5::jsonb "
+    "WHERE id=$1::uuid AND status='berjalan' AND progres->>'claim'=$2 "
+    "RETURNING id::text AS id")
+HEARTBEAT_SQL = (
+    "UPDATE scrape_jobs SET progres=progres || "
+    "jsonb_build_object('heartbeat',extract(epoch from now())) "
+    "WHERE id=$1::uuid AND status='berjalan' AND progres->>'claim'=$2 "
+    "RETURNING id::text AS id")
+RECOVER_SQL = (
+    "UPDATE scrape_jobs SET "
+    "status=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "THEN 'antre' ELSE 'gagal' END, "
+    "galat=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "THEN NULL ELSE 'worker_interrupted' END, "
+    "selesai=CASE WHEN coalesce((progres->>'attempts')::int,0) < $1::int "
+    "THEN NULL ELSE now() END, pid=NULL, dibuat=now(), "
+    "progres=(coalesce(progres,'{}'::jsonb) - 'claim') || jsonb_build_object("
+    "'recovered',coalesce((progres->>'recovered')::int,0)+1) "
+    "WHERE status='berjalan' AND ($2::double precision IS NULL OR "
+    "coalesce((progres->>'heartbeat')::double precision,0) "
+    "< extract(epoch from now()) - $2::double precision) "
+    "RETURNING id::text AS id, status")
+
+
+def runner_cfg() -> Row:
+    """Runner limits from config with safe defaults."""
+    cfg = dict(RUNNER_DEFAULTS)
+    given = (STATE.config or {}).get("jobRunner")
+    if isinstance(given, dict):
+        cfg.update({k: v for k, v in given.items() if k in cfg})
+    return cfg
+
+
+def _bump(key: str, by: int = 1) -> None:
+    with STATE.lock:
+        STATE.runner[key] = int(STATE.runner.get(key) or 0) + by
+
+
+def _json_obj(value: Any) -> Row:
+    """jsonb can arrive parsed or as text. Return a dict either way."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
+def recover_jobs(stale_seconds: float | None) -> int:
+    """Requeue or fail berjalan rows from a dead or hung runner.
+
+    Handlers are idempotent or deduped, so a requeued job makes no double
+    draft and no double lead. At the attempt limit the job fails with
+    worker_interrupted. No job hangs in berjalan forever.
+    """
+    rows = execute(RECOVER_SQL, [runner_cfg()["maxAttempts"], stale_seconds])
+    if rows:
+        _bump("recovered", len(rows))
+        log(f"crm-worker runner recovered={len(rows)}")
+    return len(rows)
+
+
+def _finish(job_id: str, claim: str, status: str, galat: str | None, patch: Row) -> bool:
+    rows = execute(FINISH_SQL, [job_id, claim, status, galat, json.dumps(patch)])
+    return bool(rows)
+
+
+def _heartbeat(job_id: str, claim: str, stop: threading.Event, owner: threading.Thread) -> None:
+    """Keep the heartbeat fresh. Flag the owner thread if the claim is lost."""
+    while not stop.wait(2.0):
+        try:
+            rows = execute(HEARTBEAT_SQL, [job_id, claim])
+        except (GatewayError, JobError):
+            continue
+        if not rows:
+            # Pause, cancel, or recovery took the job. The handler stops at
+            # its next gateway call and the finish write is skipped.
+            owner_claim_lost[owner.ident] = True
+            return
+
+
+owner_claim_lost: dict[int, bool] = {}
+
+
+def execute_queued(row: Row, claim: str) -> None:
+    """Run one claimed job and write its honest end status."""
+    job_id, kind = row["id"], row["job_jenis"]
+    payload = _json_obj(row.get("parameter"))
+    with STATE.lock:
+        STATE.runner["running"] = kind
+    try:
+        if kind in AWAITING_VERDICT:
+            if kind == "scrape-contract":
+                source = payload.get("source") or row.get("sumber")
+                if source not in SUPPORTED_SOURCES:
+                    raise JobError("unknown_source")
+            patch = {"network": False, "result": {"status": "contract-only",
+                                                  "network": False, "sent": 0}}
+            if _finish(job_id, claim, "jeda", AWAITING_VERDICT[kind], patch):
+                _bump("paused")
+            return
+        if kind not in QUEUE_KINDS or kind not in JOBS:
+            raise JobError("unknown_job")
+        job = dict(payload)
+        job["kind"] = kind
+        timeout_ms = job.pop("timeoutMs", None)
+        if timeout_ms is not None and (not _is_int(timeout_ms)
+                                       or not 100 <= timeout_ms <= 600000):
+            raise JobError("invalid_input")
+        stop_hb = threading.Event()
+        hb = threading.Thread(target=_heartbeat,
+                              args=(job_id, claim, stop_hb, threading.current_thread()),
+                              daemon=True)
+        hb.start()
+        _TL.deadline = time.monotonic() + (timeout_ms or runner_cfg()["timeoutMs"]) / 1000.0
+        _TL.claim_lost = False
+        try:
+            result = JOBS[kind](job)
+        finally:
+            _TL.deadline = None
+            stop_hb.set()
+            owner_claim_lost.pop(threading.current_thread().ident, None)
+        if _finish(job_id, claim, "selesai", None, {"result": result}):
+            _bump("done")
+            STATE.add(done=1)
+    except JobError as exc:
+        patch = {"result": {**exc.extra, "sent": 0}}
+        if _finish(job_id, claim, "gagal", exc.code, patch):
+            _bump("failed")
+    except GatewayError:
+        if _finish(job_id, claim, "gagal", "gateway_unavailable", {"result": {"sent": 0}}):
+            _bump("failed")
+    except Exception:
+        if _finish(job_id, claim, "gagal", "internal_error", {"result": {"sent": 0}}):
+            _bump("failed")
+    finally:
+        with STATE.lock:
+            STATE.runner["running"] = None
+
+
+def runner_loop(stop: threading.Event) -> None:
+    """Claim and run queued jobs one by one, bounded per cycle."""
+    cfg = runner_cfg()
+    order = 0
+    started = False
+    last_stale = 0.0
+    while not stop.is_set():
+        try:
+            if not started:
+                # This process just started. A berjalan row belongs to a
+                # dead runner, so recover it before the first claim.
+                recover_jobs(None)
+                started = True
+            now = time.monotonic()
+            if now - last_stale >= 30.0:
+                last_stale = now
+                recover_jobs(cfg["staleMs"] / 1000.0)
+            claimed = 0
+            while claimed < cfg["maxPerCycle"] and not stop.is_set():
+                claim = uuid.uuid4().hex
+                rows = execute(CLAIM_SQL, [os.getpid(), claim, order + 1,
+                                           cfg["claimDelayMs"]])
+                if not rows:
+                    break
+                order += 1
+                claimed += 1
+                _bump("claimed")
+                execute_queued(rows[0], claim)
+            _bump("cycles")
+            with STATE.lock:
+                STATE.runner["maxCycle"] = max(int(STATE.runner["maxCycle"]), claimed)
+            if claimed == 0:
+                stop.wait(cfg["pollMs"] / 1000.0)
+        except (GatewayError, JobError):
+            # Gateway not ready yet, or a claim race. Wait and try again.
+            stop.wait(cfg["pollMs"] / 1000.0)
+        except Exception:
+            log("crm-worker runner cycle failed")
+            stop.wait(cfg["pollMs"] / 1000.0)
 
 
 # ---------- Poll thread ----------
@@ -528,6 +770,7 @@ def main() -> int:
 
             log(f"crm-worker started runtime={cfg['runtimeLabel']}")
             threading.Thread(target=poll_loop, args=(stop,), daemon=True).start()
+            threading.Thread(target=runner_loop, args=(stop,), daemon=True).start()
             stop.wait()
     server.shutdown()
     return code

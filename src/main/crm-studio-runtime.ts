@@ -23,6 +23,7 @@ import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type {
+  CrmJobsStatus,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginReason,
@@ -41,6 +42,7 @@ import type {
   CrmWhatsappLinkStatus,
   McpServerConfig,
 } from "@openbot/contracts/ipc";
+import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import {
   type CrmDatabase,
@@ -53,6 +55,7 @@ import {
   Supervisor,
 } from "../../plugins/crm-studio/foundation/supervisor/index";
 import { CrmDatabaseGateway } from "./crm-database-gateway";
+import { type CrmEnqueueResult, emptyCrmJobsStatus, enqueueCrmJob, readCrmJobsStatus } from "./crm-jobs";
 import {
   type CrmLicenceCipher,
   type CrmLicenceInfo,
@@ -182,6 +185,18 @@ export interface CrmStudioRuntimeOptions {
    * pick up or drop the six built-in CRM MCP servers. Registration itself is
    * derived in `mcpServers()`: same ids and names every activation.
    */
+  /**
+   * Job queue runner limits for the Python worker. Tests shorten the claim
+   * delay and the timeout. The worker validates every bound again.
+   */
+  crmJobRunner?: {
+    pollMs?: number;
+    claimDelayMs?: number;
+    maxPerCycle?: number;
+    timeoutMs?: number;
+    staleMs?: number;
+    maxAttempts?: number;
+  };
   onMcpServersChanged?: () => void;
   log?: (message: string) => void;
 }
@@ -463,6 +478,70 @@ export class CrmStudioRuntime {
   async workerHealth(): Promise<CrmWorkerHealth | null> {
     const port = this.#activation?.supervisor?.getService("crm-worker")?.port;
     return port ? readCrmWorkerHealth(port) : null;
+  }
+
+  /**
+   * Queues one job for the worker runner. Main process only: no IPC
+   * endpoint reaches this. The runner runs jobs one by one. Draft jobs stop
+   * at drafts, scrape jobs park in jeda, and dispatch is refused. The
+   * payload is stored in the database and never crosses IPC. Never throws.
+   */
+  async enqueueWorkerJob(job: CrmWorkerJob): Promise<CrmEnqueueResult> {
+    const execute = this.#gatewayExecute("crm-worker");
+    if (!execute) return { ok: false, error: "inactive" };
+    try {
+      const result = await enqueueCrmJob(execute, job);
+      this.#options.log?.(result.ok ? `crm job queued kind=${job.kind}` : `crm job queue refused: ${result.error}`);
+      return result;
+    } catch {
+      this.#options.log?.("crm job queue failed");
+      return { ok: false, error: "invalid_input" };
+    }
+  }
+
+  /**
+   * The job queue for the local page: newest jobs, states, plain reasons,
+   * attempts, and counts. Reads through the gateway read scope. While CRM
+   * Studio is not active the lists stay empty. No payload, token, path, or
+   * loopback address crosses. Never throws.
+   */
+  async jobsStatus(): Promise<CrmJobsStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmJobsStatus(this.#studioDataState());
+    try {
+      return await readCrmJobsStatus(query);
+    } catch {
+      this.#options.log?.("crm jobs status read failed");
+      return emptyCrmJobsStatus("failed");
+    }
+  }
+
+  /** One gateway execute function for a named token, or null while inactive. */
+  #gatewayExecute(
+    tokenName: string,
+  ): ((sql: string, params: readonly unknown[]) => Promise<readonly DynamicRecord[]>) | null {
+    if (this.snapshot().state !== "active") return null;
+    const activation = this.#activation;
+    const port = activation?.gateway.port;
+    const token = activation?.tokens.get(tokenName);
+    if (!activation || !port || !token) return null;
+    return async (sql, params) => {
+      const response = await fetch(`http://127.0.0.1:${port}/v1/database`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ version: 1, kind: "execute", sql, params: [...params] }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !isRecord(body) || body.ok !== true || !isRecord(body.result)) {
+        throw new Error("crm gateway write failed");
+      }
+      const rows = body.result.rows;
+      if (!Array.isArray(rows) || !rows.every(isRecord)) {
+        throw new Error("crm gateway write failed");
+      }
+      return rows;
+    };
   }
 
   /**
@@ -1320,6 +1399,7 @@ export class CrmStudioRuntime {
                 mode: "test",
                 allowlist: [...(this.#options.whatsappTestNumbers ?? [])],
               },
+              jobRunner: { ...(this.#options.crmJobRunner ?? {}) },
             });
             return this.#options.spawnChild({
               serviceId: "crm-worker",

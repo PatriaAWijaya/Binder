@@ -102,6 +102,11 @@ export const MIGRATIONS: readonly Migration[] = [
     name: "tertahan",
     sql: "-- Migrasi CRM Studio 014. Tanda lead tertahan.\n-- Lead tertahan tidak pernah dikirim ke channel mana pun.\n-- Pelepasan hanya lewat perintah Patria di luar alat migrasi.\nALTER TABLE leads ADD COLUMN IF NOT EXISTS tertahan BOOLEAN NOT NULL DEFAULT FALSE;\nCREATE INDEX IF NOT EXISTS idx_leads_tertahan ON leads (tertahan) WHERE tertahan;\n",
   },
+  {
+    version: 15,
+    name: "job_runner",
+    sql: "-- Migrasi CRM Studio 015. Runner antrean job di worker.\n-- scrape_jobs menjadi antrean umum. Jumlah tabel tetap 18.\n-- job_jenis baru: segment, score-tag, draft-followup, campaign-run,\n-- import-csv, scrape-contract, whatsapp-dispatch.\n-- urutan memberi urutan antre yang pasti. parameter memuat muatan job.\n-- progres memuat klaim, percobaan, detak, dan hasil ringkas.\n-- galat memuat kode alasan yang stabil.\nALTER TABLE scrape_jobs ADD COLUMN IF NOT EXISTS urutan BIGSERIAL;\nDO $$ DECLARE c text; BEGIN SELECT conname INTO c FROM pg_constraint WHERE conrelid = 'scrape_jobs'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%job_jenis%'; IF c IS NOT NULL THEN EXECUTE format('ALTER TABLE scrape_jobs DROP CONSTRAINT %I', c); END IF; END $$;\nALTER TABLE scrape_jobs ADD CONSTRAINT scrape_jobs_job_jenis_check CHECK (job_jenis IN ('scrape', 'enrichment', 'segment', 'score-tag', 'draft-followup', 'campaign-run', 'import-csv', 'scrape-contract', 'whatsapp-dispatch'));\nCREATE INDEX IF NOT EXISTS idx_scrape_jobs_antre ON scrape_jobs (status, urutan);\n",
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

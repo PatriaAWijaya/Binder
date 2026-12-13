@@ -50,6 +50,17 @@ export interface CrmWorkerHealth {
   python: string;
   counts: { leads: number; campaigns: number; waiting: number } | null;
   jobs: { done: number; refused: number };
+  /** Queue runner counters. Running names the job kind, never a payload. */
+  runner: {
+    claimed: number;
+    done: number;
+    failed: number;
+    paused: number;
+    recovered: number;
+    cycles: number;
+    maxCycle: number;
+    running: string | null;
+  };
 }
 
 interface JsonRecord {
@@ -200,6 +211,7 @@ export async function readCrmWorkerHealth(port: number): Promise<CrmWorkerHealth
         }
       : null;
     const jobs = isRecord(body.jobs) ? body.jobs : {};
+    const runner = isRecord(body.runner) ? body.runner : {};
     return {
       ok: body.ok === true,
       service: body.service,
@@ -208,6 +220,16 @@ export async function readCrmWorkerHealth(port: number): Promise<CrmWorkerHealth
       python: typeof body.python === "string" ? body.python : "",
       counts,
       jobs: { done: numberField(jobs, "done"), refused: numberField(jobs, "refused") },
+      runner: {
+        claimed: numberField(runner, "claimed"),
+        done: numberField(runner, "done"),
+        failed: numberField(runner, "failed"),
+        paused: numberField(runner, "paused"),
+        recovered: numberField(runner, "recovered"),
+        cycles: numberField(runner, "cycles"),
+        maxCycle: numberField(runner, "maxCycle"),
+        running: typeof runner.running === "string" ? runner.running : null,
+      },
     };
   } catch {
     return null;

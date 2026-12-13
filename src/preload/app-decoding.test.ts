@@ -27,6 +27,7 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmJobsStatus,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
   decodeCrmMcpPluginsStatus,
@@ -1198,5 +1199,44 @@ describe("CRM MCP plugins decoding", () => {
     ],
   ])("refuses a status with %s", (_name, value) => {
     expect(() => decodeCrmMcpPluginsStatus(value)).toThrow();
+  });
+});
+
+describe("CRM jobs decoding", () => {
+  const job = {
+    id: "11111111-1111-4111-8111-111111111111",
+    kind: "scrape",
+    state: "jeda",
+    reason: "scrape_awaiting_verdict",
+    attempts: 1,
+    createdAt: "2026-12-13T03:00:00.000Z",
+    finishedAt: "2026-12-13T03:00:02.000Z",
+  };
+  const counts = { antre: 0, berjalan: 0, jeda: 1, selesai: 0, gagal: 0, dibatalkan: 0, total: 1 };
+  const zero = { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 };
+
+  it("keeps an active queue and an inactive empty queue", () => {
+    expect(decodeCrmJobsStatus({ state: "active", jobs: [job], counts }).jobs[0]?.reason).toBe(
+      "scrape_awaiting_verdict",
+    );
+    expect(decodeCrmJobsStatus({ state: "inactive", jobs: [], counts: zero }).counts.total).toBe(0);
+  });
+
+  it.each([
+    ["a payload field", { state: "active", jobs: [{ ...job, parameter: { csvText: "x" } }], counts }],
+    ["a token field", { state: "active", jobs: [job], counts, token: "secret" }],
+    ["a path in a job", { state: "active", jobs: [{ ...job, path: "/tmp/x" }], counts }],
+    ["an unknown kind", { state: "active", jobs: [{ ...job, kind: "send-all" }], counts }],
+    ["an unknown state", { state: "active", jobs: [{ ...job, state: "done" }], counts }],
+    ["an unknown reason", { state: "active", jobs: [{ ...job, reason: "boom" }], counts }],
+    ["a bad id", { state: "active", jobs: [{ ...job, id: "job-1" }], counts }],
+    ["counts that do not add up", { state: "active", jobs: [job], counts: { ...counts, total: 2 } }],
+    ["jobs while inactive", { state: "inactive", jobs: [job], counts }],
+    [
+      "more than 20 jobs",
+      { state: "active", jobs: Array.from({ length: 21 }, () => job), counts: { ...counts, jeda: 21, total: 21 } },
+    ],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmJobsStatus(value)).toThrow();
   });
 });

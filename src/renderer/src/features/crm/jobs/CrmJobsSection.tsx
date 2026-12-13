@@ -1,0 +1,76 @@
+// The job queue on the local CRM Studio page, below the Studio surface.
+// Jobs run on this computer, so joined servers and the web client never
+// show this section. States, reasons, and counts only.
+
+import { useText } from "@openbot/ui/text";
+import type { JSX } from "@solidjs/web";
+import { appPort } from "../../../app-port";
+import { CrmJobsPanel } from "./CrmJobsPanel";
+import type { CrmJobsText, JobsPort } from "./jobs-port";
+
+function createCrmJobsPort(): JobsPort {
+  const port = appPort();
+  return { getJobs: () => port.getCrmJobs() };
+}
+
+export function CrmJobsSection(): JSX.Element {
+  const { t } = useText();
+  const text: CrmJobsText = {
+    title: t("crm.jobs.title"),
+    description: t("crm.jobs.description"),
+    loading: t("crm.jobs.loading"),
+    refresh: t("crm.jobs.refresh"),
+    empty: t("crm.jobs.empty"),
+    inactive: t("crm.jobs.inactive"),
+    failed: t("crm.jobs.failed"),
+    countsHeading: t("crm.jobs.countsHeading"),
+    column: {
+      job: t("crm.jobs.column.job"),
+      status: t("crm.jobs.column.status"),
+      reason: t("crm.jobs.column.reason"),
+      attempts: t("crm.jobs.column.attempts"),
+    },
+    kindLabel: {
+      segment: t("crm.jobs.kind.segment"),
+      "score-tag": t("crm.jobs.kind.scoreTag"),
+      "draft-followup": t("crm.jobs.kind.draftFollowup"),
+      "campaign-run": t("crm.jobs.kind.campaignRun"),
+      "import-csv": t("crm.jobs.kind.importCsv"),
+      "scrape-contract": t("crm.jobs.kind.scrapeContract"),
+      "whatsapp-dispatch": t("crm.jobs.kind.whatsappDispatch"),
+      scrape: t("crm.jobs.kind.scrape"),
+      enrichment: t("crm.jobs.kind.enrichment"),
+    },
+    stateLabel: {
+      antre: t("crm.jobs.status.antre"),
+      berjalan: t("crm.jobs.status.berjalan"),
+      jeda: t("crm.jobs.status.jeda"),
+      selesai: t("crm.jobs.status.selesai"),
+      gagal: t("crm.jobs.status.gagal"),
+      dibatalkan: t("crm.jobs.status.dibatalkan"),
+    },
+    reasonLabel: {
+      scrape_awaiting_verdict: t("crm.jobs.reason.scrapeAwaitingVerdict"),
+      enrichment_awaiting_verdict: t("crm.jobs.reason.enrichmentAwaitingVerdict"),
+      dispatch_refused_empty_allowlist: t("crm.jobs.reason.dispatchRefusedEmptyAllowlist"),
+      dispatch_via_main_only: t("crm.jobs.reason.dispatchViaMainOnly"),
+      lead_held: t("crm.jobs.reason.leadHeld"),
+      lead_blocked: t("crm.jobs.reason.leadBlocked"),
+      lead_not_found: t("crm.jobs.reason.leadNotFound"),
+      campaign_not_found: t("crm.jobs.reason.campaignNotFound"),
+      campaign_has_no_segment: t("crm.jobs.reason.campaignHasNoSegment"),
+      invalid_input: t("crm.jobs.reason.invalidInput"),
+      invalid_csv: t("crm.jobs.reason.invalidCsv"),
+      too_many: t("crm.jobs.reason.tooMany"),
+      unknown_source: t("crm.jobs.reason.unknownSource"),
+      unknown_job: t("crm.jobs.reason.unknownJob"),
+      job_timeout: t("crm.jobs.reason.jobTimeout"),
+      job_claim_lost: t("crm.jobs.reason.jobClaimLost"),
+      worker_interrupted: t("crm.jobs.reason.workerInterrupted"),
+      gateway_unavailable: t("crm.jobs.reason.gatewayUnavailable"),
+      internal_error: t("crm.jobs.reason.internalError"),
+      unknown: t("crm.jobs.reason.unknown"),
+    },
+  };
+  return <CrmJobsPanel port={createCrmJobsPort()} text={text} />;
+}

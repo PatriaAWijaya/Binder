@@ -14,6 +14,7 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | Studio surface | `src/renderer/src/features/crm/studio/` | Funnel summary, lead table with stage and campaign filters, lead detail, segments, campaigns, follow up drafts, injected port and text |
 | Studio actions | `src/main/crm-studio-actions.ts` | Fixed write SQL for stage, segment, and draft actions through the narrow studio-write token |
 | MCP plugin status | `src/renderer/src/features/crm/mcp-plugins/` | Six plugin states, plain reasons, and tool counts, injected port and text |
+| Job queue | `src/main/crm-jobs.ts` and `src/renderer/src/features/crm/jobs/` | Queue insert and status read in the main process, newest jobs panel with counts, injected port and text |
 | Data migration | `src/main/crm-migration.ts` and `src/renderer/src/features/crm/migration/` | Plain pg_dump import into the bundled database, snapshot before replace, one transaction, verified counts, held leads, restore |
 
 ## Ownership
@@ -135,6 +136,7 @@ Commands:
 | `app:approve-crm-studio-draft` | Queue one draft. Nothing is sent |
 | `app:reject-crm-studio-draft` | Reject one draft |
 | `app:get-crm-mcp-plugins` | Six MCP plugin states and tool counts |
+| `app:get-crm-jobs` | Newest 20 jobs, states, plain reasons, attempts, and counts |
 | `app:get-crm-migration` | Return the data move state, backup flag, verified counts, and reason code |
 | `app:import-crm-migration` | Pick one dump file in the main process dialog, then import it |
 | `app:restore-crm-migration` | Restore the snapshot from before the last import |
@@ -300,6 +302,85 @@ It lists six plugins in this order, with fixed tool counts:
 DOM panel tests and decoder tests are added.
 
 Text is added in EN and ID, 71 keys. Other locales are untranslated.
+
+
+## Job queue runner
+
+Tahap 5 Kelompok D. The worker now runs a real queue with no outbound
+scrape network and no send.
+
+### Queue shape
+
+* `scrape_jobs` is the queue. Schema version 15 widens the `job_jenis`
+  check and adds `urutan`, a serial queue order. The table count stays 18.
+* Kinds: `segment`, `score-tag`, `draft-followup`, `campaign-run`,
+  `import-csv`, `scrape-contract`, `whatsapp-dispatch`, `scrape`,
+  `enrichment`.
+* `parameter` holds the stored payload. `progres` holds the claim id,
+  attempts, heartbeat, runner order, recovery count, and the result
+  summary. `galat` holds one stable reason code.
+* States stay `antre`, `berjalan`, `jeda`, `selesai`, `gagal`,
+  `dibatalkan`.
+* The main process queues with `enqueueWorkerJob` through the gateway
+  write token `crm-worker`. No IPC endpoint queues a job.
+* MCP `scrape_start`, `flow_pasang`, and `enrichment_start` queue rows in
+  the same table. Pause, resume, and cancel keep working and are now
+  idempotent, so a pause that races the runner still answers honestly.
+
+### Runner rules
+
+* One runner thread in the worker. It claims the oldest `antre` row in one
+  atomic UPDATE and runs one job at a time. A second claim of the same row
+  cannot happen because the claim needs status `antre`.
+* A claim delay of 2 seconds after queueing gives the operator a window to
+  pause or cancel before work starts. At most 5 jobs run per cycle.
+* Each job has a time limit, 120 seconds by default. The deadline is
+  checked at every gateway call, so a job stops at its next call after the
+  limit and ends `gagal` with `job_timeout`. One call in flight can still
+  finish. A failed job never stops the queue.
+* The finish write needs status `berjalan` and the same claim id. A pause
+  or cancel during the run keeps its own status. The handler stops at its
+  next gateway call after the heartbeat sees the claim is gone.
+* Held and blocked leads are refused inside the draft handlers with
+  `lead_held` and `lead_blocked`. Campaign drafts skip them too.
+* `campaign-run` makes drafts only. Sent is 0. `whatsapp-dispatch` always
+  ends `gagal` with a dispatch refusal code and sent 0.
+* `scrape`, `scrape-contract`, and `enrichment` make no network call. They
+  park in `jeda` with `scrape_awaiting_verdict` or
+  `enrichment_awaiting_verdict` and `network` false, until Patria decides
+  the scrape path. Resume queues them again and they park again.
+
+### Restart recovery
+
+* At worker start, every `berjalan` row belongs to a dead runner. It goes
+  back to `antre` while attempts are under 3, else it ends `gagal` with
+  `worker_interrupted`. A stale heartbeat gets the same rule each cycle.
+* Handlers are idempotent or deduped. Segment and score reruns change
+  nothing twice. Campaign and follow up drafts dedupe. CSV import skips
+  rows that already landed. Recovery makes no double draft and no double
+  lead.
+
+### Status surface
+
+* IPC `app:get-crm-jobs` returns the newest 20 jobs with kind, state,
+  plain reason, attempts, and times, plus counts per state. The payload
+  never crosses. Reads use the gateway read scope.
+* The strict preload decoder checks exact fields, known kinds, states,
+  and reasons, at most 20 jobs, counts that add up, and empty lists
+  outside the active state.
+* The panel sits on the local page below Studio. Text lives under
+  `crm.jobs.*` in English and Indonesian, 47 keys per language.
+
+### Proof
+
+`scripts/crm-job-runner-e2e.ts` queues 8 jobs through the main process and
+proves sequential order 1 to 8, honest end states, held and blocked
+refusal, campaign drafts with sent 0, import dedup, dispatch refused,
+scrape parked with network false, pause and cancel of queued jobs through
+MCP, resume, a timeout that fails while the next job finishes, the cycle
+bound, and a restart midway through a 500 row import that recovers with
+attempts 2 and a reimport that inserts 0 and skips 500. Payloads carry no
+token, path, loopback address, or CSV payload.
 
 ## Failure and rollback
 

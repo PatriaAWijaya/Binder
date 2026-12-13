@@ -574,7 +574,7 @@ def contract_only(tool):
 def job_or_error(job_id):
     rows = query(
         "SELECT id::text AS id, sumber, mode, job_jenis, status, parameter, progres, "
-        "pemakaian_terukur, biaya_usd, biaya_per_kontak, hasil, dibuat::text AS dibuat "
+        "pemakaian_terukur, biaya_usd, biaya_per_kontak, hasil, galat, dibuat::text AS dibuat "
         "FROM scrape_jobs WHERE id=$1::uuid",
         [job_id],
     )
@@ -595,6 +595,7 @@ def job_view(row):
         "pemakaian_terukur": int(_num_or_none(row.get("pemakaian_terukur")) or 0),
         "biaya_usd": float(_num_or_none(row.get("biaya_usd")) or 0.0),
         "biaya_per_kontak": float(_num_or_none(row.get("biaya_per_kontak")) or 0.0),
+        "galat": row.get("galat"),
         "dibuat": row.get("dibuat"),
     }
 
@@ -610,15 +611,21 @@ def insert_job(job_jenis, sumber, mode, parameter):
 
 def _transition(args, from_states, to_state, err_code, err_msg):
     # Move a job to a new status only if it is in an allowed state.
+    # The move is idempotent: a job already in the target state is a success,
+    # so a pause that races the runner parking a scrape job still answers jeda.
+    # The reason code clears on every manual move. The runner sets it again
+    # when the job ends.
     job_id = get_uuid(args, "job_id")
     marks = ",".join("$%d" % (i + 3) for i in range(len(from_states)))
     rows = query(
-        "UPDATE scrape_jobs SET status=$2 WHERE id=$1::uuid AND status IN (" + marks + ") "
+        "UPDATE scrape_jobs SET status=$2, galat=NULL WHERE id=$1::uuid AND status IN (" + marks + ") "
         "RETURNING id::text AS id",
         [job_id, to_state] + list(from_states),
     )
     if not rows:
-        job_or_error(job_id)
+        current = job_or_error(job_id)
+        if current.get("status") == to_state:
+            return {"job_id": job_id, "status": to_state}
         raise ToolError(err_code, err_msg)
     return {"job_id": job_id, "status": to_state}
 

@@ -1859,6 +1859,11 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       ],
       totalTools: 0,
     }),
+    getCrmJobs: async () => ({
+      state: "inactive" as const,
+      jobs: [],
+      counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
+    }),
     getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     restoreCrmMigration: async () => ({
