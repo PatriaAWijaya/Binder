@@ -68,6 +68,15 @@ extraResources:
   # match the Electron ABI. That rebuild is part of the packaging stage.
   - from: resources/waha
     to: waha
+  # The CRM Python worker sidecar. `resources/crm-worker` is a build output,
+  # prepared per platform before compiling with `bun scripts/crm-worker-bundle.ts
+  # --python-prefix <cpython prefix> --out resources/crm-worker`. It sits
+  # outside the asar because the main process starts bin/python3 by path with
+  # PYTHONHOME at this folder. The same entry serves macOS, Windows, and
+  # Linux because the bundle content is prepared for the target platform. A
+  # packaged install never falls back to a system Python.
+  - from: resources/crm-worker
+    to: crm-worker
   - from: resources/managed-skills
     to: managed-skills
   - from: resources/plugin-catalog

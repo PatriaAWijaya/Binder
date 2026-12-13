@@ -1,0 +1,535 @@
+"""CRM Studio worker: supervised sidecar for the BINDER Electron main process."""
+from __future__ import annotations
+import csv, hmac, io, json, os, signal, sys, threading, urllib.request, uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Callable
+
+Row = dict[str, Any]
+MAX_BODY = 256 * 1024
+MAX_CSV_BYTES = 200_000
+MAX_MATCH = 1000
+MAX_CSV_ROWS = 500
+TX_CHUNK = 50
+SUPPORTED_SOURCES = ["maps", "wa_group", "telegram", "csv"]
+RUNTIME_LABELS = {"bundled", "development"}
+COUNTS_SQL = ("SELECT (SELECT count(*)::int FROM leads) AS leads,"
+              "(SELECT count(*)::int FROM campaigns) AS campaigns,"
+              "(SELECT count(*)::int FROM antrean_balasan WHERE status='menunggu') AS waiting")
+
+
+class JobError(Exception):
+    """Job failure that carries an error code only."""
+    def __init__(self, code: str, status: int = 400, extra: Row | None = None) -> None:
+        super().__init__(code)
+        self.code, self.status, self.extra = code, status, extra or {}
+
+
+class GatewayError(Exception):
+    """The database gateway did not give a valid answer."""
+
+
+class State:
+    """Shared state of the worker. Access is guarded by a lock."""
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.port = 0
+        self.config: Row | None = None
+        self.gateway = False
+        self.counts: Row | None = None
+        self.done = 0
+        self.refused = 0
+
+    def add(self, done: int = 0, refused: int = 0) -> None:
+        with self.lock:
+            self.done += done
+            self.refused += refused
+
+    def set_gateway(self, ok: bool, counts: Row | None) -> None:
+        with self.lock:
+            self.gateway, self.counts = ok, counts
+
+    def health(self) -> Row:
+        with self.lock:
+            cfg = self.config
+            return {"ok": True, "service": "crm-worker" if cfg else "starting",
+                    "gateway": "connected" if self.gateway else "waiting",
+                    "runtime": cfg["runtimeLabel"] if cfg else None,
+                    "python": sys.version.split()[0],
+                    "counts": dict(self.counts) if self.counts else None,
+                    "jobs": {"done": self.done, "refused": self.refused}}
+
+
+STATE = State()
+
+
+def log(message: str) -> None:
+    """Write one line to stdout and flush it."""
+    print(message, flush=True)
+
+
+def fail(message: str, code: int) -> int:
+    """Write a message to stderr and return the exit code."""
+    print(f"crm-worker: {message}", file=sys.stderr, flush=True)
+    return code
+
+
+# ---------- Configuration ----------
+
+def _is_int(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def parse_config(line: str) -> Row:
+    """Check the config line. Raise ValueError if it is not valid."""
+    cfg = json.loads(line)
+    if not isinstance(cfg, dict) or cfg.get("role") != "crm-worker":
+        raise ValueError("role")
+    if not _is_int(cfg.get("gatewayPort")) or not 1 <= cfg["gatewayPort"] <= 65535:
+        raise ValueError("gatewayPort")
+    for key in ("gatewayToken", "controlToken"):
+        v = cfg.get(key)
+        if not isinstance(v, str) or not 1 <= len(v) <= 512:
+            raise ValueError(key)
+    if cfg.get("runtimeLabel") not in RUNTIME_LABELS:
+        raise ValueError("runtimeLabel")
+    wd = cfg.get("whatsappDispatch")
+    if not isinstance(wd, dict) or wd.get("mode") != "test":
+        raise ValueError("whatsappDispatch")
+    allow = wd.get("allowlist")
+    if not isinstance(allow, list) or not all(isinstance(a, str) for a in allow):
+        raise ValueError("allowlist")
+    return cfg
+
+
+def read_config(ready: threading.Event) -> None:
+    """Read the first stdin line and store the checked config."""
+    try:
+        STATE.config = parse_config(sys.stdin.readline(65536))
+    except (ValueError, OSError):
+        STATE.config = None
+    ready.set()
+
+
+# ---------- Gateway client ----------
+
+def gateway_call(kind: str, sql: str | None = None, params: list[Any] | None = None,
+                 statements: list[Row] | None = None) -> list[Row]:
+    """Call the database gateway and return the result rows."""
+    cfg = STATE.config
+    if cfg is None:
+        raise GatewayError()
+    body = {"version": 1, "kind": kind, "sql": sql, "params": params or [],
+            "statements": statements or []}
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{cfg['gatewayPort']}/v1/database",
+        data=json.dumps(body).encode(), method="POST",
+        headers={"Content-Type": "application/json",
+                 "Authorization": "Bearer " + cfg["gatewayToken"]})
+    # An empty proxy map keeps the call on the loopback interface.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(req, timeout=10) as resp:
+            payload = json.loads(resp.read(8_000_000))
+    except (OSError, ValueError):
+        raise GatewayError() from None
+    result = payload.get("result") if isinstance(payload, dict) else None
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        raise GatewayError()
+    if isinstance(result, list):  # A transaction answers with one result per statement.
+        return []
+    if not isinstance(result, dict):
+        raise GatewayError()
+    rows = result.get("rows", [])
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise GatewayError()
+    return rows
+
+
+def query(sql: str, params: list[Any] | None = None) -> list[Row]:
+    """Run a read query through the gateway."""
+    return gateway_call("query", sql, params)
+
+
+def execute(sql: str, params: list[Any] | None = None) -> list[Row]:
+    """Run a write statement through the gateway."""
+    return gateway_call("execute", sql, params)
+
+
+# ---------- Input validation ----------
+
+def get_str(job: Row, key: str, max_len: int, required: bool = True) -> str | None:
+    """Return a bounded string field. Raise invalid_input if wrong."""
+    v = job.get(key)
+    if v is None and not required:
+        return None
+    if not isinstance(v, str) or len(v) > max_len or (required and not v.strip()):
+        raise JobError("invalid_input")
+    return v.strip() or None
+
+
+def get_uuid(job: Row, key: str, required: bool = True) -> str | None:
+    """Return a canonical UUID string field."""
+    v = get_str(job, key, 36, required)
+    if v is None:
+        return None
+    try:
+        return str(uuid.UUID(v))
+    except ValueError:
+        raise JobError("invalid_input") from None
+
+
+# ---------- Jobs ----------
+
+def build_where(rule: Row, start: int) -> tuple[str, list[Any]]:
+    """Build a WHERE clause from known rule keys. Parameters start at $start."""
+    parts: list[str] = []
+    params: list[Any] = []
+    for key, col, op in (("sumber", "sumber", "="), ("kategori", "kategori", "="),
+                         ("kota", "kota", "="), ("minSkor", "skor", ">=")):
+        if key in rule:
+            params.append(rule[key])
+            parts.append(f"{col} {op} ${start + len(params) - 1}")
+    return (" AND ".join(parts) or "TRUE"), params
+
+
+def job_segment(job: Row) -> Row:
+    """Create or reuse a segment and add the matching leads."""
+    name = get_str(job, "name", 200)
+    rule = job.get("rule")
+    if not isinstance(rule, dict) or not set(rule) <= {"sumber", "kategori", "kota", "minSkor"}:
+        raise JobError("invalid_input")
+    for key in ("sumber", "kategori", "kota"):
+        if key in rule and (not isinstance(rule[key], str) or not 0 < len(rule[key]) <= 100):
+            raise JobError("invalid_input")
+    if "minSkor" in rule and (not _is_int(rule["minSkor"]) or not 0 <= rule["minSkor"] <= 100):
+        raise JobError("invalid_input")
+    clause, params = build_where(rule, 1)
+    matched = int(query("SELECT count(*)::int AS n FROM leads WHERE " + clause, params)[0]["n"])
+    if matched > MAX_MATCH:
+        raise JobError("too_many")
+    found = query("SELECT id::text AS id FROM segments WHERE nama=$1 LIMIT 1", [name])
+    if found:
+        seg_id = found[0]["id"]
+    else:
+        seg_id = execute("INSERT INTO segments(nama,aturan) VALUES($1,$2::jsonb) RETURNING id::text AS id",
+                         [name, json.dumps(rule, sort_keys=True)])[0]["id"]
+    clause, params = build_where(rule, 2)
+    added = execute("INSERT INTO lead_segments(lead_id,segment_id) SELECT id,$1::uuid FROM leads WHERE "
+                    + clause + " ON CONFLICT DO NOTHING RETURNING lead_id::text AS lead_id",
+                    [seg_id] + params)
+    execute("UPDATE segments SET jumlah_lead=(SELECT count(*) FROM lead_segments WHERE segment_id=$1::uuid) "
+            "WHERE id=$1::uuid", [seg_id])
+    return {"segmentId": seg_id, "matched": matched, "added": len(added)}
+
+
+def _num(v: Any) -> float:
+    """Convert a database value to float. Return 0.0 if not possible."""
+    try:
+        return 0.0 if v is None or isinstance(v, bool) else float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def score_lead(row: Row) -> int:
+    """Compute the deterministic lead score from 0 to 100."""
+    score = 0
+    phone = str(row.get("telepon") or "")
+    if phone.isascii() and phone.isdigit() and phone.startswith("62") and len(phone) >= 10:
+        score += 30
+    if "@" in str(row.get("email") or ""):
+        score += 20
+    if str(row.get("website") or "").strip():
+        score += 15
+    rating, reviews = _num(row.get("rating")), _num(row.get("jumlah_ulasan"))
+    score += 20 if rating >= 4.5 else 12 if rating >= 4.0 else 5 if rating > 0 else 0
+    score += 15 if reviews >= 100 else 8 if reviews >= 20 else 3 if reviews > 0 else 0
+    return score
+
+
+def job_score_tag(job: Row) -> Row:
+    """Score leads and optionally add a tag to all leads."""
+    tag = get_str(job, "tag", 64, required=False)
+    leads = query("SELECT id::text AS id, telepon, email, website, rating, jumlah_ulasan "
+                  "FROM leads ORDER BY id LIMIT 1000")
+    stmts = [{"sql": "UPDATE leads SET skor=$2 WHERE id=$1::uuid", "params": [r["id"], score_lead(r)]}
+             for r in leads]
+    for i in range(0, len(stmts), TX_CHUNK):
+        gateway_call("transaction", statements=stmts[i:i + TX_CHUNK])
+    tagged = 0
+    if tag:
+        tagged = len(execute("UPDATE leads SET minat=array_append(coalesce(minat,'{}'::text[]),$1::text) "
+                             "WHERE NOT ($1::text = ANY(coalesce(minat,'{}'::text[]))) "
+                             "RETURNING id::text AS id", [tag]))
+    return {"scored": len(leads), "tagged": tagged}
+
+
+INSERT_DRAFT_SQL = ("INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status) "
+                    "VALUES($1::uuid,$2::uuid,'keluar',$3,'whatsapp','draf') RETURNING id::text AS id")
+
+
+def job_draft_followup(job: Row) -> Row:
+    """Save one follow-up draft message. It is never sent."""
+    lead_id = get_uuid(job, "leadId")
+    campaign_id = get_uuid(job, "campaignId", required=False)
+    body = get_str(job, "body", 2000, required=False)
+    rows = query("SELECT l.nama AS nama, ls.kategori AS kategori FROM leads l "
+                 "LEFT JOIN lead_stages ls ON ls.lead_id=l.id WHERE l.id=$1::uuid LIMIT 1", [lead_id])
+    if not rows:
+        raise JobError("lead_not_found")
+    if rows[0].get("kategori") == "blokir":
+        raise JobError("lead_blocked")
+    if body is None:
+        body = f"Halo {rows[0].get('nama') or ''}, ini draf pesan tindak lanjut. Pesan ini belum dikirim."[:2000]
+    draft = execute(INSERT_DRAFT_SQL, [lead_id, campaign_id, body])
+    return {"draftId": draft[0]["id"], "status": "draf", "sent": False}
+
+
+def job_campaign_run(job: Row) -> Row:
+    """Make draft messages for a campaign. This job never sends."""
+    campaign_id = get_uuid(job, "campaignId")
+    limit = job.get("limit", 20)
+    if not _is_int(limit) or not 1 <= limit <= 100:
+        raise JobError("invalid_input")
+    camp = query("SELECT nama, segment_id::text AS segment_id, status FROM campaigns "
+                 "WHERE id=$1::uuid LIMIT 1", [campaign_id])
+    if not camp:
+        raise JobError("campaign_not_found")
+    if not camp[0].get("segment_id"):
+        raise JobError("campaign_has_no_segment")
+    leads = query("SELECT l.id::text AS id, l.nama AS nama FROM leads l "
+                  "JOIN lead_segments s ON s.lead_id=l.id "
+                  "LEFT JOIN lead_stages ls ON ls.lead_id=l.id "
+                  "WHERE s.segment_id=$1::uuid AND coalesce(ls.kategori,'cold') <> 'blokir' "
+                  "AND l.telepon IS NOT NULL ORDER BY l.skor DESC NULLS LAST LIMIT $2",
+                  [camp[0]["segment_id"], limit])
+    drafted = skipped = 0
+    for lead in leads:
+        exists = query("SELECT 1 AS x FROM messages WHERE lead_id=$1::uuid AND campaign_id=$2::uuid "
+                       "AND status='draf' LIMIT 1", [lead["id"], campaign_id])
+        if exists:
+            skipped += 1
+            continue
+        text = (f"Halo {lead.get('nama') or ''}, kami dari kampanye {camp[0].get('nama') or ''}. "
+                "Ini draf pesan dan belum dikirim.")[:2000]
+        gateway_call("transaction", statements=[
+            {"sql": INSERT_DRAFT_SQL, "params": [lead["id"], campaign_id, text]},
+            {"sql": "UPDATE lead_stages SET campaign_id=$2::uuid WHERE lead_id=$1::uuid",
+             "params": [lead["id"], campaign_id]}])
+        drafted += 1
+    return {"campaignId": campaign_id, "mode": "no-send", "drafted": drafted, "skipped": skipped, "sent": 0}
+
+
+def parse_csv_rows(text: str) -> list[Row]:
+    """Read CSV text into rows with lower-case stripped header names."""
+    rows: list[Row] = []
+    try:
+        for raw in csv.DictReader(io.StringIO(text)):
+            rows.append({(k or "").strip().lower(): v.strip() for k, v in raw.items()
+                         if isinstance(v, str)})
+            if len(rows) > MAX_CSV_ROWS:
+                raise JobError("too_many")
+    except csv.Error:
+        raise JobError("invalid_csv") from None
+    return rows
+
+
+def job_import_csv(job: Row) -> Row:
+    """Import leads from CSV text."""
+    text = job.get("csvText")
+    if not isinstance(text, str) or len(text.encode()) > MAX_CSV_BYTES:
+        raise JobError("invalid_input")
+    sumber = get_str(job, "sumber", 50, required=False) or "csv"
+    rows = parse_csv_rows(text)
+    inserted = skipped = invalid = 0
+    for row in rows:
+        vals = [row.get(k) or None for k in ("nama", "telepon", "email", "website", "kota", "kategori")]
+        if not vals[0] or any(v is not None and len(v) > 500 for v in vals):
+            invalid += 1
+            continue
+        res = execute("INSERT INTO leads(nama,telepon,email,website,kota,kategori,sumber) "
+                      "VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (telepon,sumber) DO NOTHING "
+                      "RETURNING id::text AS id", vals + [sumber])
+        if not res:
+            skipped += 1
+            continue
+        inserted += 1
+        execute("INSERT INTO lead_stages(lead_id,kategori) VALUES($1::uuid,'cold') ON CONFLICT DO NOTHING",
+                [res[0]["id"]])
+    return {"inserted": inserted, "skipped": skipped, "invalid": invalid}
+
+
+def job_scrape_contract(job: Row) -> Row:
+    """Return the scrape contract. No network and no database write."""
+    source = get_str(job, "source", 50)
+    if source not in SUPPORTED_SOURCES:
+        raise JobError("unknown_source")
+    return {"source": source, "status": "contract-only", "supported": list(SUPPORTED_SOURCES), "network": False}
+
+
+def job_whatsapp_dispatch(job: Row) -> Row:
+    """Always refuse. The worker has no WhatsApp client."""
+    STATE.add(refused=1)
+    allow = (STATE.config or {}).get("whatsappDispatch", {}).get("allowlist", [])
+    code = "dispatch_via_main_only" if allow else "dispatch_refused_empty_allowlist"
+    raise JobError(code, 403, {"sent": False})
+
+
+JOBS: dict[str, Callable[[Row], Row]] = {
+    "segment": job_segment, "score-tag": job_score_tag, "draft-followup": job_draft_followup,
+    "campaign-run": job_campaign_run, "import-csv": job_import_csv,
+    "scrape-contract": job_scrape_contract, "whatsapp-dispatch": job_whatsapp_dispatch,
+}
+
+
+def run_job(job: Row) -> Row:
+    """Find the job handler by kind and run it."""
+    kind = job.get("kind")
+    fn = JOBS.get(kind) if isinstance(kind, str) else None
+    if fn is None:
+        raise JobError("unknown_job")
+    return fn(job)
+
+
+# ---------- Poll thread ----------
+
+def poll_loop(stop: threading.Event) -> None:
+    """Check gateway health and counts. Poll fast until connected, then slow."""
+    while not stop.is_set():
+        delay = 0.5
+        try:
+            gateway_call("health")
+            row = query(COUNTS_SQL)[0]
+            counts = {k: int(row[k]) for k in ("leads", "campaigns", "waiting")}
+            STATE.set_gateway(True, counts)
+            log(f"crm-worker poll leads={counts['leads']} campaigns={counts['campaigns']} "
+                f"waiting={counts['waiting']}")
+            delay = 15
+        except (GatewayError, KeyError, IndexError, TypeError, ValueError):
+            STATE.set_gateway(False, None)
+        stop.wait(delay)
+
+
+# ---------- HTTP server ----------
+
+class Handler(BaseHTTPRequestHandler):
+    """Loopback HTTP handler for /health and /jobs."""
+    server_version = "crm-worker"
+
+    def log_message(self, *args: Any) -> None:
+        """Keep the default access log silent."""
+
+    def _send(self, status: int, payload: Row) -> None:
+        data = json.dumps(payload).encode()
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+        except OSError:
+            pass
+
+    def _guard(self) -> bool:
+        """Reject a wrong Host header or any Origin header."""
+        if self.headers.get("Host") != f"127.0.0.1:{STATE.port}" or self.headers.get("Origin") is not None:
+            self._send(403, {"ok": False, "error": "forbidden"})
+            return False
+        return True
+
+    def _authorized(self) -> bool:
+        cfg = STATE.config
+        header = self.headers.get("Authorization") or ""
+        if cfg is None or not header.startswith("Bearer "):
+            return False
+        return hmac.compare_digest(header[7:].encode(), cfg["controlToken"].encode())
+
+    def do_GET(self) -> None:
+        """Serve GET /health."""
+        if not self._guard():
+            return
+        if self.path == "/health":
+            self._send(200, STATE.health())
+        else:
+            self._send(404, {"ok": False, "error": "not_found"})
+
+    def do_POST(self) -> None:
+        """Serve POST /jobs."""
+        if not self._guard():
+            return
+        if self.path != "/jobs":
+            self._send(404, {"ok": False, "error": "not_found"})
+            return
+        if not self._authorized():
+            self._send(403, {"ok": False, "error": "unauthorized"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            length = -1
+        if not 0 < length <= MAX_BODY:
+            self._send(400, {"ok": False, "error": "invalid_body"})
+            return
+        try:
+            job = json.loads(self.rfile.read(length))
+        except ValueError:
+            job = None
+        if not isinstance(job, dict):
+            self._send(400, {"ok": False, "error": "invalid_body"})
+            return
+        try:
+            result = run_job(job)
+        except JobError as exc:
+            self._send(exc.status, {"ok": False, "error": exc.code, **exc.extra})
+            return
+        except GatewayError:
+            self._send(500, {"ok": False, "error": "gateway_unavailable"})
+            return
+        except Exception:
+            self._send(500, {"ok": False, "error": "internal_error"})
+            return
+        STATE.add(done=1)
+        self._send(200, {"ok": True, "result": result})
+
+
+class Server(ThreadingHTTPServer):
+    """Threading server whose request threads end with the process."""
+    daemon_threads = True
+
+
+def main() -> int:
+    """Start the server, read config, poll the gateway, wait for a signal."""
+    try:
+        port = int(os.environ.get("BINDER_SERVICE_PORT", ""))
+        if not 1 <= port <= 65535:
+            raise ValueError
+    except ValueError:
+        return fail("BINDER_SERVICE_PORT is missing or not valid", 2)
+    STATE.port = port
+    try:
+        server = Server(("127.0.0.1", port), Handler)
+    except OSError:
+        return fail("cannot bind the loopback port", 1)
+    stop, ready = threading.Event(), threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stop.set())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=read_config, args=(ready,), daemon=True).start()
+    while not (ready.wait(0.2) or stop.is_set()):
+        pass
+    code = 0
+    if not stop.is_set():
+        cfg = STATE.config
+        if cfg is None:
+            code = fail("config is not valid", 2)
+        else:
+
+            log(f"crm-worker started runtime={cfg['runtimeLabel']}")
+            threading.Thread(target=poll_loop, args=(stop,), daemon=True).start()
+            stop.wait()
+    server.shutdown()
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

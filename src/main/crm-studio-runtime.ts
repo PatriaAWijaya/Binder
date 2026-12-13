@@ -69,6 +69,15 @@ import {
   WhatsappWebhookReceiver,
   whatsappSidecarEnv,
 } from "./crm-whatsapp";
+import {
+  type CrmWorkerHealth,
+  type CrmWorkerJob,
+  type CrmWorkerJobResult,
+  type CrmWorkerRuntime,
+  crmWorkerEnv,
+  readCrmWorkerHealth,
+  runCrmWorkerJob,
+} from "./crm-worker";
 
 const CRM_SERVICE_IDS = [
   "crm-database",
@@ -88,6 +97,10 @@ interface CrmChildSpawnInput {
   env: Record<string, string>;
   /** Entry override. The WhatsApp sidecar runs its launcher; other children run the service host. */
   entryPath?: string;
+  /** Arguments after the executable. The Python worker passes its entry file here. */
+  args?: string[];
+  /** utilityProcess for bundled Node children, a plain process for the Python worker. */
+  kind?: "utility" | "process";
   cwd?: string;
   /** Executable override for the node spawner. Electron utilityProcess ignores it. */
   execPath?: string;
@@ -131,6 +144,13 @@ export interface CrmStudioRuntimeOptions {
   onWhatsappMessage?: (message: WhatsappMessage) => void;
   /** How often the main process re-reads a connected or waiting WhatsApp link. Tests shorten it. */
   whatsappWatchIntervalMs?: number;
+  /**
+   * The Python worker runtime. Undefined means development: system python3
+   * with the repository worker entry, labelled development in health. Null
+   * means the bundle is absent; the worker service then fails honestly and
+   * never falls back to a system Python in a packaged install.
+   */
+  workerRuntime?: CrmWorkerRuntime | null;
   log?: (message: string) => void;
 }
 
@@ -209,7 +229,7 @@ export class CrmServiceLogWriter {
 /** Plain child process spawner for tests and development. The app injects utilityProcess. */
 export function createNodeChildSpawner(hostPath: string, execPath: string = process.execPath): CrmChildSpawner {
   return (input) => {
-    const child = spawn(input.execPath ?? execPath, [input.entryPath ?? hostPath], {
+    const child = spawn(input.execPath ?? execPath, input.args ?? [input.entryPath ?? hostPath], {
       cwd: input.cwd,
       env: { ...process.env, ...input.env, BINDER_SERVICE_PORT: String(input.port) },
       stdio: ["pipe", "pipe", "pipe"],
@@ -252,6 +272,7 @@ interface ActivationState {
   tokens: Map<string, string>;
   databaseError: string | null;
   whatsappApiKey: string;
+  workerControlToken: string;
   whatsapp: CrmWhatsappGateway;
   webhook: WhatsappWebhookReceiver;
   webhookSecret: string;
@@ -323,6 +344,26 @@ export class CrmStudioRuntime {
   /** Main process WhatsApp client, or null while inactive. Never exposed to the renderer. */
   whatsapp(): CrmWhatsappGateway | null {
     return this.#activation?.whatsapp ?? null;
+  }
+
+  /**
+   * Runs one job on the Python worker through its loopback control endpoint.
+   * Main process only: no IPC endpoint reaches this. Jobs stop at drafts and
+   * queues. WhatsApp dispatch is refused by the worker itself. Never throws.
+   */
+  async workerJob(job: CrmWorkerJob): Promise<CrmWorkerJobResult> {
+    const port = this.#activation?.supervisor?.getService("crm-worker")?.port;
+    const controlToken = this.#activation?.workerControlToken;
+    if (this.snapshot().state !== "active" || !port || !controlToken) {
+      return { ok: false, error: "inactive" };
+    }
+    return runCrmWorkerJob({ port, controlToken, job });
+  }
+
+  /** Worker health detail for diagnostics and tests. Null while inactive. */
+  async workerHealth(): Promise<CrmWorkerHealth | null> {
+    const port = this.#activation?.supervisor?.getService("crm-worker")?.port;
+    return port ? readCrmWorkerHealth(port) : null;
   }
 
   /**
@@ -797,6 +838,8 @@ export class CrmStudioRuntime {
       log: (message) => this.#logs.write("crm-gateway", "stderr", message),
     });
     const gatewayPort = await gateway.bind();
+    const workerControlToken = randomBytes(32).toString("base64url");
+    registerSecretValue(workerControlToken);
 
     const activation: ActivationState = {
       database,
@@ -805,6 +848,7 @@ export class CrmStudioRuntime {
       tokens,
       databaseError: null,
       whatsappApiKey,
+      workerControlToken,
       whatsapp,
       webhook,
       webhookSecret,
@@ -912,6 +956,16 @@ export class CrmStudioRuntime {
     this.#expiryTimer.unref?.();
   }
 
+  #workerRuntime(): CrmWorkerRuntime | null {
+    if (this.#options.workerRuntime !== undefined) return this.#options.workerRuntime;
+    return {
+      pythonPath: "python3",
+      entryPath: join(__dirname, "..", "..", "plugins", "crm-studio", "worker", "crm_worker.py"),
+      bundleRoot: null,
+      label: "development",
+    };
+  }
+
   #definitions(activation: ActivationState, gatewayPort: number): ServiceDefinition[] {
     const restart = { maxRestarts: 3, baseDelayMs: 500, maxDelayMs: 5_000, stableMs: 30_000 };
     const childHealth =
@@ -994,7 +1048,37 @@ export class CrmStudioRuntime {
       {
         id: "crm-worker",
         dependsOn: ["crm-database"],
-        adapter: childAdapter("crm-worker"),
+        adapter: {
+          spawn: (_definition: ServiceDefinition, context: { port?: number; env: Record<string, string> }) => {
+            const runtime = this.#workerRuntime();
+            if (!runtime) {
+              throw new Error("CRM Python worker bundle is not present in this installation");
+            }
+            const configLine = JSON.stringify({
+              role: "crm-worker",
+              gatewayPort,
+              gatewayToken: activation.tokens.get("crm-worker") ?? "",
+              controlToken: activation.workerControlToken,
+              runtimeLabel: runtime.label,
+              whatsappDispatch: {
+                mode: "test",
+                allowlist: [...(this.#options.whatsappTestNumbers ?? [])],
+              },
+            });
+            return this.#options.spawnChild({
+              serviceId: "crm-worker",
+              port: context.port ?? 0,
+              configLine,
+              kind: "process",
+              execPath: runtime.pythonPath,
+              entryPath: runtime.entryPath,
+              args: [runtime.entryPath],
+              cwd: join(this.#options.rootDir, "runtime"),
+              env: { ...context.env, ...crmWorkerEnv(runtime, process.platform) },
+              onLine: (stream, line) => this.#logs.write("crm-worker", stream, line),
+            });
+          },
+        },
         needsPort: true,
         healthCheck: childHealth("crm-worker"),
         startTimeoutMs: 30_000,

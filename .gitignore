@@ -81,3 +81,4 @@ keys
 .openbot/
 # WAHA sidecar bundle, prepared per platform by scripts/waha-bundle.ts
 resources/waha/
+resources/crm-worker/

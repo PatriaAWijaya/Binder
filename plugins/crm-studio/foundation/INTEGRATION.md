@@ -1,6 +1,6 @@
 # CRM foundation integration interface
 
-Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer. Tahap 4 Kelompok A adds the Studio surface inside the app: funnel summary, the lead table with stage and campaign filters, one lead detail, segments, campaigns, and follow up drafts, read through new local IPC and the version 1 database gateway with the crm-studio-ui read scope token: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, and six Python MCP skill servers remain held for their own stages.
+Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer. Tahap 4 Kelompok B makes crm-worker a real bundled Python sidecar with segment, score, draft, no send campaign, CSV import, and scrape contract jobs through the gateway write token. Tahap 4 Kelompok A adds the Studio surface inside the app: funnel summary, the lead table with stage and campaign filters, one lead detail, segments, campaigns, and follow up drafts, read through new local IPC and the version 1 database gateway with the crm-studio-ui read scope token: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, the full three column Studio and six Python MCP skill servers remain held for their own stages.
 
 ## Modules
 
@@ -165,9 +165,68 @@ A failed start stops services that already started, in reverse order. The databa
 
 Restart is bounded. A service that keeps failing ends in failed state. The supervisor does not restart forever. A dependent service stops with `dependency_failed` when its dependency cannot stay active.
 
+## Python worker
+
+The CRM worker is now a bundled Python sidecar. It replaces the Node counting child process.
+The worker file is `plugins/crm-studio/worker/crm_worker.py`. It uses only the Python standard
+library. It has no third-party dependencies.
+
+### Supervisor
+
+The supervisor starts, stops, and health checks the worker. It restarts the worker a maximum of
+3 times. The worker listens on a dynamic loopback port. The supervisor redacts the worker logs.
+No orphan process stays after a stop. The proof tests confirm this.
+
+### Configuration
+
+The supervisor sends the configuration to the worker on stdin. The configuration contains the
+gateway write token `crm-worker` and a separate control token. Do not put these tokens in
+environment variables, logs, or the UI.
+
+### Data and WhatsApp limits
+
+The worker writes to the database only through gateway v1. The worker has no WhatsApp client and
+no WAHA key. The worker always refuses the `whatsapp-dispatch` job:
+
+- Empty test allowlist: the result is `dispatch_refused_empty_allowlist`.
+- Non-empty test allowlist: the result is `dispatch_via_main_only`.
+
+### Jobs
+
+Only the main process sends jobs. It sends `POST /jobs` to the loopback port with the control
+token. The worker does not use IPC. These jobs are available:
+
+- `segment` and `score-tag`.
+- `draft-followup`: stops at draft. The worker refuses blocked contacts.
+- `campaign-run`: no send. It creates drafts only, sent count is 0, and it removes duplicates.
+- `import-csv`: synthetic data only.
+- `scrape-contract`: no network access.
+
+### Runtime
+
+A packaged build starts `bin/python3` and `worker/crm_worker.py` from `resources/crm-worker`. It sets
+`PYTHONHOME`. A packaged build never uses the system Python. If the bundle is missing, the start
+fails with an error. A development build uses the system `python3`. Health labels it `development`.
+
+### Bundle
+
+The script `scripts/crm-worker-bundle.ts` prunes the CPython prefix. It freezes the requirements
+(standard library only), writes a manifest with file sizes, and runs a self test. Measured on a
+Linux x64 VM on 13 Dec 2026: Python 3.12.3, bin 7.6 MB, stdlib 11.6 MB, worker 0.0 MB, total
+19.3 MB (20245376 bytes), 553 files. The self test passed. The bundled runtime was active, the
+gateway was connected, and the database was empty.
+
+### Status
+
+- `extraResources` for `crm-worker` is set for macOS, Windows, and Linux. No installer is built.
+- The macOS and Windows bundles are unproven.
+- The script found no licence file in the `/usr` prefix. The manifest shows `licenceFound: false`.
+  Packaging must include the PSF licence from the real prefix.
+- Proof results: `crm-worker-e2e` 16/16 (synthetic), studio data 19/19, activation 27/27.
+
 ## Packaging points
 
-PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. Python runtime packaging remains a later stage. The Studio surface inside the app reads the real database through IPC. The Studio UI child still serves a local counts page for the launch path, the worker polls queue counts and sends nothing, and the MCP child serves read only health and counts tools.
+PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. The Studio surface inside the app reads the real database through IPC. The Studio UI child still serves a local counts page for the launch path, and the MCP child serves read only health and counts tools.
 
 The WAHA sidecar bundle is prepared by `scripts/waha-bundle.ts`. It is a build output at `resources/waha`, ignored by git, prepared on the machine that builds each platform installer from a WAHA checkout already built for that platform. The bundle keeps `dist` without the dashboard, tests, source maps, and type declarations, plus the production dependency closure for NOWEB. Chromium, puppeteer, whatsapp-web.js, and the WPP packages are dropped. The WAHA session manager loads every engine module at boot, so the WEBJS, WPP, and GOWS session modules become small stubs that refuse honestly if a session ever asks for them. The app always sets `WHATSAPP_DEFAULT_ENGINE=NOWEB` and disables the dashboard and Swagger, so the pruned dashboard is never served. Native packages for other platforms and architectures are dropped by `--platform` and `--arch`. The Apache 2.0 licence travels as `LICENSE` with a `NOTICE` that names the origin and the changes. `bundle-manifest.json` records the measured size per component.
 
@@ -189,4 +248,4 @@ Measured on this Linux x64 VM on 13 Dec 2026 from the live WAHA build, whose `di
 
 ## Deliberately held
 
-Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, Python runtime packaging, the remaining Studio actions beyond this read surface, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
+Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, macOS and Windows Python bundle proof, the remaining Studio actions beyond this read surface, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.

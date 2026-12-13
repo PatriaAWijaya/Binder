@@ -1,5 +1,5 @@
-// The bundled CRM child service host. One program, three roles:
-// `crm-worker`, `crm-studio-ui`, and `crm-mcp`. The main process forks it with
+// The bundled CRM child service host. One program, two roles:
+// `crm-studio-ui` and `crm-mcp`. The worker is a Python sidecar. The main process forks it with
 // Electron utilityProcess in the app and with a plain child process in tests.
 //
 // The first stdin line is the config JSON from the main process. It carries
@@ -9,9 +9,8 @@
 // answers a real /health request, and reaches the database only through the
 // gateway. No role opens the PGlite files.
 //
-// Scope in this stage, stated plainly: the worker polls queue counts and
-// sends nothing. Channel sending and the WhatsApp gateway belong to the next
-// stage. The Studio page shows live counts from the database. It is not the
+// Scope in this stage, stated plainly: channel sending belongs to the main
+// process guard. The Studio page shows live counts from the database. It is not the
 // full three column Studio. The MCP role serves two read tools over HTTP.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";

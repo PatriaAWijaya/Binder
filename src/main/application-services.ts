@@ -71,6 +71,7 @@ import {
 import { createElectronChildSpawner } from "./crm-child-spawn";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
 import { CrmStudioRuntime } from "./crm-studio-runtime";
+import { resolveCrmWorkerRuntime } from "./crm-worker";
 import { feedbackFacts, feedbackSender } from "./feedback";
 import { HostReleaseService, readInstallationMode } from "./host-release-service";
 import {
@@ -1519,6 +1520,17 @@ export async function createApplicationServices({
       return development && existsSync(development) ? development : null;
     })(),
     whatsappLauncherPath: join(__dirname, "crm-whatsapp-launcher.js"),
+    // The Python worker ships in resources once packaging lands. A packaged
+    // install never falls back to a system Python. Development uses the
+    // system python3 and says so in worker health.
+    workerRuntime: resolveCrmWorkerRuntime({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      platform: process.platform,
+      devEntryPath: resolve(__dirname, "../../plugins/crm-studio/worker/crm_worker.py"),
+      env: process.env,
+      exists: existsSync,
+    }),
     whatsappTestNumbers: (process.env.BINDER_CRM_WHATSAPP_TEST_NUMBERS ?? "")
       .split(",")
       .map((value) => value.trim())
