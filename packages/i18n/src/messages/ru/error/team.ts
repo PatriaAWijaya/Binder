@@ -54,6 +54,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
   "error.team.clientUpdateRequired": "Обновите этот клиент BINDER, прежде чем подключаться к этому хосту.",
   "error.team.hostUpdateRequired": "Обновите BINDER на хосте, прежде чем подключаться.",
+  "error.team.serverSafeMode": "Этот сервер находится в безопасном режиме, потому что BINDER на нём не запускается.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} на этом сервере не может открыть свои данные, потому что их сохранила более новая версия BINDER. Более новый выпуск BINDER на сервере устранит проблему.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} на этом сервере остановлен после многих неудачных запусков. Более новый выпуск BINDER на сервере устранит проблему.",
   "error.team.sidebarLayoutUnavailable": "Структура боковой панели недоступна.",
   "error.team.providersUnsupported": "Это подключение не поддерживает настройки провайдеров.",
   "error.team.providerNotManaged": "BINDER не управляет CLI этого провайдера.",
@@ -61,6 +66,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "Это подключение не поддерживает новый разговор и сжатие в канале.",
   "error.team.channelPictureUnsupported": "Это подключение не поддерживает изображения каналов.",
   "error.team.channelDeleteUnsupported": "Это подключение не поддерживает удаление каналов.",
+  "error.team.routineCheckScriptsUnsupported": "Это подключение не поддерживает скрипты проверки регулярных задач.",
   "error.team.historyDeleteUnsupported": "Это подключение не поддерживает удаление истории.",
   "error.team.channelTaskCancelUnsupported": "Это подключение не поддерживает отмену задач каналов.",
   "error.team.membersCannotDeleteChannels": "Участники не могут удалять каналы.",
@@ -103,6 +109,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "Это подключение не поддерживает побочные вопросы.",
   "error.team.liveVoiceUnsupported":
     "Этот сервер не поддерживает живой голос Codex. Обновите BINDER на компьютере, где он работает.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Этот сервер не поддерживает живой голос Gemini. Обновите BINDER на компьютере, где он работает.",
   "error.team.routineFlowsUnsupported":
     "Этот сервер не поддерживает цепочки регулярных задач. Обновите BINDER на компьютере, где он работает.",
   "error.team.routineCanvasTooLarge":
@@ -125,6 +133,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "Это подключение не поддерживает места отправки рутин.",
   "error.team.agentMemoryLimitUnsupported": "Это подключение не поддерживает лимит памяти агентов.",
   "error.team.agentFoldersUnsupported": "Это подключение не поддерживает папки агентов.",
+  "error.team.channelFoldersUnsupported": "Это подключение не поддерживает папки каналов.",
   "error.team.folderUnavailable": "Эта папка недоступна на компьютере хоста.",
   "error.team.memoryReviewUnsupported": "Это подключение не поддерживает проверку памяти.",
   "error.team.skillLearningUnsupported": "Это подключение не поддерживает обучение навыкам.",
@@ -132,6 +141,10 @@ export const messages = {
   "error.team.promptCacheTtlUnsupported": "Это подключение не поддерживает время кэша промптов.",
   "error.team.claudeUserSetupUnsupported": "Это подключение не поддерживает переключатель настроек Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "Это подключение не поддерживает размер сжатия Claude.",
+  "error.team.contextCompactionSizesUnsupported": "Это подключение не поддерживает размер сжатия для этого провайдера.",
+  "error.team.mediaApprovalCreditsInvalid": "Введите целое число кредитов от 0 до 100 000.",
+  "error.team.googleAppsUsageUnsupported": "Это подключение не поддерживает использование приложений Google.",
+  "error.team.googleAppsLimitInvalid": "Введите целое число кредитов от 0 до 100 000 или выключите лимит.",
   "error.team.providerEnvironmentUnsupported": "Это подключение не поддерживает переменные провайдера.",
   "error.team.modelVisibilityUnsupported": "Это подключение не поддерживает список моделей.",
   "error.team.providerDefaultUnsupported": "Это подключение не поддерживает провайдера по умолчанию.",
@@ -181,6 +194,7 @@ export const messages = {
   "error.team.signInRelayUsed": "Этот вход уже отправлен.",
   "error.team.signInRelayMismatch": "Этот адрес не относится к этому входу.",
   "error.team.signInRelayLinkUnknown": "Ни один агент на этом сервере не показывал эту ссылку для входа.",
+  "error.team.hostSharedInstructionsUnsupported": "Это подключение не поддерживает «Обо мне» и правила.",
   "error.team.hostPersonalityUnsupported": "Это подключение не поддерживает характер сервера.",
   "error.team.agentWaitsUnsupported": "Это подключение не поддерживает открытые ожидания.",
   "error.team.pendingApprovalUnsupported": "Это подключение не позволяет прочитать запрос на подтверждение целиком.",
@@ -191,4 +205,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "Это подключение не поддерживает фоновые процессы.",
   "error.team.providerUseUnsupported": "Это подключение не поддерживает включение и выключение провайдеров.",
   "error.team.providerUseInvalid": "У этого провайдера нет переключателя включения.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "Этот сервер не поддерживает выбор модели в одобрениях медиа. Обновите BINDER на сервере.",
 } as const satisfies PartialTranslation<typeof source>;

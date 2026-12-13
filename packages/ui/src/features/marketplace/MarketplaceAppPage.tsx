@@ -71,11 +71,12 @@ const STATUS_LABEL = {
   idle: "marketplace.app.notConnected",
 } as const satisfies Record<MarketplaceAppStatus, string>;
 
-type CrmStudioState = "active" | "inactive" | "failed";
+type CrmStudioState = "active" | "inactive" | "starting" | "failed";
 
 const CRM_STUDIO_LABEL = {
   active: "plugin.crmStudio.active",
   inactive: "plugin.crmStudio.inactive",
+  starting: "plugin.crmStudio.checking",
   failed: "plugin.crmStudio.failed",
 } as const;
 
@@ -114,9 +115,17 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     };
   };
 
+  /**
+   * The local activation panel replaces the old launch check on this computer.
+   * A joined server has no panel and keeps the current CRM surface.
+   */
+  const crmPanel = () => (plugin().slug === CRM_STUDIO_PLUGIN_SLUG ? model().crmActivationPanel : undefined);
   /** Only CRM Studio while connected, and only when the host offers the main process check. */
   const canCheck = () =>
-    props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG && !!model().checkCrmStudio;
+    !crmPanel() &&
+    props.app.status === "connected" &&
+    plugin().slug === CRM_STUDIO_PLUGIN_SLUG &&
+    !!model().checkCrmStudio;
   /** Null means the first check has not answered yet. */
   const [crmState, setCrmState] = createSignal<CrmStudioState | null>(null);
   const [checking, setChecking] = createSignal(false);
@@ -166,7 +175,7 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
       subtitle={props.app.tagline}
       actions={
         <>
-          <Show when={props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
+          <Show when={!crmPanel() && props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
             <Button type="button" variant="default" size="sm" onClick={launch}>
               <ExternalLink aria-hidden="true" />
               {t("plugin.launchCrmStudio")}
@@ -275,6 +284,7 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
         </Show>
       }
     >
+      <Show when={crmPanel()}>{(panel) => panel()()}</Show>
       <Show when={plugin().apps.length > 0}>
         <SettingsSection
           title={t("marketplace.app.connection")}

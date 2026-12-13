@@ -11,8 +11,8 @@ import {
   type HostedServerSummary,
 } from "@openbot/contracts/hosted-servers";
 import type { HostedServersDesktopApi } from "@openbot/contracts/ipc";
-
 import { sourceText } from "@openbot/i18n/source";
+import { mockApi } from "./mock-support";
 
 const CREATED_AT = "2026-09-20T09:30:00.000Z";
 /** How long each mock step takes (payment, then start), so the list shows the transition states. */
@@ -113,7 +113,7 @@ export function createMockHostedServers(billingPlans?: BillingServerPlan[]): Hos
     return structuredClone(next);
   };
 
-  return {
+  return mockApi<HostedServersDesktopApi>({
     async lifecycle(input) {
       const server = servers.find((entry) => entry.serverId === input.serverId);
       if (!server) throw new Error("The hosted server does not exist.");
@@ -199,5 +199,5 @@ export function createMockHostedServers(billingPlans?: BillingServerPlan[]): Hos
         .replace(/=+$/, ""),
       expiresAt: Date.now() + 15 * 60_000,
     }),
-  };
+  });
 }

@@ -6,6 +6,7 @@
 // kept counting a message after the mark and the chat stayed unread (#5089), so there is one.
 
 import { CHAT_VISUAL_ITEM_TYPE_PREFIX } from "./chat-visual";
+import { GOOGLE_APPS_STOP_ITEM_TYPE_PREFIX } from "./google-apps-stop-events";
 import { AGENT_INSTRUCTIONS_CHANGE_ITEM_TYPE } from "./ipc-agent-instructions";
 import {
   AGENT_EXCHANGE_ITEM_TYPE,
@@ -47,6 +48,7 @@ export const READ_EXCLUDED_ITEM_TYPE_PREFIXES = [
   HOSTED_SITE_EVENT_ITEM_TYPE_PREFIX,
   MARKETPLACE_SUGGESTION_ITEM_TYPE_PREFIX,
   SETTING_LINK_ITEM_TYPE_PREFIX,
+  GOOGLE_APPS_STOP_ITEM_TYPE_PREFIX,
   MODEL_SWITCH_ITEM_TYPE_PREFIX,
 ] as const;
 

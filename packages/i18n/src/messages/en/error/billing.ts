@@ -10,7 +10,6 @@ export const messages = defineMessages("error.billing", {
   // Storage tier errors.
   "error.billing.storageUnavailable": "This storage is not available for this company.",
   "error.billing.storagePaymentFailed": "The payment for the storage failed. Update the payment method and try again.",
-  // License errors.
   "error.billing.licenseExists": "This account already has a license. Change its users instead.",
   "error.billing.licenseCurrency": "The license must use the currency of your other plans.",
   "error.billing.planCurrency": "A new plan must use the currency of your other plans.",

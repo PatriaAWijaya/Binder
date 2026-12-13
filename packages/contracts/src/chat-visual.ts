@@ -1,8 +1,11 @@
+import { CHAT_HTML_PREVIEW_POLICY } from "./chat-preview";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AvatarColor, isAvatarColor } from "./ipc-agent-identity";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { SIGNED_OUT_CHANNEL_MEMBER_ID } from "./ipc-chat-channels";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf } from "./runtime-values";
+
+const STORAGE_STAND_IN_QUOTA = 5 * 1_024 * 1_024;
 
 /**
  * A visual reply: an HTML page that an agent publishes to show a chart, a table, a diagram or a
@@ -654,3 +657,65 @@ export function chatVisualDocument(html: string, options: ChatVisualDocumentOpti
   }
   return `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;
 }
+
+export const CHAT_VISUAL_FOCUSED = "openbot/notifications/focused";
+
+export const CHAT_VISUAL_NO_DNS_PREFETCH = '<meta http-equiv="x-dns-prefetch-control" content="off">';
+
+export const CHAT_VISUAL_OPEN_FILE = "openbot/open-file";
+
+export const CHAT_VISUAL_STATIC_APPEARANCE_PARAMETER = "appearance";
+
+export const CHAT_VISUAL_STATIC_PARAMETER = "static";
+
+export const CHAT_VISUAL_STATIC_SANDBOX = "";
+
+export const CHAT_VISUAL_STORAGE_STAND_IN = `(()=>{
+for(const name of ["localStorage","sessionStorage"]){
+try{if(window[name])continue;}catch{}
+const items=new Map();
+let used=0;
+const write=(key,value)=>{
+key=String(key);value=String(value);
+const next=used-(items.has(key)?key.length+items.get(key).length:0)+key.length+value.length;
+if(next>${STORAGE_STAND_IN_QUOTA})throw new DOMException("The quota has been exceeded.","QuotaExceededError");
+used=next;items.set(key,value);
+};
+const forget=(key)=>{key=String(key);if(!items.has(key))return;used-=key.length+items.get(key).length;items.delete(key);};
+const methods=Object.create(typeof Storage==="function"?Storage.prototype:Object.prototype,{
+getItem:{value:(key)=>{key=String(key);return items.has(key)?items.get(key):null;}},
+setItem:{value:write},
+removeItem:{value:forget},
+clear:{value:()=>{items.clear();used=0;}},
+key:{value:(index)=>{const keys=[...items.keys()];index=Math.trunc(Number(index))||0;return index>=0&&index<keys.length?keys[index]:null;}},
+length:{get:()=>items.size}
+});
+const own=(key)=>typeof key==="string"&&!(key in methods);
+const storage=new Proxy(Object.create(methods),{
+get:(target,key)=>own(key)?items.get(key):Reflect.get(target,key),
+set:(target,key,value)=>{if(typeof key!=="string")return Reflect.set(target,key,value);write(key,value);return true;},
+defineProperty:(target,key,descriptor)=>{if(typeof key!=="string")return Reflect.defineProperty(target,key,descriptor);write(key,descriptor.value);return true;},
+has:(target,key)=>(own(key)&&items.has(key))||key in target,
+deleteProperty:(target,key)=>{if(own(key))forget(key);return true;},
+ownKeys:()=>[...items.keys()],
+getOwnPropertyDescriptor:(target,key)=>own(key)&&items.has(key)?{value:items.get(key),writable:true,enumerable:true,configurable:true}:undefined
+});
+try{Object.defineProperty(window,name,{configurable:true,enumerable:true,get:()=>storage});}catch{}
+}
+})();`;
+
+export function chatVisualStaticDocument(html: string, options: ChatVisualDocumentOptions = {}): string {
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${CHAT_HTML_PREVIEW_POLICY}">${CHAT_VISUAL_NO_DNS_PREFETCH}${chatVisualDocument(withoutResourceHints(html), { ...options, bootstrap: false })}`;
+}
+
+export function chatVisualStaticFrameUrl(src: string, appearance: ChatVisualAppearance): string {
+  const base = src.split("#", 1)[0] ?? src;
+  return `${base}${base.includes("?") ? "&" : "?"}${CHAT_VISUAL_STATIC_PARAMETER}=1&${CHAT_VISUAL_STATIC_APPEARANCE_PARAMETER}=${appearance}`;
+}
+
+export function withoutResourceHints(html: string): string {
+  return html.replace(RESOURCE_HINT, "");
+}
+
+const RESOURCE_HINT =
+  /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:dns-prefetch|preconnect|prefetch|prerender|preload|modulepreload)\b[^>]*>/giu;

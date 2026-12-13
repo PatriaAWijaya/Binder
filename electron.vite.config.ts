@@ -49,6 +49,10 @@ export default defineConfig({
           // sherpa-onnx addon by path.
           "voice-transcription-host": resolve("src/main/voice-transcription-host.ts"),
           "voice-speech-host": resolve("src/main/voice-speech-host.ts"),
+          // The bundled CRM child services (worker, Studio UI, MCP) are their own processes.
+          "crm-service-host": resolve("src/main/crm-service-host.ts"),
+          // The WhatsApp sidecar launcher forces loopback, then loads WAHA by path.
+          "crm-whatsapp-launcher": resolve("src/main/crm-whatsapp-launcher.ts"),
         },
       },
     },
@@ -62,6 +66,7 @@ export default defineConfig({
           index: resolve("src/preload/index.ts"),
           teamWebrtc: resolve("src/preload/team-webrtc.ts"),
           browserPage: resolve("src/preload/browser-page.ts"),
+          browserServiceWorker: resolve("src/preload/browser-service-worker.ts"),
         },
         output: {
           format: "cjs",

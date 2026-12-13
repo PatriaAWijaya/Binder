@@ -1,5 +1,6 @@
 import { BloubBot } from "@norbert_bodziony/bloub";
 import { bloubAvatarProfile } from "@openbot/brand/bloub-avatar";
+import { embunAvatarSvg, resolveGeneratedAvatarKind } from "@openbot/brand/embun-avatar";
 import type { AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
@@ -42,7 +43,22 @@ export function createStaticAvatarSvg(
   seed: string,
   hue: AvatarHue | null,
   color: AvatarColor | null = null,
+  options?: { embun?: boolean },
 ): SVGSVGElement {
+  // The resolver is the one source of truth, the same one AgentAvatar uses: Embun is the
+  // generated default, a seed that carries a picked Bloub face keeps Bloub. The `embun`
+  // option stays accepted for callers that already pass it; it no longer gates the drawing.
+  void options;
+  if (resolveGeneratedAvatarKind({ seed, shapePreview: false, expressionPreview: false }) === "embun") {
+    const parsed = new DOMParser().parseFromString(embunAvatarSvg({ seed, hue, color, size: 100 }), "image/svg+xml");
+    const svg = parsed.documentElement;
+    if (!(svg instanceof SVGSVGElement)) throw new Error("Embun did not render an SVG avatar.");
+    svg.removeAttribute("role");
+    svg.removeAttribute("aria-label");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    return svg;
+  }
   const host = document.createElement("span");
   const dispose = mountStaticAvatar(host, seed, hue, color);
   const svg = host.querySelector("svg");

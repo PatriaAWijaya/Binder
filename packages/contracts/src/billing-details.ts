@@ -357,3 +357,61 @@ export function parseBillingDetailsRequest(value: unknown): BillingDetailsReques
   const vatId = normalizeVatId(value.country, value.vatId);
   return vatId ? { country: value.country, vatId } : null;
 }
+
+export interface BillingAddress {
+  line1: string;
+  line2: string | null;
+  postalCode: string;
+  city: string;
+}
+
+export interface BillingBusiness {
+  companyName: string;
+  address: BillingAddress;
+}
+
+export function chargesVat(country: string, vatId: string | null): boolean {
+  return isEuVatCountry(country) && (country === VAT_SELLER_COUNTRY || !vatId);
+}
+
+export function isWithdrawalConsumer(
+  details: { country: string | null; vatId: string | null } | null | undefined,
+): boolean {
+  if (details?.country == null || details.vatId?.trim()) return false;
+  return isEuVatCountry(details.country) || OTHER_WITHDRAWAL_COUNTRIES.has(details.country);
+}
+
+export function parseBillingAddress(value: unknown): BillingAddress | null {
+  if (!isDynamicRecord(value)) return null;
+  const line1 = billingText(value.line1, BILLING_TEXT_LIMITS.line);
+  const line2 = optionalBillingText(value.line2, BILLING_TEXT_LIMITS.line);
+  const postalCode = billingText(value.postalCode, BILLING_TEXT_LIMITS.postalCode);
+  const city = billingText(value.city, BILLING_TEXT_LIMITS.city);
+  if (!line1 || line2 === undefined || !postalCode || !city) return null;
+  return { line1, line2, postalCode, city };
+}
+
+export function parseBillingBusiness(companyName: unknown, address: unknown): BillingBusiness | null {
+  const name = billingText(companyName, BILLING_TEXT_LIMITS.companyName);
+  const parsed = parseBillingAddress(address);
+  return name && parsed ? { companyName: name, address: parsed } : null;
+}
+
+export function vatAmount(net: number): number {
+  return Math.round((net * VAT_TAX_RATE.percentage) / 100);
+}
+
+const BILLING_TEXT_LIMITS = { companyName: 200, line: 200, postalCode: 20, city: 100 } as const;
+
+function billingText(value: unknown, limit: number): string | null {
+  if (!isString(value)) return null;
+  const text = value.trim().replace(/\s+/gu, " ");
+  return text.length > 0 && text.length <= limit ? text : null;
+}
+
+function optionalBillingText(value: unknown, limit: number): string | null | undefined {
+  if (value === undefined || value === null || (isString(value) && value.trim() === "")) return null;
+  return billingText(value, limit) ?? undefined;
+}
+
+const OTHER_WITHDRAWAL_COUNTRIES = new Set(["GB", "TR"]);

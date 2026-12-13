@@ -694,5 +694,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "CRM Studio jest w instalatorze i włącza się jednym przyciskiem.",
+          "Połącz WhatsApp w aplikacji za pomocą kodu QR.",
+          "Studio pokazuje w aplikacji Twoje leady, segmenty, kampanie i wersje robocze.",
+          "Sześć wtyczek CRM z 39 narzędziami uruchamia się automatycznie dla Twoich agentów.",
+          "Scrapowanie leadów próbuje najpierw oficjalnego API, potem Apify, a na końcu bezpośredniego scrapowania.",
+          "Planuj posty na Threads, Telegram i w grupach WhatsApp."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Embun to nowy domyślny awatar agenta, z nową identyfikacją wizualną.",
+          "Język indonezyjski obejmuje teraz wszystkie teksty w aplikacji.",
+          "Protokół zespołowy 10 dodaje funkcje uruchamiania firm i agentów. Aplikacje z protokołem 9 nadal się łączą."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Jedna brama wysyłki zawiera wyłącznik awaryjny i dzienny limit, a wersje robocze pomijają leady, które zrezygnowały.",
+          "Aplikacja znów łączy się z serwerami z BINDER v0.34.1 lub starszym."
+        ]
+      }
+    ]
   }
 ]

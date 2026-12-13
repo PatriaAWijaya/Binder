@@ -1,0 +1,156 @@
+/*
+ * Styles for the WhatsApp link panel.
+ * This file is local to the whatsapp folder.
+ * Integration moves the import to the app stylesheet.
+ */
+
+.crm-local-panels {
+  display: grid;
+  gap: var(--openbot-space-4);
+}
+
+.crm-whatsapp {
+  display: grid;
+  gap: var(--openbot-space-4);
+  padding: var(--openbot-space-6);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  font-size: var(--openbot-text-lg);
+  color: var(--openbot-text-primary);
+  max-width: 560px;
+}
+
+.crm-whatsapp-title {
+  font-size: var(--openbot-text-display);
+  font-weight: var(--openbot-weight-bold);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.crm-whatsapp-description {
+  font-size: var(--openbot-text-lg);
+  color: var(--openbot-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.crm-whatsapp-status-heading,
+.crm-whatsapp-steps-heading {
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-semibold);
+  color: var(--openbot-text-muted);
+  margin: 0;
+}
+
+.crm-whatsapp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-3);
+  padding: var(--openbot-space-3) var(--openbot-space-4);
+  border-radius: var(--openbot-radius-card);
+  border: 1px solid var(--openbot-border);
+}
+
+.crm-whatsapp-status[data-status="unlinked"],
+.crm-whatsapp-status[data-status="disconnected"] {
+  background: transparent;
+}
+
+.crm-whatsapp-status[data-status="waiting-scan"] {
+  background: var(--openbot-accent-soft);
+}
+
+.crm-whatsapp-status[data-status="connected"] {
+  background: var(--openbot-success-soft);
+}
+
+.crm-whatsapp-status[data-status="failed"] {
+  background: var(--openbot-danger-soft);
+}
+
+.crm-whatsapp-status-dot {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* Shape changes with status, so status is not shown by color alone. */
+.crm-whatsapp-status[data-status="unlinked"] .crm-whatsapp-status-dot,
+.crm-whatsapp-status[data-status="disconnected"] .crm-whatsapp-status-dot {
+  border: 2px solid var(--openbot-text-muted);
+  border-radius: var(--openbot-radius-pill);
+  background: transparent;
+}
+
+.crm-whatsapp-status[data-status="waiting-scan"] .crm-whatsapp-status-dot {
+  background: var(--openbot-accent);
+  border-radius: var(--openbot-radius-pill);
+  opacity: 0.6;
+}
+
+.crm-whatsapp-status[data-status="connected"] .crm-whatsapp-status-dot {
+  background: var(--openbot-success);
+  border-radius: var(--openbot-radius-pill);
+}
+
+.crm-whatsapp-status[data-status="failed"] .crm-whatsapp-status-dot {
+  background: var(--openbot-danger);
+  border-radius: var(--openbot-radius-xs);
+}
+
+.crm-whatsapp-status-label {
+  font-weight: var(--openbot-weight-semibold);
+}
+
+.crm-whatsapp-status-description {
+  color: var(--openbot-text-secondary);
+}
+
+.crm-whatsapp-reason {
+  margin: 0;
+  color: var(--openbot-danger-text);
+  line-height: 1.5;
+}
+
+.crm-whatsapp-steps {
+  display: grid;
+  gap: var(--openbot-space-2);
+}
+
+.crm-whatsapp-steps-list {
+  margin: 0;
+  padding-inline-start: var(--openbot-space-6);
+  line-height: 1.6;
+  color: var(--openbot-text-secondary);
+}
+
+.crm-whatsapp-qr {
+  display: grid;
+  justify-items: start;
+}
+
+.crm-whatsapp-qr-note {
+  margin: 0;
+  color: var(--openbot-text-secondary);
+  line-height: 1.5;
+}
+
+.crm-whatsapp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-3);
+}
+
+/*
+ * 44px is the minimum touch height from the product UI rules.
+ * The shared lg button is 40px, so these classes raise it.
+ */
+.crm-whatsapp-primary,
+.crm-whatsapp-secondary {
+  min-height: 44px;
+  padding-inline: var(--openbot-space-6);
+  font-size: var(--openbot-text-lg);
+}

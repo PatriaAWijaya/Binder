@@ -5,11 +5,13 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type Server as HttpServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { GoogleAppsStopEvent } from "@openbot/contracts/google-apps-stop-events";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, registerSecretValue, toLogValue } from "@openbot/logging";
 import { Effect, Semaphore } from "effect";
 import { runCauseEffect } from "./effect-boundary";
+import type { McpToolMeter } from "./google-mcp-usage";
 import { McpOperationError, mcpCall, mcpSync } from "./mcp-effects";
 
 const logger = createOpenBotLogger("mcp-oauth-proxy");
@@ -23,6 +25,7 @@ const OTHER_HEADER_TIMEOUT_MS = 30_000;
 const MAX_REDIRECTS = 3;
 /** The JSON-RPC code that MCP servers use for a request they refuse without a sign-in. */
 const SIGN_IN_NEEDED_CODE = -32001;
+const INTERNAL_ERROR_CODE = -32603;
 /** An `initialize` request is small. A larger body goes through as it is. */
 const MAX_INITIALIZE_BYTES = 64 * 1024;
 /** The longest agent name in the client title, so that a server does not cut "(BINDER)" off. */
@@ -64,6 +67,7 @@ export interface McpOAuthProxyTarget {
   /** The headers the user wrote on the row. They are added here, not given to the provider. */
   headers: ReadonlyArray<{ key: string; value: string }>;
   token: string;
+  meter?: McpToolMeter;
 }
 
 export interface McpOAuthProxyOptions {
@@ -84,6 +88,7 @@ export interface McpOAuthProxyOptions {
    * use, and then a new sign-in alone does not help.
    */
   signInEnded: (url: string) => boolean;
+  googleAppsStopped?: (agentKey: string, stop: GoogleAppsStopEvent) => void;
   /** What the proxy tells a server about the client. Without it, the provider's own `clientInfo` goes through. */
   client?: McpOAuthProxyClient;
 }
@@ -325,7 +330,21 @@ export class McpOAuthProxy {
     if (!target) return refuseRequests(response, method, read, sourceText("error.backend.mcpOAuthSignInNeeded"));
     const client = this.#options.client;
     const body = read && client ? yield* mcpSync(() => withClientInfo(read, request, client, agentKey)) : read;
-    const upstream = yield* this.#forward(target, request, method, body, controller);
+    const tools = target.meter ? toolCallNames(body) : [];
+    const overLimit = target.meter && tools.length > 0 ? yield* target.meter.take(tools) : null;
+    if (overLimit) {
+      logger.warn("An MCP server reached a tool call limit of this server.");
+      if (overLimit.stop && agentKey) this.#options.googleAppsStopped?.(agentKey, overLimit.stop);
+      return answerRequests(response, body, overLimit.message);
+    }
+    const giveBack = () => (target.meter ? target.meter.give(tools) : Effect.void);
+    const upstream = yield* this.#forward(target, request, method, body, controller).pipe(Effect.tapError(giveBack));
+    if (upstream instanceof Response && upstream.status === 429 && target.meter && tools.length > 0) {
+      yield* target.meter.give(tools);
+      yield* discard(upstream);
+      logger.warn("Google limited the tool calls of an MCP server.");
+      return answerRequests(response, body, target.meter.limitedMessage);
+    }
     if (!(upstream instanceof Response)) {
       // A renewed token that the server refused proves a good sign-in. A renewal that failed for now
       // keeps the sign-in, and the next request tries again; a sign-in that cannot be renewed ended.
@@ -657,14 +676,38 @@ function refuseRequests(response: ServerResponse, method: string, body: Buffer |
     return;
   }
   const { batch, requests } = jsonRpcRequests(body);
-  const errors = requests.map((id) => ({ jsonrpc: "2.0", id, error: { code: SIGN_IN_NEEDED_CODE, message } }));
-  if (errors.length === 0) {
+  writeJsonRpc(
+    response,
+    batch,
+    requests.map(({ id }) => ({ jsonrpc: "2.0", id, error: { code: SIGN_IN_NEEDED_CODE, message } })),
+  );
+}
+
+function answerRequests(response: ServerResponse, body: Buffer | null, message: string): void {
+  const { batch, requests } = jsonRpcRequests(body);
+  writeJsonRpc(
+    response,
+    batch,
+    requests.map(({ id, tool }) =>
+      tool === null
+        ? { jsonrpc: "2.0", id, error: { code: INTERNAL_ERROR_CODE, message } }
+        : { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: message }], isError: true } },
+    ),
+  );
+}
+
+function writeJsonRpc(response: ServerResponse, batch: boolean, answers: readonly unknown[]): void {
+  if (answers.length === 0) {
     response.writeHead(202);
     response.end();
     return;
   }
   response.writeHead(200, { "content-type": "application/json" });
-  response.end(JSON.stringify(batch ? errors : errors[0]));
+  response.end(JSON.stringify(batch ? answers : answers[0]));
+}
+
+function toolCallNames(body: Buffer | null): string[] {
+  return jsonRpcRequests(body).requests.flatMap(({ tool }) => (tool === null ? [] : [tool]));
 }
 
 /**
@@ -691,7 +734,12 @@ function notificationMethods(body: Buffer | null): string[] | null {
 type JsonRpcId = string | number | null;
 
 /** The ids of the JSON-RPC requests in a body, and whether it was a batch. Notifications have no id. */
-function jsonRpcRequests(body: Buffer | null): { batch: boolean; requests: JsonRpcId[] } {
+interface JsonRpcRequest {
+  id: JsonRpcId;
+  tool: string | null;
+}
+
+function jsonRpcRequests(body: Buffer | null): { batch: boolean; requests: JsonRpcRequest[] } {
   let parsed: unknown = null;
   try {
     parsed = body && body.length > 0 ? JSON.parse(body.toString("utf8")) : null;
@@ -705,10 +753,15 @@ function jsonRpcRequests(body: Buffer | null): { batch: boolean; requests: JsonR
       isDynamicRecord(item) &&
       isString(item.method) &&
       (isString(item.id) || typeof item.id === "number" || item.id === null)
-        ? [item.id]
+        ? [{ id: item.id, tool: toolName(item) }]
         : [],
     ),
   };
+}
+
+function toolName(item: DynamicRecord): string | null {
+  if (item.method !== "tools/call" || !isDynamicRecord(item.params)) return null;
+  return isString(item.params.name) ? item.params.name : null;
 }
 
 /**

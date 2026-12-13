@@ -56,6 +56,7 @@ import {
 } from "./features/servers/hosted-server-upsell-controller";
 import { InstallServerOverlay } from "./features/servers/InstallServerOverlay";
 import { mcpToolRuntimeNote } from "./features/servers/mcp-servers";
+import type { ServerGoogleAppsOptions } from "./features/servers/ServerGoogleAppsPanel";
 import type { ServerCopyOptions } from "./features/servers/ServerTransferPanel";
 import { useServerActions } from "./features/servers/server-actions";
 import {
@@ -70,6 +71,7 @@ import { useServers } from "./features/servers/servers-context";
 import { serversPort } from "./features/servers/servers-port";
 import type { HostProviderSettings } from "./features/settings/ProviderSettingsSection";
 import { useSettings } from "./features/settings/settings-context";
+import { endpointWaitAgentNames } from "./features/settings/stores/general-store";
 import { useSidebar } from "./features/sidebar/sidebar-context";
 import { codexLiveAccess as codexLiveAccessOf } from "./features/speech/codex-live-access";
 import { useUpdates } from "./features/updates/updates-context";
@@ -174,11 +176,7 @@ export function SkillsMarketplace() {
   const connectors = useConnectors();
   const platform = usePlatform();
   const { remoteDesktopWorkspaceVisible, hideRemoteDesktopWorkspace } = useRemoteDesktop();
-  /**
-   * The tool runtime note, only when the providers context holds this server's runtimes: this
-   * computer's, or, over `providers-v1`, those of the host of the joined server on screen. Another
-   * host starts its servers with its own runtime, which this window has not read.
-   */
+  const windowPage = useWindowPage();
   const mcpRuntimeNote = () => {
     const server = activeServer();
     if (!server) return null;
@@ -198,6 +196,7 @@ export function SkillsMarketplace() {
     <MarketplaceOverlay
       open={skillsMarketplaceOpen()}
       onOpenChange={setSkillsMarketplaceOpen}
+      onBack={windowPage.setMarketplaceBack}
       server={activeServer()}
       agents={agentList()}
       activeAgentId={activeAgent()?.id ?? ""}
@@ -867,6 +866,9 @@ function ServerSettings() {
           ]),
         );
       },
+      get providerEndpointWaits() {
+        return endpointWaitAgentNames(agentStatus(), agentList());
+      },
       get providerAccountUsers() {
         return Object.fromEntries(
           (agentStatus().providers ?? []).map((provider) => [
@@ -983,6 +985,11 @@ function ServerSettings() {
       openOnServer(server, agentId, () => selectGlobalSearchMessage(agentId, messageId)),
   });
 
+  function googleAppsOptions(_server: ServerSummary): ServerGoogleAppsOptions {
+    // Credits have no foundation in this build yet: no balance, no buy action.
+    return { balance: () => null, onBuy: undefined };
+  }
+
   return (
     <Show when={serverSettingsTarget()}>
       {(server) => (
@@ -1039,8 +1046,11 @@ function ServerSettings() {
           }
           hostUpdate={{}}
           hostTimezone={{}}
+          geminiLiveKey={{}}
           hostTurnLimits={{}}
+          googleApps={googleAppsOptions(server())}
           hostPersonality={{}}
+          hostSharedInstructions={{}}
           hostMemoryLimit={{}}
           memoryReview={{}}
           skillLearning={{}}
@@ -1122,14 +1132,18 @@ function trackHostedSiteDelete(): (result: HostedSiteDeleteResult) => void {
  * `<Show>`: the settings own their open state and wait for the page placement.
  */
 function AppSettings(props: AccountProps) {
-  const windowPage = useWindowPage();
-  const platform = usePlatform();
-  const auth = useAuth();
   const connectors = useConnectors();
-  /** The WhatsApp connector of the active server, when this server has one. */
   const whatsappController = () => {
     const entry = connectors.active.get("whatsapp");
     return entry.access === "available" ? entry.controller : undefined;
+  };
+  const windowPage = useWindowPage();
+  const platform = usePlatform();
+  const auth = useAuth();
+  const accountDeletion = {
+    status: auth.getAccountDeletion,
+    schedule: auth.scheduleAccountDeletion,
+    cancel: auth.cancelAccountDeletion,
   };
   const updates = useUpdates();
   const whatsNew = useWhatsNew();
@@ -1203,10 +1217,7 @@ function AppSettings(props: AccountProps) {
         whatsappController={whatsappController()}
         onListAccountSessions={auth.listAccountSessions}
         onRevokeAccountSession={auth.revokeAccountSession}
-        onListMobileConnectedDevices={auth.listMobileConnectedDevices}
-        onRevokeMobileConnectedDevice={auth.revokeMobileConnectedDevice}
-        onGetMobileConnectLink={auth.getMobileConnectLink}
-        onRevokeMobileConnectLink={auth.revokeMobileConnectLink}
+        accountDeletion={platform.landingPreview ? undefined : accountDeletion}
         onSignOut={platform.landingPreview ? undefined : auth.logoutCentralAccount}
         billingApi={appPort().billing}
         licenseApi={appPort().license}

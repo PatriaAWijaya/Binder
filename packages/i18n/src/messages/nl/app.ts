@@ -3,7 +3,6 @@ import type { messages as source } from "../en/app";
 
 export const messages = {
   "app.loading": "BINDER laden",
-  "app.edition.community": "Community-editie",
   "app.leftPanel.resize": "Grootte van linkerzijbalk wijzigen",
   "app.host.thisMac": "Deze Mac",
   "app.host.thisComputer": "Deze computer",
@@ -51,6 +50,7 @@ export const messages = {
   "app.rail.label": "Pagina’s",
   "app.rail.website": "BINDER-website",
   "app.rail.agents": "Agents",
+  "app.rail.dashboard": "Dashboard",
   "app.rail.schedule": "Planning",
   "app.rail.tasks": "Taken",
   "app.rail.workflows": "Workflows",

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { GOOGLE_APPS_MONTH_PATTERN } from "@openbot/contracts/google-apps-usage";
 import {
   DISCORD_ROUTE_AUDIENCE,
   DISCORD_ROUTE_GUILDS_LIMIT,
@@ -9,6 +10,11 @@ import {
   GITHUB_ROUTE_REPOSITORIES_LIMIT,
   type GitHubRouteRepository,
 } from "@openbot/contracts/signal-protocol/github-route";
+import {
+  GOOGLE_APPS_MAXIMUM_MONTHLY_CALLS,
+  GOOGLE_APPS_RECEIPT_AUDIENCE,
+  GOOGLE_MCP_MAXIMUM_DAILY_UNITS,
+} from "@openbot/contracts/signal-protocol/google-oauth";
 import {
   SLACK_ROUTE_AUDIENCE,
   SLACK_ROUTE_TEAMS_LIMIT,
@@ -73,6 +79,7 @@ const remoteTicketClaimsSchema = z.object({
   clientPublicKey: z.string().min(1).max(8_192).optional(),
   // The Signal machine of the host's room. Without it, the ticket belongs to the entry machine.
   signal: z.string().min(1).max(64).optional(),
+  googleMcpDailyUnits: z.number().int().positive().max(GOOGLE_MCP_MAXIMUM_DAILY_UNITS).optional(),
   iat: z.number().int().nonnegative(),
   exp: z.number().int().nonnegative(),
 });
@@ -98,6 +105,11 @@ const webhookRouteClaimsSchema = z.object({
   routes: z
     .array(z.object({ id: identifierSchema, linkedAt: z.number().int().nonnegative() }))
     .max(WEBHOOK_ROUTES_LIMIT),
+});
+const googleAppsReceiptClaimsSchema = z.object({
+  hid: identifierSchema,
+  month: z.string().regex(GOOGLE_APPS_MONTH_PATTERN),
+  paid: z.number().int().nonnegative().max(GOOGLE_APPS_MAXIMUM_MONTHLY_CALLS),
 });
 const githubRouteClaimsSchema = z.object({
   hid: identifierSchema,
@@ -321,6 +333,24 @@ export class RemoteTokenService {
         if (claims.hid !== hostId)
           return yield* new RemoteTokenError({ message: "The webhook route belongs to another host." });
         return { routes: claims.routes };
+      }),
+  );
+
+  readonly verifyGoogleAppsReceipt = Effect.fn("RemoteTokens.verifyGoogleAppsReceipt")(
+    (token: string, hostId: string, month: string, now = new Date()) =>
+      Effect.gen({ self: this }, function* () {
+        const { payload } = yield* tokenCall(() =>
+          jwtVerify(token, this.#ticketKey, {
+            audience: GOOGLE_APPS_RECEIPT_AUDIENCE,
+            algorithms: ["ES256"],
+            requiredClaims: ["exp"],
+            currentDate: now,
+          }),
+        );
+        const claims = yield* tokenDecode(() => googleAppsReceiptClaimsSchema.parse(payload));
+        if (claims.hid !== hostId || claims.month !== month)
+          return yield* new RemoteTokenError({ message: "The Google apps receipt belongs to another host or month." });
+        return claims.paid;
       }),
   );
 

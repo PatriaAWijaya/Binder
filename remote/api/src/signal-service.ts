@@ -1,7 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
+import { googleAppsCharged } from "@openbot/contracts/google-apps-usage";
 import type { DiscordDelivery } from "@openbot/contracts/signal-protocol/discord-api";
 import { DISCORD_ROUTE_TTL_SECONDS, type DiscordRouteGuild } from "@openbot/contracts/signal-protocol/discord-route";
 import type { GitHubRouteRepository } from "@openbot/contracts/signal-protocol/github-route";
+import {
+  GOOGLE_MCP_FREE_DAILY_UNITS,
+  type GoogleMcpUsageReport,
+  googleMcpDay,
+} from "@openbot/contracts/signal-protocol/google-oauth";
 import {
   INGRESS_QUEUE_CAPABILITY,
   type IngressRoute,
@@ -16,6 +22,7 @@ import {
   type TelegramRouteChat,
   telegramRouteChatKey,
 } from "@openbot/contracts/signal-protocol/telegram-route";
+import type { WatchTicketClaims } from "@openbot/contracts/signal-protocol/watch-relay";
 import {
   WEBHOOK_ROUTE_TTL_SECONDS,
   type WebhookRoute,
@@ -43,7 +50,12 @@ import {
 import { runTelegramCall, type SignalTelegram, type TelegramAnswer, telegramFailure } from "./telegram";
 import { RemoteTokenError, type RemoteTokenUnavailableError, type TelegramChatLink } from "./tokens";
 
-/** The workspaces a verified route ticket names, each with the time it was linked to the host. */
+export interface GoogleMcpQuota {
+  dailyUnits: number;
+  unitsToday: number | null;
+  overLimit: boolean;
+}
+
 interface SlackRoute {
   teams: SlackRouteTeam[];
 }
@@ -96,6 +108,8 @@ export interface RemoteTokenProvider {
   validateWebhookRoute?(hostId: string, routes: WebhookRoute[]): Effect.Effect<string[], RemoteTokenError>;
   /** Without a GitHub route verifier, an ingress socket receives no GitHub event. */
   verifyGitHubRoute?(token: string, hostId: string): Effect.Effect<GitHubRoute, RemoteTokenError>;
+  verifyGoogleAppsReceipt?(token: string, hostId: string, month: string): Effect.Effect<number, RemoteTokenError>;
+  verifyWatchTicket?(token: string): Effect.Effect<WatchTicketClaims, RemoteTokenError>;
   revokeHost?(hostId: string, authEpoch: number): void;
   revokeSession?(sessionId: string): void;
 }
@@ -319,6 +333,8 @@ const REFUSED_FORMAT = { status: 401 } as const;
 
 const MAXIMUM_RATE_WINDOWS = 100_000;
 const RATE_WINDOW_MILLISECONDS = 60_000;
+const GOOGLE_TOKEN_RATE_FACTOR = 1 / 20;
+const MAXIMUM_GOOGLE_MCP_ACCOUNTS = 200_000;
 // A socket must send its hello in this time. Signal closes an idle socket that does not, so it cannot
 // keep a connection slot of its address for the proxy's read timeout. The desktop app opens a socket
 // before its ticket is ready and keeps it without a hello for at most 30 seconds.
@@ -406,6 +422,8 @@ export class SignalService {
   readonly #revokedEpochs = new Map<string, number>();
   readonly #revokedSessions = new Map<string, number>();
   readonly #rateWindows = new Map<string, { startedAt: number; count: number }>();
+  readonly #googleMcpUnits = new Map<string, number>();
+  #googleMcpDay = "";
   readonly #validateInitialTicketsUntil = Date.now() + INITIAL_TICKET_TTL_MILLISECONDS;
   // The revocations below are in memory. Until every route ticket issued before this start has
   // expired, the account service confirms each link.
@@ -814,7 +832,33 @@ export class SignalService {
     return window ? Math.max(1, window.startedAt + RATE_WINDOW_MILLISECONDS - now) : RATE_WINDOW_MILLISECONDS;
   }
 
-  /** Applies the generic webhook rate limit by route or source address. */
+  acceptGoogleTokenRequest(claims: RemoteTicketClaims, now = Date.now()): "ok" | "unauthorized" | "rate_limited" {
+    if (claims.role !== "host" || this.#isRevoked(claims)) return "unauthorized";
+    return this.#acceptRateKey(`google-host:${claims.hostId}`, now, GOOGLE_TOKEN_RATE_FACTOR) ? "ok" : "rate_limited";
+  }
+
+  googleMcpQuota(
+    claims: RemoteTicketClaims,
+    usage: GoogleMcpUsageReport | undefined,
+    now = Date.now(),
+  ): GoogleMcpQuota {
+    const dailyUnits = claims.googleMcpDailyUnits ?? GOOGLE_MCP_FREE_DAILY_UNITS;
+    const day = googleMcpDay(new Date(now));
+    if (day !== this.#googleMcpDay) {
+      this.#googleMcpUnits.clear();
+      this.#googleMcpDay = day;
+    }
+    if (!usage || usage.day !== day) return { dailyUnits, unitsToday: null, overLimit: false };
+    const key = `${claims.hostId}:${usage.account}`;
+    const known = this.#googleMcpUnits.get(key);
+    const unitsToday = Math.max(known ?? 0, usage.units);
+    if (known !== undefined || this.#googleMcpUnits.size < MAXIMUM_GOOGLE_MCP_ACCOUNTS)
+      this.#googleMcpUnits.set(key, unitsToday);
+    const grewOverLimit =
+      googleAppsCharged(day.slice(0, 7)) && known !== undefined && known >= dailyUnits && usage.units > known;
+    return { dailyUnits, unitsToday, overLimit: grewOverLimit };
+  }
+
   acceptWebhookRequest(key: string): boolean {
     return this.#acceptRateKey(`webhook:${key}`, Date.now());
   }

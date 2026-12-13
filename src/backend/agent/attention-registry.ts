@@ -1278,7 +1278,7 @@ export class AttentionRegistry {
     client: AgentClient,
     request: AppServerRequest,
     approval: AgentApproval,
-    options: { readonly alwaysAsk?: boolean; readonly ownerOnly?: boolean; readonly needsPhone?: boolean },
+    options: { readonly alwaysAsk?: boolean; readonly ownerOnly?: boolean; readonly needsPhone?: boolean } = {},
   ) {
     if (request.signal?.aborted) return { decision: "cancel" } as const;
     const alwaysAsk = options.alwaysAsk || options.ownerOnly;
@@ -2357,6 +2357,8 @@ export class AttentionRegistry {
   #scheduleDetach(request: AppServerRequest, pending: PendingPrompt): void {
     const deadlines = [request.detachAfterMs, request.answerBeforeMs].filter((ms) => ms !== undefined);
     if (deadlines.length === 0) return;
+    const savesOnlyOnHost = pending.uiBlock?.apiKey !== undefined || pending.uiBlock?.vault !== undefined;
+    if (savesOnlyOnHost) return;
     const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId);
     if (target)
       pending.detach = {

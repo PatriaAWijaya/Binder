@@ -1,3 +1,7 @@
+import {
+  isProviderAccountsReload,
+  type ProviderAccountsReload,
+} from "@openbot/contracts/team-protocol/provider-accounts-events-v1";
 import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts/team-protocol/providers-v5";
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import { Cause, Effect, Exit, Fiber } from "effect";
@@ -444,9 +448,17 @@ export function providerAdminIpcHandlers({
       ),
       // A host with `provider-account-models-v1` also gives the models of each account after the
       // first. When that read fails, the accounts come without them, as from an older host.
-      accounts: scopedQueryHandler({
+      setLiveVoiceAccount: scopedHandler(parseSetLiveVoiceAccount, {
+        local: () => {
+          throw new Error("Live voice account is not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Live voice account is not available in this build.");
+        },
+      }),
+      accounts: scopedHandler(parseProviderAccountsReload, {
         local: () => Promise.reject(new Error(sourceText("error.team.providersUnsupported"))),
-        remote: (serverId) => {
+        remote: (_reload, serverId) => {
           requireAccounts(serverId);
           const list = remoteServers.request(
             serverId,
@@ -787,4 +799,15 @@ function relayEnding(exit: Exit.Exit<McpTestResult, unknown>): { error: string |
   const cause = Cause.squash(exit.cause);
   const message = cause instanceof Error && cause.message ? cause.message : sourceText("error.mcp.relayEnded");
   return { error: message.slice(0, PROVIDER_HOST_SIGN_IN_ERROR_LIMIT) };
+}
+
+function parseProviderAccountsReload(value: unknown): ProviderAccountsReload {
+  if (!isProviderAccountsReload(value)) throw new Error("Invalid provider accounts reload.");
+  return value;
+}
+
+function parseSetLiveVoiceAccount(value: unknown): { accountId: string | null } {
+  if (!isDynamicRecord(value)) throw new Error("Invalid live voice account.");
+  if (value.accountId !== null && typeof value.accountId !== "string") throw new Error("Invalid live voice account.");
+  return { accountId: value.accountId };
 }

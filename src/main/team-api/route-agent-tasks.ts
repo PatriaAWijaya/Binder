@@ -1,5 +1,10 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { AGENT_TASK_LIMIT_MAX, type AgentTasksSnapshot, type TeamMemberSummary } from "@openbot/contracts/ipc";
+import {
+  AGENT_TASK_LIMIT_MAX,
+  type AgentTask,
+  type AgentTasksSnapshot,
+  type TeamMemberSummary,
+} from "@openbot/contracts/ipc";
 import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { AGENT_TASKS_CAPABILITY, AGENT_TASKS_ROUTES } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -20,6 +25,10 @@ import {
  * The frozen `agent-tasks-v1` snapshot carries a limit of 1 to 4. A higher host default goes out as 4:
  * no client starts a turn from it.
  */
+export function agentTaskWire(task: AgentTask, _capabilities: ReadonlySet<string>): AgentTask {
+  return task;
+}
+
 export function agentTasksWireSnapshot(snapshot: AgentTasksSnapshot): AgentTasksSnapshot {
   return snapshot.limit <= AGENT_TASK_LIMIT_MAX ? snapshot : { ...snapshot, limit: AGENT_TASK_LIMIT_MAX };
 }

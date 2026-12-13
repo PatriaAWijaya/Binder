@@ -102,6 +102,8 @@ export interface DynamicIslandQuestionItem {
   question: string;
   isSecret: boolean;
   options: Array<{ label: string; description: string }> | null;
+  /** True when the question takes more than one option. Absent from an older host. */
+  multiSelect?: boolean;
 }
 
 export interface DynamicIslandPromptItem {
@@ -473,4 +475,25 @@ function isDynamicIslandAnswers(value: unknown): value is Record<string, string[
     totalLength += answer.length;
   }
   return totalLength <= INPUT_LIMITS.promptAnswersTotalText;
+}
+
+export const DYNAMIC_ISLAND_PUBLISH_WAKE_MAX_MS = 1000;
+
+export interface DynamicIslandPublishWake {
+  token: number;
+  delayMs: number;
+}
+
+export function isDynamicIslandPublishWake(value: unknown): value is DynamicIslandPublishWake {
+  return (
+    isDynamicRecord(value) &&
+    isDynamicIslandPublishWakeToken(value.token) &&
+    isNumber(value.delayMs) &&
+    value.delayMs >= 0 &&
+    value.delayMs <= DYNAMIC_ISLAND_PUBLISH_WAKE_MAX_MS
+  );
+}
+
+export function isDynamicIslandPublishWakeToken(value: unknown): value is number {
+  return isNumber(value) && Number.isSafeInteger(value) && value >= 0;
 }

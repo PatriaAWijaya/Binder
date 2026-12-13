@@ -191,4 +191,7 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows вернула пустое изображение. Попросите пользователя разблокировать компьютер и закрыть защищённое содержимое. Снимки экрана также может запрещать политика организации.",
   "error.agent.screenCaptureFailed": "Не удалось сделать снимок экрана. Повторите попытку.",
+  "error.agent.searchTimedOut":
+    "Поиск занял слишком много времени. Используйте более точные слова и повторите попытку.",
+  "error.agent.searchBusy": "Сейчас выполняется слишком много поисков. Повторите попытку чуть позже.",
 } as const satisfies PartialTranslation<typeof source>;

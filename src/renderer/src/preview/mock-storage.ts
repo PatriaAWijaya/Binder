@@ -13,6 +13,7 @@ import {
   FILES_REMOVABLE_RUNTIMES,
   FILES_ROWS,
 } from "../../stories/files-fixtures";
+import { mockApi } from "./mock-support";
 
 const GB = 1024 ** 3;
 const FREE_BYTES = 182 * GB;
@@ -50,7 +51,7 @@ export function createMockStorage(onFoldersChanged: () => void = () => undefined
     });
   };
 
-  return {
+  return mockApi<StorageDesktopApi>({
     getUsage: async (input) => usage(input),
     getDisk: async () => ({ freeBytes: FREE_BYTES, totalBytes: 994 * GB }),
     // The disk matches `getDisk`; memory and CPU are those of a busy 16 GB, 10-core machine.
@@ -92,5 +93,5 @@ export function createMockStorage(onFoldersChanged: () => void = () => undefined
       removableRuntimes = { bytes: 0, providers: [] };
       return structuredClone(removableRuntimes);
     },
-  };
+  });
 }

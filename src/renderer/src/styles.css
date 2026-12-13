@@ -19,6 +19,18 @@
 @import "@openbot/ui/features/account/app-loading-screen.css";
 @import "@openbot/ui/features/account/language-wheel.css";
 @import "./features/onboarding/onboarding.css";
+@import "./features/crm/activation/activation.css";
+@import "./features/crm/licence/licence.css";
+@import "./features/crm/migration/migration.css";
+@import "./features/crm/whatsapp/whatsapp.css";
+@import "./features/crm/studio/studio.css";
+@import "./features/crm/mcp-plugins/mcp-plugins.css";
+@import "./features/crm/scrape/scrape.css";
+@import "./features/crm/jobs/jobs.css";
+@import "./features/crm/batches/batches.css";
+@import "./features/crm/posting/posting.css";
+@import "./features/crm/tunda-sweep/tunda-sweep.css";
+@import "./features/crm/payment/payment.css";
 @import "@openbot/ui/features/agents/first-agent-setup.css";
 @import "./styles/app-shell.css";
 @import "@openbot/ui/features/sidebar/sidebar-views.css";
@@ -38,6 +50,7 @@
 @import "@openbot/ui/features/billing/storage-tier-dialog.css";
 @import "@openbot/ui/features/servers/restart-server-dialog.css";
 @import "@openbot/ui/features/servers/server-roles.css";
+@import "@openbot/ui/features/servers/google-apps-usage.css";
 @import "@openbot/ui/features/servers/server-audit-log.css";
 @import "@openbot/ui/features/servers/server-update-dialog.css";
 @import "@openbot/ui/styles/settings-panel.css";
@@ -51,8 +64,10 @@
 @import "@openbot/ui/features/diagrams/diagrams.css";
 @import "@openbot/ui/features/workflows/workflow-nodes.css";
 @import "@openbot/ui/features/workflows/workflows.css";
+@import "./features/workflows/workflow-builder.css";
 @import "@openbot/ui/features/usage/agent-usage-report.css";
 @import "@openbot/ui/features/usage/usage-machine-meter.css";
+@import "@openbot/ui/features/usage/usage-savings.css";
 @import "./features/usage/usage.css";
 @import "./features/usage/usage-audit.css";
 @import "./features/schedule/schedule.css";

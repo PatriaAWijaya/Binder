@@ -1,5 +1,6 @@
 import { type DynamicRecord, isBoolean, isDynamicRecord, isNumber, isString } from "../runtime-values";
 import { TEAM_PROTOCOL_CAPABILITY_LIMITS } from "./capability-limits";
+import { teamRoutePathname } from "./route-pathname";
 
 export const TEAM_PROTOCOL_V1 = 1;
 export const TEAM_PROTOCOL_VERSION_HEADER = "BINDER-Protocol-Version";
@@ -1903,7 +1904,7 @@ function projectV1RoutineSchedule(value: DynamicRecord): TeamProtocolV1JsonObjec
 // frozen list cannot name is a route no client can be answered on. Classification only: it reads the
 // list below and decides nothing, so exporting it leaves every released response meaning what it did.
 export function teamProtocolV1HttpRoute(method: string, path: string): TeamProtocolV1HttpRoute | null {
-  const pathname = new URL(path, "http://openbot.invalid").pathname;
+  const pathname = teamRoutePathname(path);
   const exact: Record<string, TeamProtocolV1HttpRoute> = {
     "GET /v1/compatibility": "GET compatibility",
     "GET /v1/identity": "GET identity",

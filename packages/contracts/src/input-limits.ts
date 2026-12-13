@@ -30,7 +30,7 @@ export const INPUT_LIMITS = {
   // The instruction file at the root of an agent's workspace. Local-only, so no Team API bounds it;
   // Codex reads at most 32 KiB of `AGENTS.md` by default.
   agentInstructionsFile: 32_000,
-  // The smallest choice of the app setting `AGENT_MEMORY_LIMITS`.
+  sharedInstructionsText: 8_000,
   agentMemories: 64,
   // The CEO skill pack holds 106 skills, so one agent must hold the full
   // pack plus room for skills the user adds. 128 is the next power of two
@@ -112,6 +112,7 @@ export const INPUT_LIMITS = {
   mimeType: 255,
   path: 4_096,
   agents: 100,
+  hostAgents: 500,
   sidebarSections: 100,
   sidebarSectionName: 40,
   browserTabs: 25,

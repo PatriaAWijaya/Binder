@@ -10,6 +10,10 @@ export const MOBILE_FEATURES = [
   "cloudServers",
   /** The live view of an agent's browser tab on its host, and the controls of the tab. */
   "browser",
+  /** Buying credits and plans in the app. */
+  "billing",
+  /** The team transport in a web view instead of the native peer. */
+  "webViewTeamTransport",
 ] as const;
 
 export type MobileFeature = (typeof MOBILE_FEATURES)[number];
@@ -32,7 +36,7 @@ export const MOBILE_FEATURES_PATH = "/v1/mobile/features";
 
 /** Every feature off: the answer for an unknown platform or version, and when the app cannot read the flags. */
 export function mobileFeaturesOff(): MobileFeatureFlags {
-  return { cloudServers: false, browser: false };
+  return { cloudServers: false, browser: false, billing: false, webViewTeamTransport: false };
 }
 
 /**

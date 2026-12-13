@@ -3,7 +3,6 @@ import type { messages as source } from "../en/app";
 
 export const messages = {
   "app.loading": "BINDER 불러오는 중",
-  "app.edition.community": "커뮤니티 에디션",
   "app.leftPanel.resize": "왼쪽 사이드바 크기 조절",
   "app.host.thisMac": "이 Mac",
   "app.host.thisComputer": "이 컴퓨터",
@@ -51,6 +50,7 @@ export const messages = {
   "app.rail.label": "페이지",
   "app.rail.website": "BINDER 웹사이트",
   "app.rail.agents": "에이전트",
+  "app.rail.dashboard": "대시보드",
   "app.rail.schedule": "일정",
   "app.rail.tasks": "작업",
   "app.rail.usage": "사용량",

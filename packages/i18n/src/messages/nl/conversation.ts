@@ -180,6 +180,7 @@ export const messages = {
   "conversation.tasks.page.took": "nam “{title}” aan",
   "conversation.tasks.page.undo": "Ongedaan maken",
   "conversation.tasks.panel.answerInChat": "Antwoorden in chat",
+  "conversation.tasks.panel.openInChat": "Openen in chat",
   "conversation.tasks.panel.answerTitle": "{name} wacht in de chat op je antwoord",
   "conversation.tasks.section.needsYou": "Heeft je nodig",
   "conversation.tasks.section.waiting": "Wacht",

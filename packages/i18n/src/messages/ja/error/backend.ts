@@ -261,6 +261,17 @@ export const messages = {
     "サーバーは、サインインに使ったアカウントを拒否しました。このアカウントがサービスを使えるか確認してください。別のアカウントを使うには、サインアウトしてからもう一度サインインしてください。",
   "error.backend.mcpSignInClientRefused":
     "サインインの完了時に、サインインサーバーが BINDER を受け付けませんでした。もう一度サインインしてください。BINDER はサーバーに再登録します。",
+  "error.backend.googleMcpDailyLimit":
+    "{service} はこの Google アカウントの今日の BINDER 上限に達しました。明日また使えます。",
+  "error.backend.googleMcpLimited": "Google が {service} の利用を一時的に制限しています。後でもう一度お試しください。",
+  "error.backend.googleAppsLimitReached":
+    "{service} を停止しました: このサーバーは Google アプリの月間クレジット上限に達しました。オーナーまたは管理者が「サーバー設定 > Google アプリ」で上限を変更できます。",
+  "error.backend.googleAppsNoCredits":
+    "{service} を停止しました: このサーバーには Google アプリをさらに呼び出すためのクレジットが足りません。オーナーまたは管理者が「サーバー設定 > Google アプリ」でクレジットを購入できます。",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER は現在 {service} の呼び出しに使うクレジットを取得できません。後でもう一度お試しください。",
+  "error.backend.googleAppsMonthlyLimit":
+    "このサーバーには今月の有料の Google アプリ呼び出しが残っていません。クレジットを追加してから、もう一度お試しください。",
   "error.backend.mcpSignInAppRefused":
     "サインインサーバーがこのサーバーのサインインアプリを受け付けませんでした。サインインアプリのクライアント ID とクライアントシークレットを確認してから、もう一度サインインしてください。",
   "error.backend.mcpCommandNotFound": "コマンドが見つかりません: {command}",
@@ -281,6 +292,7 @@ export const messages = {
     "このサーバーはサインインを求めていますが、BINDER は https でのみサインインします。URL を {url} に変更してください。",
   "error.backend.mcpSignInCancelled": "サインインはキャンセルされました。",
   "error.backend.mcpSignInTimedOut": "ブラウザーでサインインが完了しませんでした。",
+  "error.backend.mcpSignInRefused": "サインインページでアクセスが拒否されました。もう一度サインインしてください。",
   "error.backend.mcpSignInResponseTimedOut": "サインインの応答が時間内に届きませんでした。",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER はこのサーバーのサインイン情報を読み取れませんでした。サーバーアドレスを確認して再試行してください。",
@@ -310,6 +322,8 @@ export const messages = {
     "BINDER は今この MCP サーバーのサインインを更新できませんでした。サインインは保持され、次のリクエストで再試行します。このエラーが続く場合、ユーザーは BINDER でこのサーバーからサインアウトし、もう一度サインインできます。",
   "error.backend.mcpServerUnreachable":
     "BINDER はサーバーに接続できませんでした。URL とネットワークを確認してください。",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER はこのサーバーのセキュリティ証明書を信頼していません。BINDER を実行しているコンピューターがこの証明書を信頼していることを確認してください。BINDER の起動後に信頼した場合は、そのコンピューターで BINDER を終了してから、もう一度開いてください。",
   "error.backend.mcpLocalServerOff":
     "このコンピューターの {address} で応答するサーバーがありません。サーバーを起動するか、サーバーを実行するアプリでオンにしてから、もう一度お試しください。",
   "error.backend.mcpServerBlocked":
@@ -346,6 +360,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "既読の位置はもう使用できません。",
   "error.backend.sharedFileOutside": "共有ファイルは共有ディレクトリ内にある必要があります。",
   "error.backend.sharedPathIsFolder": "共有パスはファイルではなくフォルダーです。",
+  "error.backend.pathIsFolder":
+    "このリンクはファイルではなくフォルダーを指しています。フォルダー内のファイルへのリンクをエージェントに頼んでください。",
   "error.backend.sharedPathNotFile": "共有パスがファイルではありません。",
   "error.backend.workspaceFileOutside":
     "ワークスペースのファイルはエージェントのワークスペース内にある必要があります。",
@@ -427,6 +443,8 @@ export const messages = {
     "サーバーは {status} を返しました。API キーまたはその他の認証情報を確認してください。",
   "error.backend.mcpServerHttpUrl":
     "サーバーは {status} を返しました。URL を確認してください。リンクが間違っているか、期限切れか、削除されている可能性があります。",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} は、BINDER を実行しているコンピューターのネットワークからの接続をブロックしています。もう一度サインインしても解決しません。後でもう一度試すか、別のネットワークを使用してください。",
   "error.backend.mcpServerBearerKey":
     "このサーバーはサインインではなく API キーを使います。ヘッダーで、キーに Authorization、値に Bearer とスペースのあとに API キーを入力してください。",
   "error.backend.mcpSignInAppUrl": "サインインアプリには有効なサーバー URL が必要です。",
@@ -464,4 +482,12 @@ export const messages = {
     "このエージェントには {count} 件の開いているタスクがあります。タスクを閉じてから、別のタスクを開始するか開いてください。",
   "error.backend.taskRemoteUnsupported": "タスクは、このコンピューター上のエージェントでのみ利用できます。",
   "error.backend.taskStartFailed": "BINDER はタスクを開始できませんでした。代わりにこのターンで作業してください。",
+  "error.backend.dashboardCardLimit": "ダッシュボードに置けるカードは {limit} 枚までです。",
+  "error.backend.dashboardCardGone": "カードが存在しないか、すでに削除されています。",
+  "error.backend.dashboardCardSize": "カードをこのサイズにすることはできません。",
+  "error.backend.dashboardChart": "カードのグラフが無効です。",
+  "error.backend.dashboardContent": "カードのタイトルまたは内容が空か、長すぎます。",
+  "error.backend.dashboardRefresh": "自動更新には、コマンドと 10 秒から 1 日までの間隔が必要です。",
+  "error.backend.googleSignInUnavailable":
+    "BINDER は Google へのサインインを完了できませんでした。後でもう一度お試しください。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -85,5 +85,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "CRM Studio ada di dalam installer dan aktif dengan satu tombol.",
+          "Tautkan WhatsApp di dalam aplikasi dengan kode QR.",
+          "Studio menampilkan lead, segmen, kampanye, dan draf Anda di dalam aplikasi.",
+          "Enam plugin CRM dengan 39 alat berjalan otomatis untuk agen Anda.",
+          "Scrape lead mencoba API resmi lebih dulu, lalu Apify, lalu scrape langsung.",
+          "Jadwalkan posting ke Threads, Telegram, dan grup WhatsApp."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Embun adalah avatar agen default yang baru, dengan identitas visual baru.",
+          "Bahasa Indonesia kini mencakup semua teks di aplikasi.",
+          "Protokol tim 10 menambahkan fitur menjalankan perusahaan dan agen. Aplikasi dengan protokol 9 tetap bisa terhubung."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Satu gerbang pengiriman menahan tombol pemutus darurat dan batas harian, dan draf melewati lead yang berhenti berlangganan.",
+          "Aplikasi kembali terhubung ke server dengan BINDER v0.34.1 atau lebih lama."
+        ]
+      }
+    ]
   }
 ]

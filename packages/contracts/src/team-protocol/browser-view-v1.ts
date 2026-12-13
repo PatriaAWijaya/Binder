@@ -16,6 +16,7 @@
 import { INPUT_LIMITS } from "../input-limits";
 import { isBoundedString, isIdentifier } from "../ipc-bounded-values";
 import { isDynamicRecord, isNumber, isString } from "../runtime-values";
+import { teamRoutePathname } from "./route-pathname";
 
 export const TEAM_BROWSER_VIEW_CAPABILITY = "browser-view";
 /**
@@ -183,7 +184,8 @@ export type BrowserViewHostMessage =
   | BrowserViewCopied
   | { type: "cursor"; cursor: BrowserViewCursor }
   | ({ type: "context-menu" } & BrowserViewContextMenu)
-  | { type: "pageCopied"; text: string };
+  | { type: "pageCopied"; text: string }
+  | { type: "dialog"; dialog: BrowserViewDialog | null };
 
 export function encodeBrowserViewHostMessage(message: BrowserViewHostMessage): string {
   return JSON.stringify(message);
@@ -210,6 +212,18 @@ function decodeHostMessageValue(message: unknown): BrowserViewHostMessage | null
     if (!isBoundedString(message.text, BROWSER_VIEW_MAX_CLIPBOARD_TEXT) || message.text.length === 0)
       throw new Error("Invalid browser view message.");
     return { type: "pageCopied", text: message.text };
+  }
+  if (message.type === "dialog") {
+    const dialog = message.dialog;
+    if (dialog === null) return { type: "dialog", dialog: null };
+    if (
+      !isDynamicRecord(dialog) ||
+      !isIdentifier(dialog.id) ||
+      (dialog.type !== "alert" && dialog.type !== "confirm") ||
+      !isBoundedString(dialog.message, BROWSER_VIEW_DIALOG_MESSAGE_MAX)
+    )
+      throw new Error("Invalid browser view message.");
+    return { type: "dialog", dialog: { id: dialog.id, type: dialog.type, message: dialog.message } };
   }
   if (message.type === "context-menu") {
     const listed = message.items;
@@ -301,7 +315,9 @@ export type BrowserViewInput =
    * Deletes the selection after a cut, once its text is on the client's clipboard. The host deletes
    * only when the selection is still `text` and in a field the user can edit.
    */
-  | { type: "cut"; text: string };
+  | { type: "cut"; text: string }
+  /** The answer to a page dialog the host sent as `dialog`. */
+  | { type: "dialog"; id: string; accept: boolean };
 
 /** A click or a key, which gives the page a user action. A move, a scroll or an acknowledgement does not. */
 export function isBrowserViewUserAction(input: BrowserViewInput): boolean {
@@ -424,6 +440,11 @@ export function decodeBrowserViewInputValue(message: unknown): BrowserViewInput 
     return { type: message.type, text: message.text };
   }
   if (message.type === "copy") return { type: "copy" };
+  if (message.type === "dialog") {
+    if (!isIdentifier(message.id) || typeof message.accept !== "boolean")
+      throw new Error("Invalid browser view input.");
+    return { type: "dialog", id: message.id, accept: message.accept };
+  }
   const modifiers = isNumber(message.modifiers) ? message.modifiers : 0;
   if (!Number.isInteger(modifiers) || modifiers < 0 || modifiers > 15) throw new Error("Invalid browser view input.");
   if (message.type === "pointer") {
@@ -506,5 +527,40 @@ function dimension(value: number): number {
 }
 
 function pathname(path: string): string {
-  return new URL(path, "http://openbot.invalid").pathname;
+  return teamRoutePathname(path);
+}
+
+export const BROWSER_VIEW_DIALOG_MESSAGE_MAX = 2_000;
+
+export const BROWSER_VIEW_DIALOG_QUERY = "dialog";
+
+export const BROWSER_VIEW_FRAME_SIZE_QUERY = "frame";
+
+export interface BrowserViewDialog {
+  id: string;
+  type: "alert" | "confirm";
+  message: string;
+}
+
+export const TEAM_BROWSER_VIEW_DIALOG_CAPABILITY = "browser-view-dialog-v1";
+
+export const TEAM_BROWSER_VIEW_FRAME_SIZE_CAPABILITY = "browser-view-frame-size";
+
+export function browserViewClientFrameSize(url: URL): BrowserViewViewport | null {
+  const match = /^([1-9]\d{0,3})x([1-9]\d{0,3})$/u.exec(url.searchParams.get(BROWSER_VIEW_FRAME_SIZE_QUERY) ?? "");
+  if (!match) return null;
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
+export function browserViewClientWantsDialog(url: URL): boolean {
+  return url.searchParams.get(BROWSER_VIEW_DIALOG_QUERY) === "1";
+}
+
+export function browserViewFrameBytes(frame: { image: Uint8Array }): number {
+  return FRAME_HEADER_BYTES + frame.image.byteLength;
+}
+
+export function browserViewFrameSizeQuery(size: BrowserViewViewport): string {
+  const bound = (value: number) => (Number.isFinite(value) ? Math.min(9_999, Math.max(1, Math.round(value))) : 1);
+  return `${bound(size.width)}x${bound(size.height)}`;
 }

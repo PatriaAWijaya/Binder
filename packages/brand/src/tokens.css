@@ -236,6 +236,13 @@
      at hue 39, which reads as a disabled state rather than as something needing attention. */
   --openbot-warning: #ff9412;
   --openbot-warning-soft: rgba(255, 148, 18, 0.12);
+  /* CRM Studio funnel stage colours, set by the owner. The stage word always
+     stands beside the colour, so colour is never the only signal. The same
+     values in both themes. */
+  --openbot-crm-stage-cold: #007cf7;
+  --openbot-crm-stage-warm: #ff9412;
+  --openbot-crm-stage-hot: #800000;
+  --openbot-crm-stage-blokir: #444444;
   --openbot-question-option: #6bc7d9;
   --openbot-question-option-soft: rgba(107, 199, 217, 0.14);
   --openbot-question-option-hover: rgba(107, 199, 217, 0.2);
@@ -343,6 +350,8 @@
    * --openbot-text-hero, so that token is layout, not just type. */
   --openbot-text-display: 32px;
   --openbot-text-usage-total: clamp(2rem, 3.5cqi, 2.75rem);
+  --openbot-text-usage-savings: calc(var(--openbot-text-display) * 3.25);
+  --openbot-text-usage-savings-multiple: calc(var(--openbot-text-display) * 2);
   --openbot-leading-display: 38px;
   --openbot-text-hero: clamp(3rem, 8vw, 6.5rem);
 

@@ -694,5 +694,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "O CRM Studio está no instalador e é ativado com um botão.",
+          "Vincule o WhatsApp dentro do app com um QR code.",
+          "O Studio mostra seus leads, segmentos, campanhas e rascunhos no app.",
+          "Seis plugins de CRM com 39 ferramentas iniciam automaticamente para seus agentes.",
+          "A coleta de leads tenta a API oficial, depois o Apify e depois a coleta direta.",
+          "Agende publicações no Threads, no Telegram e em grupos do WhatsApp."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "O Embun é o novo avatar padrão de agente, com uma nova identidade visual.",
+          "O indonésio agora cobre todos os textos do app.",
+          "O protocolo de equipe 10 adiciona recursos de execução de empresa e de agente. Apps com o protocolo 9 ainda se conectam."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Um único portão de envio reúne o kill switch e o limite diário, e os rascunhos ignoram leads que optaram por sair.",
+          "O app volta a se conectar a servidores no BINDER v0.34.1 ou anterior."
+        ]
+      }
+    ]
   }
 ]

@@ -110,8 +110,14 @@ export const messages = {
     "Recuerdos: {saved} guardados, {updated} actualizados, {forgotten} olvidados, {notChanged} sin cambios porque otro hilo los cambió antes.",
   "status.agent.mcpToolCall": "Ejecutar la herramienta {tool} del servidor MCP {name}.",
   "status.agent.uiBlockClosedByMessage": "Cerrado por un mensaje nuevo",
+  "status.agent.apiKeyScope.label": "Guardar para",
+  "status.agent.apiKeyScope.vault": "Todos los agentes (Vault)",
+  "status.agent.apiKeyScope.agent": "Solo este agente",
   "status.agent.nextStepContinues": "El agente se detuvo antes del siguiente paso. Continúa ({current} de {limit}).",
   "status.agent.planContinues": "El plan tiene pasos pendientes. El agente continúa ({current} de {limit}).",
+  "status.agent.restartStopped":
+    "BINDER se reinició antes de que el agente terminara. Envía un mensaje para continuar.",
+  "status.agent.restartContinues": "BINDER se reinició antes de que el agente terminara. El agente continúa.",
   "status.agent.compactionContinues":
     "La conexión se detuvo mientras el agente compactaba su contexto. El agente continúa.",
   "status.agent.providerExitContinues": "El agente se detuvo antes de terminar su respuesta. El agente continúa.",

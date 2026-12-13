@@ -1,5 +1,14 @@
 import { AGENT_MEMORY_CONTEXT_BUDGET_BYTES, essentialMemoryBytes } from "@openbot/contracts/agent-memory-context";
 import { feedbackSentIssue, feedbackWithdrawnItemType } from "@openbot/contracts/feedback";
+import {
+  GOOGLE_APPS_CALLS_PER_CREDIT,
+  GOOGLE_APPS_DEFAULT_LIMIT,
+  GOOGLE_APPS_FREE_CALLS,
+  type GoogleAppsUsage,
+  googleAppsMonth,
+  googleAppsMonthEnd,
+  parseGoogleAppsLimitUpdate,
+} from "@openbot/contracts/google-apps-usage";
 import type {
   AcpRegistryEntry,
   AgentProviderRef,
@@ -9,6 +18,8 @@ import type {
   McpSignInApp,
   McpSignInAppState,
   ServerNotificationLevel,
+  WorkflowBuilderRuntime,
+  WorkflowBuilderSession,
 } from "@openbot/contracts/ipc";
 import {
   type AccountUsage,
@@ -65,7 +76,6 @@ import {
   type BusyMessageModePreference,
   browserProxyAddressText,
   type CentralAuthState,
-  type ClaudeCompactWindowSetting,
   type ClaudeUserSetupSetting,
   type ClientAgentModelOption,
   type ClientAgentSummary,
@@ -136,6 +146,7 @@ import {
   MESSAGE_PIN_THREAD_TITLE_LIMIT,
   MESSAGE_PINS_LIMIT,
   MESSAGE_PINS_LIST_LIMIT,
+  type MediaApprovalCreditsSetting,
   type MemoryReviewPreference,
   type MessagePinner,
   nextBrowserProfileHue,
@@ -154,6 +165,7 @@ import {
   type ProviderModelVisibility,
   parseAgentAccessChange,
   parseBrowserProxyAddress,
+  parseMediaApprovalCreditsUpdate,
   parseProviderModelVisibilityChange,
   parseSetMcpAccessInput,
   providerEnvironmentProblem,
@@ -187,6 +199,7 @@ import {
   type UpdatePreference,
   type UpdateQueuedMessageInput,
   type UpdateStatus,
+  WORKFLOW_BUILDER_AGENT_ID,
   type WorkspaceDirectory,
 } from "@openbot/contracts/ipc";
 import { ACTIVE_QUEUE_STATUSES } from "@openbot/contracts/team-protocol/agent-active-queues-v1";
@@ -234,6 +247,7 @@ import { type MockCrmSeed, mockCrm } from "./mock-crm";
 import { createMockEvents } from "./mock-events";
 import { createMockGitHubConnector } from "./mock-github-connector";
 import { createMockHostPersonality } from "./mock-host-personality";
+import { createMockHostSharedInstructions } from "./mock-host-shared-instructions";
 import { createMockHostTimezone } from "./mock-host-timezone";
 import { createMockHostTurnLimits } from "./mock-host-turn-limits";
 import { createMockHostUpdate, type MockHostUpdateOptions } from "./mock-host-update";
@@ -247,16 +261,43 @@ import { createMockPasswordManagers } from "./mock-password-managers";
 import { createMockProviderRuntimes, type MockProviderRuntimeOptions } from "./mock-provider-runtimes";
 import { mockRoutineCalendar } from "./mock-routine-calendar";
 import { createMockRoutineFeed } from "./mock-routine-feed";
-import { mockRoutineFlows } from "./mock-routine-flows";
 import { type MockRoutineResultsOptions, mockRoutineResults } from "./mock-routine-results";
 import { applySidebarLayoutAction } from "./mock-sidebar-layout";
 import { createMockSkills, type MockSkillsOptions } from "./mock-skills";
 import { createMockStorage } from "./mock-storage";
-import { clone, type Listener, type MockRuntime, matchesQuery } from "./mock-support";
+import { clone, type Listener, type MockRuntime, matchesQuery, mockApi } from "./mock-support";
 import { createMockTeam, type MockTeamOptions } from "./mock-team";
 import { createMockVault } from "./mock-vault";
 import { createMockVoice, type MockVoiceOptions } from "./mock-voice";
 import { type MockWorkflowSeed, mockWorkflows } from "./mock-workflows";
+
+/** The preview CRM activation snapshot. Inactive until a mock action activates it. */
+let mockCrmActivationState: "inactive" | "active" = "inactive";
+function mockCrmActivation(next?: "inactive" | "active") {
+  if (next) mockCrmActivationState = next;
+  const state = mockCrmActivationState;
+  return {
+    state,
+    reason: null,
+    services: ["crm-database", "crm-worker", "crm-gateway", "crm-studio-ui", "crm-mcp"].map((id) => ({
+      id,
+      state,
+      reason: null,
+    })),
+  } as const;
+}
+
+/** The preview WhatsApp link snapshot. Waiting carries a sample QR text. */
+let mockCrmWhatsappLinkState: "unlinked" | "waiting-scan" = "unlinked";
+function mockCrmWhatsappLink(next?: "unlinked" | "waiting-scan") {
+  if (next) mockCrmWhatsappLinkState = next;
+  const state = mockCrmWhatsappLinkState;
+  return {
+    state,
+    reason: null,
+    qr: state === "waiting-scan" ? "BINDER-PREVIEW-QR" : null,
+  } as const;
+}
 
 export interface MockOpenBotOptions
   extends MockProviderRuntimeOptions,
@@ -315,6 +356,44 @@ export interface MockOpenBotOptions
   channels?: MockChannelSeed[];
   /** The sidebar sections and assignments when the preview starts. */
   sidebarLayout?: SidebarLayoutSnapshot;
+  googleAppsUsage?: GoogleAppsUsage;
+}
+
+async function mockCrmScrapeCredentials() {
+  return {
+    sources: [
+      { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+    ],
+    apify: { connected: false, actorSources: [], updatedAt: null },
+  };
+}
+
+export function previewGoogleAppsUsage(changes: Partial<GoogleAppsUsage> = {}): GoogleAppsUsage {
+  const month = googleAppsMonth(new Date());
+  return {
+    month,
+    resetsAt: googleAppsMonthEnd(month),
+    freeCalls: GOOGLE_APPS_FREE_CALLS,
+    callsPerCredit: GOOGLE_APPS_CALLS_PER_CREDIT,
+    calls: { gmail: 900, calendar: 240, drive: 100 },
+    paidCredits: 15,
+    limitCredits: GOOGLE_APPS_DEFAULT_LIMIT,
+    stopped: null,
+    ...changes,
+  };
+}
+
+function googleAppsStopAfterLimit(usage: GoogleAppsUsage, limitCredits: number | null): GoogleAppsUsage["stopped"] {
+  if (usage.stopped !== "limit") return usage.stopped;
+  return limitCredits === null || limitCredits > usage.paidCredits ? null : "limit";
 }
 
 /** A message that the preview sent. A listener that returns true answers it, and the mock adds no reply. */
@@ -532,8 +611,16 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let machineAlerts: MachineAlertSettings = { ...DEFAULT_MACHINE_ALERT_SETTINGS, diskPercent: 80 };
   let promptCacheTtl: PromptCacheTtlSetting = { ...DEFAULT_PROMPT_CACHE_TTL };
   let claudeUserSetup: ClaudeUserSetupSetting = { ...DEFAULT_CLAUDE_USER_SETUP };
-  let claudeCompactWindow: ClaudeCompactWindowSetting = { ...DEFAULT_CLAUDE_COMPACT_WINDOW };
-  /** The variables of each provider; a sensitive one keeps its value here, as the host keeps it encrypted. */
+  let cacheExpiryCompaction: { enabled: boolean } = { enabled: true };
+  let mediaApprovalCredits: MediaApprovalCreditsSetting = {
+    agents: true,
+    askWhenBlocked: true,
+    credits: 50,
+    imageModel: null,
+    videoModel: null,
+  };
+  let claudeCompactWindow: { tokens: number | null } = { ...DEFAULT_CLAUDE_COMPACT_WINDOW };
+  let googleAppsUsage: GoogleAppsUsage = clone(options.googleAppsUsage ?? previewGoogleAppsUsage());
   const providerVariables = new Map<
     ProviderEnvironmentProvider,
     { name: string; value: string; sensitive: boolean }[]
@@ -1104,7 +1191,35 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     return task;
   }
 
-  /** Runs one mock turn in a task: the user message, a progress line, then a short answer. */
+  const builderTasks = new Map<string, AgentTask>();
+  let builderRuntime: WorkflowBuilderRuntime = { provider: "codex", model: "gpt-6-luna", reasoningEffort: "low" };
+  const builderSession = (workflowId: string): WorkflowBuilderSession => {
+    const task = builderTasks.get(workflowId);
+    return { agentId: WORKFLOW_BUILDER_AGENT_ID, ...builderRuntime, task: task ? clone(task) : null };
+  };
+  const workflowBuilder = (
+    workflows: BINDERDesktopApi["workflows"],
+  ): Pick<BINDERDesktopApi["workflows"], "builderOpen" | "builderSend" | "builderRuntime"> => ({
+    builderOpen: async (input) => {
+      await workflows.get(input.workflowId);
+      return builderSession(input.workflowId);
+    },
+    builderSend: async (input) => {
+      const detail = await workflows.get(input.workflowId);
+      const existing = builderTasks.get(input.workflowId);
+      const task = existing ?? createTask(WORKFLOW_BUILDER_AGENT_ID, detail.summary.title);
+      builderTasks.set(input.workflowId, task);
+      if (task.closedAt) Object.assign(task, { closedAt: null, state: "idle" });
+      runTaskTurn(task, input.text);
+      return clone(task);
+    },
+    builderRuntime: async ({ workflowId, ...runtime }) => {
+      await workflows.get(workflowId);
+      builderRuntime = runtime;
+      return builderSession(workflowId);
+    },
+  });
+
   function runTaskTurn(task: AgentTask, text: string, replyToMessageId: string | null = null): QueuedMessageReceipt {
     if (task.closedAt) throw new Error(sourceText("error.backend.threadArchived"));
     const deliveryId = `mock-delivery-${messageCounter++}`;
@@ -1331,7 +1446,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }
   }
 
-  const api: BINDERDesktopApi = {
+  const api: BINDERDesktopApi = mockApi<BINDERDesktopApi>({
     getAppInfo: async () => clone(appInfo),
     getSetupState: async () => clone(setupState),
     saveSetup: async ({ preferredProvider, preferredModel }) => {
@@ -1449,7 +1564,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       setFrame: async () => undefined,
       onShown: () => () => undefined,
     },
-    agentDock: {
+    agentDock: mockApi<BINDERDesktopApi["agentDock"]>({
       publishPresentation: async () => undefined,
       getPresentation: async () => null,
       onPresentation: () => () => undefined,
@@ -1462,8 +1577,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       listDisplays: async () => [{ id: 1, label: "Built-in Retina Display", primary: true, internal: true }],
       drag: async () => undefined,
       onMoved: () => () => undefined,
-    },
-    dynamicIsland: {
+    }),
+    dynamicIsland: mockApi<BINDERDesktopApi["dynamicIsland"]>({
       getPreference: async () => clone(dynamicIslandPreference),
       setPreference: async (preference) => {
         dynamicIslandPreference = { ...preference };
@@ -1484,7 +1599,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       setInteractive: async () => undefined,
       setInputRegion: async () => undefined,
       setXWayland: async () => undefined,
-    },
+    }),
     // The preview has no Apple apps to ask, so every app answers as allowed.
     macAutomation: {
       request: async (targets) => targets.map((target) => ({ target, status: "granted" })),
@@ -1713,14 +1828,186 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     providerRuntimes: mockProviderRuntimes.providerRuntimes,
     openUrl: async () => undefined,
     checkCrmStudio: async () => ({ state: "inactive", reason: "unreachable" }),
+    getCrmActivation: async () => mockCrmActivation(),
+    activateCrm: async () => mockCrmActivation("active"),
+    retryCrmActivation: async () => mockCrmActivation("active"),
+    recoverCrmActivation: async () => mockCrmActivation("active"),
+    openCrmStudio: async () => mockCrmActivation(),
+    onCrmActivationStatus: () => () => undefined,
+    getCrmWhatsappLink: async () => mockCrmWhatsappLink(),
+    startCrmWhatsappLink: async () => mockCrmWhatsappLink("waiting-scan"),
+    getCrmWhatsappQr: async () => mockCrmWhatsappLink(),
+    disconnectCrmWhatsappLink: async () => mockCrmWhatsappLink("unlinked"),
+    onCrmWhatsappLinkStatus: () => () => undefined,
+    getCrmLicence: async () => ({
+      state: "none" as const,
+      tier: null,
+      accounts: null,
+      expiresAt: null,
+      reason: null,
+    }),
+    saveCrmLicence: async () => ({
+      saved: false,
+      refusal: "format" as const,
+      status: { state: "none" as const, tier: null, accounts: null, expiresAt: null, reason: null },
+    }),
+    getCrmStudioOverview: async () => ({
+      state: "inactive" as const,
+      funnel: { cold: 0, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 0 },
+      segments: [],
+      campaigns: [],
+      drafts: [],
+    }),
+    getCrmStudioLeads: async () => ({ state: "inactive" as const, total: 0, leads: [] }),
+    getCrmStudioLead: async () => ({ state: "inactive" as const, lead: null }),
+    setCrmStudioLeadStage: async () => ({ done: false, reason: "inactive" as const }),
+    addCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
+    removeCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
+    approveCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
+    rejectCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmMcpPlugins: async () => ({
+      plugins: [
+        { id: "crm-scrape" as const, state: "inactive" as const, reason: null, toolCount: 23 },
+        { id: "crm-segment" as const, state: "inactive" as const, reason: null, toolCount: 3 },
+        { id: "crm-followup" as const, state: "inactive" as const, reason: null, toolCount: 3 },
+        { id: "crm-channels" as const, state: "inactive" as const, reason: null, toolCount: 4 },
+        { id: "crm-memory" as const, state: "inactive" as const, reason: null, toolCount: 2 },
+        { id: "crm-dashboard" as const, state: "inactive" as const, reason: null, toolCount: 4 },
+      ],
+      totalTools: 0,
+    }),
+    getCrmJobs: async () => ({
+      state: "inactive" as const,
+      jobs: [],
+      counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
+      runner: { health: "unknown", pollFailures: 0, backoffMs: 0 },
+    }),
+    scrapeAllCrmJobs: async () => ({
+      done: false,
+      reason: "inactive" as const,
+      targets: 0,
+      queued: 0,
+      duplicates: 0,
+      overLimit: 0,
+    }),
+    cancelCrmJob: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmScrapeReset: async () => ({
+      state: "inactive" as const,
+      queued: 0,
+      paused: 0,
+      running: 0,
+      history: 0,
+    }),
+    resetCrmScrape: async () => ({
+      done: false,
+      reason: "inactive" as const,
+      cancelledQueued: 0,
+      cancelledPaused: 0,
+      running: 0,
+      history: 0,
+    }),
+    getCrmScrapeSettings: async () => ({
+      state: "inactive" as const,
+      forceEnabled: false,
+      forceConfirmed: false,
+      forceChangedAt: null,
+      intervalMs: null,
+    }),
+    setCrmScrapeSettings: async () => ({
+      state: "inactive" as const,
+      forceEnabled: false,
+      forceConfirmed: false,
+      forceChangedAt: null,
+      intervalMs: null,
+    }),
+    getCrmScrapeCredentials: async () => ({
+      sources: [
+        { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      ],
+      apify: { connected: false, actorSources: [], updatedAt: null },
+    }),
+    saveCrmScrapeCredential: async () => ({
+      saved: false,
+      reason: "storage" as const,
+      status: await mockCrmScrapeCredentials(),
+    }),
+    deleteCrmScrapeCredential: async () => ({ deleted: false, status: await mockCrmScrapeCredentials() }),
+    testCrmScrapeCredential: async () => ({ ok: false, reason: "not_connected" as const }),
+    getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
+    planCrmBatches: async () => ({
+      done: false,
+      reason: "inactive" as const,
+      batches: 0,
+      eligible: 0,
+      refusedHeld: 0,
+      refusedBlocked: 0,
+      refusedOptout: 0,
+    }),
+    approveCrmBatches: async () => ({ done: false, reason: "inactive" as const }),
+    setCrmKillSwitch: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmPosting: async () => ({
+      state: "inactive" as const,
+      channels: [
+        { channel: "threads" as const, available: true, connected: false, capUsedToday: 0 },
+        { channel: "telegram" as const, available: true, connected: false, capUsedToday: 0 },
+        { channel: "whatsapp" as const, available: true, connected: false, capUsedToday: 0 },
+        { channel: "facebook" as const, available: false, connected: false, capUsedToday: 0 },
+        { channel: "instagram" as const, available: false, connected: false, capUsedToday: 0 },
+        { channel: "linkedin" as const, available: false, connected: false, capUsedToday: 0 },
+        { channel: "tiktok" as const, available: false, connected: false, capUsedToday: 0 },
+      ],
+      schedules: [],
+      gate: { killSwitch: false, capHarian: 100 },
+    }),
+    createCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
+    updateCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
+    approveCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
+    cancelCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
+    publishNowCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
+    setCrmSendGate: async () => ({
+      state: "inactive" as const,
+      channels: [],
+      schedules: [],
+      gate: { killSwitch: false, capHarian: 100 },
+    }),
+    getCrmTundaSweep: async () => ({
+      state: "inactive" as const,
+      notDue: 0,
+      due: 0,
+      drafted: 0,
+      skippedHeld: 0,
+      skippedBlocked: 0,
+      skippedOptout: 0,
+      sent: 0,
+      lastState: null,
+    }),
+    runCrmTundaSweep: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmPaymentApplications: async () => ({ state: "inactive" as const, reason: null, applications: [] }),
+    getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
+    importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
+    restoreCrmMigration: async () => ({
+      state: "failed" as const,
+      hasBackup: false,
+      counts: null,
+      reason: "no-backup" as const,
+    }),
     voice: mockVoice.voice,
-    routineFlows: mockRoutineFlows(
-      { routines, routineRuns, links: options.routineFlowLinks, steps: options.routineFlowSteps },
-      (agentId) => emitAgentEvent({ type: "routine-flows-changed", agentId }),
-    ),
-    workflows: mockWorkflows(options.workflows ?? [], (workflowId) =>
-      emitAgentEvent({ type: "workflows-changed", workflowId }),
-    ),
+    workflows: (() => {
+      const workflows = mockWorkflows(
+        options.workflows ?? [],
+        (workflowId) => emitAgentEvent({ type: "workflows-changed", workflowId }),
+        () => emitAgentEvent({ type: "workflow-folders-changed" }),
+      );
+      return { ...workflows, ...workflowBuilder(workflows) };
+    })(),
     crm: mockCrm(options.crm ?? {}, () => emitAgentEvent({ type: "crm-changed" })),
     routineResults: mockRoutineResults(routines, options, (agentId) =>
       emitAgentEvent({ type: "routines-changed", agentId }),
@@ -1937,7 +2224,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     // The Slack, Discord and Telegram Orchestrators of the preview are its first agent.
     messaging: createMockMessaging(() => agents[0]?.id ?? "preview-agent"),
     // Preview has one host, so every server answers from the same providers as this computer.
-    providerAdmin: {
+    providerAdmin: mockApi<BINDERDesktopApi["providerAdmin"]>({
       startCodeLogin: (provider) => api.startProviderCodeLogin(provider),
       // As with the code above, the preview has no provider to finish the sign-in.
       submitCodeLogin: async () => clone(agentStatus),
@@ -2024,7 +2311,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       providerUse: async () => (agentStatus.providers ?? []).filter((row) => row.off).map((row) => row.id),
       setProviderUse: async (input) =>
         ((await api.setProviderOn(input)).providers ?? []).filter((row) => row.off).map((row) => row.id),
-    },
+    }),
     agentTemplates: {
       // One published template per local agent. The preview shows the agent's own identity with the
       // fixture skills and routines, so every state of the dialog has content.
@@ -2221,7 +2508,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         return clone({ agent });
       },
     },
-    agent: {
+    agent: mockApi<BINDERDesktopApi["agent"]>({
       getStatus: async (serverId) =>
         clone(serverId === storyForeignServerId ? withStoryForeignProvider(agentStatus) : agentStatus),
       getRuntimeSnapshot: async () => clone(runtimeSnapshot),
@@ -3682,9 +3969,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         agentListeners.add(scopedListener);
         return () => agentListeners.delete(scopedListener);
       },
-    },
+    }),
     browser: mockBrowser.browser,
-    update: {
+    update: mockApi<BINDERDesktopApi["update"]>({
       getStatus: async () => clone(updateStatus),
       check: async () => {
         updateStatus = { ...updateStatus, phase: "up-to-date", availableVersion: null };
@@ -3741,7 +4028,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
       // The preview has no joined server whose admin could change it.
       onPreference: () => () => undefined,
-    },
+    }),
     notifications: {
       getPreference: async () => ({ desktopNotifications: true, messagePreview: true }),
       setPreference: async (input) => ({ ...input }),
@@ -3774,7 +4061,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     host: mockTeam.host,
     events: mockEvents,
     // Preview has one host, so every server's name and logo are this computer's.
-    hostAdmin: {
+    hostAdmin: mockApi<BINDERDesktopApi["hostAdmin"]>({
       updateIdentity: async (input, serverId) => {
         const { appearance, ...identity } = input;
         if (identity.serverName !== undefined || identity.logo !== undefined)
@@ -3794,7 +4081,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       ...createMockHostTimezone(),
       ...hostTurnLimits,
       ...createMockHostPersonality(),
-      // Preview has one host, so every server shares one limit. Main tells the window, as here.
+      ...createMockHostSharedInstructions(),
       getAgentMemoryLimit: async () => hostAgentMemoryLimit(agentMemoryLimit),
       setAgentMemoryLimit: async (limit) => {
         if (!isAgentMemoryLimit(limit)) throw new Error("Agent memory limit is required.");
@@ -3832,7 +4119,30 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         promptCacheTtl = { ttl };
         return clone(promptCacheTtl);
       },
-      // Preview has one host, so every server shares one switch.
+      getCacheExpiryCompaction: async () => clone(cacheExpiryCompaction),
+      setCacheExpiryCompaction: async (enabled) => {
+        if (typeof enabled !== "boolean") throw new Error("Invalid cache expiry compaction setting.");
+        cacheExpiryCompaction = { enabled };
+        return clone(cacheExpiryCompaction);
+      },
+      getMediaApprovalCredits: async () => clone(mediaApprovalCredits),
+      setMediaApprovalCredits: async (update) => {
+        const parsed = parseMediaApprovalCreditsUpdate(update);
+        if (!parsed) throw new Error("Invalid media approval credits.");
+        mediaApprovalCredits = { ...mediaApprovalCredits, ...parsed };
+        return clone(mediaApprovalCredits);
+      },
+      getGoogleAppsUsage: async () => clone(googleAppsUsage),
+      setGoogleAppsLimit: async (update) => {
+        const parsed = parseGoogleAppsLimitUpdate(update);
+        if (!parsed) throw new Error("Invalid Google apps limit.");
+        googleAppsUsage = {
+          ...googleAppsUsage,
+          limitCredits: parsed.limitCredits,
+          stopped: googleAppsStopAfterLimit(googleAppsUsage, parsed.limitCredits),
+        };
+        return clone(googleAppsUsage);
+      },
       getClaudeUserSetup: async () => clone(claudeUserSetup),
       setClaudeUserSetup: async (enabled) => {
         if (typeof enabled !== "boolean") throw new Error("Invalid Claude setup setting.");
@@ -3915,9 +4225,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         };
       },
       getAuditLog: async () => ({ entries: clone(serverAudit) }),
-    },
+    }),
     storage: createMockStorage(() => emitAgentEvent({ type: "library-folders-changed" })),
-    agentImport: {
+    agentImport: mockApi<BINDERDesktopApi["agentImport"]>({
       choose: async () => clone(AGENT_IMPORT_PREVIEW),
       apply: async ({ token, keys, channelKeys }) => {
         if (token !== AGENT_IMPORT_PREVIEW.token) throw new Error("The export is no longer open. Choose it again.");
@@ -3963,7 +4273,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       discard: async () => undefined,
       readSkill: async () => AGENT_IMPORT_SKILL,
       saveSkill: async () => ({ saved: true }),
-    },
+    }),
     instanceTransfer: {
       summary: async () =>
         clone({
@@ -4012,7 +4322,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onUploadProgress: () => () => undefined,
     },
     remoteDesktop: mockTeam.remoteDesktop,
-  };
+  });
 
   return {
     api,

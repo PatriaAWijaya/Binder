@@ -23,6 +23,9 @@ export interface WorkerBindings {
   /** Checked by the bug report route only, so a Worker without it keeps its other routes. */
   FEEDBACK_RATE_LIMITER?: RateLimit;
   AUTH_EXPOSE_DEVELOPMENT_CODE?: string;
+  /** The store review sign-in address and its fixed code. Without both, no review sign-in exists. */
+  STORE_REVIEW_EMAIL?: string;
+  STORE_REVIEW_CODE?: string;
   EMAIL_SMTP_HOST?: string;
   EMAIL_SMTP_PORT?: string;
   EMAIL_SMTP_USERNAME?: string;
@@ -116,6 +119,7 @@ export interface WorkerBindings {
   /** A Stripe sandbox (`sk_test_`) key in development and test. */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
+  RESEND_WEBHOOK_SECRET?: string;
   /**
    * The seller's EU VAT ID, such as `PL1234567890`. VIES then gives a consultation number for each VAT ID
    * check, the proof of the check. Not secret. Absent: the check works with no consultation number.
@@ -262,6 +266,12 @@ export interface AuthUser {
   analyticsEnabled: boolean | null;
   /** The tint of the user's own chat bubbles, which members of every server of the user see. */
   chatColor: AvatarColor | null;
+  /**
+   * Always true. An account here only exists after a code sent to that
+   * email, or a company provider sign in that refused an unverified
+   * email. Owner only surfaces read this claim when it is present.
+   */
+  emailVerified: boolean;
 }
 
 export interface MobileAuthDevice {

@@ -5,15 +5,19 @@ import {
   type DraftAttachment,
   type SpeechModelStatus,
   type VoiceModelStatus,
-  type VoiceSettings,
+  type VoiceSettingsState,
   type VoiceTranscriptionInput,
   type VoiceTranscriptionResult,
 } from "@openbot/contracts/ipc";
 import type { IpcMainInvokeEvent } from "electron";
 import { describe, expect, it, vi } from "vitest";
-import { agentRequest } from "./agent-inputs";
+import { agentRequest, agentScope } from "./agent-inputs";
 import { eventPayloadHandler, handler, payloadHandler, registerIpcGroup } from "./define-ipc-group";
 import {
+  parseGeminiLiveAsk,
+  parseGeminiLiveKey,
+  parseGeminiLiveStart,
+  parseGeminiLiveStop,
   parseSpeechApiKey,
   parseSpeechInput,
   parseSpeechSettings,
@@ -59,7 +63,7 @@ const RECORDING: DraftAttachment = {
   previewUrl: null,
 };
 
-const SETTINGS: VoiceSettings = { modelId: "parakeet-tdt-0.6b-v3", language: "automatic" };
+const SETTINGS: VoiceSettingsState = { modelId: "parakeet-tdt-0.6b-v3", language: "automatic", saved: true };
 
 function decodeNote(value: unknown): VoiceTranscriptionInput {
   return { audio: new TextEncoder().encode(String(value)) };
@@ -104,6 +108,15 @@ function registerVoice(
     setServer: payloadHandler(parseVoiceServerSave, () => null),
     startLive: payloadHandler(agentRequest(parseVoiceLiveStart), () => ({ sessionId: "live-1", sdp: "answer" })),
     stopLive: payloadHandler(parseVoiceLiveStop, () => undefined),
+    getGeminiLiveStatus: payloadHandler(agentScope, () => ({ available: false })),
+    setGeminiLiveKey: payloadHandler(agentRequest(parseGeminiLiveKey), () => ({ available: true })),
+    startGeminiLive: payloadHandler(agentRequest(parseGeminiLiveStart), () => ({
+      sessionId: "gemini-1",
+      token: "token",
+      setup: "{}",
+    })),
+    askGeminiLive: payloadHandler(parseGeminiLiveAsk, () => undefined),
+    stopGeminiLive: payloadHandler(parseGeminiLiveStop, () => undefined),
   });
 }
 

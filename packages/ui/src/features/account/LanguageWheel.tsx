@@ -296,7 +296,6 @@ export function LanguageWheel(props: LanguageWheelProps) {
           <AppLogo variant={props.variant} animation="blink" interactive class="account-login-logo" />
           <span class="account-login-wordmark-column">
             <span class="account-login-wordmark">{PRODUCT_NAME}</span>
-            <span class="account-login-edition">{t("app.edition.community")}</span>
           </span>
         </header>
         <h1 id={TITLE_ID} class="language-wheel-title">

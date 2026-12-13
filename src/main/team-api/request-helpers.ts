@@ -45,6 +45,7 @@ import {
   CHANNEL_BROWSER_CAPABILITY,
   CHANNEL_ISOLATION_CAPABILITY,
   CHANNEL_PICTURE_CAPABILITY,
+  expandTeamCapabilitiesV10,
   isTeamCurrentCapability,
   supportsTeamSemanticTags,
   TEAM_AGENT_CREATE_MODEL_CAPABILITY,
@@ -61,6 +62,11 @@ import {
 } from "@openbot/contracts/team-protocol/v1";
 import { TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES } from "@openbot/contracts/team-protocol/v2";
 import { TEAM_PROTOCOL_V9 } from "@openbot/contracts/team-protocol/v9";
+import {
+  TEAM_ABSENT_CAPABILITIES_HEADER,
+  TEAM_CAPABILITY_BASELINE_CAPABILITY,
+  TEAM_PROTOCOL_V10,
+} from "@openbot/contracts/team-protocol/v10";
 import { sourceText } from "@openbot/i18n/source";
 import type { CompanyServiceHandle } from "../../backend/company/company-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
@@ -145,7 +151,16 @@ export function requestCapabilities(request: IncomingMessage): Set<string> {
   if (!value || value.length > (protocol >= TEAM_PROTOCOL_V9 ? 8_192 : 4_096)) return new Set();
   const capabilities = value.split(",").map((capability) => capability.trim());
   if (capabilities.length > teamProtocolCapabilityLimit(protocol)) return new Set();
-  return new Set(capabilities.filter(isTeamCurrentCapability));
+  if (protocol < TEAM_PROTOCOL_V10 || !capabilities.includes(TEAM_CAPABILITY_BASELINE_CAPABILITY))
+    return new Set(capabilities.filter(isTeamCurrentCapability));
+  // Protocol 10 sends only the names past the protocol 9 baseline, plus the baseline names it does
+  // not have. Expand both lists here so every route gate reads the full set the client claims.
+  const absentHeader = request.headers[TEAM_ABSENT_CAPABILITIES_HEADER.toLowerCase()];
+  const absentValue = Array.isArray(absentHeader) ? absentHeader.join(",") : absentHeader;
+  if (absentValue !== undefined && absentValue.length > 8_192) return new Set();
+  const absent = absentValue ? absentValue.split(",").map((capability) => capability.trim()) : [];
+  if (absent.length > teamProtocolCapabilityLimit(TEAM_PROTOCOL_V9)) return new Set();
+  return new Set(expandTeamCapabilitiesV10({ capabilities, absent }).filter(isTeamCurrentCapability));
 }
 
 export function conversationSnapshotForCapabilities(

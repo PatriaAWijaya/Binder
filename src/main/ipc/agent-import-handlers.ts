@@ -1,8 +1,3 @@
-import { Effect } from "effect";
-// Agent import into the local host, or into a joined server with `agent-import-v2` (in parts) or
-// `agent-import-v1`. The file dialog opens here, so the renderer never names a path. For a joined
-// server, main reads the file and sends it.
-
 import { copyFile, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -11,6 +6,7 @@ import {
   decodeRemoteAgentImportResult,
   parseAgentImportSkillSource,
   parseApplyAgentImportInput,
+  parseApplyHermesImportInput,
   resolveRemoteAgentImportResult,
 } from "@openbot/contracts/ipc";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
@@ -20,14 +16,20 @@ import {
   AGENT_IMPORT_UPLOAD_BYTES,
 } from "@openbot/contracts/team-protocol/agent-import-v1";
 import { AGENT_IMPORT_V2_CAPABILITY } from "@openbot/contracts/team-protocol/agent-import-v2";
+import {
+  decodeHermesImportReadResponse,
+  HERMES_IMPORT_CAPABILITY,
+  HERMES_IMPORT_ROUTES,
+} from "@openbot/contracts/team-protocol/hermes-import-v1";
 import type { AppTranslate } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
+import { Effect } from "effect";
 import { app, type BrowserWindow, dialog, type OpenDialogOptions, type SaveDialogOptions } from "electron";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { AgentImportService } from "../agent-import-service";
 import { decodeAgentSummaries } from "../remote-agent-decoding";
 import { AGENT_IMPORT_UPLOAD_TIMEOUT_MS, type RemoteServerManager } from "../remote-server-manager";
-import { type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
+import { handler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import { stringPayload } from "./validation";
 
@@ -39,7 +41,6 @@ export interface AgentImportIpcDependencies {
   >;
   getMainWindow: () => BrowserWindow | null;
   translate: AppTranslate;
-  /** The folder of the export skills a user adds to Grok Bot by hand: `<source>/SKILL.md`. */
   exportSkillDirectory: string;
 }
 
@@ -61,9 +62,24 @@ export function agentImportIpcHandlers({
     return result.canceled || !result.filePaths[0] ? null : result.filePaths[0];
   };
 
+  const chooseHermesFolder = async (): Promise<string | null> => {
+    const mainWindow = getMainWindow();
+    const options: OpenDialogOptions = {
+      title: "Choose the Hermes folder",
+      properties: ["openDirectory", "showHiddenFiles"],
+    };
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+    return result.canceled || !result.filePaths[0] ? null : result.filePaths[0];
+  };
+
   const requireRemoteImport = (serverId: string) => {
     if (!remoteServers.supportsCapability(serverId, AGENT_IMPORT_CAPABILITY))
       throw new Error(sourceText("error.team.agentImportUnsupported"));
+  };
+
+  const requireRemoteHermes = (serverId: string) => {
+    if (!remoteServers.supportsCapability(serverId, HERMES_IMPORT_CAPABILITY))
+      throw new Error("This host does not support a Hermes import.");
   };
 
   const stageRemote = async (serverId: string): Promise<AgentImportPreview | null> => {
@@ -134,6 +150,56 @@ export function agentImportIpcHandlers({
         if (result.canceled || !result.filePath) return { saved: false };
         await copyFile(join(exportSkillDirectory, source, "SKILL.md"), result.filePath);
         return { saved: true };
+      }),
+      readHermes: scopedQueryHandler({
+        local: () => {
+          throw new Error("Hermes import is not available in this build.");
+        },
+        remote: async (serverId) => {
+          requireRemoteHermes(serverId);
+          return runCauseEffect(
+            remoteServers.request(serverId, HERMES_IMPORT_ROUTES.read, decodeHermesImportReadResponse, {
+              method: "POST",
+              body: {},
+            }),
+          );
+        },
+      }),
+      chooseHermes: handler(async () => {
+        const folder = await chooseHermesFolder();
+        if (!folder) return null;
+        throw new Error("Hermes import is not available in this build.");
+      }),
+      applyHermes: scopedHandler(parseApplyHermesImportInput, {
+        local: () => {
+          throw new Error("Hermes import is not available in this build.");
+        },
+        remote: async (input, serverId) => {
+          requireRemoteHermes(serverId);
+          const result = await runCauseEffect(
+            remoteServers.request(serverId, HERMES_IMPORT_ROUTES.apply, decodeRemoteAgentImportResult, {
+              method: "POST",
+              body: input,
+              timeoutMs: AGENT_IMPORT_UPLOAD_TIMEOUT_MS,
+            }),
+          );
+          return resolveRemoteAgentImportResult(
+            result,
+            await runCauseEffect(remoteServers.request(serverId, TEAM_API_ROUTES.agents.all, decodeAgentSummaries)),
+          );
+        },
+      }),
+      discardHermes: scopedHandler(stringPayload("token"), {
+        local: () => undefined,
+        remote: async (token, serverId) => {
+          requireRemoteHermes(serverId);
+          await runCauseEffect(
+            remoteServers.request(serverId, HERMES_IMPORT_ROUTES.discard, () => undefined, {
+              method: "POST",
+              body: { token },
+            }),
+          );
+        },
       }),
     },
   };

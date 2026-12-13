@@ -88,6 +88,18 @@ export function createWebAgentImportCalls(options: {
       options.saveFile({ name: "SKILL.md", base64: btoa(binary) });
       return { saved: true };
     },
+    async chooseHermes() {
+      throw new Error(currentText().t("server.settings.unavailable"));
+    },
+    async applyHermes() {
+      throw new Error(currentText().t("server.settings.unavailable"));
+    },
+    async discardHermes() {
+      throw new Error(currentText().t("server.settings.unavailable"));
+    },
+    async readHermes() {
+      throw new Error(currentText().t("server.settings.unavailable"));
+    },
     openExportAgent() {
       void openWebLink(GROK_BOT_EXPORT_URL);
     },

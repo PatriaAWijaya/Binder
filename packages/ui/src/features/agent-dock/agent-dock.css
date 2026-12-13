@@ -562,7 +562,8 @@
 
 /* The model choice of a usage limit is a full row over the buttons. */
 .agent-dock-card .ui-block-footer-select,
-.agent-dock-card .ui-block-footer-select > .ui-select-trigger {
+.agent-dock-card .ui-block-footer-select > .ui-select,
+.agent-dock-card .ui-block-footer-select .ui-select-trigger {
   width: 100%;
   flex: 1 1 100%;
 }

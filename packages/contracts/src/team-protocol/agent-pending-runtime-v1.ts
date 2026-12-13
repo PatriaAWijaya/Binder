@@ -30,6 +30,7 @@ import {
   string,
 } from "./admin-wire";
 import { OPEN_PROVIDER_ID } from "./provider-aware-codec";
+import { teamRoutePathname } from "./route-pathname";
 import type { TeamProtocolV8BaseJsonValue } from "./v8-base";
 
 export const AGENT_PENDING_RUNTIME_CAPABILITY = "agent-pending-runtime-v1";
@@ -89,7 +90,7 @@ export function pendingRuntimeUpdateBody(input: UpdateAgentInput): Record<string
 
 /** The released agent list, whose agents carry `pendingRuntime` under this capability. */
 export function isAgentListRoute(method: string, path: string): boolean {
-  return method === "GET" && new URL(path, "http://openbot.invalid").pathname === TEAM_API_ROUTES.agents.all;
+  return method === "GET" && teamRoutePathname(path) === TEAM_API_ROUTES.agents.all;
 }
 
 /**

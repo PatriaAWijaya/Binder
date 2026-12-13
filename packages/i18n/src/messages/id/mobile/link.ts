@@ -19,6 +19,7 @@ export const messages = {
   "mobile.link.plugin.view": "Lihat plugin",
   "mobile.link.unavailable.title": "Tautan tidak tersedia",
   "mobile.link.unavailable.description": "Tautan ini tidak valid, sudah tidak tersedia, atau tidak didukung di ponsel.",
+  "mobile.link.unavailable.home": "Ke beranda",
   "mobile.link.template.signInTitle": "Masuk untuk menambah agen ini",
   "mobile.link.template.signInDescription":
     "Pindai kode QR di BINDER pada komputer Anda. Lalu Anda dapat meninjau agen sebelum menambahkannya.",

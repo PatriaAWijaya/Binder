@@ -108,6 +108,14 @@ export function decodeCentralAuthUser(value: unknown): CentralAuthUser {
   // An account service from before the analytics answer sends no field: the user never answered.
   const analyticsEnabled = record.analyticsEnabled ?? null;
   if (analyticsEnabled !== null && !isBoolean(analyticsEnabled)) throw new Error("Invalid account analytics answer.");
+  // A missing claim stays missing: an older account service sends none.
+  // A present claim that is not a boolean is a decode error on this
+  // ordinary profile path. The payment gate uses its own raw decoder,
+  // so there the same value refuses with a plain reason code instead.
+  const emailVerified = record.emailVerified;
+  if (emailVerified !== undefined && !isBoolean(emailVerified)) {
+    throw new Error("Invalid account email verification.");
+  }
   return {
     id: requiredString(record, "id"),
     email: requiredString(record, "email"),
@@ -115,6 +123,7 @@ export function decodeCentralAuthUser(value: unknown): CentralAuthUser {
     avatarUrl,
     analyticsEnabled,
     ...optionalChatColor(record.chatColor),
+    ...(emailVerified === undefined ? {} : { emailVerified }),
   };
 }
 

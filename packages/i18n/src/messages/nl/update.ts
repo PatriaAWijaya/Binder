@@ -39,7 +39,7 @@ export const messages = {
   "update.scheduled.cancelFailed": "Kan de update niet annuleren.",
   "update.idleRestart.relaunchTitle": "BINDER herstart wanneer de agents niets doen",
   "update.idleRestart.updateTitle": "BINDER installeert de update wanneer de agents niets doen",
-  "update.idleRestart.description": "Nieuwe routineruns wachten tot de herstart.",
+  "update.idleRestart.description": "Routines blijven tot dan draaien.",
   "update.idleRestart.waitingFor": "Wachten op {reasons}.",
   "update.idleRestart.cancel": "Herstart annuleren",
   "update.idleRestart.cancelFailed": "Kan de herstart niet annuleren.",

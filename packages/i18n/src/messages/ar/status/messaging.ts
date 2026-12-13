@@ -5,6 +5,8 @@ export const messages = {
   "status.messaging.working": "جارٍ العمل على ذلك…",
   "status.messaging.queued": "في الانتظار حتى ينتهي طلب سابق. ستصل الإجابة هنا.",
   "status.messaging.busy": "هناك طلبات كثيرة جدًا في الانتظار. أعد المحاولة لاحقًا.",
+  "status.messaging.requestRefused":
+    "لم تصل رسالة من {name} إلى الوكيل لأن طلبات كثيرة جدًا كانت في الانتظار. أرسلها مرة أخرى عندما يصبح الوكيل متاحًا.",
   "status.messaging.failed": "تعذّر على BINDER إنهاء هذا الطلب. التفاصيل لدى مضيف BINDER.",
   "status.messaging.noAnswer": "انتهى BINDER دون إجابة مكتوبة.",
   "status.messaging.noAgent": "لا يوجد وكيل يستطيع الإجابة هنا بعد. أضف Slack Orchestrator في BINDER.",

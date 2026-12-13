@@ -25,7 +25,7 @@ export const NEWS_COLLECTION: ContentCollection<"news"> = {
   feedTitle: "BINDER news",
   backLabel: "All news",
   moreTitle: "More from BINDER",
-  imageEyebrow: "OPENBOT · NEWS",
+  imageEyebrow: "BINDER · NEWS",
   articles: publishedFirst([
     {
       slug: "introducing-openbot",

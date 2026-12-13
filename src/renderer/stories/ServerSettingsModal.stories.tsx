@@ -659,3 +659,7 @@ export const MembersEmpty: Story = {
     invites: [],
   },
 };
+
+export const Personality: Story = {
+  args: { initialSection: "personality", hostPersonality: {}, hostSharedInstructions: {} },
+};

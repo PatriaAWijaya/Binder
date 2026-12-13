@@ -577,3 +577,13 @@ export function parsePricingOrder(params: URLSearchParams): PricingOrder | null 
 export function parseLicenseCheckoutUrl(value: unknown): string | null {
   return isDynamicRecord(value) && isStripeCheckoutUrl(value.url) ? value.url : null;
 }
+
+export const LICENSE_MONTHLY_CREDITS: Readonly<Record<LicenseTier, { base: number; extraUser: number }>> = {
+  starter: { base: 50, extraUser: 0 },
+  team: { base: 100, extraUser: 50 },
+};
+
+export function licenseMonthlyCredits(tier: LicenseTier, users: number): number {
+  const credits = LICENSE_MONTHLY_CREDITS[tier];
+  return credits.base + Math.max(0, users - 1) * credits.extraUser;
+}

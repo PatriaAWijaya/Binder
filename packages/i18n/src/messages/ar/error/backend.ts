@@ -233,6 +233,16 @@ export const messages = {
     "رفض الخادم الحساب الذي سجّلت الدخول به. تحقّق من أن هذا الحساب يمكنه استخدام الخدمة. لاستخدام حساب آخر، سجّل الخروج ثم سجّل الدخول مرة أخرى.",
   "error.backend.mcpSignInClientRefused":
     "لم يقبل خادم تسجيل الدخول BINDER عند إكمال تسجيل الدخول. سجّل الدخول مرة أخرى: سيسجّل BINDER لدى الخادم مرة أخرى.",
+  "error.backend.googleMcpDailyLimit": "بلغ {service} الحد اليومي في BINDER لحساب Google هذا. سيعمل مرة أخرى غدًا.",
+  "error.backend.googleMcpLimited": "حدّت Google من استخدام {service} مؤقتًا. حاول مرة أخرى لاحقًا.",
+  "error.backend.googleAppsLimitReached":
+    "توقف {service}: استخدم هذا الخادم حده الشهري من الأرصدة لتطبيقات Google. يمكن للمالك أو المسؤول تغيير الحد في إعدادات الخادم > تطبيقات Google.",
+  "error.backend.googleAppsNoCredits":
+    "توقف {service}: ليس لدى هذا الخادم أرصدة كافية لمزيد من استدعاءات تطبيقات Google. يمكن للمالك أو المسؤول شراء أرصدة في إعدادات الخادم > تطبيقات Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "لا يستطيع BINDER الحصول على أرصدة لاستدعاءات {service} الآن. حاول مرة أخرى لاحقًا.",
+  "error.backend.googleAppsMonthlyLimit":
+    "لم تعد لدى هذا الخادم استدعاءات مدفوعة لتطبيقات Google هذا الشهر. أضف أرصدة، ثم حاول مرة أخرى.",
   "error.backend.mcpSignInAppRefused":
     "لم يقبل خادم تسجيل الدخول تطبيق تسجيل الدخول لهذا الخادم. تحقّق من Client ID وClient secret لتطبيق تسجيل الدخول، ثم سجّل الدخول مرة أخرى.",
   "error.backend.mcpCommandNotFound": "لم يتم العثور على الأمر: {command}",
@@ -251,6 +261,7 @@ export const messages = {
     "يطلب هذا الخادم تسجيل الدخول، ولا يسجّل BINDER الدخول إلا عبر https. غيّر URL إلى {url}.",
   "error.backend.mcpSignInCancelled": "تم إلغاء تسجيل الدخول.",
   "error.backend.mcpSignInTimedOut": "لم يكتمل تسجيل الدخول في المتصفح.",
+  "error.backend.mcpSignInRefused": "رفضت صفحة تسجيل الدخول الوصول. سجّل الدخول مرة أخرى.",
   "error.backend.mcpSignInResponseTimedOut": "لم تصل استجابة تسجيل الدخول في الوقت المحدد.",
   "error.backend.mcpSignInMetadataUnreadable":
     "تعذّر على BINDER قراءة معلومات تسجيل الدخول لهذا الخادم. تحقق من عنوان الخادم وحاول مرة أخرى.",
@@ -278,6 +289,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "تعذّر على BINDER تجديد تسجيل الدخول إلى خادم MCP هذا الآن. يبقى تسجيل الدخول محفوظًا، وسيحاول الطلب التالي مرة أخرى. إذا استمر هذا الخطأ، يمكن للمستخدم تسجيل الخروج من الخادم في BINDER ثم تسجيل الدخول مرة أخرى.",
   "error.backend.mcpServerUnreachable": "تعذّر على BINDER الوصول إلى الخادم. تحقق من URL ومن شبكتك.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "لا يثق BINDER بشهادة الأمان لهذا الخادم. تأكد من أن الكمبيوتر الذي يشغّل BINDER يثق بها. إذا وثقت بها بعد بدء BINDER، فأغلق BINDER على ذلك الكمبيوتر ثم افتحه مرة أخرى.",
   "error.backend.mcpLocalServerOff":
     "لا يُجيب أي خادم على {address} في هذا الحاسوب. شغّل الخادم، أو فعّله في التطبيق الذي يشغّله، ثم حاول مرة أخرى.",
   "error.backend.mcpServerBlocked":
@@ -313,6 +326,7 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "حد القراءة لم يعد متاحًا.",
   "error.backend.sharedFileOutside": "يجب أن يكون الملف المشترك داخل الدليل المشترك.",
   "error.backend.sharedPathIsFolder": "المسار المشترك مجلد، وليس ملفًا.",
+  "error.backend.pathIsFolder": "يشير هذا الرابط إلى مجلد، وليس إلى ملف. اطلب من الوكيل رابطًا إلى ملف داخل المجلد.",
   "error.backend.sharedPathNotFile": "المسار المشترك ليس ملفًا.",
   "error.backend.workspaceFileOutside": "يجب أن يكون ملف مساحة العمل داخل مساحة عمل الوكيل.",
   "error.backend.workspacePathNotFile": "مسار مساحة العمل ليس ملفًا.",
@@ -399,6 +413,8 @@ export const messages = {
   "error.backend.mcpServerHttpCredentials": "أجاب الخادم بـ {status}. تحقق من مفتاح API أو بيانات الاعتماد الأخرى.",
   "error.backend.mcpServerHttpUrl":
     "أجاب الخادم بـ {status}. تحقق من URL. قد يكون الرابط خاطئًا أو منتهي الصلاحية أو محذوفًا.",
+  "error.backend.mcpServerBlocksNetwork":
+    "يحظر {host} الاتصالات من شبكة الكمبيوتر الذي يشغّل BINDER. لن يفيد تسجيل الدخول مرة أخرى. حاول مرة أخرى لاحقًا، أو استخدم شبكة أخرى.",
   "error.backend.mcpServerBearerKey":
     "يستخدم هذا الخادم مفتاح API، وليس تسجيل الدخول. في الترويسات، اجعل المفتاح Authorization والقيمة Bearer ثم مسافة ثم مفتاح API.",
   "error.backend.mcpSignInAppUrl": "يحتاج تطبيق تسجيل الدخول إلى URL خادم صالح.",
@@ -431,4 +447,11 @@ export const messages = {
   "error.backend.taskOpenLimitReached": "لدى هذا الوكيل {count} مهام مفتوحة. أغلق مهمة، ثم ابدأ مهمة أخرى أو افتحها.",
   "error.backend.taskRemoteUnsupported": "المهام متاحة فقط للوكلاء على هذا الحاسوب.",
   "error.backend.taskStartFailed": "تعذّر على BINDER بدء المهمة. أنجز العمل في هذا الدور بدلًا من ذلك.",
+  "error.backend.dashboardCardLimit": "يمكن أن تحتوي لوحة المعلومات على {limit} بطاقة فقط.",
+  "error.backend.dashboardCardGone": "البطاقة غير موجودة أو تمت إزالتها بالفعل.",
+  "error.backend.dashboardCardSize": "لا يمكن أن تكون البطاقة بهذا الحجم.",
+  "error.backend.dashboardChart": "المخطط في البطاقة غير صالح.",
+  "error.backend.dashboardContent": "عنوان البطاقة أو محتواها فارغ أو طويل جدًا.",
+  "error.backend.dashboardRefresh": "يحتاج التحديث التلقائي إلى أمر وفاصل زمني من 10 ثوانٍ إلى يوم واحد.",
+  "error.backend.googleSignInUnavailable": "تعذّر على BINDER إكمال تسجيل الدخول إلى Google. حاول مرة أخرى لاحقًا.",
 } as const satisfies PartialTranslation<typeof source>;

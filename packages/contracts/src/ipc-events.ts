@@ -11,6 +11,7 @@ import {
   type RoutineRunPlace,
   type RoutineSchedule,
 } from "./ipc-routines";
+import { API_KEY_NAME_PATTERN } from "./ipc-vault";
 import { isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
 
 /** JSON values accepted from a webhook request. */
@@ -350,3 +351,23 @@ function isEventRoutineRun(value: unknown): value is EventRoutineRun {
 }
 
 export const decodeEventRoutineRuns = decodeList(isEventRoutineRun, "Invalid routine run response.");
+
+export interface AgentWebhookSecret {
+  name: string;
+}
+
+export interface WebhookDomainSettings {
+  domain: string | null;
+}
+
+export const decodeAgentWebhookSecret = decodeOne(isAgentWebhookSecret, "Invalid webhook secret response.");
+
+export const decodeWebhookDomainSettings = decodeOne(isWebhookDomainSettings, "Invalid webhook domain response.");
+
+function isAgentWebhookSecret(value: unknown): value is AgentWebhookSecret {
+  return isDynamicRecord(value) && isString(value.name) && API_KEY_NAME_PATTERN.test(value.name);
+}
+
+function isWebhookDomainSettings(value: unknown): value is WebhookDomainSettings {
+  return isDynamicRecord(value) && isNullableString(value.domain);
+}

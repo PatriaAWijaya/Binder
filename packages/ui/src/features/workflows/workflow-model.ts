@@ -15,6 +15,7 @@ import {
   WORKFLOW_NODE_KINDS,
   type WorkflowMediaAspect,
   type WorkflowMediaKind,
+  type WorkflowMediaOption,
   type WorkflowMediaPrice,
   type WorkflowMediaPriceRequest,
   type WorkflowNodeKind,
@@ -123,6 +124,12 @@ export interface WorkflowImageModel {
    * of the step (`workflows-media-account-v1`). The picker then has one entry for each account.
    */
   accounts?: readonly ProviderAccountStatus[];
+  /** The id of the model at the provider, when it is not `id`. */
+  providerModel?: string;
+  /** The length a video step starts with, in seconds. */
+  defaultDuration?: number;
+  /** The choices the model takes beyond aspect, duration and resolution. */
+  options?: readonly WorkflowMediaOption[];
 }
 
 /**

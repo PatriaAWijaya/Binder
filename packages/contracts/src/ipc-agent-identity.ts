@@ -144,7 +144,7 @@ export function isAvatarHue(value: unknown): value is AvatarHue {
  * picker labels it. `older`: the server shows a newer model in its place, so the picker folds it
  * under Older models. Absent: a plain row.
  */
-export const AGENT_MODEL_LISTINGS = ["new", "older"] as const;
+export const AGENT_MODEL_LISTINGS = ["new", "older", "kept"] as const;
 export type AgentModelListing = (typeof AGENT_MODEL_LISTINGS)[number];
 
 export interface AgentModelOption {
@@ -211,3 +211,7 @@ function hasAgentModelOptionFields(value: DynamicRecord): boolean {
     (value.steersTurns === undefined || isBoolean(value.steersTurns))
   );
 }
+
+export const AGENT_MODEL_INPUTS = ["image", "pdf"] as const;
+
+export type AgentModelInput = (typeof AGENT_MODEL_INPUTS)[number];

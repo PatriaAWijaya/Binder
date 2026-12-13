@@ -74,6 +74,7 @@ export const messages = {
   "account.login.email": "Email",
   "account.login.emailRequired": "Masukkan alamat email Anda.",
   "account.login.emailInvalid": "Masukkan alamat email yang valid.",
+  "account.login.emailSuggestion": "Maksud Anda {email}?",
   "account.login.checkDelivery": "Periksa pengiriman",
   "account.login.checkAgainIn": "Periksa lagi dalam {time}",
   "account.login.sendCode": "Kirim kode masuk",

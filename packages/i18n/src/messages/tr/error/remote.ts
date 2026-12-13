@@ -83,6 +83,17 @@ export const messages = {
   "error.remote.requestFailed": "Uzak istek başarısız oldu.",
   "error.remote.pinnedKeyMissing": "Uzak ana makinenin sabitlenmiş bir cihaz anahtarı yok.",
   "error.remote.hostDidNotConnect": "WebRTC ana makinesi bağlanmadı.",
+  "error.remote.hostKeyMissing":
+    "Güvenlik anahtarı eksik olduğu veya değiştiği için BINDER bu sunucuyu doğrulayamıyor. Sunucu sahibinden sunucuyu kontrol etmesini isteyin.",
+  "error.remote.connectionNotStarted":
+    "BINDER bu sunucuyla bağlantıyı başlatamadı. Sorun devam ederse BINDER'tan çıkın ve yeniden açın.",
+  "error.remote.connectionServiceUnreachable":
+    "Bu bilgisayar BINDER bağlantı hizmetine ulaşamıyor. İnternet bağlantısını kontrol edin. BINDER otomatik olarak yeniden bağlanır.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Bu cihaz BINDER bağlantı hizmetine ulaşamıyor. İnternet bağlantısını ve VPN'i kontrol edin. BINDER otomatik olarak yeniden bağlanır.",
+  "error.remote.serverAnswerTimeout": "Sunucu zamanında yanıt vermedi. BINDER otomatik olarak yeniden bağlanır.",
+  "error.remote.signInConnectionClosed":
+    "Oturum açılırken sunucu bağlantısı kapandı. Bu devam ederse sunucuda ve bu cihazda tarih ve saatin doğru olduğundan emin olun.",
   "error.remote.connectionCancelled": "Uzak bağlantı iptal edildi.",
   "error.remote.hostDisconnected": "WebRTC ana makinesinin bağlantısı kesildi.",
   "error.remote.eventGap": "Ana makine etkinlik dizisinde bir boşluk var.",
@@ -180,6 +191,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Ana makineyle doğrudan bağlantı kurulamadı. Bir güvenlik duvarı, VPN veya proxy bunu engelleyebilir.",
   "error.remote.iceDisconnected": "Ana makineyle doğrudan bağlantı kesildi.",
+  "error.remote.webrtcBlocked":
+    "Bu cihaz BINDER'un ihtiyaç duyduğu bağlantıyı engelliyor. Kilitlenme Modu açıksa Ayarlar > Gizlilik ve Güvenlik > Kilitlenme Modu'nda BINDER için kapatın.",
   "error.remote.directoryUnreachable": "BINDER, BINDER hizmetine ulaşamadı. Bağlantınızı kontrol edin.",
   "error.remote.directoryTimeout": "BINDER hizmeti zamanında yanıt vermedi. Tekrar deneyin.",
   "error.remote.inviteAlreadyUsed": "Bu davet zaten kullanıldı. Yeni bir davet isteyin.",

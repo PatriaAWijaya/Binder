@@ -40,6 +40,11 @@ import {
 import { routineSchedule, routineTime } from "./events-v1";
 import type { TeamProtocolV2Json } from "./v2";
 
+const paused: AdminDecoder = (value) => {
+  if (value !== true) throw new Error("Invalid workflow paused flag.");
+  return value;
+};
+
 export const WORKFLOWS_CAPABILITY = "workflows-v1";
 
 export const WORKFLOWS_ROUTES = {
@@ -68,15 +73,21 @@ export const WORKFLOW_STEP_TEXT_LIMIT = 32_000;
 /** The most steps of one run that cross; the host sends the newest. */
 export const WORKFLOW_RUN_STEP_LIMIT = 2_000;
 
-export type WorkflowsEvent = { type: "workflows-changed"; workflowId: string };
+export type WorkflowsEvent = { type: "workflows-changed"; workflowId: string; agentId?: string };
+
+const isEventId = (value: unknown): value is string => isString(value) && value.length > 0 && value.length <= 128;
 
 /** The workflows event in `value`, or null for any other event. A malformed one throws. */
 export function workflowsEvent(value: unknown): WorkflowsEvent | null {
   if (!isDynamicRecord(value) || value.type !== "workflows-changed") return null;
-  if (!isString(value.workflowId) || !value.workflowId.length || value.workflowId.length > 128) {
+  if (!isEventId(value.workflowId) || (value.agentId !== undefined && !isEventId(value.agentId))) {
     throw new Error("Invalid workflows event.");
   }
-  return { type: "workflows-changed", workflowId: value.workflowId };
+  return {
+    type: "workflows-changed",
+    workflowId: value.workflowId,
+    ...(value.agentId === undefined ? {} : { agentId: value.agentId }),
+  };
 }
 
 const timestamp = string(64);
@@ -254,3 +265,14 @@ export const WORKFLOWS_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map
     adminRoute(fields({ workflowId: identifier, nodeId: identifier }), fields({ secret })),
   ],
 ]);
+
+export const workflowSummaryCodec = fields(
+  {
+    id: identifier,
+    title,
+    steps: count,
+    updatedAt: timestamp,
+    lastRun: nullable(fields({ status: runStatus, at: timestamp })),
+  },
+  { paused },
+);

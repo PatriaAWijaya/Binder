@@ -362,7 +362,6 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
               />
             </Show>
             <SidebarUpdateIsland />
-            <span class="account-login-edition">{t("app.edition.community")}</span>
           </>
         }
         onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}

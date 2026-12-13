@@ -454,7 +454,6 @@ export function FirstRunFlow(props: FirstRunFlowProps) {
           </Show>
         </div>
       </Show>
-      <span class="account-login-edition">{t("app.edition.community")}</span>
     </main>
   );
 }

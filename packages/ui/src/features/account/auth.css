@@ -54,13 +54,6 @@
   line-height: var(--openbot-leading-display);
 }
 
-.account-login-edition {
-  color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
-  font-weight: 500;
-  line-height: var(--openbot-leading-sm);
-}
-
 .account-login {
   width: 100%;
   border: 0;
@@ -96,6 +89,14 @@
   font-size: var(--openbot-text-sm);
   line-height: 17px;
   text-align: start;
+}
+
+.account-login-suggestion {
+  align-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-login > .account-login-error {

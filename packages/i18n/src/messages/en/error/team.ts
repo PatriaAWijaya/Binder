@@ -52,6 +52,11 @@ export const messages = defineMessages("error.team", {
   "error.team.tooManySignInAttempts": "Too many sign-in attempts. Try again later.",
   "error.team.clientUpdateRequired": "Update this BINDER client before connecting to this host.",
   "error.team.hostUpdateRequired": "Update BINDER on the host before connecting.",
+  "error.team.serverSafeMode": "This server is in safe mode because BINDER on it does not start.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} on this server cannot open its data, because a newer BINDER version saved it. A newer BINDER release on the server fixes this.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} on this server stopped after it failed to start many times. A newer BINDER release on the server fixes this.",
   "error.team.sidebarLayoutUnavailable": "Sidebar layout is unavailable.",
   "error.team.providersUnsupported": "Provider settings are not supported by this connection.",
   "error.team.providerNotManaged": "BINDER does not manage this provider's CLI.",
@@ -60,6 +65,7 @@ export const messages = defineMessages("error.team", {
     "This connection does not support a new conversation or compaction in a channel.",
   "error.team.channelPictureUnsupported": "Channel pictures are not supported by this connection.",
   "error.team.channelDeleteUnsupported": "Channel deletion is not supported by this connection.",
+  "error.team.routineCheckScriptsUnsupported": "Routine check scripts are not supported by this connection.",
   "error.team.historyDeleteUnsupported": "Deleting the history is not supported by this connection.",
   "error.team.channelTaskCancelUnsupported": "Cancelling channel tasks is not supported by this connection.",
   "error.team.membersCannotDeleteChannels": "Members cannot delete channels.",
@@ -101,6 +107,8 @@ export const messages = defineMessages("error.team", {
   "error.team.sideQuestionUnsupported": "Side questions are not supported by this connection.",
   "error.team.liveVoiceUnsupported":
     "This company does not support Codex live voice. Update BINDER on the computer that runs it.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "This server does not support Gemini live voice. Update BINDER on the computer that runs it.",
   "error.team.routineFlowsUnsupported":
     "This company does not support routine flows. Update BINDER on the computer that runs it.",
   "error.team.routineCanvasTooLarge":
@@ -123,6 +131,7 @@ export const messages = defineMessages("error.team", {
   "error.team.routineResultsUnsupported": "Routine destinations are not supported by this connection.",
   "error.team.agentMemoryLimitUnsupported": "The agent memory limit is not supported by this connection.",
   "error.team.agentFoldersUnsupported": "The agent folders are not supported by this connection.",
+  "error.team.channelFoldersUnsupported": "The channel folders are not supported by this connection.",
   "error.team.folderUnavailable": "This folder is not available on the host computer.",
   "error.team.memoryReviewUnsupported": "The memory review is not supported by this connection.",
   "error.team.skillLearningUnsupported": "Skill learning is not supported by this connection.",
@@ -130,6 +139,11 @@ export const messages = defineMessages("error.team", {
   "error.team.promptCacheTtlUnsupported": "The prompt cache time is not supported by this connection.",
   "error.team.claudeUserSetupUnsupported": "This connection does not support the Claude Code setup switch.",
   "error.team.claudeCompactWindowUnsupported": "This connection does not support the Claude compaction size.",
+  "error.team.contextCompactionSizesUnsupported":
+    "This connection does not support the compaction size for this provider.",
+  "error.team.mediaApprovalCreditsInvalid": "Enter a whole number of credits from 0 to 100,000.",
+  "error.team.googleAppsUsageUnsupported": "This connection does not support Google app usage.",
+  "error.team.googleAppsLimitInvalid": "Enter a whole number of credits from 0 to 100,000, or turn off the limit.",
   "error.team.providerEnvironmentUnsupported": "This connection does not support provider variables.",
   "error.team.modelVisibilityUnsupported": "The model list is not supported by this connection.",
   "error.team.providerDefaultUnsupported": "The default provider is not supported by this connection.",
@@ -222,6 +236,7 @@ export const messages = defineMessages("error.team", {
   "error.team.signInRelayUsed": "This sign-in was already sent.",
   "error.team.signInRelayMismatch": "This address is not from this sign-in.",
   "error.team.signInRelayLinkUnknown": "No agent on this company showed this sign-in link.",
+  "error.team.hostSharedInstructionsUnsupported": "About me and the rules are not supported by this connection.",
   "error.team.hostPersonalityUnsupported": "The company personality is not supported by this connection.",
   "error.team.agentWaitsUnsupported": "Open waits are not supported by this connection.",
   "error.team.pendingApprovalUnsupported": "Reading a whole approval is not supported by this connection.",
@@ -232,4 +247,6 @@ export const messages = defineMessages("error.team", {
   "error.team.backgroundProcessesUnsupported": "Background processes are not supported by this connection.",
   "error.team.providerUseUnsupported": "Turning providers on and off is not supported by this connection.",
   "error.team.providerUseInvalid": "This provider does not have an on/off switch.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "This server does not support a model choice in media approvals. Update BINDER on the server.",
 });

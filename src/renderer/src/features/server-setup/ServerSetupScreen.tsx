@@ -209,7 +209,6 @@ export function ServerSetupScreen() {
               <AppLogo variant={variant} animation="blink" interactive class="account-login-logo" />
               <span class="account-login-wordmark-column">
                 <span class="account-login-wordmark">{PRODUCT_NAME}</span>
-                <span class="account-login-edition">{t("app.edition.community")}</span>
               </span>
             </header>
             <section class="account-login" aria-labelledby="server-setup-title" aria-live="polite">

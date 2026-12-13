@@ -382,7 +382,7 @@ export class LiveActivityPushService {
     });
     const props = liveActivityView(presentation, {
       t: phoneText(value.locale),
-      agentColor: avatarHeadColor,
+      agentColor: (agent) => avatarHeadColor(agent.avatarSeed, agent.avatarHue, agent.avatarColor ?? null),
       avatar: (_serverId, agent, mood) =>
         registration.photos.get(agent.id) ?? liveActivityBloubFile(agent.avatarSeed, agent.avatarHue, mood),
       unreadAgents,

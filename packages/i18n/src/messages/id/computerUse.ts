@@ -4,8 +4,10 @@ import type { messages as source } from "../en/computerUse";
 export const messages = {
   "computerUse.permission.screenRecording.title": "Perekaman Layar",
   "computerUse.permission.screenRecording.description": "Membiarkan BINDER melihat jendela aplikasi.",
+  "computerUse.permission.screenRecording.pane": "Perekaman Layar & Audio Sistem",
   "computerUse.permission.accessibility.title": "Aksesibilitas",
   "computerUse.permission.accessibility.description": "Membiarkan BINDER mengeklik dan mengetik.",
+  "computerUse.permission.accessibility.pane": "Aksesibilitas",
   "computerUse.error.check": "BINDER tidak dapat memeriksa Kendali Komputer.",
   "computerUse.error.openSettings": "BINDER tidak dapat membuka Pengaturan Sistem.",
   "computerUse.error.startDriver": "BINDER tidak dapat menjalankan driver Kendali Komputer.",

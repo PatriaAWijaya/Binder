@@ -134,6 +134,8 @@ const MEDIA_LAYOUT_EVENTS = ["load", "error", "loadedmetadata"] as const;
  * move the chat up while the composer closes and moves it down, so the two would go against each other.
  */
 const SENT_MESSAGE_PIN_MS = 400;
+/** When a sent message that the chat does not draw is read again from the host. */
+const SENT_MESSAGE_CHECK_DELAYS_MS = [1_000, 3_000, 8_000] as const;
 
 export function createConversationViewScope(props: ConversationProps) {
   const controller = useConversationController();
@@ -540,6 +542,7 @@ export function createConversationViewScope(props: ConversationProps) {
   const {
     renderedAgentActivity,
     activeStepActivity,
+    thinkingAfterStep,
     agentActivitySpaceReserved,
     setAgentActivitySpaceReserved,
     agentActivity,
@@ -907,15 +910,80 @@ export function createConversationViewScope(props: ConversationProps) {
   createEffect(
     () => ({
       target: currentTarget(),
-      sent: currentPendingSends().some((send) => send.state === "sent"),
+      confirmed: currentPendingSends().flatMap((send) => {
+        const messageId = send.unconfirmed ? channelSentIds().get(send.clientMessageId) : undefined;
+        return messageId ? [{ clientMessageId: send.clientMessageId, messageId }] : [];
+      }),
+    }),
+    ({ target, confirmed }) => {
+      if (!target) return;
+      for (const send of confirmed) pendingSends.confirm(target, send.clientMessageId, send.messageId);
+    },
+  );
+  createEffect(
+    () => ({
+      target: currentTarget(),
+      sent: currentPendingSends().some((send) => send.state === "sent" || (send.unconfirmed && send.messageId)),
       drawnIds: drawnHostIds(),
     }),
     ({ target, sent, drawnIds }) => {
       if (target && sent) pendingSends.settle(target, drawnIds);
     },
   );
+  const missingSentMessageIds = createMemo(() => {
+    const drawnIds = drawnHostIds();
+    return currentPendingSends()
+      .filter((send) => send.state === "sent" && (!send.queued || send.late))
+      .flatMap((send) => {
+        const messageId = sentMessageId(send);
+        return messageId && !drawnIds.has(messageId) ? [messageId] : [];
+      })
+      .join("\n");
+  });
+  createEffect(
+    () => ({
+      missing: missingSentMessageIds(),
+      agentId: untrack(() => currentTarget()?.agentId),
+      readMissing: untrack(() => props.onSentMessageMissing),
+    }),
+    ({ missing, agentId, readMissing }) => {
+      if (!missing || !agentId || !readMissing) return;
+      const messageIds = missing.split("\n");
+      const sentSince = Math.min(
+        ...untrack(currentPendingSends)
+          .filter((send) => send.messageId !== null && messageIds.includes(send.messageId))
+          .map((send) => Date.parse(send.createdAt)),
+      );
+      let stopped = false;
+      const lastDelay = SENT_MESSAGE_CHECK_DELAYS_MS.at(-1);
+      const timers = SENT_MESSAGE_CHECK_DELAYS_MS.map((delay) =>
+        window.setTimeout(() => {
+          const read = readMissing(agentId, messageIds, sentSince).catch(() => []);
+          if (delay !== lastDelay) return;
+          void read.then((absentIds) => {
+            if (!stopped) unconfirmAbsentSends(agentId, absentIds);
+          });
+        }, delay),
+      );
+      return () => {
+        stopped = true;
+        for (const timer of timers) window.clearTimeout(timer);
+      };
+    },
+  );
+  function unconfirmAbsentSends(agentId: string, absentIds: readonly string[]): void {
+    const target = currentTarget();
+    if (!target || target.agentId !== agentId || absentIds.length === 0) return;
+    const known = new Set([
+      ...props.messages.map((message) => message.id),
+      ...(props.queue?.deliveries ?? []).map((delivery) => delivery.id),
+    ]);
+    pendingSends.unconfirmAbsent(target, new Set(absentIds.filter((messageId) => !known.has(messageId))));
+  }
   const scroll = createScrollStore({
     props,
+    drawLatestFirst: () => !chatSearchOpen(),
+    keepsLoadedRows: () => composer.replyTarget() !== undefined,
     markingRead,
     setMarkingRead,
     setComposerError: setScopedComposerError,
@@ -1301,6 +1369,7 @@ export function createConversationViewScope(props: ConversationProps) {
     endQueuedMessageEdit,
     reorderPresentedQueue,
     submitComposer,
+    submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,
     sendSelectionInstruction,
@@ -1907,11 +1976,6 @@ export function createConversationViewScope(props: ConversationProps) {
     setQuoteRequest((current) => ({ id: (current?.id ?? 0) + 1, messageId, text: quoted }));
   }
 
-  /*
-   * What `@` can tag beside the agents: the agent's own browser tabs and its side threads that are
-   * not closed, newest first. A channel has many agents, so it tags neither. A tab of an old agent run
-   * has only an owner thread, and the host shares only a tab with an owner agent.
-   */
   const taggableBrowserTabs = createMemo(() =>
     props.channel ? [] : browserTabs().filter((tab) => tab.ownerAgentId === props.agent?.id),
   );
@@ -2640,12 +2704,15 @@ export function createConversationViewScope(props: ConversationProps) {
    * when the host serves it, the user turned it on, and the host's Codex has a ChatGPT sign-in.
    */
   const voiceConversationAvailable = () =>
-    !channel &&
-    (!props.runtime ||
-      (props.runtime.liveVoice !== undefined && codexLiveAccess(props.agentStatus.providers) !== "signIn"));
-  /** True while the voice conversation with this chat's agent is on. Its pill shows at the top of the chat. */
-  const voiceConversationOpen = () => Boolean(props.agent && controller.voiceSessions.active(props.agent.id));
-  /** Starts the voice conversation with this chat's agent, or ends it. Another one ends first. */
+    channel
+      ? !props.runtime
+      : !props.runtime ||
+        props.runtime.geminiLive !== undefined ||
+        (props.runtime.liveVoice !== undefined && codexLiveAccess(props.agentStatus.providers) !== "signIn");
+  const voiceConversationOpen = () => {
+    const ownerId = conversationOwnerId(props);
+    return Boolean(ownerId && controller.voiceSessions.active(ownerId));
+  };
   function toggleVoiceConversation() {
     const agentId = props.agent?.id;
     if (!agentId) return;
@@ -2655,9 +2722,14 @@ export function createConversationViewScope(props: ConversationProps) {
   function endVoiceConversation() {
     if (props.agent) controller.voiceSessions.stop(props.agent.id);
   }
-  // A transcribed conversation sends its turns through this view, so it ends with the view.
-  onCleanup(() => controller.voiceSessions.end("transcribed"));
-  /** Starts a voice conversation with an agent. It ends with the owner that calls this. */
+  createEffect(
+    () => ({ ownerId: conversationOwnerId(props), voiceAgentId: controller.voiceSessions.activeAgentId() }),
+    ({ ownerId, voiceAgentId }) => {
+      if (ownerId && voiceAgentId && voiceAgentId !== ownerId)
+        untrack(() => controller.voiceSessions.stop(voiceAgentId));
+    },
+  );
+  onCleanup(() => controller.voiceSessions.release());
   const startVoiceConversation = (agentId: string) =>
     createVoiceConversation({
       agentId,
@@ -2873,6 +2945,7 @@ export function createConversationViewScope(props: ConversationProps) {
     removeAttachment,
     renderedAgentActivity,
     activeStepActivity,
+    thinkingAfterStep,
     providerSilentMinutes,
     providerOffline,
     agentProviderName,
@@ -2940,6 +3013,7 @@ export function createConversationViewScope(props: ConversationProps) {
     stopVoiceRecordingAndSend,
     cancelVoiceRecording,
     submitComposer,
+    submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,
     submitting,

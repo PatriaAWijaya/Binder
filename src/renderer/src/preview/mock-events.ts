@@ -7,7 +7,7 @@ import type {
   ListEventRoutineRunsInput,
   SaveEventRoutineInput,
 } from "@openbot/contracts/ipc-events";
-import { clone } from "./mock-support";
+import { clone, mockApi } from "./mock-support";
 
 function sameOwner(left: EventRoutineOwner, right: EventRoutineOwner): boolean {
   return left.kind === right.kind && left.id === right.id;
@@ -32,7 +32,7 @@ export function createMockEvents(
   const findRoutine = (id: string, owner: EventRoutineOwner) =>
     routines.find((routine) => routine.id === id && sameOwner(routine.owner, owner));
 
-  return {
+  return mockApi<BINDERDesktopApi["events"]>({
     getStatus: async () => clone(status),
     listRoutines: async ({ owner }) => clone(routines.filter((routine) => sameOwner(routine.owner, owner))),
     saveRoutine: async (input: SaveEventRoutineInput) => {
@@ -99,5 +99,5 @@ export function createMockEvents(
       if (!findRoutine(input.routineId, input.owner)) throw new Error("Routine not found.");
       return listRuns(input);
     },
-  };
+  });
 }

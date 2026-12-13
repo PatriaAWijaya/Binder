@@ -1,6 +1,6 @@
 import { serializeAttachmentReference } from "@openbot/contracts/attachment-references";
 import { serializeChatTagReference } from "@openbot/contracts/chat-tag-references";
-import { markdownListLineBreak } from "@openbot/contracts/markdown-lists";
+import { type MarkdownListReplacement, markdownListLineBreak } from "@openbot/contracts/markdown-lists";
 
 export function serializeEditor(editor: HTMLDivElement): string {
   return Array.from(editor.childNodes).map(serializeNode).join("");
@@ -197,30 +197,41 @@ export function insertLineBreak(editor: HTMLDivElement): void {
     const insert = edit.text.slice(caret, edit.caret);
     if (!replaceListRange(editor, selection, caret, insert, edit.replacements)) {
       insertPlainText(editor, insert);
-      for (const replacement of edit.replacements?.toReversed() ?? []) {
-        const replacementRange = rangeFromTextOffsets(
-          editor,
-          replacement.start + insert.length,
-          replacement.end + insert.length,
-        );
-        if (!replacementRange) continue;
-        selection.removeAllRanges();
-        selection.addRange(replacementRange);
-        insertPlainText(editor, replacement.text);
-      }
+      replaceTextRanges(editor, selection, edit.replacements ?? [], insert.length);
     }
-    const caretRange = rangeFromTextOffsets(editor, edit.caret, edit.caret);
-    if (caretRange) {
-      selection.removeAllRanges();
-      selection.addRange(caretRange);
-    }
+    placeCaret(editor, selection, edit.caret);
     return;
   }
-  const marker = rangeFromTextOffsets(editor, edit.caret, edit.caret + text.length - edit.text.length);
-  if (!marker) return;
-  selection?.removeAllRanges();
-  selection?.addRange(marker);
-  insertPlainText(editor, "");
+  const lineBreak = text.indexOf("\n", caret);
+  const marker = { start: edit.caret, end: lineBreak === -1 ? text.length : lineBreak, text: "" };
+  const replacements = [marker, ...(edit.replacements ?? [])];
+  if (edit.replacements && replaceListRange(editor, selection, edit.caret, "", replacements)) {
+    placeCaret(editor, selection, edit.caret);
+    return;
+  }
+  replaceTextRanges(editor, selection, replacements, 0);
+}
+
+function replaceTextRanges(
+  editor: HTMLDivElement,
+  selection: Selection,
+  replacements: MarkdownListReplacement[],
+  offset: number,
+): void {
+  for (const replacement of replacements.toReversed()) {
+    const replacementRange = rangeFromTextOffsets(editor, replacement.start + offset, replacement.end + offset);
+    if (!replacementRange) continue;
+    selection.removeAllRanges();
+    selection.addRange(replacementRange);
+    insertPlainText(editor, replacement.text);
+  }
+}
+
+function placeCaret(editor: HTMLDivElement, selection: Selection, offset: number): void {
+  const caretRange = rangeFromTextOffsets(editor, offset, offset);
+  if (!caretRange) return;
+  selection.removeAllRanges();
+  selection.addRange(caretRange);
 }
 
 function isTrailingPlaceholder(node: HTMLElement): boolean {
@@ -389,6 +400,17 @@ export function restoreEditorSelection(editor: HTMLElement, saved: EditorSelecti
   editor.ownerDocument
     .getSelection()
     ?.setBaseAndExtent(anchor.startContainer, anchor.startOffset, focus.startContainer, focus.startOffset);
+}
+
+export function moveRangeOutOfText(range: Range): void {
+  const node = range.startContainer;
+  if (!(node instanceof Text)) return;
+  if (range.startOffset === 0) range.setStartBefore(node);
+  else {
+    if (range.startOffset < node.length) node.splitText(range.startOffset);
+    range.setStartAfter(node);
+  }
+  range.collapse(true);
 }
 
 export function rangeFromTextOffsets(root: HTMLElement, start: number, end: number): Range | null {

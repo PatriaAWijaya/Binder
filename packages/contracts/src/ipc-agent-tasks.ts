@@ -64,6 +64,7 @@ export const AGENT_TASK_HOLDS = [
   "server-busy",
   "agent-busy",
   "one-turn",
+  "sign-in",
 ] as const;
 export type AgentTaskHold = (typeof AGENT_TASK_HOLDS)[number];
 
@@ -324,5 +325,39 @@ export function isAgentTasksSnapshot(value: unknown): value is AgentTasksSnapsho
     value.tasks.length <= INPUT_LIMITS.agentTasks &&
     value.tasks.every(isAgentTask) &&
     isHostAgentTaskLimit(value.limit)
+  );
+}
+
+export interface ArchivedAgentTasksCursor {
+  updatedAt: string;
+  threadId: string;
+}
+
+export interface ArchivedAgentTasksPage {
+  tasks: AgentTask[];
+  hasMore: boolean;
+}
+
+export interface ListArchivedAgentTasksInput {
+  agentId: string;
+  before: ArchivedAgentTasksCursor | null;
+}
+
+export function fitAgentTaskTitle(title: string): string {
+  const limit = INPUT_LIMITS.agentTaskTitle;
+  return title.length > limit ? `${title.slice(0, limit - 1)}…` : title;
+}
+
+export function isArchivedAgentTasksCursor(value: unknown): value is ArchivedAgentTasksCursor {
+  return isDynamicRecord(value) && isBoundedString(value.updatedAt, 160) && isIdentifier(value.threadId);
+}
+
+export function isArchivedAgentTasksPage(value: unknown): value is ArchivedAgentTasksPage {
+  return (
+    isDynamicRecord(value) &&
+    Array.isArray(value.tasks) &&
+    value.tasks.length <= INPUT_LIMITS.agentTasks &&
+    value.tasks.every((task) => isAgentTask(task) && task.state === "closed") &&
+    typeof value.hasMore === "boolean"
   );
 }

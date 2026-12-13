@@ -59,8 +59,9 @@ export function ComputerUsePermissionHelp(props: { permission: MacPermissionId; 
     void computerUsePort().computerUse.closePermissionHelp();
   }
 
-  // Computer Use can poll its driver. Sunshine checks start the runtime when it is idle,
-  // so refresh those only on open and when the user returns from System Settings.
+  // Computer Use can poll its driver. A Sunshine check starts the runtime when it is idle and
+  // stops it again after, so Sunshine refreshes on open, on return from System Settings, and
+  // when the user presses Check again, never on a timer that would churn the runtime.
   async function read(): Promise<void> {
     if (reading || disposed) return;
     reading = true;
@@ -196,6 +197,11 @@ export function ComputerUsePermissionHelp(props: { permission: MacPermissionId; 
           <Button type="button" variant="outline" size="sm" onClick={() => void reveal()}>
             <FolderOpen aria-hidden="true" />
             {t("computerUse.help.showInFinder")}
+          </Button>
+        </Show>
+        <Show when={props.sunshine}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void read()}>
+            {t("remoteDesktop.setup.checkAgain")}
           </Button>
         </Show>
         <Button type="button" variant={granted() ? "default" : "outline"} size="sm" onClick={close}>

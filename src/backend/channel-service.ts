@@ -50,6 +50,15 @@ import {
   isMemberThinking,
   sameRequest,
 } from "./channel-history";
+import {
+  type ChannelHistoryScopeInput,
+  channelRuns,
+  historyVisibility,
+  isEmptyHistoryScope,
+  resolveHistoryScope,
+  runHistoryFilter,
+  scanHistory,
+} from "./channel-history-scope";
 import type { ChannelImages } from "./channel-images";
 import {
   CHANNEL_MANAGEMENT_TOOLS,
@@ -118,6 +127,7 @@ export interface ChannelHooks {
   loadedSnapshot?(threadId: string): ConversationSnapshot | undefined;
   /** Removes live provider state for an execution thread before its durable rows are deleted. */
   forgetThread?(threadId: string): Effect.Effect<void, ChannelOperationError>;
+  removeFromSidebar?(channelId: string): Effect.Effect<void>;
   /** Whether a person's message to this agent joins its running turn: its busy-message mode is `steer` and its provider steers. */
   steersWhenBusy?(agentId: string): boolean;
   steer?(
@@ -217,6 +227,7 @@ interface ChannelHandoffCommand {
   /** Local files that the agent gives with the request. */
   sourcePaths: string[];
   senderAgentId: string;
+  historyScope?: ChannelHistoryScopeInput;
 }
 
 type ChannelServiceCommand = ChannelCommand | ChannelHandoffCommand;
@@ -372,6 +383,7 @@ export class ChannelService {
       text: string;
       recipientAgentIds: string[];
       sourcePaths: string[];
+      historyScope?: ChannelHistoryScopeInput;
     },
   ) {
     const command: ChannelHandoffCommand = {
@@ -382,6 +394,7 @@ export class ChannelService {
       recipientAgentIds: [...new Set(input.recipientAgentIds)],
       sourcePaths: input.sourcePaths,
       senderAgentId: input.senderAgentId,
+      ...(input.historyScope ? { historyScope: input.historyScope } : {}),
     };
     const actor = this.agentActor(input.senderAgentId);
     return yield* this.#serialize(
@@ -704,6 +717,7 @@ export class ChannelService {
           yield* this.mailbox.deleteChannelData(channelId, threadIds).pipe(Effect.mapError(channelFailure));
           for (const threadId of threadIds) yield* this.hooks.forgetThread?.(threadId) ?? Effect.void;
           yield* channelSync(() => this.store.delete(channelId));
+          yield* this.hooks.removeFromSidebar?.(channelId) ?? Effect.void;
           yield* this.images.removeAll(channelId);
           this.#pumps.delete(channelId);
           this.#wakeAgain.delete(channelId);
@@ -1236,6 +1250,7 @@ export class ChannelService {
       !this.#recipients(this.eligibleMembers(channel), command.text, null).length
     )
       return yield* channelFailure(new Error(sourceText("error.backend.channelLeadRequired")));
+    const historyScope = yield* this.#handoffHistoryScope(channel.id, command.historyScope);
     const id = randomUUID();
     const committed = command.sourcePaths.length
       ? yield* this.mailbox
@@ -1260,8 +1275,9 @@ export class ChannelService {
         ...new Set([...command.recipientAgentIds, ...this.#recipients(this.eligibleMembers(current), text, null)]),
       ];
       const [owner = null, ...rest] = recipients;
-      const task = this.newTask(current.id, id, text, owner);
-      const others = rest.map((agentId) => this.newTask(current.id, id, text, agentId));
+      const scoped = (item: ChannelTask): ChannelTask => (historyScope ? { ...item, historyScope } : item);
+      const task = scoped(this.newTask(current.id, id, text, owner));
+      const others = rest.map((agentId) => scoped(this.newTask(current.id, id, text, agentId)));
       const message = this.message(current.id, task.id, { kind: "member", ...actor }, text, id);
       if (committed) message.message.attachments = committed.attachments;
       return yield* channelSync(() =>
@@ -1279,6 +1295,21 @@ export class ChannelService {
     this.publish(channel.id);
     yield* this.wake(channel.id);
     return result;
+  });
+
+  readonly #handoffHistoryScope = Effect.fn("ChannelService.handoffHistoryScope")(function* (
+    this: ChannelService,
+    channelId: string,
+    input: ChannelHistoryScopeInput | undefined,
+  ) {
+    if (!input) return undefined;
+    const tasks = yield* channelSync(() => this.store.tasks(channelId));
+    const resolved = resolveHistoryScope(
+      input,
+      channelRuns(tasks, (messageId) => this.store.message(channelId, messageId)),
+    );
+    if ("error" in resolved) return yield* channelFailure(new Error(resolved.error));
+    return isEmptyHistoryScope(resolved.scope) ? undefined : resolved.scope;
   });
 
   private newTask(channelId: string, messageId: string, instruction: string, ownerAgentId: string | null): ChannelTask {
@@ -1671,6 +1702,8 @@ export class ChannelService {
           }
           const keyOf = (agentId: string) => memberKeys.get(agentId) ?? agentId;
           const agentOf = (id: string) => agentOfKey.get(id) ?? id;
+          const channelTasks = channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId))));
+          const inScope = runHistoryFilter(channelTasks, task, channelRuns(channelTasks));
           const recent = channelResult(
             yield* Effect.result(
               channelSync(() => this.store.messages(channelId, undefined, ROUTING_RECENT_MESSAGES + 1)),
@@ -1679,6 +1712,7 @@ export class ChannelService {
             .filter(
               (item) =>
                 item.id !== task?.requestMessageId &&
+                (inScope === null || inScope(item)) &&
                 item.sequence > Math.max(summary.throughSequence, reset) &&
                 !isMemberThinking(item),
             )
@@ -1689,7 +1723,7 @@ export class ChannelService {
               taskId: item.taskId,
               text: item.message.text.slice(-ROUTING_TEXT_CHARACTERS),
             }));
-          const tasks = channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId))))
+          const tasks = (inScope === null ? channelTasks : [])
             .filter((item) => !terminal(item))
             .map((item) => ({
               id: item.id,
@@ -1712,7 +1746,7 @@ export class ChannelService {
                   description: description.slice(0, descriptionCharacters),
                 })),
                 task: { ...task, instruction: routingRequest(task.instruction) },
-                summary: summary.text || undefined,
+                summary: (inScope === null && summary.text) || undefined,
                 recent,
                 tasks,
               }),
@@ -1776,6 +1810,7 @@ export class ChannelService {
             });
             decision = { agentId: lead.id };
           }
+          if ("taskId" in decision && inScope !== null) decision = { agentId: lead.id };
           if ("taskId" in decision) {
             const existing = channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId)))).find(
               (item) => item.id === decision.taskId && item.id !== task?.id && !terminal(item),
@@ -1911,6 +1946,7 @@ export class ChannelService {
             (agentId): ChannelTask => ({
               ...this.newTask(channelId, task.requestMessageId, task.instruction, agentId),
               sourceMessageIds: [...task.sourceMessageIds],
+              ...(task.historyScope ? { historyScope: task.historyScope } : {}),
             }),
           );
           channelResult(
@@ -3651,16 +3687,21 @@ export class ChannelService {
     if (tool === "channel_history") {
       // After "New conversation", the history starts after its marker, as the packet does.
       const reset = yield* channelSync(() => this.store.contextResetSequence(channelId));
+      const visible = yield* channelSync(() =>
+        historyVisibility(tasks, task, args, (messageId) => this.store.message(channelId, messageId)),
+      );
+      if ("error" in visible) return yield* channelFailure(new Error(visible.error));
       if (isString(args.attachmentId)) {
+        const attachmentId = args.attachmentId;
         if (
           !(yield* channelSync(() => this.store.messages(channelId))).some(
             (entry) =>
               entry.sequence > reset &&
-              entry.message.attachments?.some((attachment) => attachment.id === args.attachmentId),
+              visible.accept(entry) &&
+              entry.message.attachments?.some((attachment) => attachment.id === attachmentId),
           )
         )
           return yield* channelFailure(new Error("Attachment not found in this channel."));
-        const attachmentId = args.attachmentId;
         const attachment = yield* this.mailbox.resolveAttachment(attachmentId).pipe(Effect.mapError(channelFailure));
         if (!attachment) return yield* channelFailure(new Error("The attachment is unavailable."));
         return attachment;
@@ -3668,22 +3709,36 @@ export class ChannelService {
       if (isString(args.messageId)) {
         const messageId = args.messageId;
         const message = yield* channelSync(() => this.store.message(channelId, messageId));
-        if (!message || message.sequence <= reset || isMemberThinking(message))
+        if (!message || message.sequence <= reset || isMemberThinking(message) || !visible.accept(message))
           return yield* channelFailure(new Error("Message not found in this channel."));
         const offset =
           typeof args.offset === "number" && Number.isSafeInteger(args.offset) && args.offset >= 0 ? args.offset : 0;
         return historyMessagePart(message, offset);
       }
-      const page = yield* channelSync(() =>
-        this.store.page(
-          channelId,
-          typeof args.beforeSequence === "number" &&
-            Number.isSafeInteger(args.beforeSequence) &&
-            args.beforeSequence >= 0
-            ? args.beforeSequence
-            : undefined,
-        ),
-      );
+      const beforeSequence =
+        typeof args.beforeSequence === "number" && Number.isSafeInteger(args.beforeSequence) && args.beforeSequence >= 0
+          ? args.beforeSequence
+          : undefined;
+      if (visible.filtered) {
+        const scanned = yield* channelSync(() =>
+          scanHistory(
+            this.store,
+            channelId,
+            reset,
+            beforeSequence,
+            (message) => !isMemberThinking(message) && visible.accept(message),
+          ),
+        );
+        const latest = yield* channelSync(() => this.store.messages(channelId, undefined, 1));
+        return boundedHistoryPage({
+          channel,
+          tasks,
+          messages: scanned.messages,
+          olderCursor: scanned.olderCursor,
+          throughSequence: latest[0]?.sequence ?? 0,
+        });
+      }
+      const page = yield* channelSync(() => this.store.page(channelId, beforeSequence));
       // The cursors still count every row, so the next page starts where this one ended.
       const shown = page.messages.filter((message) => message.sequence > reset);
       return boundedHistoryPage({

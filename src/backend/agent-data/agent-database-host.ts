@@ -58,6 +58,8 @@ const SQLITE_READONLY_ROLLBACK = 776;
  * file was replaced while a connection held the old one (1032).
  */
 const SQLITE_READONLY = 8;
+const SQLITE_IOERR = 10;
+const SQLITE_CORRUPT = 11;
 
 /** Functions SQLite can compile in that read, write, or load code from the filesystem. */
 const DENIED_FUNCTIONS = new Set(["load_extension", "readfile", "writefile", "edit", "fts3_tokenizer"]);
@@ -447,6 +449,29 @@ function reopenWritable(request: AgentDatabaseStatement): Effect.Effect<void> {
   });
 }
 
+function primaryCode(failure: HostFailure): number | undefined {
+  return failure.sqliteCode === undefined ? undefined : failure.sqliteCode & 0xff;
+}
+
+function lostFileAccess(failure: HostFailure): boolean {
+  const code = primaryCode(failure);
+  return code === SQLITE_CORRUPT || code === SQLITE_IOERR;
+}
+
+function safeToRunAgain(request: AgentDatabaseStatement, failure: HostFailure): boolean {
+  return primaryCode(failure) === SQLITE_CORRUPT || request.mode === "read";
+}
+
+function reopenAfterLostFileAccess<A>(
+  request: AgentDatabaseStatement,
+  failure: HostFailure,
+  run: Effect.Effect<A, HostFailure>,
+): Effect.Effect<A, HostFailure> {
+  return Effect.sync(() => closePath(request.databasePath)).pipe(
+    Effect.andThen(safeToRunAgain(request, failure) ? run : Effect.fail(failure)),
+  );
+}
+
 class AgentDatabaseHost extends Context.Service<
   AgentDatabaseHost,
   { execute(request: AgentDatabaseRequest): Effect.Effect<AgentDatabaseRows, HostFailure> }
@@ -478,6 +503,7 @@ class AgentDatabaseHost extends Context.Service<
               );
             });
             return run.pipe(
+              Effect.catchIf(lostFileAccess, (failure) => reopenAfterLostFileAccess(request, failure, run)),
               Effect.catchIf(
                 (failure) => request.mode === "read" && failure.sqliteCode === SQLITE_READONLY_ROLLBACK,
                 () => rollBackHotJournal(request).pipe(Effect.andThen(run)),

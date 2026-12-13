@@ -30,6 +30,7 @@ import {
   Textarea,
   X,
 } from "@openbot/ui";
+import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { PageHeader } from "@openbot/ui/features/window/PageHeader";
 import { WorkflowZoomMenu } from "@openbot/ui/features/workflows/WorkflowZoomMenu";
 import { useText } from "@openbot/ui/text";
@@ -1456,9 +1457,23 @@ function OrgNodeCard(props: { node: OrgStructureNode; selected: boolean; working
       aria-current={props.selected ? "true" : undefined}
       onClick={() => props.onSelect()}
     >
-      <span class="org-structure-avatar" aria-hidden="true">
-        {node().name.trim().charAt(0).toUpperCase() || "?"}
-      </span>
+      <Show
+        when={node().avatar}
+        fallback={
+          <span class="org-structure-avatar" aria-hidden="true">
+            {node().name.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+        }
+      >
+        {(avatar) => (
+          <AgentAvatar
+            agent={avatar()}
+            mood={props.working ? "working" : "idle"}
+            embunRole={node().isCeo ? "ceo" : node().isHead ? "head" : "agent"}
+            class="org-structure-agent-avatar"
+          />
+        )}
+      </Show>
       <span class="org-structure-node-body">
         <span class="org-structure-node-name" dir="auto">
           {node().name}

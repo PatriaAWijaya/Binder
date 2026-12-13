@@ -1,3 +1,10 @@
+import {
+  decodeCreditsAskMuted,
+  parseCreditsAskMutedInput,
+  parseReadMediaApprovalInput,
+  parseRespondToCreditsHoldInput,
+  parseRespondToMediaApprovalInput,
+} from "@openbot/contracts/ipc";
 import { AGENT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-colors-v1";
 import {
   AGENT_FAST_MODE_CAPABILITY,
@@ -20,22 +27,40 @@ import {
   BROWSER_SECRET_VAULT_ROUTES,
 } from "@openbot/contracts/team-protocol/browser-secret-vault-v1";
 import { CHAT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/chat-colors-v1";
+import {
+  decodeCreditsHoldResponse,
+  decodeMediaApprovalReadResponse,
+  MEDIA_APPROVAL_CHOICE_CAPABILITY,
+  MEDIA_APPROVAL_CHOICE_ROUTES,
+} from "@openbot/contracts/team-protocol/media-approval-choice-v1";
 import { MODEL_STEERING_CAPABILITY, MODEL_STEERING_ROUTES } from "@openbot/contracts/team-protocol/model-steering-v1";
 import {
   MODEL_VISIBILITY_CAPABILITY,
   MODEL_VISIBILITY_ROUTES,
 } from "@openbot/contracts/team-protocol/model-visibility-v1";
 import {
+  decodePendingPromptsResponse,
+  PENDING_PROMPTS_CAPABILITY,
+  PENDING_PROMPTS_ROUTES,
+} from "@openbot/contracts/team-protocol/pending-prompts-v1";
+import {
   SIDEBAR_FOLDERS_CAPABILITY,
   SIDEBAR_FOLDERS_ROUTES,
 } from "@openbot/contracts/team-protocol/sidebar-folders-v1";
 import { SIDEBAR_PINS_CAPABILITY, SIDEBAR_PINS_ROUTES } from "@openbot/contracts/team-protocol/sidebar-pins-v1";
 import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/workspace-only-process-limit-v1";
+
 // An agent's core surface: status, agents, conversations, the queue and the prompts
 // a turn can raise. Memories, routines and attachments are their own registrars.
 // Every one of these routes to the local service or to a remote server by the
 // `serverId` in the request.
 
+import type {
+  ListArchivedAgentTasksInput,
+  NotificationRules,
+  RetryTurnInput,
+  ServerRecapRequest,
+} from "@openbot/contracts/ipc";
 import {
   type AgentTaskInput,
   agentRunsQuery,
@@ -57,23 +82,29 @@ import {
   decodeSaveAgentProfileResult,
   decodeSaveSkillSuggestionResult,
   hostAnalyticsQuery,
+  isAgentModelChoice,
   isAgentModelOption,
+  isArchivedAgentTasksCursor,
   LOCAL_SERVER_ID,
   parseAgentAnalyticsInput,
   parseAgentCommentaryInput,
   parseAgentRunsInput,
+  parseAgentVoiceChanges,
   parseAskSideQuestion,
   parseChannelCommand,
   parseChannelRead,
   parseGenerateAgentProfile,
   parseHostAnalyticsInput,
   parseLocalBrowserSecretResponse,
+  parseRemoveNotificationExceptionInput,
   parseResetAgentSessionSetting,
   parseSaveAgentProfile,
   parseSaveSkillSuggestion,
   parseSetAgentHiddenInput,
   parseSetAgentNotificationLevelInput,
   parseSetAgentSessionSetting,
+  parseSetNotificationDefaultsInput,
+  parseSetNotificationExceptionInput,
   parseSetSidebarPinsInput,
   remoteBrowserSecretResponse,
   type SetSidebarPinsInput,
@@ -81,6 +112,7 @@ import {
   type SidebarLayoutSnapshot,
   withFastServiceTiers,
   withModelListings,
+  withoutWorkflowBuilder,
   withSteeringModels,
   withUsageCredits,
   withWorkspaceOnlyLimit,
@@ -157,6 +189,10 @@ import {
   CONVERSATION_UNREAD_FROM_ROUTE,
 } from "@openbot/contracts/team-protocol/conversation-unread-from-v1";
 import {
+  CREDITS_HOLD_OWN_CAPABILITY,
+  CREDITS_HOLD_OWN_ROUTES,
+} from "@openbot/contracts/team-protocol/credits-hold-own-v1";
+import {
   decodeFeedbackWithdrawResult,
   FEEDBACK_WITHDRAW_CAPABILITY,
   FEEDBACK_WITHDRAW_ROUTES,
@@ -195,6 +231,7 @@ import type { SidebarLayoutStore } from "../../backend/sidebar-layout-store";
 import type { NotificationChat } from "../desktop-notifications";
 import type { HostService } from "../host-service";
 import type { LibraryFoldersService } from "../library-folders-service";
+import type { CreditAsksControl } from "../media-approval-credits-preference-store";
 import { runMessageDelete } from "../message-delete-refusal";
 import { type MessageLinkRelay, openHttpLink } from "../message-link-relay";
 import { runMessagePin } from "../message-pin-refusal";
@@ -354,6 +391,7 @@ export interface AgentIpcDependencies {
   openExternal: (url: string) => Promise<void>;
   /** The models that the model picker shows. Only the local list is filtered here; a host filters its own. */
   modelVisibility: Pick<ModelVisibility, "picker">;
+  creditAsks: CreditAsksControl;
   /** Closes the shown notifications of a chat that the user read while an app window has focus. */
   closeChatNotifications: (serverId: string, chat: NotificationChat) => void;
 }
@@ -369,6 +407,7 @@ export function agentIpcHandlers({
   messageLinks,
   openExternal,
   modelVisibility,
+  creditAsks,
   closeChatNotifications,
 }: AgentIpcDependencies): Pick<IpcGroupHandlers, "agent"> {
   const remoteTaskRequest = <T>(serverId: string, path: string, decoder: ResponseDecoder<T>, body: RemoteTaskBody) => {
@@ -683,9 +722,7 @@ export function agentIpcHandlers({
         remote: (input, serverId) => runCauseEffect(remoteServers.setAgentNotificationLevel(serverId, input)),
       }),
       listAgents: scopedQueryHandler({
-        local: () => service.listAgents(),
-        // The released agent list has no exact colour and no chat colour, so `agent-colors-v1` and
-        // `chat-colors-v1` give them on their own routes.
+        local: () => withoutWorkflowBuilder(service.listAgents()),
         remote: (serverId) =>
           runCauseEffect(
             Effect.all(
@@ -1752,6 +1789,154 @@ export function agentIpcHandlers({
           );
         },
       }),
+      readMediaApproval: scopedHandler(parseReadMediaApprovalInput, {
+        local: ({ agentId, requestId }) => ({
+          media: null,
+          hold: service.pendingCreditsHold(agentId, requestId, true, true) ?? null,
+        }),
+        remote: (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CHOICE_CAPABILITY))
+            return { media: null, hold: null };
+          return runCauseEffect(
+            remoteServers.request(serverId, MEDIA_APPROVAL_CHOICE_ROUTES.read, decodeMediaApprovalReadResponse, {
+              method: "POST",
+              body: { ...parsed },
+            }),
+          );
+        },
+      }),
+      respondToMediaApproval: scopedHandler(parseRespondToMediaApprovalInput, {
+        local: () => {
+          throw new Error("Media approval is not available in this build.");
+        },
+        remote: (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CHOICE_CAPABILITY))
+            throw new Error("This host does not support that media approval choice.");
+          return runCauseEffect(
+            remoteServers.request(serverId, MEDIA_APPROVAL_CHOICE_ROUTES.respond, decodeVoid, {
+              method: "POST",
+              body: { ...parsed },
+            }),
+          );
+        },
+      }),
+      respondToCreditsHold: scopedHandler(parseRespondToCreditsHoldInput, {
+        local: () => {
+          throw new Error("Credits hold is not available in this build.");
+        },
+        remote: ({ action, ...read }, serverId) => {
+          const own = action === "own";
+          if (
+            !remoteServers.supportsCapability(
+              serverId,
+              own ? CREDITS_HOLD_OWN_CAPABILITY : MEDIA_APPROVAL_CHOICE_CAPABILITY,
+            )
+          )
+            throw new Error("This host does not support that media approval choice.");
+          return runCauseEffect(
+            remoteServers.request(
+              serverId,
+              own ? CREDITS_HOLD_OWN_ROUTES.use : MEDIA_APPROVAL_CHOICE_ROUTES.hold,
+              decodeCreditsHoldResponse,
+              { method: "POST", body: own ? read : { ...read, action } },
+            ),
+          );
+        },
+      }),
+      setCreditsAskMuted: scopedHandler(parseCreditsAskMutedInput, {
+        local: ({ muted }) => runCauseEffect(creditAsks.setMuted(null, muted)),
+        remote: ({ muted }, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CHOICE_CAPABILITY))
+            throw new Error("This host does not support that media approval choice.");
+          return runCauseEffect(
+            remoteServers.request(serverId, MEDIA_APPROVAL_CHOICE_ROUTES.muted, decodeVoid, {
+              method: "POST",
+              body: { muted },
+            }),
+          );
+        },
+      }),
+      readCreditsAskMuted: scopedQueryHandler({
+        local: () => ({ muted: creditAsks.mutedFor(null) }),
+        remote: (serverId) => {
+          if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CHOICE_CAPABILITY))
+            throw new Error("This host does not support that media approval choice.");
+          return runCauseEffect(
+            remoteServers.request(serverId, MEDIA_APPROVAL_CHOICE_ROUTES.mutedRead, decodeCreditsAskMuted, {
+              method: "POST",
+              body: {},
+            }),
+          );
+        },
+      }),
+      listPendingPrompts: scopedQueryHandler({
+        local: () => [],
+        remote: (serverId) => {
+          if (!remoteServers.supportsCapability(serverId, PENDING_PROMPTS_CAPABILITY)) return [];
+          return runCauseEffect(
+            remoteServers.request(serverId, PENDING_PROMPTS_ROUTES.list, decodePendingPromptsResponse, {
+              method: "POST",
+              body: {},
+            }),
+          );
+        },
+      }),
+      getServerRecap: scopedHandler(parseServerRecapRequest, {
+        local: () => null,
+        remote: () => null,
+      }),
+      channelCompactAvailability: scopedHandler(parseChannelId, {
+        local: () => ({ available: false }),
+        remote: () => ({ available: false }),
+      }),
+      getNotificationRules: scopedQueryHandler({
+        local: () => defaultNotificationRules(),
+        remote: () => defaultNotificationRules(),
+      }),
+      setNotificationDefaults: scopedHandler(parseSetNotificationDefaultsInput, {
+        local: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+      }),
+      setNotificationException: scopedHandler(parseSetNotificationExceptionInput, {
+        local: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+      }),
+      removeNotificationException: scopedHandler(parseRemoveNotificationExceptionInput, {
+        local: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Notification rules are not available in this build.");
+        },
+      }),
+      setAgentVoices: scopedHandler(parseAgentVoiceChanges, {
+        local: () => {
+          throw new Error("Agent voices are not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Agent voices are not available in this build.");
+        },
+      }),
+      listArchivedTasks: scopedHandler(parseListArchivedTasks, {
+        local: () => ({ tasks: [], hasMore: false }),
+        remote: () => ({ tasks: [], hasMore: false }),
+      }),
+      retryTurn: scopedHandler(parseRetryTurn, {
+        local: () => {
+          throw new Error("Retry turn is not available in this build.");
+        },
+        remote: () => {
+          throw new Error("Retry turn is not available in this build.");
+        },
+      }),
       respondToBrowserSecret: scopedHandler(parseLocalBrowserSecretResponse, {
         local: (parsed) => runCauseEffect(service.respondToBrowserSecret(parsed)),
         remote: (parsed, serverId) => {
@@ -1784,5 +1969,42 @@ export function agentIpcHandlers({
           ),
       }),
     },
+  };
+}
+
+function defaultNotificationRules(): NotificationRules {
+  return {
+    saved: false,
+    defaults: {
+      kinds: [],
+      phoneOnlyWhenAway: false,
+      awayAfterSeconds: 0,
+      updatedAt: 0,
+    },
+    exceptions: [],
+  };
+}
+
+function parseServerRecapRequest(value: unknown): ServerRecapRequest {
+  if (!isDynamicRecord(value) || typeof value.year !== "number" || !Number.isSafeInteger(value.year))
+    throw new Error("Invalid server recap request.");
+  return { year: value.year };
+}
+
+function parseListArchivedTasks(value: unknown): ListArchivedAgentTasksInput {
+  if (!isDynamicRecord(value) || typeof value.agentId !== "string") throw new Error("Invalid archived tasks request.");
+  if (value.before !== null && !isArchivedAgentTasksCursor(value.before))
+    throw new Error("Invalid archived tasks request.");
+  return { agentId: value.agentId, before: value.before };
+}
+
+function parseRetryTurn(value: unknown): RetryTurnInput {
+  if (!isDynamicRecord(value) || typeof value.agentId !== "string" || typeof value.turnId !== "string")
+    throw new Error("Invalid retry turn request.");
+  if (value.model !== undefined && !isAgentModelChoice(value.model)) throw new Error("Invalid retry turn request.");
+  return {
+    agentId: value.agentId,
+    turnId: value.turnId,
+    ...(value.model === undefined ? {} : { model: value.model }),
   };
 }

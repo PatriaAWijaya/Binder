@@ -328,7 +328,7 @@ export const OPENCODE_DEFERRED_MCP_NOTE =
  * writes each schema to `<appDataDir>/mcp/<server>/<tool>.json`, and tool_call runs the tool.
  */
 export const ANTIGRAVITY_DEFERRED_MCP_NOTE =
-  'The tools of your MCP servers are not in this catalog. When one is not in your tool list, read its schema in <appDataDir>/mcp/<server>/<tool>.json and run it with openbot.tool_call: {"name":"<server>.<tool>","arguments":{...}}.';
+  'The tools of your MCP servers are not in this catalog. When one is not in your tool list, read its schema in <appDataDir>/mcp/<server>/<tool>.json and run it with openbot.tool_call: {"name":"<server>.<tool>","arguments":{...}}. When arguments have a list of objects or a key with a space, colon or parenthesis, send them as a JSON string.';
 
 function words(text: string): string[] {
   return text

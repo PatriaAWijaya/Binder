@@ -73,6 +73,8 @@ export type WhatsAppSessionState =
 /** What a closed socket asks for, by its status code. */
 export type CloseDecision = "fatal" | "replaced" | "restart" | "timeout" | "unreachable" | "retry";
 
+export const NODE_HANDLING = "openbot:node";
+
 const KEEP_ALIVE_MS = 25_000;
 const CONNECT_TIMEOUT_MS = 60_000;
 const QUERY_TIMEOUT_MS = 60_000;

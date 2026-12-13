@@ -135,6 +135,7 @@ import { remoteProviderRuntimes } from "../provider-updates/remote-provider-runt
 import { remoteAdminServer, serverCanAdminister, serverSupportsCapability } from "../servers/server-capabilities";
 import type { HostProviderSettings } from "../settings/ProviderSettingsSection";
 import { hostProviderKeyApi } from "../settings/provider-key-api";
+import { endpointWaitAgentNames } from "../settings/stores/general-store";
 import { webProviderRelay } from "./web-provider-relay";
 
 /** How often the host status is read while a code sign-in waits, in case a status event is lost. */
@@ -270,12 +271,15 @@ function webProviderAdmin(
       runTeamEffect(
         deleteCustomProvider(request(serverId), input, customRoutes()).pipe(Effect.mapError((error) => error.cause)),
       ),
-    accounts: async (serverId) =>
+    accounts: async (_reload, serverId) =>
       runTeamEffect(
         listProviderAccountsWithModels(request(serverId), accountModels(), accountPools()).pipe(
           Effect.mapError((error) => error.cause),
         ),
       ),
+    setLiveVoiceAccount: async () => {
+      throw new Error(currentText().t("error.provider.localOnly"));
+    },
     accountUsage: async (serverId) =>
       runTeamEffect(providerAccountUsage(request(serverId)).pipe(Effect.mapError((error) => error.cause))),
     startAccountSignIn: async (input, serverId) =>
@@ -497,7 +501,7 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
   const accountsServerId = createMemo(() => remoteAdminServer(options.server(), PROVIDER_ACCOUNTS_CAPABILITY)?.id);
   const hostAccounts = createHostAccounts({
     serverId: accountsServerId,
-    accounts: (id) => admin.accounts(id),
+    accounts: (id) => admin.accounts("all", id),
     usage: (id) => admin.accountUsage(id),
   });
   const status = createMemo(() => withHostAccounts(options.status(), hostAccounts.host()));
@@ -799,6 +803,9 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
             .map((agent) => agent.name),
         ]),
       );
+    },
+    get providerEndpointWaits() {
+      return endpointWaitAgentNames(status(), options.agents());
     },
     get providerAccountUsers() {
       const host = hostAccounts.host();

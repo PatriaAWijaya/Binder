@@ -9,6 +9,7 @@ export const RELEASED_SCHEMA_VERSIONS: Readonly<Record<string, number>> = {
   "0.1.3": 76,
   "0.1.4": 76,
   "0.1.5": 77,
+  "0.1.6": 78,
   "0.1.12": 3,
   "0.1.13": 3,
   "0.1.14": 3,

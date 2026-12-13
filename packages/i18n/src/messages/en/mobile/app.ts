@@ -40,13 +40,13 @@ export const messages = defineMessages("mobile.app", {
   "mobile.app.route.marketplace": "Marketplace",
   "mobile.app.route.library": "Library",
   // The quick actions of the app icon, which the phone shows when the icon is held.
+  "mobile.app.route.dashboard": "Dashboard",
   "mobile.app.quickAction.search": "Search",
   "mobile.app.quickAction.share": "Share BINDER",
   "mobile.app.quickAction.support": "Wait, don't delete me!",
   "mobile.app.quickAction.supportSubtitle": "Tell us what to make better",
   // The update header on home. A store update names its version; a downloaded update restarts the app.
   "mobile.app.update.title": "BINDER {version} is here",
-  "mobile.app.update.readyTitle": "A new BINDER is ready",
   "mobile.app.update.storeBody": "Get the newest features and fixes.",
   "mobile.app.update.readyBody": "BINDER restarts to install it.",
   "mobile.app.update.install": "Update",
@@ -72,6 +72,11 @@ export const messages = defineMessages("mobile.app", {
   "mobile.app.update.notesEmpty": "There are no release notes for this version yet.",
   "mobile.app.update.fullChangelog": "Full changelog",
   // The rating ask on home. Every rating can open the store review page or a prepared post on X.
+  "mobile.app.update.quickTitle": "Quick update ready",
+  "mobile.app.update.restart": "Restart",
+  "mobile.app.update.showAll": { one: "Show all {count}", other: "Show all {count}" },
+  "mobile.app.update.showMore": "Show more",
+  "mobile.app.update.showLess": "Show less",
   "mobile.app.rate.title": "Enjoying BINDER?",
   "mobile.app.rate.body": "A rating helps other teams find BINDER.",
   "mobile.app.rate.ratingLabel": "Rating",
@@ -90,4 +95,5 @@ export const messages = defineMessages("mobile.app", {
   "mobile.app.rate.thanks": "Thanks — that helps a lot.",
   "mobile.app.rate.feedbackThanks": "Thanks — we read every message.",
   "mobile.app.rate.openFailed": "Could not open the page.",
+  "mobile.app.notification.unreadable": "You have a new notification. Open BINDER to see it.",
 });

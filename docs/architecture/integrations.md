@@ -411,7 +411,7 @@ only when the smoke passes for it:
 | `auth` | The server must |
 | --- | --- |
 | None | Answer `initialize` with no credential. |
-| `link` | Refuse `initialize` with a 401 and a `Bearer` challenge. Publish protected-resource metadata that names an authorization server. That server's metadata lists a `registration_endpoint` or sets `client_id_metadata_document_supported`, and lists `S256` in `code_challenge_methods_supported` and the `code` response type. Its endpoints use https and public addresses. |
+| `link` | Refuse `initialize` with a 401 and a `Bearer` challenge, or answer it with no credential and publish the protected-resource metadata at its well-known address (Affinity, Clerk and Outer do this: OpenBot reads that metadata before it signs in). Publish protected-resource metadata that names an authorization server. That server's metadata lists a `registration_endpoint` or sets `client_id_metadata_document_supported`, and lists `S256` in `code_challenge_methods_supported` and the `code` response type. Its endpoints use https and public addresses. |
 
 A `link` server with neither fails: each user would have to register a sign-in app first. Use a `key`
 flow for it, or leave it out. The smoke reads metadata only. It never registers a client and never
@@ -425,6 +425,121 @@ BINDER's client metadata document (CIMD, SEP-991) as the `client_id`:
 also lists a custom scheme such as `binder://mcp-auth` (#5748). A server that
 offers registration keeps it. ElevenLabs accepts only the document. When port 28417 is in use, the
 loopback address has another port, and a server that compares ports refuses it.
+
+A server that registers only the clients it approved, and that approved BINDER's own app, gets a
+**built-in client** (`BUILT_IN_MCP_CLIENTS` in
+[`mcp-oauth-provider.ts`](../../src/backend/mcp-oauth-provider.ts)), chosen by the MCP server
+address and the issuer that discovery finds. Both must match: any server can name an issuer in its
+metadata, and the token goes to the server that asked for it. Meta Ads (`https://www.facebook.com/ads`) is one: its registration endpoint answers
+"Dynamic registration is not available for this client", and it refuses every `http` redirect,
+loopback too. Its client is the BINDER Meta app 1479376854168579, with no secret. Its redirect is
+`https://openbot.run/oauth/mcp-callback`
+([`mcp-callback.ts`](../../apps/auth-api/src/routes/oauth/mcp-callback.ts)), which answers 302 to
+`http://127.0.0.1:28417/mcp-auth` with the query unchanged. So the grant still arrives at the MCP
+listener of the computer where the browser runs, and a joined server uses the
+[callback relay](#remote-sign-in-the-callback-relay) as before. The relay always names port 28417:
+when another program holds that port, the sign-in cannot finish. A sign-in app that the admin saves
+replaces the built-in client, but it keeps the built-in client's redirect: Meta refuses the loopback
+address for every app (#13663). The "Sign-in app" section shows that redirect as its callback URL.
+The Meta app must list the relay address in "Valid OAuth Redirect URIs", and a user who has no role on the app can sign in only after Meta's
+App Review puts the app in Live mode. `bun run test:mcp-sign-in-https-relay` checks the Meta page,
+the relay, and that another server that names Meta's issuer does not get the app.
+
+The one exception is Google's MCP servers (Gmail, Drive, Docs, Sheets, Slides, Calendar). BINDER brings its
+own Google sign-in app for them ([`google-mcp-sign-in.ts`](../../src/backend/google-mcp-sign-in.ts)):
+`GOOGLE_MCP_SCOPES` names each server URL and its scopes, and the smoke skips the registration check
+for these URLs. A Google server with no sign-in app that the user saved gets the BINDER app. The
+client ID is public ([`google-token-broker.ts`](../../src/main/google-token-broker.ts)); the client
+secret is only in Signal. So the code exchange and the refresh go to Signal
+(`POST /v1/google/oauth/token`, with the host's remote ticket), which adds the secret and returns
+Google's answer. The tokens stay on the host, and the MCP traffic goes to Google directly. Before
+the Google page opens, the host must have a registered host identity. A desktop that is signed in to
+a BINDER account but was never published gets one then, through `host.register()`, as for
+webhooks. A host with no BINDER account gets the "sign in to your BINDER account" text and no
+Google page; it can still save its own sign-in app. To add a
+Google server, add its URL and scopes to `GOOGLE_MCP_SCOPES` and its scopes to the OAuth consent
+screen of the BINDER Google Cloud project. `bun run test:mcp-google-broker` checks the sign-in.
+
+All accounts that use the BINDER app share the daily quota of that project, and Google bills each
+call of the Scaled Tier. So [`google-mcp-usage.ts`](../../src/backend/google-mcp-usage.ts) gives each
+account with the BINDER app a number of units a day for each Google server, counted on the host and
+reset at midnight Pacific time, as Google does. Gmail `search_threads` and `list_drafts` count 10,
+as at Google; other tools count 1. The sign-in proxy and `McpGateway.callTool` answer a call over
+the limit with a plain tool error, and do not send it to Google. They also replace Google's HTTP 429
+answer with a plain message and give back the units of that call (also of a call that fails before
+Google answers), also for an account with its own sign-in app, which has no BINDER
+limit. `bun run test:mcp-google-usage-limit` checks it.
+
+The limit comes from the account service, so the user cannot change it on the host. When it issues a
+host ticket, the account service reads the server plan and puts `googleMcpDailyUnits` in the ticket
+when that plan has a limit other than `GOOGLE_MCP_FREE_DAILY_UNITS` (500). The units of each plan
+are in `GOOGLE_MCP_PLAN_DAILY_UNITS` (`packages/contracts/src/billing.ts`); all plans have 500 now,
+so the account service does not read the plan, and no screen shows the limit. Each token request
+of the host sends `usage`: a 32-character SHA-256 prefix of the account key (never the address), the
+Pacific day and the units used. Signal keeps the highest count of each host and account for the
+day, in memory, and answers with the `OpenBot-Google-Daily-Units` and `OpenBot-Google-Units-Today`
+headers. The host takes the limit from the first header and keeps the higher of the two counts, so a
+restart of the host gets the count back at its next token request (at the latest when the access
+token ends, within an hour). Signal refuses a token request with `429 daily_limit` only when a count
+that is already at or over the limit grows, which an unchanged host never sends. So a user at the
+limit keeps the sign-in, also when a lower plan limit comes after more use on that day. A Signal that does not know `usage` refuses it as `invalid_request`; the host then sends the
+request again without it. A plan change takes effect with the next host ticket (3 minutes) and the
+next token request. `bun run test:mcp-google-broker` checks this with a real Signal.
+
+Gmail, Calendar and Drive are the Google servers that Google bills. For them, a host that has
+[`google-apps-allowance.ts`](../../src/main/google-apps-allowance.ts) uses a monthly meter in place of
+the daily one: `GoogleMcpUsage.useAppsMeter`. The counts use the same rule (a Gmail search counts 10).
+Each server gets `GOOGLE_APPS_FREE_CALLS` (500) calls each UTC month, then 1 credit for each
+`GOOGLE_APPS_CALLS_PER_CREDIT` (50) calls (`packages/contracts/src/google-apps-usage.ts`). The host
+keeps the count of each app, the paid credits and the monthly credit limit
+(`GOOGLE_APPS_DEFAULT_LIMIT`, 500 credits at the start) in
+`openbot-google-apps-usage-v1.json`. When a call does not fit, the host buys a block of credits at
+`/v1/google-apps/credits` of the account service, as the host, with the month, a random request ID
+and the block size (`credits`, 1 to `GOOGLE_APPS_BULK_CREDITS`; 1 when it is missing). The account service charges the server credits with a hold and a charge of model `google-apps`
+and job ID `google-apps:<serverId>:<month>:<requestId>`, and answers with the credits paid this
+month and a receipt: an ES256 JWT of the remote ticket key with the claims `hid`, `month` and `paid`,
+the audience `GOOGLE_APPS_RECEIPT_AUDIENCE` and an expiry of 62 days. When the signer fails, the
+receipt is `null` and the answer stays valid. The host keeps the paid credits that its receipt covers
+(`receiptPaid`). When the paid credits are more, it reads them again before a count, at most once
+each minute, so a receipt that the signer missed does not stop the month. The first buy of each month reads that number first, so
+a reinstalled host does not pay again for the same calls. An instance transfer moves the limit and
+only the calls of the month that are not paid (`googleAppsUsage` in the server preferences), spread
+over the apps; the target keeps the higher count of each app, so a second import does not add them
+again. Paid credits and the receipt do not move: they belong to the source host.
+The first block of each month is 1 credit, so a server that just passes the free calls pays 1 credit.
+The next blocks are `GOOGLE_APPS_BULK_CREDITS` (5) credits, or fewer when the limit is nearer. This
+makes one account service request and one `credit_holds` row for each 250 calls in place of each 50.
+The calls of a block that are not used at the end of the month are lost (at most 4 credits). When
+the server has fewer credits than the block, the host buys 1 credit. It does not buy over the limit.
+When the server has not enough credits, it waits 30 seconds before it asks again. A refused call gets a plain
+tool error and does not go to Google. An owner or admin reads the counts and sets the limit through
+`google-apps-usage-v1` (`/v1/admin/host/google-apps-usage`). With each Google token request for
+Gmail, Calendar or Drive, the host also sends `apps`: the month, its call count and its last receipt.
+Signal verifies the receipt with the account service JWKS, the ticket host ID and the month; a
+receipt that is not valid counts as 0 paid credits. When the count is more than 500 + 50 × paid
+credits, Signal answers 429 `monthly_limit`, and the host shows
+`error.backend.googleAppsMonthlyLimit`. This stops a changed usage file or transfer file, but not a
+changed host that sends a false count. A Signal that does not know `apps` refuses it as
+`invalid_request`; the host then sends the request again without `usage` and `apps`. A host without this meter keeps the daily limit for these servers. Docs, Sheets and Slides
+keep the daily limit. `bun run test:team-api-routes` and `bun run test:mcp-google-usage-limit` check
+it. Charges start in the month `GOOGLE_APPS_CHARGED_FROM` (`2027-04`), when Google starts to bill
+the Scaled Tier. Before that month (`googleAppsCharged`), the host counts each call but never stops
+it or buys credits, Signal never answers `monthly_limit`, and the desktop, web and mobile clients hide
+Server Settings > Google apps. The daily units of each account also stop no call before that month: the
+host keeps counting and reporting them, but neither the host nor Signal (`daily_limit`) refuses a call
+or a token while the Pacific day is before `GOOGLE_APPS_CHARGED_FROM`.
+
+When the meter refuses an agent's call with `limit` or `credits`, the host also posts one system
+message in the agent's main chat for each turn (`OpenBotToolRouter.postGoogleAppsStop`). Its
+`itemType` is `google-apps-stop:<stop>:<app>` (`packages/contracts/src/google-apps-stop-events.ts`)
+and its text is the refusal message, so a client that does not know the item type shows the text.
+The item type does not count as unread and search skips it. The desktop and the web client show
+the newest one as a card (`GoogleAppsStopChatCard.tsx`) until the user sends a message, the month
+ends, or the user closes it (a per-viewer list in `localStorage`). An owner or admin gets Buy for
+`credits` and Raise limit (Server Settings > Google apps) for `limit`; a member gets the text only.
+When the balance or the usage store shows that the stop no longer applies, the card says thank you
+and Try again sends a message to the agent. The mobile app hides the system message; the agent's
+reply carries the refusal there.
 
 A server that does not register BINDER by itself needs a **sign-in app**: an OAuth app that the
 admin registers with the provider. The user enters its client ID in the "Sign-in app" section of the
@@ -709,3 +824,230 @@ Use `bun run dev:automation` for snapshots and screenshots. Do not drive another
 | An agent link in a command, tool output or commentary | The host relays only a link that the text of an agent message holds. |
 | A CLI that opens its own browser and honors no `BROWSER` | The host never gets the page address. Grok, Cursor and Cline use a code kind. |
 | The iPhone app | It does not take relayed sign-ins. It keeps its current behavior. |
+
+## The browser extension on X
+
+The extension (`apps/browser-extension`) sends a post from X to the user's X agent
+(`X_AGENT_LISTING_ID` in `packages/contracts/src/browser-extension-x.ts`, a Marketplace Agent in
+`marketplace/production-catalog`). On desktop and web, the user adds this agent with the X app of
+the Marketplace (`MarketplaceXAppPage` in `packages/ui/src/features/marketplace`), not from the Agents
+tab. Its setup has two steps, as a chat app has: get the extension (`X_EXTENSION_URL`), then add the
+agent through the usual Marketplace install. `X_EXTENSION_URL` is the Chrome Web Store page of the
+extension (ID `eggdpikcggoicfcfdpdihfkinajchpfj`, also in `BROWSER_EXTENSION_IDS` of
+`apps/auth-api/wrangler.jsonc`). The X app shows on this computer, and on a joined server only for an
+admin that can install agents (`agent-install-v1`), as Discord and the other chat apps do.
+There are three parts:
+
+- **Content script** (`src/x-content.ts`, built as one IIFE file, `x-content.js`). It finds the parts of
+  an X page with CSS selectors only. When a reply mentions @BINDER_ and the server answers `ready`, it
+  sets `data-openbot-x-reply="armed"` on the reply button, and CSS gives the button the BINDER look and
+  motion. On a click (or Cmd/Ctrl+Enter), a capture listener reads the post, the posts above it and the
+  author's next posts (no replies by other people), and gives them to the worker. It does not stop the
+  event and does not click for the user: X posts the reply from the user's own click or its own
+  Cmd/Ctrl+Enter shortcut. The same request about the same post is not sent again within 5 minutes, so
+  a Reply click after a Cmd/Ctrl+Enter that X did not post makes no second thread. The X automation
+  rules forbid scripting the X website, so the extension only reads X pages, and the X agent never
+  opens X.
+  When the answer is not `ready` for a reason that the user can fix (signed out, no X agent on the
+  server that the extension uses, or no connection to the server), the answer has a `hint` text. The
+  script then sets `data-openbot-x-reply="blocked"`: the button shows a grey BINDER logo, and its hover
+  text gives the reason and the next step. A click on it sends nothing to the agent, so X posts a normal
+  reply. A short state (`not-asked`, `panel-connecting`) has no hint and changes nothing.
+  Chrome does not put a new content script into the tabs that are open when the extension installs or
+  updates, and the old copy there can no longer reach the extension. So `onInstalled` loads the script
+  and its CSS (`chrome.scripting`) into each open X tab. A new copy first sends a cancelable page event
+  (`openbot-x-reply-copy`); a live copy cancels it, and then the new copy does not start, so a tab never
+  runs two live copies. A copy stops itself (observer, listeners, the buttons that it marked with its
+  own `data-openbot-x-reply-owner` id) when `chrome.runtime.id` is gone. The attribute names changed
+  from `data-openbot-x` to `data-openbot-x-reply`, so a copy from an earlier release that still runs
+  in a tab cannot un-arm the new copy's button or stop its click.
+  Each part has selectors for the earlier X web app (`data-testid`) and for the X web app of November
+  2026, which has no test ids: its text box is a `textarea`, so the script reads its value. That app
+  shows no `<time datetime>`, so the time comes from the status ID in the post link (an X ID holds its
+  creation time). In the reply dialog the post has no link; the script then takes the ID from
+  `in_reply_to` in the page address when the address has one.
+- **Worker** (`src/background.ts`). It answers the selectors, and keeps each post in a queue
+  (`src/x-outbox.ts`, `chrome.storage.local`) until the server has it. Each post keeps one
+  `clientMessageId`, and the host answers a repeated id with the first receipt for a day, so a retry
+  makes no second thread. A failed send waits 30 s, then longer, up to 30 minutes (`chrome.alarms`
+  wakes the worker). A browser start (`onStartup`, or `onInstalled` for an extension that Chrome loads
+  again) and a side panel that has connected send every waiting post at once. Each failure says whether it may have
+  reached the server (`XSendResult.reached`): a post that no attempt can have sent waits up to 7 days,
+  and one that an attempt may have sent is tried only for 23 hours after that attempt. Nothing of
+  BINDER shows on X for a post that waits; a post that arrives after a failed attempt, or that is
+  dropped, gets a browser notification. The worker cannot load a language, so it keeps the texts that the last
+  `status` answer brought. The side panel shows the posts that wait, with "Send now". The selectors come from the account service (`X_PAGE_RULES_ROUTE`, at most once an
+  hour, by hash) and stay in `chrome.storage.local`. A copy whose hash does not match is dropped. The
+  content script tries the served selectors first, then the built-in ones (`X_PAGE_RULES_DEFAULT`).
+- **One connection at a time.** The account service gives a sign-in one logical session per server
+  (`startSession` in `apps/auth-api/src/server/remote-control-plane.ts`), and the server keeps one
+  connection per session, so a second connection of the same sign-in takes the session of the first.
+  Each open side panel holds a port (`PANEL_PORT`) to the worker. While a panel is open, the worker
+  passes `status` and `send` to it (`src/x-agent.ts` with the panel's connection), closes the offscreen
+  page, and does not open a second panel. With no panel, the offscreen page (`offscreen.html`,
+  `src/offscreen.tsx`) makes the connection. Chrome gives an offscreen page `chrome.runtime` only, so it
+  reads and writes storage through the worker, which takes these requests only from that page. It
+  closes after 10 minutes with no work. Two panels in two windows still take the session from each
+  other.
+
+The E2E (`scripts/browser-extension-e2e.ts`, step 7) uses a local copy of an X post page whose reply
+button has a test id that only the served selectors know, then a local page in the markup of the new X
+web app that only the new selectors find.
+
+## Agents on the member's Chrome (host side)
+
+A member can share tabs of the member's own Chrome with the agents of a server, through the BINDER
+Chrome extension (`client-browser-v1`, `packages/contracts/src/team-protocol/client-browser-v1.ts`).
+The extension is a remote client, so no new data channel is necessary:
+
+- **Presence.** The extension sends `POST /v1/client-browser/presence` (`{ sharing, tabs }`, at most 50
+  tabs) when sharing starts or changes, and every 30 s. `ClientBrowserHub` (`src/main/client-browser-hub.ts`)
+  keeps it per member and logical session. It ends at `sharing: false`, when the last event connection
+  of the session closes (`team-api-server.ts`), or after 75 s with no presence. The newest session of a
+  member that started to share gets the commands.
+- **Commands.** The hub sends each command as the `client-browser-command` event to the event
+  connections of that session that read the capability, and to no other member. The extension answers
+  with `POST /v1/client-browser/result`. The hub accepts the answer only from the same member and
+  session, waits at most 120 s (the person's approval included), and stops waiting when the tool call
+  is cancelled. A command that the contract decoder refuses never leaves the host, because the client
+  closes its event stream on a malformed event.
+- **Tools** (`src/backend/agent/client-browser-tools.ts`). A shared tab has the id
+  `chrome:<member key>:<Chrome key>:<tab id>`; the member key is a short hash of the member id, and the
+  Chrome key a short hash of the session that shares the tab, so a command reaches only the Chrome that
+  listed the tab (else `not-found`). Only a turn with a message from a session that shares Chrome tabs
+  reaches a Chrome: the Team API request context sets `fromChrome` from the hub, the routes pass it to
+  `sendMessage` and `startTask`, and the agent service keeps those delivery ids in memory (the newest
+  200; a message that waits through a host restart counts as an app message). Such a turn gets a note
+  in its prompt to work in that Chrome, and `list_tabs` adds the shared tabs of each Chrome of the one
+  person who requested it (`#turnRequesters`). `open` with `browser: "chrome"` opens a tab in that
+  person's newest shared Chrome. A message from the BINDER app or the web app, a routine run, or a
+  message from another agent reaches no Chrome, and the agent instructions do not mention Chrome.
+  On a Chrome tab, only `snapshot`, `screenshot`, `navigate`, `click`, `type`, `press`, `scroll`,
+  `wait_for`, `run_script` and `close_tab` run; each other tool (Vault, secrets, takeover, uploads,
+  `evaluate`) gets a refusal, and so do a role target and `nth`.
+- **Fewer turns.** Each model turn costs more time than the command in Chrome, so the host saves
+  turns with the released commands only; the wire does not change. `open`, `navigate`
+  and `wait_for` send a `snapshot` command after the action and return the page in the same call, as
+  their tool descriptions say (`open` reads the new tab). `click`, `type`, `press` and `scroll` do the
+  same with `snapshot: true`. When that read fails, the call still succeeds with `snapshotError`,
+  because the action happened and the agent must not do it again. `run_script` runs in the same
+  QuickJS sandbox as for the BINDER browser (`runBrowserScript`). Each `navigate`, `click`, `type`,
+  `press`, `scroll`, `waitFor` with text and `snapshot` step is one Chrome command; `sleep` and
+  `waitFor(ms)` stay on the host; another step (`evaluate`, `hover`, `selectOption`, `setChecked`, a
+  page function) throws in the script and sends nothing. A `snapshot()` step gives the page text to
+  the script. The result is the script summary and one final snapshot. When the last step was a
+  `snapshot()`, the host uses that read and sends no other command. The time that a person takes
+  to approve a site counts in the script's `timeoutMs`.
+
+### The extension side
+
+The extension (`apps/browser-extension`) shares the user's open web tabs while the user is signed in
+and the "Share browser tabs" switch in Settings is on. The switch is stored in
+`openbot.client-browser.sharing-enabled.v1`; only a stored `false` turns sharing off, so sharing stays
+on after an update until the user turns it off. While it is off, the presence has no tabs, a command
+gets `not-shared`, and the offscreen page closes when it is idle. A tab that an agent works in joins the Chrome tab group "BINDER" of its
+window.
+
+- **Worker** (`src/client-browser-worker.ts`). Only the worker can use `chrome.debugger`, so it owns the
+  group, the approvals and the commands. `openbot.client-browser.sharing.v1` keeps
+  only the ID of the BINDER group, and the worker ignores an `{ off: true }` that an older version
+  stored. The worker
+  answers the presence (the open web tabs, the active tab first, at most 50), and tells the page with
+  the connection when a tab opens, closes or changes. A command groups its tab on attach, unless the tab
+  is in another group.
+- **Connection** (`src/client-browser-link.ts`). The page that holds the server connection (the side
+  panel, else the offscreen page) sends the presence when it changes (at most once in 5 s, and an
+  unchanged presence only every 30 s) and at once after a reconnection. It passes each `client-browser-command` event to the worker and posts the worker's
+  answer to `/v1/client-browser/result`. While sharing is on, the offscreen page does not close when it
+  is idle, and the worker opens it when the last panel closes or the browser starts.
+- **Commands** (`src/client-browser-executor.ts`). CDP 1.3 on any open web tab: it attaches on demand,
+  puts the tab into the BINDER group of its window, and detaches after 30 s with no command. Page
+  scripts run in one isolated world per tab, made again after a navigation. `snapshot` keeps a map from
+  each `ref` to its element in that world, where page scripts cannot change it. A command gets `not-found` for a closed tab.
+  A page dialog (`alert`, `confirm`, `prompt`, `beforeunload`, also from a frame) stops the tab. The
+  executor never answers it: each command on that tab except `close_tab` then fails at once, also a
+  `navigate`, which would close the dialog for the person. The text first tells the
+  agent to ask the person to answer it in Chrome, says whether it opened while the command ran, then
+  gives the tab title and the dialog type and text (at most 500 characters). The tab stays attached
+  until the dialog closes or the top frame navigates. The host redacts the failure text before the
+  agent gets it. `scripts/browser-extension-dialog-e2e.ts` checks this in Chromium.
+  While a command runs, a bar at the bottom of the page shows the agent label and "Take over". A
+  trusted click on the page (not on the bar, and not the click that the agent sends) or "Take over"
+  gives the tab to the person. Only the top frame listens: a click inside an embedded frame does not
+  pause the agent, so the person uses "Take over" there. The bar hides while the agent clicks a point under it. The page does
+  not use `Runtime.enable`, which sites can detect: the worker keeps one `Runtime.evaluate` with
+  `awaitPromise` open in the isolated world, and the page answers it with `take` or `release`. While
+  the person controls the tab, it stays attached, and each command on it waits outside the worker
+  queue, at most until its deadline, without running. Commands on other tabs do not wait. An input
+  step that was about to run stops and waits in the same way. When the person clicks "I’m done", the
+  command answers that the person gave the tab back and that the agent must read the page again.
+  Until a `snapshot` or `screenshot` of that tab succeeds, each other command on it except `wait_for`
+  answers the same way and does not run: the agent planned it before it saw the changes of the person.
+  When no command waits on the tab for 2 minutes, the bar fades, and the executor detaches and ends
+  the control of the person. A navigation shows the bar again.
+  `scripts/browser-extension-take-control-e2e.ts` checks this in Chromium.
+  After `open`, `navigate`, `click`, `press` and `type` with `submit`, the executor does not wait for
+  the full `load` (images, ads) or a fixed time. It watches the tab with `Network.enable` (no bodies
+  kept) only while the command runs, and answers when the page is calm: no document, XHR or fetch
+  request open for 100 ms, or 800 ms after the last change when the page never stops. A request to an
+  address that already finished in this wait is polling, and does not hold the answer. When the top
+  frame navigates, it also waits for `DOMContentLoaded`. The limit stays 15 s, and a dialog ends the
+  wait at once. A new tab that it cannot attach to waits for `load` as before. `scroll` answers when
+  the position stops, at most 1 s. The cursor moves in 150 ms, and `click` and `type` do not wait for it; the click ripple shows when
+  the cursor arrives. A click also waits until 500 ms after
+  the click starts (3 s on a download link) to see whether a download starts. This wait runs at the
+  same time as the page wait, so a click takes about 0.5 s, not 1.2 to 1.4 s. The X agent's chat of each post is kept for its notification (`openbot.x-chats.v1`,
+  the newest 20), and becomes the chat to open only when the user clicks that notification.
+- **Approvals.** Before a command, the worker checks the site (origin) of the tab or address. A site
+  that is not in `openbot.client-browser.sites.v1` gets a card in the side panel (Allow once / Always
+  for this site / Deny). When no side panel is open in the focused Chrome window, the worker also sends
+  a notification that stays until the card is answered or ends; a click on it opens the side panel.
+  Chrome does not give the window of a side panel, so each side panel sends its window ID over its
+  `openbot-panel` port; a panel without one, or a panel page in a tab, counts as not in view.
+  While a card waits, the BINDER toolbar icon shows the badge "!". The card waits 100 s, then the
+  command fails with `timeout`. A command also has a deadline 10 s before the host gives up on it
+  (120 s from its arrival): after the deadline it does not act, so the agent is never told "timeout"
+  for an action that then runs. These ask every time, also on an allowed site, and have no "Always":
+  typing into a password field, a field with `autocomplete="cc-*"`, or a field inside a frame or a closed shadow root, which the extension cannot see into (card and login fields are often there); fields in an open shadow root are checked as usual; a download; and a click, key,
+  `navigate` or `open` on an address whose path has `oauth` or `authorize` and that has a `client_id`
+  parameter. `chrome.debugger` cannot stop downloads (`Page.setDownloadBehavior` is a browser-level
+  command that an extension may not send), so the worker uses `chrome.downloads.onDeterminingFilename`:
+  for 30 s after an agent acts on a site, Chrome holds each new download from that site (by referrer or
+  address) until the person answers. Allow once lets it go on; Deny or no answer cancels it. A download
+  link asks before the click. A download that the person starts on such a site in those 30 s asks too.
+  The worker adds the listener only while such a 30 s window is open or a download waits for an
+  answer, and removes it after: Chrome counts each answer of a listener, also an empty `suggest()`, as
+  a filename choice, so a listener that stays on replaces the name and folder that other extensions
+  and download managers give their downloads. At start, the worker adds and removes the listener once
+  to clear a registration that a stopped worker left.
+  A browser that Playwright drives skips the listener, so this check runs in a Chrome that Playwright
+  only connects to.
+
+While an agent works in a tab, the executor draws an overlay in the page (`pageOverlay`): a glow
+around the page, a bar at the bottom with "<agent> is using this tab" and "Take over", and a cursor
+that glides to each click or field (350 ms) with a ripple on the click. It is a shadow root on
+`<html>`. Snapshots (which read `document.body`) do not see it, and it is hidden while the agent takes
+a screenshot. The host has `pointer-events: none`; only the bar catches clicks, and only a trusted
+click on its button counts. The bar hides while the agent clicks a point under it, and an x,y target
+skips the overlay. Styles go through the CSSOM and motion through the Web Animations API, which a
+page's CSP and Trusted Types allow. It is removed when the debugger detaches, and fades out by itself
+36 s after the last command (2 minutes while the person controls the tab), also when Chrome's Cancel
+bar detached the debugger first.
+
+The extension E2E (`scripts/browser-extension-e2e.ts`, step 6b) shares a local page and lets the agent
+click its button through the card.
+
+Chrome Web Store permission notes (for the store listing):
+
+| Permission | Justification |
+| --- | --- |
+| `debugger` | When the user shares tabs, the user's own agents read and use the user's open tabs (page text, screenshots, clicks and typing), after the user allows each site. Chrome shows its debugging bar while it is attached. |
+| `tabs` | Lists the address and title of the user's open tabs for the user's agents, and opens or closes a tab when an agent asks. |
+| `tabGroups` | Puts the tabs that an agent works in into the "BINDER" tab group, so the user sees them. |
+| `scripting` | After an install or update, loads the X reply script into the x.com and twitter.com tabs that are already open, so a mention works there without a page reload. Chrome shows no warning for it, and x.com and twitter.com in `host_permissions` are the hosts of the content script, so Chrome shows no new host warning. |
+| `downloads` | Holds a download that starts on a site where the user's agent works until the user allows it in the side panel, and cancels it when the user denies it. The extension does not read, open or list the user's files. |
+
+The Team API E2E (`scripts/team-api-routes-e2e.ts`, "A member's shared Chrome tabs") checks the
+capability, presence, delivery to one session, foreign and late answers, denial, timeout, refusals,
+the snapshot after `open` and `navigate`, a failed read after a click, `run_script` steps, and the end
+of a presence.

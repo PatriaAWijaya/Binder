@@ -85,7 +85,7 @@ export interface ChannelText {
   title: AppTextKey;
   description: AppTextKey;
   connect: AppTextKey;
-  attentionTitle: `connector.${MessagingPlatform}.attentionTitle`;
+  attentionTitle: `connector.${Exclude<MessagingPlatform, "whatsapp-agent">}.attentionTitle`;
   attentionDescription: AppTextKey;
   disconnectAllTitle: AppTextKey;
   /** Disconnect: one place, or every place in the danger zone. */
@@ -93,7 +93,7 @@ export interface ChannelText {
   reconnect: AppTextKey;
   pause: AppTextKey;
   resume: AppTextKey;
-  rowAction: `connector.${MessagingPlatform}.rowAction`;
+  rowAction: `connector.${Exclude<MessagingPlatform, "whatsapp-agent">}.rowAction`;
   addAgent: AppTextKey;
   orchestratorTitle: AppTextKey;
   orchestratorDescription: AppTextKey;

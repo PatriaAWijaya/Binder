@@ -1,6 +1,9 @@
+import type { BillingPlanId } from "./billing";
 import { type AvatarColor, isAvatarColor } from "./ipc-agent-identity";
 import type { AvatarImageInput } from "./ipc-agents";
 import type { IceServer } from "./signal-protocol/messages";
+import type { ClientBrowserCommandEvent } from "./team-protocol/client-browser-v1";
+import type { GeminiLiveVoiceEvent } from "./team-protocol/gemini-live-voice-v1";
 import type { HostAppearanceEvent, ServerAppearance } from "./team-protocol/host-appearance-v1";
 import type { HostRestartEvent, HostRestartState } from "./team-protocol/host-update-v1";
 import type { LiveVoiceEvent } from "./team-protocol/live-voice-v1";
@@ -145,15 +148,27 @@ export interface ServerSummary {
 export type HostedServerIssue = "plan_ended" | "wake_failed" | "start_timeout";
 
 /**
- * `machine`: the provider starts the machine. `openbot`: the machine runs and BINDER on it starts.
- * `provider_limit`: the provider refused the start for a short time, and the account server tries again.
+ * `machine`: the provider starts the machine. `restore`: a saved copy of the server comes back.
+ * `move_save` and `move_copy`: the server moves to another plan, and its files are saved, then
+ * copied. `openbot`: the machine runs and BINDER on it starts. `provider_limit`: the provider
+ * refused the start for a short time, and the account server tries again.
  */
-export type HostedServerStartStep = "machine" | "openbot" | "provider_limit";
+export const HOSTED_SERVER_START_STEPS = [
+  "machine",
+  "restore",
+  "move_save",
+  "move_copy",
+  "openbot",
+  "provider_limit",
+] as const;
+export type HostedServerStartStep = (typeof HOSTED_SERVER_START_STEPS)[number];
 
 export interface HostedServerStart {
   step: HostedServerStartStep;
   /** When the client began to wait, in milliseconds since the epoch. */
   startedAt: number;
+  /** The plan the server moves to, while a move step runs. Absent at all other times. */
+  movingTo?: BillingPlanId;
 }
 
 export type HostedServerSleep = "sleeping" | "waking";
@@ -348,7 +363,9 @@ export type TeamRealtimeEvent =
   | HostRestartEvent
   | HostAppearanceEvent
   | LiveVoiceEvent
-  | MachineAlertEvent;
+  | GeminiLiveVoiceEvent
+  | MachineAlertEvent
+  | ClientBrowserCommandEvent;
 
 export type DirectMessageRealtimeEvent = Extract<TeamRealtimeEvent, { type: "team-direct-message" }>;
 
@@ -604,3 +621,8 @@ export interface RemoteDesktopSelectDisplayInput {
 
 import { INPUT_LIMITS } from "./input-limits";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
+
+export interface SetServerHiddenInput {
+  serverId: string;
+  hidden: boolean;
+}

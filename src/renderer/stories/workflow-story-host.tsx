@@ -21,9 +21,14 @@ import type { SidebarView } from "@openbot/ui/features/sidebar/sidebar-types";
 import { HelpMenu } from "@openbot/ui/features/updates/HelpMenu";
 import { PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
 import { WorkflowCanvas } from "@openbot/ui/features/workflows/WorkflowCanvas";
-import { WORKFLOW_FEATURES_V1, type WorkflowFeatures } from "@openbot/ui/features/workflows/workflow-model";
+import {
+  WORKFLOW_FEATURES_V1,
+  type WorkflowCatalogs,
+  type WorkflowFeatures,
+} from "@openbot/ui/features/workflows/workflow-model";
 import type { WorkflowPresence } from "@openbot/ui/features/workflows/workflow-presence";
 import type { WorkflowRunView } from "@openbot/ui/features/workflows/workflow-run-view";
+import type { JSX } from "@solidjs/web";
 import { createSignal, Show, untrack } from "solid-js";
 import { fn } from "storybook/test";
 import { defaultSidebarLayout } from "../src/features/sidebar/sidebar-sections";
@@ -59,11 +64,7 @@ function mergeRuns(fixture: WorkflowRunView | undefined, live: WorkflowRunPage):
   };
 }
 
-/**
- * A host over the preview mock that also shows the fixture history of `workflows`. The mock lists
- * the newest workflow first, so the seeds are older in story order and the first one opens.
- */
-function storyWorkflowHost(workflows: readonly StoryWorkflow[]): WorkflowHost {
+export function storyWorkflowHost(workflows: readonly StoryWorkflow[]): WorkflowHost {
   const fixtures = new Map(workflows.map((workflow) => [workflow.id, workflow]));
   const fixtureRuns = new Set(workflows.flatMap((workflow) => workflow.runs?.runs ?? []).map((entry) => entry.run.id));
   const fixtureSteps = new Map(
@@ -145,6 +146,16 @@ function storyWorkflowHost(workflows: readonly StoryWorkflow[]): WorkflowHost {
         return { deliveries: [...live.deliveries, ...fixture.deliveries], runs: [...live.runs, ...fixture.runs] };
       },
     },
+    builderSupported: () => false,
+    builder: {
+      read: async () => {
+        throw new Error("unsupported");
+      },
+      stop: async () => undefined,
+      onEvent: () => () => undefined,
+      importFiles: async () => [],
+      discardFile: async () => undefined,
+    },
     onChanged(changed) {
       listeners.add(changed);
       return () => listeners.delete(changed);
@@ -157,12 +168,28 @@ function storyWorkflowHost(workflows: readonly StoryWorkflow[]): WorkflowHost {
     agentLevels: async () => null,
     githubSupported: () => true,
     mediaSupported: () => true,
+    clipsSupported: () => false,
+    agentFilesSupported: () => false,
+    answersSupported: () => false,
+    stepSettingsSupported: () => false,
+    pauseSupported: () => false,
+    portableSupported: () => false,
+    foldersSupported: () => false,
+    folders: async () => ({ revision: 0, folders: [], placement: {} }),
+    folderAction: async () => ({ revision: 0, folders: [], placement: {} }),
+    onFoldersChanged: () => () => undefined,
+    presenceSupported: () => false,
+    setSpot: () => undefined,
+    onSpot: () => () => undefined,
+    mediaPreviewUrl: () => undefined,
+    remote: () => false,
     mediaAccountSupported: () => true,
     mediaTransparentSupported: () => true,
     mediaSizeSupported: () => true,
     pictures: async () => [],
     // A story keeps the picture only in the page: its preview is a blob address.
-    uploadPicture: async (file) => keptPicture(crypto.randomUUID(), file, URL.createObjectURL(file)),
+    uploadPicture: async (file) =>
+      keptPicture(crypto.randomUUID(), file, file.type || "image/png", URL.createObjectURL(file)),
     // A story makes no files.
     mediaUrl: () => undefined,
     githubConnector: createMockGitHubConnector(),
@@ -198,16 +225,9 @@ export function WorkflowStory(props: {
 
 const usageRows = accountUsageProviderRows(null);
 
-/**
- * The workflow canvas in the desktop window: the page rail and the server menu are the real app
- * components. The canvas is a page that covers the agent list, as the schedule, usage and Marketplace
- * pages do. Its bar goes in the window's top row after the server menu, and the canvas fills the card.
- */
-export function WorkflowInAppStory(props: { workflows: readonly StoryWorkflow[]; features?: WorkflowFeatures }) {
-  const story = createWorkflowsController(storyWorkflowHost(untrack(() => props.workflows)));
-  const features = () => props.features ?? WORKFLOW_FEATURES_V1;
-  const [page, setPage] = createSignal<PageRailPage | null>("routines");
-  const [view, setView] = createSignal<SidebarView>("routines");
+export function WorkflowAppWindow(props: { children: JSX.Element }) {
+  const [page, setPage] = createSignal<PageRailPage | null>("workflows");
+  const [view, setView] = createSignal<SidebarView>("agents");
   return (
     <div class="app-window wfn-app">
       <PageRail
@@ -275,21 +295,37 @@ export function WorkflowInAppStory(props: { workflows: readonly StoryWorkflow[];
           view={view()}
           onViewChange={setView}
         />
-        <div class="window-page wfn-app-pane">
-          <Show when={story.detail()}>
-            {(workflow) => (
-              <WorkflowCanvas
-                workflow={workflow()}
-                features={features()}
-                catalogs={STORY_CATALOGS}
-                github={story.github}
-                frame="window"
-                {...story.props}
-              />
-            )}
-          </Show>
-        </div>
+        <div class="window-page wfn-app-pane">{props.children}</div>
       </div>
     </div>
+  );
+}
+
+export function WorkflowInAppStory(props: {
+  workflows: readonly StoryWorkflow[];
+  features?: WorkflowFeatures;
+  opening?: boolean;
+  host?: WorkflowHost;
+  catalogs?: WorkflowCatalogs;
+  children?: JSX.Element;
+}) {
+  const story = createWorkflowsController(untrack(() => props.host ?? storyWorkflowHost(props.workflows)));
+  const features = () => props.features ?? WORKFLOW_FEATURES_V1;
+  return (
+    <WorkflowAppWindow>
+      <Show when={story.detail()}>
+        {(workflow) => (
+          <WorkflowCanvas
+            workflow={workflow()}
+            features={features()}
+            catalogs={props.catalogs ?? STORY_CATALOGS}
+            github={story.github}
+            frame="window"
+            {...story.props}
+          />
+        )}
+      </Show>
+      {props.children}
+    </WorkflowAppWindow>
   );
 }

@@ -100,7 +100,7 @@ export interface SlackIntegrationPanelProps extends IntegrationPageSlots {
  * The platforms that this page serves. Telegram and WhatsApp have their own pages
  * (`TelegramIntegrationPanel`, `WhatsAppIntegrationPanel`).
  */
-export type WorkspacePlatform = Exclude<MessagingPlatform, "telegram" | "whatsapp">;
+export type WorkspacePlatform = Exclude<MessagingPlatform, "telegram" | "whatsapp" | "whatsapp-agent">;
 
 const STATE_HELP: Record<WorkspacePlatform, Partial<Record<MessagingConnection["state"], AppTextKey>>> = {
   slack: {

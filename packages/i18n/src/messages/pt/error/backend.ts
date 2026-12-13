@@ -261,6 +261,17 @@ export const messages = {
     "O servidor recusou a conta com que você entrou. Verifique se essa conta pode usar o serviço. Para usar outra conta, saia e entre de novo.",
   "error.backend.mcpSignInClientRefused":
     "O servidor de login não aceitou o BINDER ao concluir o login. Entre de novo: o BINDER se registra outra vez no servidor.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} atingiu o limite de hoje do BINDER para esta conta Google. Volta a funcionar amanhã.",
+  "error.backend.googleMcpLimited": "O Google limitou o uso de {service} por enquanto. Tente de novo mais tarde.",
+  "error.backend.googleAppsLimitReached":
+    "{service} parou: este servidor usou o limite mensal de créditos para os apps do Google. Um proprietário ou administrador pode alterar o limite em Configurações do servidor > Apps do Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} parou: este servidor não tem créditos suficientes para mais chamadas aos apps do Google. Um proprietário ou administrador pode comprar créditos em Configurações do servidor > Apps do Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "O BINDER não consegue obter créditos para as chamadas ao {service} agora. Tente de novo mais tarde.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Este servidor não tem mais chamadas pagas aos apps do Google este mês. Adicione créditos e tente de novo.",
   "error.backend.mcpSignInAppRefused":
     "O servidor de login não aceitou o app de login deste servidor. Confira o ID do cliente e o segredo do cliente do app de login e entre de novo.",
   "error.backend.mcpCommandNotFound": "Comando não encontrado: {command}",
@@ -280,6 +291,7 @@ export const messages = {
     "Este servidor pede login, e o BINDER só faz login por https. Altere a URL para {url}.",
   "error.backend.mcpSignInCancelled": "O login foi cancelado.",
   "error.backend.mcpSignInTimedOut": "O login não foi concluído no navegador.",
+  "error.backend.mcpSignInRefused": "A página de login recusou o acesso. Entre novamente.",
   "error.backend.mcpSignInResponseTimedOut": "A resposta do login não chegou a tempo.",
   "error.backend.mcpSignInMetadataUnreadable":
     "O BINDER não conseguiu ler as informações de login deste servidor. Verifique o endereço do servidor e tente novamente.",
@@ -316,6 +328,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "O BINDER não conseguiu renovar agora o login neste servidor MCP. O login continua salvo, e a próxima solicitação tentará de novo. Se o erro continuar, o usuário pode sair do servidor no BINDER e entrar de novo.",
   "error.backend.mcpServerUnreachable": "O BINDER não conseguiu acessar o servidor. Verifique a URL e sua rede.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "O BINDER não confia no certificado de segurança deste servidor. Verifique se o computador que executa o BINDER confia nele. Se você confiou nele depois de abrir o BINDER, feche o BINDER nesse computador e abra-o novamente.",
   "error.backend.mcpLocalServerOff":
     "Nenhum servidor responde em {address} neste computador. Inicie o servidor ou ative-o no app que o executa e tente novamente.",
   "error.backend.mcpServerBlocked":
@@ -352,6 +366,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "O limite de leitura não está mais disponível.",
   "error.backend.sharedFileOutside": "O arquivo compartilhado deve estar dentro do diretório compartilhado.",
   "error.backend.sharedPathIsFolder": "O caminho compartilhado é uma pasta, não um arquivo.",
+  "error.backend.pathIsFolder":
+    "Este link aponta para uma pasta, não para um arquivo. Peça ao agente um link para um arquivo da pasta.",
   "error.backend.sharedPathNotFile": "O caminho compartilhado não é um arquivo.",
   "error.backend.workspaceFileOutside":
     "O arquivo do espaço de trabalho deve estar dentro do espaço de trabalho do agente.",
@@ -433,6 +449,8 @@ export const messages = {
     "O servidor respondeu com {status}. Verifique a chave de API ou outras credenciais.",
   "error.backend.mcpServerHttpUrl":
     "O servidor respondeu com {status}. Verifique a URL. O link pode estar incorreto, expirado ou excluído.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} bloqueia conexões da rede do computador que executa o BINDER. Entrar novamente não resolve. Tente novamente mais tarde ou use outra rede.",
   "error.backend.mcpServerBearerKey":
     "Este servidor usa uma chave de API, não um login. Em Cabeçalhos, defina a chave como Authorization e o valor como Bearer, um espaço e sua chave de API.",
   "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",
@@ -472,4 +490,13 @@ export const messages = {
     "Este agente tem {count} tarefas abertas. Feche uma tarefa e depois inicie ou abra outra.",
   "error.backend.taskRemoteUnsupported": "As tarefas só estão disponíveis para agentes neste computador.",
   "error.backend.taskStartFailed": "O BINDER não conseguiu iniciar a tarefa. Faça o trabalho neste turno.",
+  "error.backend.dashboardCardLimit": "O Painel pode ter apenas {limit} cartões.",
+  "error.backend.dashboardCardGone": "O cartão não existe ou já foi removido.",
+  "error.backend.dashboardCardSize": "O cartão não pode ter este tamanho.",
+  "error.backend.dashboardChart": "O gráfico do cartão não é válido.",
+  "error.backend.dashboardContent": "O título ou o conteúdo do cartão está vazio ou é longo demais.",
+  "error.backend.dashboardRefresh":
+    "A atualização automática precisa de um comando e de um intervalo de 10 segundos a 1 dia.",
+  "error.backend.googleSignInUnavailable":
+    "O BINDER não conseguiu concluir o login no Google. Tente de novo mais tarde.",
 } as const satisfies PartialTranslation<typeof source>;

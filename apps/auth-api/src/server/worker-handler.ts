@@ -1,25 +1,30 @@
 import { Effect, Result } from "effect";
 import { routeRequest as routeHostedSiteRequest } from "../../../site-router/src/index";
 import { createAccountAnalytics } from "./account-analytics";
+import { createAccountDeletion } from "./account-deletion-runtime";
 import { type AuthRetentionResult, pruneExpiredAuthData } from "./auth-data-retention";
 import { BillingSales } from "./billing-sales";
 import { captureBillingSnapshot } from "./billing-snapshots";
 import { canonicalHostRedirect, permanentTrailingSlashRedirect } from "./canonical-redirect";
+import { D1AuthRepository } from "./d1-auth-repository";
 import { runApiEffect } from "./effect-runtime";
 import { createHostedBilling } from "./hosted-billing";
 import { createHostedPoolAlert } from "./hosted-pool-alert";
 import { readHostedPool } from "./hosted-pool-snapshot";
 import type { HostedServerBindings } from "./hosted-server-service";
 import { HostedSiteService } from "./hosted-site-service";
+import { checkMailReputation } from "./mail-reputation-alert";
 import { enforceMarketplaceIngress, MarketplaceRateLimitError } from "./marketplace-request-policy";
 import { observedD1 } from "./observed-d1";
 import { pageMarkdownResponse } from "./page-markdown";
 import {
   deliverPendingRemoteAuthEvents,
+  notifyAccountProfileChanged,
   type RemoteAuthEventBindings,
   RemoteControlPlane,
   type RemoteFailure,
 } from "./remote-control-plane";
+import { withRequestContinent } from "./request-continent";
 import { SalesAnalyticsDelivery } from "./sales-analytics-delivery";
 import { checkSignalEntry, SIGNAL_ENTRY_CRON, type SignalEntryBindings } from "./signal-entry-failover";
 import type { WorkerBindings } from "./types";
@@ -79,9 +84,9 @@ export function createWorkerHandler(
       );
       if (earlyResponse) return earlyResponse;
       // Drawn from the HTML pages, so it renders them through the same handler.
-      const markdown = await pageMarkdownResponse(request, fetchHandler);
+      const markdown = await withRequestContinent(request, () => pageMarkdownResponse(request, fetchHandler));
       if (markdown) return markdown;
-      const response = Promise.resolve(fetchHandler(request)).then((result) =>
+      const response = withRequestContinent(request, () => Promise.resolve(fetchHandler(request))).then((result) =>
         permanentTrailingSlashRedirect(request, result),
       );
       if (context && isEmailSignInStart(request)) {
@@ -97,7 +102,7 @@ export function createWorkerHandler(
     async scheduled(
       controller: Pick<ScheduledController, "scheduledTime"> & Partial<Pick<ScheduledController, "cron">>,
       workerBindings: RemoteAuthEventBindings &
-        Partial<Pick<WorkerBindings, "SITES" | HostedServerTickBindingKey> & SignalEntryBindings>,
+        Partial<Pick<WorkerBindings, "SITES" | HostedServerTickBindingKey | "AVATARS"> & SignalEntryBindings>,
     ) {
       const bindings = { ...workerBindings, DB: observedD1(workerBindings.DB) };
       if (controller.cron === SIGNAL_ENTRY_CRON) {
@@ -125,11 +130,22 @@ export function createWorkerHandler(
             ),
             Effect.exit(tickSalesAnalytics(bindings, now)),
             Effect.exit(tickHostedPool(bindings, now)),
+            Effect.exit(Effect.suspend(() => tickAccountDeletion(bindings, now))),
+            Effect.exit(tickMailReputation(bindings, now)),
           ],
           { concurrency: "unbounded" },
         ).pipe(
-          Effect.flatMap(([retentionExit, deliveryExit, sitesExit, salesExit, poolExit]) =>
-            Effect.all([retentionExit, deliveryExit, sitesExit, salesExit, poolExit]),
+          Effect.flatMap(
+            ([retentionExit, deliveryExit, sitesExit, salesExit, poolExit, deletionExit, mailReputationExit]) =>
+              Effect.all([
+                retentionExit,
+                deliveryExit,
+                sitesExit,
+                salesExit,
+                poolExit,
+                deletionExit,
+                mailReputationExit,
+              ]),
           ),
         ),
       );
@@ -295,6 +311,50 @@ function tickHostedServers(
   );
 }
 
+function tickAccountDeletion(
+  bindings: RemoteAuthEventBindings & Partial<Pick<WorkerBindings, HostedServerTickBindingKey | "AVATARS">>,
+  now: number,
+) {
+  const scheduled: Effect.Effect<void, unknown>[] = [];
+  const later = (work: Effect.Effect<void, unknown>) => {
+    scheduled.push(work);
+  };
+  let remote: RemoteControlPlane | null = null;
+  const deletion = createAccountDeletion({
+    database: bindings.DB,
+    repository: new D1AuthRepository(bindings.DB),
+    remote: () => {
+      remote ??= new RemoteControlPlane(bindings, { schedule: later });
+      return remote;
+    },
+    avatars: bindings.AVATARS ?? null,
+    profileChanged: (userId) => notifyAccountProfileChanged(bindings, userId, later),
+  });
+  return deletion.tick(now).pipe(
+    Effect.tap((result) =>
+      Effect.sync(() => {
+        if (Object.values(result).some(Boolean)) console.info("Account deletion check completed.", result);
+      }),
+    ),
+    Effect.ensuring(
+      Effect.suspend(() =>
+        Effect.forEach(
+          scheduled,
+          (work) =>
+            work.pipe(Effect.catch(() => Effect.sync(() => console.warn("Account deletion follow-up failed.")))),
+          { discard: true },
+        ),
+      ),
+    ),
+    Effect.catch(() =>
+      Effect.sync(() => {
+        console.warn("Account deletion check failed.");
+        return null;
+      }),
+    ),
+  );
+}
+
 function serveLocalHostedSite(
   request: Request,
   bindings: Partial<Pick<WorkerBindings, "SITES" | "SITE_LOCAL_ORIGIN">>,
@@ -329,6 +389,19 @@ function isEmailSignInStart(request: Request): boolean {
     ["/v1/auth/email/start", "/api/browser/email/start"].includes(new URL(request.url).pathname)
   );
 }
+
+const MAIL_REPUTATION_MINUTE = 5;
+
+const tickMailReputation = Effect.fn("MailReputation.tick")(function* (
+  bindings: Pick<WorkerBindings, "DB"> & Partial<Pick<WorkerBindings, "HOSTED_POOL_ALERT_WEBHOOK_URL">>,
+  now: number,
+) {
+  if (new Date(now).getUTCMinutes() !== MAIL_REPUTATION_MINUTE) return;
+  const alert = createHostedPoolAlert(bindings.HOSTED_POOL_ALERT_WEBHOOK_URL, (input, init) => fetch(input, init));
+  yield* checkMailReputation(bindings.DB, alert, now).pipe(
+    Effect.catch(() => Effect.sync(() => console.warn("Mail reputation check failed."))),
+  );
+});
 
 function isDailyRetentionRun(scheduledTime: number): boolean {
   const scheduled = new Date(scheduledTime);

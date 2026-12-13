@@ -10,7 +10,6 @@ import GitBranch from "lucide-react-native/icons/git-branch";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { useCSSVariable } from "uniwind";
 import {
   SettingsContent,
@@ -18,30 +17,27 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/settings/components/settings-content";
+import { SaveError } from "@/shared/components/save-error";
 import { formatUpdatedAt } from "@/shared/lib/format-updated-at";
 import { haptics } from "@/shared/lib/haptics";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
 import { AttachmentThumbnail, showsAsImage, useAttachmentFile } from "../components/attachment-preview";
 import { useQueuedChat } from "../context/queued-messages-context";
 import { queuedMessageLocks, queuedMessagePreview } from "../model/queued-message-view";
 
-/** The route name of a thread in the app stack, `app/(app)/task/[taskId].tsx`. */
 const TASK_ROUTE = "task/[taskId]";
 
 export function QueuedMessageActionsScreen() {
   const { t, format } = useText();
   const { chat, deliveryId } = useLocalSearchParams<{ chat: string; deliveryId: string }>();
   const { queue } = useQueuedChat(chat);
-  // The stack inside the queued messages sheet. Its parent is the app stack, where the thread opens.
   const sheetStack = useNavigation().getParent();
   const foreground = useThemeColor("foreground");
   const danger = String(useCSSVariable("--openbot-danger-text"));
   const held = queue?.edit?.delivery ?? null;
-  // A teammate's answer is not the user's message: steer is its only action.
   const reply = queue?.replies.find((item) => item.id === deliveryId);
-  // The host takes the message out of the queue before it answers the move. The screen keeps it until
-  // the new thread opens.
   const [moving, setMoving] = useState<QueueDelivery | null>(null);
   const delivery =
     (held?.id === deliveryId ? held : (queue?.queued.find((item) => item.id === deliveryId) ?? reply)) ?? moving;
@@ -64,14 +60,11 @@ export function QueuedMessageActionsScreen() {
   const head = queue.queued[0];
   const headEdited = Boolean(head && head.id !== delivery.id && (head.editing || held?.id === head.id));
   const finish = (action: Promise<boolean>) => {
-    void action.then((done) => {
-      void haptics.notification(done ? "success" : "error");
-      if (done) router.back();
-    });
+    setMoving(delivery);
+    router.back();
+    void action.then((done) => void haptics.notification(done ? "success" : "error"));
   };
 
-  // As on desktop's "Run in new thread": the message leaves the queue, starts in a new thread, and the
-  // thread opens in place of this sheet.
   const runAsThread = () => {
     setMoving(delivery);
     void queue.runAsThread(delivery).then((task) => {
@@ -95,7 +88,7 @@ export function QueuedMessageActionsScreen() {
         })}
       >
         <SettingsRow>
-          <Typography>{queuedMessagePreview(delivery)}</Typography>
+          <Typography>{queuedMessagePreview(delivery, t)}</Typography>
         </SettingsRow>
       </SettingsSection>
 
@@ -119,13 +112,10 @@ export function QueuedMessageActionsScreen() {
             <Typography>{t("common.edit")}</Typography>
           </SettingsRow>
         )}
-        {/* As on desktop, an agent that cannot steer offers Send now. An answer has no Send now. */}
         {queue.steers || !reply ? (
           <SettingsRow
             leading={<CornerDownRight color={foreground} size={22} style={MIRROR_IN_RTL} />}
             disclosure={false}
-            // As on desktop, Send now waits while another message that is first is being edited: an
-            // edited message keeps its place, and the queue starts nothing while it is first.
             disabled={
               locked || editedElsewhere || !queue.activeTurnId || queue.steerRefused || (!queue.steers && headEdited)
             }
@@ -163,7 +153,7 @@ export function QueuedMessageActionsScreen() {
             disclosure={false}
             disabled={locked}
             onPress={() =>
-              Alert.alert(t("mobile.chat.queue.deleteTitle"), t("mobile.chat.queue.deleteMessage"), [
+              showConfirmSheet(t("mobile.chat.queue.deleteTitle"), t("mobile.chat.queue.deleteMessage"), [
                 { text: t("mobile.chat.queue.keep"), style: "cancel" },
                 { text: t("common.delete"), style: "destructive", onPress: () => finish(queue.remove(delivery)) },
               ])
@@ -180,16 +170,11 @@ export function QueuedMessageActionsScreen() {
           {t(queue.steers ? "mobile.chat.queue.steerNeedsTurn" : "mobile.chat.queue.sendNowNeedsTurn")}
         </SettingsNote>
       )}
-      {queue.error ? (
-        <Typography.Paragraph accessibilityRole="alert" className="px-4 text-danger-text">
-          {queue.error}
-        </Typography.Paragraph>
-      ) : null}
+      <SaveError error={queue.error} cause={queue.errorCause} className="px-4" />
     </SettingsContent>
   );
 }
 
-/** A queued file: an image shows its own thumbnail, and every file opens in the share sheet. */
 function QueuedAttachmentRow({ attachment, serverId }: { attachment: AttachmentSummary; serverId: string }) {
   const { t, format } = useText();
   const muted = useThemeColor("muted");
@@ -203,7 +188,9 @@ function QueuedAttachmentRow({ attachment, serverId }: { attachment: AttachmentS
       trailing={<ExternalLink size={18} color={String(muted)} />}
       onPress={file.share}
     >
-      <Typography numberOfLines={1}>{attachment.name}</Typography>
+      <Typography numberOfLines={1} ellipsizeMode="middle">
+        {attachment.name}
+      </Typography>
     </SettingsRow>
   );
 }

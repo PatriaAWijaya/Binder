@@ -19,6 +19,8 @@
  * error" toast (#1199). The worker's sentence is matched as it stands, because no other part of a
  * provider writes it.
  */
+import { sourceText } from "@openbot/i18n/source";
+import type { CauseCode } from "@openbot/telemetry";
 export function isMcpSubsystemDiagnostic(message: string): boolean {
   if (/openbot/i.test(message)) return false;
   return /\b(mcp|rmcp)\b|\bworker quit with (?:fatal|join error|reason):/i.test(message);
@@ -284,9 +286,20 @@ export function isUsageLimitDiagnostic(message: string): boolean {
     /\b(?:exhausted|depleted|exceeded|insufficient|reached)\b.{0,80}\b(?:quota|credits?|credit balance|usage balance|usage limits?)\b/iu.test(
       message,
     ) ||
+    /\b(?:quota|credits?|credit balance|usage balance)\b(?: (?:is|are|was|were|has been|have been))? (?:all )?used up\b(?! to\b)/iu.test(
+      message,
+    ) ||
+    /\bused up (?:all (?:of )?)?(?:your|the) (?:[a-z]+ )?(?:quota|credits?|credit balance|usage balance)\b/iu.test(
+      message,
+    ) ||
     /\bbilling hard limit (?:has been )?reached\b/iu.test(message) ||
+    /余额不足(?!\s*\d)|无可用资源包|(?:额度|配额)已?(?:用完|用尽|耗尽)/u.test(message) ||
     isPlanLimitDiagnostic(message)
   );
+}
+
+export function usageLimitCause(cause: CauseCode, message: string): CauseCode {
+  return cause === "unknown" && isUsageLimitDiagnostic(message) ? "usage_limit" : cause;
 }
 
 /**
@@ -401,6 +414,14 @@ export const GEMINI_INVALID_ARGUMENT = /\bRequest contains an invalid argument\b
  */
 export const GEMINI_INVALID_CREDENTIALS = /\bRequest had invalid authentication credentials\b/iu;
 
+export const GEMINI_LICENSE_REFUSED = /\b(?:do(?:es)? not|don't) have a valid license\b/iu;
+
+export function isGeminiLicenseRefusal(provider: string | undefined, message: string): boolean {
+  if (provider !== "antigravity") return false;
+  const shownRefusal = sourceText("error.provider.antigravityLicenseRefused", { detail: "" }).trimEnd();
+  return GEMINI_LICENSE_REFUSED.test(message) || message.startsWith(shownRefusal);
+}
+
 /**
  * A count of images in one clause, such as "at most 8 images", or Azure's "Exceeded maximum number of
  * images (50) allowed in the request" (#11628).
@@ -434,6 +455,14 @@ export function isImageCountDiagnostic(message: string): boolean {
     // error text with no full stop.
     message.split(/[.;\n]/u).some((clause) => IMAGE_COUNT_LIMIT.test(clause) && !IMAGE_QUOTA_PERIOD.test(clause))
   );
+}
+
+const REQUEST_OVER_TOKENS_PER_MINUTE =
+  /\brequest too large\b[^\n]{0,300}?\btokens per minute\b[^\n]{0,20}?:\s*limit (\d+), requested (\d+)\b/iu;
+
+export function requestOverTokensPerMinute(message: string): { limit: string; requested: string } | null {
+  const [, limit, requested] = REQUEST_OVER_TOKENS_PER_MINUTE.exec(message) ?? [];
+  return limit && requested ? { limit, requested } : null;
 }
 
 /**

@@ -295,11 +295,13 @@ export const messages = {
   "routine.webhook.eventsAll": "Semua event",
   "routine.webhook.filterCount": { one: "{count} filter", other: "{count} filter" },
   "routine.webhook.eventType": "Jenis event",
+  "routine.webhook.eventTypePlaceholder": "orders.created",
   "routine.webhook.eventTypeHint": "Biarkan kosong agar rutinitas dimulai untuk semua jenis event.",
   "routine.webhook.filters": "Filter",
   "routine.webhook.filtersHint":
     "Setiap filter membandingkan satu JSON Pointer dalam data permintaan dengan satu nilai. Semua filter harus cocok.",
   "routine.webhook.filterPointer": "JSON Pointer",
+  "routine.webhook.filterPointerPlaceholder": "/order/status",
   "routine.webhook.filterValue": "Nilai",
   "routine.webhook.addFilter": "Tambah filter",
   "routine.webhook.removeFilter": "Hapus filter",

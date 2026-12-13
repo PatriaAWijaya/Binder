@@ -8,13 +8,16 @@
  * and it gives each file only when the page asks for it, so one file at a time is in memory.
  */
 
-import { isQueuedMessageReceipt } from "@openbot/contracts/ipc";
+import { CHANNEL_CHATS_CAPABILITY, decodeChannel, isQueuedMessageReceipt } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
-import { TEAM_MESSAGE_CLIENT_ID_CAPABILITY } from "@openbot/contracts/team-protocol/current";
+import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
+import {
+  decodeTeamProtocolSupportExpanded,
+  TEAM_MESSAGE_CLIENT_ID_CAPABILITY,
+} from "@openbot/contracts/team-protocol/current";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { TEAM_PROTOCOL_V3 } from "@openbot/contracts/team-protocol/v3";
-import { decodeTeamProtocolSupportV9 } from "@openbot/contracts/team-protocol/v9";
 import { runTeamEffect } from "@openbot/team-client";
 import { verifyEd25519Base64Url } from "@openbot/team-client/ed25519";
 import { RemoteTeamDirectoryClient } from "@openbot/team-client/remote-directory";
@@ -33,7 +36,8 @@ interface ShareSendRequest {
   hostPublicKey: string;
   /** A hosted server can sleep. The page then asks it to start and waits for it. */
   hosted: boolean;
-  agentId: string;
+  agentId?: string;
+  channelId?: string;
   text: string;
   files: { name: string; mimeType: string }[];
   clientMessageId: string;
@@ -163,6 +167,49 @@ function failure(error: unknown): Extract<ShareSendResult, { ok: false }> {
   };
 }
 
+function isChannelAnswer(answer: unknown): boolean {
+  try {
+    decodeChannel(answer);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function messageRequest(
+  request: ShareSendRequest,
+  attachmentDraftIds: string[],
+  capabilities: readonly string[],
+): { path: string; body: TeamProtocolV2Json; accepted: (answer: unknown) => boolean } {
+  if (request.channelId) {
+    return {
+      path: CHANNEL_ROUTES.command,
+      body: {
+        type: "send",
+        operationId: request.clientMessageId,
+        channelId: request.channelId,
+        text: request.text,
+        recipientAgentId: null,
+        replyToMessageId: null,
+        attachmentDraftIds,
+      },
+      accepted: isChannelAnswer,
+    };
+  }
+  if (!request.agentId) throw new ShareStageError("message", "The share has no chat.");
+  return {
+    path: TEAM_API_ROUTES.agent.messages(request.agentId),
+    body: {
+      text: request.text,
+      attachmentDraftIds,
+      replyToMessageId: null,
+      timezone: request.timezone,
+      ...(capabilities.includes(TEAM_MESSAGE_CLIENT_ID_CAPABILITY) ? { clientMessageId: request.clientMessageId } : {}),
+    },
+    accepted: isQueuedMessageReceipt,
+  };
+}
+
 function deadline(stage: string, ms: number): { promise: Promise<never>; clear: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const promise = new Promise<never>((_resolve, reject) => {
@@ -200,7 +247,7 @@ async function send(request: ShareSendRequest): Promise<void> {
       onTeamEvent: async () => undefined,
     },
   };
-  const peer = createRemoteTeamPeer(actions, { waitForHost: request.hosted });
+  const peer = createRemoteTeamPeer(actions, { waitForHost: request.hosted, clientKind: "phone" });
   let commands = 0;
   const teamRequest = async (
     stage: string,
@@ -233,12 +280,15 @@ async function send(request: ShareSendRequest): Promise<void> {
           if (!connected.ok) {
             throw new ShareStageError("connect", connected.error ?? "No connection.", connected.reference ?? null);
           }
-          const compatibility = decodeTeamProtocolSupportV9(
+          const compatibility = decodeTeamProtocolSupportExpanded(
             await teamRequest("compatibility", { method: "GET", path: TEAM_API_ROUTES.compatibility }),
           );
           const { minimum, maximum } = compatibility.protocol;
           if (minimum > TEAM_PROTOCOL_V3 || maximum < TEAM_PROTOCOL_V3) {
-            throw new ShareStageError("compatibility", "The server needs another BINDER version.");
+            throw new ShareStageError("compatibility", "The server needs another OpenBot version.");
+          }
+          if (request.channelId && !compatibility.capabilities.includes(CHANNEL_CHATS_CAPABILITY)) {
+            throw new ShareStageError("compatibility", "The server does not have channels.");
           }
           for (const [index, file] of request.files.entries()) {
             const query = new URLSearchParams({ name: file.name, mime: file.mimeType });
@@ -264,19 +314,11 @@ async function send(request: ShareSendRequest): Promise<void> {
     } finally {
       prepare.clear();
     }
+    const message = messageRequest(request, draftIds, capabilities);
     const receipt = await teamRequest("message", {
       method: "POST",
-      path: TEAM_API_ROUTES.agent.messages(request.agentId),
-      body: {
-        text: request.text,
-        attachmentDraftIds: draftIds,
-        replyToMessageId: null,
-        timezone: request.timezone,
-        // A host with this capability stores a repeat of the message once.
-        ...(capabilities.includes(TEAM_MESSAGE_CLIENT_ID_CAPABILITY)
-          ? { clientMessageId: request.clientMessageId }
-          : {}),
-      },
+      path: message.path,
+      body: message.body,
       timeoutMs: MESSAGE_TIMEOUT_MS,
     }).catch((error: unknown) => {
       // A refusal from the host is an answer: the message is not in the chat.
@@ -285,7 +327,7 @@ async function send(request: ShareSendRequest): Promise<void> {
       throw new ShareStageError("message", message, reference, true);
     });
     // The host answered, so it can have stored the message.
-    if (!isQueuedMessageReceipt(receipt)) {
+    if (!message.accepted(receipt)) {
       throw new ShareStageError("message", "The host returned an invalid receipt.", null, true);
     }
   } catch (error) {

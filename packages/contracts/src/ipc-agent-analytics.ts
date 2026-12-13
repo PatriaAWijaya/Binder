@@ -283,3 +283,9 @@ export function assertAnalyticsScope(result: AgentAnalytics, input: AgentAnalyti
     throw new Error("Analytics response does not match the request.");
   return result;
 }
+
+export function analyticsCacheHitRate(row: UsageTokens): number | null {
+  if (row.cachedInput === null || row.uncachedInput === null) return null;
+  const input = row.cachedInput + row.uncachedInput + (row.cacheCreation ?? 0);
+  return input > 0 ? row.cachedInput / input : null;
+}

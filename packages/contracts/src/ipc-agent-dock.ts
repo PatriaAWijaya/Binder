@@ -120,6 +120,8 @@ export interface AgentDockMessage {
   kind: "text" | "error";
   body: string;
   attachments: AttachmentSummary[];
+  /** True for a visual reply. Absent when the sender does not mark it. */
+  visual?: boolean;
 }
 
 /**
@@ -258,9 +260,19 @@ export type AgentDockEdge = "left" | "right";
  * Where the user dragged the dock on one display: 0 is the top of the work area, 1 the bottom, and 0.5
  * the centre.
  */
+/** The bounds of a display, in screen px. */
+export interface AgentDockDisplayBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface AgentDockOffset {
   displayId: number;
   offset: number;
+  /** The bounds of the display that holds the dock. Absent when the sender does not give them. */
+  bounds?: AgentDockDisplayBounds;
 }
 
 /**
@@ -312,6 +324,8 @@ export type AgentDockAction =
   | { type: "open-channel"; serverId: string; channelId: string }
   /** Opens the agent in its own chat window. */
   | { type: "open-window"; serverId: string; agentId: string }
+  /** Shows the browser tab of a takeover in the main window. */
+  | { type: "open-browser-takeover"; serverId: string; agentId: string; tabId: string }
   /** Answers the approval of an agent, in its chat or in a channel thread. */
   | {
       type: "respond-approval";
@@ -412,6 +426,8 @@ export function isAgentDockAction(value: unknown): value is AgentDockAction {
     case "open-agent":
     case "open-window":
       return isIdentifier(value.agentId);
+    case "open-browser-takeover":
+      return isIdentifier(value.agentId) && isIdentifier(value.tabId);
     case "open-channel":
       return isIdentifier(value.channelId);
     case "respond-approval":
@@ -490,7 +506,18 @@ export function isAgentDockOffset(value: unknown): value is AgentDockOffset {
     isDisplayId(value.displayId) &&
     isFiniteNumber(value.offset) &&
     value.offset >= 0 &&
-    value.offset <= 1
+    value.offset <= 1 &&
+    (value.bounds === undefined || isAgentDockDisplayBounds(value.bounds))
+  );
+}
+
+function isAgentDockDisplayBounds(value: unknown): value is AgentDockDisplayBounds {
+  return (
+    isDynamicRecord(value) &&
+    integerInRange(value.x, -AGENT_DOCK_LIMITS.inputExtent, AGENT_DOCK_LIMITS.inputExtent) &&
+    integerInRange(value.y, -AGENT_DOCK_LIMITS.inputExtent, AGENT_DOCK_LIMITS.inputExtent) &&
+    integerInRange(value.width, 1, AGENT_DOCK_LIMITS.inputExtent) &&
+    integerInRange(value.height, 1, AGENT_DOCK_LIMITS.inputExtent)
   );
 }
 
@@ -676,7 +703,8 @@ function isMessage(value: unknown): value is AgentDockMessage {
     (value.senderMember === null || isConversationMessageSender(value.senderMember)) &&
     isOneOf(["text", "error"] as const, value.kind) &&
     isBoundedString(value.body, INPUT_LIMITS.messageText) &&
-    isList(value.attachments, INPUT_LIMITS.attachments, isAttachmentSummary)
+    isList(value.attachments, INPUT_LIMITS.attachments, isAttachmentSummary) &&
+    (value.visual === undefined || isBoolean(value.visual))
   );
 }
 
@@ -698,4 +726,60 @@ function isCount(value: unknown): value is number {
 
 function isList<T>(value: unknown, maximum: number, isItem: (item: unknown) => item is T): value is T[] {
   return Array.isArray(value) && value.length <= maximum && value.every(isItem);
+}
+
+export const AGENT_DOCK_THREAD_STATES = ["idle", "working", "queued", "awaiting", "failed"] as const;
+
+export interface AgentDockDisplayBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface AgentDockExtent {
+  inward: number;
+  above: number;
+  below: number;
+}
+
+export interface AgentDockThread {
+  taskId: string;
+  title: string;
+}
+
+export interface AgentDockThreadChoice {
+  id: string;
+  title: string;
+  updatedAt: string;
+  status: AgentDockThreadStatus;
+  unread: number;
+}
+
+export interface AgentDockThreadChoices {
+  activeId: string;
+  threads: AgentDockThreadChoice[];
+}
+
+export type AgentDockThreadStatus =
+  | { kind: (typeof AGENT_DOCK_THREAD_STATES)[number] }
+  | { kind: "waiting"; reason: AgentDockWaitReason };
+
+export function isAgentDockExtent(value: unknown): value is AgentDockExtent | null {
+  return (
+    value === null ||
+    (isDynamicRecord(value) &&
+      integerInRange(value.inward, 0, AGENT_DOCK_LIMITS.inputExtent) &&
+      integerInRange(value.above, 0, AGENT_DOCK_LIMITS.inputExtent) &&
+      integerInRange(value.below, 0, AGENT_DOCK_LIMITS.inputExtent))
+  );
+}
+
+export function sameAgentDockDisplayBounds(
+  a: AgentDockDisplayBounds | undefined,
+  b: AgentDockDisplayBounds | undefined,
+): boolean {
+  return (
+    a !== undefined && b !== undefined && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+  );
 }

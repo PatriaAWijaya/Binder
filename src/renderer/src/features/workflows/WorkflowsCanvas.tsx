@@ -15,6 +15,7 @@ import { currentText } from "@openbot/ui/text";
 import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { COMPANY_WORKFLOW_EDITING_GRACE_MS, setCompanyWorkflowEditing } from "./company-workflow-sync";
+import { WorkflowBuilder } from "./WorkflowBuilder";
 import { createWorkflowsController, type WorkflowRequest } from "./workflows-controller";
 import type { WorkflowHost } from "./workflows-port";
 
@@ -145,7 +146,7 @@ export function WorkflowsCanvas(props: {
       if (!props.host.mediaSupported()) return [];
       const fixed = WORKFLOW_MEDIA_MODELS.flatMap((model) => {
         // Sunra and Higgsfield models come after, from the live list.
-        if (model.provider === "sunra" || model.provider === "higgsfield") return [];
+        if (model.provider !== "codex" && model.provider !== "grok") return [];
         if (providerTurnedOff(props.status, model.provider)) return [];
         const status = providerAvailability(props.status, props.models, model.provider, currentText().t);
         if (status.state !== "available") return [];
@@ -159,6 +160,7 @@ export function WorkflowsCanvas(props: {
         return [
           {
             ...rest,
+            provider: model.provider,
             ...(transparent && props.host.mediaTransparentSupported() ? { transparent } : {}),
             ...(status.apiKeyInUse ? { apiKey: true } : {}),
             ...(accounts && accounts.length > 1 ? { accounts } : {}),
@@ -169,7 +171,9 @@ export function WorkflowsCanvas(props: {
       const service = (provider: "sunra" | "higgsfield", on: boolean) =>
         on
           ? serviceModels(provider).map(({ transparent, ...rest }) =>
-              transparent && props.host.mediaTransparentSupported() ? { ...rest, transparent } : rest,
+              transparent && props.host.mediaTransparentSupported()
+                ? { ...rest, provider, transparent }
+                : { ...rest, provider },
             )
           : [];
       return [...fixed, ...service("sunra", sunra()), ...service("higgsfield", higgsfield())];
@@ -181,7 +185,9 @@ export function WorkflowsCanvas(props: {
       return props.host.mediaSizeSupported();
     },
     get media() {
-      return props.host.mediaSupported() ? props.host.mediaUrl : undefined;
+      return props.host.mediaSupported()
+        ? (id: string, kind: "image" | "video") => props.host.mediaUrl(id, kind) ?? undefined
+        : undefined;
     },
     // The Library pictures that an asset step can use. A picture with no preview address, as the
     // browser gets, reads its file only when the canvas shows it.
@@ -233,30 +239,43 @@ export function WorkflowsCanvas(props: {
       outputs: [...outputs, ...added],
     };
   });
-  // The canvas is a direct child of the window page, which gives it the height of the pane.
+  const builderShown = () => props.admin && props.host.builderSupported() && !workflows.readOnly();
+  const [builderCover, setBuilderCover] = createSignal(0);
   return (
     <Show when={workflows.detail()}>
       {(workflow) => (
-        <WorkflowCanvas
-          workflow={workflow()}
-          features={features()}
-          catalogs={catalogs}
-          github={workflows.github}
-          frame="window"
-          readOnly={workflows.readOnly()}
-          workingAgentIds={props.workingAgentIds}
-          workingTaskNodeIds={props.workingTaskNodeIds}
-          focusNodeRequest={props.focusNodeRequest}
-          onFocusNodeTaken={props.onFocusNodeTaken}
-          startingNodeIds={props.startingNodeIds}
-          onOpenAgent={props.onOpenAgent}
-          {...workflows.props}
-          onGraphChange={(graph) => {
-            reportEdit();
-            workflows.props.onGraphChange(graph);
-          }}
-          onRotateWebhookSecret={props.admin ? workflows.props.onRotateWebhookSecret : undefined}
-        />
+        <>
+          <WorkflowCanvas
+            workflow={workflow()}
+            features={features()}
+            catalogs={catalogs}
+            github={workflows.github}
+            frame="window"
+            server={props.serverId}
+            readOnly={workflows.readOnly()}
+            fitCover={builderCover}
+            {...workflows.props}
+            onGraphChange={(graph) => {
+              reportEdit();
+              workflows.props.onGraphChange(graph);
+            }}
+            onRotateWebhookSecret={props.admin ? workflows.props.onRotateWebhookSecret : undefined}
+          />
+          <Show when={builderShown() ? workflow().summary.id : undefined} keyed>
+            {(workflowId) => (
+              <WorkflowBuilder
+                host={props.host}
+                onOwnSave={workflows.onOwnSave}
+                workflowId={workflowId}
+                name={workflow().summary.title}
+                graph={workflow().graph}
+                models={props.models}
+                status={props.status}
+                onCover={setBuilderCover}
+              />
+            )}
+          </Show>
+        </>
       )}
     </Show>
   );

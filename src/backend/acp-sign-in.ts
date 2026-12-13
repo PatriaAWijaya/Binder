@@ -42,7 +42,7 @@ function serverText(error: unknown): string | null {
  * `error sending request for url`, and Node servers a system error code. A refused account is an
  * answer, and has none of them. It is matched on the full text: the short reason can cut it off.
  */
-const NETWORK_FAILURE_TEXT =
+export const NETWORK_FAILURE_TEXT =
   /\blookup [\w-]+(?:\.[\w-]+)+\.? on \S+: |\bdial (?:tcp|udp)[46]?\b|\bconnect: (?:connection refused|connection timed out|network is unreachable|no route to host)\b|\bi\/o timeout\b|\bno such host\b|\bserver misbehaving\b|\berror sending request for url\b|\bdns error\b|\btcp connect error\b|\bgetaddrinfo\b|\bfetch failed\b|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH)\b/iu;
 
 /**

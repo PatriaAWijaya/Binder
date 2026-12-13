@@ -69,6 +69,7 @@ import {
 import type { PluginUninstallPlan } from "@openbot/ui/features/settings/PluginUninstallDialog";
 import { currentText, useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
@@ -298,6 +299,8 @@ export function createMarketplaceController(
   props: MarketplaceControllerProps,
   /** Draws the custom MCP server form and card with the tools the controller builds. */
   serverSlots?: (tools: McpServerTools) => MarketplaceServerSlots,
+  /** Draws the local CRM Studio activation panel. Local surface only. */
+  crmActivationPanel?: () => JSX.Element,
 ) {
   const { t, format } = useText();
   const calls = () => props.calls ?? desktopMarketplaceCalls();
@@ -2113,6 +2116,11 @@ export function createMarketplaceController(
     openUrl: openPluginUrl,
     checkCrmStudio: () =>
       calls().checkCrmStudio?.() ?? Promise.resolve({ state: "inactive", reason: "unreachable" } as const),
+    // Local only: the bundled CRM services run on this computer. A joined
+    // server keeps the current CRM surface and gets no activation panel.
+    get crmActivationPanel() {
+      return !props.pluginServerId && calls().crmActivation ? crmActivationPanel : undefined;
+    },
     connector,
 
     error,

@@ -199,4 +199,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows devolvió una imagen vacía. Pide al usuario que desbloquee el equipo y cierre el contenido protegido. Una directiva de la organización también puede impedir la captura de pantalla.",
   "error.agent.screenCaptureFailed": "La captura de pantalla falló. Inténtalo de nuevo.",
+  "error.agent.searchTimedOut": "La búsqueda tardó demasiado. Usa palabras más específicas e inténtalo de nuevo.",
+  "error.agent.searchBusy": "Hay demasiadas búsquedas en curso. Inténtalo de nuevo en un momento.",
 } as const satisfies PartialTranslation<typeof source>;

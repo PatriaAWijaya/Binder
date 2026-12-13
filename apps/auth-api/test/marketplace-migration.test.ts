@@ -78,6 +78,7 @@ describe("marketplace presentation migration", () => {
       avatarUrl: null,
       analyticsEnabled: null,
       chatColor: null,
+      emailVerified: true,
     };
     const snapshot = {
       botId: "local",

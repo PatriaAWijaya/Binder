@@ -37,6 +37,7 @@ import type { DiscordDelivery } from "./discord-api";
 import type { GitHubDeliveryStatus } from "./github-route";
 import type { TelegramCallFailure, TelegramCallMethod, TelegramCallParams, TelegramCallResult } from "./telegram-route";
 import type { RemoteMemberRole } from "./ticket";
+import type { WatchRelayHostStatus } from "./watch-relay";
 import type { WebhookSignatureFormat } from "./webhook-route";
 
 export const SIGNAL_PROTOCOL_VERSION = 1;
@@ -176,6 +177,18 @@ export type SignalClientMessage =
       // to `X-BINDER-Signature` (`./webhook-route.ts`). An older Signal ignores it, and Signal ignores
       // a format that it does not know.
       webhookFormats?: string[];
+      // `ingress` only, and optional: this socket also takes watch deliveries.
+      watchRelay?: boolean;
+      // Optional: this peer understands a `go-away` frame before Signal restarts.
+      goAway?: boolean;
+      // `client` only, and optional: the session this socket resumes from.
+      resumeFrom?: string;
+      // `ingress` only, and optional: this socket understands an `ingress-resume` frame.
+      ingressResume?: boolean;
+      // `ingress` only, and optional: this host takes Slack bodies past the legacy limit.
+      largeSlackBodies?: boolean;
+      // `ingress` only, and optional: this host takes webhook bodies past the legacy limit.
+      largeWebhookBodies?: boolean;
     }
   // An `ingress` socket's Bot API call, sent only to a Signal whose `ready` named the `telegram`
   // capability. Signal answers with one `telegram-call-result` of the same `requestId`.
@@ -201,6 +214,23 @@ export type SignalClientMessage =
   // An `ingress` socket handled one `queued-delivery`. Signal keeps a kept event until this comes, and
   // sends it again on the host's next hello. Sent only to a Signal whose `ready` named `ingress-queue`.
   | { type: "queued-delivery-ack"; version: SignalProtocolVersion; id: string }
+  // An `ingress` socket names the routes it takes now. Signal answers `ingress-routes-result`.
+  | {
+      type: "ingress-routes";
+      version: SignalProtocolVersion;
+      requestId: string;
+      webhookRoute?: string;
+      githubRoute?: string;
+      telegramRoute?: string;
+    }
+  // An `ingress` socket handled one `watch-delivery`.
+  | {
+      type: "watch-delivery-result";
+      version: SignalProtocolVersion;
+      requestId: string;
+      status: WatchRelayHostStatus;
+      sealed?: string;
+    }
   // An ingress socket's answer to one generic webhook delivery. Signal returns this status to the
   // public webhook caller only after the host has committed the event.
   | {
@@ -242,7 +272,11 @@ export type SignalServerMessage =
   // Answers a client hello with `waitForHost` while its host is offline. The socket stays open, and
   // Signal sends `ready` on it when the host connects. `resumeToken` lets the client renew the socket
   // without a new ticket.
-  | { type: "host-waiting"; version: SignalProtocolVersion; resumeToken: string }
+  | { type: "host-waiting"; version: SignalProtocolVersion; resumeToken: string; capabilities?: string[] }
+  // Signal restarts soon: this peer reconnects within the window instead of at once.
+  | { type: "go-away"; version: SignalProtocolVersion; withinMs: number }
+  // These sessions ended on the account service.
+  | { type: "sessions-ended"; version: SignalProtocolVersion; sessionIds: string[] }
   // A client attached to a multiplexing host. `resumed` distinguishes a reconnect of a session the
   // host already has from a new one it must set up from scratch.
   | {
@@ -304,6 +338,17 @@ export type SignalServerMessage =
   // Sent after `ready` when the ingress hello carried a GitHub route ticket, as `webhook-ready` is.
   // From this frame on, the host receives the GitHub events of the repositories in the ticket.
   | { type: "github-ready"; version: SignalProtocolVersion }
+  | { type: "ingress-routes-result"; version: SignalProtocolVersion; requestId: string; status: IngressRoutesStatus }
+  | { type: "ingress-resume"; version: SignalProtocolVersion; token: string; expiresAt: number }
+  | {
+      type: "watch-delivery";
+      version: SignalProtocolVersion;
+      requestId: string;
+      ticket: string;
+      ts: number;
+      proof: string;
+      sealed: string;
+    }
   // One GitHub event of a repository in this socket's GitHub route. Signal checked the App's
   // signature and passes the exact body and GitHub's event name and delivery ID. The host answers
   // with `github-delivery-result`.
@@ -338,3 +383,23 @@ export type SignalServerMessage =
       format?: WebhookSignatureFormat;
     }
   | SignalRelayMessage;
+
+export const INGRESS_ROUTES_CAPABILITY = "ingress-routes";
+
+export const INGRESS_ROUTES_STATUSES = ["accepted", "refused"] as const;
+
+export type IngressRoutesStatus = (typeof INGRESS_ROUTES_STATUSES)[number];
+
+export const SIGNAL_GO_AWAY_CAPABILITY = "go-away";
+
+export const SIGNAL_GO_AWAY_WITHIN_MS_LIMIT = 10 * 60_000;
+
+export const SIGNAL_HOME_WATCH_CAPABILITY = "home-watch";
+
+export const SIGNAL_RESUME_FROM_CAPABILITY = "resume-from";
+
+export const SIGNAL_SESSIONS_ENDED_LIMIT = 256;
+
+export const SLACK_LEGACY_DELIVERY_BODY_BYTES_LIMIT = 64 * 1024;
+
+export const WEBHOOK_LEGACY_DELIVERY_BODY_BYTES_LIMIT = 64 * 1024;

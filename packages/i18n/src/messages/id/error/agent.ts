@@ -195,4 +195,7 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows memberikan gambar kosong. Minta pengguna membuka kunci komputer dan menutup konten yang dilindungi. Kebijakan organisasi juga dapat menghentikan tangkapan layar.",
   "error.agent.screenCaptureFailed": "Tangkapan layar gagal. Coba lagi.",
+  "error.agent.searchTimedOut":
+    "Pencarian memakan waktu terlalu lama. Gunakan kata yang lebih spesifik lalu coba lagi.",
+  "error.agent.searchBusy": "Terlalu banyak pencarian yang berjalan sekarang. Coba lagi sebentar lagi.",
 } as const satisfies PartialTranslation<typeof source>;

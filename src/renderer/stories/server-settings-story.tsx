@@ -1,3 +1,4 @@
+import type { GoogleAppsUsage } from "@openbot/contracts/google-apps-usage";
 import type { HostReleaseStatus, HostUpdateStatus, ServerAppearance } from "@openbot/contracts/ipc";
 import { createSignal, onSettled, snapshot } from "solid-js";
 import { fn } from "storybook/test";
@@ -52,6 +53,7 @@ export function ServerSettingsStory(props: {
   settings: Omit<ServerSettingsModalProps, "page">;
   hostUpdate?: HostUpdateStatus;
   hostRelease?: HostReleaseStatus;
+  googleAppsUsage?: GoogleAppsUsage;
 }) {
   const previous = window.openbot;
   // Storybook passes the args as a store, and the mock copies its options with `structuredClone`.
@@ -60,6 +62,7 @@ export function ServerSettingsStory(props: {
     ...(hostStatus ? { hostStatus: snapshot(hostStatus) } : {}),
     ...(props.hostUpdate ? { hostUpdate: props.hostUpdate } : {}),
     ...(props.hostRelease ? { hostRelease: props.hostRelease } : {}),
+    ...(props.googleAppsUsage ? { googleAppsUsage: props.googleAppsUsage } : {}),
   });
   window.openbot = mock.api;
   onSettled(() => () => {

@@ -1,5 +1,6 @@
-import { isCustomAgentId } from "./agent-providers";
+import { isCustomAgentId, isNewCustomAgentId } from "./agent-providers";
 import { isBoundedString, isNullableBoundedString } from "./ipc-bounded-values";
+import { CUSTOM_AGENT_LIMITS } from "./ipc-custom-agents";
 import { isDynamicRecord, isOneOf } from "./runtime-values";
 
 export const ACP_REGISTRY_DISTRIBUTIONS = ["binary", "npx", "uvx"] as const;
@@ -64,4 +65,16 @@ export function isAcpRegistryOperation(value: unknown): value is AcpRegistryOper
     (value.state === "installing" || value.state === "failed") &&
     isNullableBoundedString(value.message, 2048)
   );
+}
+
+export function suggestedRegistryAgentId(entry: AcpRegistryEntry, taken: ReadonlySet<string>): string {
+  const slug = entry.id.replace(/[^a-z0-9-]+/gu, "-");
+  const base = isNewCustomAgentId(slug) ? slug : `registry-${slug}`.slice(0, 40);
+  if (!taken.has(base)) return base;
+  for (let number = 2; number <= CUSTOM_AGENT_LIMITS.agents + 1; number += 1) {
+    const suffix = `-${number}`;
+    const id = `${base.slice(0, 40 - suffix.length)}${suffix}`;
+    if (!taken.has(id)) return id;
+  }
+  return base;
 }

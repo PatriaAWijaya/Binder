@@ -101,6 +101,11 @@
   --openbot-warning: #f08a00;
   --openbot-warning-text: #9c5200;
   --openbot-warning-soft: rgba(240, 138, 0, 0.14);
+  /* CRM Studio funnel stage colours. Same values as the dark theme. */
+  --openbot-crm-stage-cold: #007cf7;
+  --openbot-crm-stage-warm: #ff9412;
+  --openbot-crm-stage-hot: #800000;
+  --openbot-crm-stage-blokir: #444444;
   --openbot-approval-badge-soft: rgba(240, 138, 0, 0.18);
   --openbot-danger: #e8222d;
   --openbot-danger-hover: #f04a53;

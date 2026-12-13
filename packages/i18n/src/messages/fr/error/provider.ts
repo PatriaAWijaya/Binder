@@ -247,6 +247,8 @@ export const messages = {
     "OpenCode Go a refusé votre clé d’API enregistrée. La clé a peut-être expiré. Créez une nouvelle clé dans OpenCode Console, collez-la dans les réglages d’OpenCode, puis réessayez.",
   "error.provider.opencodeServiceFailure":
     "OpenCode n’a pas pu terminer ce tour, car son service local a échoué. Réessayez. Si l’erreur continue, reconnectez OpenCode dans les réglages.",
+  "error.provider.opencodeStorageFailure":
+    "OpenCode n’a pas pu enregistrer ce tour dans son propre stockage, donc le tour s’est arrêté. Envoyez votre message à nouveau. Si cela arrive souvent, faites travailler moins d’agents OpenCode en même temps et vérifiez que le disque a de l’espace libre.",
   "error.provider.opencodeRateLimited":
     "Le fournisseur du modèle a refusé la requête à cause de sa limite de débit. Attendez quelques minutes ou choisissez un autre modèle, puis réessayez.\n{detail}",
   "error.provider.opencodeBilling":
@@ -257,6 +259,8 @@ export const messages = {
     "Ce modèle ne peut pas lire un fichier ou une image de cette conversation. BINDER a démarré une nouvelle session OpenCode avec l’historique de la conversation. Envoyez à nouveau votre message sans le fichier, ou choisissez un modèle qui sait lire les fichiers. Si vous avez ajouté ce modèle à un fournisseur personnalisé, décochez « Images » dans « Accepte » dans ses réglages.",
   "error.provider.opencodeContextTooSmall":
     "Cette conversation ne tient pas dans la fenêtre de contexte du modèle. Dans Ollama ou LM Studio, chargez le modèle avec un contexte plus long, puis saisissez la même fenêtre dans les réglages de son fournisseur dans BINDER. Ou choisissez un modèle plus grand.",
+  "error.provider.opencodeTokensPerMinuteTooSmall":
+    "L'offre du fournisseur du modèle accepte seulement {limit} jetons par minute. Ce message a besoin de {requested} jetons, car il contient aussi les instructions et les outils de l'agent. Attendre ou raccourcir le message ne corrige pas ce problème. Choisissez un autre modèle, ou une offre plus grande dans le compte du fournisseur.",
   "error.provider.opencodeFreeLimit":
     "Les modèles gratuits d’OpenCode ont atteint leur limite d’utilisation. Tous les modèles gratuits partagent cette limite. Pour continuer, collez une clé OpenCode Go dans les réglages d’OpenCode, ou choisissez un modèle d’un autre fournisseur.",
   "error.provider.opencodeProviderFailed":
@@ -285,6 +289,10 @@ export const messages = {
     "Le modèle OpenCode a terminé le tour après son raisonnement, sans réponse. Réessayez ou choisissez un autre modèle.",
   "error.provider.acpNoAnswer":
     "{provider} a terminé le tour sans réponse. Renvoyez le message ou démarrez une nouvelle discussion.",
+  "error.provider.lowMemoryStopped":
+    "{provider} s’est arrêté pendant que ce serveur manquait de mémoire. Faites travailler moins d’agents en même temps, puis renvoyez le message.",
+  "error.provider.lowMemoryStoppedHosted":
+    "{provider} s’est arrêté pendant que ce serveur manquait de mémoire. Faites travailler moins d’agents en même temps, puis renvoyez le message. Une offre supérieure donne plus de mémoire au serveur.",
   "error.provider.chatgptPageFailed": "BINDER n’a pas pu ouvrir la page de connexion ChatGPT.",
   "error.provider.noneReady": "Aucun fournisseur d’agent n’est prêt.",
   "error.provider.claudeTurnActive": "Attendez la fin du tour Claude actif avant d’actualiser son contexte.",
@@ -396,6 +404,8 @@ export const messages = {
     "Muse n’a pas pu démarrer un serveur MCP et a bloqué MCP dans cette session. BINDER a démarré une nouvelle session Muse avec l’historique de la conversation. Réessayez. Si l’erreur persiste, désactivez Computer Use ou le serveur MCP en échec pour cet agent.",
   "error.provider.claudeSessionMissing":
     "Claude Code n’a pas trouvé la session enregistrée de cette conversation. BINDER a ouvert une nouvelle session Claude Code avec l’historique de la conversation. Réessayez.",
+  "error.provider.claudeMcpHistoryRefused":
+    "Le modèle n’a pas pu lire un appel d’outil précédent de cette conversation. BINDER a ouvert une nouvelle session Claude Code avec l’historique de la conversation. Réessayez. Si l’erreur continue, sélectionnez un autre modèle.",
   "error.provider.grokSignIn": "Exécutez `grok login` ou définissez XAI_API_KEY pour utiliser Grok.",
   "error.provider.acpSignInTimedOut": "La connexion a expiré.",
   "error.provider.acpSignInStopped": "La connexion s’est arrêtée avant la fin.",
@@ -572,4 +582,10 @@ export const messages = {
     "L’installation de l’agent a échoué. L’installation précédente n’a pas changé.",
   "error.provider.registryRemoveBusy":
     "Attendez la fin de l’installation de l’agent et du travail ACP en cours avant de le supprimer.",
+  "error.provider.serviceUnreachableTryAgain":
+    "{provider} ne parvient pas à se connecter à son service. Vérifiez votre connexion internet, puis réessayez.",
+  "error.provider.acpModelNotOffered":
+    "{provider} ne propose pas {model} pour le moment. Choisissez un autre modèle pour cet agent, puis réessayez.",
+  "error.provider.antigravityLicenseRefused":
+    "Google indique que votre compte n’a pas de licence pour utiliser ce modèle. Choisissez un autre modèle, puis renvoyez votre message.\n{detail}",
 } as const satisfies PartialTranslation<typeof source>;

@@ -7,6 +7,7 @@ import {
   decodeHostAnalytics,
   decodeHostProviderAccounts,
   decodeInstalledSkills,
+  decodeLibrarySkillList,
   decodeProviderUsageResetOutcome,
   decodeProviderUsageResets,
   decodeUsageCredits,
@@ -356,4 +357,8 @@ export function decodeHostAnalyticsFromHost(value: unknown) {
 export function decodeAgentSessionSettingsFromHost(value: unknown): AgentSessionSettings {
   if (!isAgentSessionSettings(value)) throw new Error("Invalid session settings response.");
   return value;
+}
+
+export function decodeLibrarySkillsFromHost(value: unknown) {
+  return decodeLibrarySkillList(value);
 }

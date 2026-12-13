@@ -183,6 +183,7 @@ export const messages = {
   "conversation.tasks.page.took": "تولّى «{title}»",
   "conversation.tasks.page.undo": "تراجع",
   "conversation.tasks.panel.answerInChat": "الإجابة في الدردشة",
+  "conversation.tasks.panel.openInChat": "فتح في الدردشة",
   "conversation.tasks.panel.answerTitle": "ينتظر {name} إجابتك في الدردشة",
   "conversation.tasks.section.needsYou": "تحتاج إليك",
   "conversation.tasks.section.waiting": "قيد الانتظار",

@@ -89,9 +89,11 @@ import { Route as V1AvatarsUserIdRouteImport } from './routes/v1/avatars/$userId
 import { Route as V1FeedbackSimilarRouteImport } from './routes/v1/feedback/similar'
 import { Route as V1FeedbackWithdrawRouteImport } from './routes/v1/feedback/withdraw'
 import { Route as V1GithubInstallationTokensRouteImport } from './routes/v1/github/installation-tokens'
+import { Route as V1GoogleAppsCreditsRouteImport } from './routes/v1/google-apps/credits'
 import { Route as V1MeAnalyticsRouteImport } from './routes/v1/me/analytics'
 import { Route as V1MeAvatarRouteImport } from './routes/v1/me/avatar'
 import { Route as V1MeChatColorRouteImport } from './routes/v1/me/chat-color'
+import { Route as V1MeDeletionRouteImport } from './routes/v1/me/deletion'
 import { Route as V1MeProfileRouteImport } from './routes/v1/me/profile'
 import { Route as V1MobileAuthDevicesRouteImport } from './routes/v1/mobile-auth/devices'
 import { Route as V1MobileAuthLinkRouteImport } from './routes/v1/mobile-auth/link'
@@ -130,6 +132,7 @@ import { Route as V1AuthCompanyExchangeRouteImport } from './routes/v1/auth/comp
 import { Route as V1AuthCompanyStartRouteImport } from './routes/v1/auth/company/start'
 import { Route as V1AuthEmailStartRouteImport } from './routes/v1/auth/email/start'
 import { Route as V1AuthEmailVerifyRouteImport } from './routes/v1/auth/email/verify'
+import { Route as V1EmailResendWebhookRouteImport } from './routes/v1/email/resend/webhook'
 import { Route as V1MarketplaceAgentsIndexRouteImport } from './routes/v1/marketplace/agents/index'
 import { Route as V1MarketplaceAgentsAgentIdRouteImport } from './routes/v1/marketplace/agents/$agentId'
 import { Route as V1MarketplaceAgentsMineRouteImport } from './routes/v1/marketplace/agents/mine'
@@ -622,6 +625,11 @@ const V1GithubInstallationTokensRoute =
     path: '/v1/github/installation-tokens',
     getParentRoute: () => rootRouteImport,
   } as any)
+const V1GoogleAppsCreditsRoute = V1GoogleAppsCreditsRouteImport.update({
+  id: '/v1/google-apps/credits',
+  path: '/v1/google-apps/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1MeAnalyticsRoute = V1MeAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
@@ -635,6 +643,11 @@ const V1MeAvatarRoute = V1MeAvatarRouteImport.update({
 const V1MeChatColorRoute = V1MeChatColorRouteImport.update({
   id: '/chat-color',
   path: '/chat-color',
+  getParentRoute: () => V1MeRoute,
+} as any)
+const V1MeDeletionRoute = V1MeDeletionRouteImport.update({
+  id: '/deletion',
+  path: '/deletion',
   getParentRoute: () => V1MeRoute,
 } as any)
 const V1MeProfileRoute = V1MeProfileRouteImport.update({
@@ -827,6 +840,11 @@ const V1AuthEmailStartRoute = V1AuthEmailStartRouteImport.update({
 const V1AuthEmailVerifyRoute = V1AuthEmailVerifyRouteImport.update({
   id: '/v1/auth/email/verify',
   path: '/v1/auth/email/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1EmailResendWebhookRoute = V1EmailResendWebhookRouteImport.update({
+  id: '/v1/email/resend/webhook',
+  path: '/v1/email/resend/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const V1MarketplaceAgentsIndexRoute =
@@ -1416,9 +1434,11 @@ export interface FileRoutesByFullPath {
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
+  '/v1/google-apps/credits': typeof V1GoogleAppsCreditsRoute
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/mobile-auth/devices': typeof V1MobileAuthDevicesRouteWithChildren
   '/v1/mobile-auth/link': typeof V1MobileAuthLinkRoute
@@ -1458,6 +1478,7 @@ export interface FileRoutesByFullPath {
   '/v1/auth/company/start': typeof V1AuthCompanyStartRoute
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
+  '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -1625,9 +1646,11 @@ export interface FileRoutesByTo {
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
+  '/v1/google-apps/credits': typeof V1GoogleAppsCreditsRoute
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/mobile-auth/devices': typeof V1MobileAuthDevicesRouteWithChildren
   '/v1/mobile-auth/link': typeof V1MobileAuthLinkRoute
@@ -1667,6 +1690,7 @@ export interface FileRoutesByTo {
   '/v1/auth/company/start': typeof V1AuthCompanyStartRoute
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
+  '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -1839,9 +1863,11 @@ export interface FileRoutesById {
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
+  '/v1/google-apps/credits': typeof V1GoogleAppsCreditsRoute
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/mobile-auth/devices': typeof V1MobileAuthDevicesRouteWithChildren
   '/v1/mobile-auth/link': typeof V1MobileAuthLinkRoute
@@ -1881,6 +1907,7 @@ export interface FileRoutesById {
   '/v1/auth/company/start': typeof V1AuthCompanyStartRoute
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
+  '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -2050,9 +2077,11 @@ export interface FileRouteTypes {
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
+    | '/v1/google-apps/credits'
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/deletion'
     | '/v1/me/profile'
     | '/v1/mobile-auth/devices'
     | '/v1/mobile-auth/link'
@@ -2092,6 +2121,7 @@ export interface FileRouteTypes {
     | '/v1/auth/company/start'
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
+    | '/v1/email/resend/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -2259,9 +2289,11 @@ export interface FileRouteTypes {
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
+    | '/v1/google-apps/credits'
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/deletion'
     | '/v1/me/profile'
     | '/v1/mobile-auth/devices'
     | '/v1/mobile-auth/link'
@@ -2301,6 +2333,7 @@ export interface FileRouteTypes {
     | '/v1/auth/company/start'
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
+    | '/v1/email/resend/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -2472,9 +2505,11 @@ export interface FileRouteTypes {
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
+    | '/v1/google-apps/credits'
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/deletion'
     | '/v1/me/profile'
     | '/v1/mobile-auth/devices'
     | '/v1/mobile-auth/link'
@@ -2514,6 +2549,7 @@ export interface FileRouteTypes {
     | '/v1/auth/company/start'
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
+    | '/v1/email/resend/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -2672,6 +2708,7 @@ export interface RootRouteChildren {
   V1AuthLogoutRoute: typeof V1AuthLogoutRoute
   V1AvatarsUserIdRoute: typeof V1AvatarsUserIdRoute
   V1GithubInstallationTokensRoute: typeof V1GithubInstallationTokensRoute
+  V1GoogleAppsCreditsRoute: typeof V1GoogleAppsCreditsRoute
   V1MobileAuthDevicesRoute: typeof V1MobileAuthDevicesRouteWithChildren
   V1MobileAuthLinkRoute: typeof V1MobileAuthLinkRoute
   V1MobileAuthRedeemRoute: typeof V1MobileAuthRedeemRoute
@@ -2708,6 +2745,7 @@ export interface RootRouteChildren {
   V1AuthCompanyStartRoute: typeof V1AuthCompanyStartRoute
   V1AuthEmailStartRoute: typeof V1AuthEmailStartRoute
   V1AuthEmailVerifyRoute: typeof V1AuthEmailVerifyRoute
+  V1EmailResendWebhookRoute: typeof V1EmailResendWebhookRoute
   V1MarketplaceAgentsAgentIdRoute: typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   V1MarketplaceAgentsMineRoute: typeof V1MarketplaceAgentsMineRoute
   V1MobileAuthCompanyExchangeRoute: typeof V1MobileAuthCompanyExchangeRoute
@@ -3341,6 +3379,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof V1GithubInstallationTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/google-apps/credits': {
+      id: '/v1/google-apps/credits'
+      path: '/v1/google-apps/credits'
+      fullPath: '/v1/google-apps/credits'
+      preLoaderRoute: typeof V1GoogleAppsCreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/me/analytics': {
       id: '/v1/me/analytics'
       path: '/analytics'
@@ -3360,6 +3405,13 @@ declare module '@tanstack/solid-router' {
       path: '/chat-color'
       fullPath: '/v1/me/chat-color'
       preLoaderRoute: typeof V1MeChatColorRouteImport
+      parentRoute: typeof V1MeRoute
+    }
+    '/v1/me/deletion': {
+      id: '/v1/me/deletion'
+      path: '/deletion'
+      fullPath: '/v1/me/deletion'
+      preLoaderRoute: typeof V1MeDeletionRouteImport
       parentRoute: typeof V1MeRoute
     }
     '/v1/me/profile': {
@@ -3626,6 +3678,13 @@ declare module '@tanstack/solid-router' {
       path: '/v1/auth/email/verify'
       fullPath: '/v1/auth/email/verify'
       preLoaderRoute: typeof V1AuthEmailVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/email/resend/webhook': {
+      id: '/v1/email/resend/webhook'
+      path: '/v1/email/resend/webhook'
+      fullPath: '/v1/email/resend/webhook'
+      preLoaderRoute: typeof V1EmailResendWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v1/marketplace/agents/': {
@@ -4337,6 +4396,7 @@ interface V1MeRouteChildren {
   V1MeAnalyticsRoute: typeof V1MeAnalyticsRoute
   V1MeAvatarRoute: typeof V1MeAvatarRoute
   V1MeChatColorRoute: typeof V1MeChatColorRoute
+  V1MeDeletionRoute: typeof V1MeDeletionRoute
   V1MeProfileRoute: typeof V1MeProfileRoute
   V1MeBillingDetailsRoute: typeof V1MeBillingDetailsRoute
   V1MeBillingPortalRoute: typeof V1MeBillingPortalRoute
@@ -4353,6 +4413,7 @@ const V1MeRouteChildren: V1MeRouteChildren = {
   V1MeAnalyticsRoute: V1MeAnalyticsRoute,
   V1MeAvatarRoute: V1MeAvatarRoute,
   V1MeChatColorRoute: V1MeChatColorRoute,
+  V1MeDeletionRoute: V1MeDeletionRoute,
   V1MeProfileRoute: V1MeProfileRoute,
   V1MeBillingDetailsRoute: V1MeBillingDetailsRoute,
   V1MeBillingPortalRoute: V1MeBillingPortalRoute,
@@ -4550,6 +4611,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AuthLogoutRoute: V1AuthLogoutRoute,
   V1AvatarsUserIdRoute: V1AvatarsUserIdRoute,
   V1GithubInstallationTokensRoute: V1GithubInstallationTokensRoute,
+  V1GoogleAppsCreditsRoute: V1GoogleAppsCreditsRoute,
   V1MobileAuthDevicesRoute: V1MobileAuthDevicesRouteWithChildren,
   V1MobileAuthLinkRoute: V1MobileAuthLinkRoute,
   V1MobileAuthRedeemRoute: V1MobileAuthRedeemRoute,
@@ -4586,6 +4648,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AuthCompanyStartRoute: V1AuthCompanyStartRoute,
   V1AuthEmailStartRoute: V1AuthEmailStartRoute,
   V1AuthEmailVerifyRoute: V1AuthEmailVerifyRoute,
+  V1EmailResendWebhookRoute: V1EmailResendWebhookRoute,
   V1MarketplaceAgentsAgentIdRoute: V1MarketplaceAgentsAgentIdRouteWithChildren,
   V1MarketplaceAgentsMineRoute: V1MarketplaceAgentsMineRoute,
   V1MobileAuthCompanyExchangeRoute: V1MobileAuthCompanyExchangeRoute,

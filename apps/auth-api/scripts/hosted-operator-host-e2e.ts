@@ -37,6 +37,7 @@ const OWNER = {
   avatarUrl: null,
   analyticsEnabled: null,
   chatColor: null,
+  emailVerified: true,
 };
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;

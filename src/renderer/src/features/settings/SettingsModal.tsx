@@ -9,7 +9,6 @@ import type {
   HostedServersDesktopApi,
   LicenseDesktopApi,
   MobileConnectedDevice,
-  MobileConnectLink,
   ServerNotificationLevel,
   ServerSummary,
   UpdateStatus,
@@ -28,7 +27,9 @@ import { BillingPanel } from "@openbot/ui/features/billing/BillingPanel";
 import { createBillingStore } from "@openbot/ui/features/billing/billing-store";
 import { LicenseSection } from "@openbot/ui/features/billing/LicenseSection";
 import { createLicenseStore } from "@openbot/ui/features/billing/license-store";
+import type { AccountDeletionCalls } from "@openbot/ui/features/settings/AccountDeletionRow";
 import type { GeneralSettingsValue } from "@openbot/ui/features/settings/app-settings";
+import type { ExtensionSignInSnoozeCalls } from "@openbot/ui/features/settings/ExtensionSignInSnoozeRow";
 import {
   SettingsDialogShell,
   SettingsNavGroupLabel,
@@ -97,14 +98,10 @@ export interface SettingsModalProps {
   whatsappController?: ConnectorController | undefined;
   onListAccountSessions?: () => Promise<AccountSession[]>;
   onRevokeAccountSession?: (sessionId: string) => Promise<void>;
-  /** Lists the phones signed in to this account. Absent, the WhatsApp tab shows no paired phones. */
-  onListMobileConnectedDevices?: () => Promise<MobileConnectedDevice[]>;
-  /** Disconnects one paired phone. Absent, its Disconnect button is disabled. */
-  onRevokeMobileConnectedDevice?: (sessionId: string) => Promise<void>;
-  /** Reads the permanent Mobile Connect link. Absent, the WhatsApp tab shows no link row. */
-  onGetMobileConnectLink?: () => Promise<MobileConnectLink | null>;
-  /** Revokes the permanent Mobile Connect link. Absent, its Revoke button is hidden. */
-  onRevokeMobileConnectLink?: () => Promise<void>;
+  accountDeletion?: AccountDeletionCalls | undefined;
+  extensionSignIn?: ExtensionSignInSnoozeCalls | undefined;
+  extensionSignInReloadKey?: unknown;
+  onListMobileConnectedDevices?: (() => Promise<MobileConnectedDevice[]>) | undefined;
   onSignOut?: (() => Promise<void>) | undefined;
   processAvatarFile?: (file: File) => Promise<AvatarImageInput>;
   billingApi?: BillingDesktopApi;
@@ -427,6 +424,10 @@ export function SettingsModal(props: SettingsModalProps) {
             canListSessions={Boolean(props.onListAccountSessions)}
             canRevokeSession={Boolean(props.onRevokeAccountSession)}
             onSignOut={props.onSignOut}
+            extensionSignIn={props.extensionSignIn}
+            extensionSignInReloadKey={props.extensionSignInReloadKey}
+            accountDeletion={props.accountDeletion}
+            onOpenBilling={() => setActiveTab("billing")}
           />
         </Tabs.Content>
 

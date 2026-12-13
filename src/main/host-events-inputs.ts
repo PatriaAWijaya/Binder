@@ -9,6 +9,7 @@ import {
   type ListEventRoutinesInput,
   type SaveEventRoutineInput,
   type SetWebhookSecretInput,
+  type WebhookDomainSettings,
 } from "@openbot/contracts/ipc-events";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -104,4 +105,11 @@ export function parseListEventRoutineRuns(value: unknown): ListEventRoutineRunsI
     throw invalidEventInput();
   }
   return { ...scope, limit: input.limit };
+}
+
+export function parseWebhookDomainSettings(value: unknown): WebhookDomainSettings {
+  const input = record(value);
+  if (input.domain !== null && (typeof input.domain !== "string" || input.domain.length > 253))
+    throw invalidEventInput();
+  return { domain: input.domain };
 }

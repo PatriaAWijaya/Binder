@@ -8,6 +8,7 @@ import {
   isBrowserTakeoverRequest,
 } from "./ipc-approvals";
 import { isBoundedString, isIdentifier, isNullableBoundedString, isRequestId } from "./ipc-bounded-values";
+import { CONVERSATION_PLAN_STEP_LIMIT } from "./ipc-conversation-plan";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf } from "./runtime-values";
 
 export const AGENT_RUNTIME_TEXT_LIMIT = 240;
@@ -181,6 +182,7 @@ export interface AgentContextState {
     beforeTokens?: number;
     afterTokens?: number;
     expectedMs?: number;
+    reason?: string;
   } | null;
 }
 
@@ -221,7 +223,8 @@ function isAgentContextState(value: unknown): value is AgentContextState {
         isOneOf(["running", "completed", "failed"] as const, compaction.status) &&
         (compaction.beforeTokens === undefined || isContextCount(compaction.beforeTokens)) &&
         (compaction.afterTokens === undefined || isContextCount(compaction.afterTokens)) &&
-        (compaction.expectedMs === undefined || isContextCount(compaction.expectedMs))))
+        (compaction.expectedMs === undefined || isContextCount(compaction.expectedMs)) &&
+        (compaction.reason === undefined || typeof compaction.reason === "string")))
   );
 }
 
@@ -267,6 +270,8 @@ export interface AgentRuntimeSnapshot {
    * snapshot, as `usageLimits` is.
    */
   subagentTurns?: Array<{ agentId: string; turnId: string }>;
+  /** The plan step of each active turn that reported one. Absent from a released Team API snapshot. */
+  planSteps?: AgentRuntimePlanStep[];
 }
 
 export function isAgentRuntimeSnapshot(value: unknown): value is AgentRuntimeSnapshot {
@@ -345,7 +350,7 @@ export function isAgentRuntimeSnapshot(value: unknown): value is AgentRuntimeSna
   );
 }
 
-function isRuntimePrompt(value: unknown): value is AgentRuntimeSnapshot["pendingPrompts"][number] {
+export function isRuntimePrompt(value: unknown): value is AgentRuntimeSnapshot["pendingPrompts"][number] {
   return (
     isDynamicRecord(value) &&
     isRequestId(value.requestId) &&
@@ -358,3 +363,31 @@ function isRuntimePrompt(value: unknown): value is AgentRuntimeSnapshot["pending
     (value.detached === undefined || value.detached === true)
   );
 }
+
+export type AgentContextCompactionReason = (typeof AGENT_CONTEXT_COMPACTION_REASONS)[number];
+
+export interface AgentRuntimePlanStep {
+  agentId: string;
+  turnId: string;
+  current: number;
+  total: number;
+}
+
+export type AgentRuntimePrompt = AgentRuntimeSnapshot["pendingPrompts"][number];
+
+export function isAgentRuntimePlanStep(value: unknown): value is AgentRuntimePlanStep {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.agentId) &&
+    isIdentifier(value.turnId) &&
+    Number.isInteger(value.current) &&
+    Number.isInteger(value.total) &&
+    isNumber(value.current) &&
+    isNumber(value.total) &&
+    value.current >= 1 &&
+    value.current <= value.total &&
+    value.total <= CONVERSATION_PLAN_STEP_LIMIT
+  );
+}
+
+const AGENT_CONTEXT_COMPACTION_REASONS = ["cacheExpiry"] as const;

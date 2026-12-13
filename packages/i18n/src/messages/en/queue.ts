@@ -6,6 +6,8 @@ export const messages = defineMessages("queue", {
   "queue.attachment": "Attachment",
   "queue.hold.named": "Waiting - {name} is working in {channel}",
   "queue.hold.unnamed": "Waiting - this agent is working in {channel}",
+  "queue.hold.providerRestart": "Waiting - the provider is restarting",
+  "queue.hold.signIn": "Waiting - sign in to the provider to continue",
   "queue.item.label": "Queued message {position}: {preview}",
   "queue.item.labelEditing": "Queued message {position}, editing: {preview}",
   "queue.item.editing": "Editing",

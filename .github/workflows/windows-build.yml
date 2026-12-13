@@ -22,7 +22,7 @@ jobs:
   windows:
     name: Build unsigned Windows x64
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -64,6 +64,135 @@ jobs:
           bun scripts/install-codex-runtime.ts win32 x64
           bun scripts/install-claude-runtime.ts win32 x64
           bun scripts/install-grok-runtime.ts win32 x64
+
+      - name: Checkout WAHA source (pinned commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: PatriaAWijaya/WA-CRM
+          ref: c42f68ab25b93fd77f583e17477cbcc9d14471cc
+          path: waha-src
+          persist-credentials: false
+
+      - name: Setup Node 22 for WAHA
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.x'
+
+      - name: Resolve Electron version from repo
+        shell: pwsh
+        run: |
+          $js = @'
+          const fs = require('fs'), path = require('path');
+          let v;
+          try { v = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'node_modules', 'electron', 'package.json'), 'utf8')).version; } catch (e) {}
+          if (!v) {
+            const p = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+            const r = (p.devDependencies || {}).electron || (p.dependencies || {}).electron;
+            v = String(r || '').replace(/^[\^~]/, '');
+          }
+          if (!/^\d+\.\d+\.\d+$/.test(v)) { console.error('Cannot resolve exact Electron version: ' + v); process.exit(1); }
+          console.log(v);
+          '@
+          $v = ($js | node -)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $v = "$v".Trim()
+          Write-Host "Electron version: $v"
+          "ELECTRON_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install and build WAHA (npm install, no lockfile in fork)
+        working-directory: waha-src
+        shell: pwsh
+        timeout-minutes: 40
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: |
+          node --version
+          # --legacy-peer-deps: @liaoliaots/nestjs-redis@9 declares a peer on
+          # @nestjs/common@^9 while WAHA pins ^11. The proven local tree runs
+          # that exact combination, and plain npm install refuses it
+          # (ERESOLVE, run 49103846610).
+          npm install --legacy-peer-deps
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue node_modules/whatsapp-web.js/node_modules/puppeteer-core
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Rebuild ABI-specific WAHA native addons for Electron
+        working-directory: waha-src
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          if ($env:RUNNER_ARCH -ne 'X64') { throw "Unexpected runner arch $env:RUNNER_ARCH" }
+          if (-not $env:ELECTRON_VERSION) { throw 'ELECTRON_VERSION not set' }
+          $names = @('sqlite3', 'better-sqlite3')
+          $found = @{}
+          $pkgs = Get-ChildItem -Path node_modules -Recurse -Directory -Include $names -ErrorAction SilentlyContinue | Where-Object {
+            (Test-Path (Join-Path $_.FullName 'package.json')) -and (Test-Path (Join-Path $_.FullName 'binding.gyp')) -and
+            ((Get-Content (Join-Path $_.FullName 'package.json') -Raw | ConvertFrom-Json).name -eq $_.Name)
+          }
+          foreach ($d in $pkgs) {
+            Write-Host "Rebuilding $($d.FullName) for Electron $env:ELECTRON_VERSION (x64)"
+            if ($d.Name -eq 'better-sqlite3') {
+              # better-sqlite3 12.x guards GetPrototypeV2/HolderV2 on V8 >= 13,
+              # but V8 15 (Electron 45) removed both and restored
+              # GetPrototype/Holder. Patch the guard or the rebuild fails.
+              # Proven on Linux against Electron 45.3.4 headers, 13 Dec 2026.
+              $patch = @'
+                const fs = require("fs");
+                const p = process.argv[1] + "/src/util/macros.cpp";
+                let s = fs.readFileSync(p, "utf8");
+                if (!s.includes("V8_MAJOR_VERSION >= 15")) {
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototype())\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())");
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define PROPERTY_HOLDER(info) (info).Holder()\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()");
+                  fs.writeFileSync(p, s);
+                }
+                if (!fs.readFileSync(p, "utf8").includes("V8_MAJOR_VERSION >= 15")) { console.error("better-sqlite3 V8 15 patch did not apply"); process.exit(1); }
+          '@
+              node -e $patch $d.FullName
+              if ($LASTEXITCODE -ne 0) { throw "better-sqlite3 V8 15 patch failed" }
+            }
+            Push-Location $d.FullName
+            try {
+              # Pin a current node-gyp through --package: plain npx resolves
+              # the node-gyp@8.4.1 inside WAHA node_modules, which does not
+              # know the Visual Studio 18 install on the windows-2025 runner
+              # and fails with "Could not find any Visual Studio
+              # installation" (run 49104589618).
+              npx --yes --package=node-gyp@13.2.0 node-gyp rebuild --runtime=electron --target=$env:ELECTRON_VERSION --arch=x64 --dist-url=https://electronjs.org/headers
+              if ($LASTEXITCODE -ne 0) { throw "node-gyp rebuild failed in $($d.FullName)" }
+              $nodes = Get-ChildItem -Path (Join-Path $d.FullName 'build/Release') -Filter *.node -ErrorAction SilentlyContinue
+              if (-not $nodes) { throw "No .node produced in $($d.FullName)" }
+            } finally { Pop-Location }
+            $found[$d.Name] = $true
+          }
+          if (-not $found.ContainsKey('sqlite3')) { throw 'sqlite3 not found in WAHA node_modules (needed at boot)' }
+
+      - name: Bundle WAHA into resources/waha
+        shell: pwsh
+        run: |
+          bun scripts/waha-bundle.ts --source waha-src --out resources/waha --platform win32 --arch x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bundle CRM Python worker into resources/crm-worker
+        shell: pwsh
+        run: |
+          python --version
+          $prefix = (python -c "import sys; print(sys.prefix)")
+          if ($LASTEXITCODE -ne 0) { throw 'Could not discover Python prefix' }
+          $prefix = "$prefix".Trim()
+          if (-not (Test-Path $prefix)) { throw "Python prefix does not exist: $prefix" }
+          Write-Host "Python prefix: $prefix"
+          bun scripts/crm-worker-bundle.ts --python-prefix $prefix --out resources/crm-worker --platform win32 --arch x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check CRM packaging gate
+        shell: pwsh
+        run: |
+          bun run check:crm-packaging -- --platform win32 --arch x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build NSIS installer
         shell: pwsh

@@ -178,6 +178,7 @@ export const messages = {
   "conversation.tasks.page.took": "が「{title}」を担当",
   "conversation.tasks.page.undo": "元に戻す",
   "conversation.tasks.panel.answerInChat": "チャットで回答",
+  "conversation.tasks.panel.openInChat": "チャットで開く",
   "conversation.tasks.panel.answerTitle": "{name} がチャットであなたの回答を待っています",
   "conversation.tasks.section.needsYou": "要対応",
   "conversation.tasks.section.waiting": "待機中",

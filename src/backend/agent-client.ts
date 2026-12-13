@@ -14,6 +14,15 @@ export interface DiagnosticOrigin {
   readonly stderr?: boolean;
 }
 
+export const CLAUDE_CONTEXT_COMPACTION = "native";
+export const CUSTOM_ACP_CONTEXT_COMPACTION = "unsupported";
+
+export function fixedContextCompaction(provider: AgentProvider): AgentClient["contextCompaction"] {
+  if (provider === "claude") return CLAUDE_CONTEXT_COMPACTION;
+  if (provider === "acp") return CUSTOM_ACP_CONTEXT_COMPACTION;
+  return undefined;
+}
+
 export interface AgentClient {
   readonly provider: AgentProvider;
   /**
@@ -76,6 +85,7 @@ export interface AgentClient {
    * True when the process must be replaced before the next turn, and nothing that uses it is lost:
    * it still runs a stopped turn that BINDER ended. `threadIds` are the threads loaded on it.
    */
+  readonly backgroundWorkThreads?: () => readonly string[];
   readonly replaceForNextTurn?: (threadIds: readonly string[]) => Effect.Effect<boolean>;
   start(): void;
   stop(): Effect.Effect<void, ProviderClientOperationError>;
@@ -103,6 +113,7 @@ export interface AgentClient {
    * that shows its threads to the user in another app has a list to keep clean.
    */
   archiveThread?(externalThreadId: string): Effect.Effect<void, ProviderClientOperationError>;
+  deleteThread?(externalThreadId: string): Effect.Effect<void, ProviderClientOperationError>;
   /**
    * Sets the title of a thread in the provider's own thread list. Optional, for the same reason as
    * `archiveThread`.
@@ -189,6 +200,32 @@ export class ProviderSessionBusyError extends ProviderTurnActiveError {
   constructor(providerName: string) {
     super(providerName);
     this.message = sourceText("error.provider.acpSessionBusy", { provider: providerName });
+  }
+}
+
+export class ProviderSessionOpenTimedOutError extends Error {}
+
+export class ProviderStoppedError extends Error {
+  constructor(
+    readonly providerName: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ProviderStoppedError";
+  }
+}
+
+export class ProviderModelNotOfferedError extends Error {
+  constructor(providerName: string, model: string) {
+    super(sourceText("error.provider.acpModelNotOffered", { provider: providerName, model }));
+    this.name = "ProviderModelNotOfferedError";
+  }
+}
+
+export class ProviderModelLimitedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProviderModelLimitedError";
   }
 }
 

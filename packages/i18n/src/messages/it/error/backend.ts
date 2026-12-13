@@ -259,6 +259,17 @@ export const messages = {
     "Il server ha rifiutato l'account con cui hai effettuato l'accesso. Verifica che questo account possa usare il servizio. Per usare un altro account, esci e poi accedi di nuovo.",
   "error.backend.mcpSignInClientRefused":
     "Il server di accesso non ha accettato BINDER al completamento dell'accesso. Accedi di nuovo: BINDER si registra di nuovo sul server.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} ha raggiunto il limite giornaliero di BINDER per questo account Google. Funzionerà di nuovo domani.",
+  "error.backend.googleMcpLimited": "Google ha limitato l'uso di {service} per ora. Riprova più tardi.",
+  "error.backend.googleAppsLimitReached":
+    "{service} si è fermato: questo server ha usato il suo limite mensile di crediti per le app Google. Un proprietario o un amministratore può cambiare il limite in Impostazioni server > App Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} si è fermato: questo server non ha crediti sufficienti per altre chiamate alle app Google. Un proprietario o un amministratore può acquistare crediti in Impostazioni server > App Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER non riesce a ottenere crediti per le chiamate a {service} ora. Riprova più tardi.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Questo server non ha più chiamate pagate alle app Google questo mese. Aggiungi crediti, poi riprova.",
   "error.backend.mcpSignInAppRefused":
     "Il server di accesso non ha accettato l'app di accesso di questo server. Controlla l'ID client e il secret del client dell'app di accesso, poi accedi di nuovo.",
   "error.backend.mcpCommandNotFound": "Comando non trovato: {command}",
@@ -278,6 +289,7 @@ export const messages = {
     "Questo server richiede l'accesso e BINDER accede solo tramite https. Cambia l'URL in {url}.",
   "error.backend.mcpSignInCancelled": "L'accesso è stato annullato.",
   "error.backend.mcpSignInTimedOut": "L'accesso non è stato completato nel browser.",
+  "error.backend.mcpSignInRefused": "La pagina di accesso ha rifiutato l'accesso. Accedi di nuovo.",
   "error.backend.mcpSignInResponseTimedOut": "La risposta dell'accesso non è arrivata in tempo.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER non ha potuto leggere le informazioni di accesso di questo server. Controlla l’indirizzo del server e riprova.",
@@ -306,6 +318,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER non è riuscito a rinnovare ora l'accesso a questo server MCP. L'accesso resta salvato e la prossima richiesta riproverà. Se l'errore continua, l'utente può disconnettersi dal server in BINDER e accedere di nuovo.",
   "error.backend.mcpServerUnreachable": "BINDER non è riuscito a raggiungere il server. Controlla l'URL e la rete.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER non considera attendibile il certificato di sicurezza di questo server. Assicurati che il computer che esegue BINDER lo consideri attendibile. Se l'hai reso attendibile dopo l'avvio di BINDER, chiudi BINDER su quel computer e riaprilo.",
   "error.backend.mcpLocalServerOff":
     "Nessun server risponde all'indirizzo {address} su questo computer. Avvia il server, o attivalo nell'app che lo esegue, poi riprova.",
   "error.backend.mcpServerBlocked":
@@ -343,6 +357,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "Il punto di lettura non è più disponibile.",
   "error.backend.sharedFileOutside": "Il file condiviso deve trovarsi nella cartella condivisa.",
   "error.backend.sharedPathIsFolder": "Il percorso condiviso è una cartella, non un file.",
+  "error.backend.pathIsFolder":
+    "Questo link porta a una cartella, non a un file. Chiedi all’agente un link a un file nella cartella.",
   "error.backend.sharedPathNotFile": "Il percorso condiviso non è un file.",
   "error.backend.workspaceFileOutside": "Il file del workspace deve trovarsi nel workspace dell'agente.",
   "error.backend.workspacePathNotFile": "Il percorso del workspace non è un file.",
@@ -425,6 +441,8 @@ export const messages = {
     "Il server ha risposto {status}. Controlla la chiave API o le altre credenziali.",
   "error.backend.mcpServerHttpUrl":
     "Il server ha risposto {status}. Controlla l'URL. Il link potrebbe essere sbagliato, scaduto o eliminato.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} blocca le connessioni dalla rete del computer che esegue BINDER. Accedere di nuovo non serve. Riprova più tardi o usa un'altra rete.",
   "error.backend.mcpServerBearerKey":
     "Questo server usa una chiave API, non un accesso. Negli header, imposta la chiave su Authorization e il valore su Bearer, uno spazio e la tua chiave API.",
   "error.backend.mcpSignInAppUrl": "L'app di accesso richiede un URL del server valido.",
@@ -465,4 +483,12 @@ export const messages = {
   "error.backend.taskRemoteUnsupported": "Le attività sono disponibili solo per gli agenti su questo computer.",
   "error.backend.taskStartFailed":
     "BINDER non è riuscito ad avviare l'attività. Esegui invece il lavoro in questo turno.",
+  "error.backend.dashboardCardLimit": "La Dashboard può contenere solo {limit} schede.",
+  "error.backend.dashboardCardGone": "La scheda non esiste o è già stata rimossa.",
+  "error.backend.dashboardCardSize": "La scheda non può avere questa dimensione.",
+  "error.backend.dashboardChart": "Il grafico della scheda non è valido.",
+  "error.backend.dashboardContent": "Il titolo o il contenuto della scheda è vuoto o troppo lungo.",
+  "error.backend.dashboardRefresh":
+    "L'aggiornamento automatico richiede un comando e un intervallo da 10 secondi a 1 giorno.",
+  "error.backend.googleSignInUnavailable": "BINDER non è riuscito a completare l'accesso a Google. Riprova più tardi.",
 } as const satisfies PartialTranslation<typeof source>;

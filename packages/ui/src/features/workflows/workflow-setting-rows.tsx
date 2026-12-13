@@ -293,6 +293,7 @@ const PLATFORM_MARKS: Record<MessagingPlatform, (props: { class?: string }) => J
   discord: DiscordMark,
   telegram: TelegramMark,
   whatsapp: WhatsAppMark,
+  "whatsapp-agent": WhatsAppMark,
 };
 
 /** The key of a BINDER channel in the channel list. A place key has two parts, so the two never match. */

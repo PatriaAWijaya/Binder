@@ -108,8 +108,14 @@ export const messages = {
     "メモリー: {saved} 件保存、{updated} 件更新、{forgotten} 件忘却、{notChanged} 件は別のスレッドが先に変更したため未変更。",
   "status.agent.mcpToolCall": "MCP サーバー {name} のツール {tool} を実行します。",
   "status.agent.uiBlockClosedByMessage": "新しいメッセージで閉じられました",
+  "status.agent.apiKeyScope.label": "保存先",
+  "status.agent.apiKeyScope.vault": "すべてのエージェント（Vault）",
+  "status.agent.apiKeyScope.agent": "このエージェントのみ",
   "status.agent.nextStepContinues": "エージェントが次のステップの前で止まりました。続けます（{current}/{limit}）。",
   "status.agent.planContinues": "プランに未完了のステップがあります。エージェントが続けます（{current}/{limit}）。",
+  "status.agent.restartStopped":
+    "エージェントが終わる前に BINDER が再起動しました。続けるにはメッセージを送信してください。",
+  "status.agent.restartContinues": "エージェントが終わる前に BINDER が再起動しました。エージェントは続行します。",
   "status.agent.compactionContinues":
     "エージェントがコンテキストを圧縮している間に接続が切れました。エージェントは続行します。",
   "status.agent.providerExitContinues": "エージェントは回答を終える前に停止しました。エージェントは続行します。",

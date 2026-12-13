@@ -47,7 +47,7 @@ export const messages = {
   // A restart that the user of this computer asked for. It waits until no work runs.
   "update.idleRestart.relaunchTitle": "助手空闲时 BINDER 会重启",
   "update.idleRestart.updateTitle": "助手空闲时 BINDER 会安装更新",
-  "update.idleRestart.description": "新的自动化任务运行会等到重启之后。",
+  "update.idleRestart.description": "自动化任务在此之前会照常运行。",
   "update.idleRestart.waitingFor": "正在等待{reasons}。",
   "update.idleRestart.cancel": "取消重启",
   "update.idleRestart.cancelFailed": "无法取消该重启。",

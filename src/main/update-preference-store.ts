@@ -22,6 +22,8 @@ export const readUpdatePreference = Effect.fn("readUpdatePreference")((path: str
         ? parsed.allowRemoteUpdates
         : DEFAULT_PREFERENCE.allowRemoteUpdates,
       autoInstall: isBoolean(parsed.autoInstall) ? parsed.autoInstall : DEFAULT_PREFERENCE.autoInstall,
+      // A file from before early access has no field, and the preference then does not say it.
+      ...(isBoolean(parsed.earlyAccess) ? { earlyAccess: parsed.earlyAccess } : {}),
     };
   }).pipe(
     Effect.catch((failure) => {

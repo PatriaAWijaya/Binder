@@ -9,6 +9,7 @@ const {
   withPlugins,
   withXcodeProject,
 } = require("expo/config-plugins");
+const withAndroidFreshShareIntent = require("./with-android-fresh-share-intent");
 
 // Applies expo-sharing, which adds the iOS share extension and the Android share intents, with the
 // options from app.json. Then it makes the iOS extension send a share by itself, without the app:
@@ -21,7 +22,7 @@ const {
 //   keychain items keep their group.
 // - The extension takes `INSendMessageIntent`, so the share sheet offers the agents that the app donates.
 // - Info.plist sets the display name to the target name, `expo-sharing-extension`. The iOS share
-//   sheet shows that name under the BINDER icon, so the extension gets the app's name.
+//   sheet shows that name under the OpenBot icon, so the extension gets the app's name.
 
 const TARGET_NAME = "expo-sharing-extension";
 const SOURCE_DIRECTORY = path.join(__dirname, "share-extension");
@@ -76,7 +77,7 @@ const withExtensionFiles = (config, keychainGroup) =>
       buildPage(path.join(directory, PAGE));
       changePlist(path.join(directory, "Info.plist"), (info) => {
         info.CFBundleDisplayName = mod.name;
-        info.BINDERShareKeychainGroup = keychainGroup;
+        info.OpenBotShareKeychainGroup = keychainGroup;
         info.NSExtension.NSExtensionAttributes.IntentsSupported = [SEND_MESSAGE_INTENT];
       });
       changePlist(path.join(directory, `${TARGET_NAME}.entitlements`), (entitlements) => {
@@ -186,7 +187,7 @@ const withAppKeychainGroup = (config, keychainGroup) =>
 /** @type {import('expo/config-plugins').ConfigPlugin<string>} */
 const withAppInfo = (config, keychainGroup) =>
   withInfoPlist(config, (mod) => {
-    mod.modResults.BINDERShareKeychainGroup = keychainGroup;
+    mod.modResults.OpenBotShareKeychainGroup = keychainGroup;
     // iOS shows the donated agents in the share sheet only for an app that declares the intent.
     const types = mod.modResults.NSUserActivityTypes ?? [];
     if (!types.includes(SEND_MESSAGE_INTENT)) types.push(SEND_MESSAGE_INTENT);
@@ -194,8 +195,9 @@ const withAppInfo = (config, keychainGroup) =>
     return mod;
   });
 
-/** @type {import('expo/config-plugins').ConfigPlugin<{ ios?: { enabled?: boolean } } | undefined>} */
-const withShareTarget = (config, props) => {
+/** @type {import('expo/config-plugins').ConfigPlugin<{ ios?: { enabled?: boolean }, android?: { enabled?: boolean } } | undefined>} */
+const withShareTarget = (baseConfig, props) => {
+  const config = props?.android?.enabled ? withAndroidFreshShareIntent(baseConfig) : baseConfig;
   if (!props?.ios?.enabled) return withPlugins(config, [["expo-sharing", props]]);
   const bundleIdentifier = config.ios?.bundleIdentifier;
   if (!bundleIdentifier) throw new Error("The share extension needs ios.bundleIdentifier.");

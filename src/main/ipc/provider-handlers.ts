@@ -165,6 +165,9 @@ export function providerIpcHandlers({
       ),
       // A status, never the key: see `setProviderApiKey` in the desktop API contract. Pi also
       // names the vendors with a key, so the dialog can mark each one; any other provider has none.
+      setLiveVoiceAccount: payloadHandler(parseSetLiveVoiceAccountInput, () => {
+        throw new Error("Live voice account is not available in this build.");
+      }),
       getProviderApiKeyState: payloadHandler(parseProviderId, async (provider) => ({
         provider,
         status: credentials.status(provider),
@@ -433,4 +436,10 @@ export function parseRenameProviderAccountInput(value: unknown): RenameProviderA
   const label = value.label?.trim() || null;
   if (label && label.length > PROVIDER_ACCOUNT_LABEL_MAX_LENGTH) throw new Error("Invalid provider account.");
   return { ...parseRemoveProviderAccountInput(value), label };
+}
+
+function parseSetLiveVoiceAccountInput(value: unknown): { accountId: string | null } {
+  if (!isDynamicRecord(value) || (value.accountId !== null && typeof value.accountId !== "string"))
+    throw new Error("Invalid live voice account.");
+  return { accountId: value.accountId };
 }

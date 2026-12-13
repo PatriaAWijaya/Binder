@@ -12,7 +12,7 @@ export const messages = defineMessages("error.voice", {
   "error.voice.prepareRequired":
     "Local voice transcription is unavailable. Run `bun run voice:prepare` and restart BINDER.",
   "error.voice.transcriptionFailed": "BINDER could not transcribe this recording.",
-  // A provider that takes dictation or reads replies aloud with the user's own key. {provider} is ElevenLabs or xAI.
+  "error.voice.videoModelMissing": "No speech recognition model for recordings is set up in Settings → Voice.",
   "error.voice.cloud.keyRequired": "Add your {provider} API key in Settings → Voice.",
   "error.voice.cloud.keyRejected": "{provider} did not accept the API key. Check the key in Settings → Voice.",
   "error.voice.cloud.quotaExceeded": "Your {provider} quota is used up.",
@@ -41,9 +41,21 @@ export const messages = defineMessages("error.voice", {
     "OpenAI refused to start live voice. Try again later, or turn off live voice in Settings to talk by voice.",
   "error.voice.live.off": "Codex live voice is off. Turn it on in Settings → Voice.",
   // The user's own voice server.
+  "error.voice.geminiLive.off": "Gemini live voice is off. Turn it on in Settings → Voice.",
+  "error.voice.geminiLive.serverKeyRequired":
+    "This server has no Gemini API key. An owner or admin adds it in Server settings → Agent defaults.",
+  "error.voice.geminiLive.serverKeyRejected":
+    "Google did not accept the Gemini API key of this server. An owner or admin changes it in Server settings → Agent defaults.",
+  "error.voice.geminiLive.unavailable": "This Gemini API key cannot use Gemini 4 Live.",
+  "error.voice.geminiLive.failed": "Gemini live voice could not start: {reason}",
+  "error.voice.geminiLive.badAnswer": "Google sent an answer that BINDER cannot read. Try again.",
+  "error.voice.geminiLive.connectionLost":
+    "Gemini live voice lost its connection. Unmute the microphone to start it again.",
   "error.voice.server.routeOff": "The voice server is not set up for this. Check Settings → Voice.",
   "error.voice.server.keyRefused": "{host} refused the API key.",
   "error.voice.server.invalidAnswer": "{host} did not send an OpenAI-compatible answer.",
   "error.voice.server.invalidAudio": "{host} sent audio that BINDER cannot play. Use a server that sends WAV.",
   "error.voice.server.tooLarge": "The answer from {host} is too large.",
+  "error.voice.server.modelUnsupported":
+    "{host} cannot transcribe with {model}. In Settings → Voice, choose a different dictation model for the voice server.",
 });

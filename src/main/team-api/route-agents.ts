@@ -8,6 +8,7 @@ import {
   parseGenerateAgentProfile,
   parseHostAnalyticsInput,
   parseSaveAgentProfile,
+  withoutWorkflowBuilder,
 } from "@openbot/contracts/ipc";
 import { COMPANY_CAPABILITY } from "@openbot/contracts/team-protocol/company-v1";
 import { hiddenProviderAgentIds, isPeerHiddenProvider } from "./provider-visibility";
@@ -299,7 +300,7 @@ export async function routeAgents(
     );
   }
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.agents.all) {
-    return json(200, agents.listAgents());
+    return json(200, withoutWorkflowBuilder(agents.listAgents()));
   }
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.agents.conversationReads) {
     return json(200, agents.listConversationReads(member.id, markerExclusionsForCapabilities(capabilities)));

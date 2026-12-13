@@ -1,7 +1,9 @@
+import { attachmentMimeTypeForName } from "./attachment-files";
+import { isCreditAmount } from "./credits";
 import { INPUT_LIMITS } from "./input-limits";
 import { integerInRange, isBoundedString, isFiniteNumber, isIdentifier } from "./ipc-bounded-values";
 import { isRoutineSchedule, type RoutineSchedule } from "./ipc-routines";
-import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
+import { type DynamicRecord, isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
 
 /**
  * Workflows: a canvas of nodes that a trigger starts. Any agent can be any step, and a step hands its
@@ -158,7 +160,7 @@ export interface WorkflowMediaSize {
  * The service that makes the file: the subscription of an agent provider (`codex`, `grok`), or Sunra or
  * Higgsfield, whose MCP server the user connects in Apps and whose credits pay for the file.
  */
-export type WorkflowMediaProvider = "codex" | "grok" | "sunra" | "higgsfield";
+export type WorkflowMediaProvider = "codex" | "grok" | "sunra" | "higgsfield" | "openbot";
 
 /** A model that makes the image or the video of an `image` node, with the subscription of its provider. */
 export interface WorkflowMediaModel {
@@ -186,6 +188,8 @@ export interface WorkflowMediaModel {
   resolutions?: readonly string[];
   /** Whether an image can have a transparent background (`background` "transparent"). */
   transparent?: boolean;
+  defaultDuration?: number;
+  options?: readonly WorkflowMediaOption[];
 }
 
 /** The Sunra image models, from Sunra's `list_models` (2026-11-12). */
@@ -331,7 +335,10 @@ export function workflowMediaKind(fields: WorkflowFields): WorkflowMediaKind {
 }
 
 /** The choices of a model, or of every model when it is not known. */
-type WorkflowMediaRange = Pick<WorkflowMediaModel, "aspects" | "durations" | "resolutions" | "transparent">;
+type WorkflowMediaRange = Pick<
+  WorkflowMediaModel,
+  "aspects" | "durations" | "defaultDuration" | "resolutions" | "transparent" | "options"
+>;
 
 export function workflowMediaAspects(
   model: WorkflowMediaRange | null | undefined,
@@ -414,6 +421,7 @@ export interface WorkflowMediaSpecs {
   transparent: boolean;
   /** The size in pixels that the host crops and scales the image to, or null for the model's own size. */
   size: WorkflowMediaSize | null;
+  options: readonly WorkflowMediaOptionValue[];
 }
 
 /**
@@ -432,20 +440,19 @@ export function workflowMediaSpecs(
     ? nearestAspect(aspects, size)
     : (aspects.find((value) => value === fields.aspect) ?? aspects[0] ?? "1:1");
   const durations = workflowVideoDurations(model);
-  const asked = typeof fields.duration === "number" ? fields.duration : WORKFLOW_VIDEO_DURATIONS[0];
+  const asked =
+    typeof fields.duration === "number" ? fields.duration : (model?.defaultDuration ?? WORKFLOW_VIDEO_DURATIONS[0]);
   const duration = durations.reduce(
     (best, value) => (Math.abs(value - asked) < Math.abs(best - asked) ? value : best),
     durations[0] ?? WORKFLOW_VIDEO_DURATIONS[0],
   );
   const resolutions = workflowMediaResolutions(model, kind);
-  const preferred = typeof fields.resolution === "string" ? fields.resolution : "720p";
+  const preferred = (typeof fields.resolution === "string" ? fields.resolution : "720p").toLowerCase();
   const resolution = size
     ? resolutionForSize(resolutions, size)
-    : resolutions.includes(preferred)
-      ? preferred
-      : (resolutions[0] ?? null);
+    : (resolutions.find((value) => value.toLowerCase() === preferred) ?? resolutions[0] ?? null);
   const transparent = kind === "image" && model?.transparent === true && fields.background === "transparent";
-  return { aspect, duration, resolution, transparent, size };
+  return { aspect, duration, resolution, transparent, size, options: workflowMediaOptions(fields, model) };
 }
 
 /**
@@ -668,6 +675,7 @@ export interface WorkflowSummary {
   steps: number;
   updatedAt: string;
   lastRun: { status: WorkflowRunStatus; at: string } | null;
+  paused?: true;
 }
 
 /** What the host knows about one trigger node: when it fires next, and its webhook address. */
@@ -728,6 +736,7 @@ export interface WorkflowStep {
   error: string | null;
   startedAt: string | null;
   endedAt: string | null;
+  waiting?: boolean;
 }
 
 export interface WorkflowRunDetail {
@@ -1103,6 +1112,8 @@ export function isWorkflowWebhookSecret(value: unknown): value is WorkflowWebhoo
 export interface WorkflowMediaProviders {
   sunra: boolean;
   higgsfield: boolean;
+  accounts?: readonly WorkflowMediaServiceAccount[] | null;
+  openbot?: boolean;
 }
 
 export function isWorkflowMediaProviders(value: unknown): value is WorkflowMediaProviders {
@@ -1123,6 +1134,8 @@ export interface WorkflowMediaCreditBalance {
 export interface WorkflowMediaCredits {
   sunra: WorkflowMediaCreditBalance | null;
   higgsfield: WorkflowMediaCreditBalance | null;
+  accounts?: readonly WorkflowMediaAccountCredits[] | null;
+  openbot?: WorkflowMediaCreditBalance | null;
 }
 
 const isCreditCount = (value: unknown): value is number =>
@@ -1253,6 +1266,7 @@ export interface WorkflowMediaPriceRequest {
   duration: number;
   resolution: string | null;
   transparent: boolean;
+  options?: readonly WorkflowMediaOptionValue[];
 }
 
 /** What one file costs, in the credits of the service, or null when the service gives no quote. */
@@ -1280,4 +1294,239 @@ export function isWorkflowMediaPrice(value: unknown): value is WorkflowMediaPric
     (value.credits === null ||
       (isFiniteNumber(value.credits) && value.credits >= 0 && value.credits <= WORKFLOW_MEDIA_PRICE_MAX))
   );
+}
+
+export interface SetWorkflowPausedInput {
+  workflowId: string;
+  paused: boolean;
+}
+
+export const WORKFLOW_ASSET_CLIPS_FORMAT = 4;
+
+export const WORKFLOW_ASSET_CLIP_MEDIA = ["video", "audio"] as const;
+
+export const WORKFLOW_CLIP_TYPES: ReadonlySet<string> = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/wav",
+  "audio/aac",
+  "audio/ogg",
+  "audio/flac",
+]);
+
+export const WORKFLOW_ASSET_TYPES: ReadonlySet<string> = new Set([...WORKFLOW_PICTURE_TYPES, ...WORKFLOW_CLIP_TYPES]);
+
+export const WORKFLOW_CATALOG_SOURCES: readonly WorkflowCatalogSource[] = [...WORKFLOW_CATALOG_PROVIDERS, "openbot"];
+
+export const WORKFLOW_CREDIT_MODEL_PREFIX = "openbot-";
+
+export const WORKFLOW_GROUP_FIELDS = { id: "group", name: "groupName", folded: "groupFolded" } as const;
+
+export const WORKFLOW_MEDIA_CATALOG_DURATIONS_MAX = 64;
+
+export const WORKFLOW_MEDIA_CATALOG_V1_ASPECTS: readonly WorkflowMediaAspect[] = [
+  "1:1",
+  "4:3",
+  "16:9",
+  "9:16",
+  "4:5",
+  "5:4",
+];
+
+export const WORKFLOW_MEDIA_FRAME_COUNT_MAX = 2;
+
+export const WORKFLOW_MEDIA_INPUTS = ["frames", "references", "videos", "audios"] as const;
+
+export const WORKFLOW_MEDIA_MODE_OPTION = "mode";
+
+export const WORKFLOW_MEDIA_OPTIONS_MAX = 16;
+
+export const WORKFLOW_MEDIA_OPTION_TEXT_MAX = 64;
+
+export const WORKFLOW_MEDIA_OPTION_VALUES_MAX = 16;
+
+export const WORKFLOW_MEDIA_SERVICE_ACCOUNT_MAX = 32;
+
+export const WORKFLOW_MEDIA_SERVICE_ACCOUNT_NAME_MAX = 80;
+
+export const WORKFLOW_MEDIA_SWITCH_VALUES = ["off", "on"] as const;
+
+export const WORKFLOW_STEP_NAME_FIELD = "stepName";
+
+export const WORKFLOW_UNLINKED_CONNECTION = "unlinked";
+
+export type WorkflowAssetClipMedia = (typeof WORKFLOW_ASSET_CLIP_MEDIA)[number];
+
+export type WorkflowCatalogSource = WorkflowCatalogProvider | "openbot";
+
+export type WorkflowFileMediaKind = WorkflowMediaKind | WorkflowAssetClipMedia;
+
+export interface WorkflowMediaAccountCredits extends WorkflowMediaServiceAccount {
+  credits: WorkflowMediaCreditBalance | null;
+}
+
+export type WorkflowMediaInput = (typeof WORKFLOW_MEDIA_INPUTS)[number];
+
+export interface WorkflowMediaMode {
+  value: string;
+  inputs: readonly WorkflowMediaInput[];
+}
+
+export interface WorkflowMediaOption {
+  name: string;
+  kind: "switch" | "choice";
+  values: readonly string[];
+  default: string;
+}
+
+export interface WorkflowMediaOptionValue {
+  name: string;
+  value: string;
+}
+
+export interface WorkflowMediaServiceAccount {
+  provider: WorkflowCatalogProvider;
+  id: string;
+  name: string | null;
+}
+
+export interface WorkflowMediaUnavailableModel {
+  id: string;
+  name: string;
+  kinds: readonly WorkflowMediaKind[];
+}
+
+export interface WorkflowStepSettings {
+  settings: WorkflowFields | null;
+  sources: WorkflowStepSource[] | null;
+}
+
+export interface WorkflowStepSource {
+  from: string;
+  type: WorkflowPortType;
+  stepId: string | null;
+  attachmentId: string | null;
+}
+
+export function decodeWorkflowSummary(value: unknown): WorkflowSummary {
+  const summary = isDynamicRecord(value) ? withKnownRunStatus(value) : value;
+  if (!isWorkflowSummary(summary)) throw new Error("Invalid remote workflow.");
+  return summary;
+}
+
+export function isOpenBotCreditBalance(value: unknown): value is WorkflowMediaCreditBalance {
+  return (
+    isDynamicRecord(value) && isCreditAmount(value.available) && (value.quota === null || isCreditAmount(value.quota))
+  );
+}
+
+export function isSetWorkflowPausedInput(value: unknown): value is SetWorkflowPausedInput {
+  return isDynamicRecord(value) && isIdentifier(value.workflowId) && isBoolean(value.paused);
+}
+
+export function isWorkflowFields(value: unknown): value is WorkflowFields {
+  return isFields(value);
+}
+
+export function isWorkflowFormat(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+}
+
+export function isWorkflowMediaAccountCredits(value: unknown): value is WorkflowMediaAccountCredits {
+  return (
+    isWorkflowMediaServiceAccount(value) &&
+    isDynamicRecord(value) &&
+    (value.credits === null || isWorkflowMediaCreditBalance(value.credits))
+  );
+}
+
+export function isWorkflowMediaServiceAccount(value: unknown): value is WorkflowMediaServiceAccount {
+  return (
+    isDynamicRecord(value) &&
+    isOneOf(WORKFLOW_CATALOG_PROVIDERS, value.provider) &&
+    isIdentifier(value.id) &&
+    (value.name === null || isBoundedString(value.name, WORKFLOW_MEDIA_SERVICE_ACCOUNT_NAME_MAX))
+  );
+}
+
+export function isWorkflowMediaUnavailableModel(value: unknown): value is WorkflowMediaUnavailableModel {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.id) &&
+    isBoundedString(value.name, WORKFLOW_MEDIA_NAME_MAX) &&
+    isListOf(value.kinds, 2, (entry): entry is WorkflowMediaKind => isOneOf(WORKFLOW_MEDIA_KINDS, entry))
+  );
+}
+
+export function isWorkflowStepSettings(value: unknown): value is WorkflowStepSettings {
+  return (
+    isDynamicRecord(value) &&
+    (value.settings === null || isWorkflowFields(value.settings)) &&
+    (value.sources === null || (Array.isArray(value.sources) && value.sources.every(isWorkflowStepSource)))
+  );
+}
+
+export function isWorkflowStepSource(value: unknown): value is WorkflowStepSource {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.from) &&
+    isOneOf(WORKFLOW_PORT_TYPES, value.type) &&
+    (value.stepId === null || isIdentifier(value.stepId)) &&
+    (value.attachmentId === null || isIdentifier(value.attachmentId))
+  );
+}
+
+export function workflowAssetClipMedia(mimeType: string): WorkflowAssetClipMedia | null {
+  if (!WORKFLOW_CLIP_TYPES.has(mimeType)) return null;
+  return mimeType.startsWith("audio/") ? "audio" : "video";
+}
+
+export function workflowAssetType(file: { name: string; type: string }, clips: boolean): string | null {
+  if (WORKFLOW_PICTURE_TYPES.has(file.type)) return file.type;
+  if (!clips) return null;
+  const named = attachmentMimeTypeForName(file.name);
+  return WORKFLOW_CLIP_TYPES.has(named) ? named : null;
+}
+
+export const workflowCatalogSource = (id: string): WorkflowCatalogSource | null =>
+  id.startsWith(WORKFLOW_CREDIT_MODEL_PREFIX) ? "openbot" : workflowCatalogProvider(id);
+
+export function workflowMediaOptions(
+  fields: WorkflowFields,
+  model: WorkflowMediaRange | null | undefined,
+): WorkflowMediaOptionValue[] {
+  const options = model?.options;
+  if (!options?.length || typeof fields.options !== "string" || !fields.options) return [];
+  let chosen: unknown;
+  try {
+    chosen = JSON.parse(fields.options);
+  } catch {
+    return [];
+  }
+  if (!isDynamicRecord(chosen)) return [];
+  return options.flatMap((option) => {
+    const value = chosen[option.name];
+    return typeof value === "string" && option.values.includes(value) ? [{ name: option.name, value }] : [];
+  });
+}
+
+export function workflowVideoLengthChoices(durations: readonly number[]): number[] {
+  const sorted = [...new Set(durations)].sort((left, right) => left - right);
+  if (sorted.length <= WORKFLOW_VIDEO_LENGTH_CHOICES) return sorted;
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  return sorted.filter((value) => value === first || value === last || value % 5 === 0);
+}
+
+const WORKFLOW_VIDEO_LENGTH_CHOICES = 5;
+
+function withKnownRunStatus(record: DynamicRecord): DynamicRecord {
+  const lastRun = record.lastRun;
+  if (!isDynamicRecord(lastRun)) return record;
+  const status = lastRun.status;
+  return isString(status) && !isOneOf(WORKFLOW_RUN_STATUSES, status)
+    ? { ...record, lastRun: { ...lastRun, status: "stopped" } }
+    : record;
 }

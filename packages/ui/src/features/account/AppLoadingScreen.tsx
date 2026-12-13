@@ -64,7 +64,6 @@ export function AppLoadingScreen(props: AppLoadingScreenProps) {
       <main class="app-loading" role="status" aria-live="polite" aria-busy={props.ready ? "false" : "true"}>
         <div class="app-loading-stage">
           <p class="app-loading-status">{props.label ?? t("webClient.loading")}</p>
-          <span class="account-login-edition">{t("app.edition.community")}</span>
         </div>
       </main>
     </Show>

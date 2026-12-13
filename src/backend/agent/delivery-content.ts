@@ -2,14 +2,16 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { expandAttachmentReferences } from "@openbot/contracts/attachment-references";
 import { chatTagReferences, expandChatTagReferences } from "@openbot/contracts/chat-tag-references";
-import type {
-  AgentSummary,
-  AgentWait,
-  ConversationMessage,
-  ConversationPlanStep,
-  ConversationSnapshot,
-  QueueDelivery,
-  RoutineRun,
+import {
+  type AgentSummary,
+  type AgentWait,
+  type ConversationMessage,
+  type ConversationMessageSender,
+  type ConversationPlanStep,
+  type ConversationSnapshot,
+  isEmailAddress,
+  type QueueDelivery,
+  type RoutineRun,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets, redactText } from "@openbot/logging";
@@ -137,7 +139,10 @@ export interface DeliveryPromptSources {
    * Haiku took the message for text in the tool result and ignored it, mostly when two came in one
    * result. A teammate message then goes in plain words (`userFramedTeammateText`).
    */
+  sender?: ConversationMessageSender | undefined;
   steerFramedAsUser?: boolean;
+  /** The message came from an external chat, so no person label is added. */
+  externalChat?: boolean;
 }
 
 /** A routine run's name and task, for the answer to a request that the run sent. */
@@ -516,6 +521,14 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     const note = taggedAgentsNote(delivery.text, delivery.recipientAgentId, agentNames);
     if (note) text += `\n\n${note}`;
   }
+  if (
+    delivery.sender.kind === "user" &&
+    sources.sender &&
+    sources.executionText === undefined &&
+    !sources.externalChat
+  ) {
+    text = `This message is from ${personLabel(sources.sender)}.\n${text}`;
+  }
   const skillSuggestion = pendingSkillSuggestionNote(
     delivery,
     snapshot.messages,
@@ -731,7 +744,14 @@ export function renderHandoffMessage(
   const senderName = message.senderAgentId ? agentNames.get(message.senderAgentId) : undefined;
   const sender = message.senderAgentId
     ? ` agent:${senderName ? `${senderName} (${message.senderAgentId})` : message.senderAgentId}`
-    : "";
+    : message.author === "user" && message.senderMember
+      ? ` ${personLabel(message.senderMember)}`
+      : "";
   const body = displayMessageReferences(message.text, message.attachments ?? [], agentNames);
   return [`[${message.createdAt}] ${message.author}${sender}:`, body, attachmentMetadata].filter(Boolean).join("\n");
+}
+
+function personLabel(sender: ConversationMessageSender): string {
+  const name = redactSecrets(sender.name.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim());
+  return !name || isEmailAddress(name) ? `member ${sender.id}` : `${JSON.stringify(name)} (member ${sender.id})`;
 }

@@ -225,6 +225,14 @@ export const messages = {
     "服务器拒绝了你登录所用的账号。请确认该账号可以使用此服务。要使用其他账号，请先退出登录，再重新登录。",
   "error.backend.mcpSignInClientRefused":
     "完成登录时，登录服务器未接受 BINDER。请重新登录，BINDER 会重新向服务器注册。",
+  "error.backend.googleMcpDailyLimit": "{service} 已达到此 Google 账号今天的 BINDER 限额。明天即可再次使用。",
+  "error.backend.googleMcpLimited": "Google 暂时限制了 {service} 的使用。请稍后重试。",
+  "error.backend.googleAppsLimitReached":
+    "{service} 已停止：此服务器已用完本月 Google 应用的积分上限。所有者或管理员可以在“服务器设置 > Google 应用”中更改上限。",
+  "error.backend.googleAppsNoCredits":
+    "{service} 已停止：此服务器的积分不足，无法继续调用 Google 应用。所有者或管理员可以在“服务器设置 > Google 应用”中购买积分。",
+  "error.backend.googleAppsCreditsUnavailable": "BINDER 现在无法获取 {service} 调用所需的积分。请稍后重试。",
+  "error.backend.googleAppsMonthlyLimit": "此服务器本月已没有付费的 Google 应用调用。请添加积分，然后重试。",
   "error.backend.mcpSignInAppRefused":
     "登录服务器未接受该服务器的登录应用。请检查登录应用的客户端 ID 和客户端密钥，然后重新登录。",
   "error.backend.mcpCommandNotFound": "未找到命令：{command}",
@@ -242,6 +250,7 @@ export const messages = {
   "error.backend.mcpSignInNeedsHttps": "该服务器要求登录，而 BINDER 仅通过 https 登录。请把地址改为 {url}。",
   "error.backend.mcpSignInCancelled": "登录已取消。",
   "error.backend.mcpSignInTimedOut": "未在浏览器中完成登录。",
+  "error.backend.mcpSignInRefused": "登录页面拒绝了访问。请重新登录。",
   "error.backend.mcpSignInResponseTimedOut": "登录响应未及时返回。",
   "error.backend.mcpSignInMetadataUnreadable": "BINDER 无法读取该服务器的登录信息。请检查服务器地址后重试。",
   "error.backend.mcpSignInAnswerUnreadable":
@@ -265,6 +274,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER 暂时无法续期此 MCP 服务器的登录。登录信息已保留，下一次请求会重试。如果此错误持续出现，用户可以在 BINDER 中退出该服务器的登录，然后重新登录。",
   "error.backend.mcpServerUnreachable": "BINDER 无法连接该服务器。请检查地址与网络。",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER 不信任该服务器的安全证书。请确认运行 BINDER 的电脑信任此证书。如果你是在 BINDER 启动后才信任它的，请在那台电脑上退出 BINDER，然后重新打开。",
   "error.backend.mcpLocalServerOff":
     "该电脑上 {address} 没有服务器在响应。请启动服务器，或在运行它的应用中开启它，然后重试。",
   "error.backend.mcpServerBlocked": "该电脑阻止了与该服务器的连接。请检查防火墙或安全软件后重试。",
@@ -299,6 +310,7 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "读取边界已不可用。",
   "error.backend.sharedFileOutside": "共享文件必须位于共享目录内。",
   "error.backend.sharedPathIsFolder": "共享路径是文件夹，不是文件。",
+  "error.backend.pathIsFolder": "此链接指向文件夹，而不是文件。请让助手提供文件夹中某个文件的链接。",
   "error.backend.sharedPathNotFile": "共享路径不是文件。",
   "error.backend.workspaceFileOutside": "工作区文件必须位于助手工作区内。",
   "error.backend.workspacePathNotFile": "工作区路径不是文件。",
@@ -372,6 +384,8 @@ export const messages = {
   "error.backend.browserInputProtected": "验证期间浏览器输入受保护。",
   "error.backend.mcpServerHttpCredentials": "服务器返回 {status}。请检查 API 密钥或其他凭据。",
   "error.backend.mcpServerHttpUrl": "服务器返回 {status}。请检查地址，链接可能错误、过期或已删除。",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} 阻止了来自运行 BINDER 的计算机所在网络的连接。重新登录没有用。请稍后再试，或换用其他网络。",
   "error.backend.mcpServerBearerKey":
     "此服务器使用 API 密钥，而不是登录。在“请求头”中，将键设为 Authorization，将值设为 Bearer、一个空格和你的 API 密钥。",
   "error.backend.mcpSignInAppUrl": "登录应用需要有效的服务器地址。",
@@ -403,4 +417,11 @@ export const messages = {
   "error.backend.taskOpenLimitReached": "该助手有 {count} 个未关闭的任务。请关闭一个任务，再启动或打开其他任务。",
   "error.backend.taskRemoteUnsupported": "任务仅适用于本电脑上的助手。",
   "error.backend.taskStartFailed": "BINDER 无法启动该任务，请改为在本轮对话中完成。",
+  "error.backend.dashboardCardLimit": "仪表板最多只能有 {limit} 张卡片。",
+  "error.backend.dashboardCardGone": "卡片不存在或已被移除。",
+  "error.backend.dashboardCardSize": "卡片不能使用这个尺寸。",
+  "error.backend.dashboardChart": "卡片上的图表无效。",
+  "error.backend.dashboardContent": "卡片标题或内容为空或过长。",
+  "error.backend.dashboardRefresh": "自动更新需要一个命令，以及 10 秒到 1 天之间的间隔。",
+  "error.backend.googleSignInUnavailable": "BINDER 无法完成 Google 登录。请稍后重试。",
 } as const satisfies PartialTranslation<typeof source>;

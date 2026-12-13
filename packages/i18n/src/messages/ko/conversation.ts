@@ -179,6 +179,7 @@ export const messages = {
   "conversation.tasks.page.took": "“{title}” 작업을 맡았어요",
   "conversation.tasks.page.undo": "실행 취소",
   "conversation.tasks.panel.answerInChat": "채팅에서 답변",
+  "conversation.tasks.panel.openInChat": "채팅에서 열기",
   "conversation.tasks.panel.answerTitle": "{name}이(가) 채팅에서 답변을 기다립니다",
   "conversation.tasks.section.needsYou": "확인 필요",
   "conversation.tasks.section.waiting": "대기 중",

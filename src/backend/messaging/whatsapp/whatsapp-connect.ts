@@ -9,6 +9,7 @@ import type {
 import { MESSAGING_LIMITS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { newStoreKey } from "@openbot/whatsapp/auth-store";
+import { isJidGroup } from "@openbot/whatsapp/baileys";
 import { Effect, Schema } from "effect";
 import type { MessagingHistoryStore } from "../messaging-history-store";
 import type { MessagingCredentials, MessagingOperationFailed } from "../messaging-service";
@@ -438,6 +439,17 @@ export class WhatsAppConnect implements WhatsAppPolicy {
   workingMessage(connectionId: string): boolean {
     const values = this.#credentials.get(connectionId);
     return values ? whatsAppCredentials(values).workingMessage : true;
+  }
+
+  postsAsOwnerChat(connectionId: string, platformChannelId: string): boolean {
+    const record = this.#store.connection(connectionId);
+    if (record?.platform !== "whatsapp") return true;
+    return this.workingMessage(connectionId) && platformChannelId.split("@")[0] === record.workspaceId;
+  }
+
+  postsNotices(connectionId: string, platformChannelId: string): boolean {
+    if (this.#store.connection(connectionId)?.platform !== "whatsapp") return true;
+    return this.workingMessage(connectionId) && !isJidGroup(platformChannelId);
   }
 
   /** True unless the owner turned off the status reactions of this number. */

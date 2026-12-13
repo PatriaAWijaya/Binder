@@ -47,6 +47,10 @@ export class VoicePreferenceStore {
     return { ...(this.#settings ?? this.#defaults()) };
   }
 
+  saved(): boolean {
+    return this.#settings !== null;
+  }
+
   readonly set = Effect.fn("VoicePreference.set")(function* (
     this: VoicePreferenceStore,
     { modelId, language }: VoiceSettings,

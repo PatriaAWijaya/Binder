@@ -7,8 +7,21 @@ import { createMarketplaceNavigation } from "@openbot/ui/features/marketplace/ma
 import { McpConnectDialog } from "@openbot/ui/features/settings/McpConnectDialog";
 import { McpSignInPageDialog, McpSignInRelayDialog } from "@openbot/ui/features/settings/McpSignInPage";
 import { PluginUninstallDialog } from "@openbot/ui/features/settings/PluginUninstallDialog";
+import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
+import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
+import { CrmBatchesSection } from "../crm/batches/CrmBatchesSection";
+import { CrmJobsSection } from "../crm/jobs/CrmJobsSection";
+import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
+import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
+import { CrmMigrationSection } from "../crm/migration/CrmMigrationSection";
+import { CrmPaymentSection } from "../crm/payment/CrmPaymentSection";
+import { CrmPostingSection } from "../crm/posting/CrmPostingSection";
+import { CrmScrapeSection } from "../crm/scrape/CrmScrapeSection";
+import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
+import { CrmTundaSweepSection } from "../crm/tunda-sweep/CrmTundaSweepSection";
+import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
 import {
@@ -41,16 +54,40 @@ export interface MarketplaceModalProps extends MarketplaceControllerProps {
   initialListing?: MarketplaceListingLink | undefined;
   /** Runs after the modal consumes `initialListing`, as `onInitialPluginSlugConsumed` does. */
   onInitialListingConsumed?: (() => void) | undefined;
+  onBack?: ((back: SettingsPageBack | null) => void) | undefined;
 }
 
 /** The Marketplace on this computer's or a joined server's data, with the dialogs it opens. */
 export function MarketplaceModal(props: MarketplaceModalProps) {
   const { t } = useText();
   const nav = createMarketplaceNavigation();
-  const controller = createMarketplaceController(props, (tools) => ({
-    form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
-    controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
-  }));
+  const controller = createMarketplaceController(
+    props,
+    (tools) => ({
+      form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
+      controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
+    }),
+    // Local surface only, gated in the marketplace model: activation, the
+    // licence screen, WhatsApp linking, and the Studio surface control or
+    // read services on this computer. A joined server and the web client
+    // keep the previous CRM surface.
+    () => (
+      <div class="crm-local-panels">
+        <CrmActivationSection />
+        <CrmLicenceSection />
+        <CrmWhatsappSection />
+        <CrmStudioSection />
+        <CrmScrapeSection />
+        <CrmJobsSection />
+        <CrmBatchesSection />
+        <CrmPostingSection />
+        <CrmTundaSweepSection />
+        <CrmPaymentSection />
+        <CrmMcpPluginsSection />
+        <CrmMigrationSection />
+      </div>
+    ),
+  );
   const skillConfirmTitle = (confirm: PendingSkillConfirm) =>
     t(confirm.kind === "replace" ? "skill.confirm.replaceTitle" : "skill.confirm.removeTitle");
   const skillConfirmBody = (confirm: PendingSkillConfirm) =>
@@ -190,9 +227,13 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
 
   return (
     <>
-      <Marketplace model={controller.model} nav={nav} open={props.open} onOpenChange={props.onOpenChange} />
-      {/* The confirmation and the connect step are beside the Marketplace: each is one decision
-          over the page it was started from, not a part of that page. */}
+      <Marketplace
+        model={controller.model}
+        nav={nav}
+        open={props.open}
+        onOpenChange={props.onOpenChange}
+        onBack={props.onBack}
+      />
       <Show when={controller.uninstalling()} keyed>
         {(plugin) => (
           <PluginUninstallDialog

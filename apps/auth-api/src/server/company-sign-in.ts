@@ -198,6 +198,7 @@ function mapUser(row: UserRow): AuthUser {
     avatarUrl: row.avatar_url,
     analyticsEnabled: row.analytics_enabled === null ? null : row.analytics_enabled === 1,
     chatColor: isAvatarColor(row.chat_color) ? row.chat_color : null,
+    emailVerified: true,
   };
 }
 

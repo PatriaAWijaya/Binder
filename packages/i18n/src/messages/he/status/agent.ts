@@ -144,6 +144,8 @@ export const messages = {
   "status.agent.vaultField.email": "כתובת אימייל",
   "status.agent.nextStepContinues": "הסוכן נעצר לפני השלב הבא שלו. הוא ממשיך ({current} מתוך {limit}).",
   "status.agent.planContinues": "בתוכנית יש שלבים פתוחים. הסוכן ממשיך ({current} מתוך {limit}).",
+  "status.agent.restartStopped": "BINDER הופעל מחדש לפני שהסוכן סיים. שלחו הודעה כדי להמשיך.",
+  "status.agent.restartContinues": "BINDER הופעל מחדש לפני שהסוכן סיים. הסוכן ממשיך.",
   "status.agent.compactionContinues": "החיבור נפסק בזמן שהסוכן כיווץ את ההקשר שלו. הסוכן ממשיך.",
   "status.agent.providerExitContinues": "הסוכן נעצר לפני שסיים את התשובה שלו. הסוכן ממשיך.",
   "status.agent.branchTitle": "צ'אט מסועף",

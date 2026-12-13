@@ -33,6 +33,7 @@ import {
   GITHUB_CONNECTOR_MCP_SERVER_ID,
   isAgentProvider,
   isCustomProviderHarness,
+  MAX_ENDPOINT_WAIT_AGENTS,
   usageQuotaForModel,
   workspaceAccessEnforced,
 } from "@openbot/contracts/ipc";
@@ -49,7 +50,7 @@ import {
   type AgentProvider,
   PROCESSOR_FEATURE_MISSING,
 } from "./../agent-client";
-import { AppServerError, CodexAppServerClient } from "./../app-server-client";
+import { CodexAppServerClient } from "./../app-server-client";
 import {
   type AgentCliInfo,
   type BundledProviderExecutables,
@@ -99,7 +100,7 @@ import { normalizeAccountUsage, usageWindowHasReset, usageWindowResetSince } fro
 import { captureBrowser, signInPageByOpenBot } from "./browser-capture";
 import { CliCodeLoginFailed, type CliCodePrompt, PROMPT_TIMEOUT_MS, startCliCodeLogin } from "./cli-code-login";
 import { CliLoginFailed, CliLoginFlow, toCliLoginFailed } from "./cli-login-flow";
-import { CodexLoginFlow, toCodexLoginFailed } from "./codex-login";
+import { CodexLoginFlow, isCodexServiceUnreachable, toCodexLoginFailed } from "./codex-login";
 import type { ConversationRuntime } from "./conversation-runtime";
 import type { FailureContext } from "./failure-signal";
 import { ModelCatalog } from "./model-catalog";
@@ -224,14 +225,12 @@ const STABLE_RUN_MS = 2 * 60_000;
  * Codex's words when its account check could not reach the ChatGPT service: every failure but a 401,
  * such as no network yet. Codex does not try again itself, and a later `account/read` does.
  */
-const CODEX_SERVICE_UNREACHABLE = new Set([
-  "workspace routing discovery failed",
-  "workspace routing discovery timed out",
-]);
-
-function isCodexServiceUnreachable(error: unknown): boolean {
-  return error instanceof AppServerError && CODEX_SERVICE_UNREACHABLE.has(error.message);
+function withLowMemoryStop(error: Error, text: string): Error {
+  return error instanceof AgentProcessExitError
+    ? new AgentProcessExitError(text, null, { cause: error })
+    : new Error(text, { cause: error });
 }
+
 /** How often a restart the user asked for checks whether the provider's turns have ended. */
 const PROVIDER_RESTART_POLL_MS = 1_000;
 /**
@@ -258,7 +257,9 @@ const OPENCODE_NEWER_DATABASE = /\bDatabase is not empty and has no session tabl
  */
 const CODEX_STATE_BUSY = /\btimed out waiting for state db backfill\b/u;
 /** An ACP provider CLI that the system stopped, not one that ended by itself. */
+export const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
 const KILLED_BY_SYSTEM = /\(signal SIGKILL\)/u;
+const KILLED = /\bsignal SIGKILL\b/u;
 /** A CLI that a processor stopped; `PROCESSOR_FEATURE_MISSING` tells whether a missing feature is the cause. */
 const ILLEGAL_INSTRUCTION = /\(signal SIGILL\)/u;
 /**
@@ -361,7 +362,7 @@ export interface ProviderHooks {
    */
   onProvidersReady(): Effect.Effect<void, ProviderOperationFailed>;
   /** The cleanup #handleExit used to inline: prompts, approvals, takeovers, compaction, browser. */
-  onProviderLost(client: AgentClient): void;
+  onProviderLost(client: AgentClient, lowMemoryStop: string | null): void;
   /**
    * Runs when the runtime stops a client it used for a reason other than an exit: an idle release,
    * a sign-out that an account refresh found, or a new client for the same provider. `#handleExit`
@@ -384,7 +385,8 @@ export interface ProviderHooks {
    * Runs when the own process of a Workspace only agent exits by itself. The provider's shared
    * process still runs, so nothing restarts: the next turn of this agent starts a new process.
    */
-  onAgentClientLost(agentId: string, client: AgentClient): Effect.Effect<void>;
+  onAgentClientLost(agentId: string, client: AgentClient, lowMemoryStop: string | null): Effect.Effect<void>;
+  lowMemoryStopText?(provider: AgentProvider): string | null;
   /** The shared folder, which every Workspace only agent may write besides its workspace. */
   sharedRoot(): string;
   /**
@@ -546,6 +548,8 @@ export class ProviderRuntime implements ProviderPort {
    * waited for an update that was cancelled. The idle check restarts each after its turn.
    */
   readonly #environmentReloadPending = new Set<AgentProvider>();
+  readonly #environmentReloadWaitsSince = new Map<AgentProvider, number>();
+  readonly #endpointWaitShown = new Map<AgentProvider, string>();
   readonly #lastUsed = new Map<AgentProvider, number>();
   /** The compaction mode of each provider's last process. An idle release keeps it. */
   readonly #compactionModes = new Map<AgentProvider, NonNullable<AgentClient["contextCompaction"]>>();
@@ -879,9 +883,11 @@ export class ProviderRuntime implements ProviderPort {
         const withAccounts = accounts
           ? { ...withSource, accounts, ...(pool ? { accountPool: pool } : {}) }
           : withSource;
+        const pending = isCustomProviderHarness(row.id) && this.#hooks.endpointsPending?.(row.id);
+        const waitFor = pending ? this.#endpointsWaitFor(row.id) : null;
         const endpointsPending =
           isCustomProviderHarness(row.id) && this.#hooks.endpointsPending
-            ? { endpointsPending: this.#hooks.endpointsPending(row.id) }
+            ? { endpointsPending: pending === true, ...(waitFor ? { endpointsWaitFor: waitFor } : {}) }
             : {};
         return this.#restartsWhenIdle.has(row.id)
           ? { ...withAccounts, ...endpointsPending, restartPending: true }
@@ -1060,7 +1066,8 @@ export class ProviderRuntime implements ProviderPort {
     if (this.#hooks.isStopping() || this.#status.phase !== "ready") return;
     if (this.#customAgentsReloadPending && !this.#hooks.isProviderBusy("acp")) yield* this.reloadCustomAgents();
     for (const provider of this.#environmentReloadPending) {
-      if (!this.#hooks.isProviderBusy(provider)) yield* this.#reloadAgentEnvironment(provider);
+      if (this.#hooks.isProviderBusy(provider)) this.#showEndpointWait(provider);
+      else yield* this.#reloadAgentEnvironment(provider);
     }
     const now = Date.now();
     for (const [provider, client] of this.#clients) {
@@ -1155,6 +1162,28 @@ export class ProviderRuntime implements ProviderPort {
   }, Effect.uninterruptible).bind(this);
 
   /** Closes the idle threads of each client and each Workspace only process, when memory is low. */
+  #endpointsWaitFor(provider: AgentProvider): string[] | null {
+    if (!this.#environmentReloadPending.has(provider)) return null;
+    if (!this.#holdsBackgroundWork(provider, this.#environmentReloadWaitsSince.get(provider) ?? Date.now()))
+      return null;
+    const threads = this.#clients.get(provider)?.backgroundWorkThreads?.() ?? [];
+    const agentIds = threads.flatMap((threadId) => this.#conversation.agentForThread(threadId) ?? []);
+    return [...new Set(agentIds)].slice(0, MAX_ENDPOINT_WAIT_AGENTS);
+  }
+
+  #holdsBackgroundWork(provider: AgentProvider, waitingSince: number): boolean {
+    if (Date.now() - waitingSince >= PROVIDER_BACKGROUND_WORK_WAIT_MS) return false;
+    return (this.#clients.get(provider)?.backgroundWorkThreads?.().length ?? 0) > 0;
+  }
+
+  #showEndpointWait(provider: AgentProvider): void {
+    if (!isCustomProviderHarness(provider)) return;
+    const shown = JSON.stringify(this.#endpointsWaitFor(provider));
+    if (this.#endpointWaitShown.get(provider) === shown) return;
+    this.#endpointWaitShown.set(provider, shown);
+    this.#setStatus({});
+  }
+
   readonly releaseIdleThreads = Effect.fn("ProviderRuntime.releaseIdleThreads")(function* (this: ProviderRuntime) {
     for (const client of this.#clients.values()) if (client.releaseIdleThreads) yield* client.releaseIdleThreads();
     for (const { client } of this.#confined.values()) if (client.releaseIdleThreads) yield* client.releaseIdleThreads();
@@ -2529,6 +2558,7 @@ export class ProviderRuntime implements ProviderPort {
     harness: CustomProviderHarness,
   ): Effect.fn.Return<CustomProviderRestart> {
     this.#environmentReloadPending.delete(harness);
+    this.#endpointWaitShown.delete(harness);
     if (!this.#clients.has(harness)) {
       // A process stopped for idle keeps its old catalogue, and only an agent's turn starts it again.
       // A new endpoint would then list no model, so no agent could be set to it (#4443). The start is
@@ -2576,8 +2606,10 @@ export class ProviderRuntime implements ProviderPort {
     if (!this.#clients.has(provider)) return;
     if (this.#hooks.isProviderBusy(provider)) {
       this.#environmentReloadPending.add(provider);
+      this.#showEndpointWait(provider);
       return;
     }
+    this.#endpointWaitShown.delete(provider);
     const result = yield* Effect.result(
       this.#runProviderConnectionCommand(provider, () => this.#reprobeProvider(provider)),
     );
@@ -2873,6 +2905,7 @@ export class ProviderRuntime implements ProviderPort {
           this.cancelProviderRestart(provider);
           this.#environmentReloadPending.delete(provider);
           // The new copy runs from now on, also when a client of the user's CLI ran during the update.
+          this.#endpointWaitShown.delete(provider);
           this.#installedFallback.delete(provider);
           // An update asks for BINDER's copy, so it ends the choice of the user's own CLI.
           if (this.#installedChosen.delete(provider))
@@ -3187,7 +3220,7 @@ export class ProviderRuntime implements ProviderPort {
   }, Effect.uninterruptible);
 
   /** True when `client` was an agent's own process. Its exit restarts nothing; see `onAgentClientLost`. */
-  #handleConfinedExit(client: AgentClient, error: Error): boolean {
+  #handleConfinedExit(client: AgentClient, error: Error, lowMemoryStop: string | null): boolean {
     const entry = [...this.#confined].find(([, confined]) => confined.client === client);
     if (!entry) return false;
     const [agentId] = entry;
@@ -3195,7 +3228,7 @@ export class ProviderRuntime implements ProviderPort {
     if (this.#hooks.isStopping()) return true;
     Effect.runFork(client.stop().pipe(Effect.ignore, Effect.forkIn(this.#scope)));
     this.#conversation.unloadClientThreads(client);
-    Effect.runFork(this.#hooks.onAgentClientLost(agentId, client).pipe(Effect.forkIn(this.#scope)));
+    Effect.runFork(this.#hooks.onAgentClientLost(agentId, client, lowMemoryStop).pipe(Effect.forkIn(this.#scope)));
     this.#emitProviderError(client.provider, "exited", new Error(this.#redactMcp(error.message)), agentId);
     return true;
   }
@@ -4622,13 +4655,24 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #handleExit(client: AgentClient, exit: Error): void {
-    const error = this.#withExitDetail(exit);
-    if (this.#handleConfinedExit(client, error)) return;
+    const detailed = this.#withExitDetail(exit);
+    const lowMemoryStop =
+      KILLED.test(exit.message) && KILLED.test(detailed.message)
+        ? (this.#hooks.lowMemoryStopText?.(client.provider) ?? null)
+        : null;
+    if (lowMemoryStop !== null) {
+      logger.warn("A provider stopped while the server was low on memory.", {
+        provider: client.provider,
+        exit: shortenDiagnostic(this.#redactMcp(redactText(detailed.message))),
+      });
+    }
+    const error = lowMemoryStop === null ? detailed : withLowMemoryStop(detailed, lowMemoryStop);
+    if (this.#handleConfinedExit(client, error, lowMemoryStop)) return;
     if (this.#clients.get(client.provider) !== client || this.#hooks.isStopping()) return;
     this.#clients.delete(client.provider);
     Effect.runFork(client.stop().pipe(Effect.ignore, Effect.forkIn(this.#scope)));
     this.#conversation.clearLoadedThreads();
-    this.#hooks.onProviderLost(client);
+    this.#hooks.onProviderLost(client, lowMemoryStop);
     this.#exitRecovery.add(client.provider);
     this.#emitProviderError(client.provider, "exited", error);
     // A process that ran for a while was a good start, and its exit is not one more failure.

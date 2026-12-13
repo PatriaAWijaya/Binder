@@ -1,5 +1,6 @@
 import { DEFAULT_TEAM_MEMBER_LIMIT } from "./input-limits";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
+import { GOOGLE_MCP_FREE_DAILY_UNITS } from "./signal-protocol/google-oauth";
 
 export type BillingPlanId = "starter" | "standard" | "pro";
 export type BillingInterval = "month" | "year";
@@ -55,6 +56,20 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
   { id: "standard", storageGb: 50, memberLimit: 5, siteLimit: 10, relativeSpeed: 2 },
   { id: "pro", storageGb: 100, memberLimit: 10, siteLimit: 50, relativeSpeed: 4 },
 ];
+
+const GOOGLE_MCP_PLAN_DAILY_UNITS: Readonly<Record<BillingPlanId, number>> = {
+  starter: GOOGLE_MCP_FREE_DAILY_UNITS,
+  standard: GOOGLE_MCP_FREE_DAILY_UNITS,
+  pro: GOOGLE_MCP_FREE_DAILY_UNITS,
+};
+
+export const GOOGLE_MCP_PLANS_RAISE_LIMIT = BILLING_PLAN_IDS.some(
+  (plan) => GOOGLE_MCP_PLAN_DAILY_UNITS[plan] !== GOOGLE_MCP_FREE_DAILY_UNITS,
+);
+
+export function googleMcpDailyUnits(plan: BillingPlanId | null): number {
+  return plan === null ? GOOGLE_MCP_FREE_DAILY_UNITS : GOOGLE_MCP_PLAN_DAILY_UNITS[plan];
+}
 
 /**
  * The storage of each plan in GB for a hosted server on a machine of the operator (a VPS). That
@@ -310,6 +325,16 @@ export interface BillingServerPlan {
    * storage tiers.
    */
   storageUpgrades?: BillingStorageUpgrade[];
+  /**
+   * The plans the owner can move this server to, with the list price of one period in the minor
+   * unit of `currency`. Null for a plan with no fixed amount. Absent when the account server does
+   * not offer a move, or is from before plan moves.
+   */
+  planOptions?: BillingPlanOption[];
+  /** The plan a scheduled move takes this server to. Absent when no move is scheduled. */
+  scheduledPlan?: BillingPlanId;
+  /** A plan move in progress. Absent when none runs. */
+  move?: BillingPlanMove;
 }
 
 /** A larger disk that the owner of a server can buy. */
@@ -422,7 +447,26 @@ function parseBillingServerPlan(value: unknown): BillingServerPlan | null {
     ...(isStorageGb(value.storageGb) ? { storageGb: value.storageGb } : {}),
     // An older account server sends no upgrades; the plan then has none.
     ...(Array.isArray(value.storageUpgrades) ? { storageUpgrades: parseStorageUpgrades(value.storageUpgrades) } : {}),
+    // An account server from before plan moves sends none of these; the plan then has no move.
+    ...(Array.isArray(value.planOptions) ? { planOptions: parseBillingPlanOptions(value.planOptions) } : {}),
+    ...(isOneOf(BILLING_PLAN_IDS, value.scheduledPlan) ? { scheduledPlan: value.scheduledPlan } : {}),
+    ...(isOneOf(BILLING_PLAN_MOVES, value.move) ? { move: value.move } : {}),
   };
+}
+
+/** The plan options of one sent server plan that this app can read. The rest is left out. */
+function parseBillingPlanOptions(value: readonly unknown[]): BillingPlanOption[] {
+  const options: BillingPlanOption[] = [];
+  for (const item of value) {
+    if (
+      isDynamicRecord(item) &&
+      isOneOf(BILLING_PLAN_IDS, item.plan) &&
+      (item.amount === null || isBillingAmount(item.amount))
+    ) {
+      options.push({ plan: item.plan, amount: item.amount });
+    }
+  }
+  return options;
 }
 
 /**
@@ -483,4 +527,98 @@ export function isStripeCheckoutUrl(value: unknown): value is string {
 /** Returns the Stripe page URL from a `{ url }` response, or null when it is not a Stripe page. */
 export function parseBillingSessionUrl(value: unknown): string | null {
   return isDynamicRecord(value) && isStripeHostedUrl(value.url) ? value.url : null;
+}
+
+export const BILLING_PLAN_CHANGE_KINDS = ["upgrade", "downgrade", "keep"] as const;
+
+export const BILLING_PLAN_MOVES = ["pending", "requested"] as const;
+
+export type BillingPlanChangePreview =
+  | {
+      kind: "upgrade";
+      plan: BillingPlanId;
+      charge: number;
+      credit: number;
+      tax: number;
+      amountDue: number;
+      nextAmount: number | null;
+      periodEnd: number | null;
+      prorationDate: number;
+    }
+  | { kind: "downgrade" | "keep"; plan: BillingPlanId; nextAmount: number | null; periodEnd: number | null };
+
+export interface BillingPlanChangeRequest {
+  subscriptionId: string;
+  plan: BillingPlanId;
+  prorationDate?: number;
+}
+
+export type BillingPlanMove = (typeof BILLING_PLAN_MOVES)[number];
+
+export interface BillingPlanMoveRequest {
+  subscriptionId: string;
+}
+
+export interface BillingPlanOption {
+  plan: BillingPlanId;
+  amount: number | null;
+}
+
+export function parseBillingPlanChangePreview(value: unknown): BillingPlanChangePreview | null {
+  if (
+    !isDynamicRecord(value) ||
+    !isOneOf(BILLING_PLAN_CHANGE_KINDS, value.kind) ||
+    !isOneOf(BILLING_PLAN_IDS, value.plan) ||
+    !(value.nextAmount === null || isBillingAmount(value.nextAmount)) ||
+    !(value.periodEnd === null || (isNumber(value.periodEnd) && Number.isSafeInteger(value.periodEnd)))
+  ) {
+    return null;
+  }
+  const base = { plan: value.plan, nextAmount: value.nextAmount, periodEnd: value.periodEnd };
+  if (value.kind !== "upgrade") return { kind: value.kind, ...base };
+  if (
+    !isBillingAmount(value.charge) ||
+    !isBillingAmount(value.credit) ||
+    !isBillingAmount(value.tax) ||
+    !isBillingAmount(value.amountDue) ||
+    !isProrationDate(value.prorationDate)
+  ) {
+    return null;
+  }
+  return {
+    kind: "upgrade",
+    ...base,
+    charge: value.charge,
+    credit: value.credit,
+    tax: value.tax,
+    amountDue: value.amountDue,
+    prorationDate: value.prorationDate,
+  };
+}
+
+export function parseBillingPlanChangeRequest(value: unknown): BillingPlanChangeRequest | null {
+  if (
+    !isDynamicRecord(value) ||
+    !isString(value.subscriptionId) ||
+    !SUBSCRIPTION_ID_PATTERN.test(value.subscriptionId) ||
+    !isOneOf(BILLING_PLAN_IDS, value.plan) ||
+    !(value.prorationDate === undefined || isProrationDate(value.prorationDate))
+  ) {
+    return null;
+  }
+  return {
+    subscriptionId: value.subscriptionId,
+    plan: value.plan,
+    ...(value.prorationDate === undefined ? {} : { prorationDate: value.prorationDate }),
+  };
+}
+
+export function parseBillingPlanMoveRequest(value: unknown): BillingPlanMoveRequest | null {
+  if (!isDynamicRecord(value) || !isString(value.subscriptionId) || !SUBSCRIPTION_ID_PATTERN.test(value.subscriptionId))
+    return null;
+  return { subscriptionId: value.subscriptionId };
+}
+
+function isProrationDate(value: unknown): value is number {
+  return isNumber(value) && Number.isSafeInteger(value) && value > 0;
 }

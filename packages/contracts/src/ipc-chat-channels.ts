@@ -148,6 +148,15 @@ export interface SetChannelImageInput {
   image: AvatarImageInput | null;
 }
 
+export const CHANNEL_HISTORY_SCOPE_RUN_LIMIT = 50;
+
+export interface ChannelHistoryScope {
+  after?: string;
+  before?: string;
+  taskIds?: string[];
+  excludedTaskIds?: string[];
+}
+
 export type ChannelTaskState = "queued" | "running" | "waiting" | "paused" | "completed" | "failed" | "cancelled";
 
 export interface ChannelTask {
@@ -172,6 +181,7 @@ export interface ChannelTask {
    * already had. Never stored. Absent from a host without channel-seen-subtasks-v1.
    */
   seenDependencies?: string[];
+  historyScope?: ChannelHistoryScope;
 }
 
 export interface ChannelMessage {
@@ -224,9 +234,21 @@ export interface ChannelSummary extends Channel {
  * another channel, and an agent does one channel task at a time. `channel-full`: the channel already
  * runs `CHANNEL_PARALLEL_LIMIT` tasks.
  */
+export const CHANNEL_WAIT_AGENT_LIMIT = 16;
+export const CHANNEL_WAIT_FOLDER_NAME_LIMIT = 255;
+
 export type ChannelTaskWait =
   | { taskId: string; agentId: string; reason: "agent-busy"; channelId: string; channelName: string }
-  | { taskId: string; agentId: string; reason: "channel-full" };
+  | { taskId: string; agentId: string; reason: "channel-full"; workingAgentIds?: string[] }
+  | {
+      taskId: string;
+      agentId: string;
+      reason: "resource";
+      resource: "browser" | "folder";
+      folderName?: string;
+      holderAgentId?: string;
+    }
+  | { taskId: string; agentId: string; reason: "agent-working" };
 
 export interface ChannelPage {
   channel: Channel;
@@ -239,6 +261,8 @@ export interface ChannelPage {
   oldestAt?: string;
   /** The queued tasks that wait for other work. Absent when none waits, and from a remote host. */
   waits?: ChannelTaskWait[];
+  /** The tasks that are starting now. Absent from a host without it. */
+  startingTaskIds?: string[];
 }
 
 export type ChannelCommand =
@@ -461,7 +485,32 @@ export function isChannelTask(value: unknown): value is ChannelTask {
     sequence(value.revision) &&
     sequence(value.assignmentCount) &&
     (value.error === null || isBoundedString(value.error, INPUT_LIMITS.messageText)) &&
-    (value.seenDependencies === undefined || identifiers(value.seenDependencies))
+    (value.seenDependencies === undefined || identifiers(value.seenDependencies)) &&
+    (value.historyScope === undefined || isChannelHistoryScope(value.historyScope))
+  );
+}
+
+function scopeTime(value: unknown): boolean {
+  return value === undefined || (isBoundedString(value, 80) && Number.isFinite(Date.parse(value)));
+}
+
+function scopeRuns(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (Array.isArray(value) &&
+      value.length <= CHANNEL_HISTORY_SCOPE_RUN_LIMIT &&
+      value.every(isIdentifier) &&
+      new Set(value).size === value.length)
+  );
+}
+
+export function isChannelHistoryScope(value: unknown): value is ChannelHistoryScope {
+  return (
+    isDynamicRecord(value) &&
+    scopeTime(value.after) &&
+    scopeTime(value.before) &&
+    scopeRuns(value.taskIds) &&
+    scopeRuns(value.excludedTaskIds)
   );
 }
 
@@ -520,7 +569,23 @@ export function decodeChannelPage(value: unknown): ChannelPage {
 
 function isChannelTaskWait(value: unknown): value is ChannelTaskWait {
   if (!isDynamicRecord(value) || !isIdentifier(value.taskId) || !isIdentifier(value.agentId)) return false;
-  if (value.reason === "channel-full") return true;
+  if (value.reason === "agent-working") return true;
+  if (value.reason === "channel-full")
+    return (
+      value.workingAgentIds === undefined ||
+      (Array.isArray(value.workingAgentIds) &&
+        value.workingAgentIds.length <= CHANNEL_WAIT_AGENT_LIMIT &&
+        value.workingAgentIds.every(isIdentifier))
+    );
+  if (value.reason === "resource")
+    return (
+      (value.holderAgentId === undefined || isIdentifier(value.holderAgentId)) &&
+      (value.resource === "browser"
+        ? value.folderName === undefined
+        : value.resource === "folder" &&
+          isBoundedString(value.folderName, CHANNEL_WAIT_FOLDER_NAME_LIMIT) &&
+          value.folderName.length > 0)
+    );
   return (
     value.reason === "agent-busy" &&
     isIdentifier(value.channelId) &&
@@ -649,4 +714,43 @@ export function parseChannelCommand(value: unknown): ChannelCommand {
     };
   }
   throw new Error("Provide a valid channel command.");
+}
+
+export function channelPageTasks(tasks: readonly ChannelTask[], messages: readonly ChannelMessage[]): ChannelTask[] {
+  const openRuns = new Set(tasks.flatMap((task) => (finishedChannelTask(task) ? [] : [task.rootTaskId])));
+  const linked = linksMessages(messages);
+  return tasks.filter((task) => openRuns.has(task.rootTaskId) || linked(task));
+}
+
+export function closedChannelTaskSequences(
+  newer: readonly ChannelTask[],
+  older: readonly ChannelTask[],
+  messages: readonly ChannelMessage[],
+): number[] {
+  const newerIds = new Set(newer.map((task) => task.id));
+  const closed = older.filter((task) => !newerIds.has(task.id) && !finishedChannelTask(task));
+  if (!closed.length) return [];
+  const sequences = messages.filter((item) => closed.some(linksMessages([item]))).map((item) => item.sequence);
+  return [...new Set(sequences)].sort((left, right) => right - left);
+}
+
+export function mergeChannelTasks(
+  newer: readonly ChannelTask[],
+  older: readonly ChannelTask[],
+  messages: readonly ChannelMessage[],
+): ChannelTask[] {
+  const newerIds = new Set(newer.map((task) => task.id));
+  const linked = linksMessages(messages);
+  const kept = older.filter((task) => !newerIds.has(task.id) && finishedChannelTask(task) && linked(task));
+  return kept.length ? [...kept, ...newer] : [...newer];
+}
+
+function finishedChannelTask(task: ChannelTask): boolean {
+  return task.state === "completed" || task.state === "cancelled";
+}
+
+function linksMessages(messages: readonly ChannelMessage[]): (task: ChannelTask) => boolean {
+  const taskIds = new Set(messages.map((item) => item.taskId));
+  const messageIds = new Set(messages.map((item) => item.id));
+  return (task) => taskIds.has(task.id) || messageIds.has(task.requestMessageId);
 }

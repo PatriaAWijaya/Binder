@@ -456,3 +456,14 @@ export interface RoutineFeed {
 export function isRoutineFeed(value: unknown): value is RoutineFeed {
   return isDynamicRecord(value) && (value.url === null || isString(value.url));
 }
+
+export const ROUTINE_CHECK_SCRIPT_NAME_LIMIT = 128;
+
+export function isRoutineCheckScriptName(value: unknown): value is string {
+  return (
+    isString(value) &&
+    value.length <= ROUTINE_CHECK_SCRIPT_NAME_LIMIT &&
+    /^[A-Za-z0-9_][A-Za-z0-9._-]*$/u.test(value) &&
+    !value.includes("..")
+  );
+}

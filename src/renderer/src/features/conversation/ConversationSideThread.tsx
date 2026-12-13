@@ -24,8 +24,10 @@ import type { SideThread } from "./conversation-types";
 import { useThreadMarketplaceSuggestionCard } from "./MarketplaceSuggestionChatCard";
 import { useThreadMcpSignInCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction } from "./message-backdrop";
+import { classicThreadRows, naturalThreadRows } from "./narration-rows";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
 import { createTurnSteps } from "./turn-steps";
+import { createTurnStreamHold } from "./turn-stream-hold";
 
 /**
  * A side thread in the side panel, beside the agent's own chat. Its message box takes text only:
@@ -77,6 +79,12 @@ export function ConversationSideThread(props: { threadId: string }) {
     },
     [],
     { key: "id" },
+  );
+  const streamHeld = createTurnStreamHold(() => thread()?.task.activeTurnId);
+  const shownMessages = createMemo(() =>
+    view.responseStyle === "natural"
+      ? naturalThreadRows(messages, view.agent?.provider, streamHeld)
+      : classicThreadRows(messages, view.agent?.provider),
   );
   const turnSteps = createTurnSteps({
     messages: () => messages,
@@ -191,7 +199,7 @@ export function ConversationSideThread(props: { threadId: string }) {
             limit={view.threads?.limit ?? 1}
             agent={current().agent}
             agents={view.agents}
-            messages={messages}
+            messages={shownMessages()}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}

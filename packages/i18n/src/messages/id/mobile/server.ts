@@ -13,10 +13,21 @@ export const messages = {
   "mobile.server.remoteDesktop.appUpdate": "Perbarui aplikasi untuk mengendalikan komputer.",
   "mobile.server.remoteDesktop.streamNotReady": "Komputer tidak mengirim layarnya. Coba lagi.",
   "mobile.server.remoteDesktop.failed": "Tidak bisa mengendalikan komputer.",
+  "mobile.server.remoteDesktop.networkBlocked":
+    "Jaringan memblokir koneksi ke layar komputer. Hubungkan ponsel ke Wi-Fi yang sama dengan komputer, atau coba lagi di jaringan lain.",
   "mobile.server.remoteDesktop.paused": "Kendali jarak jauh berhenti saat Anda meninggalkan aplikasi.",
   "mobile.server.remoteDesktop.reconnect": "Hubungkan lagi",
   "mobile.server.remoteDesktop.keyboard": "Keyboard",
   "mobile.server.remoteDesktop.keyboardField": "Teks untuk komputer",
+  "mobile.server.remoteDesktop.keyEscape": "Esc",
+  "mobile.server.remoteDesktop.keyTab": "Tab",
+  "mobile.server.remoteDesktop.keyControl": "Ctrl",
+  "mobile.server.remoteDesktop.keyOption": "Option",
+  "mobile.server.remoteDesktop.keyAlt": "Alt",
+  "mobile.server.remoteDesktop.keyCommand": "Cmd",
+  "mobile.server.remoteDesktop.keyWindows": "Win",
+  "mobile.server.remoteDesktop.keySuper": "Super",
+  "mobile.server.remoteDesktop.keyShift": "Shift",
   "mobile.server.remoteDesktop.keyLeft": "Panah kiri",
   "mobile.server.remoteDesktop.keyUp": "Panah atas",
   "mobile.server.remoteDesktop.keyDown": "Panah bawah",
@@ -102,6 +113,11 @@ export const messages = {
   "mobile.server.drawer.leaveFailed": "Tidak bisa keluar dari {name}",
   "mobile.server.drawer.removeFailed": "Tidak bisa menghapus {name}",
   "mobile.server.drawer.deleteFailed": "Tidak bisa menghapus {name}",
+  "mobile.server.drawer.hide": "Sembunyikan server",
+  "mobile.server.drawer.show": "Tampilkan server",
+  "mobile.server.drawer.hiddenServers": "Server tersembunyi",
+  "mobile.server.drawer.hideFailed": "{name} tidak dapat disembunyikan",
+  "mobile.server.drawer.showFailed": "{name} tidak dapat ditampilkan",
   "mobile.server.drawer.actionFailed": "BINDER tidak bisa menyelesaikan aksi ini. Coba lagi.",
   "mobile.server.drawer.moveUp": "Pindah ke atas",
   "mobile.server.drawer.moveDown": "Pindah ke bawah",
@@ -123,6 +139,11 @@ export const messages = {
   "mobile.server.drawer.join": "Gabung ke server",
   "mobile.server.drawer.add": "Tambah server",
   "mobile.server.drawer.settings": "Pengaturan",
+  "mobile.server.drawer.credits.yours": "{amount} milik Anda",
+  "mobile.server.drawer.credits.server": "{amount} di server ini",
+  "mobile.server.drawer.credits.label": "Kredit: {personal} milik Anda, {server} di {name}",
+  "mobile.server.drawer.credits.labelPersonal": "Kredit: {personal} milik Anda",
+  "mobile.server.drawer.credits.hint": "Membuka kredit Anda dan kredit server Anda",
   "mobile.server.drawer.close": "Tutup laci server",
   "mobile.server.invite.noExpiry": "{role} · Tanpa kedaluwarsa",
   "mobile.server.invite.expires": "{role} · Kedaluwarsa {date}",
@@ -147,12 +168,16 @@ export const messages = {
   "mobile.server.join.submit": "Gabung ke server",
   "mobile.server.hosted.loading": "Memuat paket…",
   "mobile.server.hosted.loadFailed": "Tidak bisa memuat paket. Coba lagi.",
+  "mobile.server.hosted.plansLoadFailed": "Paket tidak dapat dimuat",
   "mobile.server.hosted.wakeFailed": "Tidak bisa memulai server. Coba lagi.",
   "mobile.server.hosted.restartFailed": "Tidak bisa memulai ulang server. Coba lagi.",
   "mobile.server.hosted.unavailable": "Server cloud tidak tersedia untuk akun ini.",
   "mobile.server.hosted.defaultName": "Server cloud",
   "mobile.server.hosted.monthly": "Bulanan",
   "mobile.server.hosted.yearly": "Tahunan",
+  "mobile.server.hosted.plan.starter": "Starter",
+  "mobile.server.hosted.plan.standard": "Standard",
+  "mobile.server.hosted.plan.pro": "Pro",
   "mobile.server.hosted.plan.starterSummary": "Untuk satu agen dan beberapa rutinitas.",
   "mobile.server.hosted.plan.standardSummary": "Untuk tim kecil dengan rutinitas harian.",
   "mobile.server.hosted.plan.proSummary": "Untuk banyak agen dan pekerjaan browser berat.",
@@ -191,20 +216,17 @@ export const messages = {
   "mobile.server.hosted.intro.title": "Agen Anda, selalu aktif",
   "mobile.server.hosted.intro.description":
     "Server cloud menjalankan agen dan rutinitas Anda saat komputer mati. BINDER menyiapkannya dan menjaganya tetap berjalan.",
-  "mobile.server.hosted.planFacts": "{members} · {storage} · {sites} · {speed}",
-  "mobile.server.hosted.computer.title": "Di komputer Anda",
-  "mobile.server.hosted.computer.add": "Tambah server cloud",
-  "mobile.server.hosted.computer.addHint": "Di BINDER, buka Pengaturan → Server cloud dan pilih Tambah server.",
-  "mobile.server.hosted.computer.change": "Ubah paket",
-  "mobile.server.hosted.computer.changeHint": "Di BINDER, buka Pengaturan → Penagihan.",
+  "mobile.server.hosted.computerHint":
+    "Untuk mendapatkan server cloud atau mengubah paket, gunakan BINDER di komputer Anda.",
   "mobile.server.hosted.yourServers": "Server Anda",
-  "mobile.server.hosted.plans": "Paket",
-  "mobile.server.hosted.currentPlan": "Paket Anda",
   "mobile.server.hosted.soldOut": "Habis",
   "mobile.server.hosted.serverPlan": "{plan} · {interval}",
   "mobile.server.hosted.serverPlanEnds": "{plan} · {interval} · Berakhir {date}",
+  "mobile.server.hosted.serverDataKept": "{plan} · Data disimpan hingga {date}",
   "mobile.server.hosted.state.payment": "Menunggu pembayaran",
   "mobile.server.hosted.state.setup": "Menyiapkan",
+  "mobile.server.hosted.state.restoring": "Memulihkan data",
+  "mobile.server.hosted.state.moving": "Memindahkan",
   "mobile.server.hosted.state.starting": "Memulai",
   "mobile.server.hosted.state.running": "Berjalan",
   "mobile.server.hosted.state.stopped": "Berhenti",
@@ -246,10 +268,14 @@ export const messages = {
   "mobile.server.hosted.stepFailed": "gagal",
   "mobile.server.scan.notInvitation": "Kode QR ini bukan undangan BINDER.",
   "mobile.server.scan.title": "Pindai undangan",
+  "mobile.server.role.owner": "pemilik",
+  "mobile.server.role.admin": "admin",
+  "mobile.server.role.member": "anggota",
   "mobile.server.role.ownerLabel": "Pemilik",
   "mobile.server.role.adminLabel": "Admin",
   "mobile.server.role.memberLabel": "Anggota",
   "mobile.server.unavailable": "Server ini tidak lagi tersedia.",
+  "mobile.server.openUpdates": "Buka Pembaruan",
   "mobile.server.routines.timeZone": "Waktu di {zone}",
   "mobile.server.routines.todayTitle": "Hari ini · {day}",
   "mobile.server.routines.view": "Tampilan",
@@ -316,9 +342,11 @@ export const messages = {
   "mobile.server.threads.hold.serverBusy": "Menunggu. Host menjalankan giliran sebanyak yang dimungkinkan memorinya.",
   "mobile.server.threads.hold.agentBusy": "Menunggu pekerjaan lain agen ini selesai.",
   "mobile.server.threads.hold.oneTurn": "Menunggu. Penyedia agen ini menjalankan satu giliran dalam satu waktu.",
+  "mobile.server.threads.hold.signIn": "Menunggu. Penyedia agen ini perlu masuk.",
   "mobile.server.threads.offline": "Hubungkan ke server ini untuk melihat utasnya.",
   "mobile.server.threads.loading": "Memuat utas…",
   "mobile.server.threads.loadFailed": "Tidak bisa memuat utas dari beberapa agen.",
+  "mobile.server.threads.threadLoadFailed": "Utas tidak dapat dimuat",
   "mobile.server.threads.noAgents": "Server ini belum punya agen.",
   "mobile.server.threads.actions": "Aksi utas",
   "mobile.server.threads.stop": "Hentikan utas",
@@ -340,6 +368,7 @@ export const messages = {
   "mobile.server.settings.members": "Anggota",
   "mobile.server.settings.refreshing": "Menyegarkan…",
   "mobile.server.settings.refresh": "Segarkan koneksi",
+  "mobile.server.settings.refreshFailedTitle": "Koneksi tidak dapat disegarkan",
   "mobile.server.settings.restart": "Mulai ulang server",
   "mobile.server.settings.restarting": "Memulai ulang…",
   "mobile.server.settings.restartTitle": "Mulai ulang {name}?",
@@ -347,6 +376,7 @@ export const messages = {
     "Server berhenti lalu mulai lagi. Ini memakan waktu sekitar satu menit. Giliran agen yang berjalan berhenti, dan anggota kehilangan koneksi sampai server kembali. Berkas dan chat tetap ada.",
   "mobile.server.settings.restartConfirm": "Mulai ulang",
   "mobile.server.settings.restarted": "{name} sedang memulai ulang",
+  "mobile.server.settings.restartFailedTitle": "{name} tidak dapat dimulai ulang",
   "mobile.server.settings.restartUnsupported": "Perbarui BINDER di server ini untuk memulai ulangnya di sini.",
   "mobile.server.settings.leaveTitle": "Keluar dari {name}?",
   "mobile.server.settings.leaveBody": "Anda butuh undangan lain untuk bergabung lagi.",
@@ -355,6 +385,8 @@ export const messages = {
   "mobile.server.settings.removeBody":
     "Ini menghapus server dari layanan akun untuk semua anggota. Berkas dan chat di komputernya tetap ada. Untuk memakainya lagi, daftarkan dari komputer itu.",
   "mobile.server.settings.remove": "Hapus server",
+  "mobile.server.settings.hide": "Sembunyikan server",
+  "mobile.server.settings.show": "Tampilkan server",
   "mobile.server.settings.deleteTitle": "Hapus {name}?",
   "mobile.server.settings.deleteBody":
     "BINDER menghentikan server di komputernya dan memindahkan agen, chat, dan berkasnya ke Sampah komputer itu. Server keluar dari daftar server di semua perangkat Anda.",
@@ -367,6 +399,7 @@ export const messages = {
   "mobile.server.settings.changeLogo": "Ubah logo",
   "mobile.server.settings.removeLogo": "Hapus logo",
   "mobile.server.settings.identitySaveFailed": "Tidak bisa menyimpan nama dan logo server. Coba lagi.",
+  "mobile.server.settings.logoSaveFailed": "Logo tidak dapat disimpan",
   "mobile.server.settings.identityNotAllowed": "Hanya pemilik atau admin yang bisa mengubah nama dan logo server.",
   "mobile.server.settings.identityUnsupported":
     "Perbarui BINDER di server ini untuk mengubah nama dan logonya di sini.",
@@ -406,22 +439,25 @@ export const messages = {
   "mobile.server.members.linkHint": "Bagikan tautan sekali pakai untuk mengundang seseorang ke server ini.",
   "mobile.server.members.updateFailed": "Tidak bisa memperbarui anggota ini. Coba lagi.",
   "mobile.server.members.limitCount": { other: "{count} dari {limit} anggota" },
-  "mobile.server.members.loadFailed": "Tidak bisa memuat anggota. Segarkan untuk mencoba lagi.",
+  "mobile.server.members.loadFailedTitle": "Anggota tidak dapat dimuat",
   "mobile.server.members.empty": "Tidak ada anggota.",
   "mobile.server.members.loading": "Memuat anggota…",
-  "mobile.server.members.invitationsLoadFailed": "Tidak bisa memuat undangan. Segarkan untuk mencoba lagi.",
+  "mobile.server.members.invitesLoadFailedTitle": "Undangan tidak dapat dimuat",
   "mobile.server.members.permanentInviteRow":
     "{role} · Tanpa kedaluwarsa · {uses} kali bergabung · Ketuk untuk mencabut",
   "mobile.server.members.inviteRow": "{role} · Ketuk untuk mencabut",
   "mobile.server.members.revokeTitle": "Cabut undangan?",
+  "mobile.server.members.revokeFailedTitle": "Undangan tidak dapat dicabut",
   "mobile.server.members.revokeBody": "Undangan ini akan berhenti berfungsi.",
   "mobile.server.members.revoke": "Cabut",
   "mobile.server.route.settings": "Pengaturan server",
   "mobile.server.route.invite": "Undang orang",
   "mobile.server.route.member": "Anggota",
   "mobile.server.route.timezone": "Zona waktu",
+  "mobile.server.route.signalHome": "Server Signal",
   "mobile.server.route.personality": "Kepribadian agen",
   "mobile.server.route.agents": "Agen",
+  "mobile.server.route.voiceModel": "Pengenalan suara",
   "mobile.server.settings.storage": "Penyimpanan",
   "mobile.server.route.storage": "Penyimpanan",
   "mobile.server.route.storageFiles": "Semua berkas",
@@ -441,7 +477,6 @@ export const messages = {
   "mobile.server.storage.measuring": "Mengukur…",
   "mobile.server.storage.measureAgain": "Ukur lagi",
   "mobile.server.storage.loadFailed": "Penyimpanan tidak bisa diukur.",
-  "mobile.server.storage.retry": "Coba lagi",
   "mobile.server.storage.removedAgent": "Agen yang dihapus",
   "mobile.server.storage.chatCount": { one: "{count} chat", other: "{count} chat" },
   "mobile.server.storage.agents": "Agen",
@@ -508,7 +543,6 @@ export const messages = {
   "mobile.server.members.rowLabel": "{name}, {role}",
   "mobile.server.members.you": "{name} (Anda)",
   "mobile.server.members.invited": "Diundang",
-  "mobile.server.members.retry": "Coba lagi",
   "mobile.server.members.inviteNotAllowed": "Hanya pemilik atau admin yang bisa mengundang orang.",
   "mobile.server.members.inviting": "Mengundang…",
   "mobile.server.members.newLink": "Tautan baru",
@@ -520,6 +554,7 @@ export const messages = {
   "mobile.server.members.ownerHint": "Pemilik punya akses penuh ke server ini. Anda tidak bisa mengubah peran pemilik.",
   "mobile.server.members.joined": "Bergabung",
   "mobile.server.members.removeTitle": "Hapus {name}?",
+  "mobile.server.members.removeFailedTitle": "{name} tidak dapat dihapus",
   "mobile.server.members.removeBody":
     "Mereka kehilangan akses ke {server}. Mereka butuh undangan baru untuk bergabung lagi.",
   "mobile.server.members.expires": "Kedaluwarsa",
@@ -543,9 +578,44 @@ export const messages = {
   "mobile.server.settings.timezoneLoading": "Memuat zona waktu…",
   "mobile.server.settings.timezoneLoadFailed": "Tidak bisa memuat zona waktu server.",
   "mobile.server.settings.timezoneSaveFailed": "Tidak bisa menyimpan zona waktu. Coba lagi.",
-  "mobile.server.settings.timezoneUnavailable":
-    "Hubungkan ke server ini sebagai pemilik atau admin untuk mengubah zona waktunya.",
   "mobile.server.settings.timezoneUnsupported": "Perbarui BINDER di server ini untuk mengubah zona waktunya di sini.",
+  "mobile.server.settings.signalHomeAutomatic": "Otomatis",
+  "mobile.server.settings.signalHomeNearest": "Server Signal terdekat",
+  "mobile.server.settings.signalHomeInUse": "Digunakan: {name}",
+  "mobile.server.settings.signalHomeLoading": "Mengukur server Signal…",
+  "mobile.server.settings.signalHomeSaveFailed": "Server Signal tidak dapat diubah. Coba lagi.",
+  "mobile.server.settings.signalHomeUnsupported":
+    "Perbarui BINDER di server ini untuk mengubah server Signal-nya di sini.",
+  "mobile.server.settings.signalHomeDescription":
+    "Anggota terhubung ke server ini melalui server Signal ini. Server Signal dengan latensi lebih rendah memberikan koneksi yang lebih cepat.",
+  "mobile.server.settings.signalHomeFallback":
+    "{chosen} tidak merespons. Server menggunakan {name} sampai {chosen} merespons lagi.",
+  "mobile.server.settings.signalHomeMoving":
+    "Server berpindah ke {name}. Anggota akan terhubung kembali dalam beberapa detik.",
+  "mobile.server.settings.signalHomeLoadFailed": "Server Signal tidak dapat dimuat.",
+  "mobile.server.settings.signalHomeLatency": "{latency} ms",
+  "mobile.server.settings.signalHomeNoAnswer": "Tidak merespons",
+  "mobile.server.settings.signalHomePlaceHelsinki1": "Helsinki 1",
+  "mobile.server.settings.signalHomePlaceHelsinki2": "Helsinki 2",
+  "mobile.server.settings.signalHomePlaceSanJose1": "San Jose 1",
+  "mobile.server.settings.signalHomePlaceSanJose2": "San Jose 2",
+  "mobile.server.settings.signalHomePlaceSydney": "Sydney",
+  "mobile.server.settings.signalHomePlaceSingapore": "Singapura",
+  "mobile.server.settings.signalHomePlaceTokyo": "Tokyo",
+  "mobile.server.settings.signalHomePlaceSaoPaulo": "São Paulo",
+  "mobile.server.settings.voiceModelDescription":
+    "Agen di server ini menggunakan model ini untuk mentranskripsikan suara video yang tidak memiliki teks.",
+  "mobile.server.settings.voiceModelLoading": "Memuat pengenalan suara…",
+  "mobile.server.settings.voiceModelLoadFailed": "Tidak bisa memuat model pengenalan suara milik server.",
+  "mobile.server.settings.voiceModelSaveFailed": "Tidak bisa mengubah model pengenalan suara. Coba lagi.",
+  "mobile.server.settings.voiceModelUnsupported":
+    "Perbarui BINDER di server ini untuk mengubah pengenalan suaranya di sini.",
+  "mobile.server.settings.voiceModelReady": "Siap",
+  "mobile.server.settings.voiceModelDownloading": "Mengunduh: {percent}",
+  "mobile.server.settings.voiceModelSize": "Unduhan {size}",
+  "mobile.server.settings.voiceModelDownload": "Unduh",
+  "mobile.server.settings.voiceModelCancel": "Hentikan unduhan",
+  "mobile.server.settings.voiceModelRemove": "Hapus",
   "mobile.server.settings.keySection": "Kunci server",
   "mobile.server.settings.keyChanged": "Perubahan terakhir",
   "mobile.server.settings.keyChange": "Ubah kunci",
@@ -562,14 +632,49 @@ export const messages = {
   "mobile.server.settings.keyFollowing":
     "Server memakai kunci baru. Aplikasi ini beralih saat daftar server dimuat lagi.",
   "mobile.server.settings.keyChangeFailed": "Tidak bisa mengubah kunci server. Coba lagi.",
+  "mobile.server.settings.keyChangeFailedTitle": "Tidak bisa mengubah kunci server",
   "mobile.server.settings.keyOwnerOnly": "Hanya pemilik yang bisa mengubah kunci server.",
   "mobile.server.settings.keyUnsupported": "Perbarui BINDER di server ini untuk mengubah kuncinya di sini.",
+  "mobile.server.settings.turnLimit": "Utas pada waktu yang sama",
+  "mobile.server.settings.turnLimitDescription":
+    "Berapa banyak utas agen yang bisa berjalan pada waktu yang sama di server ini. Semakin banyak utas, semakin banyak memori yang dipakai.",
+  "mobile.server.settings.turnLimitAutomatic": "Otomatis ({count})",
+  "mobile.server.settings.turnLimitAutomaticUnlimited": "Otomatis (tanpa batas)",
+  "mobile.server.settings.turnLimitUnlimited": "Tanpa batas",
+  "mobile.server.settings.turnLimitsLoadFailed": "Tidak bisa memuat batas utas server ini.",
+  "mobile.server.settings.turnLimitsSaveFailed": "Tidak bisa menyimpan batas utas. Coba lagi.",
+  "mobile.server.settings.turnLimitsUnsupported": "Perbarui BINDER di server ini untuk mengubah batas utasnya di sini.",
+  "mobile.server.settings.agentTaskLimit": "Utas paralel per agen",
+  "mobile.server.settings.agentTaskLimitDescription":
+    "Berapa banyak utas yang bisa dijalankan setiap agen pada waktu yang sama jika agen tidak memiliki batas sendiri.",
+  "mobile.server.settings.agentTaskLimitDefault": "Bawaan ({count})",
+  "mobile.server.settings.agentLimit": "Agen di server ini",
+  "mobile.server.settings.agentLimitDescription": {
+    one: "Berapa banyak agen yang bisa dimiliki server ini. Saat ini ada {count} agen.",
+    other: "Berapa banyak agen yang bisa dimiliki server ini. Saat ini ada {count} agen.",
+  },
+  "mobile.server.settings.agentLimitDefault": "Bawaan ({count})",
+  "mobile.server.settings.agentLimitOldApps":
+    "Jika server ini memiliki lebih dari {count} agen, aplikasi BINDER yang belum diperbarui tidak bisa terhubung ke server ini sampai diperbarui.",
+  "mobile.server.settings.agentLimitLoadFailed": "Tidak bisa memuat batas agen server ini.",
+  "mobile.server.settings.agentLimitSaveFailed": "Tidak bisa menyimpan batas agen. Coba lagi.",
+  "mobile.server.settings.agentLimitUnsupported": "Perbarui BINDER di server ini untuk mengubah batas agennya di sini.",
   "mobile.server.settings.memoryLimit": "Memori per agen",
   "mobile.server.settings.memoryLimitDescription": "Berapa banyak memori yang bisa disimpan tiap agen di server ini.",
   "mobile.server.settings.memoryLimitLoadFailed": "Tidak bisa memuat batas memori server ini.",
   "mobile.server.settings.memoryLimitSaveFailed": "Tidak bisa menyimpan batas memori. Coba lagi.",
   "mobile.server.settings.memoryLimitUnsupported":
     "Perbarui BINDER di server ini untuk mengubah batas memorinya di sini.",
+  "mobile.server.settings.mediaApprovalCredits": "Tanya sebelum menghabiskan lebih dari",
+  "mobile.server.settings.mediaApprovalCreditsUnit": "kredit",
+  "mobile.server.settings.mediaApprovalCreditsLoadFailed": "Tidak bisa memuat batas persetujuan kredit server ini.",
+  "mobile.server.settings.mediaApprovalCreditsSaveFailed": "Tidak bisa menyimpan batas persetujuan kredit. Coba lagi.",
+  "mobile.server.settings.mediaApprovalCreditsUnsupported":
+    "Perbarui BINDER di server ini untuk mengubah batas persetujuan kreditnya di sini.",
+  "mobile.server.settings.mediaApprovalAgents": "Agen boleh memakai kredit",
+  "mobile.server.settings.mediaApprovalAgentsSaveFailed": "Tidak bisa mengubah pemakaian kredit oleh agen. Coba lagi.",
+  "mobile.server.settings.mediaApprovalAsk": "Tanya saat kredit diperlukan",
+  "mobile.server.settings.mediaApprovalAskSaveFailed": "Tidak bisa mengubah permintaan kredit. Coba lagi.",
   "mobile.server.settings.memoryReview": "Tinjauan memori",
   "mobile.server.settings.memoryReviewDescription":
     "Seberapa sering agen di server ini menyimpan fakta penting dari chatnya di latar belakang.",
@@ -587,18 +692,34 @@ export const messages = {
   "mobile.server.settings.browsingMemoryDescription":
     "Saat Anda mengendalikan browser agen, agen mempelajari cara kerja situs dari halaman dan tombol yang Anda pakai. Teks yang diketik tidak disimpan.",
   "mobile.server.settings.browsingMemoryLoadFailed": "Tidak bisa memuat pengaturan penjelajahan.",
+  "mobile.server.settings.remoteChatContent": "Muat konten jarak jauh di chat",
+  "mobile.server.settings.remoteChatContentDescription":
+    "Tampilkan gambar dan ikon situs dari situs web lain di chat. Jika dimatikan, semuanya tampil sebagai tautan, dan diagram serta halaman hanya dimuat saat Anda mengetuk. Ini berlaku untuk semua orang di server ini.",
+  "mobile.server.settings.remoteChatContentLoadFailed": "Tidak bisa memuat pengaturan konten jarak jauh.",
   "mobile.server.settings.learningSaveFailed": "Tidak bisa menyimpan pengaturan ini. Coba lagi.",
   "mobile.server.settings.learningUnsupported": "Perbarui BINDER di server ini untuk mengubah pengaturan ini di sini.",
   "mobile.server.settings.responseStyleDescription":
     "Alami: agen mengirim pembaruan singkat selagi bekerja, dan chat menampilkannya. Klasik: agen menjawab sekali, saat selesai.",
   "mobile.server.settings.responseStyleNatural": "Alami",
   "mobile.server.settings.responseStyleClassic": "Klasik",
+  "mobile.server.settings.customBehavior": "Perilaku khusus",
+  "mobile.server.settings.sharedInstructions": "Tentang saya dan aturan",
+  "mobile.server.settings.sharedInstructionsDescription":
+    "Setiap agen di server ini membaca teks ini. Jika instruksi milik agen berbeda, instruksi agen yang dipakai. Agen juga memakainya di chat semua anggota server ini.",
+  "mobile.server.settings.aboutUser": "Tentang saya",
+  "mobile.server.settings.aboutUserPlaceholder":
+    "Nama Anda, pekerjaan Anda, dan hal yang harus diketahui agen tentang Anda.",
+  "mobile.server.settings.sharedRules": "Aturan untuk setiap agen",
+  "mobile.server.settings.sharedRulesPlaceholder":
+    "Misalnya: Tulis dalam bahasa Inggris Britania. Tanya sebelum Anda mengirim email.",
+  "mobile.server.settings.sharedInstructionsLoadFailed": "Tidak bisa memuat Tentang saya dan aturan.",
+  "mobile.server.settings.sharedInstructionsSaveFailed": "Tidak bisa menyimpan teks. Coba lagi.",
+  "mobile.server.settings.sharedInstructionsUnsupported":
+    "Perbarui BINDER di server ini untuk mengubah Tentang saya dan aturan di sini.",
   "mobile.server.settings.personalityLoadFailed": "Tidak bisa memuat kepribadian server.",
   "mobile.server.settings.personalitySaveFailed": "Tidak bisa menyimpan gaya respons. Coba lagi.",
   "mobile.server.settings.personalityUnsupported":
     "Perbarui BINDER di server ini untuk mengubah gaya responsnya di sini.",
-  "mobile.server.settings.agentsUnavailable":
-    "Hubungkan ke server ini sebagai pemilik atau admin untuk mengubah pengaturan agennya.",
   "mobile.server.route.browserProfiles": "Profil browser",
   "mobile.server.browserProfiles.unavailable":
     "Hanya pemilik atau admin server yang online yang bisa mengelola profil browsernya.",
@@ -628,6 +749,8 @@ export const messages = {
   "mobile.server.browserProfiles.addAgents": "Tambah agen",
   "mobile.server.browserProfiles.agentsHint":
     "Ketukan memberikan profil ini ke agen, atau mengembalikannya ke profil bersama. Perubahan menutup tab terbuka agen.",
+  "mobile.server.browserProfiles.movedNote":
+    "Login situs tetap ada di profil lama. Agen yang dipindahkan harus masuk lagi ke situs ini.",
   "mobile.server.browserProfiles.clear": "Bersihkan data",
   "mobile.server.browserProfiles.clearTitle": "Bersihkan data dari {name}?",
   "mobile.server.browserProfiles.clearBody":
@@ -667,6 +790,7 @@ export const messages = {
   "mobile.server.browserProxies.gone": "Proksi ini tidak lagi ada di server.",
   "mobile.server.browserProxies.editTitle": "Ubah {name}?",
   "mobile.server.browserProxies.address": "Alamat",
+  "mobile.server.browserProxies.addressPlaceholder": "socks5://user:password@host:1080",
   "mobile.server.browserProxies.addressHint":
     "Pakai socks5, http, atau https. Nama pengguna dan kata sandi opsional. Kata sandi tetap terenkripsi di komputer yang menjalankan server.",
   "mobile.server.browserProxies.addressInvalid":
@@ -696,7 +820,6 @@ export const messages = {
   "mobile.server.vault.unsupported": "Perbarui BINDER di server ini untuk mengelola Brankasnya di sini.",
   "mobile.server.vault.loading": "Memuat Brankas…",
   "mobile.server.vault.loadFailed": "Tidak bisa membaca Brankas server ini.",
-  "mobile.server.vault.retry": "Coba lagi",
   "mobile.server.vault.statusUnavailable":
     "{host} tidak punya penyimpanan rahasia, jadi Brankasnya tidak bisa menyimpan item.",
   "mobile.server.vault.statusUnreadable":
@@ -727,6 +850,7 @@ export const messages = {
     "Berkas ini terlalu besar untuk dikirim dari ponsel. Impor di BINDER pada {host}.",
   "mobile.server.vault.importReadFailed": "Tidak bisa membaca berkas.",
   "mobile.server.vault.importFailed": "Tidak bisa mengimpor berkas. Coba lagi.",
+  "mobile.server.vault.importFailedTitle": "Tidak bisa mengimpor kata sandi",
   "mobile.server.vault.newLogin": "Login baru",
   "mobile.server.vault.newCard": "Kartu baru",
   "mobile.server.vault.newContact": "Info kontak baru",
@@ -753,7 +877,9 @@ export const messages = {
   "mobile.server.vault.nameOnCard": "Nama di kartu",
   "mobile.server.vault.cardNumber": "Nomor kartu",
   "mobile.server.vault.expMonth": "Bulan",
+  "mobile.server.vault.expMonthPlaceholder": "MM",
   "mobile.server.vault.expYear": "Tahun",
+  "mobile.server.vault.expYearPlaceholder": "YYYY",
   "mobile.server.vault.securityCode": "Kode keamanan",
   "mobile.server.vault.billingContact": "Alamat penagihan",
   "mobile.server.vault.billingNone": "Tidak ada",
@@ -765,6 +891,7 @@ export const messages = {
   "mobile.server.vault.fullName": "Nama lengkap",
   "mobile.server.vault.address": "Alamat",
   "mobile.server.vault.address2": "Alamat baris 2",
+  "mobile.server.vault.address2Placeholder": "Apt 4B",
   "mobile.server.vault.city": "Kota",
   "mobile.server.vault.region": "Provinsi atau wilayah",
   "mobile.server.vault.postalCode": "Kode pos",
@@ -861,6 +988,7 @@ export const messages = {
   "mobile.server.connectors.statusExpired": "Kedaluwarsa",
   "mobile.server.connectors.statusPaused": "Dijeda",
   "mobile.server.connectors.readFailed": "Tidak bisa membaca status koneksi ini.",
+  "mobile.server.connectors.loadFailedTitle": "Tidak bisa memuat konektor ini",
   "mobile.server.connectors.actionFailed": "Tidak bisa mengubah koneksi {name}. Coba lagi.",
   "mobile.server.connectors.openFailed": "Tidak bisa membuka halaman yang diberikan server.",
   "mobile.server.connectors.reconnect": "Hubungkan lagi",
@@ -870,6 +998,7 @@ export const messages = {
   "mobile.server.connectors.noAgent": "Belum ada agen yang menjawab",
   "mobile.server.connectors.addAgent": "Tambah agen",
   "mobile.server.connectors.later": "Nanti",
+  "mobile.server.connectors.bitwarden.title": "Bitwarden",
   "mobile.server.connectors.bitwarden.description": "Isi login browser di {host} dari Bitwarden atau Vaultwarden.",
   "mobile.server.connectors.bitwarden.howItWorks":
     "{host} masuk dengan CLI Bitwarden miliknya. Di brankas Anda, buat folder bernama Shared with BINDER dan taruh hanya login yang boleh dipakai agen di dalamnya. Di brankas web, buka Pengaturan › Keamanan › Kunci dan lihat kunci API Anda.",
@@ -886,6 +1015,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.connectingBody":
     "{host} sedang masuk ke Bitwarden. Masuk pertama bisa memakan waktu beberapa menit.",
   "mobile.server.connectors.bitwarden.folderTitle": "Folder bersama",
+  "mobile.server.connectors.bitwarden.folderName": "Dibagikan dengan BINDER",
   "mobile.server.connectors.bitwarden.folderKind": "Folder di Bitwarden",
   "mobile.server.connectors.bitwarden.folderFooter":
     "Pindahkan login ke folder ini di Bitwarden agar agen bisa masuk dengannya. Hapus untuk berhenti.",
@@ -893,6 +1023,7 @@ export const messages = {
   "mobile.server.connectors.bitwarden.disconnectTitle": "Putuskan Bitwarden?",
   "mobile.server.connectors.bitwarden.disconnectBody":
     "{host} menghapus kunci API dan kata sandi utama. Agen di {host} tidak bisa lagi mengisi login dari Bitwarden.",
+  "mobile.server.connectors.github.title": "GitHub",
   "mobile.server.connectors.github.description":
     "Tiap agen di {host} bisa memakai repositori, issue, dan pull request GitHub Anda, serta gh dan git.",
   "mobile.server.connectors.github.unavailable": "BINDER di server ini tidak bisa menghubungkan GitHub.",
@@ -923,11 +1054,13 @@ export const messages = {
   "mobile.server.connectors.github.disconnectTitle": "Putuskan GitHub?",
   "mobile.server.connectors.github.disconnectBody":
     "Ini menghapus login @{login} dari {host}, dan setiap agen kehilangan perkakas GitHub, gh, dan git. Lalu GitHub terbuka, tempat Anda bisa mencabut BINDER.",
+  "mobile.server.connectors.onePassword.title": "1Password",
   "mobile.server.connectors.onePassword.description":
     "Bagikan brankas 1Password khusus dengan BINDER di {host} lewat akun layanan, agar agen di {host} bisa masuk ke situs di browsernya.",
   "mobile.server.connectors.onePassword.howItWorks":
     "Di 1Password.com, buat akun layanan yang hanya bisa membaca brankas yang Anda bagikan dengan BINDER, lalu tempel tokennya di sini. {host} memeriksa token dan menyimpannya; ponsel ini tidak. Agen tidak pernah melihat kata sandi.",
   "mobile.server.connectors.onePassword.token": "Token akun layanan",
+  "mobile.server.connectors.onePassword.tokenPlaceholder": "ops_…",
   "mobile.server.connectors.onePassword.connect": "Hubungkan 1Password",
   "mobile.server.connectors.onePassword.connecting": "Menghubungkan…",
   "mobile.server.connectors.onePassword.connectingBody":
@@ -940,10 +1073,14 @@ export const messages = {
   "mobile.server.connectors.onePassword.disconnectTitle": "Putuskan 1Password?",
   "mobile.server.connectors.onePassword.disconnectBody":
     "{host} melupakan token. Brankas dan akun layanan tetap di 1Password; hapus di sana bila tidak lagi dibutuhkan.",
+  "mobile.server.connectors.protonPass.title": "Proton Pass",
   "mobile.server.connectors.protonPass.description":
     "Bagikan satu brankas Proton Pass dengan BINDER di {host}, agar agen di {host} bisa masuk ke situs di browsernya.",
   "mobile.server.connectors.protonPass.keyHelp":
     "Di Proton Pass, buat kunci akses yang hanya bisa membaca brankas yang Anda bagikan dengan BINDER, lalu tempel di sini. {host} menyimpan kunci; ponsel ini tidak.",
+  "mobile.server.connectors.protonPass.keyPlaceholder": "pst_…",
+  "mobile.server.connectors.protonPass.plan":
+    "Paket Proton Anda tidak menyertakan tool baris perintah Proton Pass. Tool ini memerlukan paket Proton yang menyertakan Pass Plus. Paket berbayar lain, seperti Mail Plus, tidak menyertakannya. Ubah paket akun Anda, lalu hubungkan lagi.",
   "mobile.server.connectors.passwordManager.unavailable": "{name} tidak tersedia di server ini.",
   "mobile.server.connectors.passwordManager.howItWorks":
     "Masuk ke {name} di ponsel ini. Lalu {host} membuat brankas bersama dan hanya baca kunci akses untuk itu, dan menyimpan hanya kunci itu. Agen tidak pernah melihat kata sandi.",
@@ -972,8 +1109,6 @@ export const messages = {
   "mobile.server.connectors.passwordManager.keyReadOnly": "Hanya baca",
   "mobile.server.connectors.passwordManager.keyExpires": "Hanya baca. Kedaluwarsa {date}.",
   "mobile.server.connectors.passwordManager.keyExpired": "Kedaluwarsa {date}",
-  "mobile.server.connectors.passwordManager.plan":
-    "Perkakas baris perintah {name} butuh paket berbayar. Ubah paket akun Anda, lalu hubungkan lagi.",
   "mobile.server.connectors.passwordManager.expiredTitle": "Kunci {name} kedaluwarsa",
   "mobile.server.connectors.passwordManager.expiredBody":
     "Agen di {host} tidak bisa masuk dengan login bersama Anda sampai Anda menghubungkan lagi.",
@@ -981,6 +1116,7 @@ export const messages = {
   "mobile.server.connectors.passwordManager.disconnectTitle": "Putuskan {name}?",
   "mobile.server.connectors.passwordManager.disconnectBody":
     "{host} menghapus kunci aksesnya. Brankas dan loginnya tetap di akun {name} Anda.",
+  "mobile.server.connectors.slack.title": "Slack",
   "mobile.server.connectors.slack.description":
     "Orang menyebut @BINDER di Slack atau mengirim pesan langsung. Orkestrator Slack bertanya ke agen yang tepat dan menjawab.",
   "mobile.server.connectors.slack.attention": {
@@ -1024,6 +1160,7 @@ export const messages = {
   "mobile.server.connectors.slack.agentPromptBody":
     "Agen baru ini menjawab semua yang dikirim orang ke @BINDER di {workspace}.",
   "mobile.server.connectors.slack.installFailed": "Slack tidak menyelesaikan pemasangan. Coba lagi.",
+  "mobile.server.connectors.discord.title": "Discord",
   "mobile.server.connectors.discord.description":
     "Orang menyebut @BINDER di kanal server Discord. Orkestrator Discord bertanya ke agen yang tepat dan menjawab.",
   "mobile.server.connectors.discord.attention": {
@@ -1067,6 +1204,7 @@ export const messages = {
   "mobile.server.connectors.discord.agentPromptBody":
     "Agen baru ini menjawab semua yang dikirim orang ke @BINDER di {workspace}.",
   "mobile.server.connectors.discord.installFailed": "Discord tidak menyelesaikan otorisasi. Coba lagi.",
+  "mobile.server.connectors.telegram.title": "Telegram",
   "mobile.server.connectors.telegram.description":
     "Tambahkan bot BINDER ke grup Telegram atau buka chat langsung dengannya. Orkestrator Telegram bertanya ke agen yang tepat dan menjawab.",
   "mobile.server.connectors.telegram.attention": {
@@ -1108,6 +1246,7 @@ export const messages = {
   "mobile.server.connectors.telegram.disconnectKept": "Percakapan dan Orkestrator Telegram tetap di BINDER.",
   "mobile.server.connectors.telegram.disconnectDeleted":
     "Ini chat terakhir, jadi Orkestrator Telegram dan percakapannya dihapus dari BINDER.",
+  "mobile.server.connectors.whatsapp.title": "WhatsApp",
   "mobile.server.connectors.whatsapp.description":
     "Tautkan nomor WhatsApp ke server ini. Orkestrator WhatsApp bertanya ke agen yang tepat dan menjawab.",
   "mobile.server.connectors.whatsapp.attention": {
@@ -1195,6 +1334,16 @@ export const messages = {
   "mobile.server.connectors.whatsapp.sendersLimit": "Nomor bisa mengizinkan sampai {count} kontak dan grup.",
   "mobile.server.connectors.whatsapp.senderGroup": "Grup",
   "mobile.server.connectors.whatsapp.removeSender": "Hapus",
+  "mobile.server.connectors.whatsapp.senderReadOnlyRow": "{kind} · Hanya baca",
+  "mobile.server.connectors.whatsapp.makeReadOnly": "Jadikan hanya baca",
+  "mobile.server.connectors.whatsapp.allowWork": "Izinkan memberi tugas",
+  "mobile.server.connectors.whatsapp.readOnlyDetail":
+    "Hanya baca: agen bisa membaca chat ini, dan BINDER tidak pernah menulis di dalamnya.",
+  "mobile.server.connectors.whatsapp.senderEveryMessageRow": "{kind} · Setiap pesan",
+  "mobile.server.connectors.whatsapp.answerEveryMessage": "Jawab setiap pesan",
+  "mobile.server.connectors.whatsapp.answerMentionsOnly": "Jawab hanya saat disebut",
+  "mobile.server.connectors.whatsapp.everyMessageDetail":
+    "Setiap pesan: agen membaca setiap pesan di grup ini dan hanya menjawab saat pesan ditujukan kepadanya.",
   "mobile.server.connectors.whatsapp.addContact": "Tambah kontak",
   "mobile.server.connectors.whatsapp.addGroup": "Tambah grup",
   "mobile.server.connectors.whatsapp.contactTitle": "Tambah kontak",
@@ -1235,6 +1384,7 @@ export const messages = {
   "mobile.server.providers.unsupported": "Perbarui BINDER di server ini untuk mengelola penyedianya di sini.",
   "mobile.server.providers.signInUnsupported": "Server ini tidak bisa masuk ke penyedia ini dari ponsel.",
   "mobile.server.providers.actionFailed": "BINDER tidak bisa menyelesaikan aksi ini. Coba lagi.",
+  "mobile.server.providers.actionFailedTitle": "Tidak bisa menyelesaikan tindakan",
   "mobile.server.providers.openFailed": "Tidak bisa membuka halaman masuk.",
   "mobile.server.providers.copyFailed": "Tidak bisa menyalin kode.",
   "mobile.server.providers.statusLabel": "Status",
@@ -1247,6 +1397,7 @@ export const messages = {
   "mobile.server.providers.relayHint":
     "BINDER membuka halaman masuk penyedia di ponsel ini. Bila Anda harus menyalin sesuatu kembali, BINDER menampilkan langkahnya dulu.",
   "mobile.server.providers.connectOnComputer": "Hubungkan penyedia ini di BINDER pada komputer.",
+  "mobile.server.providers.turnOnOnComputer": "Aktifkan penyedia ini di BINDER pada komputer.",
   "mobile.server.providers.signInTo": "Masuk ke {name}",
   "mobile.server.providers.starting": "Memulai proses masuk di server…",
   "mobile.server.providers.openPage": "Buka halaman masuk",
@@ -1286,6 +1437,7 @@ export const messages = {
   "mobile.server.providers.updatesFound": "Pembaruan tersedia: {names}.",
   "mobile.server.providers.allUpToDate": "Semua penyedia sudah terbaru.",
   "mobile.server.providers.checkFailed": "Tidak bisa memeriksa pembaruan. Coba lagi.",
+  "mobile.server.providers.checkFailedTitle": "Tidak bisa memeriksa pembaruan",
   "mobile.server.providers.apiKey": "Kunci API",
   "mobile.server.providers.keyState": "Kunci",
   "mobile.server.providers.keySaved": "Disimpan",
@@ -1315,6 +1467,7 @@ export const messages = {
   "mobile.server.providers.status.ready": "Terpasang",
   "mobile.server.providers.status.notInstalled": "Belum terpasang",
   "mobile.server.providers.status.checking": "Memeriksa",
+  "mobile.server.providers.status.off": "Mati",
   "mobile.server.providers.accounts": "Akun",
   "mobile.server.providers.accountsHint":
     "Tiap agen memakai satu akun. Pilih di pengaturan agen. Akun baru masuk di halamannya di ponsel ini.",
@@ -1322,8 +1475,10 @@ export const messages = {
     "Tiap agen memakai satu akun. Pilih di pengaturan agen. Tambah akun di BINDER pada komputer.",
   "mobile.server.providers.addAccount": "Tambah akun",
   "mobile.server.providers.addAccountWithCode": "Tambah akun dengan kode",
+  "mobile.server.providers.addAccountWithKey": "Tambah akun dengan kunci API",
   "mobile.server.providers.accountGone": "Akun ini tidak lagi ada di server ini.",
   "mobile.server.providers.accountFailed": "Tidak bisa mengubah akun ini. Coba lagi.",
+  "mobile.server.providers.accountFailedTitle": "Tidak bisa mengubah akun",
   "mobile.server.providers.accountName": "Nama",
   "mobile.server.providers.accountNameHint":
     "Hanya untuk Anda dan admin server ini. Kosongkan untuk menampilkan email.",
@@ -1334,6 +1489,12 @@ export const messages = {
   "mobile.server.providers.accountChangeKey": "Ubah kunci",
   "mobile.server.providers.accountKeyHint":
     "Tempel kunci API akun {provider}. Kunci dikirim ke server. Ponsel ini tidak menyimpannya.",
+  "mobile.server.providers.codexAccountKeyHint":
+    "Tempel kunci API OpenAI. Server menyimpannya hanya untuk akun ini. OpenAI menagih setiap permintaan ke kunci tersebut, bukan ke paket ChatGPT. Ponsel ini tidak menyimpan kunci.",
+  "mobile.server.providers.claudeAccountKeyHint":
+    "Tempel kunci API Anthropic. Server menyimpannya hanya untuk akun ini. Anthropic menagih setiap permintaan ke kunci tersebut, bukan ke paket Claude. Ponsel ini tidak menyimpan kunci.",
+  "mobile.server.providers.geminiAccountKeyHint":
+    "Tempel kunci API Gemini. Server menyimpannya hanya untuk akun ini. Google menagih setiap permintaan ke kunci tersebut, bukan ke paket Google AI. Ponsel ini tidak menyimpan kunci.",
   "mobile.server.providers.accountKeyChecking": "Memeriksa kunci…",
   "mobile.server.providers.accountKeyAddFailed": "Tidak bisa menambahkan akun. Coba lagi.",
   "mobile.server.providers.removeAccount": "Hapus akun",
@@ -1342,6 +1503,11 @@ export const messages = {
   "mobile.server.providers.pool": "Akun pool",
   "mobile.server.providers.poolHint":
     "Agen memakai satu akun sampai mendekati batas pemakaian, lalu akun yang batasnya direset paling dulu.",
+  "mobile.server.providers.poolStrategy": "Penggunaan akun",
+  "mobile.server.providers.poolFillFirst": "Isi dulu",
+  "mobile.server.providers.poolSpread": "Sebar",
+  "mobile.server.providers.poolSpreadHint":
+    "Agen disebar ke akun dengan sisa penggunaan terbanyak. Agen hanya berpindah akun jika akun lain memiliki sisa yang jauh lebih banyak.",
   "mobile.server.providers.accountsPooledHint": "Agen berbagi akun ini. Akun baru masuk di halamannya di ponsel ini.",
   "mobile.server.providers.accountsPooledOnComputer": "Agen berbagi akun ini. Tambah akun di BINDER pada komputer.",
   "mobile.server.providers.inUse": "Dipakai",
@@ -1372,10 +1538,17 @@ export const messages = {
   "mobile.server.providers.promptCacheDefault": "Default Claude Code",
   "mobile.server.providers.promptCacheHour": "1 jam",
   "mobile.server.providers.promptCacheLoadFailed": "Tidak bisa memuat waktu cache prompt server ini.",
+  "mobile.server.providers.cacheExpiryCompaction": "Padatkan sebelum cache kedaluwarsa",
+  "mobile.server.providers.cacheExpiryCompactionHint":
+    "Saat chat dengan konteks 100K token atau lebih sedang tidak aktif dengan cache 1 jam, agen memadatkan konteks sebelum cache kedaluwarsa. Dengan begitu pesan berikutnya tidak membaca ulang seluruh konteks tanpa cache.",
+  "mobile.server.providers.cacheExpiryCompactionLoadFailed": "Tidak bisa memuat pengaturan pemadatan server ini.",
   "mobile.server.providers.compactWindow": "Padatkan chat pada",
   "mobile.server.providers.compactWindowHint":
     "Claude Code merangkum giliran lama chat saat chat mencapai ukuran ini. Lebih rendah menjaga giliran tetap cepat dan murah. Lebih tinggi menyimpan lebih banyak detail. Model dengan jendela lebih kecil memadatkan pada batasnya sendiri.",
+  "mobile.server.providers.compactWindowOpenBotHint":
+    "BINDER merangkum giliran lama dalam chat saat chat mencapai ukuran ini. Lebih rendah membuat giliran tetap cepat dan murah. Lebih tinggi menyimpan lebih banyak detail. Model dengan jendela lebih kecil memadatkan pada batasnya sendiri.",
   "mobile.server.providers.compactWindowDefault": "Default Claude Code",
+  "mobile.server.providers.compactWindowModelLimit": "Batas model",
   "mobile.server.providers.compactWindowTokens": "{size} token",
   "mobile.server.providers.compactWindowLoadFailed": "Tidak bisa memuat ukuran pemadatan server ini.",
   "mobile.server.environment.row": "Variabel",
@@ -1386,6 +1559,7 @@ export const messages = {
     "OPENAI_BASE_URL, dengan OPENAI_API_KEY sebagai kuncinya, mengirim permintaan model ChatGPT ke alamat itu.",
   "mobile.server.environment.shellNote": "Perintah yang dijalankan agen bisa membaca nilai ini.",
   "mobile.server.environment.add": "Tambah variabel",
+  "mobile.server.environment.namePlaceholder": "VARIABLE_NAME",
   "mobile.server.environment.valuePlaceholder": "Nilai",
   "mobile.server.environment.saved": "Disimpan",
   "mobile.server.environment.sensitive": "Sensitif",
@@ -1409,6 +1583,7 @@ export const messages = {
   "mobile.server.providers.resetUsageNoCredit": "{name} tidak punya sisa kredit setel ulang pemakaian.",
   "mobile.server.providers.resetUsageAlreadyRedeemed": "Kredit setel ulang pemakaian {name} ini sudah dipakai.",
   "mobile.server.providers.resetUsageFailed": "Tidak bisa menyetel ulang pemakaian. Coba lagi.",
+  "mobile.server.providers.resetUsageFailedTitle": "Tidak bisa mereset penggunaan",
   "mobile.server.providers.sectionSignIn": "Masuk",
   "mobile.server.providers.signInBrowser": "Masuk di browser",
   "mobile.server.providers.disconnectBlocked": "{agents} tidak bisa berjalan sampai Anda masuk lagi.",
@@ -1426,7 +1601,11 @@ export const messages = {
     "ChatGPT memakai kunci ini, bukan paket ChatGPT Anda. OpenAI menagih tiap permintaan ke kunci. Pemakaian paket tidak ditampilkan.",
   "mobile.server.providers.codexKeyAlternative":
     "Atau masuk dengan kunci API OpenAI. OpenAI menagih tiap permintaan ke kunci.",
+  "mobile.server.providers.museKeyInUse":
+    "Muse menggunakan kunci ini, bukan akun masuk Anda. Untuk menggunakan akun masuk Anda, hapus kunci.",
   "mobile.server.providers.sectionUse": "Pakai",
+  "mobile.server.providers.useProvider": "Gunakan {name}",
+  "mobile.server.providers.turnOnToUse": "Aktifkan {name} untuk menggunakannya.",
   "mobile.server.providers.unused": "Tidak ada agen yang memakainya",
   "mobile.server.providers.usedByCount": { one: "1 agen menggunakannya", other: "{count} agen menggunakannya" },
   "mobile.server.providers.defaultForNew": "Default untuk agen baru",
@@ -1480,6 +1659,7 @@ export const messages = {
   "mobile.server.customAgents.removeTitle": "Hapus {name}?",
   "mobile.server.customAgents.removeBody": "Server menghapus agen ini dan variabel tersimpannya.",
   "mobile.server.customAgents.removeFailed": "BINDER tidak bisa menghapus agen ini.",
+  "mobile.server.customAgents.removeFailedTitle": "Tidak bisa menghapus agen",
   "mobile.server.acpRegistry.unsupported":
     "Perbarui BINDER di server ini untuk memasang agen dari registri ACP di sini.",
   "mobile.server.acpRegistry.rowDescription": "Pasang agen di server ini, seperti Cursor atau Goose.",
@@ -1512,6 +1692,10 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailed": "Tidak bisa memperbarui agen. Coba lagi.",
   "mobile.server.acpRegistry.removeFailed": "Tidak bisa menghapus runtime. Coba lagi.",
   "mobile.server.acpRegistry.cancelFailed": "Tidak bisa membatalkan pemasangan. Coba lagi.",
+  "mobile.server.acpRegistry.installFailedTitle": "Tidak bisa memasang agen",
+  "mobile.server.acpRegistry.updateFailedTitle": "Tidak bisa memperbarui agen",
+  "mobile.server.acpRegistry.removeFailedTitle": "Tidak bisa menghapus runtime",
+  "mobile.server.acpRegistry.cancelFailedTitle": "Tidak bisa membatalkan pemasangan",
   "mobile.server.customProviders.title": "Penyedia kustom",
   "mobile.server.customProviders.description":
     "Model dari endpoint yang kompatibel dengan OpenAI, seperti Ollama atau LM Studio di komputer server ini.",
@@ -1519,7 +1703,9 @@ export const messages = {
   "mobile.server.customProviders.addConfirm": "Tambah",
   "mobile.server.customProviders.presetHint":
     "Preset mengisi formulir. Anda bisa mengubah tiap nilai sebelum menambahkannya.",
+  "mobile.server.customProviders.preset.ollama": "Ollama",
   "mobile.server.customProviders.preset.ollamaDescription": "Model lokal di 127.0.0.1:11434 pada komputer server.",
+  "mobile.server.customProviders.preset.lmstudio": "LM Studio",
   "mobile.server.customProviders.preset.lmstudioDescription": "Model lokal di 127.0.0.1:1234 pada komputer server.",
   "mobile.server.customProviders.preset.openaiCompatible": "Endpoint yang kompatibel dengan OpenAI",
   "mobile.server.customProviders.preset.openaiCompatibleDescription": "Server apa pun yang punya OpenAI chat API.",
@@ -1592,11 +1778,12 @@ export const messages = {
   "mobile.server.customProviders.removeTitle": "Hapus {name}?",
   "mobile.server.customProviders.removeBody": "Agen di server ini tidak bisa lagi memakai modelnya.",
   "mobile.server.customProviders.removeFailed": "BINDER tidak bisa menghapus endpoint ini.",
+  "mobile.server.customProviders.removeFailedTitle": "Tidak bisa menghapus endpoint",
   "mobile.server.mcp.unsupported": "Perbarui BINDER di server ini untuk mengelola server MCP di sini.",
-  "mobile.server.mcp.unavailable": "Hubungkan ke server ini sebagai pemilik atau admin untuk mengelola server MCPnya.",
   "mobile.server.mcp.accessUnsupported":
     "Perbarui BINDER di server ini untuk memilih siapa yang mendapat server MCPnya.",
   "mobile.server.mcp.loading": "Memuat server MCP…",
+  "mobile.server.mcp.loadFailed": "Tidak bisa memuat server MCP dari server ini.",
   "mobile.server.mcp.gone": "Server MCP ini tidak lagi ada di server ini.",
   "mobile.server.mcp.addTitle": "Tambah server MCP",
   "mobile.server.mcp.addConfirm": "Tambah",
@@ -1605,6 +1792,7 @@ export const messages = {
   "mobile.server.mcp.nameReserved": "BINDER sudah memakai nama {name}.",
   "mobile.server.mcp.transport": "Transportasi",
   "mobile.server.mcp.stdio": "Perintah (STDIO)",
+  "mobile.server.mcp.http": "URL (HTTP)",
   "mobile.server.mcp.stdioDescription": "Server memulai perintah ini di komputer server.",
   "mobile.server.mcp.httpDescription": "Semua penyedia bisa memakai server MCP HTTP.",
   "mobile.server.mcp.providerLimit":
@@ -1647,11 +1835,21 @@ export const messages = {
     "Terhubung sekali dengan pengaturan ini dan menampilkan jumlah perkakas. Tidak ada yang disimpan.",
   "mobile.server.mcp.testFailed": "Server MCP tidak menjawab.",
   "mobile.server.mcp.connected": { one: "Terhubung · {count} perkakas", other: "Terhubung · {count} perkakas" },
+  "mobile.server.mcp.noTools":
+    "Terhubung, tetapi server tidak mencantumkan tool. Periksa tool mana yang aktif di pengaturan layanan itu sendiri, lalu uji lagi.",
   "mobile.server.mcp.signInOnComputer":
     "Server MCP ini meminta Anda masuk. Masuk dari BINDER pada komputer, lalu uji lagi.",
+  "mobile.server.mcp.signIn": "Masuk",
+  "mobile.server.mcp.signInHere": "Server MCP ini meminta Anda masuk. Ketuk Masuk, lalu uji lagi.",
+  "mobile.server.mcp.signInNotOffered":
+    "Server ini tidak mengizinkan BINDER untuk masuk. Server yang menerima kunci di alamat atau header tidak memerlukan proses masuk: ketuk Uji koneksi untuk melihat apakah tool ditemukan. Jika tidak ada tool yang ditemukan, gunakan cara lain untuk terhubung, seperti server MCP lokal.",
   "mobile.server.mcp.signedInDescription": "{server} sudah masuk ke server MCP ini.",
   "mobile.server.mcp.signOut": "Keluar",
   "mobile.server.mcp.saveFailed": "Tidak bisa menyimpan perubahan. Coba lagi.",
+  "mobile.server.mcp.actionFailed": "BINDER tidak bisa menyelesaikan tindakan ini. Coba lagi.",
+  "mobile.server.mcp.toggleFailedTitle": "Tidak bisa mengubah {name}",
+  "mobile.server.mcp.signOutFailedTitle": "Tidak bisa keluar dari {name}",
+  "mobile.server.mcp.removeFailedTitle": "Tidak bisa menghapus {name}",
   "mobile.server.mcp.removeTitle": "Hapus {name}?",
   "mobile.server.mcp.removeBody": "Agen server ini berhenti mendapat perkakasnya. Pengaturan tidak disimpan.",
   "mobile.server.mcp.remove": "Hapus server MCP",
@@ -1668,8 +1866,6 @@ export const messages = {
   "mobile.server.mcp.access.hint":
     "Anggota mendapat level tertinggi dari Semua Orang dan perannya. Pemilik, admin, dan orang yang menambahkan server selalu bisa mengelolanya.",
   "mobile.server.mcp.access.loadFailed": "Tidak bisa memuat siapa yang mendapat server MCP ini.",
-  "mobile.server.mcp.access.unavailable":
-    "Hanya pemilik atau admin server yang online yang bisa memilih siapa yang mendapat server MCP ini.",
   "mobile.server.usage.agents": "Agen",
   "mobile.server.usage.agentLine": "{tokens} token · {cost} · {percent}",
   "mobile.server.usage.noAgents": "Tidak ada pemakaian agen tercatat dalam rentang ini.",
@@ -1690,6 +1886,7 @@ export const messages = {
   "mobile.server.planLimits.windowLeft": "{window} tersisa {percent}%",
   "mobile.server.planLimits.resetsAt": "Direset {time}",
   "mobile.server.planLimits.empty": "Belum ada penyedia yang melaporkan batasnya.",
+  "mobile.server.planLimits.notReported": "Tidak ada data penggunaan",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "Batas",
   "mobile.server.planLimits.window.weekly": "Mingguan",
@@ -1698,6 +1895,10 @@ export const messages = {
   "mobile.server.planLimits.window.fiveHour": "5 jam",
   "mobile.server.planLimits.window.hours": { one: "{count} jam", other: "{count} jam" },
   "mobile.server.planLimits.window.minutes": "{minutes} mnt",
+  "mobile.server.planLimits.window.group": "{group} · {window}",
+  "mobile.server.planLimits.window.total": "Total",
+  "mobile.server.planLimits.window.cursorModels": "Model Cursor",
+  "mobile.server.planLimits.window.otherModels": "Model lainnya",
   "mobile.server.settings.updates": "Pembaruan",
   "mobile.server.settings.updateAvailable": "Pembaruan tersedia",
   "mobile.server.route.updates": "Pembaruan",
@@ -1745,6 +1946,9 @@ export const messages = {
   "mobile.server.update.autoInstallTitle": "Pasang pembaruan otomatis",
   "mobile.server.update.autoInstallDescription":
     "{name} memulai ulang ke pembaruan terunduh saat agennya idle. Anggota terputus sebentar dan terhubung lagi otomatis.",
+  "mobile.server.update.earlyAccessTitle": "Akses awal",
+  "mobile.server.update.earlyAccessDescription":
+    "{name} menerima setiap rilis selama peluncuran bertahap, sebelum sebagian besar server mendapatkannya.",
   "mobile.server.update.waitingFor": "Menunggu {reasons}.",
   "mobile.server.update.disabledTitle": "Pembaruan jarak jauh mati",
   "mobile.server.update.disabledDescription":
@@ -1777,6 +1981,7 @@ export const messages = {
   "mobile.server.update.reason.initialization": "mulai BINDER",
   "mobile.server.update.reason.other": "pekerjaan lain",
   "mobile.server.update.actionFailed": "Aksi server gagal.",
+  "mobile.server.update.actionFailedTitle": "Tidak bisa menyelesaikan tindakan pembaruan",
   "mobile.server.update.unavailable": "Hubungkan ke server ini untuk melihat pembaruan BINDERnya.",
   "mobile.server.update.loading": "Memuat pembaruan…",
   "mobile.server.route.sites": "Situs",
@@ -1788,7 +1993,6 @@ export const messages = {
   "mobile.server.sites.empty": "Server ini belum punya situs yang dihosting. Minta agen menerbitkan satu.",
   "mobile.server.sites.loading": "Memuat situs…",
   "mobile.server.sites.loadFailed": "Tidak bisa memuat situs yang dihosting.",
-  "mobile.server.sites.retry": "Coba lagi",
   "mobile.server.sites.expires": "Kedaluwarsa {date}",
   "mobile.server.sites.blocked": "Diblokir",
   "mobile.server.sites.unlinked": "Tidak tertaut ke server",
@@ -1802,10 +2006,10 @@ export const messages = {
   "mobile.server.route.role": "Peran",
   "mobile.server.roles.description": "Pilih agen yang bisa dipakai anggota. Pemilik dan admin bisa memakai semua agen.",
   "mobile.server.roles.unsupported": "Perbarui BINDER di server ini untuk mengelola peran.",
-  "mobile.server.roles.unavailable": "Hanya pemilik atau admin server online yang bisa mengelola peran.",
   "mobile.server.roles.loading": "Memuat peran…",
   "mobile.server.roles.loadFailed": "Tidak bisa memuat peran server ini.",
   "mobile.server.roles.saveFailed": "Tidak bisa menyimpan peran. Coba lagi.",
+  "mobile.server.roles.saveFailedTitle": "Tidak bisa menyimpan peran",
   "mobile.server.roles.gone": "Peran ini tidak lagi ada.",
   "mobile.server.roles.everyone": "Semua orang",
   "mobile.server.roles.everyoneHint": "Tiap anggota mendapat akses ini ke tiap agen.",
@@ -1842,7 +2046,6 @@ export const messages = {
   "mobile.server.audit.description":
     "Perubahan anggota, peran, dan akses agen server ini, terbaru dulu. Host menyimpan 500 perubahan terbaru.",
   "mobile.server.audit.unsupported": "Perbarui BINDER di server ini untuk melihat log auditnya.",
-  "mobile.server.audit.unavailable": "Hanya pemilik atau admin server online yang bisa melihat log audit.",
   "mobile.server.audit.loading": "Memuat perubahan…",
   "mobile.server.audit.loadFailed": "Tidak bisa memuat log audit server ini.",
   "mobile.server.audit.filter": "Jenis perubahan",
@@ -1866,11 +2069,9 @@ export const messages = {
   "mobile.server.audit.roleMemberAdded": "Menambahkan {member} ke {role}",
   "mobile.server.audit.roleMemberRemoved": "Menghapus {member} dari {role}",
   "mobile.server.audit.agentLevel": "{agent} untuk {role}: {change}",
-  "mobile.server.audit.ceoContracted": "{agent} dikontrak sebagai CEO dengan {model} ({provider})",
-  "mobile.server.audit.orgDirectionApproved": "Menyetujui {direction}",
-  "mobile.server.audit.orgProposalApproved": "Menyetujui {proposal}",
-  "mobile.server.audit.orgProposalChangesRequested": "Meminta perubahan pada {proposal}",
-  "mobile.server.audit.orgProposalRejected": "Menolak {proposal}",
+  "mobile.server.audit.ceoContracted": "{agent} dikontrak sebagai CEO pada {model}",
+  "mobile.server.audit.orgDirectionApproved": "Menyetujui arah {direction}",
+  "mobile.server.audit.orgProposalDecided": "Usulan {proposal}: {decision}",
   "mobile.server.settings.importAgents": "Impor agen",
   "mobile.server.route.import": "Impor agen",
   "mobile.server.import.unsupported": "Perbarui BINDER di server ini untuk mengimpor agen di sini.",
@@ -1884,21 +2085,29 @@ export const messages = {
   "mobile.server.import.sourceTitle": "Di mana agen Anda sekarang?",
   "mobile.server.import.sourceLede":
     "BINDER menyalinnya ke server ini. Anda melihat tiap item sebelum ada yang berubah.",
+  "mobile.server.import.hermesNote": "Ekspor berkas .zip dari Hermes.",
   "mobile.server.import.grokNote": "Di cloud. Agen ekspor di sana membuat berkas .zip.",
   "mobile.server.import.transfer": "Server BINDER lain",
   "mobile.server.import.transferNote": "Pakai Transfer untuk memindahkan agen dan pengaturan bersama.",
   "mobile.server.import.grokLede":
     "Agen ekspor di Grok Bot mengemas nama, instruksi, avatar, skill, rutinitas, memori, dan berkas yang Anda sertakan ke satu berkas .zip.",
+  "mobile.server.import.hermesLede":
+    "Setiap profil Hermes menjadi satu agen. Skill ekspor di Hermes mengemasnya ke dalam satu berkas .zip.",
   "mobile.server.import.grokStep1": "1. Tambah agen ekspor ke Grok Bot",
+  "mobile.server.import.hermesStep1": "1. Tambahkan skill ekspor ke Hermes",
   "mobile.server.import.agentMeta": "Agen Grok Bot · punya skill ekspor",
   "mobile.server.import.agentNote": "Pasang agen siap pakai dari halaman Grok Botnya. Ekspor tidak menyertakannya.",
   "mobile.server.import.openAgentFailed": "Tidak bisa membuka halaman Grok Bot.",
+  "mobile.server.import.commandNote":
+    "Ketik di chat Hermes. Di terminal, jalankan hermes skills install dengan nama yang sama. Hermes memindai skill sebelum memasangnya.",
   "mobile.server.import.step2": "2. Kirim pesan ini",
   "mobile.server.import.copy": "Salin",
   "mobile.server.import.copied": "Disalin",
   "mobile.server.import.copyLabel": "Salin {text}",
   "mobile.server.import.grokMessageNote":
     "Agen bertanya apakah boleh menyertakan berkas ruang kerja, lalu menyimpan berkas .zip ke Unduhan.",
+  "mobile.server.import.hermesMessageNote":
+    "Hermes menanyakan profil mana yang akan diekspor, lalu menyimpan berkas .zip ke Unduhan. Kunci dan server MCP tetap di Hermes.",
   "mobile.server.import.step3": "3. Pilih berkas .zip",
   "mobile.server.import.choose": "Pilih berkas ekspor",
   "mobile.server.import.reading": "Membaca ekspor…",
@@ -1952,7 +2161,6 @@ export const messages = {
     "Kunci API, masuk, konektor, preferensi aplikasi, dan riwayat chat tidak ikut pindah. Siapkan lagi di server baru.",
   "mobile.server.transfer.loading": "Membaca agen…",
   "mobile.server.transfer.loadFailed": "Tidak bisa membaca agen server ini.",
-  "mobile.server.transfer.retry": "Coba lagi",
   "mobile.server.transfer.contains": "Isi berkas",
   "mobile.server.transfer.filesSize": "{size} berkas",
   "mobile.server.transfer.noFiles": "Tidak ada berkas",
@@ -2009,7 +2217,13 @@ export const messages = {
   "mobile.server.transfer.copyNoAgents": "Server ini tidak punya agen.",
   "mobile.server.transfer.copyNotMoved":
     "Kanal mereka dan folder Shared ikut disalin. Kunci API, masuk, konektor, dan riwayat chat tidak disalin. Siapkan lagi di server lain.",
+  "mobile.server.transfer.copyNotMovedNoFiles":
+    "Kanal, alur rutinitas, dan alur kerja mereka juga disalin. Kunci API, akun masuk, konektor, dan riwayat chat tidak disalin. Siapkan kembali di server lain.",
   "mobile.server.transfer.copySubmit": { one: "Salin {count} agen", other: "Salin {count} agen" },
+  "mobile.server.transfer.copyDuplicatesTitle": "Salin agen duplikat?",
+  "mobile.server.transfer.copyDuplicatesBody":
+    "{server} sudah memiliki agen dengan nama berikut: {names}. Penyalinan menambahkan agen kedua untuk masing-masing. Setiap salinan adalah agen terpisah dengan chat, berkas, dan memori sendiri.",
+  "mobile.server.transfer.copyDuplicatesConfirm": "Salin duplikat",
   "mobile.server.transfer.copying": "Menyalin…",
   "mobile.server.transfer.copyFailed": "Penyalinan tidak selesai.",
   "mobile.server.transfer.copied": {
@@ -2020,4 +2234,97 @@ export const messages = {
   "mobile.server.transfer.copyNext": "Agen yang disalin memakai aturan persetujuan {server}.",
   "mobile.server.transfer.copyNoServer":
     "Hubungkan ke server lain sebagai pemilik atau admin untuk menyalin agen ke server itu.",
+  "mobile.server.route.ownerTransfer": "Transfer kepemilikan",
+  "mobile.server.ownerTransfer.unavailable":
+    "Hubungkan ke server ini sebagai pemiliknya untuk mentransfer kepemilikan.",
+  "mobile.server.ownerTransfer.hosted": "BINDER menghosting server ini, sehingga pemiliknya tidak bisa diubah.",
+  "mobile.server.ownerTransfer.lede":
+    "Pemilik baru menerima email dan harus menerima saat masuk dengan email tersebut. Setelah itu Anda dikeluarkan dari server ini.",
+  "mobile.server.ownerTransfer.email": "Email pemilik baru",
+  "mobile.server.ownerTransfer.send": "Kirim",
+  "mobile.server.ownerTransfer.sending": "Mengirim…",
+  "mobile.server.ownerTransfer.stays":
+    "Agen, chat, rutinitas, akun masuk penyedia, kunci tersimpan, login Brankas, akun masuk browser, dan aplikasi terhubung tetap ada di server. Pemilik baru dapat menggunakannya.",
+  "mobile.server.ownerTransfer.expiry": "Permintaan kedaluwarsa setelah 7 hari.",
+  "mobile.server.ownerTransfer.confirmTitle": "Jadikan {email} pemilik?",
+  "mobile.server.ownerTransfer.confirmBody":
+    "Saat {email} menerima, mereka menjadi pemilik {server} dan Anda kehilangan akses ke server tersebut. Data tetap ada di server. Permintaan kedaluwarsa setelah 7 hari.",
+  "mobile.server.ownerTransfer.confirm": "Transfer",
+  "mobile.server.ownerTransfer.sendFailed": "Permintaan tidak terkirim.",
+  "mobile.server.ownerTransfer.loadFailed": "Tidak bisa membaca transfer yang tertunda.",
+  "mobile.server.ownerTransfer.pending": "Menunggu pemilik baru",
+  "mobile.server.ownerTransfer.expires": "Kedaluwarsa {date}",
+  "mobile.server.ownerTransfer.pendingNote":
+    "{email} harus menerima saat masuk dengan email ini. Sampai saat itu, Anda tetap menjadi pemilik.",
+  "mobile.server.ownerTransfer.cancel": "Batalkan transfer",
+  "mobile.server.ownerTransfer.cancelTitle": "Batalkan transfer?",
+  "mobile.server.ownerTransfer.cancelBody": "{email} tidak bisa lagi menerimanya.",
+  "mobile.server.ownerTransfer.keep": "Pertahankan",
+  "mobile.server.ownerTransfer.cancelFailed": "Pengalihan tidak dibatalkan.",
+  "mobile.server.ownerTransfer.incomingTitle": "Menjadi pemilik {server}?",
+  "mobile.server.ownerTransfer.incomingBody":
+    "{name} ingin menjadikan Anda pemilik {server}. Anda mendapat kendali penuh atas server, dan agen, chat, rutinitas, serta data masuk yang tersimpan tetap ada di dalamnya. {name} kehilangan akses. Siapa pun yang masih bisa masuk ke komputer yang menjalankan server dapat menggunakan akun BINDER Anda. Ubah kata sandi dan kunci SSH-nya.",
+  "mobile.server.ownerTransfer.accept": "Terima",
+  "mobile.server.ownerTransfer.decline": "Tolak",
+  "mobile.server.ownerTransfer.accepted": "Anda sekarang pemilik {server}.",
+  "mobile.server.ownerTransfer.acceptFailed": "Tidak bisa menerima pengalihan",
+  "mobile.server.ownerTransfer.declineFailed": "Tidak bisa menolak pengalihan",
+  "mobile.server.ownerTransfer.tryAgain": "Coba lagi nanti.",
+  "mobile.server.providers.updateAll": "Perbarui semua",
+  "mobile.server.providers.updateAllFailed": "Beberapa pembaruan tidak dimulai. Coba lagi.",
+  "mobile.server.dashboard.unsupported": "Server ini tidak memiliki Dashboard. Perbarui server untuk menggunakannya.",
+  "mobile.server.dashboard.reconnect": "Hubungkan kembali untuk memuat Dashboard.",
+  "mobile.server.dashboard.loading": "Memuat Dashboard…",
+  "mobile.server.dashboard.loadFailed": "Tidak bisa memuat Dashboard.",
+  "mobile.server.dashboard.empty": "Minta agen menambahkan grafik, angka, atau catatan ke Dashboard.",
+  "mobile.server.dashboard.options": "Opsi untuk {title}",
+  "mobile.server.dashboard.askUpdate": "Minta {agent} memperbarui",
+  "mobile.server.dashboard.remove": "Hapus",
+  "mobile.server.dashboard.moveUp": "Pindah ke atas",
+  "mobile.server.dashboard.moveDown": "Pindah ke bawah",
+  "mobile.server.dashboard.chartUnavailable": "Grafik tidak dapat ditampilkan.",
+  "mobile.server.dashboard.autoUpdate": "Diperbarui otomatis",
+  "mobile.server.dashboard.autoUpdateFailed": "Pembaruan otomatis terakhir gagal",
+  "mobile.server.dashboard.source": "{agent} · “{request}”",
+  "mobile.server.dashboard.askUpdatePrompt": "Perbarui kartu Dashboard “{title}” (ID {id}) dengan data terkini.",
+  "mobile.server.dashboard.changeFailed": "Perubahan Dashboard tidak disimpan.",
+  "mobile.server.dashboard.tryAgain": "Coba lagi.",
+  "mobile.server.providers.updateAllFailedTitle": "Beberapa pembaruan tidak dimulai",
+  "mobile.server.route.googleApps": "Aplikasi Google",
+  "mobile.server.googleApps.unsupported":
+    "Server ini tidak bisa menampilkan penggunaan aplikasi Google. Perbarui BINDER di server.",
+  "mobile.server.googleApps.loadFailed": "Tidak bisa memuat penggunaan aplikasi Google.",
+  "mobile.server.googleApps.loading": "Memuat penggunaan aplikasi Google…",
+  "mobile.server.googleApps.limitSaveFailed": "Tidak bisa menyimpan batas kredit bulanan. Coba lagi.",
+  "mobile.server.googleApps.calls": { one: "{amount} panggilan", other: "{amount} panggilan" },
+  "mobile.server.googleApps.credits": { one: "{amount} kredit", other: "{amount} kredit" },
+  "mobile.server.googleApps.usedOf": "{used} dari {allowance} panggilan bulan ini",
+  "mobile.server.googleApps.pace": "Dengan laju ini: sekitar {calls} pada {date}",
+  "mobile.server.googleApps.resets": "Panggilan gratis baru dimulai pada {date}.",
+  "mobile.server.googleApps.stoppedLimit":
+    "Panggilan aplikasi Google dihentikan. Server mencapai batas kredit bulanannya.",
+  "mobile.server.googleApps.stoppedCredits": "Panggilan aplikasi Google dihentikan. Kredit server sudah habis.",
+  "mobile.server.googleApps.pricing":
+    "Semua aplikasi Google di server ini berbagi {free} panggilan gratis per bulan. Setelah itu, 1 kredit = {perCredit} panggilan. Satu pencarian dihitung sebagai {search} panggilan.",
+  "mobile.server.googleApps.usageSection": "Bulan ini",
+  "mobile.server.googleApps.freeCalls": "Panggilan gratis",
+  "mobile.server.googleApps.ofFree": "{used} dari {free}",
+  "mobile.server.googleApps.paidCredits": "Kredit terpakai",
+  "mobile.server.googleApps.creditsSection": "Kredit server",
+  "mobile.server.googleApps.balance": "Saldo",
+  "mobile.server.googleApps.addCredits": "Tambah kredit",
+  "mobile.server.googleApps.addCreditsHint": "Pindahkan kredit dari akun Anda ke server ini.",
+  "mobile.server.googleApps.limitSection": "Batas kredit bulanan",
+  "mobile.server.googleApps.limit": "Batas kredit bulanan",
+  "mobile.server.googleApps.limitAmount": "Batas",
+  "mobile.server.googleApps.creditsUnit": "kredit",
+  "mobile.server.googleApps.limitOn":
+    "Saat server menggunakan {limit} dalam sebulan, panggilan aplikasi Google berhenti sampai {date}.",
+  "mobile.server.googleApps.limitOff":
+    "Tanpa batas. Panggilan aplikasi Google menggunakan kredit server sampai kredit habis.",
+  "mobile.server.googleApps.limitInvalid": "Ketik bilangan bulat dari 0 sampai {max}.",
+  "mobile.server.googleApps.appsSection": "Per aplikasi",
+  "mobile.server.googleApps.app.gmail": "Gmail",
+  "mobile.server.googleApps.app.calendar": "Google Calendar",
+  "mobile.server.googleApps.app.drive": "Google Drive",
 } as const satisfies PartialTranslation<typeof source>;

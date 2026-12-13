@@ -3,7 +3,6 @@ import type { messages as source } from "../en/app";
 
 export const messages = {
   "app.loading": "BINDER yükleniyor",
-  "app.edition.community": "Topluluk Sürümü",
   "app.leftPanel.resize": "Sol kenar çubuğunu yeniden boyutlandır",
   "app.host.thisMac": "Bu Mac",
   "app.host.thisComputer": "Bu bilgisayar",
@@ -51,6 +50,7 @@ export const messages = {
   "app.rail.label": "Sayfalar",
   "app.rail.website": "BINDER web sitesi",
   "app.rail.agents": "Ajanlar",
+  "app.rail.dashboard": "Pano",
   "app.rail.schedule": "Zamanlama",
   "app.rail.tasks": "Görevler",
   "app.rail.workflows": "İş akışları",

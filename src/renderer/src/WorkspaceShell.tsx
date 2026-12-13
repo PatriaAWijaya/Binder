@@ -447,12 +447,6 @@ export function WorkspaceShell(props: {
           <Show when={middlePane() === "channel"}>
             <WorkspaceChannelConversation account={props.account} />
           </Show>
-          {/* A separate chat window has no sidebar, so the edition line gets its own footer row. */}
-          <Show when={chatWindow}>
-            <footer class="chat-window-edition">
-              <span class="account-login-edition">{t("app.edition.community")}</span>
-            </footer>
-          </Show>
         </WorkspaceFrame>
         <Show when={loadingCover()}>{connectionNotice(true)}</Show>
         <Show when={fullWindowLoading() && !loadingCover() && props.behindSplash?.()}>

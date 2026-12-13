@@ -290,8 +290,52 @@ lead routes it. A channel without a lead refuses a request that names nobody
 post as an agent. The tool call id gives the operation id, so a retried call posts no second
 message. Inside a channel task, `send_to_channel` is refused; use `channel_assign` or
 `channel_transfer`. It is also refused in an external chat thread and in a turn that answers a
-teammate request from one (`answersMessagingRequest`): no channel result comes back, so the person
-would get no answer (#6160). The agent asks the members with `send_message`, whose answers come back. On desktop, a person can do the same by hand: "Send to channel" on a message of
+teammate request from one (`answersMessagingRequest`): the channel result comes back to the agent,
+not to the external chat, so the person would get no answer (#6160).
+
+`send_to_channel` takes an optional `historyScope` (#26050): `after` and `before` (UTC times, `after`
+included, `before` not), `taskIds` and `excludeTaskIds` (task ids or request message ids, at most
+`CHANNEL_HISTORY_SCOPE_RUN_LIMIT`). A run is a root request with its subtasks, results and replies.
+`#handoffHistoryScope` resolves each id to the root task ids of its run (the root tasks of one request
+are one run), refuses an unknown id and an empty window, and stores the scope as `historyScope` on each
+root task of the request. A root task id stays the same when a person continues the run, but its
+`requestMessageId` changes. Routed sibling tasks copy the scope. The lead routing call of a scoped
+request gets only the messages in the scope, and no summary or other open tasks. A routing answer
+that names an open task is ignored for a scoped request, so the lead takes it and the scope stays. The field is host data: the Team API task decoder does not send it.
+In each task of that request, `ChannelHistory.prepare` keeps only the messages of the request's own
+run and the messages in the scope (`runHistoryFilter`), leaves out the summary and the saved channel
+memories (they have no run), and says the scope in the packet. `channel_history` in that task gives only the same messages, also for `messageId` and
+`attachmentId`. A scoped packet does not move the delivered context cursor, so the next unscoped
+packet still gives the messages that the scope left out. Each later turn of the same scoped task gets
+the scoped messages again for the same reason. Limit: a continued provider session still
+holds the text of earlier requests that it got. For an audit that must not see a thread at all, use a
+member that has not worked in the channel, or start a new channel conversation first.
+
+The result of each root task comes back to the sending agent as a teammate reply
+(`ChannelRequestReturns`). When a root task of an `agent:<agentId>` request becomes completed,
+failed, cancelled or paused, the channel `changed` hook queues one mailbox message from the task owner (or
+the lead) to that agent, with `replyToMessageId` set to the channel request id and
+`expectsReply: false`. The text names the channel and gives the `channel_result` of the newest
+assignment of the task, or else the newest completed answer after the request, with its attachments.
+A failed or cancelled task gives a blocked note with the task error. A paused task (a person
+stopped it, or BINDER paused it) gives a paused note that tells the agent not to send the request
+again: when the task continues and finishes, a new result comes back. A paused note is not sent
+when the task already sent a note and did not run again, so archive or Stop on a failed or paused
+task sends nothing. When a person continues the task, its request message changes, so the return
+finds the request in the newest `agent:<agentId>` message of the task sources and replies to it. The idempotency key holds the task id, revision and state, so a task that is resumed and
+finishes again sends a new result. At start, the tasks that are already finished are marked as
+handled, so an upgrade or a restart sends no old results. A send that fails is reported
+(`channel_request_return_failed`) and is not tried again. A request sent from a side thread keeps that
+thread's id (`senderTaskId` on the request message), and the reply goes to that side thread while it
+is open. The reply goes to the main chat of the agent when the request came from the main chat, when
+the side thread is archived or deleted, and for a request sent before this id was kept (#15476). When
+the owner (or the lead) is the sending agent, the result is a message from that agent to itself. Its
+prompt calls it the result of the agent's own channel request, the chat shows it once as the incoming
+card, and a restart during its turn queues it again one time, as for a teammate result. No result is
+sent when one of the two agents was deleted. When the lead moves a request into an open
+task, the request message gets the `taskId` of that task, and the cancelled routing task (it has
+no owner) sends nothing; the open task sends the result. Each member task of a request with more
+than one recipient has an owner, so each one sends its own result. The agent asks the members with `send_message`, whose answers come back. On desktop, a person can do the same by hand: "Send to channel" on a message of
 an agent chat opens the channel with the message text in its composer. Attachments stay behind.
 
 A workflow output with the target `chat-channel` posts its result as a note (`ChannelService.postNote`).
@@ -465,6 +509,10 @@ the person asks for another member or for help, or when a part clearly needs ano
 - `channel_history` gives a page of about 24,000 characters at most. A message over 16,000 characters
   is cut in the page and named in `cutMessages`; a read with its `messageId` and `offset` gives the
   next part.
+- `channel_history` also takes `after`, `before`, `taskIds` and `excludeTaskIds`, with the same
+  meaning as `historyScope`. The host filters before any text goes to the model
+  (`historyVisibility`, `channel-history-scope.ts`). A filtered read checks at most 2,000 messages
+  (`CHANNEL_HISTORY_SCAN_LIMIT`); `olderCursor` continues from the last checked message.
 - Before a turn, the drain gives `ContextCompaction.expectInput` the size of the message text (4
   characters a token). Attachments and images are not in this estimate. When the last usage and that
   text are over 80% of the window, the session compacts first.
@@ -840,7 +888,37 @@ the token and does the platform work for the hosts:
   replies to that message, so a reply to a BINDER post names the conversation through the replied
   post's own reference. A direct message has no guild, so Signal answers it once with a fixed line.
 
-**WhatsApp.** A WhatsApp number links as a device of the host, so the host holds its own session and
+**WhatsApp agent.** The default WhatsApp connection (platform `whatsapp-agent`) uses the WhatsApp
+Agent Platform API with the API key of one WhatsApp agent
+(`src/backend/messaging/whatsapp-agent/`). The key is the stored credential `whatsappAgentToken`. A new
+row gets the workspace id `wa-` and the start of the key's SHA-256, saved in the credentials. A key that
+is already saved connects to its row again, and a new key for a row (`replaceWorkspaceId`) keeps the row,
+its agent and its conversations. A host keeps up to 5 rows (`WHATSAPP_AGENT_LIMIT`), as WhatsApp allows
+5 agents.
+
+- **Agent.** The user selects the BINDER agent that answers when connecting. It is the connection's
+  `orchestratorAgentId`. Disconnect deletes the key and never deletes the agent.
+- **Transport.** `WhatsAppAgentTransport` long-polls `GET /updates` (first poll with timeout 0, then
+  25 s). The connect step reads the newest offset first, so BINDER does not answer the backlog. The
+  next offset and the owner's WhatsApp id are saved in the credentials after each page, so a restart
+  goes on from there. 401 stops the connection as `invalid_token`; 409 (a newer poll replaced this
+  one) and 429 wait 60 s; other errors retry with a back-off up to 60 s.
+- **Adapter.** Only the agent's creator can write, so every message is from the owner (`fromOwner`).
+  The API has no edit, no delete and no history: BINDER posts no "queued" or "working" status
+  message. It posts only the busy text when it refuses a message because too many messages wait, so
+  a refused message is never lost without a sign. On every chat app, a message that the queue
+  limits refuse (2 open requests of the person, or 20 of the agent) joins the newest request of that
+  person that still waits in the same chat, with its quote and mention: its
+  text and files are added, and its id goes to `mergedMessageIds`, which gets the same end reaction
+  (#26353). BINDER refuses the message only when no request waits or the join breaks a limit, and
+  then also adds a note (`status.messaging.requestRefused`) to the chat's execution thread, where the
+  "not delivered" note goes. It marks a message read with a typing indicator in
+  place of 👀, and keeps the last 200 messages in memory for
+  `messaging_history`. Approvals use the "Reply 1 or 2" text of personal WhatsApp.
+- **Files.** Uploads go through `POST /media`, downloads through `GET /media/<id>` and the returned
+  URL, with the key, only from WhatsApp or Meta hosts, without redirects, and up to the size limit.
+
+**WhatsApp (legacy).** A WhatsApp number links as a device of the host, so the host holds its own session and
 no BINDER service takes part: no Signal route, no account service row, no route ticket. A connection
 is one linked number (`workspace_id` is the number in digits).
 

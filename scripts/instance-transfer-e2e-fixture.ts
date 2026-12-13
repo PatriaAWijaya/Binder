@@ -1,7 +1,5 @@
-// An InstanceTransferService for the e2e scripts that move transfer files: an empty instance, or
-// agents that have only workspace files. Every other boundary call fails.
-
 import { dirname, join } from "node:path";
+import { GOOGLE_APPS_DEFAULT_LIMIT, NO_GOOGLE_APP_CALLS } from "@openbot/contracts/google-apps-usage";
 import {
   DEFAULT_AGENT_DEFAULTS,
   DEFAULT_MACHINE_ALERT_SETTINGS,
@@ -20,12 +18,10 @@ type AgentSummary = ReturnType<InstanceTransferOptions["agents"]["listAgents"]>[
 
 export function emptyInstanceTransferService(
   uploadDirectory: string,
-  /** Agents with no routines, memories or avatar, that an export reads. */
   exported: readonly AgentSummary[] = [],
-  /** The member id of the server's owner, for an export or import from another computer. */
   ownerMemberId?: () => string | null,
+  settingsOverrides: Partial<InstanceTransferOptions["settings"]> = {},
 ): InstanceTransferService {
-  /** An empty answer for an agent of `exported`; any other agent is a boundary call that must not happen. */
   const forExported =
     <T>(operation: string, value: T) =>
     (agentId: string): T => {
@@ -151,8 +147,8 @@ export function emptyInstanceTransferService(
     routineFlowLinks: (_agentId) => Effect.fail(unexpected("routineFlowLinks")),
     connectRoutineFlow: (_input) => Effect.fail(unexpected("connectRoutineFlow")),
     signedInProviders: () => [],
+    ...settingsOverrides,
   };
-  /** The host-wide preferences of a new server; an export reads them, and an import must not write them. */
   const preference = <T>(name: string, value: T) => ({
     get: () => value,
     set: (_value: T) => Effect.fail(unexpected(`serverPreferences.${name}.set`)),
@@ -160,6 +156,7 @@ export function emptyInstanceTransferService(
   const serverPreferences: InstanceTransferOptions["serverPreferences"] = {
     timezone: preference<string | null>("timezone", "Europe/Warsaw"),
     personality: preference("personality", { responseStyle: "natural" as const }),
+    sharedInstructions: preference("sharedInstructions", { enabled: false, aboutUser: "", rules: "" }),
     busyMessageMode: preference("busyMessageMode", { mode: "queue" as const }),
     agentDefaults: preference("agentDefaults", DEFAULT_AGENT_DEFAULTS),
     memoryLimit: preference("memoryLimit", { limit: 128 as const }),
@@ -173,6 +170,12 @@ export function emptyInstanceTransferService(
     machineAlerts: preference("machineAlerts", DEFAULT_MACHINE_ALERT_SETTINGS),
     modelVisibility: preference<{ provider: string; hidden: string[] }[]>("modelVisibility", []),
     turnLimits: preference<HostTurnLimitsInput>("turnLimits", { turnLimit: null, agentTaskLimit: null }),
+    googleAppsUsage: preference("googleAppsUsage", {
+      month: "2026-12",
+      calls: NO_GOOGLE_APP_CALLS,
+      paidCredits: 0,
+      limitCredits: GOOGLE_APPS_DEFAULT_LIMIT,
+    }),
   };
   const options: InstanceTransferOptions = {
     uploadDirectory,

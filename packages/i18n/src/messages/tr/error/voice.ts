@@ -13,6 +13,7 @@ export const messages = {
   "error.voice.prepareRequired":
     "Yerel ses dökümü kullanılamıyor. `bun run voice:prepare` komutunu çalıştırın ve BINDER'u yeniden başlatın.",
   "error.voice.transcriptionFailed": "BINDER bu kaydın dökümünü çıkaramadı.",
+  "error.voice.videoModelMissing": "Ayarlar → Ses bölümünde kayıtlar için bir konuşma tanıma modeli ayarlanmamış.",
   "error.voice.cloud.keyRequired": "{provider} API anahtarınızı Ayarlar → Ses bölümünde ekleyin.",
   "error.voice.cloud.keyRejected":
     "{provider} API anahtarını kabul etmedi. Anahtarı Ayarlar → Ses bölümünde kontrol edin.",
@@ -37,4 +38,16 @@ export const messages = {
   "error.voice.live.refused":
     "OpenAI canlı sesi başlatmayı reddetti. Daha sonra yeniden deneyin veya sesle konuşmak için Ayarlar'dan canlı sesi kapatın.",
   "error.voice.live.off": "Codex canlı ses kapalı. Ayarlar → Ses bölümünden açın.",
+  "error.voice.geminiLive.off": "Gemini canlı ses kapalı. Ayarlar → Ses bölümünden açın.",
+  "error.voice.geminiLive.serverKeyRequired":
+    "Bu sunucuda Gemini API anahtarı yok. Sahibi veya bir yönetici, Sunucu ayarları → Ajan varsayılanları bölümünden ekler.",
+  "error.voice.geminiLive.serverKeyRejected":
+    "Google bu sunucunun Gemini API anahtarını kabul etmedi. Sahibi veya bir yönetici, Sunucu ayarları → Ajan varsayılanları bölümünden değiştirir.",
+  "error.voice.geminiLive.unavailable": "Bu Gemini API anahtarı Gemini 4 Live'ı kullanamıyor.",
+  "error.voice.geminiLive.failed": "Gemini canlı ses başlatılamadı: {reason}",
+  "error.voice.geminiLive.badAnswer": "Google, BINDER'un okuyamadığı bir yanıt gönderdi. Tekrar deneyin.",
+  "error.voice.geminiLive.connectionLost":
+    "Gemini canlı ses bağlantısı koptu. Yeniden başlatmak için mikrofonun sesini açın.",
+  "error.voice.server.modelUnsupported":
+    "{host}, {model} ile yazıya dökemiyor. Ayarlar → Ses bölümünde ses sunucusu için başka bir dikte modeli seçin.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -234,6 +234,17 @@ export const messages = {
     "השרת דחה את החשבון שאיתו התחברת. יש לוודא שלחשבון הזה יש גישה לשירות. כדי להשתמש בחשבון אחר, יש להתנתק ואז להתחבר שוב.",
   "error.backend.mcpSignInClientRefused":
     "שרת ההתחברות לא קיבל את BINDER כשהתחברות הושלמה. יש להתחבר שוב: BINDER ירשום את עצמו שוב בשרת.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} הגיע למגבלה היומית של BINDER עבור חשבון Google הזה. השירות יפעל שוב מחר.",
+  "error.backend.googleMcpLimited": "Google הגבילה את השימוש ב-{service} לעת עתה. יש לנסות שוב מאוחר יותר.",
+  "error.backend.googleAppsLimitReached":
+    "{service} נעצר: השרת הזה השתמש במגבלת הקרדיטים החודשית שלו לאפליקציות של Google. בעלים או מנהל יכולים לשנות את המגבלה בהגדרות השרת > אפליקציות Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} נעצר: אין לשרת הזה מספיק קרדיטים לקריאות נוספות לאפליקציות של Google. בעלים או מנהל יכולים לקנות קרדיטים בהגדרות השרת > אפליקציות Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "‏BINDER לא יכול לקבל עכשיו קרדיטים לקריאות ל־{service}. יש לנסות שוב מאוחר יותר.",
+  "error.backend.googleAppsMonthlyLimit":
+    "‏לשרת הזה לא נשארו החודש קריאות בתשלום לאפליקציות של Google. יש להוסיף קרדיטים ולנסות שוב.",
   "error.backend.mcpSignInAppRefused":
     "שרת ההתחברות לא קיבל את אפליקציית ההתחברות של השרת הזה. יש לבדוק את ה-Client ID ואת ה-Client secret של אפליקציית ההתחברות, ואז להתחבר שוב.",
   "error.backend.mcpCommandNotFound": "הפקודה לא נמצאה: {command}",
@@ -252,6 +263,7 @@ export const messages = {
     "השרת הזה דורש התחברות, ו-BINDER מתחבר רק דרך https. יש לשנות את הכתובת ל-{url}.",
   "error.backend.mcpSignInCancelled": "ההתחברות בוטלה.",
   "error.backend.mcpSignInTimedOut": "ההתחברות לא הושלמה בדפדפן.",
+  "error.backend.mcpSignInRefused": "דף ההתחברות דחה את הגישה. התחבר שוב.",
   "error.backend.mcpSignInResponseTimedOut": "תשובת ההתחברות לא הגיעה בזמן.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER לא הצליח לקרוא את פרטי ההתחברות של השרת הזה. יש לבדוק את כתובת השרת ולנסות שוב.",
@@ -278,6 +290,8 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "BINDER לא הצליח לחדש עכשיו את ההתחברות לשרת ה-MCP הזה. ההתחברות נשמרת, והבקשה הבאה תנסה שוב. אם השגיאה נמשכת, המשתמש יכול להתנתק מהשרת ב-BINDER ולהתחבר שוב.",
   "error.backend.mcpServerUnreachable": "BINDER לא הצליח להגיע אל השרת. יש לבדוק את ה-URL ואת הרשת.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER לא סומך על אישור האבטחה של השרת הזה. יש לוודא שהמחשב שמריץ את BINDER סומך עליו. אם סימנת אותו כמהימן אחרי ש-BINDER נפתח, יש לצאת מ-BINDER במחשב הזה ולפתוח אותו שוב.",
   "error.backend.mcpLocalServerOff":
     "אין שרת שעונה בכתובת {address} במחשב הזה. יש להפעיל את השרת, או להדליק אותו באפליקציה שמריצה אותו, ולנסות שוב.",
   "error.backend.mcpServerBlocked":
@@ -313,6 +327,7 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "גבול הקריאה אינו זמין עוד.",
   "error.backend.sharedFileOutside": "קובץ משותף חייב להיות בתוך התיקייה המשותפת.",
   "error.backend.sharedPathIsFolder": "הנתיב המשותף הוא תיקייה, לא קובץ.",
+  "error.backend.pathIsFolder": "הקישור הזה מוביל לתיקייה, לא לקובץ. בקשו מהסוכן קישור לקובץ בתוך התיקייה.",
   "error.backend.sharedPathNotFile": "הנתיב המשותף אינו קובץ.",
   "error.backend.workspaceFileOutside": "קובץ בסביבת עבודה חייב להיות בתוך סביבת העבודה של הסוכן.",
   "error.backend.workspacePathNotFile": "נתיב סביבת העבודה אינו קובץ.",
@@ -394,6 +409,8 @@ export const messages = {
     "הטקסט נמצא בשדה, אבל הדף העביר את המוקד, ולכן Enter לא נשלח. אין להקליד את הטקסט שוב. יש לצלם snapshot חדש.",
   "error.backend.mcpServerHttpCredentials": "השרת ענה {status}. יש לבדוק את מפתח ה-API או פרטי גישה אחרים.",
   "error.backend.mcpServerHttpUrl": "השרת ענה {status}. יש לבדוק את ה-URL. ייתכן שהקישור שגוי, פג תוקפו או נמחק.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} חוסם חיבורים מהרשת של המחשב שמריץ את BINDER. התחברות מחדש לא תעזור. יש לנסות שוב מאוחר יותר או להשתמש ברשת אחרת.",
   "error.backend.mcpServerBearerKey":
     "השרת הזה משתמש במפתח API, לא בהתחברות. בכותרות, הגדר את המפתח ל-Authorization ואת הערך ל-Bearer, רווח, ומפתח ה-API שלך.",
   "error.backend.mcpSignInAppUrl": "אפליקציית ההתחברות דורשת כתובת שרת תקינה.",
@@ -427,4 +444,11 @@ export const messages = {
   "error.backend.taskOpenLimitReached": "לסוכן הזה יש {count} משימות פתוחות. יש לסגור משימה ואז להתחיל או לפתוח אחרת.",
   "error.backend.taskRemoteUnsupported": "משימות זמינות רק לסוכנים שנמצאים במחשב הזה.",
   "error.backend.taskStartFailed": "BINDER לא הצליח להתחיל את המשימה. יש לבצע את העבודה בתור הזה במקום.",
+  "error.backend.dashboardCardLimit": "לוח המחוונים יכול להכיל רק {limit} כרטיסים.",
+  "error.backend.dashboardCardGone": "הכרטיס לא קיים או שכבר הוסר.",
+  "error.backend.dashboardCardSize": "הכרטיס לא יכול להיות בגודל הזה.",
+  "error.backend.dashboardChart": "התרשים בכרטיס אינו תקין.",
+  "error.backend.dashboardContent": "הכותרת או התוכן של הכרטיס ריקים או ארוכים מדי.",
+  "error.backend.dashboardRefresh": "עדכון אוטומטי צריך פקודה ומרווח זמן בין 10 שניות ליום אחד.",
+  "error.backend.googleSignInUnavailable": "BINDER לא הצליח להשלים את ההתחברות עם Google. יש לנסות שוב מאוחר יותר.",
 } as const satisfies PartialTranslation<typeof source>;

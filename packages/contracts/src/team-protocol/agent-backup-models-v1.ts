@@ -55,3 +55,5 @@ export const AGENT_BACKUP_MODELS_CODECS: ReadonlyMap<string, OptionalRouteCodec>
   [AGENT_BACKUP_MODELS_ROUTES.settings, adminRoute(fields({ agentId: identifier }), settings)],
   [AGENT_BACKUP_MODELS_ROUTES.update, adminRoute(fields({ agentId: identifier, backupModels }), settings)],
 ]);
+
+export const AGENT_BACKUP_MODEL_EFFORT_CAPABILITY = "agent-backup-model-effort-v1";

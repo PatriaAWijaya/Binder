@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@openbot/ui";
 import { AgentUsageReport } from "@openbot/ui/features/usage/AgentUsageReport";
+import { UsageSavingsBand } from "@openbot/ui/features/usage/UsageSavingsBand";
 import {
   type UsageAgentLabel,
   type UsageMetric,
@@ -27,15 +28,48 @@ import {
   usagePeriodLabels,
   usagePeriods,
 } from "@openbot/ui/features/usage/usage-format";
+import { type UsageSavingsProvider, usageSavings } from "@openbot/ui/features/usage/usage-savings";
 import { PageHeader } from "@openbot/ui/features/window/PageHeader";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createStore, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createStore, onSettled, Show, snapshot } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { createPageHeaderFrame } from "../window/page-header-frame";
-import { UsageSelect } from "./UsageSelect";
+import {
+  readUsagePlans,
+  readUsageSavingsCollapsed,
+  type UsagePlansByServer,
+  writeUsagePlans,
+  writeUsageSavingsCollapsed,
+} from "./usage-plans-storage";
 import { type UsagePort, usagePort } from "./usage-port";
+
+function UsageSelect<T extends string>(props: {
+  label: string;
+  options: readonly T[];
+  optionLabels: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
+}): JSX.Element {
+  return (
+    <Select<T>
+      options={[...props.options]}
+      value={props.value}
+      onChange={(value) => {
+        if (value) props.onChange(value);
+      }}
+      itemComponent={(itemProps) => (
+        <SelectItem item={itemProps.item}>{props.optionLabels[itemProps.item.rawValue]}</SelectItem>
+      )}
+    >
+      <SelectTrigger aria-label={props.label} size="sm">
+        <SelectValue<T>>{(selection) => props.optionLabels[selection.selectedOption()]}</SelectValue>
+      </SelectTrigger>
+      <SelectContent />
+    </Select>
+  );
+}
 
 interface AgentUsagePanelProps {
   /** The agent the usage starts on; with none, the usage of all agents. */
@@ -58,6 +92,8 @@ interface UsageState {
   metric: UsageMetric;
   period: UsagePeriod;
   serverId: string;
+  plans: UsagePlansByServer;
+  savingsCollapsed: boolean;
 }
 
 /** The report range for a period. With no agent, the report is for all agents. */
@@ -79,6 +115,8 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
     metric: "cost",
     period: "30d",
     serverId: props.serverId,
+    plans: readUsagePlans(),
+    savingsCollapsed: readUsageSavingsCollapsed(),
   });
   let generation = 0;
   /**
@@ -181,6 +219,24 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
       provider: agent?.provider ?? "",
     };
   };
+  const savings = createMemo(() =>
+    state.result && !state.result.agentId && !state.range.agentId
+      ? usageSavings(state.result, state.plans[props.serverId] ?? {})
+      : null,
+  );
+  function choosePlan(provider: UsageSavingsProvider, planId: string) {
+    const serverId = props.serverId;
+    setState((draft) => {
+      draft.plans[serverId] = { ...draft.plans[serverId], [provider]: planId };
+    });
+    writeUsagePlans(snapshot(state.plans));
+  }
+  function setSavingsCollapsed(collapsed: boolean) {
+    setState((draft) => {
+      draft.savingsCollapsed = collapsed;
+    });
+    writeUsageSavingsCollapsed(collapsed);
+  }
   let reportBody: HTMLDivElement | undefined;
   const headerFrame = createPageHeaderFrame();
   return (
@@ -237,7 +293,7 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
           <UsageSelect
             label={t("usage.panel.metric")}
             options={usageMetrics}
-            optionLabels={usageMetricLabels}
+            optionLabels={{ cost: t(usageMetricLabels.cost), tokens: t(usageMetricLabels.tokens) }}
             value={state.metric}
             onChange={(value) => {
               setState((draft) => {
@@ -248,7 +304,12 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
           <UsageSelect
             label={t("usage.panel.period")}
             options={usagePeriods}
-            optionLabels={usagePeriodLabels}
+            optionLabels={{
+              "7d": t(usagePeriodLabels["7d"]),
+              "30d": t(usagePeriodLabels["30d"]),
+              "90d": t(usagePeriodLabels["90d"]),
+              "1y": t(usagePeriodLabels["1y"]),
+            }}
             value={state.period}
             onChange={(value) => {
               setState((draft) => {
@@ -301,15 +362,31 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
           }
         >
           {(result) => (
-            <AgentUsageReport
-              result={result()}
-              metric={state.metric}
-              agentLabel={agentLabel}
-              onReady={() => {
-                // Start each loaded report at its total, after the tabs settle their initial selection.
-                if (reportBody) reportBody.scrollTop = 0;
-              }}
-            />
+            <div
+              class="agent-usage-report"
+              data-stale={state.phase === "loading" ? "" : undefined}
+              inert={state.phase === "loading"}
+            >
+              <Show when={savings()?.rows.length ? savings() : null}>
+                {(current) => (
+                  <UsageSavingsBand
+                    savings={current()}
+                    plans={state.plans[props.serverId] ?? {}}
+                    onPlan={choosePlan}
+                    collapsed={state.savingsCollapsed}
+                    onCollapsedChange={setSavingsCollapsed}
+                  />
+                )}
+              </Show>
+              <AgentUsageReport
+                result={result()}
+                metric={state.metric}
+                agentLabel={agentLabel}
+                onReady={() => {
+                  if (reportBody) reportBody.scrollTop = 0;
+                }}
+              />
+            </div>
           )}
         </Show>
       </div>

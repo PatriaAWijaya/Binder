@@ -44,6 +44,7 @@ import type { SidebarLayoutStore } from "../sidebar-layout-store";
 import { type DiscordAppPort, DiscordConnect, type DiscordConnectFailed } from "./discord/discord-connect";
 import { discordOrchestratorMemories, discordOrchestratorProfile } from "./discord/discord-orchestrator";
 import { matchesHistoryFilter } from "./messaging-history-store";
+import { messagingIdempotencyKey } from "./messaging-idempotency";
 import { mentionNames, withMentionNames } from "./messaging-mentions";
 import { QUIET_ANSWER } from "./messaging-prompt";
 import { MessagingStatusPosts, type PendingFinal, type StatusPost, type StopButton } from "./messaging-status-posts";
@@ -564,6 +565,11 @@ export class MessagingService {
   #withoutStatusPost(connectionId: string): boolean {
     // Only a WhatsApp number stores this value, so another platform always reads true here.
     return this.#whatsapp?.workingMessage(connectionId) === false;
+  }
+
+  #withoutNotice(connectionId: string, target: MessageTarget): boolean {
+    if (this.#threads.store.connection(connectionId)?.platform === "whatsapp-agent") return true;
+    return this.#whatsapp?.postsNotices(connectionId, target.platformChannelId) === false;
   }
 
   /**
@@ -1607,7 +1613,9 @@ export class MessagingService {
           // reached BINDER gave its files with itself.
           const gave = (messageId: string) =>
             Boolean(existing) &&
-            this.#threads.received(`messaging:${live.record.connectionId}:${message.platformChannelId}:${messageId}`);
+            this.#threads.received(
+              messagingIdempotencyKey(live.record.connectionId, `${message.platformChannelId}:${messageId}`),
+            );
           const quoted =
             quote?.messageId && !gave(quote.messageId)
               ? (quote.files ?? []).map((file) => ({ file, label: `${quote.authorName}: ${file.name}` }))
@@ -1654,19 +1662,20 @@ export class MessagingService {
                 platformMessageId: message.platformMessageId,
                 ...(replyTo ? { replyTo } : {}),
               },
-              idempotencyKey: `messaging:${live.record.connectionId}:${message.dedupKey}`,
+              idempotencyKey: messagingIdempotencyKey(live.record.connectionId, message.dedupKey),
             })
             .pipe(toMessagingOperationFailed);
           if (result.status === "duplicate") return;
           const key = `${result.link.linkId}:${message.platformMessageId}`;
           if (result.status === "busy") {
-            yield* adapter
-              .post(message.target, { text: sourceText("status.messaging.busy") })
-              .pipe(toMessagingOperationFailed);
+            if (!this.#withoutNotice(live.record.connectionId, message.target))
+              yield* adapter
+                .post(message.target, { text: sourceText("status.messaging.busy") })
+                .pipe(toMessagingOperationFailed);
             yield* this.#react(live, message.target, message.platformMessageId, "failed", true);
             return;
           }
-          this.#targets.set(key, message.target);
+          if (!result.merged) this.#targets.set(key, message.target);
           yield* this.#react(live, message.target, message.platformMessageId, "received", true);
           // In the same order as the turn's own posts: a turn that already started has its status post.
           if (result.waiting)
@@ -2040,6 +2049,7 @@ export class MessagingService {
     const key = `${activity.link.linkId}:${origin.platformMessageId}`;
     const target = this.#targets.get(key) ?? linkTarget(activity.link);
     const post = this.#posts.get(key);
+    const merged = origin.mergedMessageIds?.length ? { mergedMessageIds: origin.mergedMessageIds } : {};
     if (activity.type === "progress") {
       // The agent's newest progress line takes the place of "Working"; the Stop button stays. A
       // request that already ended, or whose status post failed, gets no edit.
@@ -2060,7 +2070,13 @@ export class MessagingService {
       // the message, the answer is the only post, and a reply of "stop" still stops the request.
       if (!post?.messageId && this.#withoutStatusPost(live.record.connectionId)) {
         // The request is recorded without a post, so a request that a restart ends still gets its end.
-        this.#posts.set(key, { connectionId: live.record.connectionId, target, messageId: null, stopToken: null });
+        this.#posts.set(key, {
+          connectionId: live.record.connectionId,
+          target,
+          messageId: null,
+          stopToken: null,
+          ...merged,
+        });
         this.#status.restored.delete(key);
         yield* this.#status.save();
         return;
@@ -2079,7 +2095,13 @@ export class MessagingService {
       const existingMessageId = post?.messageId ?? null;
       // Before the call: when the post fails, or its answer is lost, the end still finds the Stop
       // button to remove.
-      this.#posts.set(key, { connectionId: live.record.connectionId, target, messageId: existingMessageId, stopToken });
+      this.#posts.set(key, {
+        connectionId: live.record.connectionId,
+        target,
+        messageId: existingMessageId,
+        stopToken,
+        ...merged,
+      });
       this.#status.restored.delete(key);
       const messageId = existingMessageId
         ? yield* live.adapter
@@ -2087,7 +2109,7 @@ export class MessagingService {
             .pipe(toMessagingOperationFailed)
             .pipe(Effect.as(existingMessageId))
         : yield* live.adapter.post(target, body).pipe(toMessagingOperationFailed);
-      this.#posts.set(key, { connectionId: live.record.connectionId, target, messageId, stopToken });
+      this.#posts.set(key, { connectionId: live.record.connectionId, target, messageId, stopToken, ...merged });
       yield* this.#status.save();
       return;
     }
@@ -2096,9 +2118,9 @@ export class MessagingService {
       activity,
       this.#threads.awaitsTeammate(activity.link.linkId),
       this.#quietEnd(activity.link.connectionId, target),
-      this.#withoutStatusPost(activity.link.connectionId),
-      // The files go out below only when this connection runs now.
+      this.#withoutNotice(activity.link.connectionId, target),
       live !== undefined,
+      this.#threads.store.connection(activity.link.connectionId)?.platform === "whatsapp",
     );
     // In a thread that a ping opened, a person that the answer pings can reply without a mention too.
     if (final.answer && live?.record.platform === "slack") {
@@ -2120,6 +2142,7 @@ export class MessagingService {
       messageId: post?.messageId ?? null,
       stopToken: post?.stopToken ?? null,
       final,
+      ...merged,
     };
     this.#posts.set(key, ended);
     this.#status.restored.delete(key);
@@ -2157,12 +2180,13 @@ export class MessagingService {
     // The last attempt posts anew: an edit that keeps failing can mean that someone deleted the post.
     const placeholder = (this.#finalFailures.get(key) ?? 0) + 1 >= FINAL_POST_ATTEMPTS ? null : post.messageId;
     yield* Effect.gen({ self: this }, function* () {
-      if (final.reaction) {
-        // `linkId` has no colon, so the rest of the key is the person's message.
-        const platformMessageId = key.slice(key.indexOf(":") + 1);
-        yield* this.#react(live, post.target, platformMessageId, "received", false);
-        yield* this.#react(live, post.target, platformMessageId, final.reaction, true);
-      }
+      const reaction = final.reaction;
+      if (reaction || final.clearsReceived)
+        for (const platformMessageId of [key.slice(key.indexOf(":") + 1), ...(post.mergedMessageIds ?? [])]) {
+          yield* this.#react(live, post.target, platformMessageId, "received", false);
+          if (reaction) yield* this.#react(live, post.target, platformMessageId, reaction, true);
+        }
+      // `linkId` has no colon, so the rest of the key is the person's message.
       if (final.answer)
         yield* adapter.postAnswer(post.target, final.text, placeholder).pipe(toMessagingOperationFailed);
       else if (final.text) yield* this.#say(adapter, post.target, placeholder, final.text);
@@ -2237,7 +2261,7 @@ export class MessagingService {
         if (!this.#status.restored.has(key)) continue;
         if (this.#threads.isPending(linkId, key.slice(linkId.length + 1))) continue;
         this.#status.restored.delete(key);
-        const quiet = this.#withoutStatusPost(connectionId) || this.#quietEnd(connectionId, post.target);
+        const quiet = this.#withoutNotice(connectionId, post.target) || this.#quietEnd(connectionId, post.target);
         const text = quiet ? "" : sourceText("status.messaging.stopped");
         post = { ...post, final: { answer: false, text, reaction: "stopped" } };
         this.#posts.set(key, post);
@@ -2669,6 +2693,7 @@ function finalPost(
   quiet: boolean,
   answerOnly: boolean,
   sendsFiles: boolean,
+  quietClearsReaction: boolean,
 ): PendingFinal {
   // A follow-up turn answers a teammate's reply: the person's message already shows how its own turn ended.
   const reacts = activity.type === "cancelled" || !activity.followUp;
@@ -2687,6 +2712,8 @@ function finalPost(
       reaction: reacts ? "failed" : null,
     };
   const reaction = reacts ? "done" : null;
+  if (activity.answer && isQuietAnswer(activity.answer) && quietClearsReaction)
+    return { answer: false, text: "", reaction: null, ...(reacts ? { clearsReceived: true } : {}) };
   // A quiet answer posts nothing: an empty text takes back the status post.
   if (activity.answer && isQuietAnswer(activity.answer)) return { answer: false, text: "", reaction };
   // The platform is outside this computer, so a secret in the answer must not reach it.

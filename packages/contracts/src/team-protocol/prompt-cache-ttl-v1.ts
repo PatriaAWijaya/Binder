@@ -21,3 +21,5 @@ export const PROMPT_CACHE_TTL_CODECS: ReadonlyMap<string, OptionalRouteCodec> = 
   [PROMPT_CACHE_TTL_ROUTES.settings, adminRoute(empty, snapshot)],
   [PROMPT_CACHE_TTL_ROUTES.update, adminRoute(snapshot, snapshot)],
 ]);
+
+export const PROMPT_CACHE_TTL_PI_CAPABILITY = "prompt-cache-ttl-pi-v1";

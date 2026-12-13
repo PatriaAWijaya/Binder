@@ -250,6 +250,11 @@
   font-weight: 600;
 }
 
+.org-structure-agent-avatar.agent-avatar {
+  width: 40px;
+  height: 40px;
+}
+
 .org-structure-avatar-large {
   width: 56px;
   height: 56px;

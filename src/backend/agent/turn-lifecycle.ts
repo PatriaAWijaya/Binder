@@ -40,6 +40,7 @@ import {
   AUTO_RESULT_KEY_PREFIX,
   channelLane,
   type DeliveryContext,
+  type FailedTurnEvidence,
   type MailboxStore,
   MESSAGING_LANE,
   type UsageLimitContinuation,
@@ -77,9 +78,11 @@ import { PLAN_UPDATED_METHOD, planFromNotification } from "./plan-updates";
 import {
   GEMINI_INVALID_CREDENTIALS,
   isBalanceDiagnostic,
+  isGeminiLicenseRefusal,
   isPlanLimitDiagnostic,
   isUsageLimitDiagnostic,
   providerResetDelayMs,
+  usageLimitCause,
 } from "./provider-diagnostics";
 import type { ProviderRuntime } from "./provider-runtime";
 import {
@@ -123,7 +126,7 @@ import {
 } from "./thread-items";
 import { TurnTraces, traceMessage } from "./turn-traces";
 import { collectProviderUsage } from "./usage-collection";
-import { USAGE_LIMIT_METHOD, type UsageLimitGate } from "./usage-limit-gate";
+import { type RunAccount, USAGE_LIMIT_METHOD, type UsageLimitGate } from "./usage-limit-gate";
 
 const logger = createOpenBotLogger("turn-lifecycle");
 /** The retry of one turn after which the user gets a notice. A single retry is a normal network error. */
@@ -287,9 +290,11 @@ export interface TurnHooks {
   listAgents(): AgentSummary[];
   redactMcp(text: string): string;
   /** A finished tool step, for product analytics only. It never reaches a renderer or a remote client. */
+  requestTimezone?(deliveryId: string): { timezone: string; userTimezone: boolean };
   emitToolUsage(usage: ToolUsageSignal): void;
   /** The model this turn was started with, or null when the drain no longer knows it. */
   turnModel(agentId: string, turnId: string): string | null;
+  turnAccount(agentId: string, turnId: string): RunAccount | undefined;
   /** Whether a provider error moves this agent to a backup model: it switches without asking and has a ready one. */
   mayFailOver(agentId: string): boolean;
   /** Whether the agent's pool has another account that is ready for its model. */
@@ -333,6 +338,7 @@ export interface TurnHooks {
   ): Effect.Effect<void>;
   /** Whether the user stopped this turn, in the agent's own chat (`taskId` null) or in a task. */
   turnStopped(agentId: string, taskId: string | null, turnId: string): boolean;
+  newChatRequested(agentId: string): boolean;
   /** Whether the agent has an open wait for one of these deliveries. */
   hasOpenWait(agentId: string, deliveryIds: readonly string[]): boolean;
   /**
@@ -1163,12 +1169,55 @@ export class TurnLifecycle {
     return deliveries.length > 0 ? { deliveries, continuations } : null;
   }
 
-  /** Passes over the model that a held provider error failed. A spent balance names no reset (#5220). */
-  #markFailed(agentId: string, model: string | null, failover: HeldProviderError): void {
+  #failureFlags(failover: HeldProviderError) {
     const resetDelayMs = providerResetDelayMs(failover.message);
-    const spent = failover.quiet === true && resetDelayMs === null && isBalanceDiagnostic(failover.message);
-    this.#usageLimits.failed(agentId, model, resetDelayMs, spent);
+    const { causeCode, provider } = failover.context;
+    return {
+      resetDelayMs,
+      spent: failover.quiet === true && resetDelayMs === null && isBalanceDiagnostic(failover.message),
+      refused: causeCode === "authentication",
+      notOffered: causeCode === "model_not_found" && provider === "claude",
+      unlicensed: isGeminiLicenseRefusal(provider, failover.message),
+      usageLimit: causeCode === "usage_limit",
+    };
   }
+
+  #spentWindowReset(
+    agentId: string,
+    model: string | null,
+    run: RunAccount | undefined,
+    failover: HeldProviderError,
+  ): Effect.Effect<number | null> {
+    const { spent, refused, notOffered } = this.#failureFlags(failover);
+    return spent && !refused && !notOffered
+      ? this.#usageLimits.spentWindowReset(agentId, model, run)
+      : Effect.succeed(null);
+  }
+
+  /** Passes over the model that a held provider error failed. A spent balance names no reset (#5220). */
+  readonly #markFailed = Effect.fn("TurnLifecycle.markFailed")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    model: string | null,
+    run: RunAccount | undefined,
+    failover: HeldProviderError,
+    windowReset: number | null,
+  ) {
+    if (windowReset !== null) return yield* this.#usageLimits.reached(agentId, windowReset, model, run);
+    const { resetDelayMs, spent, refused, notOffered, unlicensed, usageLimit } = this.#failureFlags(failover);
+    this.#usageLimits.failed(
+      agentId,
+      model,
+      resetDelayMs,
+      spent,
+      refused,
+      notOffered,
+      failover.message,
+      unlicensed,
+      usageLimit,
+      run,
+    );
+  });
 
   /** The time of the last event of the agent and of the turn, which the stall checks read. */
   #noteEvent(params: unknown): { threadId: string | null; agentId: string | undefined } {
@@ -1459,6 +1508,13 @@ export class TurnLifecycle {
         const turnId = getString(turn, "id");
         if (!turnId) return;
         const reported = getString(turn, "status") ?? "completed";
+        if (
+          reported === "interrupted" &&
+          turn?.quietStop === true &&
+          this.#quietAfterNoUpdate(agentId, threadId, turnId)
+        ) {
+          this.#quietStops.add(turnId);
+        }
         const noAnswer = reported === "completed" && this.#holdCodexNoAnswer(agentId, threadId, turnId, source);
         // The compaction deadline stopped this turn, not the user: it failed. A quiet routine turn that
         // failed only because it gave no answer after the no-update call completed, as did one that
@@ -1579,7 +1635,7 @@ export class TurnLifecycle {
         // own CLI text, before the error became a sentence for the user. The other clients leave it
         // to the error.
         const reportedCause = isRecord(params) && isCauseCode(params.causeCode) ? params.causeCode : null;
-        const causeCode = reportedCause ?? classifyFailure(error ?? message);
+        const causeCode = usageLimitCause(reportedCause ?? classifyFailure(error ?? message), message);
         if (notification.method === "warning" && isNonActionableCodexWarning(message)) {
           // No banner, but the log keeps the reason, such as a closed WebSocket.
           logger.info("A provider warning needs no action.", {
@@ -1667,8 +1723,6 @@ export class TurnLifecycle {
             severity: notification.method === "warning" ? ("warning" as const) : ("error" as const),
           };
           yield* this.#providers.refreshUsageAfterLimit(source);
-          // A spent balance or quota that the gate does not hold moves to a backup model as a provider
-          // error does (#4616). The end of the turn reports it.
           if (
             notification.method === "error" &&
             agentId &&
@@ -1732,11 +1786,13 @@ export class TurnLifecycle {
           context.causeCode === "usage_limit" &&
           this.#hooks.poolHasOtherAccount(agentId)
         )
-          this.#markFailed(agentId, context.model, { message, context });
-        // A provider error moves an agent set to switch without asking to its next backup model. The
-        // error waits for the end of the turn: a turn that did nothing yet runs again there instead.
-        // A turn with no answer waits also with no backup: teammate results can run again (#7225).
-        // So does a Gemini token that Google refused: the turn can run again on the same model (#10367).
+          yield* this.#markFailed(
+            agentId,
+            context.model,
+            this.#hooks.turnAccount(agentId, errorTurnId),
+            { message, context },
+            null,
+          );
         if (
           notification.method === "error" &&
           agentId &&
@@ -2411,6 +2467,9 @@ export class TurnLifecycle {
             compactionFailure === undefined &&
             !routineSession,
         );
+      const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+      const newChatFollows =
+        this.#hooks.newChatRequested(agentId) && publicThreadId === this.#store.get(agentId)?.threadId;
       const shouldCompact =
         !refused &&
         !failingSession &&
@@ -2418,10 +2477,10 @@ export class TurnLifecycle {
         !mayRunAgain &&
         !mayContinue &&
         !routineSession &&
+        !newChatFollows &&
         this.#compaction.reserve(agentId, threadId, false, turnId);
       // Read before a refused session is dropped below: the drop unbinds the provider thread, and a
       // channel turn would then end on the agent's own chat, so its task kept running (#6596).
-      const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
       this.#browser.endControl(publicThreadId, turnId);
       // With the provider's id, the agent's own chat was read again from SQLite, and lost the answer
       // that `#holdCodexNoAnswer` made from the turn's narration (#9422).
@@ -2508,7 +2567,8 @@ export class TurnLifecycle {
       // turn that a spent quota ended after work started continues on a backup, as after a plan
       // limit, also when the agent is set to ask: there is no moment to ask. A turn that a failed
       // sign-in or a provider that does not answer ended after work started continues there too.
-      const failedKey = this.#usageLimits.failureKey(agentId, model);
+      const run = this.#hooks.turnAccount(agentId, turnId);
+      const failedKey = this.#usageLimits.failureKey(agentId, model, run);
       const channelTask =
         this.#conversation.channelForThread(snapshot.threadId) !== null ||
         deliveries.some(({ channelId }) => channelId !== undefined);
@@ -2603,7 +2663,7 @@ export class TurnLifecycle {
           undefined,
           resumed.continuations,
         );
-        yield* this.#usageLimits.reached(agentId, resetsAt, model);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -2618,7 +2678,7 @@ export class TurnLifecycle {
           running?.failureReports,
         );
         // After the requeue, so a routine set to skip finds its run back in the queue.
-        yield* this.#usageLimits.reached(agentId, resetsAt, model);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -2628,6 +2688,8 @@ export class TurnLifecycle {
           const failed = this.#failoverRetries.get(delivery.id) ?? new Set<string>();
           this.#failoverRetries.set(delivery.id, failed.add(failedKey));
         }
+        const marksFailure = failedOver;
+        const windowReset = marksFailure ? yield* this.#spentWindowReset(agentId, model, run, failover) : null;
         yield* this.#requeueTurn(
           agentId,
           threadId,
@@ -2637,16 +2699,14 @@ export class TurnLifecycle {
           failedOver && mayContinue ? yield* continuedWork : undefined,
           running?.failureReports,
         );
-        // A turn that runs again on the same model keeps it.
-        if (failedOver) this.#markFailed(agentId, model, failover);
-        // After the requeue, as for a refused session: the turn runs again on a new session.
+        if (marksFailure) yield* this.#markFailed(agentId, model, run, failover, windowReset);
         if (failingSession) yield* this.#dropFailingSession(agentId, threadId, running.client.provider);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
       // A thread turn that does not run again still makes the agent leave the failing model before its next turn (#5220).
       if (failover && mayRunAgain && taskTurn && failedKey !== null && this.#hooks.mayFailOver(agentId))
-        this.#markFailed(agentId, model, failover);
+        yield* this.#markFailed(agentId, model, run, failover, null);
       // The turn did work that no backup continues, or nothing waits to run again: the error shows as
       // it does with no backup.
       if (failover) this.#showFailoverError(agentId, threadId, failover);
@@ -2654,8 +2714,8 @@ export class TurnLifecycle {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...compactionFailure.context });
       else if (compactionFailure && status === "failed" && !failover)
         this.#showFailoverError(agentId, threadId, compactionFailure);
-      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model);
-      else if (status === "completed") yield* this.#usageLimits.completed(agentId, model);
+      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run);
+      else if (status === "completed") yield* this.#usageLimits.completed(agentId, model, run);
       // The budget check runs on a turn that spent tokens — completed or failed — so a budget
       // an agent burns through failed turns still pauses it. It never fails this turn: a read
       // that throws only waits for the next one.
@@ -2828,7 +2888,12 @@ export class TurnLifecycle {
         // A failed turn sends no result, so the agent that asked gets the failure as its answer. A stop
         // ends a request steered into the turn too, so its sender gets a note and does not wait.
         if (!continuation && (terminal === "failed" || terminal === "interrupted")) {
-          for (const { delivery } of deliveries) yield* this.#answerFailedRequest(agentId, delivery.id);
+          const temporary = !refused && !limited;
+          const evidence = turnEvidence(snapshot.messages, turnId, trace, subagents?.subagents, (text) =>
+            redactText(this.#hooks.redactMcp(text)),
+          );
+          for (const { delivery } of deliveries)
+            yield* this.#answerFailedRequest(agentId, delivery.id, temporary, evidence);
         }
         // The requester holds the answers of the other teammates until each request has ended, so
         // this end can release them, and the failure note above.
@@ -3210,12 +3275,20 @@ export class TurnLifecycle {
   }, Effect.uninterruptible);
 
   /** Sends the agent that asked the note that its request failed. A failed note does not stop the turn's end. */
-  #answerFailedRequest(agentId: string, deliveryId: string): Effect.Effect<void> {
+  #answerFailedRequest(
+    agentId: string,
+    deliveryId: string,
+    temporary: boolean,
+    evidence: FailedTurnEvidence,
+  ): Effect.Effect<void> {
     return this.#mailbox
       .answerFailedRequest(
         deliveryId,
         (taskId) => this.#hooks.taskOpen(taskId),
         (id) => this.#store.has(id),
+        false,
+        temporary,
+        evidence,
       )
       .pipe(
         Effect.match({
@@ -3752,7 +3825,25 @@ function noResultNote(
   trace: ConversationTurnTrace | null,
   subagents: readonly ConversationSubagent[] | undefined,
   redact: (text: string) => string,
+  withoutEvidence: string | null = null,
 ): string {
+  const { lines, unblock } = turnEvidence(messages, turnId, trace, subagents, redact);
+  if (lines.length === 0 && withoutEvidence !== null) return withoutEvidence;
+  return [
+    "Status: blocked",
+    "Result: BINDER note, not written by this teammate: the teammate's turn ended with no written result and no error. The requested work can be unfinished.",
+    `Evidence: ${lines.length > 0 ? lines.join(" ") : "none"}`,
+    `Unblock: ${unblock}`,
+  ].join("\n");
+}
+
+function turnEvidence(
+  messages: readonly ConversationMessage[],
+  turnId: string,
+  trace: ConversationTurnTrace | null,
+  subagents: readonly ConversationSubagent[] | undefined,
+  redact: (text: string) => string,
+): FailedTurnEvidence {
   const line = (text: string) => redact(text).replace(/\s+/gu, " ").trim().slice(0, NO_RESULT_TEXT_LIMIT);
   const steps = trace?.steps.filter((step) => step.kind === "tool") ?? [];
   const files = messages
@@ -3786,12 +3877,7 @@ function noResultNote(
       : evidence.length > 0
         ? "Do not send the same request again. Check the steps and files above first, then finish the rest yourself or ask the teammate only for the part that is missing."
         : "Check what is done, then finish the rest yourself or send the teammate a narrower request.";
-  return [
-    "Status: blocked",
-    "Result: BINDER note, not written by this teammate: the teammate's turn ended with no written result and no error. The requested work can be unfinished.",
-    `Evidence: ${evidence.length > 0 ? evidence.join(" ") : "none"}`,
-    `Unblock: ${unblock}`,
-  ].join("\n");
+  return { lines: evidence, unblock };
 }
 
 /**

@@ -9,6 +9,7 @@ import { type AgentNotificationLevelEntry, isAgentNotificationLevelsSnapshot } f
 import { type AgentRuntimeSnapshot, isAgentRuntimeSnapshot } from "./ipc-agent-runtime";
 import type { AccountUsage, AgentStatus } from "./ipc-agent-status";
 import { type AgentTasksSnapshot, isAgentTasksSnapshot } from "./ipc-agent-tasks";
+import { type AgentVoiceEntry, isAgentVoices } from "./ipc-agent-voices";
 import { type AgentWaitsSnapshot, isAgentWaitsSnapshot } from "./ipc-agent-waits";
 import { type ClientAgentSummary, isClientAgentSummary } from "./ipc-agents";
 import {
@@ -19,6 +20,7 @@ import {
 } from "./ipc-approvals";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import type { BrowserControlState, BrowserTab } from "./ipc-browser";
+import { type BrowserElementNote, isBrowserElementNote } from "./ipc-browser";
 import { type AgentChatColorEntry, isChatColors, type MemberChatColorEntry } from "./ipc-chat-colors";
 import { type AgentPromptQuestion, isAgentPromptQuestion, isConversationMessage } from "./ipc-conversation-messages";
 import { CONVERSATION_SUBAGENT_TITLE_LIMIT } from "./ipc-conversation-subagents";
@@ -29,12 +31,18 @@ import {
   isConversationReadState,
   isConversationSnapshot,
 } from "./ipc-conversations";
+import { type EmailSyncStatus, isEmailSyncStatusList } from "./ipc-email";
 import { type HiddenAgent, isHiddenAgentsSnapshot } from "./ipc-hidden-agents";
+import { isNotificationRules, type NotificationRules } from "./ipc-notification-rules";
 import { isQueueSnapshot, type QueueSnapshot } from "./ipc-queue";
 import { isSidebarLayoutSnapshot, type SidebarLayoutSnapshot } from "./ipc-sidebar-layout";
 import { isSidebarPinsSnapshot, type SidebarPin } from "./ipc-sidebar-pins";
 import type { ServerNotificationLevel } from "./ipc-team-host";
+import { isTurnRetryOffer, isTurnRetryWait, type TurnRetryOffer, type TurnRetryWait } from "./ipc-turn-retry";
 import { isBoolean, isDynamicRecord, isNumber, isString } from "./runtime-values";
+import { isModelSwitchErrorEvent, type ModelSwitchErrorEvent } from "./team-protocol/model-switch-error-v1";
+import { isProviderAccountsReload, type ProviderAccountsReload } from "./team-protocol/provider-accounts-events-v1";
+import { isWorkflowSpotEvent, type WorkflowSpotEvent } from "./team-protocol/workflow-presence-v1";
 
 export type AgentTurnOrigin = "user" | "routine" | "agent" | "unknown";
 
@@ -102,9 +110,29 @@ export type AgentEvent =
    * again. `agentId`: the agent whose tool call made or saved it, so an open canvas shows its build.
    * Only this computer's event has it: `workflows-v1` sends the workflow id only.
    */
-  | { type: "workflows-changed"; workflowId: string; agentId?: string }
+  | { type: "workflows-changed"; workflowId: string; agentId?: string; fromSync?: true }
+  | WorkflowSpotEvent
   /** The CRM of this server changed. The CRM page reads it again. */
+  | ModelSwitchErrorEvent
   | { type: "crm-changed" }
+  | { type: "email-changed" }
+  | { type: "email-templates-changed" }
+  | { type: "email-sync-changed"; accounts: EmailSyncStatus[] }
+  | { type: "near-wallet-changed" }
+  | { type: "host-turn-limits-changed" }
+  | { type: "provider-accounts-changed"; parts: ProviderAccountsReload }
+  | { type: "dashboard-changed"; cards: number }
+  | { type: "workflow-folders-changed" }
+  | { type: "openbot-credits-changed" }
+  | { type: "agent-voices-changed"; agents: AgentVoiceEntry[] }
+  | { type: "notification-rules-changed"; rules: NotificationRules }
+  | { type: "agent-thread-reads-changed"; agentId: string }
+  | { type: "browser-http-sign-in-changed"; tabs: { tabId: string; origin: string; refused: boolean }[] }
+  | { type: "browser-element-notes-changed"; tabs: { tabId: string; picking: boolean; notes: BrowserElementNote[] }[] }
+  | {
+      type: "browser-permissions-changed";
+      requests: { tabId: string; id: string; origin: string; permission: "geolocation" }[];
+    }
   /** The company of this server changed. The company page reads it again. */
   | { type: "company-changed" }
   /** A division of this server changed. The divisions read again. */
@@ -146,7 +174,7 @@ export type AgentEvent =
    * The user's own pinned chats on this server changed on one of their devices. Only the connections
    * of that member get it (`sidebar-pins-v1`), with the whole list.
    */
-  | { type: "sidebar-pins-changed"; items: SidebarPin[]; updatedAt: string | null }
+  | { type: "sidebar-pins-changed"; items: SidebarPin[]; folderItems?: SidebarPin[]; updatedAt: string | null }
   /** The roles changed. A client reads `/v1/agent-access` again for its own levels. */
   | { type: "agent-access-changed"; revision: number }
   | { type: "conversation"; snapshot: ConversationSnapshot }
@@ -161,6 +189,8 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      /** The kind of item the text belongs to, as a message `itemType`. Absent for plain text. */
+      itemType?: string;
     }
   | { type: "queue-invalidated"; agentId: string }
   | { type: "queue-changed"; snapshot: QueueSnapshot }
@@ -180,6 +210,8 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      /** The kind of item the text belongs to, as a message `itemType`. Absent for plain text. */
+      itemType?: string;
     }
   | {
       type: "turn-progress";
@@ -199,6 +231,7 @@ export type AgentEvent =
        * this field leaves it out, and the client shows the line with no error.
        */
       error?: string;
+      retry?: TurnRetryWait;
     }
   | { type: "turn-started"; agentId: string; threadId: string; turnId: string; origin?: AgentTurnOrigin }
   | AgentTurnCompletedEvent
@@ -257,6 +290,7 @@ export type AgentEvent =
       provider?: AgentProviderId;
       model?: string;
       link?: string;
+      retry?: TurnRetryOffer;
     }
   /**
    * A provider plan refused a turn, once per limit. The queues of its agents wait for the reset.
@@ -349,7 +383,11 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
     case "agent-notification-levels-changed":
       return isAgentNotificationLevelsSnapshot({ server: value.server, agents: value.agents });
     case "sidebar-pins-changed":
-      return isSidebarPinsSnapshot({ items: value.items, updatedAt: value.updatedAt });
+      return isSidebarPinsSnapshot({
+        items: value.items,
+        ...(value.folderItems === undefined ? {} : { folderItems: value.folderItems }),
+        updatedAt: value.updatedAt,
+      });
     case "agent-access-changed":
       return isNumber(value.revision) && Number.isSafeInteger(value.revision) && value.revision >= 0;
     case "conversation":
@@ -386,7 +424,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || isBoundedString(value.itemType, INPUT_LIMITS.identifier))
       );
     case "queue-invalidated":
       return isIdentifier(value.agentId);
@@ -407,7 +446,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || isBoundedString(value.itemType, INPUT_LIMITS.identifier))
       );
     case "turn-progress":
       return (
@@ -419,7 +459,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         value.detail.length <= INPUT_LIMITS.promptQuestion &&
         (value.running === undefined || typeof value.running === "boolean") &&
         (value.activity === undefined || isBoundedString(value.activity, INPUT_LIMITS.identifier)) &&
-        (value.error === undefined || isBoundedString(value.error, CONVERSATION_TRACE_TEXT_LIMIT))
+        (value.error === undefined || isBoundedString(value.error, CONVERSATION_TRACE_TEXT_LIMIT)) &&
+        (value.retry === undefined || isTurnRetryWait(value.retry))
       );
     case "thread-turn-completed":
       return (
@@ -484,7 +525,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.message) &&
         (value.provider === undefined || isAgentProvider(value.provider)) &&
         (value.model === undefined || isString(value.model)) &&
-        (value.link === undefined || isString(value.link))
+        (value.link === undefined || isString(value.link)) &&
+        (value.retry === undefined || isTurnRetryOffer(value.retry))
       );
     case "subagent-failed":
       return (
@@ -512,6 +554,60 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         Array.isArray(value.agentIds) &&
         value.agentIds.every((agentId) => isIdentifier(agentId))
       );
+    case "workflow-spot-changed":
+      return isWorkflowSpotEvent(value);
+    case "email-sync-changed":
+      return isEmailSyncStatusList(value.accounts);
+    case "dashboard-changed":
+      return isNumber(value.cards) && Number.isSafeInteger(value.cards) && value.cards >= 0;
+    case "email-changed":
+    case "email-templates-changed":
+    case "near-wallet-changed":
+    case "host-turn-limits-changed":
+    case "workflow-folders-changed":
+    case "openbot-credits-changed":
+      return true;
+    case "provider-accounts-changed":
+      return isProviderAccountsReload(value.parts);
+    case "agent-voices-changed":
+      return isAgentVoices({ agents: value.agents });
+    case "notification-rules-changed":
+      return isNotificationRules(value.rules);
+    case "agent-thread-reads-changed":
+      return isIdentifier(value.agentId);
+    case "browser-permissions-changed":
+      return (
+        Array.isArray(value.requests) &&
+        value.requests.every(
+          (request) =>
+            isDynamicRecord(request) &&
+            isString(request.tabId) &&
+            isString(request.id) &&
+            isString(request.origin) &&
+            request.permission === "geolocation",
+        )
+      );
+    case "browser-http-sign-in-changed":
+      return (
+        Array.isArray(value.tabs) &&
+        value.tabs.every(
+          (tab) => isDynamicRecord(tab) && isString(tab.tabId) && isString(tab.origin) && isBoolean(tab.refused),
+        )
+      );
+    case "browser-element-notes-changed":
+      return (
+        Array.isArray(value.tabs) &&
+        value.tabs.every(
+          (tab) =>
+            isDynamicRecord(tab) &&
+            isString(tab.tabId) &&
+            isBoolean(tab.picking) &&
+            Array.isArray(tab.notes) &&
+            tab.notes.every(isBrowserElementNote),
+        )
+      );
+    case "model-switch-error":
+      return isModelSwitchErrorEvent(value);
     default:
       return false;
   }
@@ -526,4 +622,9 @@ export interface ScopedAgentEvent {
 export interface AgentIpcRequest<T = unknown> {
   serverId: string;
   payload: T;
+}
+
+export interface AgentSyncChangedEvent {
+  serverId: string;
+  name: string;
 }

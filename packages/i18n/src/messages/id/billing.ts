@@ -16,6 +16,9 @@ export const messages = {
   "billing.paymentFailed": "Ada pembayaran yang gagal. Perbarui metode pembayaran agar paket tetap aktif.",
   "billing.interval.month": "Bulanan",
   "billing.interval.year": "Tahunan",
+  "billing.plan.starter": "Starter",
+  "billing.plan.standard": "Standard",
+  "billing.plan.pro": "Pro",
   "billing.server.unnamed": "Company tanpa nama",
   // For example "Standard · 50 GB".
   "billing.server.summary": "{plan} · {size} GB",

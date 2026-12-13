@@ -1,4 +1,9 @@
-import { BILLING_PLAN_IDS, storageTierOf } from "@openbot/contracts/billing";
+import {
+  BILLING_PLAN_IDS,
+  GOOGLE_MCP_PLANS_RAISE_LIMIT,
+  googleMcpDailyUnits,
+  storageTierOf,
+} from "@openbot/contracts/billing";
 import {
   HOST_KEY_HANDOVER_LIMIT,
   type HostKeyHandover,
@@ -21,6 +26,12 @@ import {
   GITHUB_ROUTE_TTL_SECONDS,
   type GitHubRouteRepository,
 } from "@openbot/contracts/signal-protocol/github-route";
+import {
+  GOOGLE_APPS_RECEIPT_AUDIENCE,
+  GOOGLE_APPS_RECEIPT_TTL_SECONDS,
+  GOOGLE_MCP_FREE_DAILY_UNITS,
+  type GoogleAppsReceiptClaims,
+} from "@openbot/contracts/signal-protocol/google-oauth";
 import type { IngressRoute } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   SLACK_ROUTE_AUDIENCE,
@@ -191,6 +202,22 @@ function remoteCall<A>(operation: () => Promise<A>): Effect.Effect<A, RemoteFail
   return Effect.tryPromise({
     try: operation,
     catch: (error) => (error instanceof RemoteControlPlaneError ? error : new RemoteOperationError({})),
+  });
+}
+const OWNER_MEMBERSHIP_CONFLICT = "owner_membership_conflict";
+function ownerMembershipWrite<A>(operation: () => Promise<A>): Effect.Effect<A, RemoteFailure> {
+  return Effect.tryPromise({
+    try: operation,
+    catch: (error) => {
+      if (error instanceof RemoteControlPlaneError) return error;
+      if (String(error).includes("UNIQUE constraint failed: remote_memberships.membership_id"))
+        return new RemoteControlPlaneError(
+          409,
+          OWNER_MEMBERSHIP_CONFLICT,
+          "Another server already uses the owner membership ID of this server.",
+        );
+      return new RemoteOperationError({});
+    },
   });
 }
 
@@ -389,6 +416,7 @@ export class RemoteTicketSigner {
       clientPublicKey?: string;
       /** The home Signal machine ID. Only that machine accepts the ticket. */
       signal?: string;
+      googleMcpDailyUnits?: number | null;
       now: number;
     },
   ) {
@@ -410,6 +438,7 @@ export class RemoteTicketSigner {
         sessionExpiresAt: Math.floor(input.sessionExpiresAt / 1_000),
         ...(input.clientPublicKey ? { clientPublicKey: input.clientPublicKey } : {}),
         ...(input.signal ? { signal: input.signal } : {}),
+        ...(input.googleMcpDailyUnits ? { googleMcpDailyUnits: input.googleMcpDailyUnits } : {}),
       } satisfies Omit<RemoteTicketClaims, "aud" | "jti" | "iat" | "exp">)
         .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: this.#keyId })
         .setJti(crypto.randomUUID())
@@ -437,6 +466,23 @@ export class RemoteTicketSigner {
         .setIssuedAt(issuedAt)
         .setExpirationTime(issuedAt + WEBHOOK_ROUTE_TTL_SECONDS)
         .setAudience(WEBHOOK_ROUTE_AUDIENCE)
+        .sign(signingKey),
+    );
+  }).bind(this);
+
+  readonly issueGoogleAppsReceipt = Effect.fn("RemoteTicketSigner.issueGoogleAppsReceipt")(function* (
+    this: RemoteTicketSigner,
+    input: { hostId: string; month: string; paid: number; now: number },
+  ) {
+    const signingKey = yield* this.#signingKey();
+    const issuedAt = Math.floor(input.now / 1_000);
+    const claims: GoogleAppsReceiptClaims = { hid: input.hostId, month: input.month, paid: input.paid };
+    return yield* remoteCall(() =>
+      new SignJWT({ ...claims })
+        .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: this.#keyId })
+        .setIssuedAt(issuedAt)
+        .setExpirationTime(issuedAt + GOOGLE_APPS_RECEIPT_TTL_SECONDS)
+        .setAudience(GOOGLE_APPS_RECEIPT_AUDIENCE)
         .sign(signingKey),
     );
   }).bind(this);
@@ -651,6 +697,10 @@ export class RemoteControlPlane {
     return this.#signer.publicJwks();
   }
 
+  issueGoogleAppsReceipt(input: { hostId: string; month: string; paid: number; now: number }) {
+    return this.#signer.issueGoogleAppsReceipt(input);
+  }
+
   readonly registerHost = Effect.fn("RemoteControlPlane.registerHost")(
     function* (
       this: RemoteControlPlane,
@@ -708,7 +758,7 @@ export class RemoteControlPlane {
         existing.machine_token_hash !== providedMachineTokenHash ||
         LEGACY_SHA256_HEX_PATTERN.test(existing.machine_token_hash ?? "");
       if (!rotateCredential && existing) {
-        const metadata = yield* remoteCall(() =>
+        const metadata = yield* ownerMembershipWrite(() =>
           dependencies.database.batch([
             dependencies.database
               .prepare(
@@ -750,7 +800,7 @@ export class RemoteControlPlane {
         Effect.mapError((error) => (error instanceof RemoteControlPlaneError ? error : new RemoteOperationError({}))),
       );
       const membershipId = ownerMembershipId;
-      const [, ...registration] = yield* remoteCall(() =>
+      const [, ...registration] = yield* ownerMembershipWrite(() =>
         dependencies.database.batch([
           // A registration with another key is a new pairing. The stored handovers lead to a key that
           // the host no longer has, and a client that follows them could not reach the next step.
@@ -2301,6 +2351,7 @@ export class RemoteControlPlane {
         authEpoch: host.auth_epoch,
         sessionExpiresAt: PERSISTENT_SESSION_EXPIRES_AT,
         ...(home ? { signal: home.id } : {}),
+        googleMcpDailyUnits: yield* this.#googleMcpDailyUnits(hostId),
         now: dependencies.now(),
       });
       return { ...issued, signalUrl: home?.url ?? signal.entryUrl };
@@ -3239,6 +3290,18 @@ export class RemoteControlPlane {
         .run(),
     );
     yield* this.#flushAuthEvents();
+  });
+
+  readonly #googleMcpDailyUnits = Effect.fn("RemoteControlPlane.googleMcpDailyUnits")(function* (
+    hostId: string,
+  ): Effect.fn.Return<number | null, never, RemoteDependencies> {
+    if (!GOOGLE_MCP_PLANS_RAISE_LIMIT) return null;
+    const dependencies = yield* RemoteDependencies;
+    const plan = yield* getServerEntitlement(dependencies.database, hostId, dependencies.now()).pipe(
+      Effect.catch(() => Effect.succeed(null)),
+    );
+    const units = googleMcpDailyUnits(plan?.plan ?? null);
+    return units === GOOGLE_MCP_FREE_DAILY_UNITS ? null : units;
   });
 
   readonly #ownerLicense = Effect.fn("RemoteControlPlane.ownerLicense")(function* (

@@ -46,6 +46,7 @@ const PLATFORM_WORDS: Record<MessagingPlatform, { name: string; workspace: strin
   discord: { name: "Discord", workspace: "Discord server", conversation: "in a chain of replies" },
   telegram: { name: "Telegram", workspace: "Telegram chat", conversation: "in a reply chain" },
   whatsapp: { name: "WhatsApp", workspace: "WhatsApp number", conversation: "in a reply chain" },
+  "whatsapp-agent": { name: "WhatsApp", workspace: "WhatsApp agent", conversation: "in a direct chat" },
 };
 /** How an answer mentions a person so that the platform notifies them. */
 const MENTION_GUIDANCE: Partial<Record<MessagingPlatform, string>> = {

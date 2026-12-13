@@ -593,3 +593,23 @@ export function parseSetAgentDefaultChoiceInput(value: unknown): SetAgentDefault
     throw new Error("Invalid agent default choice.");
   return { agentIds: [...value.agentIds], setting: value.setting, choice: value.choice };
 }
+
+export interface AgentBuiltinMemorySettings {
+  memory: boolean;
+}
+
+export interface UpdateAgentBuiltinMemoryInput {
+  agentId: string;
+  memory: boolean;
+}
+
+export function decodeAgentBuiltinMemorySettings(value: unknown): AgentBuiltinMemorySettings {
+  if (!isDynamicRecord(value) || !isBoolean(value.memory)) throw new Error("Invalid memory setting.");
+  return { memory: value.memory };
+}
+
+export function parseUpdateAgentBuiltinMemoryInput(value: unknown): UpdateAgentBuiltinMemoryInput {
+  if (!isDynamicRecord(value) || !isIdentifier(value.agentId) || !isBoolean(value.memory))
+    throw new Error("Invalid memory setting.");
+  return { agentId: value.agentId, memory: value.memory };
+}

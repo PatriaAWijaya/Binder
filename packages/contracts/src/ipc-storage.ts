@@ -406,3 +406,14 @@ export function assertStorageUsageScope(result: StorageUsage, input: GetStorageU
     throw new Error("Storage response does not match the request.");
   return result;
 }
+
+export interface StoredFileWorkflow {
+  id: string;
+  name: string;
+  folder: StoredFileWorkflowFolder | null;
+}
+
+export interface StoredFileWorkflowFolder {
+  id: string;
+  name: string;
+}

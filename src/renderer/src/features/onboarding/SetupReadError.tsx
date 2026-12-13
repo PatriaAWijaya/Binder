@@ -27,7 +27,6 @@ export function SetupReadError() {
           />
           <span class="account-login-wordmark-column">
             <span class="account-login-wordmark">{PRODUCT_NAME}</span>
-            <span class="account-login-edition">{t("app.edition.community")}</span>
           </span>
         </header>
         <section

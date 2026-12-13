@@ -45,6 +45,14 @@ export const messages = {
   "provider.action.copyDiagnostics": "Salin diagnostik",
   "provider.action.cancelRestart": "Batalkan mulai ulang",
   "provider.restartPending": "Mulai ulang sesudah tugas saat ini berhenti",
+  "provider.endpointWait.title": "Perubahan endpoint menunggu",
+  "provider.endpointWait.agents":
+    "{name} membaca perubahan endpoint Anda saat pekerjaan latar belakang {agents} berhenti, paling lama 30 menit setelah pekerjaan itu tenang.",
+  "provider.endpointWait.background":
+    "{name} membaca perubahan endpoint Anda saat pekerjaan latar belakang agennya berhenti, paling lama 30 menit setelah pekerjaan itu tenang.",
+  "provider.endpointWait.restart": "Mulai ulang membacanya sekarang dan menghentikan pekerjaan itu.",
+  "provider.picker.customPendingBackground":
+    "Model dari endpoint Anda belum dimuat. Penyedia membacanya saat pekerjaan latar belakang agennya berhenti. Pengaturan server > Penyedia menampilkan agen mana saja.",
   "provider.action.install": "Pasang",
   "provider.action.signIn": "Masuk",
   "provider.action.apiKey": "Kunci API",
@@ -393,6 +401,7 @@ export const messages = {
     "OPENAI_BASE_URL, dengan OPENAI_API_KEY sebagai kuncinya, mengirim permintaan model ChatGPT ke alamat itu.",
   "provider.settings.environmentShellNote": "Perintah yang dijalankan agen dapat membaca nilai ini.",
   "provider.settings.environmentAdd": "Tambah variabel",
+  "provider.settings.environmentNamePlaceholder": "VARIABLE_NAME",
   "provider.settings.environmentValuePlaceholder": "Nilai",
   "provider.settings.environmentSaved": "Tersimpan",
   "provider.settings.environmentSensitive": "Sensitif",

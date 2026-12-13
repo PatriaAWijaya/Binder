@@ -5,6 +5,8 @@ export const messages = {
   "status.messaging.working": "Mengerjakan…",
   "status.messaging.queued": "Menunggu permintaan sebelumnya selesai. Jawaban datang di sini.",
   "status.messaging.busy": "Terlalu banyak permintaan yang menunggu. Coba lagi nanti.",
+  "status.messaging.requestRefused":
+    "Pesan dari {name} tidak sampai ke agen karena terlalu banyak permintaan yang menunggu. Kirim lagi saat agen sudah bebas.",
   "status.messaging.failed": "BINDER tidak dapat menyelesaikan permintaan ini. Host BINDER punya detailnya.",
   "status.messaging.noAnswer": "BINDER selesai tanpa jawaban tertulis.",
   "status.messaging.noAgent": "Belum ada agen yang dapat menjawab di sini. Tambah Orkestrator Slack di BINDER.",

@@ -343,10 +343,54 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     const rows = props.agentStatus.providers?.filter((row) => harnesses.has(row.id)) ?? [];
     return rows.length > 0 && rows.every((row) => row.endpointsPending === false);
   };
-  /**
-   * One provider status per tab. The Custom tab stands for OpenCode or Pi, which serve the endpoints,
-   * and for `acp`, which runs the agents: it is available when either of the saved kinds is.
-   */
+  const endpointsWaiting = (): boolean => {
+    if (!props.customProviders?.length) return false;
+    const harnesses = new Set<string>(customIds().values());
+    return props.agentStatus.providers?.some((row) => harnesses.has(row.id) && row.endpointsPending === true) ?? false;
+  };
+  const endpointsWaitForBackground = (): boolean => {
+    const harnesses = new Set<string>(customIds().values());
+    return props.agentStatus.providers?.some((row) => harnesses.has(row.id) && row.endpointsWaitFor) ?? false;
+  };
+  const listsEndpointModels = (): boolean =>
+    railModelOptions(CUSTOM_RAIL).some((option) => isCustomEndpointModel(option.provider, option.id, customIds()));
+  const endpointsBehindAgents = (): boolean => {
+    const endpoints = endpointStatus();
+    return (
+      Boolean(props.customProviders?.length) &&
+      agentCount() > 0 &&
+      endpoints.state !== "available" &&
+      endpoints.state !== "checking" &&
+      !providerTurnedOff(props.agentStatus, endpoints.id) &&
+      railStatus(CUSTOM_RAIL).state === "available"
+    );
+  };
+  const endpointsUnlisted = (): boolean =>
+    Boolean(props.customProviders?.length) &&
+    endpointsRead() &&
+    endpointStatus().state === "available" &&
+    !listsEndpointModels();
+  const unlistedEndpointsNotice = (): JSX.Element => (
+    <>
+      <span>{t("provider.picker.customUnlisted", { name: railName(endpointStatus().id, t) })}</span>
+      <Show when={props.onManageProviders}>
+        {(manageProviders) => (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              trigger?.focus({ preventScroll: true });
+              setOpen(false);
+              if (trigger) manageProviders()(trigger);
+            }}
+          >
+            {t("provider.picker.editEndpoints")}
+          </Button>
+        )}
+      </Show>
+    </>
+  );
   const railStatus = (rail: RailId): AgentProviderStatus => {
     if (rail !== CUSTOM_RAIL) return providerAvailability(props.agentStatus, props.modelOptions, rail, t);
     const endpoints = endpointStatus();
@@ -1042,6 +1086,9 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   () => fades.remeasure(),
                 );
                 const available = () => status().state === "available";
+                const endpointsHidden = () => provider === CUSTOM_RAIL && endpointsBehindAgents();
+                const noticeStatus = () => (endpointsHidden() ? endpointStatus() : status());
+                const noticeName = () => railName(endpointsHidden() ? endpointStatus().id : provider, t);
                 // An account that is not signed in holds back the models its provider serves.
                 const modelEnabled = (model: PickerModel) =>
                   modelAvailable(model) && (accountId() === null || available()) && !workspaceOnlyBlocked(model);
@@ -1100,27 +1147,28 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                 }
                 // The provider the tab's status is for: a custom agent has no runtime BINDER downloads.
                 const runtime = () => {
-                  const value = props.runtimeStatuses?.[status().id];
+                  const value = props.runtimeStatuses?.[noticeStatus().id];
                   if (
                     value?.phase === "not-downloaded" &&
-                    (status().state === "available" || status().state === "sign-in-required")
+                    (noticeStatus().state === "available" || noticeStatus().state === "sign-in-required")
                   ) {
-                    return { ...value, phase: "ready" as const, version: status().version };
+                    return { ...value, phase: "ready" as const, version: noticeStatus().version };
                   }
                   return value;
                 };
                 const runtimeAction = () => {
                   // Downloading outranks connection states; Cancel stops this panel's download.
                   if (runtime()?.phase === "downloading") return "Cancel" as const;
-                  if (available() || status().connectionState === "connecting") return undefined;
+                  if (noticeStatus().state === "available" || noticeStatus().connectionState === "connecting")
+                    return undefined;
                   // An account after the first signs in again in Settings, beside its name.
                   if (accountId()) return undefined;
                   if (runtime()?.phase === "ready") return "Connect" as const;
                   if (runtime()?.phase === "download-error") return "Retry" as const;
                   if (runtime()?.phase === "not-downloaded") return "Download" as const;
                   // No runtime snapshot here; signed-out/failed providers offer Connect if handled.
-                  if (status().state === "sign-in-required" || status().state === "error") {
-                    return props.onConnectProvider && (props.canConnectProvider?.(status().id) ?? true)
+                  if (noticeStatus().state === "sign-in-required" || noticeStatus().state === "error") {
+                    return props.onConnectProvider && (props.canConnectProvider?.(noticeStatus().id) ?? true)
                       ? ("Connect" as const)
                       : undefined;
                   }
@@ -1137,16 +1185,14 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   }
                   if (runtimeStatus?.phase === "finishing") return t("provider.status.settingUp");
                   // A sign-in in progress has no message. It is not a failure, and nor is a check again.
-                  if (status().connectionState === "connecting")
-                    return status().signInPending === false
+                  if (noticeStatus().connectionState === "connecting")
+                    return noticeStatus().signInPending === false
                       ? t("provider.status.connecting")
                       : t("provider.connecting.browserHint");
                   const failed = connectError();
                   if (failed) return failed;
-                  const message = runtimeStatus?.message ?? status().message;
-                  return message
-                    ? text.sourceText(message)
-                    : t("provider.picker.unavailable", { name: railName(provider, t) });
+                  const message = runtimeStatus?.message ?? noticeStatus().message;
+                  return message ? text.sourceText(message) : t("provider.picker.unavailable", { name: noticeName() });
                 };
                 return (
                   <Tabs.Content
@@ -1190,13 +1236,13 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                         </Button>
                       </Show>
                     </div>
-                    <Show when={!available()}>
+                    <Show when={!available() || endpointsHidden()}>
                       <div class="provider-model-empty" role="status">
                         <span>{runtimeMessage()}</span>
                         <Show when={runtime()?.phase === "downloading"}>
                           <Progress
                             value={runtime()?.progress ?? 0}
-                            aria-label={t("provider.picker.download", { name: railName(provider, t) })}
+                            aria-label={t("provider.picker.download", { name: noticeName() })}
                           />
                         </Show>
                         <Show when={runtimeAction()}>
@@ -1206,7 +1252,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                               size="xs"
                               variant={action() === "Download" ? "default" : "outline"}
                               onClick={() => {
-                                const target = status().id;
+                                const target = noticeStatus().id;
                                 if (action() === "Cancel") void props.onCancelProviderDownload?.(target);
                                 else if (action() === "Connect") {
                                   setConnectError(null);
@@ -1214,7 +1260,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                                     setConnectError(
                                       text.errorMessage(
                                         error,
-                                        t("app.provider.connectFailedRetry", { name: railName(provider, t) }),
+                                        t("app.provider.connectFailedRetry", { name: noticeName() }),
                                       ),
                                     ),
                                   );
@@ -1230,6 +1276,22 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                     <Show when={available() && models().some(workspaceOnlyBlocked)}>
                       <div class="provider-model-empty" role="status">
                         {t("provider.picker.workspaceOnlyUnavailable")}
+                      </div>
+                    </Show>
+                    <Show when={provider === CUSTOM_RAIL && groups().length > 0 && endpointsWaiting()}>
+                      <div class="provider-model-empty" role="status">
+                        {t(
+                          endpointsWaitForBackground()
+                            ? "provider.picker.customPendingBackground"
+                            : "provider.picker.customPending",
+                        )}
+                      </div>
+                    </Show>
+                    <Show
+                      when={provider === CUSTOM_RAIL && endpointsUnlisted() && (groups().length > 0 || searching())}
+                    >
+                      <div class="provider-model-empty" role="status">
+                        {unlistedEndpointsNotice()}
                       </div>
                     </Show>
                     <Input
@@ -1286,7 +1348,11 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                                   fallback={
                                     <span>
                                       {props.customProviders?.length
-                                        ? t("provider.picker.customPending")
+                                        ? t(
+                                            endpointsWaitForBackground()
+                                              ? "provider.picker.customPendingBackground"
+                                              : "provider.picker.customPending",
+                                          )
                                         : t("provider.picker.customEmpty")}
                                     </span>
                                   }

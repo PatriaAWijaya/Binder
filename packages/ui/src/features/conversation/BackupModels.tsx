@@ -2,6 +2,7 @@ import { ProviderLogo } from "@openbot/brand";
 import { agentProviderName, isKnownAgentProvider } from "@openbot/contracts/agent-providers";
 import {
   AGENT_BACKUP_MODEL_LIMIT,
+  type AgentBackupModelChoice,
   type AgentBackupModels,
   type AgentModelChoice,
   type AgentProviderId,
@@ -20,18 +21,13 @@ import {
   IconButton,
   Plus,
   SearchSelect,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Switch,
   Text,
   Trash2,
 } from "@openbot/ui";
 import { SettingsLinkGroup } from "@openbot/ui/components/SettingsPanel";
 import { errorReference } from "@openbot/user-errors";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { providerAccountName } from "../../components/provider-accounts";
 import { currentText, useText } from "../../text";
 import { formatUsageReset } from "./ComposerNotice";
@@ -43,11 +39,13 @@ export type BackupModelState = "ready" | "limit" | "unavailable";
 /** One model and account an agent can move to, as the backup model controls show it. */
 export interface BackupModelOption {
   key: string;
-  choice: AgentModelChoice;
+  choice: AgentBackupModelChoice;
   model: string;
   /** Set only when the provider has more than one account, so the user can tell them apart. */
   account: string | null;
   state: BackupModelState;
+  /** The agent is Workspace only and this model's provider does not work there, so a switch skips it. */
+  workspaceOnly?: boolean;
 }
 
 /** What the options are built from: the host's models and providers, and its usage limits. */
@@ -58,9 +56,18 @@ export interface BackupModelSource {
   limited?: ((choice: AgentModelChoice) => boolean) | undefined;
   /** Whether a provider error holds this model and account now, so that a switch passes over it. */
   failed?: ((choice: AgentModelChoice) => boolean) | undefined;
+  /** The agent is Workspace only, so models whose provider does not work there are skipped. */
+  workspaceOnly?: boolean | undefined;
 }
 
-export function backupModelOption(choice: AgentModelChoice, source: BackupModelSource): BackupModelOption {
+function blockedByWorkspaceOnly(choice: AgentModelChoice, source: BackupModelSource): boolean {
+  return (
+    source.workspaceOnly === true &&
+    source.modelOptions.some((option) => option.provider === choice.provider && option.workspaceOnlyUnavailable)
+  );
+}
+
+export function backupModelOption(choice: AgentBackupModelChoice, source: BackupModelSource): BackupModelOption {
   const accountId = choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
   const provider = source.providers?.find((status) => status.id === choice.provider);
   const accounts = provider?.accounts;
@@ -69,6 +76,7 @@ export function backupModelOption(choice: AgentModelChoice, source: BackupModelS
   const model =
     source.modelOptions.find((option) => option.provider === choice.provider && option.id === choice.model) ??
     account?.models?.find((option) => option.id === choice.model);
+  const workspaceOnly = blockedByWorkspaceOnly(choice, source);
   const usable =
     provider !== undefined &&
     provider.off !== true &&
@@ -80,7 +88,8 @@ export function backupModelOption(choice: AgentModelChoice, source: BackupModelS
     choice,
     model: model?.name ?? choice.model,
     account: accounts && accounts.length > 1 ? providerAccountName(currentText().t, accounts, accountId) : null,
-    state: !usable ? "unavailable" : source.limited?.(choice) ? "limit" : "ready",
+    state: !usable || workspaceOnly ? "unavailable" : source.limited?.(choice) ? "limit" : "ready",
+    ...(workspaceOnly ? { workspaceOnly } : {}),
   };
 }
 
@@ -153,7 +162,7 @@ export interface BackupModelsPageProps {
 
 /** The agent settings page that sets what the agent does when a usage limit holds a message. */
 export function BackupModelsPage(props: BackupModelsPageProps) {
-  const { t } = useText();
+  const { t, sourceText } = useText();
   const label = useOptionLabel();
   const automatic = () => props.value?.automatic === true;
   const order = () => props.value?.order ?? [];
@@ -219,11 +228,13 @@ export function BackupModelsPage(props: BackupModelsPageProps) {
                     <span class="backup-models-name">{label(entry)}</span>
                     <Show when={entry.state !== "ready"}>
                       <span class="backup-models-state">
-                        {t(
-                          entry.state === "limit"
-                            ? "agentSettings.backupModels.limited"
-                            : "agentSettings.backupModels.unavailable",
-                        )}
+                        {entry.workspaceOnly
+                          ? sourceText("Does not work with Workspace only · skipped")
+                          : t(
+                              entry.state === "limit"
+                                ? "agentSettings.backupModels.limited"
+                                : "agentSettings.backupModels.unavailable",
+                            )}
                       </span>
                     </Show>
                   </span>
@@ -307,6 +318,8 @@ export interface UsageLimitAskCardProps {
   options: readonly BackupModelOption[];
   /** Whether the reader can save the choice in the backup models. Absent means yes. */
   rememberable?: boolean;
+  /** Every saved backup is skipped for Workspace only, so the card says why and what to change. */
+  workspaceOnlyNote?: boolean | undefined;
   /** Moves the agent. `remember` saves the choice first in the order and switches without asking next time. */
   onSend: (option: BackupModelOption, remember: boolean) => Promise<void>;
   onWait: () => void;
@@ -314,13 +327,14 @@ export interface UsageLimitAskCardProps {
 
 /** In the chat: a usage limit holds a message that has not started. The user moves it or waits. */
 export function UsageLimitAskCard(props: UsageLimitAskCardProps) {
-  const { t, format, errorMessage } = useText();
+  const { t, format, errorMessage, sourceText } = useText();
   const label = useOptionLabel();
   const rememberId = createUniqueId();
   const [choice, setChoice] = createSignal<BackupModelOption>();
+  const options = createMemo(() => [...props.options], { equals: sameOptions });
   const picked = () => {
     const current = choice();
-    return (current && props.options.find((option) => option.key === current.key)) ?? props.options[0];
+    return (current && options().find((option) => option.key === current.key)) ?? options()[0];
   };
   const [remember, setRemember] = createSignal(false);
   const [sending, setSending] = createSignal(false);
@@ -359,34 +373,27 @@ export function UsageLimitAskCard(props: UsageLimitAskCardProps) {
       waiting
       waitingLabel={t("chat.usageLimit.onHold")}
       footerStart={
-        <Select<BackupModelOption>
-          class="ui-block-footer-select"
-          sameWidth={false}
-          placement="bottom-start"
-          options={[...props.options]}
-          optionValue="key"
-          optionTextValue={label}
-          value={picked() ?? null}
-          disabled={sending()}
-          onChange={(option) => {
-            if (option) setChoice(option);
-          }}
-          itemComponent={(item) => (
-            <SelectItem item={item.item}>
-              <OptionContent option={item.item.rawValue} />
-            </SelectItem>
-          )}
-        >
-          <SelectTrigger aria-label={t("chat.usageLimit.sendTo")} size="sm">
-            <SelectValue<BackupModelOption>>
-              {(state) => {
-                const option = state.selectedOption();
-                return option ? <OptionContent option={option} /> : null;
-              }}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent />
-        </Select>
+        <Show when={props.options.length > 0}>
+          <div class="ui-block-footer-select">
+            <SearchSelect<BackupModelOption>
+              aria-label={t("chat.usageLimit.sendTo")}
+              size="sm"
+              placement="bottom-start"
+              options={options()}
+              value={picked() ?? null}
+              optionValue={(option) => option.key}
+              label={label}
+              optionTextValue={(option) => `${label(option)} ${option.choice.model}`}
+              itemContent={(option) => <OptionContent option={option} />}
+              disabled={sending()}
+              onChange={setChoice}
+            >
+              <span class="ui-select-value" data-slot="select-value">
+                <Show when={picked()}>{(option) => <OptionContent option={option()} />}</Show>
+              </span>
+            </SearchSelect>
+          </div>
+        </Show>
       }
       actions={
         <>
@@ -403,7 +410,14 @@ export function UsageLimitAskCard(props: UsageLimitAskCardProps) {
         </>
       }
     >
-      <Show when={props.rememberable !== false}>
+      <Show when={props.workspaceOnlyNote}>
+        <Text as="p" variant="body-sm" tone="secondary">
+          {sourceText(
+            "The backup models of this agent do not work with Workspace only on Windows and Linux. To use them, change Permissions to Full access in the agent settings, or add a backup model from Claude or ChatGPT.",
+          )}
+        </Text>
+      </Show>
+      <Show when={props.rememberable !== false && props.options.length > 0}>
         <label class="usage-limit-ask-remember" for={rememberId}>
           <Checkbox
             id={rememberId}
@@ -423,6 +437,39 @@ export function UsageLimitAskCard(props: UsageLimitAskCardProps) {
         )}
       </Show>
     </UiBlockCard>
+  );
+}
+
+function sameOptions(previous: readonly BackupModelOption[], next: readonly BackupModelOption[]): boolean {
+  return (
+    previous.length === next.length &&
+    previous.every((option, index) => {
+      const other = next[index];
+      return (
+        other !== undefined &&
+        option.key === other.key &&
+        option.choice.providerAccountId === other.choice.providerAccountId &&
+        option.choice.reasoningEffort === other.choice.reasoningEffort &&
+        option.model === other.model &&
+        option.account === other.account &&
+        option.state === other.state &&
+        option.workspaceOnly === other.workspaceOnly
+      );
+    })
+  );
+}
+
+export function backupsSkippedForWorkspaceOnly(
+  own: AgentModelChoice,
+  backupModels: AgentBackupModels | undefined,
+  source: BackupModelSource,
+): boolean {
+  const saved = (backupModels?.order ?? [])
+    .filter((choice) => !sameAgentModelChoice(choice, own))
+    .map((choice) => backupModelOption(choice, source));
+  return (
+    saved.some((option) => option.workspaceOnly) &&
+    saved.every((option) => option.workspaceOnly || option.state === "limit")
   );
 }
 

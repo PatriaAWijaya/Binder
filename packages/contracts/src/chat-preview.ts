@@ -89,3 +89,9 @@ export function sizedMermaidSvg(svg: string): string {
 export function mermaidImageUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedMermaidSvg(svg))}`;
 }
+
+export function mermaidMayLoadRemoteContent(source: string): boolean {
+  return MERMAID_REMOTE_CONTENT_HINT.test(source);
+}
+
+const MERMAID_REMOTE_CONTENT_HINT = /img|image|icon|sprite|href|src|url|import|http|\/\/|\\|&#/iu;

@@ -5,6 +5,8 @@ export const messages = {
   "status.messaging.working": "עובד על זה…",
   "status.messaging.queued": "בהמתנה לסיום בקשה קודמת. התשובה תגיע לכאן.",
   "status.messaging.busy": "יותר מדי בקשות ממתינות. אפשר לנסות שוב מאוחר יותר.",
+  "status.messaging.requestRefused":
+    "הודעה מ־{name} לא הגיעה לסוכן כי יותר מדי בקשות המתינו. אפשר לשלוח אותה שוב כשהסוכן יתפנה.",
   "status.messaging.failed": "BINDER לא הצליח לסיים את הבקשה הזו. הפרטים נמצאים במארח BINDER.",
   "status.messaging.noAnswer": "BINDER סיים בלי תשובה כתובה.",
   "status.messaging.noAgent": "עדיין אין סוכן שיכול לענות כאן. יש להוסיף את Slack Orchestrator ב-BINDER.",

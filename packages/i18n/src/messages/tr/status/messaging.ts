@@ -7,6 +7,8 @@ export const messages = {
   "status.messaging.working": "Üzerinde çalışılıyor…",
   "status.messaging.queued": "Bekleniyor: önceki bir istek henüz bitmedi. Yanıt buraya gelecek.",
   "status.messaging.busy": "Çok fazla istek bekliyor. Daha sonra tekrar deneyin.",
+  "status.messaging.requestRefused":
+    "{name} kişisinden gelen bir mesaj aracıya ulaşmadı, çünkü çok fazla istek bekliyordu. Aracı boşaldığında tekrar gönderin.",
   "status.messaging.failed": "BINDER bu isteği tamamlayamadı. Ayrıntılar BINDER ana makinesinde mevcuttur.",
   "status.messaging.noAnswer": "BINDER yazılı bir yanıt olmadan tamamlandı.",
   "status.messaging.noAgent": "Henüz burada yanıt verebilecek bir ajan yok. BINDER'ta Slack Düzenleyicisini ekleyin.",

@@ -87,6 +87,17 @@ export const messages = {
   "error.remote.requestFailed": "リモートリクエストに失敗しました。",
   "error.remote.pinnedKeyMissing": "リモートホストに固定されたデバイスキーがありません。",
   "error.remote.hostDidNotConnect": "WebRTC ホストが接続しませんでした。",
+  "error.remote.hostKeyMissing":
+    "セキュリティキーがないか変更されたため、BINDER はこのサーバーを確認できません。サーバーの所有者にサーバーの確認を依頼してください。",
+  "error.remote.connectionNotStarted":
+    "BINDER はこのサーバーへの接続を開始できませんでした。問題が続く場合は、BINDER を終了してもう一度開いてください。",
+  "error.remote.connectionServiceUnreachable":
+    "このコンピューターから BINDER の接続サービスに接続できません。インターネット接続を確認してください。BINDER は自動で再接続します。",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "このデバイスから BINDER の接続サービスに接続できません。インターネット接続と VPN を確認してください。BINDER は自動で再接続します。",
+  "error.remote.serverAnswerTimeout": "サーバーが時間内に応答しませんでした。BINDER は自動で再接続します。",
+  "error.remote.signInConnectionClosed":
+    "サインイン中にサーバーとの接続が切れました。繰り返し起きる場合は、サーバーとこのデバイスの日付と時刻が正しいか確認してください。",
   "error.remote.connectionCancelled": "リモート接続がキャンセルされました。",
   "error.remote.hostDisconnected": "WebRTC ホストの接続が切れました。",
   "error.remote.eventGap": "ホストのイベントのシーケンスに欠落があります。",
@@ -185,6 +196,8 @@ export const messages = {
   "error.remote.iceFailed":
     "ホストに直接接続できませんでした。ファイアウォール、VPN、プロキシが接続をブロックしている可能性があります。",
   "error.remote.iceDisconnected": "ホストへの直接接続が切れました。",
+  "error.remote.webrtcBlocked":
+    "このデバイスは BINDER に必要な接続をブロックしています。ロックダウンモードがオンの場合は、設定 > プライバシーとセキュリティ > ロックダウンモードで BINDER に対してオフにしてください。",
   "error.remote.directoryUnreachable": "BINDER は BINDER サービスに接続できませんでした。接続を確認してください。",
   "error.remote.directoryTimeout": "BINDER サービスが時間内に応答しませんでした。もう一度お試しください。",
   "error.remote.inviteAlreadyUsed": "この招待はすでに使用されています。新しい招待を依頼してください。",

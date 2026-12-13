@@ -125,6 +125,7 @@ function register() {
       setInputRegion: (rendererId, rects) => {
         regions.push([rendererId, rects]);
       },
+      setExtent: () => undefined,
       listDisplays: () => DISPLAYS,
       drag: (rendererId, phase) => {
         drags.push([rendererId, phase]);

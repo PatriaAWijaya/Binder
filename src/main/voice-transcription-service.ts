@@ -251,6 +251,10 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     return this.#preferences.get();
   }
 
+  getSettingsState(): VoiceSettings & { saved: boolean } {
+    return { ...this.#preferences.get(), saved: this.#preferences.saved() };
+  }
+
   readonly setSettings = Effect.fn("VoiceTranscription.setSettings")(function* (
     this: VoiceTranscriptionService,
     settings: VoiceSettings,

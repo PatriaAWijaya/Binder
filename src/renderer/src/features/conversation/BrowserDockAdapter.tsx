@@ -1,10 +1,12 @@
 import { agentSteersTurns } from "@openbot/contracts/agent-providers";
 import {
   BROWSER_DOCK_LIMITS,
+  BROWSER_ELEMENT_NOTE_LIMITS,
   type BrowserDockAction,
   type BrowserDockAgent,
   type BrowserDockIsland,
   type BrowserDockMcpServer,
+  type BrowserDockNote,
   type BrowserDockPresentation,
   type BrowserDockSkill,
   type BrowserTab,
@@ -23,6 +25,7 @@ import { browserSecretVault } from "./browser-secret-vault";
 import { conversationPort } from "./conversation-port";
 import { conversationRuntime } from "./conversation-runtime";
 import { useConversationViewScope } from "./conversation-scope";
+import type { ComposerContextHold } from "./stores/composer-actions";
 
 /**
  * The dock over the page of `tab`: the island, the queue and the composer of the agent that owns the tab.
@@ -38,9 +41,11 @@ export function BrowserDockAdapter(adapterProps: { tab: BrowserTab | undefined; 
     props,
     currentDraft,
     currentTarget,
+    currentComposerError,
     clearSubmittedDraft,
     updateCurrentDraft,
     submitComposer,
+    submitComposerWithContext,
     composerFocusRequest,
     installedSkills,
     mcpServers,
@@ -174,9 +179,54 @@ export function BrowserDockAdapter(adapterProps: { tab: BrowserTab | undefined; 
   const canSteer = () => Boolean(props.activeTurnId) && !routineRunsTurn(props.queue?.deliveries, props.activeTurnId);
   const hold = () => {
     const current = props.queue?.hold;
-    return current && current.agentId !== props.agent?.id ? current : null;
+    return current && current.reason === "channel-task" && current.agentId !== props.agent?.id ? current : null;
   };
   const dismissReply = (id: string) => setDismissedReplies((ids) => new Set(ids).add(id));
+  const elementNotes = () => adapterProps.tab?.elementNotes?.notes ?? [];
+  const dockNotes = createMemo((): BrowserDockNote[] =>
+    elementNotes()
+      .slice(0, BROWSER_ELEMENT_NOTE_LIMITS.notes)
+      .map((note) => ({ id: note.id, text: note.text.slice(0, BROWSER_ELEMENT_NOTE_LIMITS.text) })),
+  );
+  const [heldReason, setHeldReason] = createSignal<string | null>(null);
+  const heldContext = createMemo(
+    () =>
+      `${props.agent?.id ?? ""}\n${currentDraft().text}\n${elementNotes()
+        .map((note) => note.id)
+        .join("\n")}`,
+  );
+  const [staleComposerError, setStaleComposerError] = createSignal<string | null>(null);
+  createEffect(heldContext, () => {
+    setHeldReason(null);
+    setStaleComposerError(untrack(currentComposerError));
+  });
+  const freshComposerError = () => {
+    const error = currentComposerError();
+    return error === staleComposerError() ? null : error;
+  };
+  const dockError = () => (heldReason() ?? freshComposerError())?.slice(0, BROWSER_DOCK_LIMITS.error) || null;
+  const holdText = (hold: ComposerContextHold): string => {
+    switch (hold) {
+      case "uploading":
+        return t("browser.dock.held.uploading");
+      case "upload-failed":
+        return t("browser.dock.held.uploadFailed");
+      case "voice":
+        return t("browser.dock.held.voice");
+      case "agent":
+        return t("browser.dock.held.agent", { name: props.agent?.name ?? "" });
+      case "key":
+        return t("browser.dock.held.key");
+      case "sending":
+        return t("browser.dock.held.sending");
+      case "too-long":
+        return t("error.agent.messageTooLong");
+    }
+  };
+  const changeNote = (kind: "open" | "remove", noteId: string) => {
+    const tab = adapterProps.tab;
+    if (tab) void window.openbot.browser.changeElementNotes({ tabId: tab.id, kind, noteId });
+  };
 
   async function handoff(action: () => Promise<void>) {
     if (handoffPending()) return;
@@ -194,7 +244,20 @@ export function BrowserDockAdapter(adapterProps: { tab: BrowserTab | undefined; 
   });
 
   function send(text: string) {
+    setHeldReason(null);
+    const tab = adapterProps.tab;
+    const notes = elementNotes();
     const asked = question();
+    if (tab && notes.length > 0 && !asked?.first) {
+      const tabId = tab.id;
+      const takeNotes = () => void window.openbot.browser.takeElementNotes(tabId);
+      const hold = (reason: ComposerContextHold) => setHeldReason(holdText(reason));
+      if (submitComposerWithContext(notes.map((note) => note.text).join("\n"), takeNotes, hold)) return;
+    }
+    if (notes.length > 0 && !text.trim() && !editingDeliveryId()) {
+      setHeldReason(t("browser.dock.held.question"));
+      return;
+    }
     if (asked?.first && !editingDeliveryId()) {
       const answer = text.trim();
       if (!answer) return;
@@ -295,6 +358,8 @@ export function BrowserDockAdapter(adapterProps: { tab: BrowserTab | undefined; 
       island: dockIsland(island()),
       handoffPending: handoffPending(),
       canHandoff: Boolean(onHandoff()),
+      notes: dockNotes(),
+      error: dockError(),
     });
   });
   /** Main shows the overlay above the page. */
@@ -421,6 +486,10 @@ export function BrowserDockAdapter(adapterProps: { tab: BrowserTab | undefined; 
             onAnswerPrompt={answerPrompt}
             onRespondApproval={respondApproval}
             onDismissReply={dismissReply}
+            notes={dockNotes()}
+            error={dockError()}
+            onOpenNote={(id) => changeNote("open", id)}
+            onRemoveNote={(id) => changeNote("remove", id)}
             onOpenChat={() => setActiveRightPanel("browser")}
             onSelectAgent={props.onSelectAgent}
             onOpenLink={(url) => void openExternalMessageUrl(url)}

@@ -24,11 +24,7 @@ import { WorkspaceShell } from "./WorkspaceShell";
 /** The placeholder every lazy view below falls back to while its code loads. */
 function LoadingScreen() {
   const { t } = useText();
-  return (
-    <div class="initial-setup-screen" role="status" aria-label={t("app.loading")}>
-      <span class="account-login-edition">{t("app.edition.community")}</span>
-    </div>
-  );
+  return <div class="initial-setup-screen" role="status" aria-label={t("app.loading")}></div>;
 }
 
 /**

@@ -8,9 +8,10 @@ import {
   CONVERSATION_PLAN_ITEM_TYPE,
   CONVERSATION_SUBAGENTS_ITEM_TYPE,
   type ConversationMessage,
+  type HostSharedInstructions,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
-import { tagSafe } from "./developer-instructions";
+import { sharedInstructionsSection, tagSafe } from "./developer-instructions";
 
 /** The chat messages a side question reads, newest last. */
 export const SIDE_QUESTION_CHAT_MESSAGES = 60;
@@ -86,6 +87,7 @@ export function sideQuestionPrompt(
   agent: AgentSummary,
   messages: readonly ConversationMessage[],
   input: AskSideQuestionInput,
+  sharedInstructions?: HostSharedInstructions,
 ): string {
   const earlier = earlierTurns(input);
   return [
@@ -97,6 +99,7 @@ export function sideQuestionPrompt(
       description: agent.description.trim() || "No additional description configured.",
     }),
     "</agent_profile>",
+    ...sharedInstructionsSection(sharedInstructions, "AGENTS.md"),
     "<chat>",
     promptJson(chatTranscript(agent, messages)),
     "</chat>",

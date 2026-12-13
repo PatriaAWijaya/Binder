@@ -3,8 +3,10 @@
 
 import type { ArticleBody } from "../body";
 import { AgenticAIDefinition } from "./agentic-ai-definition";
+import { AIAgentTutorial } from "./ai-agent-tutorial";
 import { AIAgentWorkflow } from "./ai-agent-workflow";
 import { AIAgentsExamples } from "./ai-agents-examples";
+import { AIAgentsForContentCreation } from "./ai-agents-for-content-creation";
 import { AIAgentsVsAgenticAI } from "./ai-agents-vs-agentic-ai";
 import { AITeammatesVsAIChatbots } from "./ai-teammates-vs-ai-chatbots";
 import { AIWorkspaceVsChat } from "./ai-workspace-vs-chat";
@@ -18,6 +20,8 @@ import { WhatAreAIAgents } from "./what-are-ai-agents";
 import { WtfIsOpenBot } from "./wtf-is-openbot";
 
 export const GUIDE_BODIES: Readonly<Record<string, ArticleBody>> = {
+  "ai-agents-for-content-creation": AIAgentsForContentCreation,
+  "ai-agent-tutorial": AIAgentTutorial,
   "ai-agent-workflow": AIAgentWorkflow,
   "ai-teammates-vs-ai-chatbots": AITeammatesVsAIChatbots,
   "ai-workspace-vs-chat": AIWorkspaceVsChat,

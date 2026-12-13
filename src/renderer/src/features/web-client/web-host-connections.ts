@@ -10,8 +10,7 @@ import {
 import { guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
-import { teamWebRtcClientProtocol } from "@openbot/contracts/team-protocol/current";
-import { decodeTeamProtocolSupportV9 } from "@openbot/contracts/team-protocol/v9";
+import { decodeTeamProtocolSupportExpanded, teamWebRtcClientProtocol } from "@openbot/contracts/team-protocol/current";
 import { runTeamEffect } from "@openbot/team-client";
 import { agentEventCanNotify } from "@openbot/team-client/agent-notifications";
 import type { RemoteTeamHost } from "@openbot/team-client/remote-directory";
@@ -88,14 +87,20 @@ export type WebHostNotice = Extract<
       | "turn-completed"
       | "error"
       | "agent-input-resolved"
-      | "browser-takeover-resolved";
+      | "browser-takeover-resolved"
+      | "runtime-snapshot"
+      | "usage-limit-reached";
   }
 >;
 
 /** Whether a host event can show a notification, or resolves the request of one. */
 export function isWebHostNotice(event: AgentEvent | TeamRealtimeEvent): event is WebHostNotice {
   return (
-    agentEventCanNotify(event) || event.type === "agent-input-resolved" || event.type === "browser-takeover-resolved"
+    agentEventCanNotify(event) ||
+    event.type === "agent-input-resolved" ||
+    event.type === "browser-takeover-resolved" ||
+    event.type === "runtime-snapshot" ||
+    event.type === "usage-limit-reached"
   );
 }
 
@@ -258,7 +263,8 @@ export function createWebHostConnections(options: {
           if (event.type === "agents-changed") {
             entry.agents = event.agents;
             entry.agentsRevision += 1;
-          } else if (isWebHostNotice(event)) options.onNotice?.(host.hostId, event, entry.agents);
+          } else if (event.type !== "remote-chat-content" && isWebHostNotice(event))
+            options.onNotice?.(host.hostId, event, entry.agents);
         },
       },
     };
@@ -300,7 +306,7 @@ export function createWebHostConnections(options: {
             response.error,
             response.status === undefined ? response.reference : (referenceFrom("http", response.status) ?? undefined),
           );
-        const support = decodeTeamProtocolSupportV9(response.body);
+        const support = decodeTeamProtocolSupportExpanded(response.body);
         // The same rule as opening the host, so the rail and the open agree.
         if (teamWebRtcClientProtocol(support.protocol).update) {
           entry.incompatible = true;

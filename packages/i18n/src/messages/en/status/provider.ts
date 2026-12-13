@@ -11,7 +11,6 @@ export const messages = defineMessages("status.provider", {
   "status.provider.retryUnreachable": "{provider} cannot connect to its server. Retry {attempt} of {maxAttempts}.",
   "status.provider.retryServerError":
     "The {provider} server is busy or has an error. Retry {attempt} of {maxAttempts}.",
-  // An agent that does not say how many times it tries, such as OpenCode, with the model provider behind it.
   "status.provider.modelRetryUnreachable":
     "{provider} cannot connect to the model provider. It tries again: attempt {attempt}.",
   "status.provider.modelRetryServerError":

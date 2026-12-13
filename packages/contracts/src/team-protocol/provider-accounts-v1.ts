@@ -22,6 +22,7 @@
 import {
   type AdminDecoder,
   adminRoute,
+  boolean,
   count,
   empty,
   fields,
@@ -122,3 +123,14 @@ export const PROVIDER_ACCOUNTS_CODECS: ReadonlyMap<string, OptionalRouteCodec> =
   [PROVIDER_ACCOUNTS_ROUTES.remove, adminRoute(byAccount, empty)],
   [PROVIDER_ACCOUNTS_ROUTES.agent, adminRoute(fields({ agentId: identifier, accountId: nullable(accountId) }), empty)],
 ]);
+
+export const providerAccountWire = fields(
+  {
+    id: accountId,
+    label: nullable(string(PROVIDER_ACCOUNTS_LABEL_LIMIT)),
+    email: nullable(string(254)),
+    state: string(64),
+    message: nullable(string(PROVIDER_ACCOUNTS_MESSAGE_LIMIT)),
+  },
+  { usesApiKey: boolean },
+);

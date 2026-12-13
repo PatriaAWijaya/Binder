@@ -1,20 +1,6 @@
 import type { AvatarHue } from "@openbot/contracts/ipc";
-import { type AVATAR_EXPRESSIONS, avatarSeedForFace } from "@openbot/ui/bloub-avatar";
 
 const ONBOARDING_AVATAR_HUES: readonly AvatarHue[] = [0, 30, 55, 100, 150, 185, 215, 245, 280, 320];
-
-/** Friendly expressions for a first run: no anger, sadness, fear or suspicion. */
-const ONBOARDING_AVATAR_EXPRESSIONS: readonly (typeof AVATAR_EXPRESSIONS)[number][] = [
-  "attentif",
-  "curieux",
-  "neutre",
-  "surpris",
-  "heureux",
-  "excite",
-  "fier",
-  "timide",
-  "hilare",
-];
 
 export type OnboardingAvatarVariant = {
   seed: string;
@@ -28,13 +14,9 @@ export function onboardingSessionSeed(): string {
 }
 
 export function createOnboardingAvatarVariant(sessionSeed: string, slot: string): OnboardingAvatarVariant {
-  // Squircle, flat, pastel like every default agent avatar (Patria, 27 Nov 2026).
+  // A plain seed draws Embun, the default agent avatar.
   return {
-    seed: avatarSeedForFace(
-      `${sessionSeed}:${slot}`,
-      { shape: "squircle", expression: randomItem(ONBOARDING_AVATAR_EXPRESSIONS) },
-      "flat",
-    ),
+    seed: `${sessionSeed}:${slot}`,
     hue: randomItem(ONBOARDING_AVATAR_HUES),
     animationOffset: randomUnit() * 2.4,
   };

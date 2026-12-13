@@ -25,3 +25,9 @@ export type RemoteAuthEvent =
   // A generic webhook route was disabled, deleted or moved to another host. Signal drops it at once
   // and refuses route tickets that still carry its older link.
   | { type: "webhook-route-revoked"; routeId: string; through: number };
+
+export const AUTH_EVENT_STORED_HEADER = "OpenBot-Auth-Event-Stored";
+
+export const AUTH_EVENT_STORE_HEADER = "OpenBot-Auth-Event-Store";
+
+export const AUTH_EVENT_STORE_VERSION = "1";

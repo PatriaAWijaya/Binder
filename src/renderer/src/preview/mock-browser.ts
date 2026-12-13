@@ -10,7 +10,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import browserTakeoverPreviewUrl from "../../stories/assets/browser-takeover-preview.svg";
 import { STORY_BROWSER_CONTROL, STORY_BROWSER_TABS } from "./fixtures";
-import { clone, type Listener, type MockRuntime } from "./mock-support";
+import { clone, type Listener, type MockRuntime, mockApi } from "./mock-support";
 
 export interface MockBrowserOptions {
   browserTabs?: BrowserTab[];
@@ -47,7 +47,7 @@ export function createMockBrowser(
     emitAgentEvent({ type: "browser-changed", tabs: browserTabs, activeTabId: activeBrowserTabId });
   };
 
-  const browser: BINDERDesktopApi["browser"] = {
+  const browser: Partial<BINDERDesktopApi["browser"]> = {
     open: async (input: BrowserOpenInput) => {
       const tab: BrowserTab = {
         id: `browser-tab-${browserTabs.length + 1}`,
@@ -161,7 +161,7 @@ export function createMockBrowser(
   };
 
   return {
-    browser,
+    browser: mockApi<BINDERDesktopApi["browser"]>(browser),
     dispose: () => {
       browserDisplayListeners.clear();
       browserLiveViewListeners.clear();

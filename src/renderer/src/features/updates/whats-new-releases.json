@@ -1822,5 +1822,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "CRM Studio is in the installer and turns on with one button.",
+          "Link WhatsApp inside the app with a QR code.",
+          "Studio shows your leads, segments, campaigns, and drafts in the app.",
+          "Six CRM plugins with 39 tools start for your agents automatically.",
+          "Lead scrape tries the official API, then Apify, then direct scrape.",
+          "Schedule posts to Threads, Telegram, and WhatsApp groups."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Embun is the new default agent avatar, with a new visual identity.",
+          "Indonesian now covers every app text.",
+          "Team protocol 10 adds company and agent run features. Protocol 9 apps still connect."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "One send gate holds the kill switch and the daily cap, and drafts skip opt out leads.",
+          "The app connects again to servers on BINDER v0.34.1 or older."
+        ]
+      }
+    ]
   }
 ]

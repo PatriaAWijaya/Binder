@@ -64,8 +64,10 @@ import {
   createStore,
   createUniqueId,
   For,
+  getOwner,
   onCleanup,
   onSettled,
+  runWithOwner,
   Show,
   untrack,
 } from "solid-js";
@@ -124,6 +126,7 @@ import {
   type WfnPoint,
   type WfnSize,
   type WfnStretch,
+  type WorkflowAgentProgress,
 } from "./workflow-board";
 import { type WorkflowBuild, workflowBuildPlan } from "./workflow-build";
 import { type Camera, type CameraMotion, glideCamera } from "./workflow-camera";
@@ -178,7 +181,14 @@ import {
   type WorkflowPeer,
   type WorkflowPresence,
 } from "./workflow-presence";
-import { activeRun, indexRunView, isOpenRun, type WorkflowRunView } from "./workflow-run-view";
+import {
+  activeRun,
+  indexRunView,
+  isOpenRun,
+  sameNodeRunState,
+  type WorkflowNodeRunState,
+  type WorkflowRunView,
+} from "./workflow-run-view";
 import { DrawArt, ShapesArt, StickyArt } from "./workflow-tool-art";
 
 export interface WorkflowCanvasProps {
@@ -227,6 +237,12 @@ export interface WorkflowCanvasProps {
   build?: WorkflowBuild | undefined;
   /** In the desktop window, the top bar is the window's top row, and the canvas fills the card below it. */
   frame?: "window" | undefined;
+  /** The server the workflow lives on, for the switcher. Absent means this computer. */
+  server?: string | undefined;
+  /** What the agent of a running step does now, by agent id. */
+  agentProgress?: ((agentId: string) => WorkflowAgentProgress | undefined) | undefined;
+  /** How much of the right side a panel covers, so a fit keeps the nodes clear of it. */
+  fitCover?: (() => number) | undefined;
   /**
    * Each change to the graph, after it is done: a drag gives one change when it ends, but a field gives
    * one for each edit, so the host can wait for a pause before it saves.
@@ -621,9 +637,26 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   const [camera, setCamera] = createStore({ x: 0, y: 0, scale: 1 });
 
   const running = () => openRun() !== undefined;
-  const statusOf = (id: string) => runIndex().get(id)?.status;
+  const canvasOwner = getOwner();
+  const runStates = new Map<string, () => WorkflowNodeRunState | undefined>();
+  /** One node's run state, held in a memo so a change to another node does not repaint this one. */
+  const runStateOf = (id: string) => {
+    let state = runStates.get(id);
+    if (!state) {
+      state = runWithOwner(canvasOwner, () => createMemo(() => runIndex().get(id), { equals: sameNodeRunState }));
+      runStates.set(id, state);
+    }
+    return state();
+  };
+  const statusOf = (id: string) => runStateOf(id)?.status;
+  // The merged contracts carry no step waiting flag, so a running step never reads as waiting here.
+  const waitingOf = (_id: string) => false;
   /** The id of the newest step of a node, which Retry, Stop and the approval act on. */
-  const stepOf = (id: string) => runIndex().get(id)?.step.id;
+  const stepOf = (id: string) => runStateOf(id)?.step.id;
+  const startedAtOf = (id: string) => {
+    const state = runStateOf(id);
+    return state?.status === "running" ? (state.step.startedAt ?? undefined) : undefined;
+  };
 
   let viewport: HTMLElement | undefined;
   /** The canvas with its bars. Its keys act only when the focus is in it, in its menus or on the page. */
@@ -699,8 +732,16 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
       return kind ? stretchOf(kind) : "x";
     },
     status: statusOf,
-    error: (id) => runIndex().get(id)?.error,
-    resultsOf: (id) => runIndex().get(id)?.results ?? [],
+    waiting: waitingOf,
+    startedAt: startedAtOf,
+    progress: (id) => {
+      const agentId = statusOf(id) === "running" && !waitingOf(id) ? runStateOf(id)?.step.agentId : null;
+      return agentId ? props.agentProgress?.(agentId) : undefined;
+    },
+    error: (id) => runStateOf(id)?.error,
+    resultsOf: (id) => runStateOf(id)?.results ?? [],
+    listsResults: (id) => kindOf(id) !== "approval",
+    pendingOf: (id) => (kindOf(id) === "image" ? (runStateOf(id)?.pending ?? []) : []),
     duplicate: (id) => duplicateNodes([id]),
     resetSize: (id) => resetSize(id),
     beforeChange: () => commit(),
@@ -1408,11 +1449,12 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     setFollowing(undefined);
   };
   onCleanup(() => cancelAnimationFrame(followFrame));
-  /** The wheel, a pinch, a pan and the automatic fit move the camera at once, as on Higgsfield. */
+  let fitted = false;
   const moveCamera = (next: Camera, byUser = true) => {
     stopGlide();
     if (byUser) stopFollow();
     cameraMoved ||= byUser;
+    fitted = false;
     placeCamera(next);
   };
   /** A button, a key, a menu item or a jump moves the camera over some frames. */
@@ -1420,6 +1462,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     stopGlide();
     stopFollow();
     cameraMoved = true;
+    fitted = false;
     const goal = { ...next, scale: clampScale(next.scale) };
     glide.goal = goal;
     if (viewport) viewport.dataset.cameraMoving = "";
@@ -1445,7 +1488,8 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   const zoomBy = (factor: number) => zoomTo(target().scale * factor);
   /** Fits the nodes and the drawn lines. */
   const fitView = (byUser: boolean) => {
-    const { width, height } = view();
+    const { width: full, height } = view();
+    const width = full - Math.min(props.fitCover?.() ?? 0, full / 2);
     const boxes = [
       // The resize observer gives the sizes. A node that mounted in this frame has none yet, so the
       // fit reads its element.
@@ -1470,12 +1514,22 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     );
     const next = {
       scale,
-      x: (width - (right - left) * scale) / 2 - left * scale,
-      y: (height - (bottom - top) * scale) / 2 - top * scale,
+      x: Math.max((width - (right - left) * scale) / 2, FIT_MARGIN) - left * scale,
+      y: Math.max((height - (bottom - top) * scale) / 2, FIT_MARGIN) - top * scale,
     };
     if (byUser) glideTo(next, "flight");
     else moveCamera(next, false);
+    fitted = true;
   };
+  createEffect(
+    () => props.fitCover?.() ?? 0,
+    (cover, previous) => {
+      if (previous === undefined || cover === previous || !(fitted || !cameraMoved)) return;
+      untrack(() => {
+        if (!following()) fitView(true);
+      });
+    },
+  );
 
   /* -------------------------------------------------------------- Run */
 

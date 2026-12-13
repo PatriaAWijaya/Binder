@@ -1,3 +1,4 @@
+import type { GoogleAppsStopEvent } from "@openbot/contracts/google-apps-stop-events";
 import type {
   McpServerConfig,
   McpSignInAppInput,
@@ -17,6 +18,7 @@ import { type Logger, redactSecrets, toLogValue } from "@openbot/logging";
 import { Effect, Result, Schema } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
+import { GoogleMcpUsage, type McpToolMeter } from "../google-mcp-usage";
 import type { McpOperationError } from "../mcp-effects";
 import { McpHandoffLog } from "../mcp-handoff-log";
 import {
@@ -70,6 +72,7 @@ export interface TestMcpServerOptions {
 
 export interface McpGatewayHooks {
   emitError(code: string, error: unknown): void;
+  googleAppsStopped?(agentId: string, stop: GoogleAppsStopEvent): void;
   /** Marks every agent's provider session for refresh. Read late: the threads are built after this. */
   refreshAllAgentRuntimes(): Effect.Effect<void, McpGatewayFailed>;
 }
@@ -90,6 +93,13 @@ export interface McpGatewayOptions {
   credentials: ProviderClientContext;
   computerUseMcpServer: () => McpServerConfig | null;
   githubConnector?: GitHubConnectorSource | null;
+  /**
+   * The six built-in CRM Studio MCP entries while CRM Studio is active, or an
+   * empty list. Derived at each read, never stored, so registration is
+   * idempotent across activations. The control token rides in each entry's
+   * Authorization header and is recorded for redaction at hand-off.
+   */
+  crmMcpServers?: () => McpServerConfig[];
   /** The agents, read when a server signed in through the proxy opens a session, for their names. */
   agents?: () => ReadonlyArray<{ id: string; name: string }>;
   /** The agent service logger, so a drop report keeps the `agent-service` prefix it always had. */
@@ -108,6 +118,7 @@ export class McpGateway {
   readonly #servers: McpServerStore;
   readonly #computerUseMcpServer: () => McpServerConfig | null;
   readonly #githubConnector: GitHubConnectorSource | null;
+  readonly #crmMcpServers: () => McpServerConfig[];
   /**
    * What BINDER downloaded for the MCP servers, read at each use. It travels with the credentials
    * because both are the main process's knowledge of this machine, and because the clients already
@@ -135,6 +146,7 @@ export class McpGateway {
   readonly #testedTools = new Map<string, string>();
   /** The loopback address that holds the OAuth tokens for the agents. Its listener starts at first use. */
   readonly #proxy: McpOAuthProxy;
+  readonly #googleUsage = new GoogleMcpUsage();
   readonly #logger: Logger;
   readonly #hooks: McpGatewayHooks;
 
@@ -143,6 +155,7 @@ export class McpGateway {
     this.#servers = options.servers;
     this.#computerUseMcpServer = options.computerUseMcpServer;
     this.#githubConnector = options.githubConnector ?? null;
+    this.#crmMcpServers = options.crmMcpServers ?? (() => []);
     this.#toolRuntimes = () => credentials.mcpToolRuntimes?.() ?? NO_MCP_TOOL_RUNTIMES;
     this.#oauth = credentials.mcpOAuth ?? null;
     this.#logger = options.logger;
@@ -154,6 +167,10 @@ export class McpGateway {
       target: (route) => this.#proxyTarget(route),
       refresh: (url, rejected) => (oauth ? oauth.refreshAccessToken(url, rejected) : Effect.succeed(null)),
       signInEnded: (url) => !oauth?.signedIn(url),
+      googleAppsStopped: (agentKey, stop) => {
+        const agentId = agents?.().find((agent) => mcpOAuthProxyAgentKey(agent.id) === agentKey)?.id;
+        if (agentId) this.#hooks.googleAppsStopped?.(agentId, stop);
+      },
       ...(credentials.appVersion
         ? {
             client: {
@@ -270,10 +287,21 @@ export class McpGateway {
       .listEnabled()
       .find((row) => this.#proxied(row) && mcpOAuthProxyRoute(row.id, row.url) === route);
     if (!config || !oauth) return Effect.succeed(null);
-    return oauth.accessToken(config.url).pipe(
-      // The row address with its account: a refresh after a refusal reads the sign-in of this row.
-      Effect.map((token) => (token ? { url: config.url, headers: config.headers, token } : null)),
-    );
+    const meter = this.#googleMeter(config);
+    return oauth
+      .accessToken(config.url)
+      .pipe(
+        Effect.map((token) =>
+          token ? { url: config.url, headers: config.headers, token, ...(meter ? { meter } : {}) } : null,
+        ),
+      );
+  }
+
+  #googleMeter(config: McpServerConfig): McpToolMeter | null {
+    if (config.transport !== "http" || !this.#proxied(config)) return null;
+    const usage = this.#oauth?.googleMcpUsage ?? this.#googleUsage;
+    const account = mcpOAuthAccountKey(config.url) ?? config.url;
+    return usage.meter(config.url, account, this.#oauth?.signInApp(config.url) === null);
   }
 
   /**
@@ -472,15 +500,32 @@ export class McpGateway {
     config: McpServerConfig,
     name: string,
     args: McpToolArguments,
+    agentId?: string,
   ) {
+    const meter = this.#googleMeter(config);
+    const overLimit = meter ? yield* meter.take([name]) : null;
+    if (overLimit) {
+      this.#logger.warn("An MCP server reached a tool call limit of this server.");
+      if (overLimit.stop && agentId) this.#hooks.googleAppsStopped?.(agentId, overLimit.stop);
+      return { error: overLimit.message };
+    }
     const stored = this.#oauth;
-    return yield* callMcpServerTool(
+    const outcome = yield* callMcpServerTool(
       config,
       name,
       args,
       this.#toolRuntimes(),
       stored ? { accessToken: (url) => stored.accessToken(url) } : undefined,
-    ).pipe(toMcpGatewayFailed);
+    ).pipe(
+      Effect.tapError(() => (meter ? meter.give([name]) : Effect.void)),
+      toMcpGatewayFailed,
+    );
+    if (meter && "error" in outcome && (outcome.status === 429 || outcome.answered !== true)) yield* meter.give([name]);
+    if (meter && "status" in outcome && outcome.status === 429) {
+      this.#logger.warn("Google limited the tool calls of an MCP server.");
+      return { error: meter.limitedMessage };
+    }
+    return outcome;
   });
 
   /**
@@ -674,6 +719,11 @@ export class McpGateway {
     if (computerUse) builtIn.push(computerUse);
     const github = this.#githubConnector?.mcpServer() ?? null;
     if (github && !configured.some((config) => config.name === github.name)) builtIn.push(github);
+    // CRM Studio plugins, same rule as GitHub: an enabled row the user added
+    // with the same name wins, and the built-in entry stays out.
+    for (const crm of this.#crmMcpServers()) {
+      if (!configured.some((config) => config.name === crm.name)) builtIn.push(crm);
+    }
     return builtIn;
   }
 

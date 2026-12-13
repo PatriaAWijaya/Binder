@@ -126,6 +126,8 @@ export interface AgentProviderDescriptor {
    * two in step. A host adds such an account only with `provider-account-keys-v1`.
    */
   readonly accountSignIn?: "key";
+  /** An account after the first can also sign in with an API key of the provider. */
+  readonly accountApiKeySignIn?: true;
   /**
    * An account after the first can also sign in with a code: the provider's CLI gives a page, and
    * the person finishes on any device. `device`: a code or a link that the page confirms by itself.
@@ -237,6 +239,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     pickerOrder: 1,
     localCodeSignIn: "device",
     accountCodeSignIn: "device",
+    accountApiKeySignIn: true,
     signInPageEnd: "callback",
     skillFolders: [".agents/skills"],
     homeSkills: "native",
@@ -261,6 +264,7 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     pickerOrder: 0,
     localCodeSignIn: "paste",
     accountCodeSignIn: "paste",
+    accountApiKeySignIn: true,
     signInPageEnd: "callback",
     skillFolders: [".claude/skills"],
     homeSkills: "plugin",
@@ -335,10 +339,11 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
     authKind: "antigravity",
     pickerOrder: 4,
     localCodeSignIn: null,
+    accountApiKeySignIn: true,
     signInPageEnd: "callback",
     skillFolders: [".gemini/skills", ".agents/skills"],
     homeSkills: "instructions",
-    workspaceInstructionFiles: [],
+    workspaceInstructionFiles: ["AGENTS.md"],
     workspaceEnforcement: "confined-process",
     steer: "native",
     concurrentTurns: true,
@@ -1087,4 +1092,20 @@ function modelWords(text: string): string[] {
     .toLowerCase()
     .split(/[^a-z0-9.]+/u)
     .filter(Boolean);
+}
+
+export const MANAGED_SKILL_FOLDERS = [".agents/skills", ".claude/skills"] as const;
+
+export const UNPOOLED_ACCOUNT_PROVIDERS = ["antigravity"] as const satisfies readonly AgentProviderId[];
+
+export function accountUsageHasReading(limit: Pick<AccountUsageLimit, "primary" | "secondary" | "groups">): boolean {
+  return Boolean(limit.primary || limit.secondary || limit.groups?.some((group) => group.primary || group.secondary));
+}
+
+export function browserAddressPasteSupported(provider: AgentProviderId, platform: string): boolean {
+  return provider === "antigravity" && platform !== "win32";
+}
+
+export function poolsProviderAccounts(provider: AgentProviderRef): boolean {
+  return !isOneOf(UNPOOLED_ACCOUNT_PROVIDERS, provider);
 }

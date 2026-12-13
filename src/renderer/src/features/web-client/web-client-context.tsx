@@ -129,7 +129,7 @@ interface WebConversation {
 
 /** The messages that a conversation keeps when it is not open, as on the desktop. */
 const LATEST_PAGE_SIZE = 50;
-/** The recently opened agents whose latest page a new page reads after the open one. */
+const OPEN_CHAT_RETAINED_MESSAGES = LATEST_PAGE_SIZE * 3;
 const PRELOADED_AGENTS = 3;
 /** While events stream, at most one event read of the unread state starts in this time. */
 const EVENT_READS_INTERVAL_MS = 1_000;
@@ -2645,6 +2645,28 @@ export function createWebWorkspace(
       const id = selectedId;
       // The chat shows a failed older page itself, as on the desktop, so no toast reports it again.
       return id ? run(() => load(id, true).catch(() => undefined)) : Promise.resolve();
+    },
+    async releaseOlder(stillAtLatest: () => boolean) {
+      const id = selectedId;
+      const releases = () => {
+        const item = id ? state.conversations[id] : undefined;
+        if (!id || !item?.page || item.loading || item.trimmed || item.around || conversationReads.has(id))
+          return false;
+        if (item.page.activeTurnId || (state.reads[id]?.unreadCount ?? 0) > 0) return false;
+        return item.page.messages.length > OPEN_CHAT_RETAINED_MESSAGES;
+      };
+      if (!id || !releases()) return;
+      const current = generation;
+      const page = await runtime.conversation(id).catch(() => null);
+      if (!page || disposed || current !== generation || selectedId !== id || !stillAtLatest() || !releases()) return;
+      setState((draft) => {
+        const item = draft.conversations[id];
+        if (!item?.page || page.agentId !== id || page.threadId !== item.page.threadId) return;
+        if (page.revision < item.page.revision) return;
+        item.page = { ...page, messages: [...page.messages] };
+        item.missingReferences = missingReplyOriginals(page);
+        if (page.readState) draft.reads[id] = page.readState;
+      });
     },
     setDraft(text: string) {
       const id = selectedId;

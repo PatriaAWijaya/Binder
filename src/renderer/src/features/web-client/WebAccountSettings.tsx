@@ -46,7 +46,7 @@ import { ChatBackdropSetting } from "../settings/ChatBackdropSetting";
 import type { WebAccountCalls } from "./web-account";
 import { sendWebAnalyticsChoice, setWebAnalyticsEnabled } from "./web-analytics";
 import { setWebChatBackground, useWebChatBackground } from "./web-chat-background";
-import { setWebLiveVoice, useWebLiveVoice } from "./web-live-voice";
+import { setWebGeminiLive, setWebLiveVoice, useWebGeminiLive, useWebLiveVoice } from "./web-live-voice";
 import type { WebNotificationSettings } from "./web-notification-settings";
 
 const TABS = ["profile", "preferences"] as const;
@@ -109,7 +109,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
   const bubbleStyle = useChatBubbleStyle();
   const chatBackground = useWebChatBackground();
   const webLiveVoice = useWebLiveVoice();
-  // Playback reads the stored value on each event, so the menus follow a change from another tab.
+  const webGeminiLive = useWebGeminiLive();
   const [soundChoice, setSoundChoice] = createSignal(readActionSoundChoice());
   const readSoundSettings = () => {
     setTaskSoundChoice(readTaskSound());
@@ -204,6 +204,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
             canListSessions
             canRevokeSession
             onSignOut={props.onSignOut}
+            accountDeletion={props.calls.accountDeletion}
           />
         </Tabs.Content>
 
@@ -333,6 +334,12 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 onChange={(checked) => setWebLiveVoice(checked)}
                 label={t("settings.voice.speech.codexLive.title")}
                 description={t("settings.voice.speech.codexLive.serverDescription")}
+              />
+              <SwitchField
+                checked={webGeminiLive()}
+                onChange={(checked) => setWebGeminiLive(checked)}
+                label={t("settings.voice.geminiLive.title")}
+                description={t("settings.voice.geminiLive.serverDescription")}
               />
             </ItemGroup>
           </SettingsSection>

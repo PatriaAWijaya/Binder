@@ -52,6 +52,14 @@ export const messages = {
   "provider.action.copyDiagnostics": "复制诊断信息",
   "provider.action.cancelRestart": "取消重启",
   "provider.restartPending": "当前任务结束后重启",
+  "provider.endpointWait.title": "端点更改正在等待",
+  "provider.endpointWait.agents":
+    "{agents} 的后台工作停止后，{name} 会读取你的端点更改，最多在该工作安静下来后 30 分钟。",
+  "provider.endpointWait.background":
+    "其智能体的后台工作停止后，{name} 会读取你的端点更改，最多在该工作安静下来后 30 分钟。",
+  "provider.endpointWait.restart": "重启会立即读取，并停止该工作。",
+  "provider.picker.customPendingBackground":
+    "端点的模型尚未加载。服务商会在其智能体的后台工作停止后读取这些模型。服务器设置 > 服务商会显示是哪些智能体。",
   "provider.action.install": "安装",
   "provider.action.signIn": "登录",
   "provider.action.apiKey": "API 密钥",
@@ -190,6 +198,8 @@ export const messages = {
   "provider.grokKey.description":
     "在主机上保存 xAI API 密钥。保存后会替代 Grok 账号登录。若要用 Grok 登录，请先移除密钥，再在 Grok 行上选择“连接”。",
   "provider.grokKey.label": "xAI API 密钥",
+  "provider.claudeKey.title": "Anthropic API 密钥",
+  "provider.claudeKey.label": "Anthropic API 密钥",
   "provider.clineKey.title": "Cline API 密钥",
   "provider.clineKey.description":
     "在主机上保存 Cline API 密钥。保存后会替代 Cline 账号登录。若要用 Cline 登录，请先移除密钥，再在 Cline 行上选择“连接”。",
@@ -264,6 +274,7 @@ export const messages = {
   "provider.account.addWithCode": "用验证码添加账号",
   "provider.account.count": { one: "{count} 个账号", other: "{count} 个账号" },
   "provider.account.numbered": "账号 {number}",
+  "provider.account.apiKey": "API 密钥",
   "provider.account.listLabel": "{name} 的账号",
   "provider.account.usedBy": "被 {agents} 使用",
   "provider.account.failed": "登录失败",

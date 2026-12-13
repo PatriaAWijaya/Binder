@@ -1055,7 +1055,7 @@ function NewItemMenu(props: {
  * A secret field: hidden until the user shows it. For a saved item it starts empty, and the eye
  * button asks for the saved value; an empty field keeps it.
  */
-function SecretInput(props: {
+export function VaultSecretInput(props: {
   field: VaultSecretField;
   value: string;
   saved: boolean;
@@ -1286,7 +1286,7 @@ function ItemDialog(props: {
               />
             </Field>
             <Field label={t("vault.field.password")} class="vault-wide">
-              <SecretInput
+              <VaultSecretInput
                 {...secretProps("password")}
                 maxlength={VAULT_PASSWORD_LIMIT}
                 value={login().password}
@@ -1337,7 +1337,7 @@ function ItemDialog(props: {
               />
             </Field>
             <Field label={t("vault.field.number")} class="vault-wide">
-              <SecretInput
+              <VaultSecretInput
                 {...secretProps("number")}
                 inputMode="numeric"
                 maxlength={23}
@@ -1356,7 +1356,7 @@ function ItemDialog(props: {
               />
             </Field>
             <Field label={t("vault.field.securityCode")}>
-              <SecretInput
+              <VaultSecretInput
                 {...secretProps("securityCode")}
                 inputMode="numeric"
                 maxlength={4}
@@ -1518,7 +1518,7 @@ function ItemDialog(props: {
               </Field>
             </Show>
             <Field label={keyLabel(apiKey())} class="vault-wide">
-              <SecretInput
+              <VaultSecretInput
                 {...secretProps("key")}
                 placeholder={props.keyPlaceholder}
                 maxlength={VAULT_API_KEY_LIMIT}

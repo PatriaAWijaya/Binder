@@ -84,6 +84,18 @@ export const messages = {
   "error.remote.requestFailed": "Die entfernte Anfrage ist fehlgeschlagen.",
   "error.remote.pinnedKeyMissing": "Der entfernte Host hat keinen fest hinterlegten Geräteschlüssel.",
   "error.remote.hostDidNotConnect": "Der WebRTC-Host hat sich nicht verbunden.",
+  "error.remote.hostKeyMissing":
+    "BINDER kann diesen Server nicht prüfen, weil sein Sicherheitsschlüssel fehlt oder sich geändert hat. Bitte den Serverbesitzer, den Server zu prüfen.",
+  "error.remote.connectionNotStarted":
+    "BINDER konnte die Verbindung zu diesem Server nicht starten. Wenn das weiter passiert, beende BINDER und öffne es erneut.",
+  "error.remote.connectionServiceUnreachable":
+    "Dieser Computer erreicht den Verbindungsdienst von BINDER nicht. Prüfe seine Internetverbindung. BINDER verbindet sich automatisch wieder.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Dieses Gerät erreicht den Verbindungsdienst von BINDER nicht. Prüfe seine Internetverbindung und das VPN. BINDER verbindet sich automatisch wieder.",
+  "error.remote.serverAnswerTimeout":
+    "Der Server hat nicht rechtzeitig geantwortet. BINDER verbindet sich automatisch wieder.",
+  "error.remote.signInConnectionClosed":
+    "Die Verbindung zum Server wurde bei der Anmeldung getrennt. Wenn das wieder passiert, prüfe Datum und Uhrzeit auf dem Server und auf diesem Gerät.",
   "error.remote.connectionCancelled": "Die entfernte Verbindung wurde abgebrochen.",
   "error.remote.hostDisconnected": "Der WebRTC-Host hat die Verbindung getrennt.",
   "error.remote.eventGap": "Die Ereignisfolge des Hosts hat eine Lücke.",
@@ -185,6 +197,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Es konnte keine direkte Verbindung zum Host hergestellt werden. Eine Firewall, ein VPN oder ein Proxy kann sie blockieren.",
   "error.remote.iceDisconnected": "Die direkte Verbindung zum Host wurde unterbrochen.",
+  "error.remote.webrtcBlocked":
+    "Dieses Gerät blockiert die Verbindung, die BINDER braucht. Wenn der Blockierungsmodus aktiv ist, schalte ihn für BINDER aus unter Einstellungen > Datenschutz & Sicherheit > Blockierungsmodus.",
   "error.remote.directoryUnreachable": "BINDER konnte den BINDER-Dienst nicht erreichen. Prüfe deine Verbindung.",
   "error.remote.directoryTimeout": "Der BINDER-Dienst hat nicht rechtzeitig geantwortet. Versuche es erneut.",
   "error.remote.inviteAlreadyUsed": "Diese Einladung wurde bereits verwendet. Bitte um eine neue Einladung.",

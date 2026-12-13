@@ -41,6 +41,19 @@ export interface ModelTextCut {
   note: string;
 }
 
+/** A script value cut to the browser value limit, as `{ value, valueCut }`, or `{}` when it fits. */
+export function boundedScriptValue(value: unknown): { value?: string; valueCut?: string } {
+  if (value === undefined) return {};
+  if (typeof value === "string") {
+    const cut = cutModelText(value, jsonStringFit(value, BROWSER_VALUE_TEXT_LIMIT), BROWSER_STRING_MORE);
+    return cut ? { value: cut.text, valueCut: cut.note } : {};
+  }
+  const json = JSON.stringify(value);
+  if (json === undefined || json.length <= BROWSER_VALUE_TEXT_LIMIT) return {};
+  const cut = cutModelText(json, jsonStringFit(json, BROWSER_VALUE_TEXT_LIMIT), BROWSER_VALUE_MORE);
+  return cut ? { value: cut.text, valueCut: cut.note } : {};
+}
+
 /** The start of `text` and a note, or null when the text is in the limit. */
 export function cutModelText(text: string, limit: number, more: (end: number) => string): ModelTextCut | null {
   if (text.length <= limit) return null;

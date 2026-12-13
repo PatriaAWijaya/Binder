@@ -13,45 +13,58 @@ import java.util.Date
 import java.util.UUID
 
 /**
- * Receives the notifications of BINDER hosts from Firebase Cloud Messaging, also while the app does
- * not run. A host sends the agent name and the text through the BINDER relay and Google, sealed with
+ * Receives the notifications of OpenBot hosts from Firebase Cloud Messaging, also while the app does
+ * not run. A host sends the agent name and the text through the OpenBot relay and Google, sealed with
  * keys that only this phone and the host know, so the relay and Google see the app name only. This
  * service opens the seal (`SealedNotification`) and gives the notification to `expo-notifications`,
  * which shows it, or asks the app first when the app is on screen. A tap then reaches the app as on
- * iOS. A notification that no key opens shows the app name only, so a host credential alone cannot
- * make the phone show its own text.
+ * iOS.
  *
  * The relay sends a data message with `sealed` and, unless the notification is silent, `sound`
  * (`android-notification-relay.ts` in the account service). Other messages go to `expo-notifications`.
  */
-class BINDERMessagingService : ExpoFirebaseMessagingService() {
+class OpenBotMessagingService : ExpoFirebaseMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
+    if (remoteMessage.data["liveUpdate"] != null) {
+      LiveUpdates.applyPush(this, remoteMessage.data)
+      HostPushRefresh.received(this)
+      return
+    }
     val sealed = remoteMessage.data["sealed"]
     if (sealed == null) {
       super.onMessageReceived(remoteMessage)
       return
     }
     val sound = remoteMessage.data["sound"]
-    val opened = SealedNotification.open(this, sealed)
-    val identifier = remoteMessage.messageId ?: UUID.randomUUID().toString()
-    val base = content(opened, sound)
+    val keys = SealedNotification.loadKeys(this)
+    val opening = SealedNotification.open(sealed, keys)
+    val opened = opening.notification
+    opening.failure?.let { UnopenedNotifications.record(this, it, keys.servers.size) }
+    if (opened == null && opening.failure == UnopenedReason.KEYS_MISSING) return
+    val identifier = if (opened == null) {
+      UnopenedNotifications.IDENTIFIER
+    } else {
+      remoteMessage.messageId ?: UUID.randomUUID().toString()
+    }
+    val base = content(opened, keys.unreadable, sound)
     // The agent picture is the large icon. Without one, the notification shows as before.
     val avatar = opened?.let { NotificationAvatars.file(this, it.serverId, it.agentId) }
     val shown = if (avatar == null) base else AgentNotificationContent(base, avatar.path)
     val request = NotificationRequest(identifier, shown, ChannelAwareTrigger(channelId(sound)))
     val sent = remoteMessage.sentTime
     NotificationsService.receive(this, Notification(request, if (sent > 0) Date(sent) else Date()))
+    if (opened != null) HostPushRefresh.received(this)
   }
 
-  private fun content(opened: OpenedNotification?, sound: String?): NotificationContent {
+  private fun content(opened: OpenedNotification?, unreadable: String?, sound: String?): NotificationContent {
     val builder = NotificationContent.Builder()
       .setTitle(opened?.title ?: APP_NAME)
-      .setText(opened?.body)
+      .setText(opened?.body ?: unreadable)
       .setSubtitle(opened?.serverName)
       .setPriority(NotificationPriority.HIGH)
       .setAutoDismiss(true)
     // `expo-notifications` gives the app this object as the notification data.
-    if (opened != null) builder.setBody(opened.data())
+    if (opened != null) builder.setBody(opened.data()).setGroup("${opened.serverId}/${opened.agentId}")
     // Android 8 and later play the sound of the channel. Earlier versions play the sound of the content.
     when {
       sound == null -> builder.setSound(null).setVibrationPattern(null)
@@ -63,7 +76,7 @@ class BINDERMessagingService : ExpoFirebaseMessagingService() {
 
   companion object {
     /** The title until the app opens the seal. A brand name, so it is the same in every language. */
-    private const val APP_NAME = "BINDER"
+    private const val APP_NAME = "OpenBot"
 
     /** The sounds of `NOTIFICATION_SOUND_FILES`, as `with-notification-sounds.js` names their copies. */
     private val SOUND_RESOURCES = mapOf(

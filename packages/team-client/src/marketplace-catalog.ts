@@ -18,6 +18,7 @@ import {
   type MarketplaceSkillQuery,
   marketplaceQueryParams,
 } from "@openbot/contracts/ipc";
+import { decodePluginCatalog, PLUGIN_CATALOG_PATH, type PluginCatalog } from "@openbot/contracts/plugin-catalog";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Schema } from "effect";
 
@@ -40,6 +41,7 @@ export interface MarketplaceCatalog {
   };
   /** A shared agent template, by the id its link names. */
   templates: { get: (templateId: string) => Effect.Effect<AgentTemplateDetail, MarketplaceCatalogError> };
+  plugins: { catalog: () => Effect.Effect<PluginCatalog, MarketplaceCatalogError> };
 }
 
 export function createMarketplaceCatalog(request: typeof fetch): MarketplaceCatalog {
@@ -83,5 +85,6 @@ export function createMarketplaceCatalog(request: typeof fetch): MarketplaceCata
           sourceText("error.marketplace.templateUnreadable"),
         ),
     },
+    plugins: { catalog: () => read(PLUGIN_CATALOG_PATH, decodePluginCatalog) },
   };
 }

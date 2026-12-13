@@ -1,4 +1,5 @@
 import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
+import type { GoogleApp, GoogleAppsStop } from "@openbot/contracts/google-apps-usage";
 import type {
   AgentAccess,
   AgentExchangeSummary,
@@ -175,6 +176,8 @@ export type ChatActionMarkerModel =
   | { kind: "marketplace-suggestion"; appId: string; timestamp: string }
   /** The agent showed a setting. The chat shows a card that opens it. */
   | { kind: "setting-link"; settingId: SettingLinkId; timestamp: string }
+  /** A Google app stopped for its limit or for credits. The chat shows a card to buy or raise it. */
+  | { kind: "google-apps-stop"; stop: GoogleAppsStop; app: GoogleApp; timestamp: string }
   /** A memory review asks to save a skill from the chat. The chat shows a card to save it. */
   | (SkillSuggestionEvent & { kind: "skill-suggestion"; timestamp: string })
   /** The agent saved an MCP server that needs a sign-in. The chat shows a card to sign in. */

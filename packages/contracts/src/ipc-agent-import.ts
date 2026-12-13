@@ -16,7 +16,7 @@ import { isBoolean, isDynamicRecord, isNumber, isString } from "./runtime-values
 export const GROK_BOT_EXPORT_URL = "https://x.ai/bot/pOUBH2kQK8CKvM7nW8stG";
 
 /** The apps BINDER ships an export skill for. Each is also the `source.app` its export writes. */
-export const AGENT_IMPORT_SKILL_SOURCES = ["grok-bot"] as const;
+export const AGENT_IMPORT_SKILL_SOURCES = ["grok-bot", "hermes-agent"] as const;
 export type AgentImportSkillSource = (typeof AGENT_IMPORT_SKILL_SOURCES)[number];
 
 /**
@@ -299,3 +299,9 @@ export function resolveRemoteAgentImportResult(
   const ids = new Set(result.agents.map((agent) => agent.agentId));
   return { ...result, agents: agents.filter((agent) => ids.has(agent.id)) };
 }
+
+export const HERMES_EXPORT_PROMPT = "/openbot-export";
+
+export const HERMES_EXPORT_SKILL_ID = "nightly-labs/openbot/resources/agent-import/hermes-agent";
+
+export const HERMES_SKILL_COMMAND = `/skills install ${HERMES_EXPORT_SKILL_ID}`;

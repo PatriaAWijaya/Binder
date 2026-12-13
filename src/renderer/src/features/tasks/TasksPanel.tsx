@@ -204,5 +204,8 @@ function createTasksVoice(controls: TasksVoiceControls): TasksVoiceAdapter {
       resources.voiceSubmitRequest = { ...target(), draft: draft(), queuedEdit: undefined };
       store.stopVoiceRecording();
     },
+    taskId: undefined,
+    startTask: () => undefined,
+    sendTask: () => undefined,
   };
 }

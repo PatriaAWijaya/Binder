@@ -80,6 +80,7 @@ export interface AgentProviderStatus {
    * does not send it.
    */
   endpointsPending?: boolean;
+  endpointsWaitFor?: string[];
   /**
    * A saved API key serves the provider's turns in place of the plan sign-in, so the plan's usage
    * does not apply. Gemini: its saved key comes before the Google account. Codex: its own login is
@@ -180,6 +181,13 @@ export interface ProviderAccountPool {
   leftOut: string[];
   /** The account that the pool uses now. Null before the pool has a usable account. */
   inUse: string | null;
+  /**
+   * How the pool picks the next account. Absent when the host does not say (a joined server
+   * without `provider-account-pool-strategy-v1`): the pool then fills the first account first.
+   */
+  strategy?: ProviderAccountPoolStrategy;
+  /** The host reports the models of each account in the pool (`provider-account-models-v1`). */
+  accountModels?: true;
 }
 
 /** The account a provider signed in first, in the CLI's own folder. An agent with no account uses it. */
@@ -192,8 +200,8 @@ export function isProviderAccountId(value: unknown): value is string {
   return typeof value === "string" && PROVIDER_ACCOUNT_ID.test(value);
 }
 
-/** The most accounts one provider can hold, its own sign-in included. */
-export const MAX_PROVIDER_ACCOUNTS = 10;
+export const MAX_PROVIDER_ACCOUNTS = 100;
+export const MAX_ENDPOINT_WAIT_AGENTS = 20;
 
 export const PROVIDER_ACCOUNT_STATES = ["connected", "connecting", "checking", "signed-out", "error"] as const;
 export type ProviderAccountState = (typeof PROVIDER_ACCOUNT_STATES)[number];
@@ -207,6 +215,8 @@ export interface ProviderAccountStatus {
   /** One of `ProviderAccountState`, open at the trust boundary like the provider `state`. */
   state: ProviderAccountState;
   message: string | null;
+  /** The account signs in with an API key, not with the provider's own sign-in. */
+  usesApiKey?: boolean;
   /**
    * The models that an account after the first serves and the provider's catalogue does not, from its
    * last check: a plan can serve more than the provider's own sign-in. Absent before a check listed
@@ -226,6 +236,7 @@ export function isProviderAccountStatus(value: unknown): value is ProviderAccoun
     isNullableBoundedString(value.email, INPUT_LIMITS.email) &&
     isBoundedString(value.state, INPUT_LIMITS.identifier) &&
     isNullableBoundedString(value.message, INPUT_LIMITS.messageText) &&
+    (value.usesApiKey === undefined || typeof value.usesApiKey === "boolean") &&
     (value.models === undefined || (Array.isArray(value.models) && value.models.every(isAgentModelOption)))
   );
 }
@@ -248,6 +259,10 @@ function isAgentProviderStatus(value: unknown): value is AgentProviderStatus {
     (value.off === undefined || typeof value.off === "boolean") &&
     (value.restartPending === undefined || typeof value.restartPending === "boolean") &&
     (value.endpointsPending === undefined || typeof value.endpointsPending === "boolean") &&
+    (value.endpointsWaitFor === undefined ||
+      (Array.isArray(value.endpointsWaitFor) &&
+        value.endpointsWaitFor.length <= MAX_ENDPOINT_WAIT_AGENTS &&
+        value.endpointsWaitFor.every((agentId) => isBoundedString(agentId, INPUT_LIMITS.identifier)))) &&
     (value.apiKeyInUse === undefined || typeof value.apiKeyInUse === "boolean") &&
     (value.lastError === undefined || isNullableBoundedString(value.lastError, INPUT_LIMITS.messageText)) &&
     (value.lastErrorAt === undefined || isFiniteNumber(value.lastErrorAt)) &&
@@ -266,7 +281,9 @@ export function isProviderAccountPool(value: unknown): value is ProviderAccountP
     Array.isArray(value.leftOut) &&
     value.leftOut.length <= MAX_PROVIDER_ACCOUNTS &&
     value.leftOut.every(isProviderAccountId) &&
-    (value.inUse === null || isProviderAccountId(value.inUse))
+    (value.inUse === null || isProviderAccountId(value.inUse)) &&
+    (value.strategy === undefined || isProviderAccountPoolStrategy(value.strategy)) &&
+    (value.accountModels === undefined || value.accountModels === true)
   );
 }
 
@@ -352,6 +369,8 @@ export interface AccountUsageLimit {
    * reads it with `usage-credits-v1`, and a reading without it keeps the last one (`keepUsageCredits`).
    */
   creditsAvailable?: boolean;
+  readFailed?: true;
+  readFailedReason?: AccountUsageReadFailedReason;
 }
 
 export interface AccountUsage {
@@ -434,7 +453,7 @@ export function withReadCredits(read: AccountUsageLimit | undefined, limit: Acco
 /** The most groups in one reading, and the most models in one group. */
 export const MAX_USAGE_GROUPS = 16;
 
-function isAccountUsageGroup(value: unknown): value is AccountUsageGroup {
+export function isAccountUsageGroup(value: unknown): value is AccountUsageGroup {
   return (
     isDynamicRecord(value) &&
     isBoundedString(value.name, INPUT_LIMITS.identifier) &&
@@ -530,6 +549,7 @@ export interface SetProviderAccountPoolInput {
   provider: AgentProviderId;
   enabled: boolean;
   leftOut: string[];
+  strategy?: ProviderAccountPoolStrategy;
 }
 
 /** Removes an account and its credentials. Its agents move to the provider's own sign-in. */
@@ -570,6 +590,7 @@ export interface HostProviderAccounts {
   providers: { provider: AgentProviderId; accounts: ProviderAccountStatus[] }[];
   /** The pools that are on (`provider-account-pool-v1`). Absent when the host does not have it. */
   pools?: { provider: AgentProviderId; pool: ProviderAccountPool }[];
+  liveVoiceAccount?: string | null;
   /** The agents on an account after the first. Every other agent uses the provider's own sign-in. */
   agents: { agentId: string; accountId: string }[];
 }
@@ -695,4 +716,22 @@ export interface ProviderRelaySignInStatus {
 export interface PasteProviderRelaySignInInput {
   provider: AgentProviderId;
   address: string;
+}
+
+export type AccountUsageReadFailedReason = "accountVerification";
+
+export const PROVIDER_ACCOUNT_POOL_STRATEGIES = ["fillFirst", "spread"] as const;
+
+export type ProviderAccountPoolStrategy = (typeof PROVIDER_ACCOUNT_POOL_STRATEGIES)[number];
+
+export interface SetLiveVoiceAccountInput {
+  accountId: string | null;
+}
+
+export function isAccountUsageReadFailedReason(value: unknown): value is AccountUsageReadFailedReason {
+  return value === "accountVerification";
+}
+
+export function isProviderAccountPoolStrategy(value: unknown): value is ProviderAccountPoolStrategy {
+  return PROVIDER_ACCOUNT_POOL_STRATEGIES.some((strategy) => strategy === value);
 }

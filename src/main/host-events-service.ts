@@ -296,6 +296,10 @@ export class HostEventsService implements HostEventsApi {
     return Effect.sync(() => ({ supported: true, connected: this.#options.relay.connected() }));
   }
 
+  connectAgain() {
+    return this.syncRoutes({ all: true }).pipe(Effect.asVoid);
+  }
+
   readonly listRoutines = Effect.fn("HostEvents.listRoutines")(function* (
     this: HostEventsService,
     input: ListEventRoutinesInput,

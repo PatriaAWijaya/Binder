@@ -85,6 +85,17 @@ export const messages = {
   "error.remote.requestFailed": "La solicitud remota falló.",
   "error.remote.pinnedKeyMissing": "El host remoto no tiene una clave de dispositivo fijada.",
   "error.remote.hostDidNotConnect": "El host WebRTC no se conectó.",
+  "error.remote.hostKeyMissing":
+    "BINDER no puede verificar este servidor porque falta su clave de seguridad o ha cambiado. Pide al propietario del servidor que lo revise.",
+  "error.remote.connectionNotStarted":
+    "BINDER no pudo iniciar la conexión con este servidor. Si continúa, cierra BINDER y vuelve a abrirlo.",
+  "error.remote.connectionServiceUnreachable":
+    "Este ordenador no puede acceder al servicio de conexión de BINDER. Comprueba su conexión a internet. BINDER se vuelve a conectar automáticamente.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Este dispositivo no puede acceder al servicio de conexión de BINDER. Comprueba su conexión a internet y la VPN. BINDER se vuelve a conectar automáticamente.",
+  "error.remote.serverAnswerTimeout": "El servidor no respondió a tiempo. BINDER se vuelve a conectar automáticamente.",
+  "error.remote.signInConnectionClosed":
+    "La conexión con el servidor se cerró al iniciar sesión. Si vuelve a pasar, comprueba que la fecha y la hora sean correctas en el servidor y en este dispositivo.",
   "error.remote.connectionCancelled": "Se canceló la conexión remota.",
   "error.remote.hostDisconnected": "El host WebRTC se desconectó.",
   "error.remote.eventGap": "La secuencia de eventos del host tiene un vacío.",
@@ -184,6 +195,8 @@ export const messages = {
   "error.remote.iceFailed":
     "No se pudo establecer una conexión directa con el host. Un cortafuegos, una VPN o un proxy pueden bloquearla.",
   "error.remote.iceDisconnected": "Se perdió la conexión directa con el host.",
+  "error.remote.webrtcBlocked":
+    "Este dispositivo bloquea la conexión que necesita BINDER. Si el modo de aislamiento está activado, desactívalo para BINDER en Ajustes > Privacidad y seguridad > Modo de aislamiento.",
   "error.remote.directoryUnreachable": "BINDER no pudo acceder al servicio de BINDER. Comprueba tu conexión.",
   "error.remote.directoryTimeout": "El servicio de BINDER no respondió a tiempo. Inténtalo de nuevo.",
   "error.remote.inviteAlreadyUsed": "Esta invitación ya se usó. Pide una nueva invitación.",

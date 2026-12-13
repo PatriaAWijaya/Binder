@@ -1,6 +1,4 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { Effect, Schema } from "effect";
-import { bytesToBase64 } from "./base64";
 // Team API requests that the web client and the mobile app send in the same way.
 //
 // Each client has its own transport and its own error text for most responses, so only the requests
@@ -21,6 +19,7 @@ import {
   type AgentTaskWindow,
   type ApplyAgentImportInput,
   type ApplyInstanceTransferInput,
+  type ArchivedAgentTasksPage,
   type AttachmentSummary,
   type BINDERDesktopApi,
   BROWSER_SECRET_RESPONSE_PATH,
@@ -54,6 +53,7 @@ import {
   isAgentTaskReadState,
   isAgentTasksSnapshot,
   isAgentTaskWindow,
+  isArchivedAgentTasksPage,
   isAttachmentSummary,
   isConversationSnapshot,
   isQueuedMessageReceipt,
@@ -62,6 +62,7 @@ import {
   isRoutineFlowLink,
   isRoutinePausedByRun,
   isRoutineRun,
+  type ListArchivedAgentTasksInput,
   type LocalBrowserSecretResponse,
   type MarkAgentTaskReadInput,
   type PinnedMessagesSnapshot,
@@ -74,6 +75,7 @@ import {
   type ReorderQueueInput,
   type RespondToApprovalInput,
   type RespondToBrowserTakeoverInput,
+  type RetryTurnInput,
   type Routine,
   type RoutineRunPlace,
   remoteBrowserSecretResponse,
@@ -86,6 +88,7 @@ import {
 import { guardedDecoder, guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { AGENT_ARCHIVED_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-archived-threads-v1";
 import { AGENT_IMPORT_ROUTES, AGENT_IMPORT_UPLOAD_BYTES } from "@openbot/contracts/team-protocol/agent-import-v1";
 import {
   AGENT_IMPORT_V2_CHUNK_BYTES,
@@ -109,10 +112,24 @@ import { AGENT_THREAD_FILES_ROUTES } from "@openbot/contracts/team-protocol/agen
 import { AGENT_THREAD_PAGES_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_READS_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import { AGENT_THREAD_REPLIES_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
+import { AGENT_THREAD_UNREAD_ROUTE } from "@openbot/contracts/team-protocol/agent-thread-unread-v1";
 import { AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
+import {
+  ATTENTION_QUEUE_ROUTES,
+  type AttentionQueueSnapshot,
+  decodeAttentionQueueResponse,
+} from "@openbot/contracts/team-protocol/attention-queue-v1";
 import { BROWSER_SECRET_VAULT_ROUTES } from "@openbot/contracts/team-protocol/browser-secret-vault-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CONTEXT_RESET_ROUTES } from "@openbot/contracts/team-protocol/context-reset-v1";
+import {
+  decodeGeminiLiveVoiceSession,
+  decodeGeminiLiveVoiceStatus,
+  GEMINI_LIVE_VOICE_ROUTES,
+  type GeminiLiveVoiceAskRequest,
+  type GeminiLiveVoiceSessionResponse,
+  type GeminiLiveVoiceStatus,
+} from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import {
   INSTANCE_TRANSFER_CHUNK_BYTES,
   INSTANCE_TRANSFER_CHUNKS_ROUTES,
@@ -134,6 +151,7 @@ import {
   PENDING_APPROVAL_ROUTES,
 } from "@openbot/contracts/team-protocol/pending-approval-v1";
 import { PHONE_FEEDBACK_ROUTES } from "@openbot/contracts/team-protocol/phone-feedback-v1";
+import type { RoutineCheckScriptEntry } from "@openbot/contracts/team-protocol/routine-check-scripts-v1";
 import { ROUTINE_FLOW_STOP_ROUTES } from "@openbot/contracts/team-protocol/routine-flow-stop-v1";
 import { ROUTINE_FLOWS_ROUTES } from "@openbot/contracts/team-protocol/routine-flows-v1";
 import {
@@ -148,7 +166,12 @@ import {
   type RoutineRunPlaceEntry,
 } from "@openbot/contracts/team-protocol/routine-run-place-v1";
 import { decodeTeamProtocolV2Json, type TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
+import { WORKFLOW_BUILDER_ROUTES } from "@openbot/contracts/team-protocol/workflow-builder-v1";
+import { sourceText } from "@openbot/i18n/source";
+import { Effect, Schema } from "effect";
+import { base64ToBytes, bytesToBase64 } from "./base64";
 import type { RemoteFileUpload } from "./file-upload";
+import { copyTransfer } from "./instance-transfer-copy";
 import {
   createOnceAgentRoutine,
   createOnceChannelRoutine,
@@ -160,6 +183,7 @@ import {
   updateAgentRoutineOnce,
   updateChannelRoutineOnce,
 } from "./routines-once";
+import { decodeRemoteWorkflowBuilderSession } from "./workflow-decoding";
 
 export class TeamRequestError extends Schema.TaggedError<TeamRequestError>()("TeamRequestError", {
   cause: Schema.Defect(),
@@ -274,6 +298,49 @@ export const stopLiveVoice = Effect.fn("TeamClient.stopLiveVoice")(function* (
   return yield* teamCall(() => request("POST", LIVE_VOICE_ROUTES.stop, ignoreResponse, { sessionId }));
 });
 
+export const getGeminiLiveVoiceStatus = Effect.fn("TeamClient.getGeminiLiveVoiceStatus")(function* (
+  request: TeamApiRequest,
+): Effect.fn.Return<GeminiLiveVoiceStatus, TeamRequestError> {
+  return yield* teamCall(() => request("POST", GEMINI_LIVE_VOICE_ROUTES.status, decodeGeminiLiveVoiceStatus, {}));
+});
+
+export const setGeminiLiveVoiceKey = Effect.fn("TeamClient.setGeminiLiveVoiceKey")(function* (
+  request: TeamApiRequest,
+  key: string | null,
+): Effect.fn.Return<GeminiLiveVoiceStatus, TeamRequestError> {
+  return yield* teamCall(() => request("POST", GEMINI_LIVE_VOICE_ROUTES.key, decodeGeminiLiveVoiceStatus, { key }));
+});
+
+export const startGeminiLiveVoice = Effect.fn("TeamClient.startGeminiLiveVoice")(function* (
+  request: TeamApiRequest,
+  agentId: string,
+): Effect.fn.Return<GeminiLiveVoiceSessionResponse, TeamRequestError> {
+  return yield* teamCall(() =>
+    request("POST", GEMINI_LIVE_VOICE_ROUTES.start, decodeGeminiLiveVoiceSession, { agentId }),
+  );
+});
+
+export const askGeminiLiveVoice = Effect.fn("TeamClient.askGeminiLiveVoice")(function* (
+  request: TeamApiRequest,
+  input: GeminiLiveVoiceAskRequest,
+): Effect.fn.Return<void, TeamRequestError> {
+  return yield* teamCall(() =>
+    request("POST", GEMINI_LIVE_VOICE_ROUTES.ask, ignoreResponse, {
+      sessionId: input.sessionId,
+      callId: input.callId,
+      request: input.request,
+      heard: input.heard.map((line) => ({ role: line.role, text: line.text })),
+    }),
+  );
+});
+
+export const stopGeminiLiveVoice = Effect.fn("TeamClient.stopGeminiLiveVoice")(function* (
+  request: TeamApiRequest,
+  sessionId: string,
+): Effect.fn.Return<void, TeamRequestError> {
+  return yield* teamCall(() => request("POST", GEMINI_LIVE_VOICE_ROUTES.stop, ignoreResponse, { sessionId }));
+});
+
 const decodeAgentTasks = guardedDecoder(isAgentTasksSnapshot, "agent tasks response");
 const decodeAgentTask = guardedDecoder(isAgentTask, "agent task response");
 const decodeTaskConversation = guardedDecoder(isConversationSnapshot, "task conversation response");
@@ -369,7 +436,23 @@ export const startAgentTask = Effect.fn("TeamClient.startAgentTask")(function* (
   );
 });
 
-/** Moves a queued message of the agent's own chat into a new task. Send it only to a host with `agent-queue-task-v1`. */
+export function workflowBuilderRequests(
+  request: TeamApiRequest,
+  supported: () => boolean,
+): Pick<BINDERDesktopApi["workflows"], "builderOpen" | "builderSend" | "builderRuntime"> {
+  const post = <T>(path: string, decode: (value: unknown) => T, body: TeamProtocolV2Json): Promise<T> => {
+    if (!supported()) return Promise.reject(new Error(sourceText("error.workflow.serverTooOld")));
+    return request("POST", path, decode, body);
+  };
+  return {
+    builderOpen: ({ workflowId }) =>
+      post(WORKFLOW_BUILDER_ROUTES.open, decodeRemoteWorkflowBuilderSession, { workflowId }),
+    builderSend: (input) => post(WORKFLOW_BUILDER_ROUTES.send, decodeAgentTask, decodeTeamProtocolV2Json(input)),
+    builderRuntime: (input) =>
+      post(WORKFLOW_BUILDER_ROUTES.runtime, decodeRemoteWorkflowBuilderSession, decodeTeamProtocolV2Json(input)),
+  };
+}
+
 export const runQueuedMessageAsAgentTask = Effect.fn("TeamClient.runQueuedMessageAsAgentTask")(function* (
   request: TeamApiRequest,
   { agentId, deliveryId }: { agentId: string; deliveryId: string },
@@ -467,7 +550,32 @@ export const listAgentThreadReads = Effect.fn("TeamClient.listAgentThreadReads")
   return answer.reads;
 });
 
-/** Moves the person's read mark of a side thread. Send it only to a host that serves `agent-thread-reads-v1`. */
+export interface AgentThreadUnread {
+  agentId: string;
+  reads: AgentTaskReadState[];
+}
+
+const decodeThreadUnread = guardedDecoder(
+  (value: unknown): value is { agents: AgentThreadUnread[] } =>
+    isDynamicRecord(value) &&
+    Array.isArray(value.agents) &&
+    value.agents.every(
+      (entry: unknown) =>
+        isDynamicRecord(entry) &&
+        isString(entry.agentId) &&
+        Array.isArray(entry.reads) &&
+        entry.reads.every(isAgentTaskReadState),
+    ),
+  "thread unread states",
+);
+
+export const listAgentThreadUnread = Effect.fn("TeamClient.listAgentThreadUnread")(function* (
+  request: TeamApiRequest,
+): Effect.fn.Return<AgentThreadUnread[], TeamRequestError> {
+  const answer = yield* teamCall(() => request("POST", AGENT_THREAD_UNREAD_ROUTE, decodeThreadUnread, {}));
+  return answer.agents;
+});
+
 export const markAgentThreadRead = Effect.fn("TeamClient.markAgentThreadRead")(function* (
   request: TeamApiRequest,
   { agentId, taskId, throughMessageId }: MarkAgentTaskReadInput,
@@ -1248,3 +1356,71 @@ export const setAgentMemoryInclusion = Effect.fn("TeamClient.setAgentMemoryInclu
   if (state === null) throw new Error("The host returned no memory selection.");
   return state;
 });
+
+export const retryAgentTurn = Effect.fn("TeamClient.retryAgentTurn")(function* (
+  request: TeamApiRequest,
+  { agentId, turnId, model }: RetryTurnInput,
+): Effect.fn.Return<void, TeamRequestError> {
+  return yield* teamCall(() =>
+    model
+      ? request("POST", TEAM_API_ROUTES.agent.retryTurnOnModel(agentId), ignoreResponse, {
+          turnId,
+          model: {
+            provider: model.provider,
+            model: model.model,
+            ...(model.providerAccountId ? { providerAccountId: model.providerAccountId } : {}),
+          },
+        })
+      : request("POST", TEAM_API_ROUTES.agent.retryTurn(agentId), ignoreResponse, { turnId }),
+  );
+});
+
+const decodeArchivedTasks = guardedDecoder(isArchivedAgentTasksPage, "archived threads response");
+
+export const listAttentionQueue = Effect.fn("TeamClient.listAttentionQueue")(function* (
+  request: TeamApiRequest,
+): Effect.fn.Return<AttentionQueueSnapshot, TeamRequestError> {
+  return yield* teamCall(() => request("POST", ATTENTION_QUEUE_ROUTES.list, decodeAttentionQueueResponse, {}));
+});
+
+export const listArchivedAgentTasks = Effect.fn("TeamClient.listArchivedAgentTasks")(function* (
+  request: TeamApiRequest,
+  { agentId, before }: ListArchivedAgentTasksInput,
+): Effect.fn.Return<ArchivedAgentTasksPage, TeamRequestError> {
+  return yield* teamCall(() =>
+    request("POST", AGENT_ARCHIVED_THREADS_ROUTES.list, decodeArchivedTasks, {
+      agentId,
+      before: before ? { updatedAt: before.updatedAt, threadId: before.threadId } : null,
+    }),
+  );
+});
+
+export function copiedTransferUpload(upload: RemoteFileUpload): RemoteFileUpload | null {
+  const { base64 } = upload;
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  const read = (offset: number, length: number) => {
+    const first = Math.floor(offset / 3);
+    const bytes = base64ToBytes(base64.slice(first * 4, Math.ceil((offset + length) / 3) * 4));
+    return bytes.subarray(offset - first * 3, offset - first * 3 + length);
+  };
+  const copy = copyTransfer({ size: Math.floor((base64.length * 3) / 4) - padding, read });
+  if (!copy) return null;
+  const kept = Math.floor(copy.offset / 3);
+  const rest = read(kept * 3, copy.offset - kept * 3);
+  const changed = new Uint8Array(rest.length + copy.tail.length);
+  changed.set(rest);
+  changed.set(copy.tail, rest.length);
+  return { ...upload, base64: base64.slice(0, kept * 4) + bytesToBase64(changed) };
+}
+
+export function withRoutineCheckScripts<R extends { id: string; checkScript?: string }>(
+  routines: readonly R[],
+  checkScripts: readonly RoutineCheckScriptEntry[],
+): R[] {
+  if (checkScripts.length === 0) return [...routines];
+  const scriptOf = new Map(checkScripts.map((entry) => [entry.routineId, entry.checkScript]));
+  return routines.map((routine) => {
+    const checkScript = scriptOf.get(routine.id);
+    return checkScript ? { ...routine, checkScript } : routine;
+  });
+}

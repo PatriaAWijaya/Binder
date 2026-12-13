@@ -39,7 +39,7 @@ export const messages = {
   "update.scheduled.cancelFailed": "Não foi possível cancelar a atualização.",
   "update.idleRestart.relaunchTitle": "O BINDER reinicia quando os agentes estiverem ociosos",
   "update.idleRestart.updateTitle": "O BINDER instala a atualização quando os agentes estiverem ociosos",
-  "update.idleRestart.description": "Novas execuções de rotina aguardam até a reinicialização.",
+  "update.idleRestart.description": "As rotinas continuam sendo executadas até lá.",
   "update.idleRestart.waitingFor": "Aguardando {reasons}.",
   "update.idleRestart.cancel": "Não reiniciar",
   "update.idleRestart.cancelFailed": "Não foi possível cancelar a reinicialização.",

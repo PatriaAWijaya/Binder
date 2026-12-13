@@ -1,3 +1,4 @@
+import type { ConversationPage } from "@openbot/contracts/ipc";
 import type { AgentMessage } from "@openbot/ui/data";
 import { currentText } from "@openbot/ui/text";
 import { createStore } from "solid-js";
@@ -46,6 +47,8 @@ export interface PendingSend {
    * starts it, so for a short time the chat keeps this row and the queue panel does not show it.
    */
   starting: boolean;
+  /** The host answered, but its row never appeared: the send shows as failed until confirmed. */
+  unconfirmed: boolean;
 }
 
 export type DeliverPendingSend = (send: PendingSend) => Promise<SendMessageResult>;
@@ -70,10 +73,22 @@ export function pendingSendRetrySafe(send: PendingSend, now = Date.now()): boole
   return send.retrySafe && now - Date.parse(send.createdAt) < RETRY_WINDOW_MS;
 }
 
-/**
- * Messages the user sent that the host has not drawn yet, per chat (`composerDraftKey`). They live
- * in memory only: after a reload the host transcript is the truth.
- */
+export function absentSentMessageIds(
+  page: Pick<ConversationPage, "messages" | "pageInfo">,
+  messageIds: readonly string[],
+  sentSince: number,
+): string[] {
+  const oldest = page.messages[0];
+  const reachesSend = !page.pageInfo.hasOlder || (oldest !== undefined && Date.parse(oldest.createdAt) <= sentSince);
+  if (!reachesSend) return [];
+  const pageIds = new Set(page.messages.map((message) => message.id));
+  return messageIds.filter((messageId) => !pageIds.has(messageId));
+}
+
+export function pendingSendHoldsQueue(send: PendingSend): boolean {
+  return send.state !== "sent" && !send.unconfirmed;
+}
+
 export function createPendingSendStore() {
   // The sends themselves. A store write shows on the next flush, and the next send must start from
   // the queue as it is now, so the logic reads this map and the store only draws a copy of it.
@@ -147,6 +162,7 @@ export function createPendingSendStore() {
       queued: false,
       ...input,
       starting: false,
+      unconfirmed: false,
       late: false,
       clientMessageId: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
@@ -199,12 +215,36 @@ export function createPendingSendStore() {
     return send;
   }
 
-  /** Drops the sent rows whose host message is now drawn, in the transcript or the queue panel. */
+  function confirm(target: ConversationTarget, clientMessageId: string, messageId: string): void {
+    const key = composerDraftKey(target);
+    const send = find(key, clientMessageId);
+    if (!send?.unconfirmed) return;
+    send.unconfirmed = false;
+    send.state = "sent";
+    send.messageId = messageId;
+    publish(key);
+  }
+
+  function unconfirmAbsent(target: ConversationTarget, absentIds: ReadonlySet<string>): void {
+    const key = composerDraftKey(target);
+    const absent = (queues.get(key) ?? []).filter(
+      (send) => send.state === "sent" && send.messageId !== null && absentIds.has(send.messageId),
+    );
+    if (absent.length === 0) return;
+    for (const send of absent) {
+      send.state = "failed";
+      send.retrySafe = false;
+      send.unconfirmed = true;
+      send.starting = false;
+    }
+    publish(key);
+  }
+
   function settle(target: ConversationTarget, drawnIds: ReadonlySet<string>): void {
     const key = composerDraftKey(target);
     const queue = queues.get(key) ?? [];
     const drawn = (send: PendingSend) =>
-      send.state === "sent" && send.messageId !== null && drawnIds.has(send.messageId);
+      (send.state === "sent" || send.unconfirmed) && send.messageId !== null && drawnIds.has(send.messageId);
     if (!queue.some(drawn)) return;
     queues.set(
       key,
@@ -230,6 +270,8 @@ export function createPendingSendStore() {
     add,
     retry,
     remove,
+    confirm,
+    unconfirmAbsent,
     settle,
   };
 }

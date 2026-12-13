@@ -36,6 +36,7 @@ const OWNER = {
   avatarUrl: null,
   analyticsEnabled: null,
   chatColor: null,
+  emailVerified: true,
 };
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;

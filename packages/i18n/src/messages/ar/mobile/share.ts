@@ -5,6 +5,7 @@ export const messages = {
   "mobile.share.signInTitle": "سجّل الدخول للمشاركة",
   "mobile.share.signInDescription": "امسح رمز QR في BINDER على حاسوبك. بعدها يمكنك اختيار الوكيل الذي يتلقى ما شاركته.",
   "mobile.share.reading": "جارٍ قراءة ما شاركته…",
+  "mobile.share.readFailedTitle": "تعذّرت قراءة المحتوى المشارَك",
   "mobile.share.readFailed": "تعذّر على BINDER قراءة ما شاركته. شاركه مرة أخرى.",
   "mobile.share.content": "للمشاركة",
   "mobile.share.footer": "تُفتح الدردشة وهذا المحتوى في حقل الرسالة. لا يُرسل شيء حتى ترسله أنت.",

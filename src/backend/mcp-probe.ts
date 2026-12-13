@@ -168,7 +168,10 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
   args: McpToolArguments,
   tools: McpToolRuntimes,
   oauth?: Pick<McpOAuthAuthority, "accessToken">,
-): Effect.fn.Return<{ result: McpToolCallResult } | { error: string }, McpShapeFailed> {
+): Effect.fn.Return<
+  { result: McpToolCallResult } | { error: string; refusedScope?: string | null; status?: number; answered?: true },
+  McpShapeFailed
+> {
   const server = yield* usableMcpServer(
     config,
     tools,
@@ -207,8 +210,21 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
   );
   if (Result.isSuccess(called)) return { result: called.success };
   const described = describeMcpError(called.failure.cause, config);
-  return { error: boundedError(redactMcpValues(described, probeSecrets(server, null))) };
+  const error = boundedError(redactMcpValues(described, probeSecrets(server, null)));
+  const status = httpStatus(called.failure.cause);
+  const answered = status !== null || serverAnswered(called.failure.cause);
+  return {
+    error,
+    ...(status === null ? {} : { status }),
+    ...(answered ? { answered: true as const } : {}),
+  };
 });
+
+function serverAnswered(error: unknown): boolean {
+  return (
+    error instanceof McpError && error.code !== ErrorCode.RequestTimeout && error.code !== ErrorCode.ConnectionClosed
+  );
+}
 
 /** The last refusal an http server answered a connection without a sign-in provider. */
 interface McpChallenge {
@@ -491,7 +507,7 @@ const connectAndCountModernEffect = Effect.fnUntraced(function* (server: Resolve
       capabilities: {},
       versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } },
     });
-    const transport = new ModernHttpTransport(new URL(server.config.url), {
+    const transport = new ModernHttpTransport(new URL(handoffUrl(server)), {
       requestInit: { headers: mcpHandoffHeaders(server) },
     });
     return { client, transport, connect: (signal) => client.connect(transport, { signal }) };
@@ -677,9 +693,11 @@ function createTransport(
      * passed `normalizeResource`, so the guard refuses nothing this probe could otherwise reach.
      * It is also where the SDK registers, so it keeps the status of that answer.
      */
-    return new StreamableHTTPClientTransport(new URL(config.url), {
+    return new StreamableHTTPClientTransport(new URL(authProvider ? config.url : handoffUrl(server)), {
       fetch: signIn
-        ? signIn.watchRegistration(secureOAuthFetch({ resource: config.url, mcpTraffic: true }))
+        ? signIn.watchRegistration(
+            botProtectionRefusingFetch(secureOAuthFetch({ resource: config.url, mcpTraffic: true })),
+          )
         : challengeRecordingFetch(onChallenge),
       ...(authProvider ? { authProvider } : {}),
       requestInit: { headers },
@@ -702,6 +720,10 @@ function createTransport(
   });
 }
 
+function handoffUrl(server: ResolvedMcpServer): string {
+  return server.proxied ? server.url : server.config.url;
+}
+
 /**
  * The platform fetch, noting each refusal on the way past. Without a sign-in provider the SDK keeps
  * only the status of a refusal, and the `WWW-Authenticate` header is what tells a server that wants
@@ -709,7 +731,7 @@ function createTransport(
  */
 function challengeRecordingFetch(onChallenge: (challenge: McpChallenge) => void): FetchLike {
   return async (input, init) => {
-    const response = await fetch(input, init);
+    const response = await refuseBotProtection(await fetch(input, init), input);
     if (response.status === 401 || response.status === 403) {
       const challenge = response.headers.get("www-authenticate") ?? "";
       const bearer = /(?:^|,)\s*bearer\b/iu.test(challenge);
@@ -729,6 +751,32 @@ function challengeRecordingFetch(onChallenge: (challenge: McpChallenge) => void)
     }
     return response;
   };
+}
+
+function botProtectionRefusingFetch(fetchFn: FetchLike): FetchLike {
+  return async (input, init) => refuseBotProtection(await fetchFn(input, init), input);
+}
+
+async function refuseBotProtection(response: Response, input: string | URL): Promise<Response> {
+  if (!isBotProtectionReply(response)) return response;
+  await response.body?.cancel();
+  throw new McpBotProtection(new URL(response.url || String(input)).hostname);
+}
+
+function isBotProtectionReply(response: Response): boolean {
+  if (response.status !== 403 && response.status !== 429) return false;
+  const vercel = mitigation(response, "x-vercel-mitigated");
+  return vercel === "challenge" || vercel === "deny" || mitigation(response, "cf-mitigated") === "challenge";
+}
+
+function mitigation(response: Response, header: string): string | undefined {
+  return response.headers.get(header)?.trim().toLowerCase();
+}
+
+class McpBotProtection extends Error {
+  constructor(readonly host: string) {
+    super("The bot protection of the server refused the request.");
+  }
 }
 
 /** The OAuth metadata documents at the origin root. */
@@ -843,6 +891,8 @@ function describeMcpErrorText(error: unknown, config: McpServerConfig): string {
     return sourceText("error.backend.mcpServerNoAnswer", { seconds: Math.round(error.timeoutMs / 1000) });
   // Only a sign-in reaches this: without an `authProvider` the transport reports the raw 401 below.
   if (error instanceof UnauthorizedError) return sourceText("error.backend.mcpSignInNotAccepted");
+  if (error instanceof McpBotProtection)
+    return sourceText("error.backend.mcpServerBlocksNetwork", { host: error.host });
   // What the server wrote before it stopped says why, also when the command works in a terminal
   // (#10137). The probe secrets do not hold the configured values, so they are removed here.
   if (error instanceof McpServerExit)
@@ -1008,3 +1058,5 @@ function httpStatus(error: unknown): number | null {
   const match = /\b(4\d\d|5\d\d)\b/u.exec(error.message);
   return match ? Number(match[1]) : null;
 }
+
+export const GITHUB_TOOL_SERVER_NETWORK_FAILURE = "github_network_unreachable";

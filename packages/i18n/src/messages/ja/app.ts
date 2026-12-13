@@ -4,7 +4,6 @@ import type { messages as source } from "../en/app";
 export const messages = {
   // The app shell, shared state, and shared controls without a feature of their own.
   "app.loading": "BINDER を読み込んでいます",
-  "app.edition.community": "コミュニティ版",
   "app.leftPanel.resize": "左サイドバーのサイズを変更",
   "app.host.thisMac": "この Mac",
   "app.host.thisComputer": "このコンピューター",
@@ -52,6 +51,7 @@ export const messages = {
   "app.rail.label": "ページ",
   "app.rail.website": "BINDER のウェブサイト",
   "app.rail.agents": "エージェント",
+  "app.rail.dashboard": "ダッシュボード",
   "app.rail.schedule": "スケジュール",
   "app.rail.tasks": "タスク",
   "app.rail.workflows": "ワークフロー",

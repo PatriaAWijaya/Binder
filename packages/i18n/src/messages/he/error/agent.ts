@@ -181,4 +181,6 @@ export const messages = {
   "error.agent.screenCaptureEmptyWindows":
     "Windows החזירה תמונה ריקה. יש לבקש מהמשתמש לבטל את נעילת המחשב ולסגור תוכן מוגן. גם מדיניות של הארגון יכולה לחסום צילום מסך.",
   "error.agent.screenCaptureFailed": "צילום המסך נכשל. יש לנסות שוב.",
+  "error.agent.searchTimedOut": "החיפוש נמשך זמן רב מדי. השתמש במילים מדויקות יותר ונסה שוב.",
+  "error.agent.searchBusy": "יותר מדי חיפושים פועלים כעת. נסה שוב בעוד רגע.",
 } as const satisfies PartialTranslation<typeof source>;

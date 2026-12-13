@@ -683,7 +683,7 @@ public class RemoteViewerProxyModule: Module {
   }
 
   public func definition() -> ModuleDefinition {
-    Name("BINDERRemoteViewerProxy")
+    Name("OpenBotRemoteViewerProxy")
 
     Events("onRequest", "onSocketOpen", "onSocketMessage", "onSocketClose")
 

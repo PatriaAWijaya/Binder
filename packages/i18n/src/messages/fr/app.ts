@@ -4,7 +4,6 @@ import type { messages as source } from "../en/app";
 export const messages = {
   // The app shell, shared state, and shared controls without a feature of their own.
   "app.loading": "Chargement d’BINDER",
-  "app.edition.community": "Édition Communautaire",
   "app.leftPanel.resize": "Redimensionner la barre latérale gauche",
   "app.host.thisMac": "Ce Mac",
   "app.host.thisComputer": "Cet ordinateur",
@@ -52,6 +51,7 @@ export const messages = {
   "app.rail.label": "Pages",
   "app.rail.website": "Site web d’BINDER",
   "app.rail.agents": "Agents",
+  "app.rail.dashboard": "Tableau de bord",
   "app.rail.schedule": "Planning",
   "app.rail.tasks": "Tâches",
   "app.rail.workflows": "Workflows",

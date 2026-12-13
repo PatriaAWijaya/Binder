@@ -134,3 +134,13 @@ export function replacedConversationPlans(rows: readonly ConversationPlanRow[]):
   }
   return replaced;
 }
+
+export function conversationPlanStep(
+  plan: ConversationPlan | null | undefined,
+): { current: number; total: number } | null {
+  const total = plan?.steps.length ?? 0;
+  if (!plan || total < 2) return null;
+  const active = plan.steps.findIndex((step) => step.status === "inProgress");
+  const next = active >= 0 ? active : plan.steps.findIndex((step) => step.status !== "completed");
+  return next >= 0 ? { current: next + 1, total } : null;
+}

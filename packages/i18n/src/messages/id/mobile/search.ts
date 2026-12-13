@@ -41,7 +41,6 @@ export const messages = {
   "mobile.search.loading": "Mencari…",
   "mobile.search.failedTitle": "Tidak dapat memuat semua hasil",
   "mobile.search.errorBody": "Periksa koneksi ke komputer ini, lalu coba lagi.",
-  "mobile.search.retry": "Coba lagi",
   "mobile.search.showMore": "Tampilkan lebih banyak pesan",
   "mobile.search.showMoreFiles": "Tampilkan lebih banyak berkas",
   "mobile.search.youWrote": "Anda: {text}",

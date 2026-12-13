@@ -28,18 +28,20 @@ import { RemoteWorkflowError, remoteDecode } from "./remote-service-effects";
 // the registry, which owns the single error-to-issue table, and hears back through
 // `suspendReconnect` when retrying is pointless.
 
-import type {
-  AgentEvent,
-  DirectMessageRealtimeEvent,
-  DirectTypingRealtimeEvent,
-  ServerCompatibility,
-  ServerSummary,
-  TeamPresenceSnapshot,
+import {
+  type AgentEvent,
+  type DirectMessageRealtimeEvent,
+  type DirectTypingRealtimeEvent,
+  isAgentEvent,
+  type ServerCompatibility,
+  type ServerSummary,
+  type TeamPresenceSnapshot,
 } from "@openbot/contracts/ipc";
 import { decodeRecord } from "@openbot/contracts/ipc-decoding";
 import { isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { type TeamCurrentCapability, teamCapabilitiesForProtocol } from "@openbot/contracts/team-protocol/current";
+import type { GeminiLiveVoiceEvent } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import { TEAM_PROTOCOL_V1_WEBSOCKET } from "@openbot/contracts/team-protocol/v1";
 import {
   encodeTeamProtocolV1CurrentClientEvent,
@@ -124,6 +126,7 @@ export interface RemoteEventStreamOptions {
   onHostAppearance: (serverId: string, event: HostAppearanceEvent) => void;
   onMachineAlert: (serverId: string, event: MachineAlertEvent) => void;
   onLiveVoice: (serverId: string, event: LiveVoiceEvent) => void;
+  onGeminiLive: (serverId: string, event: GeminiLiveVoiceEvent) => void;
   onOffline: (serverId: string) => void;
   onChanged: () => void;
 }
@@ -145,6 +148,7 @@ export class RemoteEventStream {
   readonly #onHostAppearance: RemoteEventStreamOptions["onHostAppearance"];
   readonly #onMachineAlert: RemoteEventStreamOptions["onMachineAlert"];
   readonly #onLiveVoice: RemoteEventStreamOptions["onLiveVoice"];
+  readonly #onGeminiLive: RemoteEventStreamOptions["onGeminiLive"];
   readonly #onOffline: RemoteEventStreamOptions["onOffline"];
   readonly #onChanged: RemoteEventStreamOptions["onChanged"];
   readonly #controllers = new Map<string, AbortController>();
@@ -181,6 +185,7 @@ export class RemoteEventStream {
     this.#onHostAppearance = options.onHostAppearance;
     this.#onMachineAlert = options.onMachineAlert;
     this.#onLiveVoice = options.onLiveVoice;
+    this.#onGeminiLive = options.onGeminiLive;
     this.#onOffline = options.onOffline;
     this.#onChanged = options.onChanged;
   }
@@ -646,6 +651,9 @@ export class RemoteEventStream {
               this.#onMachineAlert(serverId, event);
             } else if (event.type === "live-voice") {
               this.#onLiveVoice(serverId, event);
+            } else if (event.type === "gemini-live-voice") {
+              this.#onGeminiLive(serverId, event);
+            } else if (event.type === "client-browser-command") {
             } else {
               // Organisation events fall through here with the other agent events: they carry no
               // agent state, so `forward` sends them straight to the renderer, where the company
@@ -653,7 +661,9 @@ export class RemoteEventStream {
               // this branch dropped them, so the organisation page of a joined server never
               // reloaded after a division was born, and the new division stayed invisible until
               // the page was opened again.
-              if (!agentEventsReady) {
+              if (!isAgentEvent(event)) {
+                return;
+              } else if (!agentEventsReady) {
                 if (bufferedAgentEvents.length >= REMOTE_EVENT_INITIAL_BUFFER_LIMIT) {
                   socket.close(1000, "Initial agent event buffer is full");
                   return;

@@ -42,6 +42,7 @@ export const TEAM_API_ROUTES = {
   me: "/v1/me",
   attachments: "/v1/attachments",
   attachment: (attachmentId: string) => `/v1/attachments/${segment(attachmentId)}`,
+  attachmentPreview: (attachmentId: string) => `/v1/attachments/${segment(attachmentId)}/preview`,
   sharedFiles: "/v1/shared-files",
   workspaceFiles: "/v1/workspace-files",
   // The WebSocket upgrade path, not a JSON endpoint.
@@ -197,6 +198,8 @@ export const TEAM_API_ROUTES = {
     interrupt: (agentId: string) => `/v1/agents/${segment(agentId)}/interrupt`,
     failuresAcknowledge: (agentId: string) => `/v1/agents/${segment(agentId)}/failures/acknowledge`,
     queue: (agentId: string) => `/v1/agents/${segment(agentId)}/queue`,
+    retryTurn: (agentId: string) => `/v1/agents/${segment(agentId)}/retry-turn`,
+    retryTurnOnModel: (agentId: string) => `/v1/agents/${segment(agentId)}/retry-turn/model`,
     queueEdit: (agentId: string) => `/v1/agents/${segment(agentId)}/queue/edit`,
     queueCancel: (agentId: string) => `/v1/agents/${segment(agentId)}/queue/cancel`,
     queueSteer: (agentId: string) => `/v1/agents/${segment(agentId)}/queue/steer`,
@@ -212,3 +215,5 @@ export const TEAM_API_ROUTES = {
       `/v1/agents/${segment(agentId)}/routines/${segment(routineId)}/runs`,
   },
 } as const;
+
+export const WORKSPACE_FILE_EXACT_PATH_QUERY = "exact";
