@@ -577,6 +577,30 @@ function flatSquircleAvatarSeed(agentId: string, expression: string): string | n
   return null;
 }
 
+// The Embun eye derivation, copied from migration 79 (which froze it from
+// `packages/brand/src/embun-avatar.ts`): the FNV-1a hash and the mulberry32 rolls.
+function embunEyeType(seed: string): 0 | 1 | 2 {
+  let hash = 2166136261 >>> 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  let state = hash >>> 0;
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  random();
+  random();
+  random();
+  random();
+  random();
+  const eyeRoll = random();
+  return eyeRoll < 1 / 3 ? 0 : eyeRoll < 2 / 3 ? 1 : 2;
+}
+
 const ROW_CHANGES: Record<number, RowChange> = {
   // The baseline compacts the event history and fills the read state. `pre-registry-schema-migration.test.ts`
   // checks those rows; here they are not compared. Old reactions become reactions of the user.
@@ -715,6 +739,31 @@ const ROW_CHANGES: Record<number, RowChange> = {
       if (agent.avatarSeed !== "first-bot" && !/^first-bot:face:\d+$/.test(agent.avatarSeed)) return row;
       const next = flatSquircleAvatarSeed(String(row.agent_id), avatarProfileExpression(agent.avatarSeed));
       if (next === null) return row;
+      return { ...row, agent_json: JSON.stringify({ ...agent, avatarSeed: next }) };
+    });
+  },
+  // A legacy avatar seed becomes the Embun grammar seed that draws the same Embun; a photo and a
+  // plain seed stay. The harness seeds no roster event and no pastel colour, so
+  // `embun-avatar-migration.test.ts` proves those halves.
+  79: (tables) => {
+    const agents = tables.get("projection_agents");
+    if (!agents) return;
+    agents.rows = agents.rows.map((row) => {
+      let agent: DynamicRecord;
+      try {
+        agent = JSON.parse(String(row.agent_json ?? ""));
+      } catch {
+        return row;
+      }
+      if (typeof agent.avatarSeed !== "string") return row;
+      if (agent.avatarUrl !== null && agent.avatarUrl !== undefined) return row;
+      const seed = agent.avatarSeed;
+      const legacy =
+        /^first-bot(?::(?:face|flat):\d+)?$/.test(seed) || /:(?:face|flat):\d+$|:avatar:\d+:\d+$/.test(seed);
+      if (!legacy) return row;
+      const finish = /:flat:\d+$/.test(seed) ? "flat" : "plush";
+      const next = `embun:v1:${finish}:${embunEyeType(seed)}:${seed}`;
+      if (next.length > 128) return row;
       return { ...row, agent_json: JSON.stringify({ ...agent, avatarSeed: next }) };
     });
   },

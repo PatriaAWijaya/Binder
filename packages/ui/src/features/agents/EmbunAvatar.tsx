@@ -1,4 +1,11 @@
-import { type EmbunPose, type EmbunRole, type EmbunShape, embunGeometry } from "@openbot/brand/embun-avatar";
+import {
+  type EmbunEyeType,
+  type EmbunFinish,
+  type EmbunPose,
+  type EmbunRole,
+  type EmbunShape,
+  embunGeometry,
+} from "@openbot/brand/embun-avatar";
 import type { AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
 import { createMemo, For, Show } from "solid-js";
 
@@ -15,6 +22,8 @@ export function EmbunAvatar(props: {
   color: AvatarColor | null;
   role: EmbunRole;
   pose: EmbunPose;
+  finish?: EmbunFinish | undefined;
+  eyeType?: EmbunEyeType | undefined;
   animated: boolean;
 }) {
   const geometry = createMemo(() =>
@@ -24,6 +33,8 @@ export function EmbunAvatar(props: {
       color: props.color,
       role: props.role,
       pose: props.pose,
+      finish: props.finish,
+      eyeType: props.eyeType,
       size: 32,
     }),
   );

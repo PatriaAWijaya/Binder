@@ -2997,7 +2997,8 @@ textarea {
   padding: 4px 10px 12px;
 }
 
-/* Ten shapes fill two rows of five. */
+/* The nine Embun poses fill two rows of five. The strip only shows them: the pose follows
+   the agent status and is not a choice, so its tiles take no pointer and no selected ring. */
 .avatar-shape-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
@@ -3061,6 +3062,28 @@ textarea {
   height: 38px;
 }
 
+.avatar-poses-note {
+  margin: 0;
+  padding: 0 12px 4px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  line-height: 15px;
+}
+
+.avatar-pose-tile {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  pointer-events: none;
+}
+
+.avatar-pose-tile .agent-avatar {
+  --agent-avatar-optical-offset: calc(30px * -0.14);
+
+  width: 30px;
+  height: 30px;
+}
+
 .avatar-color-grid {
   display: grid;
   min-width: 0;
@@ -3071,7 +3094,7 @@ textarea {
   padding: 4px 10px 12px;
 }
 
-/* Automatic and the 17 colours fill two rows of nine. A column is narrower than the button
+/* Automatic and the eight Embun colours fill one row of nine. A column is narrower than the button
    padding, so the tile has none; with it, each tile overflowed onto the next one's ring. */
 .avatar-color-choice {
   width: 100%;

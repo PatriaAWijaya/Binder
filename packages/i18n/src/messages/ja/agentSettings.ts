@@ -127,8 +127,6 @@ export const messages = {
   "agentSettings.avatar.style": "アバターのスタイル",
   "agentSettings.avatar.stylePlush": "ぬいぐるみ",
   "agentSettings.avatar.styleFlat": "フラット",
-  "agentSettings.avatar.shapes": "アバターの形",
-  "agentSettings.avatar.shapeOption": "形 {number}",
   "agentSettings.avatar.eyes": "目",
   "agentSettings.avatar.eyesLabel": "アバターの目",
   "agentSettings.avatar.eyesOption": "目 {number}",

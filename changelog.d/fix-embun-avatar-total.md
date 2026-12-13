@@ -1,0 +1,4 @@
+### Fixed
+
+- The agent avatar is Embun everywhere, and the avatar picker offers only Embun. The picker still offered the shapes, eyes, pastel colours and Plush or Flat styles from before Embun, and choosing Plush restored the old face. It now offers twelve Embun variants, the Plush and Flat Embun finishes, three Embun eye types, the eight Embun hue colours, and a pose strip that shows the nine status poses without saving one. An uploaded photo still wins.
+- An avatar choice made before Embun becomes the nearest Embun, with its finish and identity kept, instead of keeping the old shape. Migration 79 writes that Embun into the stored seed and snaps an old pastel colour to the nearest Embun hue. An agent with a custom photo is not touched at all, and profile, chat and other settings do not change.

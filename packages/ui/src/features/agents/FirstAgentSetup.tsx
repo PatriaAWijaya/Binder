@@ -1,3 +1,4 @@
+import { EMBUN_COLOR_CHOICES, embunGeometry } from "@openbot/brand/embun-avatar";
 import { agentProviderDescriptor } from "@openbot/contracts/agent-providers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
@@ -16,12 +17,11 @@ import type {
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { Button, Field, Input, Textarea } from "@openbot/ui";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { bloubAvatarProfile, isAvatarColorChoice, PASTEL_AVATAR_COLOR_CHOICES } from "../../bloub-avatar";
 import { ProviderModelPicker } from "../../components/ProviderModelPicker";
 import { currentText, useText } from "../../text";
 import { prefersReducedMotion } from "../../utils";
 import { AgentAvatar } from "./AgentAvatar";
-import { avatarColorChoiceLabel } from "./avatar-hue-label";
+import { EMBUN_ANCHOR_LABEL } from "./avatar-hue-label";
 import { InstructionsLimit, instructionsTooLong } from "./InstructionsLimit";
 
 export interface FirstAgentDraft {
@@ -102,7 +102,6 @@ const SUGGESTION_MOMENTUM_MAXIMUM = 1.75;
 const SUGGESTION_DRAG_THRESHOLD = 8;
 const MOTION_FRAME_DURATION = 1000 / 60;
 /** The face choices are 24px. At the default eye size their eyes are too small to compare. */
-const FACE_CHOICE_EYE_SCALE = 1.25;
 
 /**
  * A new draft. Its name is the default name in the interface language when the draft is made: the
@@ -459,24 +458,24 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
               >
                 <span
                   class="first-agent-color-swatch"
-                  style={{ background: bloubAvatarProfile(props.value.avatarSeed, null).color }}
+                  style={{ background: embunGeometry({ seed: props.value.avatarSeed }).bodyFill }}
                 />
               </Button>
-              <For each={PASTEL_AVATAR_COLOR_CHOICES}>
+              <For each={EMBUN_COLOR_CHOICES}>
                 {(option) => (
                   <Button
                     variant="ghost"
                     type="button"
                     size="sm"
                     class="first-agent-color-choice"
-                    aria-label={t("agent.setup.colorOption", { color: t(avatarColorChoiceLabel(option)) })}
-                    aria-pressed={
-                      isAvatarColorChoice(option, props.value.avatarHue, props.value.avatarColor) ? "true" : "false"
-                    }
+                    aria-label={t("agent.setup.colorOption", {
+                      color: t(EMBUN_ANCHOR_LABEL[option.anchor] ?? "agent.color.blue"),
+                    })}
+                    aria-pressed={props.value.avatarColor === option.color ? "true" : "false"}
                     data-cuelume-tap="select"
                     onClick={() => updateDraft({ avatarHue: option.hue, avatarColor: option.color })}
                   >
-                    <span class="first-agent-color-swatch" style={{ background: option.swatch }} />
+                    <span class="first-agent-color-swatch" style={{ background: option.color }} />
                   </Button>
                 )}
               </For>
@@ -504,7 +503,6 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
                       color={props.value.avatarColor ?? null}
                       motion="idle"
                       animationOffset={index() * 0.16}
-                      eyeScale={FACE_CHOICE_EYE_SCALE}
                     />
                   </Button>
                 )}

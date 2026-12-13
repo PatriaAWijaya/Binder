@@ -194,7 +194,7 @@ function contents(db: DatabaseSync): Contents {
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 76 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 73 });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -238,10 +238,15 @@ function newestRosterAgents(db: DatabaseSync): SeedAgent[] {
   return parseSeedAgents(JSON.parse(textColumn(row, "payload_json")));
 }
 
+/** Migrates through version 73 only: later migrations have their own tests. */
+function migrateThrough73(db: DatabaseSync): void {
+  migrateUpTo(db, 73);
+}
+
 function migrated(): DatabaseSync {
   const db = databaseAt(72);
   seed(db);
-  migrateOpenBotDatabase(db);
+  migrateThrough73(db);
   return db;
 }
 
@@ -290,7 +295,7 @@ describe("Default avatar migration", () => {
   it("changes nothing on a second start", () => {
     const db = migrated();
     const before = contents(db);
-    migrateOpenBotDatabase(db);
+    migrateThrough73(db);
     expect(contents(db)).toEqual(before);
     expectHealthy(db);
   });
@@ -299,7 +304,7 @@ describe("Default avatar migration", () => {
     const db = databaseAt(72);
     seed(db);
     const before = contents(db);
-    migrateOpenBotDatabase(db);
+    migrateThrough73(db);
     const after = contents(db);
     const rewritten = new Set(["agent-default-1", "agent-default-2", "agent-default-hue", "agent-default-color"]);
     const expectedAgents = (before.projection_agents ?? []).map((row) => {
@@ -339,27 +344,8 @@ describe("Default avatar migration", () => {
     expect(after.orchestration_events).toEqual(expectedEvents);
     for (const table of Object.keys(after)) {
       if (table === "projection_agents" || table === "orchestration_events") continue;
-      // Migration 74 adds these tables and this column after the before snapshot.
-      if (
-        table === "company_direction" ||
-        table === "direction_qa" ||
-        table === "org_analysis" ||
-        table === "org_analysis_division" ||
-        table === "org_proposal" ||
-        table === "company_membership"
-      )
-        continue;
       expect(after[table]).toEqual(before[table]);
     }
-    // Migration 74 adds these tables, empty: no direction existed before it.
-    expect(after.company_direction).toEqual([]);
-    expect(after.direction_qa).toEqual([]);
-    expect(after.org_analysis).toEqual([]);
-    expect(after.org_analysis_division).toEqual([]);
-    expect(after.org_proposal).toEqual([]);
-    expect(after.company_membership).toEqual(
-      (before.company_membership ?? []).map((row) => ({ ...row, jobdesk: null })),
-    );
     expectHealthy(db);
   });
 
@@ -374,7 +360,7 @@ describe("Default avatar migration", () => {
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=73").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
-    migrateOpenBotDatabase(db);
+    migrateThrough73(db);
     expect(rosterAgents(db).find((agent) => agent.id === "agent-default-1")?.avatarSeed).toBe(
       expectedSeed("agent-default-1", profileExpression("first-bot:face:193")),
     );
@@ -385,18 +371,18 @@ describe("Default avatar migration", () => {
     const db = databaseAt(72);
     seed(db);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(77,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(80,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=77; DELETE FROM schema_migrations WHERE version=20");
+    db.exec("DELETE FROM schema_migrations WHERE version=80; DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
     expect(contents(db)).toEqual(before);
     expect(rosterAgents(db).find((agent) => agent.id === "agent-default-1")?.avatarSeed).toBe("first-bot:face:193");
   });
 
-  it("refuses to open a version 76 database in an older application", () => {
+  it("refuses to open a newer database in an older application", () => {
     const db = migrated();
     const after = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(77,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(80,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
     expect(contents(db)).toEqual(after);
   });
