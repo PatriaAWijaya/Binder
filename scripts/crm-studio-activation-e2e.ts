@@ -158,17 +158,26 @@ check(
     JSON.stringify(["crm-database", "crm-worker", "crm-gateway", "crm-whatsapp", "crm-studio-ui", "crm-mcp"]),
 );
 
-// 2. Studio page and MCP counts read through the gateway. Fresh install is empty.
+// 2. Studio page and the six MCP plugins read through the gateway. Fresh install is empty.
 const studioUrl = runtimeA.studioUrl();
 check("studio url while active", studioUrl !== null, studioUrl ?? "null");
 const page = studioUrl ? await (await fetch(studioUrl)).text() : "";
 check("studio page shows fresh counts", page.includes("<dd>0</dd>"), page.slice(0, 200));
 
-const mcpPort = runtimeA.servicePort("crm-mcp");
-const mcpCall = async (method: string, params?: { name: string }): Promise<JsonRecord> => {
-  const response = await fetch(`http://127.0.0.1:${mcpPort}/mcp`, {
+const mcpConfigs = runtimeA.mcpServers();
+check(
+  "six mcp plugins registered",
+  JSON.stringify(mcpConfigs.map((config) => config.name)) ===
+    JSON.stringify(["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"]),
+  JSON.stringify(mcpConfigs.map((config) => config.name)),
+);
+const scrapeConfig = mcpConfigs.find((config) => config.name === "crm-scrape");
+const mcpCall = async (method: string, params?: { name: string; arguments?: JsonRecord }): Promise<JsonRecord> => {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  for (const header of scrapeConfig?.headers ?? []) headers[header.key] = header.value;
+  const response = await fetch(scrapeConfig?.url ?? "", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers,
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
   const parsed = await response.json();
@@ -176,15 +185,17 @@ const mcpCall = async (method: string, params?: { name: string }): Promise<JsonR
 };
 const tools = recordAt(await mcpCall("tools/list"), "result");
 const toolList = Array.isArray(tools.tools) ? tools.tools : [];
+check("mcp scrape tools listed", toolList.length === 23, String(toolList.length));
+const leads = recordAt(await mcpCall("tools/call", { name: "list_leads", arguments: {} }), "result");
+const content = Array.isArray(leads.content) ? leads.content : [];
+const leadsText = isRecord(content[0]) && typeof content[0].text === "string" ? content[0].text : "";
+check("mcp list_leads through gateway", leadsText.includes('"count": 0'), leadsText);
+const pluginStatus = await runtimeA.mcpPluginStatus();
 check(
-  "mcp tools listed",
-  JSON.stringify(toolList.map((tool) => (isRecord(tool) ? tool.name : null))) ===
-    JSON.stringify(["crm_health", "crm_counts"]),
+  "mcp plugins active",
+  pluginStatus.length === 6 && pluginStatus.every((plugin) => plugin.state === "active" && plugin.reason === null),
+  JSON.stringify(pluginStatus),
 );
-const counts = recordAt(await mcpCall("tools/call", { name: "crm_counts" }), "result");
-const content = Array.isArray(counts.content) ? counts.content : [];
-const countsText = isRecord(content[0]) && typeof content[0].text === "string" ? content[0].text : "";
-check("mcp counts through gateway", countsText === JSON.stringify({ leads: 0, campaigns: 0, waiting: 0 }), countsText);
 const workerPort = runtimeA.servicePort("crm-worker");
 const workerConnected = await waitFor("worker gateway connection", async () => {
   const health = await (await fetch(`http://127.0.0.1:${workerPort}/health`)).json();

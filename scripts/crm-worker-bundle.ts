@@ -1,4 +1,4 @@
-// Build the bundled Python runtime for the BINDER CRM worker.
+// Build the bundled Python runtime for the BINDER CRM worker and MCP sidecar.
 // The output goes to resources/crm-worker. The output is a build product. Git ignores it.
 // This script does not compile an installer. This script does not use the network.
 //
@@ -208,10 +208,15 @@ for (const dir of ["lib", "lib64"]) {
   }
 }
 
-// Step 5: Copy the worker entry. Write the frozen requirements file.
+// Step 5: Copy the worker entry and the MCP sidecar entry. Both are
+// standard library only and run on the same bundled Python. Write the
+// frozen requirements file.
 const workerDir = path.join(out, "worker");
 await mkdir(workerDir, { recursive: true });
 await copyFile(workerSrc, path.join(workerDir, "crm_worker.py"));
+const mcpDir = path.join(out, "mcp");
+await mkdir(mcpDir, { recursive: true });
+await copyFile(path.join(repoRoot, "plugins/crm-studio/mcp/crm_mcp.py"), path.join(mcpDir, "crm_mcp.py"));
 await writeFile(
   path.join(workerDir, "requirements.txt"),
   [`# Python version: ${pythonVersion}`, "# Standard library only.", "# No third party dependencies.", ""].join("\n"),
@@ -235,7 +240,8 @@ const worker = await measure(workerDir);
 let libBytes = 0;
 for (const f of libFiles) libBytes += (await measure(f)).bytes;
 const total = await measure(out);
-const components = { bin: bin.bytes, stdlib: stdlib.bytes, libpython: libBytes, worker: worker.bytes };
+const mcp = await measure(mcpDir);
+const components = { bin: bin.bytes, stdlib: stdlib.bytes, libpython: libBytes, worker: worker.bytes, mcp: mcp.bytes };
 const manifest = {
   pythonVersion,
   platform: opts.platform,
@@ -245,6 +251,7 @@ const manifest = {
   totalBytes: total.bytes,
   fileCount: total.files,
   workerEntry: "worker/crm_worker.py",
+  mcpEntry: "mcp/crm_mcp.py",
   pythonEntry: pythonRel,
 };
 await writeFile(path.join(out, "bundle-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

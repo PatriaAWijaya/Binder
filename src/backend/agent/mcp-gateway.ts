@@ -93,6 +93,13 @@ export interface McpGatewayOptions {
   credentials: ProviderClientContext;
   computerUseMcpServer: () => McpServerConfig | null;
   githubConnector?: GitHubConnectorSource | null;
+  /**
+   * The six built-in CRM Studio MCP entries while CRM Studio is active, or an
+   * empty list. Derived at each read, never stored, so registration is
+   * idempotent across activations. The control token rides in each entry's
+   * Authorization header and is recorded for redaction at hand-off.
+   */
+  crmMcpServers?: () => McpServerConfig[];
   /** The agents, read when a server signed in through the proxy opens a session, for their names. */
   agents?: () => ReadonlyArray<{ id: string; name: string }>;
   /** The agent service logger, so a drop report keeps the `agent-service` prefix it always had. */
@@ -111,6 +118,7 @@ export class McpGateway {
   readonly #servers: McpServerStore;
   readonly #computerUseMcpServer: () => McpServerConfig | null;
   readonly #githubConnector: GitHubConnectorSource | null;
+  readonly #crmMcpServers: () => McpServerConfig[];
   /**
    * What BINDER downloaded for the MCP servers, read at each use. It travels with the credentials
    * because both are the main process's knowledge of this machine, and because the clients already
@@ -147,6 +155,7 @@ export class McpGateway {
     this.#servers = options.servers;
     this.#computerUseMcpServer = options.computerUseMcpServer;
     this.#githubConnector = options.githubConnector ?? null;
+    this.#crmMcpServers = options.crmMcpServers ?? (() => []);
     this.#toolRuntimes = () => credentials.mcpToolRuntimes?.() ?? NO_MCP_TOOL_RUNTIMES;
     this.#oauth = credentials.mcpOAuth ?? null;
     this.#logger = options.logger;
@@ -710,6 +719,11 @@ export class McpGateway {
     if (computerUse) builtIn.push(computerUse);
     const github = this.#githubConnector?.mcpServer() ?? null;
     if (github && !configured.some((config) => config.name === github.name)) builtIn.push(github);
+    // CRM Studio plugins, same rule as GitHub: an enabled row the user added
+    // with the same name wins, and the built-in entry stays out.
+    for (const crm of this.#crmMcpServers()) {
+      if (!configured.some((config) => config.name === crm.name)) builtIn.push(crm);
+    }
     return builtIn;
   }
 

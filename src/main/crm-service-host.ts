@@ -1,5 +1,5 @@
-// The bundled CRM child service host. One program, two roles:
-// `crm-studio-ui` and `crm-mcp`. The worker is a Python sidecar. The main process forks it with
+// The bundled CRM child service host. One role: `crm-studio-ui`.
+// The worker and the six MCP plugins are Python sidecars. The main process forks it with
 // Electron utilityProcess in the app and with a plain child process in tests.
 //
 // The first stdin line is the config JSON from the main process. It carries
@@ -10,12 +10,12 @@
 // gateway. No role opens the PGlite files.
 //
 // Scope in this stage, stated plainly: channel sending belongs to the main
-// process guard. The Studio page shows live counts from the database. It is not the
-// full three column Studio. The MCP role serves two read tools over HTTP.
+// process guard. The Studio page shows live counts from the database. The
+// full Studio surface lives inside the app.
 
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 
-type Role = "crm-worker" | "crm-studio-ui" | "crm-mcp";
+type Role = "crm-studio-ui";
 
 interface HostConfig {
   role: Role;
@@ -58,7 +58,7 @@ function isRecord(value: unknown): value is JsonRecord {
 
 function parseConfig(value: unknown): HostConfig | null {
   if (!isRecord(value)) return null;
-  if (value.role !== "crm-worker" && value.role !== "crm-studio-ui" && value.role !== "crm-mcp") return null;
+  if (value.role !== "crm-studio-ui") return null;
   if (typeof value.gatewayPort !== "number" || typeof value.gatewayToken !== "string") return null;
   const text = isRecord(value.studioText) ? value.studioText : undefined;
   const studioText =
@@ -85,13 +85,6 @@ function log(message: string): void {
   process.stdout.write(`${message}\n`);
 }
 
-interface GatewayHealth {
-  status: string;
-  schemaVersion: number | null;
-  appTableCount: number | null;
-  vectorVersion: string | null;
-}
-
 async function gatewayPost(body: { version: 1; kind: string; sql?: string; params?: unknown[] }): Promise<JsonRecord> {
   if (!config) throw new Error("config missing");
   const response = await fetch(`http://127.0.0.1:${config.gatewayPort}/v1/database`, {
@@ -109,16 +102,6 @@ async function gatewayPost(body: { version: 1; kind: string; sql?: string; param
   }
   gatewayConnected = true;
   return parsed.result;
-}
-
-async function gatewayHealth(): Promise<GatewayHealth> {
-  const result = await gatewayPost({ version: 1, kind: "health" });
-  return {
-    status: typeof result.status === "string" ? result.status : "error",
-    schemaVersion: typeof result.schemaVersion === "number" ? result.schemaVersion : null,
-    appTableCount: typeof result.appTableCount === "number" ? result.appTableCount : null,
-    vectorVersion: typeof result.vectorVersion === "string" ? result.vectorVersion : null,
-  };
 }
 
 async function readCounts(): Promise<Counts> {
@@ -144,10 +127,7 @@ async function readCounts(): Promise<Counts> {
 
 async function pollOnce(): Promise<void> {
   try {
-    const counts = await readCounts();
-    if (config?.role === "crm-worker") {
-      log(`crm-worker poll leads=${counts.leads} campaigns=${counts.campaigns} waiting=${counts.waiting}`);
-    }
+    await readCounts();
   } catch {
     gatewayConnected = false;
   }
@@ -188,76 +168,6 @@ async function studioPage(response: ServerResponse): Promise<void> {
   response.end(html);
 }
 
-const MCP_TOOLS = [
-  {
-    name: "crm_health",
-    description: "Read the CRM database health through the local gateway.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "crm_counts",
-    description: "Count leads, campaigns, and waiting replies in the local CRM database.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-] as const;
-
-async function handleMcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const send = (body: unknown): void => {
-    response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-    response.end(JSON.stringify(body));
-  };
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request) {
-    if (!Buffer.isBuffer(chunk)) continue;
-    size += chunk.length;
-    if (size > 64 * 1024) {
-      response.writeHead(413, { "content-type": "application/json" });
-      response.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }));
-      return;
-    }
-    chunks.push(chunk);
-  }
-  let rpc: JsonRecord;
-  try {
-    const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (!isRecord(parsed)) throw new Error("not an object");
-    rpc = parsed;
-  } catch {
-    send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
-    return;
-  }
-  const id = rpc.id ?? null;
-  try {
-    if (rpc.method === "initialize") {
-      send({
-        jsonrpc: "2.0",
-        id,
-        result: {
-          protocolVersion: "2025-03-26",
-          capabilities: { tools: {} },
-          serverInfo: { name: "binder-crm", version: "0.1.0" },
-        },
-      });
-    } else if (rpc.method === "tools/list") {
-      send({ jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } });
-    } else if (rpc.method === "tools/call" && (isRecord(rpc.params) ? rpc.params.name : undefined) === "crm_health") {
-      const health = await gatewayHealth();
-      send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(health) }] } });
-    } else if (rpc.method === "tools/call" && (isRecord(rpc.params) ? rpc.params.name : undefined) === "crm_counts") {
-      const counts = await readCounts();
-      send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(counts) }] } });
-    } else if (rpc.method === "ping") {
-      send({ jsonrpc: "2.0", id, result: {} });
-    } else {
-      send({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } });
-    }
-  } catch {
-    gatewayConnected = false;
-    send({ jsonrpc: "2.0", id, error: { code: -32603, message: "CRM database is not reachable" } });
-  }
-}
-
 const server = createServer((request, response) => {
   void (async () => {
     if (request.headers.host !== `127.0.0.1:${port}` || request.headers.origin !== undefined) {
@@ -280,10 +190,6 @@ const server = createServer((request, response) => {
     }
     if (config?.role === "crm-studio-ui" && request.method === "GET" && request.url === "/") {
       await studioPage(response);
-      return;
-    }
-    if (config?.role === "crm-mcp" && request.method === "POST" && request.url === "/mcp") {
-      await handleMcp(request, response);
       return;
     }
     response.writeHead(404, { "content-type": "application/json" });
@@ -333,7 +239,7 @@ function startPolling(): void {
   // Fast retries until the gateway accepts, then the steady poll. The worker
   // starts before the gateway service, so its first polls answer 503.
   const schedule = (): void => {
-    const delay = gatewayConnected ? (config?.role === "crm-worker" ? 15_000 : 30_000) : 500;
+    const delay = gatewayConnected ? 30_000 : 500;
     setTimeout(() => void pollOnce().then(schedule), delay).unref();
   };
   void pollOnce().then(schedule);

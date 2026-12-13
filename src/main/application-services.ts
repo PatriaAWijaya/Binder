@@ -1494,6 +1494,9 @@ export async function createApplicationServices({
   const license = new LicenseDesktopService(centralAuth, openLink);
   // Local only: the bundled CRM services run on this computer. Construction
   // starts nothing. The licence gate runs at activation, before any service.
+  // The agent service is built later; this late reference lets CRM activation
+  // refresh agent sessions so the six CRM MCP servers appear and disappear.
+  let crmAgentService: AgentService | null = null;
   const crmStudio = new CrmStudioRuntime({
     rootDir: join(app.getPath("userData"), "crm-studio"),
     accountName: () => {
@@ -1535,6 +1538,9 @@ export async function createApplicationServices({
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
+    onMcpServersChanged: () => {
+      if (crmAgentService) Effect.runFork(crmAgentService.refreshAllAgentRuntimes());
+    },
     log: (message) => logger.info(message),
   });
   teardown.push(TEARDOWN_ORDER.crmStudio, "the local CRM Studio runtime", () => crmStudio.stop());
@@ -2716,6 +2722,9 @@ export async function createApplicationServices({
       mcpServer: () => githubConnector.mcpServer(),
       mcpAuthorization: () => githubConnector.mcpAuthorization().pipe(toMcpGatewayFailed),
     },
+    // The six CRM Studio MCP plugins, appended the same way while CRM Studio
+    // is active and absent while it is not. Nothing is stored.
+    crmMcpServers: () => crmStudio.mcpServers(),
     passwordVault: passwordVaultRouter([
       { prefix: "", name: PASSWORD_MANAGER_BRANDS.onepassword, vault: onePasswordConnector },
       { prefix: "bitwarden:", name: PASSWORD_MANAGER_BRANDS.bitwarden, vault: bitwardenConnector },
@@ -2774,6 +2783,7 @@ export async function createApplicationServices({
       }),
     tables,
   });
+  crmAgentService = service;
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
   // The next turn of each agent uses the instructions of the new personality.
   serverPersonality.onChange(() => service.responseStyleChanged());

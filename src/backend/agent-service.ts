@@ -615,6 +615,12 @@ export interface AgentServiceOptions {
    * for the same reason as `computerUseMcpServer`: the user connects and disconnects while BINDER runs.
    */
   githubConnector?: GitHubConnectorSource | null;
+  /**
+   * The six built-in CRM Studio MCP entries while CRM Studio is active, or an
+   * empty list. Read at each spawn, for the same reason as
+   * `computerUseMcpServer`: CRM Studio starts and stops while BINDER runs.
+   */
+  crmMcpServers?: () => McpServerConfig[];
   /** The 1Password vault the user shared with BINDER, or `null`. The browser fills logins from it. */
   passwordVault?: PasswordVault | null;
   /** The cards and contact info of the Vault, or `null`. The browser fills cards from it. */
@@ -815,6 +821,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       developmentDefaults = false,
       computerUseMcpServer = () => null,
       githubConnector = null,
+      crmMcpServers = () => [],
       hostMemory = null,
       hostTurnLimits,
       busyMessageMode = () => DEFAULT_BUSY_MESSAGE_MODE,
@@ -833,6 +840,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       credentials,
       computerUseMcpServer,
       githubConnector,
+      crmMcpServers,
       agents: () => store.list(),
       logger,
       hooks: {

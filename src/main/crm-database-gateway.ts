@@ -21,7 +21,7 @@ export type CrmDatabaseRequest =
   | { version: 1; kind: "execute"; sql: string; params: unknown[] }
   | { version: 1; kind: "transaction"; statements: Array<{ sql: string; params: unknown[] }> };
 
-/** What one child token may do. Studio UI and MCP read. Only the worker writes. */
+/** What one child token may do. Studio UI reads. The worker and the six MCP plugins write. */
 type CrmGatewayScope = "read" | "write";
 
 export interface CrmGatewayClientToken {

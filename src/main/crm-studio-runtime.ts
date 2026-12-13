@@ -8,7 +8,8 @@
 //
 // Graph, in start order: crm-database (in process), crm-worker (child),
 // crm-gateway (the in process database gateway endpoint), crm-whatsapp (the
-// WAHA NOWEB sidecar child), crm-studio-ui (child), crm-mcp (child).
+// WAHA NOWEB sidecar child), crm-studio-ui (child), crm-mcp (the Python
+// sidecar that hosts the six CRM MCP plugins, 39 tools).
 // Children reach the database only through the gateway. Activation starts
 // the WhatsApp gateway process only; it creates no session and pairs no
 // number.
@@ -31,6 +32,7 @@ import type {
   CrmStudioReason,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
+  McpServerConfig,
 } from "@openbot/contracts/ipc";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import {
@@ -51,6 +53,14 @@ import {
   readCrmLicenceStatus,
   saveCrmLicenceCode,
 } from "./crm-licence";
+import {
+  type CrmMcpHealth,
+  type CrmMcpPluginStatus,
+  crmMcpEntryPath,
+  crmMcpPluginStatus,
+  crmMcpServerConfigs,
+  readCrmMcpHealth,
+} from "./crm-mcp";
 import {
   type CrmStudioQuery,
   emptyCrmStudioLeadDetail,
@@ -151,6 +161,12 @@ export interface CrmStudioRuntimeOptions {
    * never falls back to a system Python in a packaged install.
    */
   workerRuntime?: CrmWorkerRuntime | null;
+  /**
+   * Called after activation and after stop, so agent sessions refresh and
+   * pick up or drop the six built-in CRM MCP servers. Registration itself is
+   * derived in `mcpServers()`: same ids and names every activation.
+   */
+  onMcpServersChanged?: () => void;
   log?: (message: string) => void;
 }
 
@@ -273,6 +289,7 @@ interface ActivationState {
   databaseError: string | null;
   whatsappApiKey: string;
   workerControlToken: string;
+  mcpControlToken: string;
   whatsapp: CrmWhatsappGateway;
   webhook: WhatsappWebhookReceiver;
   webhookSecret: string;
@@ -364,6 +381,42 @@ export class CrmStudioRuntime {
   async workerHealth(): Promise<CrmWorkerHealth | null> {
     const port = this.#activation?.supervisor?.getService("crm-worker")?.port;
     return port ? readCrmWorkerHealth(port) : null;
+  }
+
+  /**
+   * The six built-in CRM MCP server configs for agents, or an empty list
+   * while CRM Studio is not active. The control token rides only in the
+   * Authorization header of this hand-off. Nothing is stored, so repeated
+   * activation registers the same ids and names: idempotent by construction.
+   */
+  mcpServers(): McpServerConfig[] {
+    if (this.snapshot().state !== "active") return [];
+    const port = this.#activation?.supervisor?.getService("crm-mcp")?.port;
+    const controlToken = this.#activation?.mcpControlToken;
+    if (!port || !controlToken) return [];
+    return crmMcpServerConfigs({ port, controlToken });
+  }
+
+  /** MCP sidecar health detail for diagnostics and tests. Null while inactive. */
+  async mcpHealth(): Promise<CrmMcpHealth | null> {
+    const port = this.#activation?.supervisor?.getService("crm-mcp")?.port;
+    return port ? readCrmMcpHealth(port) : null;
+  }
+
+  /**
+   * Honest status per CRM MCP plugin. A plugin reads active only when the
+   * crm-mcp service is active, which needs the database, the worker, and the
+   * gateway first, and its health shows the gateway connected with all
+   * 39 tools. No token or path is in the result.
+   */
+  async mcpPluginStatus(): Promise<CrmMcpPluginStatus[]> {
+    const service = this.snapshot().services?.find((entry) => entry.id === "crm-mcp");
+    const health = service?.state === "active" ? await this.mcpHealth() : null;
+    return crmMcpPluginStatus({
+      serviceState: service?.state ?? "inactive",
+      serviceReason: service?.reason ?? null,
+      health,
+    });
   }
 
   /**
@@ -833,13 +886,18 @@ export class CrmStudioRuntime {
       tokens: [
         { name: "crm-worker", token: tokens.get("crm-worker") ?? "", scope: "write" },
         { name: "crm-studio-ui", token: tokens.get("crm-studio-ui") ?? "", scope: "read" },
-        { name: "crm-mcp", token: tokens.get("crm-mcp") ?? "", scope: "read" },
+        // crm-mcp writes: drafts, segments, tags, scores, jobs, replies, and
+        // campaign state are tool writes. Read scope cannot serve the six
+        // plugins. Dispatch stays locked in the sidecar and the main guard.
+        { name: "crm-mcp", token: tokens.get("crm-mcp") ?? "", scope: "write" },
       ],
       log: (message) => this.#logs.write("crm-gateway", "stderr", message),
     });
     const gatewayPort = await gateway.bind();
     const workerControlToken = randomBytes(32).toString("base64url");
     registerSecretValue(workerControlToken);
+    const mcpControlToken = randomBytes(32).toString("base64url");
+    registerSecretValue(mcpControlToken);
 
     const activation: ActivationState = {
       database,
@@ -849,6 +907,7 @@ export class CrmStudioRuntime {
       databaseError: null,
       whatsappApiKey,
       workerControlToken,
+      mcpControlToken,
       whatsapp,
       webhook,
       webhookSecret,
@@ -871,6 +930,7 @@ export class CrmStudioRuntime {
       }
       this.#phase = null;
       this.#startExpiryWatch();
+      this.#options.onMcpServersChanged?.();
     } catch {
       // The supervisor already rolled back the services that had started, in
       // reverse order. The database keeps its data and its backup.
@@ -935,6 +995,7 @@ export class CrmStudioRuntime {
     this.#activation = null;
     if (!activation) return;
     await activation.supervisor?.stop().catch(() => undefined);
+    this.#options.onMcpServersChanged?.();
     await activation.webhook.stop().catch(() => undefined);
     await activation.gateway.close().catch(() => undefined);
     await this.#logs.flush();
@@ -1188,10 +1249,63 @@ export class CrmStudioRuntime {
       },
       {
         id: "crm-mcp",
-        dependsOn: ["crm-gateway"],
-        adapter: childAdapter("crm-mcp"),
+        // The plugins read and write CRM data and lean on worker jobs, so
+        // they start only after the database, the worker, and the gateway.
+        // A plugin never reads active while any of those is not ready.
+        dependsOn: ["crm-database", "crm-worker", "crm-gateway"],
+        adapter: {
+          spawn: (_definition: ServiceDefinition, context: { port?: number; env: Record<string, string> }) => {
+            const runtime = this.#workerRuntime();
+            if (!runtime) {
+              throw new Error("CRM Python worker bundle is not present in this installation");
+            }
+            const entryPath = crmMcpEntryPath(
+              runtime,
+              join(__dirname, "..", "..", "plugins", "crm-studio", "mcp", "crm_mcp.py"),
+            );
+            const configLine = JSON.stringify({
+              role: "crm-mcp",
+              gatewayPort,
+              gatewayToken: activation.tokens.get("crm-mcp") ?? "",
+              controlToken: activation.mcpControlToken,
+              runtimeLabel: runtime.label,
+              // Activation already passed the licence gate. The sidecar
+              // re-checks expiry on every tool call, so a licence that ends
+              // mid-run locks tools even before the runtime stop lands.
+              licence: {
+                allowed: true,
+                expiresAtEpoch: this.#licenceExpiresAt === null ? null : Math.floor(this.#licenceExpiresAt / 1_000),
+              },
+              dispatch: {
+                mode: "test",
+                allowlist: [...(this.#options.whatsappTestNumbers ?? [])],
+              },
+            });
+            return this.#options.spawnChild({
+              serviceId: "crm-mcp",
+              port: context.port ?? 0,
+              configLine,
+              kind: "process",
+              execPath: runtime.pythonPath,
+              entryPath,
+              args: [entryPath],
+              cwd: join(this.#options.rootDir, "runtime"),
+              env: { ...context.env, ...crmWorkerEnv(runtime, process.platform) },
+              onLine: (stream, line) => this.#logs.write("crm-mcp", stream, line),
+            });
+          },
+        },
         needsPort: true,
-        healthCheck: childHealth("crm-mcp"),
+        healthCheck: async (context: { port?: number }) => {
+          if (!context.port) return false;
+          const health = await readCrmMcpHealth(context.port);
+          return (
+            health?.ok === true &&
+            health.service === "crm-mcp" &&
+            health.gateway === "connected" &&
+            health.toolsTotal === 39
+          );
+        },
         startTimeoutMs: 30_000,
         healthIntervalMs: 10_000,
         restart,

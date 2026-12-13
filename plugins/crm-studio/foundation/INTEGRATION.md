@@ -1,6 +1,6 @@
 # CRM foundation integration interface
 
-Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer. Tahap 4 Kelompok B makes crm-worker a real bundled Python sidecar with segment, score, draft, no send campaign, CSV import, and scrape contract jobs through the gateway write token. Tahap 4 Kelompok A adds the Studio surface inside the app: funnel summary, the lead table with stage and campaign filters, one lead detail, segments, campaigns, and follow up drafts, read through new local IPC and the version 1 database gateway with the crm-studio-ui read scope token: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, the full three column Studio and six Python MCP skill servers remain held for their own stages.
+Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer. Tahap 4 Kelompok B makes crm-worker a real bundled Python sidecar with segment, score, draft, no send campaign, CSV import, and scrape contract jobs through the gateway write token. Tahap 4 Kelompok C registers the six CRM MCP plugins as a real crm-mcp sidecar with 39 tools. Tahap 4 Kelompok A adds the Studio surface inside the app: funnel summary, the lead table with stage and campaign filters, one lead detail, segments, campaigns, and follow up drafts, read through new local IPC and the version 1 database gateway with the crm-studio-ui read scope token: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, the full three column Studio remains held for their own stages.
 
 ## Modules
 
@@ -224,9 +224,107 @@ gateway was connected, and the database was empty.
   Packaging must include the PSF licence from the real prefix.
 - Proof results: `crm-worker-e2e` 16/16 (synthetic), studio data 19/19, activation 27/27.
 
+## Six MCP plugins
+
+CRM Studio now has six MCP plugins. They run in one bundled Python sidecar.
+
+### Sidecar
+
+- The sidecar is `plugins/crm-studio/mcp/crm_mcp.py`.
+- It uses the Python standard library only.
+- It uses the same bundled Python as the worker.
+- The bundled copy is `resources/crm-worker/mcp/crm_mcp.py`. The bundle script copies it.
+- Measured bundle: 20,304,065 bytes in 554 files. The mcp component is 58,689 bytes.
+- It replaces the Node read-only child. That child had two tools.
+
+### Plugins and tools
+
+| Plugin | Tools |
+|---|---|
+| crm-scrape | 23 |
+| crm-segment | 3 |
+| crm-followup | 3 |
+| crm-channels | 4 |
+| crm-memory | 2 |
+| crm-dashboard | 4 |
+| Total | 39 |
+
+The total of 39 is the old clean-install target.
+
+### Supervisor
+
+- The start order is unchanged.
+- crm-mcp depends on crm-database, crm-worker, and crm-gateway.
+- Health needs the gateway connected and 39 tools listed.
+- No plugin reads active before the database and the worker are ready.
+
+### Registration
+
+- Built-in MCP entries are derived at each read. They exist only while CRM Studio is active.
+- The id is `binder-crm-<plugin>`. The name is `crm-<plugin>`.
+- The transport is http on loopback at `/mcp/<plugin>`.
+- The Authorization header carries the per-activation control token.
+- Nothing is stored. The ids and names are the same at each activation. Registration is idempotent.
+- If an enabled user row has the same name, the user row wins. The built-in entry stays out.
+- Activation and stop refresh the agent sessions.
+
+### Status
+
+- The runtime reports `mcpPluginStatus` for each plugin.
+- The values are `inactive`, `starting`, `active`, and `failed` with a reason.
+- The payload has no token and no path.
+
+### Gateway token
+
+- The crm-mcp token scope is raised from read to write.
+- Drafts, segments, tags, scores, jobs, replies, and campaign state are writes.
+- Dispatch stays locked.
+
+### Licence
+
+- The activation gate runs first.
+- The sidecar checks the licence expiry again on every `tools/call`.
+- `initialize` and `tools/list` stay readable.
+
+### Test mode
+
+- `send_whatsapp`, `send_telegram`, and `send_messenger` default to dry run. A dry run stops at the draft.
+- With `dry_run` false, these tools refuse to dispatch if the allowlist is empty. They return `dispatch_refused_empty_allowlist`.
+- They also refuse with `dispatch_via_main_only`.
+- `start_campaign` with send is refused in the same way.
+- A dry-run campaign makes drafts only. The sent count is 0.
+
+### Scrape
+
+- Scrape makes no outbound network call.
+- `scrape_maps`, `scrape_social`, and the group previews refuse with `contract_only_no_network`.
+- `scrape_start` and `flow_pasang` queue a job row only.
+- `import_csv` takes `csv_text`. It does not take a file path.
+- Flows are stored in `flows.json` in the runtime directory.
+
+### Proof
+
+- `scripts/crm-mcp-e2e.ts`: 70/70 synthetic checks pass.
+- Activation: 29/29.
+- Worker: 16/16.
+- Studio data: 19/19.
+
+### Catalog
+
+- The catalog is unchanged: 774 skills, version 9.
+- The six CRM skill slugs are exact.
+- The commercial licence for the six skills is unchanged.
+
+### Held
+
+- Real scrape runners.
+- Channel dispatch beyond the main guard.
+- Mac and Windows bundle proof.
+- Installer compile.
+
 ## Packaging points
 
-PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. The Studio surface inside the app reads the real database through IPC. The Studio UI child still serves a local counts page for the launch path, and the MCP child serves read only health and counts tools.
+PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. The Studio surface inside the app reads the real database through IPC. The Studio UI child still serves a local counts page for the launch path, and the MCP sidecar serves the six plugins.
 
 The WAHA sidecar bundle is prepared by `scripts/waha-bundle.ts`. It is a build output at `resources/waha`, ignored by git, prepared on the machine that builds each platform installer from a WAHA checkout already built for that platform. The bundle keeps `dist` without the dashboard, tests, source maps, and type declarations, plus the production dependency closure for NOWEB. Chromium, puppeteer, whatsapp-web.js, and the WPP packages are dropped. The WAHA session manager loads every engine module at boot, so the WEBJS, WPP, and GOWS session modules become small stubs that refuse honestly if a session ever asks for them. The app always sets `WHATSAPP_DEFAULT_ENGINE=NOWEB` and disables the dashboard and Swagger, so the pruned dashboard is never served. Native packages for other platforms and architectures are dropped by `--platform` and `--arch`. The Apache 2.0 licence travels as `LICENSE` with a `NOTICE` that names the origin and the changes. `bundle-manifest.json` records the measured size per component.
 
@@ -243,9 +341,10 @@ Measured on this Linux x64 VM on 13 Dec 2026 from the live WAHA build, whose `di
 5. WhatsApp link IPC, strict preload decoding, the link state machine, the main process watcher, and the QR panel are wired on the local page only.
 6. Licence status and save IPC, strict preload decoding, and the licence panel are wired on the local page only. The WAHA bundle script and the three platform extra resource configuration are prepared without compiling.
 7. The Studio surface is wired on the local page only: funnel, lead table with stage and campaign filters, lead detail, segments, campaigns, and follow up drafts through the gateway read scope.
-8. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
-9. Windows user experience remains unproven without a real Windows machine.
+8. The six MCP plugins are registered as built-in entries while CRM Studio is active, with honest per plugin status.
+9. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
+10. Windows user experience remains unproven without a real Windows machine.
 
 ## Deliberately held
 
-Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, macOS and Windows Python bundle proof, the remaining Studio actions beyond this read surface, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
+Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, macOS and Windows Python bundle proof, the remaining Studio actions beyond this read surface, real scrape runners, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
