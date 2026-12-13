@@ -133,6 +133,27 @@ jobs:
           }
           foreach ($d in $pkgs) {
             Write-Host "Rebuilding $($d.FullName) for Electron $env:ELECTRON_VERSION (x64)"
+            if ($d.Name -eq 'better-sqlite3') {
+              # better-sqlite3 12.x guards GetPrototypeV2/HolderV2 on V8 >= 13,
+              # but V8 15 (Electron 45) removed both and restored
+              # GetPrototype/Holder. Patch the guard or the rebuild fails.
+              # Proven on Linux against Electron 45.3.4 headers, 13 Dec 2026.
+              $patch = @'
+                const fs = require("fs");
+                const p = process.argv[1] + "/src/util/macros.cpp";
+                let s = fs.readFileSync(p, "utf8");
+                if (!s.includes("V8_MAJOR_VERSION >= 15")) {
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototype())\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())");
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define PROPERTY_HOLDER(info) (info).Holder()\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()");
+                  fs.writeFileSync(p, s);
+                }
+                if (!fs.readFileSync(p, "utf8").includes("V8_MAJOR_VERSION >= 15")) { console.error("better-sqlite3 V8 15 patch did not apply"); process.exit(1); }
+          '@
+              node -e $patch $d.FullName
+              if ($LASTEXITCODE -ne 0) { throw "better-sqlite3 V8 15 patch failed" }
+            }
             Push-Location $d.FullName
             try {
               npx --yes node-gyp rebuild --runtime=electron --target=$env:ELECTRON_VERSION --arch=x64 --dist-url=https://electronjs.org/headers
