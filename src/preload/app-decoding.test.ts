@@ -27,6 +27,8 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmLicenceSaveResult,
+  decodeCrmLicenceStatus,
   decodeCrmWhatsappLinkStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
@@ -897,5 +899,64 @@ describe("CRM WhatsApp link decoding", () => {
     ["a QR that is not text", { state: "waiting-scan", reason: null, qr: 7 }],
   ])("refuses a payload with %s", (_name, value) => {
     expect(() => decodeCrmWhatsappLinkStatus(value)).toThrow();
+  });
+});
+
+describe("CRM licence decoding", () => {
+  const active = {
+    state: "active",
+    tier: "business",
+    accounts: 5,
+    expiresAt: "2027-12-13T00:00:00.000Z",
+    reason: null,
+  };
+  const none = { state: "none", tier: null, accounts: null, expiresAt: null, reason: null };
+
+  it("keeps each honest state", () => {
+    expect(decodeCrmLicenceStatus(active)).toEqual(active);
+    expect(decodeCrmLicenceStatus(none)).toEqual(none);
+    expect(
+      decodeCrmLicenceStatus({ state: "owner", tier: null, accounts: null, expiresAt: null, reason: null }).state,
+    ).toBe("owner");
+    expect(
+      decodeCrmLicenceStatus({
+        state: "expired",
+        tier: "basic",
+        accounts: 1,
+        expiresAt: "2026-01-01T00:00:00.000Z",
+        reason: null,
+      }).state,
+    ).toBe("expired");
+    expect(
+      decodeCrmLicenceStatus({ state: "invalid", tier: null, accounts: null, expiresAt: null, reason: "unreadable" })
+        .reason,
+    ).toBe("unreadable");
+    expect(decodeCrmLicenceSaveResult({ saved: true, refusal: null, status: active }).saved).toBe(true);
+    expect(decodeCrmLicenceSaveResult({ saved: false, refusal: "forged", status: active }).refusal).toBe("forged");
+  });
+
+  it.each([
+    ["a code field", { ...active, code: "CRM-B-XXXX" }],
+    ["a missing field", { state: "none", tier: null, accounts: null, expiresAt: null }],
+    ["an unknown state", { ...none, state: "trial" }],
+    ["a tier without a licence", { ...none, tier: "basic", accounts: 1 }],
+    ["accounts that do not match the tier", { ...active, accounts: 10 }],
+    ["an expiry that is not an ISO instant", { ...active, expiresAt: "13 Dec 2027" }],
+    ["an expired licence with no date", { ...active, state: "expired", expiresAt: null }],
+    ["a reason outside invalid", { ...active, reason: "forged" }],
+    ["no reason when invalid", { state: "invalid", tier: null, accounts: null, expiresAt: null, reason: null }],
+    ["an unknown reason", { state: "invalid", tier: null, accounts: null, expiresAt: null, reason: "boom" }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmLicenceStatus(value)).toThrow();
+  });
+
+  it.each([
+    ["a code field", { saved: true, refusal: null, status: active, code: "CRM-B-XXXX" }],
+    ["saved with a refusal", { saved: true, refusal: "forged", status: active }],
+    ["saved without an active licence", { saved: true, refusal: null, status: none }],
+    ["refused without a refusal", { saved: false, refusal: null, status: active }],
+    ["an unknown refusal", { saved: false, refusal: "boom", status: active }],
+  ])("refuses a save result with %s", (_name, value) => {
+    expect(() => decodeCrmLicenceSaveResult(value)).toThrow();
   });
 });

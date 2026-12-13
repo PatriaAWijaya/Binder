@@ -1,6 +1,6 @@
 # CRM foundation integration interface
 
-Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, six Python MCP skill servers, and WAHA bundle packaging remain held for their own stages.
+Status: integrated into the Electron main process on branch `binder` after the OpenBot v0.88.0 rebase merge. The runtime, database gateway, IPC contract, preload decoding, i18n panel, licence gate, redacted child logs, and PGlite packaging configuration are wired. Tahap 3 Kelompok A adds the WhatsApp gateway service and its main process client, proven against a fake gateway contract and an isolated real WAHA NOWEB instance. Kelompok B adds the in app QR linking surface: link IPC, strict preload decoding, an honest link state machine, and the QR panel on the local CRM Studio page, proven against the fake gateway. Kelompok C adds the licence code entry screen and prepares the WAHA sidecar packaging without compiling an installer: `scripts/waha-bundle.ts` prunes WAHA to a NOWEB production bundle for `resources/waha`, and `electron-builder.yml` carries it as an extra resource on macOS, Windows, and Linux. No real QR scan or number pairing has happened yet. That gate waits for Patria with a test phone. Installer compilation, live Postgres data migration, Mac clean install gates, Python runtime packaging, the full three column Studio, and six Python MCP skill servers remain held for their own stages.
 
 ## Modules
 
@@ -10,6 +10,7 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | Supervisor | `plugins/crm-studio/foundation/supervisor/` | Service order, health checks, bounded restart, rollback, honest aggregate status |
 | Activation frame | `src/renderer/src/features/crm/activation/` | Four status states, one primary action, plain recovery reasons, injected port and text |
 | WhatsApp link panel | `src/renderer/src/features/crm/whatsapp/` | Five link states, QR drawn in the app, bounded scan polling, one primary action, plain recovery reasons, injected port and text |
+| Licence panel | `src/renderer/src/features/crm/licence/` | Five licence states, yearly prices, one code field and one primary action, plain refusal reasons, injected port and text |
 
 ## Ownership
 
@@ -119,6 +120,8 @@ Commands:
 | `app:start-crm-whatsapp-link` | Start linking explicitly, or reconnect or relink by state |
 | `app:get-crm-whatsapp-qr` | Return the link state with a fresh QR while waiting |
 | `app:disconnect-crm-whatsapp-link` | Log out and delete the WhatsApp session |
+| `app:get-crm-licence` | Return the licence state, never the code |
+| `app:save-crm-licence` | Check a typed code in full, then seal it. A wrong code changes nothing |
 
 Add a status change event after the first snapshot. Validate every payload in preload. Keep sender validation and navigation policy unchanged.
 
@@ -127,6 +130,12 @@ The WhatsApp link payload is `{ state, reason, qr }` and nothing else. The reaso
 ## Licence gate
 
 Activation checks the annual channel licence before any service starts. The owner account is exempt. A missing or expired licence returns `license-expired` and starts nothing. Licence secrets stay in the existing secure store. Status payloads never carry licence keys, account handles, or tokens.
+
+The licence screen sits beside the activation panel on the local page, behind the same local only gate. Prices are unchanged: Basic Rp600.000 per year for one account, Business Rp1.000.000 for five accounts, Premium Rp1.500.000 for ten accounts. The status payload is `{ state, tier, accounts, expiresAt, reason }` with state `owner`, `none`, `active`, `expired`, or `invalid`. Tier, account limit, and expiry appear only when the stored code passed its signature check. A sealed file that cannot be opened reads as `invalid` with reason `unreadable`, not as no licence, and the file is left alone. The owner account reads as `owner`. The panel states that no code is needed and shows no field.
+
+Saving is checked in the main process before anything is written: shape, revocation, signature, and expiry. A misshapen, forged, revoked, or expired code is refused with a plain reason and the stored licence is untouched, so a wrong code never removes a licence that still works. A valid code is canonicalised to the issued `CRM-<tier>-<blocks>` shape and sealed with the same secure store cipher into the same `licence.enc` path as provisioning, with a read back check after the atomic rename. When the cipher cannot persist, the save is refused as `storage` and nothing is written in plain text. The save result is `{ saved, refusal, status }`. The typed code never returns to the renderer, and never enters a log or a status payload. After a valid save, the panel primary action tries activation again from the same screen. The preload decoder is strict: exact fields, tier and account limit must agree, expiry must be an ISO instant, and a reason belongs to the invalid state only.
+
+Proof: `scripts/crm-licence-e2e.ts` runs the real runtime licence path with a throwaway key pair. It covers no licence, a misshapen code refused before any write, a valid code typed in lower case sealed and read back, forged and expired codes refused with the old licence byte identical, payloads with no code, the owner exemption with no save, expired and invalid stored states, an unreadable sealed file replaced by a valid save, and a cipher that cannot persist refused as `storage`. The DOM panel test sits beside the panel.
 
 ## Renderer connection
 
@@ -146,6 +155,12 @@ Restart is bounded. A service that keeps failing ends in failed state. The super
 
 PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpacks the service host and the PGlite packages so WASM and data assets keep real paths. No installer was compiled in this integration step, so installer size and packaged asset loading still need their own measured gate. Python runtime packaging remains a later stage. The current Studio UI child serves a local counts page, the worker polls queue counts and sends nothing, and the MCP child serves read only health and counts tools.
 
+The WAHA sidecar bundle is prepared by `scripts/waha-bundle.ts`. It is a build output at `resources/waha`, ignored by git, prepared on the machine that builds each platform installer from a WAHA checkout already built for that platform. The bundle keeps `dist` without the dashboard, tests, source maps, and type declarations, plus the production dependency closure for NOWEB. Chromium, puppeteer, whatsapp-web.js, and the WPP packages are dropped. The WAHA session manager loads every engine module at boot, so the WEBJS, WPP, and GOWS session modules become small stubs that refuse honestly if a session ever asks for them. The app always sets `WHATSAPP_DEFAULT_ENGINE=NOWEB` and disables the dashboard and Swagger, so the pruned dashboard is never served. Native packages for other platforms and architectures are dropped by `--platform` and `--arch`. The Apache 2.0 licence travels as `LICENSE` with a `NOTICE` that names the origin and the changes. `bundle-manifest.json` records the measured size per component.
+
+Measured on this Linux x64 VM on 13 Dec 2026 from the live WAHA build, whose `dist` was 68 MB and `node_modules` 953 MB before pruning. The pruned bundle is 600 packages with no missing dependency. `dist` is 2.6 MB and production `node_modules` is 203.7 MB, for 206.4 MB in total. A gzip tarball of the bundle is 65 MB. Against the v0.1.4 DMG reference of 291 MB, the sidecar alone projects an installer near 356 MB before the other bundled parts, inside the NOWEB projection of 450 to 550 MB. The largest kept components are the canvas native package, the sharp native packages, OpenTelemetry, and NestJS. They stay because NOWEB media and boot paths load them. The pruned bundle was proven isolated on a separate port with a temporary store and no session: ping, authenticated health, empty session list, dashboard and Swagger off, loopback only sockets, and a clean stop, 10 of 10 through `scripts/crm-whatsapp-engine-proof.ts`. That proof found one real pruning bug first. A nested readable-stream copy needs the `process` package, so the closure now traverses nested `node_modules` dependencies too.
+
+`electron-builder.yml` carries `resources/waha` as a root extra resource named `waha`, so the macOS DMG and zip, the Windows NSIS installer, and the Linux AppImage all receive it outside the asar, where the launcher can start `dist/main.js` by path and native addons keep real paths. The launcher itself stays in `asarUnpack`. The bundle content differs per platform because it is prepared on each build machine. Two limits stay honest. Native addons in the bundle are built for the Node ABI of the WAHA build machine. The packaged app runs the sidecar through Electron `utilityProcess`, so the packaging stage must rebuild or verify those addons against the Electron ABI before an installer is claimed. Windows has no real machine proof yet, so the Windows bundle, its native addons, and the QR flow there remain unproven beyond configuration.
+
 ## Integration state
 
 1. Database and supervisor construction is in the main process behind a local only gate.
@@ -153,9 +168,10 @@ PGlite and pgvector are in the app dependency graph. `electron-builder.yml` unpa
 3. IPC contract, preload decoding, status event, renderer port, i18n, and local panel are wired.
 4. The six service graph is registered in dependency order with reverse stop and partial rollback.
 5. WhatsApp link IPC, strict preload decoding, the link state machine, the main process watcher, and the QR panel are wired on the local page only.
-6. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
-7. Windows user experience remains unproven without a real Windows machine.
+6. Licence status and save IPC, strict preload decoding, and the licence panel are wired on the local page only. The WAHA bundle script and the three platform extra resource configuration are prepared without compiling.
+7. Clean install and upgrade gates on Mac still wait for Patria to activate the Mac.
+8. Windows user experience remains unproven without a real Windows machine.
 
 ## Deliberately held
 
-Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, WAHA bundle packaging into resources (including native dependency rebuild for the Electron ABI), a real QR scan and number pairing gate with Patria and a test phone, Python runtime packaging, the full three column Studio UI, six Python MCP skill servers and agent registration, channel dispatch beyond the test number guard, and a licence code entry screen. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
+Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, Python runtime packaging, the full three column Studio UI, six Python MCP skill servers and agent registration, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.

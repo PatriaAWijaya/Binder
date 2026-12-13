@@ -340,6 +340,11 @@ export function appIpcHandlers({
       startCrmWhatsappLink: handler(() => crmStudio.startWhatsappLink()),
       getCrmWhatsappQr: handler(() => crmStudio.whatsappLinkQr()),
       disconnectCrmWhatsappLink: handler(() => crmStudio.disconnectWhatsappLink()),
+      // The licence screen. Local only. The status never carries the code.
+      // The typed code is bounded here and checked in full in the runtime
+      // before it is sealed. A wrong code changes nothing.
+      getCrmLicence: handler(() => crmStudio.licenceStatus()),
+      saveCrmLicence: payloadHandler(stringPayload("licence code", 1024), (code) => crmStudio.saveLicence(code)),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

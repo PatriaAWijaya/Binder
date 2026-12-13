@@ -79,3 +79,5 @@ keys
 
 # Persistent local development identity and migration recovery.
 .openbot/
+# WAHA sidecar bundle, prepared per platform by scripts/waha-bundle.ts
+resources/waha/

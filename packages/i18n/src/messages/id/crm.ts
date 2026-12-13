@@ -452,4 +452,64 @@ export const messages = {
   "crm.whatsapp.recovery.passkeyRequired": "Tautkan Ulang WhatsApp",
   "crm.whatsapp.recovery.unlinkIncomplete": "Periksa Lagi",
   "crm.whatsapp.recovery.unknown": "Tautkan Ulang WhatsApp",
+
+  // Layar lisensi CRM Studio lokal. Kode diperiksa dan disegel di komputer ini.
+  "crm.licence.title": "Lisensi CRM Studio",
+  "crm.licence.description":
+    "Masukkan kode lisensi yang Anda terima sesudah pembayaran. Kode diperiksa di komputer ini dan disimpan tersegel. Kode tidak pernah ditampilkan lagi.",
+  "crm.licence.statusHeading": "Status lisensi",
+  "crm.licence.loading": "Membaca status lisensi.",
+  "crm.licence.status.owner": "Akun pemilik",
+  "crm.licence.status.none": "Belum ada lisensi",
+  "crm.licence.status.active": "Lisensi aktif",
+  "crm.licence.status.expired": "Lisensi kedaluwarsa",
+  "crm.licence.status.invalid": "Lisensi tidak bisa dipakai",
+  "crm.licence.statusDescription.owner":
+    "Akun ini adalah akun pemilik. CRM Studio berjalan tanpa kode lisensi, jadi tidak ada yang perlu dimasukkan di sini.",
+  "crm.licence.statusDescription.none":
+    "CRM Studio membutuhkan kode lisensi sebelum bisa dinyalakan. Masukkan kode Anda di bawah ini.",
+  "crm.licence.statusDescription.active": "Lisensi Anda aktif.",
+  "crm.licence.statusDescription.expired":
+    "Lisensi Anda sudah berakhir. Masukkan kode perpanjangan di bawah ini supaya CRM Studio bisa dinyalakan lagi.",
+  "crm.licence.statusDescription.invalid":
+    "Lisensi yang tersimpan tidak bisa dipakai. Masukkan kode yang valid di bawah ini.",
+  "crm.licence.tier.basic": "Basic",
+  "crm.licence.tier.business": "Business",
+  "crm.licence.tier.premium": "Premium",
+  "crm.licence.activeDetail": "Lisensi {tier}. Batas {accounts} akun. Berakhir {date}.",
+  "crm.licence.activeDetailNoExpiry": "Lisensi {tier}. Batas {accounts} akun. Tanpa tanggal berakhir.",
+  "crm.licence.expiredDetail": "Lisensi {tier}. Batas {accounts} akun. Berakhir {date}.",
+  "crm.licence.pricesHeading": "Harga tahunan per channel",
+  "crm.licence.price.basic": "Basic Rp600.000 per tahun untuk 1 akun",
+  "crm.licence.price.business": "Business Rp1.000.000 per tahun untuk 5 akun",
+  "crm.licence.price.premium": "Premium Rp1.500.000 per tahun untuk 10 akun",
+  "crm.licence.codeLabel": "Kode lisensi",
+  "crm.licence.codePlaceholder": "CRM-B-XXXX-XXXX",
+  "crm.licence.codeHelp":
+    "Tempel seluruh kode persis seperti yang Anda terima. Spasi dan huruf besar kecil tidak berpengaruh.",
+  "crm.licence.action.save": "Aktifkan Lisensi",
+  "crm.licence.action.saveNew": "Simpan Kode Lisensi Baru",
+  "crm.licence.action.activate": "Nyalakan CRM Studio",
+  "crm.licence.action.retryActivate": "Coba Nyalakan Lagi",
+  "crm.licence.action.enterAnother": "Masukkan Kode Lain",
+  "crm.licence.action.busy": "Sedang Bekerja",
+  "crm.licence.saved": "Kode lisensi tersimpan. Sekarang nyalakan CRM Studio.",
+  "crm.licence.activationActive": "CRM Studio aktif dan siap dipakai.",
+  "crm.licence.activationFailed": "CRM Studio belum bisa dinyalakan. Baca status aktivasi di atas lalu coba lagi.",
+  "crm.licence.reason.format":
+    "Kode yang tersimpan bentuknya tidak tepat. Kode mungkin tidak lengkap atau tersalin sebagian.",
+  "crm.licence.reason.forged":
+    "Kode yang tersimpan tidak lolos pemeriksaan tanda tangan. Kode mungkin berubah atau salah ketik.",
+  "crm.licence.reason.revoked": "Kode lisensi ini sudah ditarik. Minta kode pengganti.",
+  "crm.licence.reason.unreadable":
+    "Lisensi yang tersimpan tidak bisa dibuka di komputer ini. Masukkan kode Anda lagi untuk menggantinya.",
+  "crm.licence.refusal.format": "Kode itu bentuknya tidak tepat. Pastikan seluruh kode tertempel lalu coba lagi.",
+  "crm.licence.refusal.forged":
+    "Kode itu tidak lolos pemeriksaan tanda tangan. Periksa setiap karakternya lalu coba lagi. Lisensi Anda yang sekarang tidak berubah.",
+  "crm.licence.refusal.revoked":
+    "Kode lisensi itu sudah ditarik. Minta kode pengganti. Lisensi Anda yang sekarang tidak berubah.",
+  "crm.licence.refusal.expired":
+    "Kode itu sudah berakhir. Masukkan kode perpanjangan. Lisensi Anda yang sekarang tidak berubah.",
+  "crm.licence.refusal.storage":
+    "Kode belum bisa disimpan dengan aman di komputer ini. Tidak ada yang tersimpan. Coba lagi dan hubungi bantuan bila tetap gagal.",
 } as const satisfies PartialTranslation<typeof source>;

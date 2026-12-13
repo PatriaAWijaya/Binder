@@ -1822,6 +1822,18 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     getCrmWhatsappQr: async () => mockCrmWhatsappLink(),
     disconnectCrmWhatsappLink: async () => mockCrmWhatsappLink("unlinked"),
     onCrmWhatsappLinkStatus: () => () => undefined,
+    getCrmLicence: async () => ({
+      state: "none" as const,
+      tier: null,
+      accounts: null,
+      expiresAt: null,
+      reason: null,
+    }),
+    saveCrmLicence: async () => ({
+      saved: false,
+      refusal: "format" as const,
+      status: { state: "none" as const, tier: null, accounts: null, expiresAt: null, reason: null },
+    }),
     voice: mockVoice.voice,
     workflows: (() => {
       const workflows = mockWorkflows(

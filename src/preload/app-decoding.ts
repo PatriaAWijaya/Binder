@@ -54,6 +54,8 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmLicenceSaveResult,
+  type CrmLicenceStatus,
   type CrmStudioServiceStatus,
   type CrmStudioStatus,
   type CrmWhatsappLinkStatus,
@@ -1082,4 +1084,80 @@ export function decodeCrmWhatsappLinkStatus(value: unknown): CrmWhatsappLinkStat
     throw new Error("Invalid CRM WhatsApp QR for this state.");
   }
   return { state, reason, qr };
+}
+
+const CRM_LICENCE_STATES = ["owner", "none", "active", "expired", "invalid"] as const;
+const CRM_LICENCE_TIERS = ["basic", "business", "premium"] as const;
+const CRM_LICENCE_REASONS = ["format", "forged", "revoked", "unreadable"] as const;
+const CRM_LICENCE_REFUSALS = ["format", "forged", "revoked", "expired", "storage"] as const;
+const CRM_LICENCE_ACCOUNTS = { basic: 1, business: 5, premium: 10 } as const;
+
+function isIsoInstant(value: unknown): boolean {
+  if (!isString(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString() === value;
+}
+
+/**
+ * Strict decoder for the licence status payload. Exactly five fields cross.
+ * Tier, account limit, and expiry belong to a code that passed its signature
+ * check. A reason belongs to the invalid state only. Any extra field or
+ * wrong combination rejects the whole payload, so the licence code can never
+ * ride along under a new name.
+ */
+export function decodeCrmLicenceStatus(value: unknown): CrmLicenceStatus {
+  const status = decodeRecord(value, "CRM licence status");
+  const keys = Object.keys(status).sort();
+  if (
+    keys.length !== 5 ||
+    keys[0] !== "accounts" ||
+    keys[1] !== "expiresAt" ||
+    keys[2] !== "reason" ||
+    keys[3] !== "state" ||
+    keys[4] !== "tier"
+  ) {
+    throw new Error("Invalid CRM licence fields.");
+  }
+  const { state, tier, accounts, expiresAt, reason } = status;
+  if (!isOneOf(CRM_LICENCE_STATES, state)) throw new Error("Invalid CRM licence state.");
+  if (state === "active" || state === "expired") {
+    if (!isOneOf(CRM_LICENCE_TIERS, tier)) throw new Error("Invalid CRM licence tier.");
+    if (accounts !== CRM_LICENCE_ACCOUNTS[tier]) throw new Error("Invalid CRM licence accounts.");
+    const expiry = expiresAt === null ? null : isString(expiresAt) && isIsoInstant(expiresAt) ? expiresAt : undefined;
+    if (expiry === undefined) throw new Error("Invalid CRM licence expiry.");
+    if (state === "expired" && expiry === null) throw new Error("Invalid CRM licence expiry.");
+    if (reason !== null) throw new Error("Invalid CRM licence reason for this state.");
+    return { state, tier, accounts: CRM_LICENCE_ACCOUNTS[tier], expiresAt: expiry, reason };
+  }
+  if (tier !== null || accounts !== null || expiresAt !== null) {
+    throw new Error("Invalid CRM licence fields for this state.");
+  }
+  if (state === "invalid") {
+    if (!isOneOf(CRM_LICENCE_REASONS, reason)) throw new Error("Invalid CRM licence reason.");
+  } else if (reason !== null) {
+    throw new Error("Invalid CRM licence reason for this state.");
+  }
+  return { state, tier, accounts, expiresAt, reason };
+}
+
+/** Strict decoder for the licence save result. The typed code never returns. */
+export function decodeCrmLicenceSaveResult(value: unknown): CrmLicenceSaveResult {
+  const result = decodeRecord(value, "CRM licence save result");
+  const keys = Object.keys(result).sort();
+  if (keys.length !== 3 || keys[0] !== "refusal" || keys[1] !== "saved" || keys[2] !== "status") {
+    throw new Error("Invalid CRM licence save fields.");
+  }
+  const { saved, refusal } = result;
+  if (typeof saved !== "boolean") throw new Error("Invalid CRM licence save flag.");
+  if (refusal !== null && !isOneOf(CRM_LICENCE_REFUSALS, refusal)) {
+    throw new Error("Invalid CRM licence save refusal.");
+  }
+  const status = decodeCrmLicenceStatus(result.status);
+  if (saved && (refusal !== null || status.state !== "active")) {
+    throw new Error("Invalid CRM licence save result for a saved code.");
+  }
+  if (!saved && refusal === null && status.state !== "owner") {
+    throw new Error("Invalid CRM licence save result for a refused code.");
+  }
+  return { saved, refusal, status };
 }

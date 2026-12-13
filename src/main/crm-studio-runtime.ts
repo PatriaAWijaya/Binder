@@ -21,7 +21,13 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { CrmStudioReason, CrmStudioStatus, CrmWhatsappLinkStatus } from "@openbot/contracts/ipc";
+import type {
+  CrmLicenceSaveResult,
+  CrmLicenceStatus,
+  CrmStudioReason,
+  CrmStudioStatus,
+  CrmWhatsappLinkStatus,
+} from "@openbot/contracts/ipc";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import {
   type CrmDatabase,
@@ -34,7 +40,13 @@ import {
   Supervisor,
 } from "../../plugins/crm-studio/foundation/supervisor/index";
 import { CrmDatabaseGateway } from "./crm-database-gateway";
-import { type CrmLicenceCipher, checkCrmLicence } from "./crm-licence";
+import {
+  type CrmLicenceCipher,
+  type CrmLicenceInfo,
+  checkCrmLicence,
+  readCrmLicenceStatus,
+  saveCrmLicenceCode,
+} from "./crm-licence";
 import {
   CrmWhatsappGateway,
   loadOrCreateWhatsappApiKey,
@@ -230,6 +242,16 @@ interface ActivationState {
   whatsapp: CrmWhatsappGateway;
   webhook: WhatsappWebhookReceiver;
   webhookSecret: string;
+}
+
+function toLicenceStatus(info: CrmLicenceInfo): CrmLicenceStatus {
+  return {
+    state: info.state,
+    tier: info.tier,
+    accounts: info.accounts,
+    expiresAt: info.expiresAt === null ? null : new Date(info.expiresAt).toISOString(),
+    reason: info.reason,
+  };
 }
 
 export class CrmStudioRuntime {
@@ -480,6 +502,47 @@ export class CrmStudioRuntime {
     if (this.snapshot().state !== "active") return null;
     const port = this.#activation?.supervisor?.getService("crm-studio-ui")?.port;
     return port ? `http://127.0.0.1:${port}/` : null;
+  }
+
+  /**
+   * The licence state for the licence screen. No code, client name, or path
+   * crosses. The owner account reads as owner and needs no code.
+   */
+  async licenceStatus(): Promise<CrmLicenceStatus> {
+    return toLicenceStatus(
+      await readCrmLicenceStatus({
+        rootDir: this.#options.rootDir,
+        accountName: this.#options.accountName,
+        publicKeyHex: this.#options.licencePublicKeyHex,
+        cipher: this.#options.licenceCipher,
+      }),
+    );
+  }
+
+  /**
+   * Saves a licence code typed on the licence screen. Serialized with
+   * activation, so a save cannot race the gate. A wrong code changes
+   * nothing. After a valid save, activation can be tried again at once, and
+   * a running runtime follows the new expiry.
+   */
+  saveLicence(code: string): Promise<CrmLicenceSaveResult> {
+    return this.#serialize(async () => {
+      const outcome = await saveCrmLicenceCode({
+        rootDir: this.#options.rootDir,
+        accountName: this.#options.accountName,
+        publicKeyHex: this.#options.licencePublicKeyHex,
+        cipher: this.#options.licenceCipher,
+        code,
+      });
+      if (outcome.saved) {
+        this.#licenceExpiresAt = outcome.status.expiresAt;
+        if (this.snapshot().state === "active") this.#startExpiryWatch();
+        this.#options.log?.("crm licence code saved from the licence screen");
+      } else if (outcome.refusal) {
+        this.#options.log?.(`crm licence code refused: ${outcome.refusal}`);
+      }
+      return { saved: outcome.saved, refusal: outcome.refusal, status: toLicenceStatus(outcome.status) };
+    });
   }
 
   activate(): Promise<CrmStudioStatus> {

@@ -658,6 +658,42 @@ export interface CrmWhatsappLinkStatus {
   qr: string | null;
 }
 
+/**
+ * The CRM Studio licence state on this computer, for the licence screen. The
+ * licence code itself never crosses IPC. Tier, account limit, and expiry are
+ * present only when the stored code passed its signature check.
+ */
+export type CrmLicenceState = "owner" | "none" | "active" | "expired" | "invalid";
+
+export type CrmLicenceTierName = "basic" | "business" | "premium";
+
+/** Why a stored licence cannot be used. A plain code, never a message. */
+export type CrmLicenceInvalidReason = "format" | "forged" | "revoked" | "unreadable";
+
+export interface CrmLicenceStatus {
+  state: CrmLicenceState;
+  tier: CrmLicenceTierName | null;
+  /** The account limit of the tier: Basic 1, Business 5, Premium 10. */
+  accounts: number | null;
+  /** When the licence ends, as ISO 8601 text. Null when it has no end date. */
+  expiresAt: string | null;
+  /** Non-null only in the invalid state. */
+  reason: CrmLicenceInvalidReason | null;
+}
+
+/** Why a typed licence code was not saved. The old licence stays in place. */
+export type CrmLicenceSaveRefusal = "format" | "forged" | "revoked" | "expired" | "storage";
+
+export interface CrmLicenceSaveResult {
+  saved: boolean;
+  /**
+   * Null when the code was saved, and when the owner account needs no code.
+   * The typed code is never part of this payload.
+   */
+  refusal: CrmLicenceSaveRefusal | null;
+  status: CrmLicenceStatus;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

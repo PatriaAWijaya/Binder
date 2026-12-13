@@ -59,6 +59,15 @@ asarUnpack:
   - node_modules/@electric-sql/pglite/**/*
   - node_modules/@electric-sql/pglite-pgvector/**/*
 extraResources:
+  # The WAHA NOWEB sidecar. `resources/waha` is a build output, prepared per
+  # platform before compiling with `bun scripts/waha-bundle.ts --source
+  # <waha checkout> --out resources/waha`. It sits outside the asar because
+  # the launcher starts `dist/main.js` by path and native addons need real
+  # paths. The same entry serves macOS, Windows, and Linux because the
+  # bundle content is prepared for the target platform. Native addons must
+  # match the Electron ABI. That rebuild is part of the packaging stage.
+  - from: resources/waha
+    to: waha
   - from: resources/managed-skills
     to: managed-skills
   - from: resources/plugin-catalog

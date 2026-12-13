@@ -447,4 +447,62 @@ export const messages = defineMessages("crm", {
   "crm.whatsapp.recovery.passkeyRequired": "Link WhatsApp Again",
   "crm.whatsapp.recovery.unlinkIncomplete": "Check Again",
   "crm.whatsapp.recovery.unknown": "Link WhatsApp Again",
+
+  // Local CRM Studio licence screen. The code is checked and sealed on this computer.
+  "crm.licence.title": "CRM Studio licence",
+  "crm.licence.description":
+    "Enter the licence code you received after payment. The code is checked on this computer and stored sealed. It is never shown again.",
+  "crm.licence.statusHeading": "Licence status",
+  "crm.licence.loading": "Reading the licence status.",
+  "crm.licence.status.owner": "Owner account",
+  "crm.licence.status.none": "No licence yet",
+  "crm.licence.status.active": "Licence active",
+  "crm.licence.status.expired": "Licence expired",
+  "crm.licence.status.invalid": "Licence cannot be used",
+  "crm.licence.statusDescription.owner":
+    "This account is the owner account. CRM Studio works without a licence code, so there is nothing to enter here.",
+  "crm.licence.statusDescription.none": "CRM Studio needs a licence code before it can turn on. Enter your code below.",
+  "crm.licence.statusDescription.active": "Your licence is active.",
+  "crm.licence.statusDescription.expired":
+    "Your licence has ended. Enter a renewed code below to turn CRM Studio on again.",
+  "crm.licence.statusDescription.invalid": "The stored licence cannot be used. Enter a valid code below.",
+  "crm.licence.tier.basic": "Basic",
+  "crm.licence.tier.business": "Business",
+  "crm.licence.tier.premium": "Premium",
+  "crm.licence.activeDetail": "{tier} licence. Account limit {accounts}. Ends {date}.",
+  "crm.licence.activeDetailNoExpiry": "{tier} licence. Account limit {accounts}. No end date.",
+  "crm.licence.expiredDetail": "{tier} licence. Account limit {accounts}. Ended {date}.",
+  "crm.licence.pricesHeading": "Yearly prices per channel",
+  "crm.licence.price.basic": "Basic Rp600,000 per year for 1 account",
+  "crm.licence.price.business": "Business Rp1,000,000 per year for 5 accounts",
+  "crm.licence.price.premium": "Premium Rp1,500,000 per year for 10 accounts",
+  "crm.licence.codeLabel": "Licence code",
+  "crm.licence.codePlaceholder": "CRM-B-XXXX-XXXX",
+  "crm.licence.codeHelp": "Paste the whole code exactly as you received it. Spaces and letter case do not matter.",
+  "crm.licence.action.save": "Activate Licence",
+  "crm.licence.action.saveNew": "Save New Licence Code",
+  "crm.licence.action.activate": "Turn On CRM Studio",
+  "crm.licence.action.retryActivate": "Try Turning On Again",
+  "crm.licence.action.enterAnother": "Enter Another Code",
+  "crm.licence.action.busy": "Working",
+  "crm.licence.saved": "The licence code is saved. Now turn CRM Studio on.",
+  "crm.licence.activationActive": "CRM Studio is active and ready to use.",
+  "crm.licence.activationFailed": "CRM Studio did not turn on. Read the activation status above, then try again.",
+  "crm.licence.reason.format":
+    "The stored code does not have the right shape. It may be incomplete or copied with missing parts.",
+  "crm.licence.reason.forged":
+    "The stored code did not pass its signature check. It may have been changed or typed with an error.",
+  "crm.licence.reason.revoked": "This licence code has been withdrawn. Ask for a replacement code.",
+  "crm.licence.reason.unreadable":
+    "The stored licence cannot be opened on this computer. Enter your code again to replace it.",
+  "crm.licence.refusal.format":
+    "That code does not have the right shape. Check that you pasted the whole code, then try again.",
+  "crm.licence.refusal.forged":
+    "That code did not pass its signature check. Check every character, then try again. Your current licence is unchanged.",
+  "crm.licence.refusal.revoked":
+    "That licence code has been withdrawn. Ask for a replacement code. Your current licence is unchanged.",
+  "crm.licence.refusal.expired":
+    "That code has already ended. Enter a renewed code. Your current licence is unchanged.",
+  "crm.licence.refusal.storage":
+    "The code could not be stored safely on this computer. Nothing was saved. Try again, and ask for help if it keeps failing.",
 });

@@ -28,6 +28,41 @@ type CrmLicenceTier = "A" | "B" | "C" | "UNIVERSAL";
 
 type CrmLicenceRefusal = "missing" | "format" | "forged" | "revoked" | "expired";
 
+/** Display tier for the licence screen. C is Basic, B is Business, A and the universal code are Premium. */
+export type CrmLicenceTierName = "basic" | "business" | "premium";
+
+/** Why a stored licence cannot be used. Plain codes only, never the code itself. */
+export type CrmLicenceInvalidReason = "format" | "forged" | "revoked" | "unreadable";
+
+/**
+ * The licence state the screen may see. It carries no code, no client name,
+ * and no path. Tier, account limit, and expiry are present only when the
+ * stored code passed its signature check.
+ */
+export interface CrmLicenceInfo {
+  state: "owner" | "none" | "active" | "expired" | "invalid";
+  tier: CrmLicenceTierName | null;
+  accounts: number | null;
+  expiresAt: number | null;
+  reason: CrmLicenceInvalidReason | null;
+}
+
+/** Why a typed code was not saved. The old licence stays in place. */
+export type CrmLicenceSaveRefusal = "format" | "forged" | "revoked" | "expired" | "storage";
+
+export interface CrmLicenceSaveOutcome {
+  saved: boolean;
+  refusal: CrmLicenceSaveRefusal | null;
+  status: CrmLicenceInfo;
+}
+
+const TIER_DISPLAY: Record<CrmLicenceTier, { name: CrmLicenceTierName; accounts: number }> = {
+  C: { name: "basic", accounts: 1 },
+  B: { name: "business", accounts: 5 },
+  A: { name: "premium", accounts: 10 },
+  UNIVERSAL: { name: "premium", accounts: 10 },
+};
+
 export type CrmLicenceVerdict =
   | { allowed: true; via: "owner" | "licence"; tier: CrmLicenceTier; expiresAt: number | null }
   | { allowed: false; refusal: CrmLicenceRefusal };
@@ -148,6 +183,8 @@ async function sealLicenceCode(rootDir: string, code: string, cipher: CrmLicence
     const temporary = `${target}.tmp`;
     await writeFile(temporary, `${sealed}\n`, { mode: 0o600 });
     await rename(temporary, target);
+    const readBack = await readFile(target, "utf8");
+    if (cipher.decrypt(Buffer.from(readBack.trim(), "base64")) !== code) return false;
     await rm(join(rootDir, "licence"), { force: true });
     return true;
   } catch {
@@ -177,6 +214,95 @@ export async function readStoredLicenceCode(rootDir: string, cipher?: CrmLicence
   }
 }
 
+type CodeVerdict =
+  | { kind: "valid"; parsed: ParsedLicence }
+  | { kind: "expired"; parsed: ParsedLicence }
+  | { kind: "invalid"; reason: "format" | "forged" | "revoked" };
+
+function evaluateCode(code: string, publicKeyHex: string, now: number): CodeVerdict {
+  let parsed: ParsedLicence;
+  try {
+    parsed = parseLicenceCode(code);
+  } catch {
+    return { kind: "invalid", reason: "format" };
+  }
+  if (REVOKED_NONCES.has(parsed.nonceHex)) return { kind: "invalid", reason: "revoked" };
+  if (!signatureValid(parsed, publicKeyHex)) return { kind: "invalid", reason: "forged" };
+  if (parsed.expiresAt !== null && parsed.expiresAt < now) return { kind: "expired", parsed };
+  return { kind: "valid", parsed };
+}
+
+function infoFromVerdict(verdict: CodeVerdict): CrmLicenceInfo {
+  if (verdict.kind === "invalid") {
+    return { state: "invalid", tier: null, accounts: null, expiresAt: null, reason: verdict.reason };
+  }
+  const display = TIER_DISPLAY[verdict.parsed.tier];
+  return {
+    state: verdict.kind === "valid" ? "active" : "expired",
+    tier: display.name,
+    accounts: display.accounts,
+    expiresAt: verdict.parsed.expiresAt,
+    reason: null,
+  };
+}
+
+/**
+ * The licence state for the screen. Owner first, then the stored code. A
+ * sealed file that exists but cannot be opened reads as invalid with the
+ * plain reason `unreadable`, not as no licence, and the file is left alone.
+ */
+export async function readCrmLicenceStatus(options: CrmLicenceGateOptions): Promise<CrmLicenceInfo> {
+  if (isOwner(options.accountName())) {
+    return { state: "owner", tier: null, accounts: null, expiresAt: null, reason: null };
+  }
+  const code = await readStoredLicenceCode(options.rootDir, options.cipher);
+  if (!code) {
+    const sealed = await readFile(join(options.rootDir, "licence.enc"), "utf8").catch(() => null);
+    if (sealed?.trim()) {
+      return { state: "invalid", tier: null, accounts: null, expiresAt: null, reason: "unreadable" };
+    }
+    return { state: "none", tier: null, accounts: null, expiresAt: null, reason: null };
+  }
+  const now = (options.now ?? Date.now)();
+  return infoFromVerdict(evaluateCode(code, options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX, now));
+}
+
+/** The canonical stored shape, as `lisensi.py` issues it: `CRM-<tier>-<blocks of four>`. */
+function canonicalLicenceCode(code: string): string | null {
+  const clean = code.replace(/[\s-]/gu, "").toUpperCase();
+  const match = /^CRM([ABCU])([A-Z2-9]+)$/u.exec(clean);
+  if (!match) return null;
+  const blocks = (match[2] ?? "").match(/.{1,4}/gu) ?? [];
+  return `CRM-${match[1]}-${blocks.join("-")}`;
+}
+
+/**
+ * Saves a code typed on the licence screen. The code is checked locally in
+ * full, format, revocation, signature, and expiry, before anything is
+ * written, so a wrong or expired code never replaces a licence that still
+ * works. A valid code is sealed with the same secure store cipher and the
+ * same `licence.enc` path as provisioning. When the cipher cannot persist,
+ * the save is refused with `storage` and nothing is written in plain text.
+ * The owner needs no code, so a save for the owner is a no op. The typed
+ * code never enters the outcome, a log, or an error.
+ */
+export async function saveCrmLicenceCode(
+  options: CrmLicenceGateOptions & { code: string },
+): Promise<CrmLicenceSaveOutcome> {
+  const current = await readCrmLicenceStatus(options);
+  if (current.state === "owner") return { saved: false, refusal: null, status: current };
+  const canonical = canonicalLicenceCode(options.code);
+  if (!canonical) return { saved: false, refusal: "format", status: current };
+  const now = (options.now ?? Date.now)();
+  const verdict = evaluateCode(canonical, options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX, now);
+  if (verdict.kind === "invalid") return { saved: false, refusal: verdict.reason, status: current };
+  if (verdict.kind === "expired") return { saved: false, refusal: "expired", status: current };
+  if (!options.cipher || !(await sealLicenceCode(options.rootDir, canonical, options.cipher))) {
+    return { saved: false, refusal: "storage", status: current };
+  }
+  return { saved: true, refusal: null, status: await readCrmLicenceStatus(options) };
+}
+
 /**
  * The gate itself. Owner first, then the stored code: format, revocation,
  * signature, expiry. It starts nothing and returns no secret.
@@ -187,17 +313,9 @@ export async function checkCrmLicence(options: CrmLicenceGateOptions): Promise<C
   }
   const code = await readStoredLicenceCode(options.rootDir, options.cipher);
   if (!code) return { allowed: false, refusal: "missing" };
-  let parsed: ParsedLicence;
-  try {
-    parsed = parseLicenceCode(code);
-  } catch {
-    return { allowed: false, refusal: "format" };
-  }
-  if (REVOKED_NONCES.has(parsed.nonceHex)) return { allowed: false, refusal: "revoked" };
-  if (!signatureValid(parsed, options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX)) {
-    return { allowed: false, refusal: "forged" };
-  }
   const now = (options.now ?? Date.now)();
-  if (parsed.expiresAt !== null && parsed.expiresAt < now) return { allowed: false, refusal: "expired" };
-  return { allowed: true, via: "licence", tier: parsed.tier, expiresAt: parsed.expiresAt };
+  const verdict = evaluateCode(code, options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX, now);
+  if (verdict.kind === "invalid") return { allowed: false, refusal: verdict.reason };
+  if (verdict.kind === "expired") return { allowed: false, refusal: "expired" };
+  return { allowed: true, via: "licence", tier: verdict.parsed.tier, expiresAt: verdict.parsed.expiresAt };
 }

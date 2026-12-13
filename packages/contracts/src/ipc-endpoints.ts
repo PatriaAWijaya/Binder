@@ -220,6 +220,8 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmLicenceSaveResult,
+  CrmLicenceStatus,
   CrmStudioReason,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
@@ -1096,6 +1098,11 @@ export const IPC_ENDPOINTS = {
     getCrmWhatsappQr: request<undefined, CrmWhatsappLinkStatus>()("app:get-crm-whatsapp-qr"),
     disconnectCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:disconnect-crm-whatsapp-link"),
     crmWhatsappLinkStatus: event<CrmWhatsappLinkStatus>()("app:crm-whatsapp-link-status"),
+    // The CRM Studio licence screen. Local only, like activation. The status
+    // payload never carries the licence code. The save payload is the code the
+    // person typed, checked in the main process before it is sealed.
+    getCrmLicence: request<undefined, CrmLicenceStatus>()("app:get-crm-licence"),
+    saveCrmLicence: request<string, CrmLicenceSaveResult>()("app:save-crm-licence"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",
