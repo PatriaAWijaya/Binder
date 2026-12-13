@@ -759,6 +759,10 @@ export interface CrmStudioDraftRow {
   body: string;
   /** ISO 8601 text. */
   createdAt: string;
+  /** Approved into the queue. The queue is not sent, dispatch is locked. */
+  queued: boolean;
+  /** Plain hold note, for quiet hours or a full cap. Null when none. */
+  queueNote: string | null;
 }
 
 export interface CrmStudioOverview {

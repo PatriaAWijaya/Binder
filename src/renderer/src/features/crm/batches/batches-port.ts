@@ -37,6 +37,7 @@ export interface CrmBatchesText {
   quietNote: string;
   killNote: string;
   sentNote: string;
+  postingLink: string;
   actionFailed: string;
   approveDone: string;
   killDone: string;

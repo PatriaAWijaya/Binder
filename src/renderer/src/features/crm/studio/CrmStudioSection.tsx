@@ -229,6 +229,8 @@ export function CrmStudioSection(): JSX.Element {
       },
     },
     draftsHeading: t("crm.studio.draftsHeading"),
+    queueNote: t("crm.studio.queueNote"),
+    queuedLabel: t("crm.studio.queuedLabel"),
     emptyDrafts: t("crm.studio.emptyDrafts"),
     draftFor: (leadName) => t("crm.studio.draftFor", { name: leadName }),
     emptyLeads: t("crm.studio.emptyLeads"),

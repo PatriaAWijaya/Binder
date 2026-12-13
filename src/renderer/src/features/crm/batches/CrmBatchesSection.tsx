@@ -38,6 +38,7 @@ export function CrmBatchesSection(): JSX.Element {
     quietNote: t("crm.batches.quietNote"),
     killNote: t("crm.batches.killNote"),
     sentNote: t("crm.batches.sentNote"),
+    postingLink: t("crm.batches.postingLink"),
     actionFailed: t("crm.batches.actionFailed"),
     approveDone: t("crm.batches.approveDone"),
     killDone: t("crm.batches.killDone"),

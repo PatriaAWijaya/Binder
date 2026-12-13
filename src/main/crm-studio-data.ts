@@ -128,12 +128,14 @@ const SQL_DRAFTS = `
     m.isi AS body,
     m.waktu AS created_at,
     l.tertahan AS held,
-    ls.kategori AS stage
+    ls.kategori AS stage,
+    m.status AS status,
+    m.catatan_antrean AS queue_note
   FROM messages m
   JOIN leads l ON l.id = m.lead_id
   LEFT JOIN campaigns c ON c.id = m.campaign_id
   LEFT JOIN lead_stages ls ON ls.lead_id = l.id
-  WHERE m.status = 'draf' AND m.arah = 'keluar'
+  WHERE m.status IN ('draf', 'antrean') AND m.arah = 'keluar'
   ORDER BY m.waktu DESC, m.id DESC
   LIMIT 100`;
 
@@ -302,6 +304,8 @@ function mapDraftRow(row: Row): CrmStudioDraftRow {
     createdAt: isoText(row.created_at),
     held: row.held === true,
     stage: stageOf(row.stage),
+    queued: row.status === "antrean",
+    queueNote: nullableText(row.queue_note, 300),
   };
 }
 

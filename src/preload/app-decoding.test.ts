@@ -37,6 +37,8 @@ import {
   decodeCrmMigrationStatus,
   decodeCrmPaymentApplications,
   decodeCrmPlanBatchesResult,
+  decodeCrmPostingResult,
+  decodeCrmPostingStatus,
   decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
@@ -1056,6 +1058,8 @@ describe("CRM Studio data decoding", () => {
         channel: "whatsapp",
         body: "Draf sintetis",
         createdAt: "2026-12-13T00:00:00.000Z",
+        queued: true,
+        queueNote: "Disetujui, ditahan di antrean: jam tenang 21.00 sampai 08.00 WIB.",
       },
     ],
   };
@@ -1243,13 +1247,14 @@ describe("CRM jobs decoding", () => {
   const zero = { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 };
 
   it("keeps an active queue and an inactive empty queue", () => {
-    expect(decodeCrmJobsStatus({ state: "active", jobs: [job], counts }).jobs[0]?.reason).toBe(
+    const runner = { health: "ok", pollFailures: 0, backoffMs: 0 };
+    expect(decodeCrmJobsStatus({ state: "active", jobs: [job], counts, runner }).jobs[0]?.reason).toBe(
       "scrape_awaiting_verdict",
     );
-    expect(decodeCrmJobsStatus({ state: "inactive", jobs: [], counts: zero }).counts.total).toBe(0);
+    expect(decodeCrmJobsStatus({ state: "inactive", jobs: [], counts: zero, runner }).counts.total).toBe(0);
     expect(
-      decodeCrmJobsStatus({ state: "active", jobs: [{ ...job, reason: "scrape_consent_required" }], counts }).jobs[0]
-        ?.reason,
+      decodeCrmJobsStatus({ state: "active", jobs: [{ ...job, reason: "scrape_consent_required" }], counts, runner })
+        .jobs[0]?.reason,
     ).toBe("scrape_consent_required");
   });
 
@@ -1406,6 +1411,7 @@ describe("CRM scrape settings decoding", () => {
   const on = {
     state: "active",
     forceEnabled: true,
+    forceConfirmed: true,
     forceChangedAt: "2026-12-13T03:00:00.000Z",
     intervalMs: 3000,
   };
@@ -1418,6 +1424,7 @@ describe("CRM scrape settings decoding", () => {
       decodeCrmScrapeSettingsStatus({
         state: "inactive",
         forceEnabled: false,
+        forceConfirmed: false,
         forceChangedAt: null,
         intervalMs: null,
       }).forceEnabled,
@@ -1625,5 +1632,57 @@ describe("CRM payment applications decoding", () => {
     ["an unknown status", { state: "allowed", reason: null, applications: [{ ...application, status: "lunas" }] }],
   ])("refuses a result with %s", (_name, value) => {
     expect(() => decodeCrmPaymentApplications(value)).toThrow();
+  });
+});
+
+describe("CRM posting decoding", () => {
+  const status = {
+    state: "active",
+    channels: [
+      { channel: "threads", available: true, connected: false, capUsedToday: 0 },
+      { channel: "telegram", available: true, connected: false, capUsedToday: 2 },
+      { channel: "whatsapp", available: true, connected: false, capUsedToday: 1 },
+      { channel: "facebook", available: false, connected: false, capUsedToday: 0 },
+    ],
+    schedules: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        channel: "telegram",
+        target: "@grup-sintetis",
+        body: "Posting sintetis",
+        mediaName: null,
+        publishAt: "2026-12-13T03:00:00.000Z",
+        state: "menunggu",
+        postId: null,
+        postUrl: null,
+        publishedAt: null,
+        late: false,
+        attempts: 0,
+        error: null,
+      },
+    ],
+    gate: { killSwitch: false, capHarian: 100 },
+  };
+
+  it("keeps honest channels, schedules, and gate", () => {
+    expect(decodeCrmPostingStatus(status)).toEqual(status);
+    expect(decodeCrmPostingResult({ done: true, reason: null, id: status.schedules[0]?.id }).done).toBe(true);
+    expect(decodeCrmPostingResult({ done: false, reason: "outside-window", id: null }).reason).toBe("outside-window");
+  });
+
+  it.each([
+    ["a token field", { ...status, token: "secret" }],
+    [
+      "an unknown channel",
+      { ...status, channels: [{ channel: "myspace", available: true, connected: false, capUsedToday: 0 }] },
+    ],
+    [
+      "a connected unavailable channel",
+      { ...status, channels: [{ channel: "facebook", available: false, connected: true, capUsedToday: 0 }] },
+    ],
+    ["schedules while inactive", { ...status, state: "inactive" }],
+    ["an unknown schedule state", { ...status, schedules: [{ ...status.schedules[0], state: "terjadwal" }] }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmPostingStatus(value)).toThrow();
   });
 });

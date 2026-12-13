@@ -264,11 +264,11 @@ try {
   const m14 = d14.lead?.messages ?? [];
   const o14 = await overview();
   check(
-    "approveDraft cold done, one antrean, zero terkirim, drafts exclude it",
+    "approveDraft cold done, one antrean, zero terkirim, queue shown honestly",
     done(appr) &&
       m14.filter((m) => m.status === "antrean").length === 1 &&
       m14.filter((m) => m.status === "terkirim").length === 0 &&
-      !draftIds(o14).includes(draftCold),
+      o14.drafts.some((draft) => draft.id === draftCold && draft.queued),
     `statuses=${m14.map((m) => m.status).join(",")}`,
   );
 

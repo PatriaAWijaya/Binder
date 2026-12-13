@@ -125,6 +125,9 @@ export function CrmBatchesPanel(props: {
       <p class="crm-batches-description">{props.text.quietNote}</p>
       <p class="crm-batches-description">{props.text.killNote}</p>
       <p class="crm-batches-description">{props.text.sentNote}</p>
+      <p class="crm-batches-description">
+        <a href="#crm-jadwal-posting">{props.text.postingLink}</a>
+      </p>
 
       <Show when={state.failed}>
         <p class="crm-batches-status" role="status" aria-live="polite">

@@ -20,6 +20,7 @@ export const batchesFixtureText: CrmBatchesText = {
   quietNote: "Tidak ada pesan terkirim saat jam tenang, pukul 21.00 sampai 08.00 WIB.",
   killNote: "Saat kill switch aktif, batch berikutnya ditahan.",
   sentNote: "Pada mode uji terkirim tetap 0.",
+  postingLink: "Buka jadwal posting",
   actionFailed: "Tindakan gagal.",
   approveDone: "Batch pertama sudah disetujui.",
   killDone: "Kill switch aktif.",

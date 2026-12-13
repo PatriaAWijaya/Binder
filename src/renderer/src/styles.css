@@ -28,6 +28,7 @@
 @import "./features/crm/scrape/scrape.css";
 @import "./features/crm/jobs/jobs.css";
 @import "./features/crm/batches/batches.css";
+@import "./features/crm/posting/posting.css";
 @import "./features/crm/tunda-sweep/tunda-sweep.css";
 @import "./features/crm/payment/payment.css";
 @import "@openbot/ui/features/agents/first-agent-setup.css";

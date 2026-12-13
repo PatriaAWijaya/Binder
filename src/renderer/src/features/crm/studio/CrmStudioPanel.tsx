@@ -530,6 +530,7 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
 
             <section>
               <h3>{text().draftsHeading}</h3>
+              <p class="crm-studio-meta">{text().queueNote}</p>
               <Show when={overview().drafts.length > 0} fallback={<p class="crm-studio-empty">{text().emptyDrafts}</p>}>
                 <ul class="crm-studio-list">
                   <For each={overview().drafts} keyed={(draft) => draft.id}>
@@ -545,12 +546,18 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
                           {fmt(draft().createdAt)}
                         </p>
                         <p class="crm-studio-body">{draft().body}</p>
-                        <CrmDraftActions
-                          port={props.port}
-                          text={text()}
-                          draft={draft()}
-                          onChanged={refreshAfterAction}
-                        />
+                        <Show when={draft().queued}>
+                          <p class="crm-studio-meta">{text().queuedLabel}</p>
+                          <Show when={draft().queueNote}>{(note) => <p class="crm-studio-meta">{note()}</p>}</Show>
+                        </Show>
+                        <Show when={!draft().queued}>
+                          <CrmDraftActions
+                            port={props.port}
+                            text={text()}
+                            draft={draft()}
+                            onChanged={refreshAfterAction}
+                          />
+                        </Show>
                       </li>
                     )}
                   </For>

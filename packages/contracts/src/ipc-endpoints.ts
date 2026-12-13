@@ -234,6 +234,11 @@ import type {
   CrmPaymentApplications,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmPostingIdInput,
+  CrmPostingInput,
+  CrmPostingResult,
+  CrmPostingStatus,
+  CrmPostingUpdateInput,
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
@@ -246,6 +251,7 @@ import type {
   CrmScrapeResetStatus,
   CrmScrapeSettingsInput,
   CrmScrapeSettingsStatus,
+  CrmSendGateInput,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -1200,6 +1206,15 @@ export const IPC_ENDPOINTS = {
     approveCrmBatches: request<CrmBatchActionInput, CrmBatchActionResult>()("app:approve-crm-batches"),
     // Kill switch. On holds the next batches. Off releases held batches.
     setCrmKillSwitch: request<CrmKillSwitchInput, CrmBatchActionResult>()("app:set-crm-kill-switch"),
+    // Scheduled posting. Local only. Schedules, channel state, cap used
+    // today, and the shared send gate. No platform token crosses.
+    getCrmPosting: request<undefined, CrmPostingStatus>()("app:get-crm-posting"),
+    createCrmPosting: request<CrmPostingInput, CrmPostingResult>()("app:create-crm-posting"),
+    updateCrmPosting: request<CrmPostingUpdateInput, CrmPostingResult>()("app:update-crm-posting"),
+    approveCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:approve-crm-posting"),
+    cancelCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:cancel-crm-posting"),
+    publishNowCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:publish-now-crm-posting"),
+    setCrmSendGate: request<CrmSendGateInput, CrmPostingStatus>()("app:set-crm-send-gate"),
     // The 14 day Tunda sweep. Local only. Counts and last state only.
     getCrmTundaSweep: request<undefined, CrmTundaSweepStatus>()("app:get-crm-tunda-sweep"),
     // Run the sweep now. The renderer sends nothing. Nothing is sent.

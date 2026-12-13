@@ -58,6 +58,13 @@ export interface AppPort {
   planCrmBatches: BINDERDesktopApi["planCrmBatches"];
   approveCrmBatches: BINDERDesktopApi["approveCrmBatches"];
   setCrmKillSwitch: BINDERDesktopApi["setCrmKillSwitch"];
+  getCrmPosting: BINDERDesktopApi["getCrmPosting"];
+  createCrmPosting: BINDERDesktopApi["createCrmPosting"];
+  updateCrmPosting: BINDERDesktopApi["updateCrmPosting"];
+  approveCrmPosting: BINDERDesktopApi["approveCrmPosting"];
+  cancelCrmPosting: BINDERDesktopApi["cancelCrmPosting"];
+  publishNowCrmPosting: BINDERDesktopApi["publishNowCrmPosting"];
+  setCrmSendGate: BINDERDesktopApi["setCrmSendGate"];
   getCrmTundaSweep: BINDERDesktopApi["getCrmTundaSweep"];
   runCrmTundaSweep: BINDERDesktopApi["runCrmTundaSweep"];
   getCrmPaymentApplications: BINDERDesktopApi["getCrmPaymentApplications"];

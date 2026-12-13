@@ -74,6 +74,7 @@ export function CrmPaymentPanel(props: {
         </Button>
       </div>
       <p class="crm-payment-description">{props.text.description}</p>
+      <p class="crm-payment-description">{props.text.readOnlyNote}</p>
 
       <Show when={state.failed}>
         <p class="crm-payment-status" role="alert" aria-live="assertive">

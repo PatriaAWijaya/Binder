@@ -14,6 +14,7 @@ export interface PaymentPort {
 export interface CrmPaymentText {
   title: string;
   description: string;
+  readOnlyNote: string;
   loading: string;
   loadFailed: string;
   refresh: string;

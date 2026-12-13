@@ -21,11 +21,16 @@ import type {
   CrmCancelJobInput,
   CrmKillSwitchInput,
   CrmPlanBatchesInput,
+  CrmPostingChannel,
+  CrmPostingIdInput,
+  CrmPostingInput,
+  CrmPostingUpdateInput,
   CrmScrapeCredentialDeleteInput,
   CrmScrapeCredentialInput,
   CrmScrapeCredentialSource,
   CrmScrapeSettingsInput,
   CrmScrapeSource,
+  CrmSendGateInput,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -820,6 +825,81 @@ export function parseCrmKillSwitchInput(input: unknown): CrmKillSwitchInput {
   exactInputKeys(input, ["campaignId", "on"], "Invalid CRM kill switch.");
   if (typeof input.on !== "boolean") throw new Error("Invalid CRM kill switch.");
   return { campaignId: crmUuid(input.campaignId, "Invalid CRM kill switch."), on: input.on };
+}
+
+const CRM_POSTING_CHANNELS: readonly CrmPostingChannel[] = ["threads", "telegram", "whatsapp"];
+
+function postingText(value: unknown, max: number, label: string): string {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > max) {
+    throw new Error(label);
+  }
+  return value;
+}
+
+function postingMedia(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length === 0 || value.length > 200) {
+    throw new Error("Invalid CRM posting media.");
+  }
+  // A media file name only. No path, no upload in this phase.
+  if (/[/\\]/.test(value) || value.includes("..")) throw new Error("Invalid CRM posting media.");
+  return value;
+}
+
+function postingTime(value: unknown): string {
+  if (typeof value !== "string" || value.length > 64 || Number.isNaN(Date.parse(value))) {
+    throw new Error("Invalid CRM posting time.");
+  }
+  return new Date(value).toISOString();
+}
+
+/** One scheduled post create. Exact fields, phase 1 channels only. */
+export function parseCrmPostingInput(input: unknown): CrmPostingInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM posting.");
+  exactInputKeys(input, ["channel", "target", "body", "mediaName", "publishAt", "approve"], "Invalid CRM posting.");
+  const channel = CRM_POSTING_CHANNELS.find((name) => name === input.channel);
+  if (!channel) throw new Error("Invalid CRM posting channel.");
+  if (typeof input.approve !== "boolean") throw new Error("Invalid CRM posting approve.");
+  return {
+    channel,
+    target: postingText(input.target, 200, "Invalid CRM posting target."),
+    body: postingText(input.body, 4000, "Invalid CRM posting body."),
+    mediaName: postingMedia(input.mediaName),
+    publishAt: postingTime(input.publishAt),
+    approve: input.approve,
+  };
+}
+
+/** One scheduled post edit. Exact fields. */
+export function parseCrmPostingUpdateInput(input: unknown): CrmPostingUpdateInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM posting update.");
+  exactInputKeys(input, ["id", "target", "body", "mediaName", "publishAt"], "Invalid CRM posting update.");
+  return {
+    id: crmUuid(input.id, "Invalid CRM posting update."),
+    target: postingText(input.target, 200, "Invalid CRM posting target."),
+    body: postingText(input.body, 4000, "Invalid CRM posting body."),
+    mediaName: postingMedia(input.mediaName),
+    publishAt: postingTime(input.publishAt),
+  };
+}
+
+/** One scheduled post id. Nothing else. */
+export function parseCrmPostingIdInput(input: unknown): CrmPostingIdInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM posting id.");
+  exactInputKeys(input, ["id"], "Invalid CRM posting id.");
+  return { id: crmUuid(input.id, "Invalid CRM posting id.") };
+}
+
+/** The shared send gate: global kill switch and daily cap. */
+export function parseCrmSendGateInput(input: unknown): CrmSendGateInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM send gate.");
+  exactInputKeys(input, ["killSwitch", "capHarian"], "Invalid CRM send gate.");
+  if (typeof input.killSwitch !== "boolean") throw new Error("Invalid CRM send gate.");
+  const cap = input.capHarian;
+  if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 0 || cap > 100000) {
+    throw new Error("Invalid CRM send gate cap.");
+  }
+  return { killSwitch: input.killSwitch, capHarian: cap };
 }
 
 /**

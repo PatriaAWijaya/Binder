@@ -155,6 +155,8 @@ export const studioFixtureText: CrmStudioText = {
     },
   },
   draftsHeading: "Draf follow up",
+  queueNote: "Antrean draf belum dikirim. Pengiriman terkunci, jadi draf yang disetujui berhenti di antrean.",
+  queuedLabel: "Di antrean, belum dikirim",
   emptyDrafts: "Belum ada draf follow up.",
   draftFor: (leadName) => `Draf untuk ${leadName}`,
   emptyLeads: "Tidak ada lead yang cocok dengan filter ini.",
@@ -222,6 +224,8 @@ export const ACTIVE_OVERVIEW: CrmStudioOverview = {
       channel: "whatsapp",
       body: "Halo, draf sintetis yang belum terkirim.",
       createdAt: "2026-12-13T00:00:00.000Z",
+      queued: false,
+      queueNote: null,
     },
   ],
 };

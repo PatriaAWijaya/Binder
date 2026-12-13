@@ -17,6 +17,7 @@ import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
 import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
 import { CrmMigrationSection } from "../crm/migration/CrmMigrationSection";
 import { CrmPaymentSection } from "../crm/payment/CrmPaymentSection";
+import { CrmPostingSection } from "../crm/posting/CrmPostingSection";
 import { CrmScrapeSection } from "../crm/scrape/CrmScrapeSection";
 import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
 import { CrmTundaSweepSection } from "../crm/tunda-sweep/CrmTundaSweepSection";
@@ -79,6 +80,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
         <CrmScrapeSection />
         <CrmJobsSection />
         <CrmBatchesSection />
+        <CrmPostingSection />
         <CrmTundaSweepSection />
         <CrmPaymentSection />
         <CrmMcpPluginsSection />

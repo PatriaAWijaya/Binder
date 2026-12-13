@@ -64,6 +64,8 @@ import {
   type CrmMigrationStatus,
   type CrmPaymentApplications,
   type CrmPlanBatchesResult,
+  type CrmPostingResult,
+  type CrmPostingStatus,
   type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
@@ -1321,12 +1323,25 @@ export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
     const draft = decodeRecord(entry, "CRM Studio draft");
     exactKeys(
       draft,
-      ["id", "leadId", "leadName", "held", "stage", "campaignName", "channel", "body", "createdAt"],
+      [
+        "id",
+        "leadId",
+        "leadName",
+        "held",
+        "stage",
+        "campaignName",
+        "channel",
+        "body",
+        "createdAt",
+        "queued",
+        "queueNote",
+      ],
       "CRM Studio draft",
     );
     const draftStage = draft.stage === null ? null : isOneOf(CRM_STUDIO_STAGES, draft.stage) ? draft.stage : undefined;
     if (draftStage === undefined) throw new Error("Invalid CRM Studio draft stage.");
     if (typeof draft.held !== "boolean") throw new Error("Invalid CRM Studio draft held flag.");
+    if (typeof draft.queued !== "boolean") throw new Error("Invalid CRM Studio draft queued flag.");
     return {
       id: boundedText(draft.id, 64, "CRM Studio draft id"),
       leadId: boundedText(draft.leadId, 64, "CRM Studio draft lead"),
@@ -1337,6 +1352,8 @@ export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
       channel: boundedText(draft.channel, 60, "CRM Studio draft channel"),
       body: boundedText(draft.body, 4000, "CRM Studio draft body"),
       createdAt: boundedText(draft.createdAt, 64, "CRM Studio draft time"),
+      queued: draft.queued,
+      queueNote: nullableBoundedText(draft.queueNote, 300, "CRM Studio draft queue note"),
     };
   });
   const decodedFunnel = {
@@ -2156,6 +2173,120 @@ export function decodeCrmBatchesStatus(value: unknown): CrmBatchesStatus {
     throw new Error("Invalid CRM batches outside the active state.");
   }
   return { state: status.state, campaigns, batches };
+}
+
+const CRM_POSTING_CHANNELS = [
+  "threads",
+  "telegram",
+  "whatsapp",
+  "facebook",
+  "instagram",
+  "linkedin",
+  "tiktok",
+] as const;
+const CRM_POSTING_STATES = ["draf", "menunggu", "menerbitkan", "terbit", "gagal", "dibatalkan", "terlewat"] as const;
+
+/**
+ * Strict decoder for scheduled posting. Exact fields, known channels and
+ * states, bounded lists and text. No token field exists to cross.
+ */
+export function decodeCrmPostingStatus(value: unknown): CrmPostingStatus {
+  const status = decodeRecord(value, "CRM posting status");
+  exactKeys(status, ["state", "channels", "schedules", "gate"], "CRM posting status");
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM posting state.");
+  }
+  const channels = boundedList(status.channels, 7, "CRM posting channels", (entry) => {
+    const channel = decodeRecord(entry, "CRM posting channel");
+    exactKeys(channel, ["channel", "available", "connected", "capUsedToday"], "CRM posting channel");
+    if (!isOneOf(CRM_POSTING_CHANNELS, channel.channel)) throw new Error("Invalid CRM posting channel.");
+    if (typeof channel.available !== "boolean" || typeof channel.connected !== "boolean") {
+      throw new Error("Invalid CRM posting channel flags.");
+    }
+    if (!channel.available && channel.connected) throw new Error("Invalid CRM posting channel state.");
+    const capUsedToday = countValue(channel.capUsedToday, "CRM posting cap used");
+    if (capUsedToday > 100000) throw new Error("Invalid CRM posting cap used.");
+    return { channel: channel.channel, available: channel.available, connected: channel.connected, capUsedToday };
+  });
+  const schedules = boundedList(status.schedules, 100, "CRM posting schedules", (entry) => {
+    const row = decodeRecord(entry, "CRM posting schedule");
+    exactKeys(
+      row,
+      [
+        "id",
+        "channel",
+        "target",
+        "body",
+        "mediaName",
+        "publishAt",
+        "state",
+        "postId",
+        "postUrl",
+        "publishedAt",
+        "late",
+        "attempts",
+        "error",
+      ],
+      "CRM posting schedule",
+    );
+    if (typeof row.id !== "string" || !CRM_JOB_ID.test(row.id)) throw new Error("Invalid CRM posting id.");
+    if (!isOneOf(["threads", "telegram", "whatsapp"] as const, row.channel)) {
+      throw new Error("Invalid CRM posting schedule channel.");
+    }
+    if (!isOneOf(CRM_POSTING_STATES, row.state)) throw new Error("Invalid CRM posting schedule state.");
+    if (typeof row.late !== "boolean") throw new Error("Invalid CRM posting late flag.");
+    const attempts = countValue(row.attempts, "CRM posting attempts");
+    if (attempts > 100) throw new Error("Invalid CRM posting attempts.");
+    return {
+      id: row.id,
+      channel: row.channel,
+      target: boundedText(row.target, 200, "CRM posting target"),
+      body: boundedText(row.body, 4000, "CRM posting body"),
+      mediaName: nullableBoundedText(row.mediaName, 200, "CRM posting media"),
+      publishAt: boundedText(row.publishAt, 64, "CRM posting time"),
+      state: row.state,
+      postId: nullableBoundedText(row.postId, 200, "CRM posting post id"),
+      postUrl: nullableBoundedText(row.postUrl, 500, "CRM posting post url"),
+      publishedAt: nullableBoundedText(row.publishedAt, 64, "CRM posting published time"),
+      late: row.late,
+      attempts,
+      error: nullableBoundedText(row.error, 500, "CRM posting error"),
+    };
+  });
+  const gate = decodeRecord(status.gate, "CRM send gate");
+  exactKeys(gate, ["killSwitch", "capHarian"], "CRM send gate");
+  if (typeof gate.killSwitch !== "boolean") throw new Error("Invalid CRM send gate kill switch.");
+  const capHarian = countValue(gate.capHarian, "CRM send gate cap");
+  if (capHarian > 100000) throw new Error("Invalid CRM send gate cap.");
+  if (status.state !== "active" && schedules.length !== 0) {
+    throw new Error("Invalid CRM posting schedules outside the active state.");
+  }
+  return { state: status.state, channels, schedules, gate: { killSwitch: gate.killSwitch, capHarian } };
+}
+
+/** Strict decoder for one posting action. A plain reason only. */
+export function decodeCrmPostingResult(value: unknown): CrmPostingResult {
+  const result = decodeRecord(value, "CRM posting result");
+  exactKeys(result, ["done", "reason", "id"], "CRM posting result");
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM posting done.");
+  const reasons = [
+    "inactive",
+    "invalid",
+    "duplicate",
+    "not-found",
+    "not-draft",
+    "outside-window",
+    "media-not-allowed",
+    "unknown",
+  ] as const;
+  if (result.reason !== null && !isOneOf(reasons, result.reason)) {
+    throw new Error("Invalid CRM posting reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM posting result state.");
+  if (result.id !== null && (typeof result.id !== "string" || !CRM_JOB_ID.test(result.id))) {
+    throw new Error("Invalid CRM posting result id.");
+  }
+  return { done: result.done, reason: result.reason, id: result.id };
 }
 
 /** Strict decoder for one batch plan. Counts only. */

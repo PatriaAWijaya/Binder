@@ -20,6 +20,7 @@ export function CrmPaymentSection(): JSX.Element {
   const text: CrmPaymentText = {
     title: t("crm.payment.title"),
     description: t("crm.payment.description"),
+    readOnlyNote: t("crm.payment.readOnlyNote"),
     loading: t("crm.payment.loading"),
     loadFailed: t("crm.payment.loadFailed"),
     refresh: t("crm.payment.refresh"),

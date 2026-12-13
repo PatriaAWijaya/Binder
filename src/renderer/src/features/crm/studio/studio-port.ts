@@ -160,6 +160,8 @@ export interface CrmStudioText {
     failed: Record<CrmStudioActionReason, string>;
   };
   draftsHeading: string;
+  queueNote: string;
+  queuedLabel: string;
   emptyDrafts: string;
   draftFor: (leadName: string) => string;
   emptyLeads: string;

@@ -5,6 +5,7 @@ import type { CrmPaymentApplications, CrmPaymentText, PaymentPort } from "./paym
 export const paymentFixtureText: CrmPaymentText = {
   title: "Pengajuan pembayaran",
   description: "Pengajuan pembayaran lisensi di komputer ini. Hanya akun pemilik yang dapat membuka daftar ini.",
+  readOnlyNote: "Dashboard pembayaran ini baca saja. Pengajuan belum bisa dibuat dari aplikasi.",
   loading: "Memuat pengajuan pembayaran...",
   loadFailed: "Pengajuan pembayaran tidak dapat dimuat. Silakan coba lagi.",
   refresh: "Muat ulang pengajuan pembayaran",
