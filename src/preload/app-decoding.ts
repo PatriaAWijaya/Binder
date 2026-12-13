@@ -66,6 +66,10 @@ import {
   type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
+  type CrmScrapeCredentialDeleteResult,
+  type CrmScrapeCredentialSaveResult,
+  type CrmScrapeCredentialsStatus,
+  type CrmScrapeCredentialTestResult,
   type CrmScrapeResetStatus,
   type CrmScrapeSettingsStatus,
   type CrmStudioActionResult,
@@ -1813,6 +1817,107 @@ export function decodeCrmScrapeSettingsStatus(value: unknown): CrmScrapeSettings
     throw new Error("Invalid CRM scrape settings outside the active state.");
   }
   return { state: status.state, forceEnabled: status.forceEnabled, forceChangedAt, intervalMs };
+}
+
+const CRM_CREDENTIAL_SOURCE_ORDER = [
+  "maps",
+  "wa_group",
+  "fb_group",
+  "tg_group",
+  "telegram",
+  "instagram",
+  "threads",
+  "tiktok",
+  "facebook",
+] as const;
+const CRM_OFFICIAL_API_SOURCES: ReadonlySet<string> = new Set([
+  "maps",
+  "tg_group",
+  "telegram",
+  "instagram",
+  "facebook",
+]);
+
+/**
+ * Strict decoder for credential status. Exact fields only, the fixed source
+ * order, honest official API flags, and change times only. A secret, an
+ * actor id, or a credential URL can never ride along.
+ */
+export function decodeCrmScrapeCredentialsStatus(value: unknown): CrmScrapeCredentialsStatus {
+  const status = decodeRecord(value, "CRM scrape credentials status");
+  exactKeys(status, ["sources", "apify"], "CRM scrape credentials status");
+  if (!Array.isArray(status.sources) || status.sources.length !== CRM_CREDENTIAL_SOURCE_ORDER.length) {
+    throw new Error("Invalid CRM scrape credential sources.");
+  }
+  const sources = status.sources.map((raw, index) => {
+    const row = decodeRecord(raw, "CRM scrape credential row");
+    exactKeys(row, ["source", "hasOfficialApi", "connected", "updatedAt"], "CRM scrape credential row");
+    const source = CRM_CREDENTIAL_SOURCE_ORDER[index] ?? "maps";
+    if (row.source !== source) throw new Error("Invalid CRM scrape credential source order.");
+    if (row.hasOfficialApi !== CRM_OFFICIAL_API_SOURCES.has(source)) {
+      throw new Error("Invalid CRM scrape credential official flag.");
+    }
+    if (typeof row.connected !== "boolean") throw new Error("Invalid CRM scrape credential connected flag.");
+    const updatedAt = row.updatedAt === null ? null : jobIso(row.updatedAt, "CRM scrape credential change time");
+    if (row.connected !== (updatedAt !== null)) throw new Error("Invalid CRM scrape credential change time.");
+    if (!row.hasOfficialApi && row.connected) throw new Error("Invalid CRM scrape credential without official API.");
+    return { source, hasOfficialApi: row.hasOfficialApi, connected: row.connected, updatedAt };
+  });
+  const apify = decodeRecord(status.apify, "CRM scrape apify status");
+  exactKeys(apify, ["connected", "actorSources", "updatedAt"], "CRM scrape apify status");
+  if (typeof apify.connected !== "boolean") throw new Error("Invalid CRM scrape apify connected flag.");
+  if (!Array.isArray(apify.actorSources)) throw new Error("Invalid CRM scrape apify actor sources.");
+  const actorSources = apify.actorSources.map((raw) => {
+    if (!isOneOf(CRM_CREDENTIAL_SOURCE_ORDER, raw)) throw new Error("Invalid CRM scrape apify actor source.");
+    return raw;
+  });
+  if (new Set(actorSources).size !== actorSources.length) throw new Error("Invalid CRM scrape apify actor sources.");
+  const updatedAt = apify.updatedAt === null ? null : jobIso(apify.updatedAt, "CRM scrape apify change time");
+  if (apify.connected !== (updatedAt !== null)) throw new Error("Invalid CRM scrape apify change time.");
+  if (!apify.connected && actorSources.length > 0) throw new Error("Invalid CRM scrape apify actor sources.");
+  return { sources, apify: { connected: apify.connected, actorSources, updatedAt } };
+}
+
+/** Strict decoder for one credential save. Status and a plain reason only. */
+export function decodeCrmScrapeCredentialSaveResult(value: unknown): CrmScrapeCredentialSaveResult {
+  const result = decodeRecord(value, "CRM scrape credential save");
+  exactKeys(result, ["saved", "reason", "status"], "CRM scrape credential save");
+  if (typeof result.saved !== "boolean") throw new Error("Invalid CRM scrape credential save flag.");
+  if (result.reason !== null && !isOneOf(["storage", "invalid"] as const, result.reason)) {
+    throw new Error("Invalid CRM scrape credential save reason.");
+  }
+  if (result.saved !== (result.reason === null)) throw new Error("Invalid CRM scrape credential save state.");
+  return { saved: result.saved, reason: result.reason, status: decodeCrmScrapeCredentialsStatus(result.status) };
+}
+
+/** Strict decoder for one credential delete. Status only. */
+export function decodeCrmScrapeCredentialDeleteResult(value: unknown): CrmScrapeCredentialDeleteResult {
+  const result = decodeRecord(value, "CRM scrape credential delete");
+  exactKeys(result, ["deleted", "status"], "CRM scrape credential delete");
+  if (typeof result.deleted !== "boolean") throw new Error("Invalid CRM scrape credential delete flag.");
+  return { deleted: result.deleted, status: decodeCrmScrapeCredentialsStatus(result.status) };
+}
+
+/** Strict decoder for one credential test. A plain reason only. */
+export function decodeCrmScrapeCredentialTestResult(value: unknown): CrmScrapeCredentialTestResult {
+  const result = decodeRecord(value, "CRM scrape credential test");
+  exactKeys(result, ["ok", "reason"], "CRM scrape credential test");
+  if (typeof result.ok !== "boolean") throw new Error("Invalid CRM scrape credential test flag.");
+  const reasons = [
+    "not_connected",
+    "unauthorized",
+    "forbidden",
+    "rate_limited",
+    "timeout",
+    "network",
+    "http_error",
+    "bad_response",
+  ] as const;
+  if (result.reason !== null && !isOneOf(reasons, result.reason)) {
+    throw new Error("Invalid CRM scrape credential test reason.");
+  }
+  if (result.ok !== (result.reason === null)) throw new Error("Invalid CRM scrape credential test state.");
+  return { ok: result.ok, reason: result.reason };
 }
 
 /** Strict decoder for one job cancel. A plain reason only. */

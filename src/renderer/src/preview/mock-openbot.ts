@@ -359,6 +359,23 @@ export interface MockOpenBotOptions
   googleAppsUsage?: GoogleAppsUsage;
 }
 
+async function mockCrmScrapeCredentials() {
+  return {
+    sources: [
+      { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+      { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+    ],
+    apify: { connected: false, actorSources: [], updatedAt: null },
+  };
+}
+
 export function previewGoogleAppsUsage(changes: Partial<GoogleAppsUsage> = {}): GoogleAppsUsage {
   const month = googleAppsMonth(new Date());
   return {
@@ -1900,6 +1917,27 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       forceChangedAt: null,
       intervalMs: null,
     }),
+    getCrmScrapeCredentials: async () => ({
+      sources: [
+        { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+        { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
+        { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
+      ],
+      apify: { connected: false, actorSources: [], updatedAt: null },
+    }),
+    saveCrmScrapeCredential: async () => ({
+      saved: false,
+      reason: "storage" as const,
+      status: await mockCrmScrapeCredentials(),
+    }),
+    deleteCrmScrapeCredential: async () => ({ deleted: false, status: await mockCrmScrapeCredentials() }),
+    testCrmScrapeCredential: async () => ({ ok: false, reason: "not_connected" as const }),
     getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
     planCrmBatches: async () => ({
       done: false,

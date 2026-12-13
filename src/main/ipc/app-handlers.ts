@@ -60,6 +60,8 @@ import {
   parseCrmCancelJobInput,
   parseCrmKillSwitchInput,
   parseCrmPlanBatchesInput,
+  parseCrmScrapeCredentialInput,
+  parseCrmScrapeCredentialSourceInput,
   parseCrmScrapeSettingsInput,
   parseCrmStudioDraftInput,
   parseCrmStudioLeadInput,
@@ -385,6 +387,19 @@ export function appIpcHandlers({
       // Force scrape settings. Local only. State, time, and interval.
       getCrmScrapeSettings: handler(() => crmStudio.scrapeSettings()),
       setCrmScrapeSettings: payloadHandler(parseCrmScrapeSettingsInput, (input) => crmStudio.setScrapeSettings(input)),
+      // Official API and Apify credentials. Local only, typed in the form,
+      // sealed in the main process like the licence. Status, save, delete,
+      // and test results never carry the secret back.
+      getCrmScrapeCredentials: handler(() => crmStudio.scrapeCredentials()),
+      saveCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialInput, (input) =>
+        crmStudio.saveScrapeCredential(input),
+      ),
+      deleteCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialSourceInput, (input) =>
+        crmStudio.deleteScrapeCredential(input.source),
+      ),
+      testCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialSourceInput, (input) =>
+        crmStudio.testScrapeCredential(input.source),
+      ),
       // Campaign batches. Local only. Batch rows, honest states, counts.
       getCrmBatches: handler(() => crmStudio.batchesStatus()),
       planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),

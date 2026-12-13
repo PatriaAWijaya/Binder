@@ -126,6 +126,42 @@ def parse_config(line: str) -> Row:
             raise ValueError("scrapeRoutes.officialApiSources")
         if "apifyConnected" in routes and not isinstance(routes["apifyConnected"], bool):
             raise ValueError("scrapeRoutes.apifyConnected")
+    creds = cfg.get("scrapeCredentials")
+    if creds is not None:
+        if not isinstance(creds, dict) or len(creds) > 5:
+            raise ValueError("scrapeCredentials")
+        for key, entry in creds.items():
+            if key not in ("maps", "telegram", "facebook", "instagram",
+                           "apify") or not isinstance(entry, dict):
+                raise ValueError("scrapeCredentials")
+            secret = entry.get("secret")
+            if not isinstance(secret, str) or not 8 <= len(secret) <= 512:
+                raise ValueError("scrapeCredentials.secret")
+            account = entry.get("accountId")
+            if account is not None and (not isinstance(account, str)
+                                        or len(account) > 128):
+                raise ValueError("scrapeCredentials.accountId")
+            actors = entry.get("actors")
+            if actors is not None and (not isinstance(actors, dict)
+                                       or len(actors) > 9 or not all(
+                                           isinstance(a, str) and len(a) <= 128
+                                           for a in actors.values())):
+                raise ValueError("scrapeCredentials.actors")
+    api = cfg.get("scrapeApi")
+    if api is not None:
+        if not isinstance(api, dict):
+            raise ValueError("scrapeApi")
+        bases = api.get("bases")
+        if bases is not None and (not isinstance(bases, dict)
+                                  or len(bases) > 4 or not all(
+                                      isinstance(v, str) and len(v) <= 200
+                                      for v in bases.values())):
+            raise ValueError("scrapeApi.bases")
+        for key, lo, hi in (("apifyPollMs", 50, 60000),
+                            ("apifyTimeoutMs", 1000, 1800000)):
+            if key in api and (not _is_int(api[key])
+                               or not lo <= api[key] <= hi):
+                raise ValueError("scrapeApi." + key)
     direct = cfg.get("scrapeDirect")
     if direct is not None:
         if not isinstance(direct, dict):
@@ -670,8 +706,8 @@ def job_import_csv(job: Row) -> Row:
 
 # ---------- Scrape routes, force scrape, and the direct executor ----------
 # Route order is fixed: official API, then Apify, then direct scrape.
-# Group 3 fills the first two routes. Until then they are honest stubs and
-# the fallback reason is recorded on every job. Direct scrape runs only
+# The first two routes run for real when connected. The fallback reason
+# is recorded on every job. Direct scrape runs only
 # when the user turned force scrape on in the app. Force off parks the job
 # with zero network. The choice is recorded and can be turned off again.
 # The manual interval comes from the same recorded settings. Empty means
@@ -758,24 +794,32 @@ def scrape_cfg() -> Row:
 
 
 def route_plan(source: str | None) -> tuple[str, list[Row]]:
-    """Return the chosen route and the ordered route outcomes.
+    """Return the fallback route plan from connected credentials.
 
-    Official API and Apify are honest stubs until group 3. The reason
-    names stay stable for the full executors.
+    Used by the contract job and enrichment. A scrape job runs the routes
+    for real and records each outcome as it goes.
     """
-    cfg = scrape_cfg()
+    creds = _credentials()
     if source is None:
         official = ("unavailable", "official_api_not_applicable")
-    elif source not in cfg["officialApiSources"]:
-        official = ("unavailable", "official_api_not_connected")
+    elif source not in _OFFICIAL_ENTRY:
+        official = ("unavailable", "official_api_not_available")
+    elif isinstance(creds.get(_OFFICIAL_ENTRY[source]), dict):
+        official = ("unavailable", "official_api_connected")
     else:
-        official = ("unavailable", "official_api_not_implemented")
-    if cfg["apifyConnected"]:
-        apify = ("unavailable", "apify_not_implemented")
+        official = ("unavailable", "official_api_not_connected")
+    apify_entry = creds.get("apify")
+    if isinstance(apify_entry, dict):
+        actors = apify_entry.get("actors")
+        if source and isinstance(actors, dict) and actors.get(source):
+            apify = ("unavailable", "apify_connected")
+        else:
+            apify = ("unavailable", "apify_actor_not_configured")
     else:
         apify = ("unavailable", "apify_not_connected")
     routes = [
-        {"route": "official_api", "outcome": official[0], "reason": official[1]},
+        {"route": "official_api", "outcome": official[0],
+         "reason": official[1]},
         {"route": "apify", "outcome": apify[0], "reason": apify[1]},
         {"route": "direct", "outcome": "chosen", "reason": None},
     ]
@@ -1738,12 +1782,582 @@ def _is_html(ctype: str, body: bytes) -> bool:
         or b"<body" in head
 
 
-def job_scrape(job: Row) -> Row:
-    """Run one scrape job through the route plan and the direct executor.
+# ---------- Official API and Apify routes ----------
+# The official API route runs first when a sealed credential for the source
+# is connected. Apify runs second when a token and a user configured actor
+# for the source exist. Direct scrape runs last and only while force scrape
+# is on. Every route outcome and reason is recorded on the job result.
+# Credentials arrive in memory from the main process. They never enter a
+# log line, a job result, or an error message. Tokens travel only in an
+# Authorization header, except the Telegram bot token which the Bot API
+# itself places in the request path. That path is never recorded.
+# Sources with no official lead API say so honestly. WhatsApp groups,
+# Facebook groups, Threads, and TikTok have no official API that resolves
+# an arbitrary target into leads.
 
-    A job with a URL fetches that public page. A job without a URL uses
-    the registered target websites for its source and group. No website
-    means the honest scrape_no_target failure and zero network.
+_OFFICIAL_ENTRY = {"maps": "maps", "tg_group": "telegram",
+                   "telegram": "telegram", "instagram": "instagram",
+                   "facebook": "facebook"}
+_API_BASES = {"maps": "https://places.googleapis.com",
+              "telegram": "https://api.telegram.org",
+              "graph": "https://graph.facebook.com/v21.0",
+              "apify": "https://api.apify.com"}
+
+
+class RouteFail(Exception):
+    """One route failed with an honest reason. Fallback may continue."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _credentials() -> Row:
+    cfg = STATE.config if isinstance(STATE.config, dict) else {}
+    creds = cfg.get("scrapeCredentials")
+    return creds if isinstance(creds, dict) else {}
+
+
+def _api_bases() -> Row:
+    cfg = STATE.config if isinstance(STATE.config, dict) else {}
+    api = cfg.get("scrapeApi") if isinstance(cfg.get("scrapeApi"), dict) else {}
+    bases = api.get("bases") if isinstance(api.get("bases"), dict) else {}
+    out = dict(_API_BASES)
+    for key in out:
+        value = bases.get(key)
+        if isinstance(value, str) and value.startswith(("http://", "https://")):
+            out[key] = value.rstrip("/")
+    return out
+
+
+def _apify_bounds() -> tuple[int, int]:
+    cfg = STATE.config if isinstance(STATE.config, dict) else {}
+    api = cfg.get("scrapeApi") if isinstance(cfg.get("scrapeApi"), dict) else {}
+    poll = api.get("apifyPollMs")
+    timeout = api.get("apifyTimeoutMs")
+    poll = poll if _is_int(poll) and 50 <= poll <= 60000 else 2000
+    timeout = timeout if _is_int(timeout) and 1000 <= timeout <= 1800000 else 300000
+    return poll, timeout
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+def _api_call(prefix: str, method: str, url: str,
+              headers: Row | None = None, body: Row | None = None,
+              timeout_s: float = 15.0) -> tuple[int, Row]:
+    """Call an official endpoint. Return status and parsed JSON object.
+
+    Raises RouteFail with a plain reason. The URL and headers are never
+    recorded, so a token in either place cannot leak into a result.
+    """
+    _check_claim()
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, method=method)
+    request.add_header("User-Agent", _SCRAPE_UA)
+    request.add_header("Accept", "application/json")
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        request.add_header(key, value)
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(request, timeout=timeout_s) as response:
+            status = response.status
+            raw = response.read(2000001)
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        try:
+            raw = exc.read(2000001)
+        except Exception:
+            raw = b""
+    except TimeoutError:
+        raise RouteFail(prefix + "_timeout") from None
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, TimeoutError):
+            raise RouteFail(prefix + "_timeout") from None
+        raise RouteFail(prefix + "_network") from None
+    except OSError:
+        raise RouteFail(prefix + "_network") from None
+    if len(raw) > 2000000:
+        raise RouteFail(prefix + "_bad_response")
+    try:
+        parsed = json.loads(raw.decode("utf-8", "replace")) if raw else {}
+    except ValueError:
+        raise RouteFail(prefix + "_bad_response") from None
+    if isinstance(parsed, list):
+        parsed = {"items": parsed}
+    if not isinstance(parsed, dict):
+        raise RouteFail(prefix + "_bad_response")
+    return status, parsed
+
+
+def _classify(prefix: str, status: int, body: Row) -> str:
+    """Map an official API failure to one honest reason code."""
+    error = body.get("error") if isinstance(body.get("error"), dict) else {}
+    details = error.get("details") if isinstance(error.get("details"), list) else []
+    detail_reasons = [d.get("reason") for d in details if isinstance(d, dict)]
+    if "API_KEY_INVALID" in detail_reasons or error.get("status") == "UNAUTHENTICATED":
+        return prefix + "_unauthorized"
+    if error.get("status") == "PERMISSION_DENIED":
+        return prefix + "_forbidden"
+    if error.get("status") == "RESOURCE_EXHAUSTED":
+        return prefix + "_rate_limited"
+    code = error.get("code")
+    if code == 190:
+        return prefix + "_unauthorized"
+    if code in (4, 17, 32, 613):
+        return prefix + "_rate_limited"
+    if code in (10, 200, 803):
+        return prefix + "_forbidden"
+    if status == 401:
+        return prefix + "_unauthorized"
+    if status == 403:
+        return prefix + "_forbidden"
+    if status == 429:
+        return prefix + "_rate_limited"
+    return prefix + "_http_error"
+
+
+def _job_text(job: Row, *keys: str, limit: int = 200) -> str | None:
+    for key in keys:
+        value = job.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:limit]
+    return None
+
+
+def _job_usernames(job: Row) -> list[str]:
+    names: list[str] = []
+    raw = job.get("usernames")
+    if isinstance(raw, list):
+        for item in raw[:5]:
+            if isinstance(item, str) and item.strip():
+                names.append(item.strip().lstrip("@")[:100])
+    return names
+
+
+def _username_from(value: str | None, hosts: tuple[str, ...]) -> str | None:
+    """Read a public username from a handle or a profile URL."""
+    if not value:
+        return None
+    text = value.strip()
+    if text.startswith("@"):
+        name = text[1:]
+        return name if re.fullmatch(r"[A-Za-z0-9._-]{2,100}", name) else None
+    sp = _split_url(text)
+    if sp:
+        _scheme, host, _port, path, _q = sp
+        bare = host[4:] if host.startswith("www.") else host
+        if bare not in hosts:
+            return None
+        parts = [p for p in path.split("/") if p]
+        if not parts or parts[0] in ("groups", "share", "joinchat") \
+                or parts[0].startswith("+"):
+            return None
+        name = parts[0].lstrip("@")
+        return name if re.fullmatch(r"[A-Za-z0-9._-]{2,100}", name) else None
+    if re.fullmatch(r"[A-Za-z0-9._-]{2,100}", text):
+        return text
+    return None
+
+
+def _text_contacts(text: str | None) -> tuple[list[str], list[str], str | None]:
+    """Phones, emails, and a website mentioned in a public description."""
+    phones: list[str] = []
+    emails: list[str] = []
+    website = None
+    if not text:
+        return phones, emails, website
+    for match in re.findall(r"\+?62[\d\s.-]{8,16}|08[\d\s.-]{8,14}", text):
+        phone = normalize_phone(match)
+        if phone and phone not in phones:
+            phones.append(phone)
+    for match in re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text):
+        email = clean_email(match)
+        if email and email not in emails:
+            emails.append(email)
+    for match in re.findall(r"https?://[^\s)\"']+", text):
+        if _website_key(match):
+            website = match.rstrip(".,;")
+            break
+    return phones[:2], emails[:1], website
+
+
+def _candidate(nama: Any, phones: list[str], emails: list[str],
+               website: Any, alamat: Any, kota: Any,
+               sosial: Row) -> Row:
+    site = website.strip()[:500] if isinstance(website, str) \
+        and _split_url(website.strip()) else None
+    return {"nama": _clean_text(nama, 200), "phones": phones[:2],
+            "emails": emails[:1], "website": site,
+            "alamat": _clean_text(alamat, 300),
+            "kota": _clean_text(kota, 100), "sosial": sosial}
+
+
+def _official_maps(job: Row, entry: Row) -> list[Row]:
+    keyword = _job_text(job, "keyword", "query", "kategori")
+    kota = _job_text(job, "kota", limit=100)
+    group = _job_text(job, "group", "grup", limit=120)
+    query_text = " ".join(p for p in (keyword, kota) if p) or group
+    if not query_text:
+        raise RouteFail("official_api_no_target")
+    jumlah = job.get("jumlah")
+    count = jumlah if _is_int(jumlah) and 1 <= jumlah <= 20 else 20
+    status, body = _api_call(
+        "official_api", "POST",
+        _api_bases()["maps"] + "/v1/places:searchText",
+        headers={"X-Goog-Api-Key": entry["secret"],
+                 "X-Goog-FieldMask": "places.id,places.displayName,"
+                 "places.formattedAddress,places.internationalPhoneNumber,"
+                 "places.nationalPhoneNumber,places.websiteUri,"
+                 "places.googleMapsUri"},
+        body={"textQuery": query_text, "maxResultCount": count})
+    if not 200 <= status < 300:
+        raise RouteFail(_classify("official_api", status, body))
+    places = body.get("places")
+    if not isinstance(places, list):
+        raise RouteFail("official_api_bad_response")
+    candidates = []
+    for place in places[:_MAX_CANDIDATES]:
+        if not isinstance(place, dict):
+            continue
+        name = place.get("displayName")
+        nama = name.get("text") if isinstance(name, dict) else None
+        phones = []
+        for raw in (place.get("internationalPhoneNumber"),
+                    place.get("nationalPhoneNumber")):
+            phone = normalize_phone(raw) if isinstance(raw, str) else None
+            if phone and phone not in phones:
+                phones.append(phone)
+        candidates.append(_candidate(
+            nama, phones, [], place.get("websiteUri"),
+            place.get("formattedAddress"), kota, {}))
+    return candidates
+
+
+def _official_telegram(job: Row, entry: Row) -> list[Row]:
+    names = _job_usernames(job)
+    if not names:
+        target = _job_text(job, "group_id", "group", "grup", "url",
+                           "targetUrl", limit=300)
+        name = _username_from(target, ("t.me", "telegram.me"))
+        if name:
+            names = [name]
+    if not names:
+        raise RouteFail("official_api_no_target")
+    candidates = []
+    for name in names:
+        status, body = _api_call(
+            "official_api", "GET",
+            _api_bases()["telegram"] + "/bot" + entry["secret"]
+            + "/getChat?chat_id=" + _up.quote("@" + name, safe=""))
+        if body.get("ok") is not True:
+            code = body.get("error_code")
+            code = code if _is_int(code) else status
+            if code in (401, 404):
+                raise RouteFail("official_api_unauthorized")
+            raise RouteFail(_classify("official_api", code, body))
+        chat = body.get("result")
+        if not isinstance(chat, dict):
+            raise RouteFail("official_api_bad_response")
+        username = chat.get("username")
+        sosial = {"telegram": "@" + username} if isinstance(username, str) \
+            and username else {}
+        phones, emails, website = _text_contacts(
+            chat.get("description") if isinstance(
+                chat.get("description"), str) else None)
+        candidates.append(_candidate(
+            chat.get("title") or username, phones, emails, website,
+            None, _job_text(job, "kota", limit=100), sosial))
+    return candidates
+
+
+def _official_facebook(job: Row, entry: Row) -> list[Row]:
+    names = _job_usernames(job)
+    target = names[0] if names else _username_from(
+        _job_text(job, "group_id", "group", "url", "targetUrl", limit=300),
+        ("facebook.com", "fb.com", "m.facebook.com"))
+    if not target:
+        raise RouteFail("official_api_no_target")
+    fields = "id,name,username,phone,website,link,location"
+    status, body = _api_call(
+        "official_api", "GET",
+        _api_bases()["graph"] + "/" + _up.quote(target, safe="")
+        + "?fields=" + fields,
+        headers={"Authorization": "Bearer " + entry["secret"]})
+    if not 200 <= status < 300:
+        raise RouteFail(_classify("official_api", status, body))
+    if not isinstance(body.get("id"), str):
+        raise RouteFail("official_api_bad_response")
+    location = body.get("location") if isinstance(
+        body.get("location"), dict) else {}
+    phones = []
+    phone = normalize_phone(body.get("phone")) \
+        if isinstance(body.get("phone"), str) else None
+    if phone:
+        phones.append(phone)
+    username = body.get("username")
+    sosial = {"facebook": "@" + username} if isinstance(username, str) \
+        and username else {}
+    return [_candidate(body.get("name"), phones, [], body.get("website"),
+                       location.get("street"), location.get("city")
+                       or _job_text(job, "kota", limit=100), sosial)]
+
+
+def _official_instagram(job: Row, entry: Row) -> list[Row]:
+    account = entry.get("accountId")
+    if not isinstance(account, str) or not account:
+        raise RouteFail("official_api_not_connected")
+    names = _job_usernames(job)
+    if not names:
+        name = _username_from(
+            _job_text(job, "group_id", "group", "url", "targetUrl",
+                      limit=300),
+            ("instagram.com",))
+        if name:
+            names = [name]
+    if not names:
+        raise RouteFail("official_api_no_target")
+    candidates = []
+    for name in names:
+        fields = ("business_discovery.username(" + name + ")"
+                  "{id,username,name,biography,website}")
+        status, body = _api_call(
+            "official_api", "GET",
+            _api_bases()["graph"] + "/" + _up.quote(account, safe="")
+            + "?fields=" + _up.quote(fields, safe=""),
+            headers={"Authorization": "Bearer " + entry["secret"]})
+        if not 200 <= status < 300:
+            raise RouteFail(_classify("official_api", status, body))
+        found = body.get("business_discovery")
+        if not isinstance(found, dict):
+            raise RouteFail("official_api_bad_response")
+        phones, emails, site = _text_contacts(
+            found.get("biography") if isinstance(
+                found.get("biography"), str) else None)
+        username = found.get("username")
+        sosial = {"instagram": "@" + username} if isinstance(
+            username, str) and username else {}
+        candidates.append(_candidate(
+            found.get("name") or username, phones, emails,
+            found.get("website") or site, None,
+            _job_text(job, "kota", limit=100), sosial))
+    return candidates
+
+
+def _official_candidates(source: str, job: Row) -> list[Row]:
+    """Run the official API route. Raises RouteFail with the reason."""
+    entry_key = _OFFICIAL_ENTRY.get(source)
+    if entry_key is None:
+        raise RouteFail("official_api_not_available")
+    entry = _credentials().get(entry_key)
+    if not isinstance(entry, dict) or not isinstance(
+            entry.get("secret"), str) or not entry["secret"]:
+        raise RouteFail("official_api_not_connected")
+    if source == "maps":
+        return _official_maps(job, entry)
+    if source in ("telegram", "tg_group"):
+        return _official_telegram(job, entry)
+    if source == "facebook":
+        return _official_facebook(job, entry)
+    return _official_instagram(job, entry)
+
+
+def _apify_item(item: Any, source: str, job: Row) -> Row | None:
+    """Map one generic Apify dataset item to the lead candidate contract."""
+    if not isinstance(item, dict):
+        return None
+
+    def text(*keys: str) -> str | None:
+        for key in keys:
+            value = item.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        return None
+
+    phones: list[str] = []
+    raw_phones: list[Any] = []
+    for key in ("phone", "phoneNumber", "telephone", "whatsapp"):
+        if item.get(key) is not None:
+            raw_phones.append(item[key])
+    if isinstance(item.get("phones"), list):
+        raw_phones.extend(item["phones"][:4])
+    for raw in raw_phones:
+        phone = normalize_phone(raw) if isinstance(raw, str) else None
+        if phone and phone not in phones:
+            phones.append(phone)
+    emails: list[str] = []
+    raw_emails: list[Any] = []
+    if item.get("email") is not None:
+        raw_emails.append(item["email"])
+    if isinstance(item.get("emails"), list):
+        raw_emails.extend(item["emails"][:4])
+    for raw in raw_emails:
+        email = clean_email(raw) if isinstance(raw, str) else None
+        if email and email not in emails:
+            emails.append(email)
+    sosial: Row = {}
+    raw_sosial = item.get("sosial") or item.get("social")
+    if isinstance(raw_sosial, dict):
+        for platform, handle in list(raw_sosial.items())[:6]:
+            if isinstance(platform, str) and isinstance(handle, str) \
+                    and re.fullmatch(r"@?[A-Za-z0-9._-]{2,60}", handle):
+                sosial[platform[:30]] = handle if handle.startswith("@") \
+                    else "@" + handle
+    for platform in ("instagram", "facebook", "telegram", "tiktok",
+                     "threads"):
+        handle = text(platform, platform + "Username",
+                      platform + "_username")
+        if handle and platform not in sosial:
+            found = _username_from(handle, ())
+            if found:
+                sosial[platform] = "@" + found
+    username = text("username", "handle")
+    if username and source in ("instagram", "facebook", "telegram",
+                               "tiktok", "threads", "tg_group",
+                               "fb_group"):
+        platform = {"tg_group": "telegram", "fb_group": "facebook"}.get(
+            source, source)
+        found = _username_from(username, ())
+        if found and platform not in sosial:
+            sosial[platform] = "@" + found
+    address = text("address", "formattedAddress", "alamat")
+    location = item.get("location")
+    if address is None and isinstance(location, dict):
+        address = location.get("address") if isinstance(
+            location.get("address"), str) else None
+    return _candidate(
+        text("name", "title", "businessName", "nama", "username"),
+        phones, emails,
+        text("website", "websiteUri", "url", "site"),
+        address,
+        text("city", "kota") or _job_text(job, "kota", limit=100),
+        sosial)
+
+
+def _apify_candidates(source: str, job: Row) -> list[Row]:
+    """Run the configured Apify actor for this source, bounded in time."""
+    entry = _credentials().get("apify")
+    if not isinstance(entry, dict) or not isinstance(
+            entry.get("secret"), str) or not entry["secret"]:
+        raise RouteFail("apify_not_connected")
+    actors = entry.get("actors") if isinstance(
+        entry.get("actors"), dict) else {}
+    actor = actors.get(source)
+    if not isinstance(actor, str) or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9._~-]{0,127}", actor):
+        raise RouteFail("apify_actor_not_configured")
+    headers = {"Authorization": "Bearer " + entry["secret"]}
+    base = _api_bases()["apify"]
+    poll_ms, timeout_ms = _apify_bounds()
+    jumlah = job.get("jumlah")
+    max_items = jumlah if _is_int(jumlah) and 1 <= jumlah <= 50 else 50
+    run_input: Row = {"source": source, "maxItems": max_items}
+    for key, job_key in (("keyword", "keyword"), ("kota", "kota"),
+                         ("group", "group"), ("groupId", "group_id"),
+                         ("url", "url")):
+        value = _job_text(job, job_key, limit=300)
+        if value:
+            run_input[key] = value
+    names = _job_usernames(job)
+    if names:
+        run_input["usernames"] = names
+    timeout_s = max(30, timeout_ms // 1000)
+    status, body = _api_call(
+        "apify", "POST",
+        base + "/v2/acts/" + _up.quote(actor, safe="~")
+        + "/runs?timeout=" + str(timeout_s),
+        headers=headers, body=run_input, timeout_s=30.0)
+    if not 200 <= status < 300:
+        raise RouteFail(_classify("apify", status, body))
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    run_id = data.get("id")
+    if not isinstance(run_id, str) or not run_id:
+        raise RouteFail("apify_bad_response")
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    dataset_id = None
+    while True:
+        _check_claim()
+        status, body = _api_call(
+            "apify", "GET",
+            base + "/v2/actor-runs/" + _up.quote(run_id, safe=""),
+            headers=headers, timeout_s=30.0)
+        if not 200 <= status < 300:
+            raise RouteFail(_classify("apify", status, body))
+        data = body.get("data") if isinstance(
+            body.get("data"), dict) else {}
+        run_status = data.get("status")
+        if run_status == "SUCCEEDED":
+            dataset_id = data.get("defaultDatasetId")
+            break
+        if run_status in ("FAILED", "ABORTED", "TIMED-OUT"):
+            raise RouteFail("apify_run_failed")
+        if time.monotonic() >= deadline:
+            try:
+                _api_call("apify", "POST",
+                          base + "/v2/actor-runs/"
+                          + _up.quote(run_id, safe="") + "/abort",
+                          headers=headers, body={}, timeout_s=10.0)
+            except RouteFail:
+                pass
+            raise RouteFail("apify_timeout")
+        time.sleep(min(poll_ms / 1000.0,
+                       max(0.05, deadline - time.monotonic())))
+    if not isinstance(dataset_id, str) or not dataset_id:
+        raise RouteFail("apify_bad_response")
+    status, body = _api_call(
+        "apify", "GET",
+        base + "/v2/datasets/" + _up.quote(dataset_id, safe="")
+        + "/items?clean=true&limit=" + str(_MAX_CANDIDATES),
+        headers=headers, timeout_s=30.0)
+    if not 200 <= status < 300:
+        raise RouteFail(_classify("apify", status, body))
+    items = body.get("items")
+    if items is None and isinstance(body.get("data"), list):
+        items = body["data"]
+    if not isinstance(items, list):
+        raise RouteFail("apify_bad_response")
+    candidates = []
+    for item in items[:_MAX_CANDIDATES]:
+        mapped = _apify_item(item, source, job)
+        if mapped is not None:
+            candidates.append(mapped)
+    return candidates
+
+
+def _route_result(route: str, routes: list[Row], source: str | None,
+                  stored: Row) -> Row:
+    """Job result for an API or Apify route, same counts as direct."""
+    settings = scrape_settings()
+    return {"route": route, "routes": routes, "executed": True,
+            "parsed": True, "mode": route, "network": True, "requests": 1,
+            "fetched": 1, "bytes": 0, "httpStatus": 200, "host": None,
+            "path": None, "leads": stored["inserted"], "sent": 0,
+            "forceEnabled": settings["forceEnabled"],
+            "intervalMode": None, "intervalMs": settings["intervalMs"],
+            "intervalsUsed": [], "robotsChecked": 0,
+            "robotsDisallowed": 0, "source": source,
+            "found": stored["found"], "inserted": stored["inserted"],
+            "duplicates": stored["duplicates"],
+            "skippedHeld": stored["skippedHeld"],
+            "skippedBlocked": stored["skippedBlocked"],
+            "skippedOptout": stored["skippedOptout"],
+            "failed": stored["failed"], "pages": 1, "pagesFailed": 0,
+            "newLeads": stored["inserted"]}
+
+
+
+def job_scrape(job: Row) -> Row:
+    """Run one scrape job through official API, Apify, then direct.
+
+    The official API runs when a credential is connected. Apify runs when
+    a token and actor are configured. Direct fetches a public page only
+    while force scrape is on. A direct job without a URL uses registered
+    target websites. No website means scrape_no_target and zero network
+    on the direct route.
     """
     source = job.get("source") or job.get("sumber")
     if not isinstance(source, str) or len(source) > 50:
@@ -1754,7 +2368,49 @@ def job_scrape(job: Row) -> Row:
     kategori = job.get("kategori")
     if not isinstance(kategori, str) or len(kategori) > 100:
         kategori = None
-    routes = route_plan(source)[1]
+    # Route order is fixed. Official API first when connected, Apify second
+    # when a token and actor exist, direct last under the force gate. Each
+    # outcome is recorded. A failure reason never carries a secret or URL.
+    routes: list[Row] = []
+    if source is None:
+        routes.append({"route": "official_api", "outcome": "unavailable",
+                       "reason": "official_api_not_applicable"})
+    else:
+        try:
+            candidates = _official_candidates(source, job)
+            stored = _store_candidates(candidates, source, group, kategori)
+            routes.append({"route": "official_api", "outcome": "chosen",
+                           "reason": None})
+            routes.append({"route": "apify", "outcome": "not_tried",
+                           "reason": None})
+            routes.append({"route": "direct", "outcome": "not_tried",
+                           "reason": None})
+            return _route_result("official_api", routes, source, stored)
+        except RouteFail as exc:
+            outcome = "unavailable" if exc.reason in (
+                "official_api_not_available",
+                "official_api_not_connected") else "failed"
+            routes.append({"route": "official_api", "outcome": outcome,
+                           "reason": exc.reason})
+    if source is None:
+        routes.append({"route": "apify", "outcome": "unavailable",
+                       "reason": "apify_not_applicable"})
+    else:
+        try:
+            candidates = _apify_candidates(source, job)
+            stored = _store_candidates(candidates, source, group, kategori)
+            routes.append({"route": "apify", "outcome": "chosen",
+                           "reason": None})
+            routes.append({"route": "direct", "outcome": "not_tried",
+                           "reason": None})
+            return _route_result("apify", routes, source, stored)
+        except RouteFail as exc:
+            outcome = "unavailable" if exc.reason in (
+                "apify_not_connected",
+                "apify_actor_not_configured") else "failed"
+            routes.append({"route": "apify", "outcome": outcome,
+                           "reason": exc.reason})
+    routes.append({"route": "direct", "outcome": "chosen", "reason": None})
     fetcher = Fetcher(routes, "direct_parse")
     urls: list[str] = []
     url = job.get("url") or job.get("targetUrl") or job.get("website")
@@ -2206,6 +2862,8 @@ def execute_queued(row: Row, claim: str) -> None:
             raise JobError("unknown_job")
         job = dict(payload)
         job["kind"] = kind
+        if not job.get("source") and isinstance(row.get("sumber"), str):
+            job["source"] = row["sumber"]
         timeout_ms = job.pop("timeoutMs", None)
         if timeout_ms is not None and (not _is_int(timeout_ms)
                                        or not 100 <= timeout_ms <= 600000):
@@ -2390,8 +3048,40 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"ok": False, "error": "not_found"})
 
     def do_POST(self) -> None:
-        """Serve POST /jobs."""
+        """Serve POST /jobs and POST /scrape-credentials."""
         if not self._guard():
+            return
+        if self.path == "/scrape-credentials":
+            if not self._authorized():
+                self._send(403, {"ok": False, "error": "unauthorized"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                length = -1
+            if not 0 < length <= MAX_BODY:
+                self._send(400, {"ok": False, "error": "invalid_body"})
+                return
+            try:
+                payload = json.loads(self.rfile.read(length))
+            except ValueError:
+                payload = None
+            creds = payload.get("credentials") if isinstance(
+                payload, dict) else None
+            if not isinstance(creds, dict) or STATE.config is None:
+                self._send(400, {"ok": False, "error": "invalid_body"})
+                return
+            probe = dict(STATE.config)
+            probe["scrapeCredentials"] = creds
+            try:
+                parse_config(json.dumps(probe))
+            except ValueError:
+                self._send(400, {"ok": False, "error": "invalid_body"})
+                return
+            with STATE.lock:
+                if STATE.config is not None:
+                    STATE.config["scrapeCredentials"] = creds
+            self._send(200, {"ok": True})
             return
         if self.path != "/jobs":
             self._send(404, {"ok": False, "error": "not_found"})

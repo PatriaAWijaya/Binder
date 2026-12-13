@@ -21,7 +21,11 @@ import type {
   CrmCancelJobInput,
   CrmKillSwitchInput,
   CrmPlanBatchesInput,
+  CrmScrapeCredentialDeleteInput,
+  CrmScrapeCredentialInput,
+  CrmScrapeCredentialSource,
   CrmScrapeSettingsInput,
+  CrmScrapeSource,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -835,6 +839,68 @@ export function parseCrmScrapeSettingsInput(input: unknown): CrmScrapeSettingsIn
     throw new Error("Invalid CRM scrape settings.");
   }
   return { forceEnabled: input.forceEnabled, intervalMs: interval };
+}
+
+const CRM_CREDENTIAL_SOURCES: readonly CrmScrapeCredentialSource[] = [
+  "maps",
+  "telegram",
+  "facebook",
+  "instagram",
+  "apify",
+];
+const CRM_ALL_SCRAPE_SOURCES: readonly CrmScrapeSource[] = [
+  "maps",
+  "wa_group",
+  "fb_group",
+  "tg_group",
+  "telegram",
+  "instagram",
+  "threads",
+  "tiktok",
+  "facebook",
+];
+
+function credentialSource(value: unknown): CrmScrapeCredentialSource {
+  const source = CRM_CREDENTIAL_SOURCES.find((candidate) => candidate === value);
+  if (!source) throw new Error("Invalid CRM scrape credential.");
+  return source;
+}
+
+/**
+ * One credential save from the local form. The secret is bounded and goes
+ * one way into the sealed store. Actor ids are bounded names with no slash,
+ * so a form value can never become a path or a URL.
+ */
+export function parseCrmScrapeCredentialInput(input: unknown): CrmScrapeCredentialInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape credential.");
+  exactInputKeys(input, ["source", "secret", "accountId", "actors"], "Invalid CRM scrape credential.");
+  const source = credentialSource(input.source);
+  if (typeof input.secret !== "string" || input.secret.trim().length < 8 || input.secret.length > 512) {
+    throw new Error("Invalid CRM scrape credential.");
+  }
+  if (input.accountId !== null && (typeof input.accountId !== "string" || input.accountId.length > 128)) {
+    throw new Error("Invalid CRM scrape credential.");
+  }
+  let actors: Partial<Record<CrmScrapeSource, string>> | null = null;
+  if (input.actors !== null) {
+    if (source !== "apify" || !isDynamicRecord(input.actors)) throw new Error("Invalid CRM scrape credential.");
+    actors = {};
+    for (const [key, value] of Object.entries(input.actors)) {
+      const scrapeSource = CRM_ALL_SCRAPE_SOURCES.find((candidate) => candidate === key);
+      if (!scrapeSource || typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/u.test(value)) {
+        throw new Error("Invalid CRM scrape credential.");
+      }
+      actors[scrapeSource] = value;
+    }
+  }
+  return { source, secret: input.secret, accountId: input.accountId, actors };
+}
+
+/** One credential delete or test: a source name only. Nothing else. */
+export function parseCrmScrapeCredentialSourceInput(input: unknown): CrmScrapeCredentialDeleteInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape credential.");
+  exactInputKeys(input, ["source"], "Invalid CRM scrape credential.");
+  return { source: credentialSource(input.source) };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

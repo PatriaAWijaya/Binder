@@ -40,6 +40,12 @@ import type {
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeCredentialDeleteResult,
+  CrmScrapeCredentialInput,
+  CrmScrapeCredentialSaveResult,
+  CrmScrapeCredentialSource,
+  CrmScrapeCredentialsStatus,
+  CrmScrapeCredentialTestResult,
   CrmScrapeResetStatus,
   CrmScrapeSettingsInput,
   CrmScrapeSettingsStatus,
@@ -107,6 +113,17 @@ import {
   readCrmMcpHealth,
 } from "./crm-mcp";
 import { CrmMigration } from "./crm-migration";
+import {
+  type CrmScrapeApiBases,
+  type CrmScrapeCredentialStore,
+  crmScrapeCredentialsStatus,
+  crmScrapeWorkerCredentials,
+  deleteCrmScrapeCredential,
+  emptyCrmScrapeCredentialsStatus,
+  readCrmScrapeCredentials,
+  saveCrmScrapeCredential,
+  testCrmScrapeCredential,
+} from "./crm-scrape-credentials";
 import {
   addCrmStudioLeadSegment,
   approveCrmStudioDraft,
@@ -250,6 +267,11 @@ export interface CrmStudioRuntimeOptions {
     timeoutMs?: number;
     maxBytes?: number;
     allowHosts?: readonly string[];
+    /** Official API and Apify bases. Tests point them at a local mock. */
+    apiBases?: CrmScrapeApiBases;
+    /** Apify polling bounds. Tests shorten them. */
+    apifyPollMs?: number;
+    apifyTimeoutMs?: number;
   };
   onMcpServersChanged?: () => void;
   log?: (message: string) => void;
@@ -412,6 +434,7 @@ export class CrmStudioRuntime {
   #phase: "inactive" | "starting" | "failed" | null = null;
   #failureReason: CrmStudioReason | null = null;
   #licenceExpiresAt: number | null = null;
+  #scrapeCredentials: CrmScrapeCredentialStore = {};
   #expiryTimer: ReturnType<typeof setTimeout> | null = null;
   #mutex: Promise<unknown> = Promise.resolve();
   #pendingRestore: Uint8Array | undefined;
@@ -692,6 +715,110 @@ export class CrmStudioRuntime {
     } catch {
       this.#options.log?.("crm scrape settings write failed");
       return emptyCrmScrapeSettingsStatus("failed");
+    }
+  }
+
+  /**
+   * Official API and Apify credential status for the local form. Source
+   * names, connected flags, and change times only. The secret never
+   * crosses. Works while CRM Studio is inactive, like the licence screen,
+   * so a credential can be stored before activation. Never throws.
+   */
+  async scrapeCredentials(): Promise<CrmScrapeCredentialsStatus> {
+    try {
+      const store = await readCrmScrapeCredentials(this.#options.rootDir, this.#options.licenceCipher);
+      this.#scrapeCredentials = store;
+      return crmScrapeCredentialsStatus(store);
+    } catch {
+      this.#options.log?.("crm scrape credentials read failed");
+      return emptyCrmScrapeCredentialsStatus();
+    }
+  }
+
+  /**
+   * Saves one credential typed in the local form, sealed with the same
+   * cipher as the licence. Only the local user reaches this through IPC.
+   * An agent has no path here. A running worker gets the new values over
+   * its control channel at once. The secret never enters a log or result.
+   */
+  saveScrapeCredential(input: CrmScrapeCredentialInput): Promise<CrmScrapeCredentialSaveResult> {
+    return this.#serialize(async () => {
+      const { result, store } = await saveCrmScrapeCredential({
+        rootDir: this.#options.rootDir,
+        cipher: this.#options.licenceCipher,
+        input,
+      });
+      if (result.saved) {
+        this.#scrapeCredentials = store;
+        for (const entry of Object.values(store)) if (entry) registerSecretValue(entry.secret);
+        await this.#pushScrapeCredentials();
+        this.#options.log?.(`crm scrape credential saved source=${input.source}`);
+      } else {
+        this.#options.log?.(`crm scrape credential save refused source=${input.source} reason=${result.reason}`);
+      }
+      return result;
+    });
+  }
+
+  /** Deletes one stored credential and pushes the change to the worker. */
+  deleteScrapeCredential(source: CrmScrapeCredentialSource): Promise<CrmScrapeCredentialDeleteResult> {
+    return this.#serialize(async () => {
+      const { result, store } = await deleteCrmScrapeCredential({
+        rootDir: this.#options.rootDir,
+        cipher: this.#options.licenceCipher,
+        source,
+      });
+      if (result.deleted) {
+        this.#scrapeCredentials = store;
+        await this.#pushScrapeCredentials();
+        this.#options.log?.(`crm scrape credential deleted source=${source}`);
+      }
+      return result;
+    });
+  }
+
+  /**
+   * Tests one stored credential against its official endpoint. The call
+   * reads only and sends nothing to anyone. A plain ok flag and reason
+   * code come back. Never throws.
+   */
+  async testScrapeCredential(source: CrmScrapeCredentialSource): Promise<CrmScrapeCredentialTestResult> {
+    try {
+      const store = await readCrmScrapeCredentials(this.#options.rootDir, this.#options.licenceCipher);
+      const result = await testCrmScrapeCredential({
+        store,
+        source,
+        bases: this.#options.crmScrape?.apiBases,
+      });
+      this.#options.log?.(
+        `crm scrape credential test source=${source} ok=${result.ok}${result.reason ? ` reason=${result.reason}` : ""}`,
+      );
+      return result;
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  /**
+   * Pushes the sealed credential values to the running worker over its
+   * loopback control channel. The worker holds them in memory only. A
+   * failed push is logged by code only and the next activation loads the
+   * sealed store again, so a save is never lost.
+   */
+  async #pushScrapeCredentials(): Promise<void> {
+    const port = this.#activation?.supervisor?.getService("crm-worker")?.port;
+    const controlToken = this.#activation?.workerControlToken;
+    if (this.snapshot().state !== "active" || !port || !controlToken) return;
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/scrape-credentials`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${controlToken}` },
+        body: JSON.stringify({ credentials: crmScrapeWorkerCredentials(this.#scrapeCredentials) }),
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) this.#options.log?.("crm scrape credential push refused");
+    } catch {
+      this.#options.log?.("crm scrape credential push failed");
     }
   }
 
@@ -1360,6 +1487,15 @@ export class CrmStudioRuntime {
       return this.snapshot();
     }
     this.#licenceExpiresAt = verdict.expiresAt;
+    this.#scrapeCredentials = await readCrmScrapeCredentials(this.#options.rootDir, this.#options.licenceCipher).catch(
+      () => {
+        this.#options.log?.("crm scrape credentials unreadable at activation");
+        return {};
+      },
+    );
+    for (const entry of Object.values(this.#scrapeCredentials)) {
+      if (entry) registerSecretValue(entry.secret);
+    }
 
     this.#phase = "starting";
     this.#failureReason = null;
@@ -1679,6 +1815,16 @@ export class CrmStudioRuntime {
               scrapeRoutes: {
                 officialApiSources: [...(this.#options.crmScrape?.officialApiSources ?? [])],
                 apifyConnected: this.#options.crmScrape?.apifyConnected === true,
+              },
+              scrapeCredentials: crmScrapeWorkerCredentials(this.#scrapeCredentials),
+              scrapeApi: {
+                ...(this.#options.crmScrape?.apiBases ? { bases: this.#options.crmScrape.apiBases } : {}),
+                ...(this.#options.crmScrape?.apifyPollMs !== undefined
+                  ? { apifyPollMs: this.#options.crmScrape.apifyPollMs }
+                  : {}),
+                ...(this.#options.crmScrape?.apifyTimeoutMs !== undefined
+                  ? { apifyTimeoutMs: this.#options.crmScrape.apifyTimeoutMs }
+                  : {}),
               },
               scrapeDirect: {
                 ...(this.#options.crmScrape?.minIntervalMs !== undefined

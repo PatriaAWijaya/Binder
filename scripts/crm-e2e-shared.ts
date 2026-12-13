@@ -128,6 +128,13 @@ export function makeLicenceKit(): { publicKeyHex: string; code(expiresAtSeconds:
   };
 }
 
+/** Reversible stand in for the secure store cipher shape. */
+export const fakeLicenceCipher = {
+  canPersist: () => true,
+  encrypt: (value: string) => Buffer.from([...Buffer.from(value, "utf8")].map((byte) => byte ^ 0x5a)),
+  decrypt: (value: Buffer) => Buffer.from([...value].map((byte) => byte ^ 0x5a)).toString("utf8"),
+};
+
 export async function buildWhatsappHelpers(tag: string): Promise<{ launcher: string; fake: string }> {
   const outdir = await mkdtemp(join(tmpdir(), `${tag}-`));
   const targets: Array<{ entry: string; name: string }> = [
@@ -160,6 +167,7 @@ export function makeRuntime(input: {
   whatsappWatchIntervalMs?: number;
   crmJobRunner?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmJobRunner"];
   crmScrape?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmScrape"];
+  licenceCipher?: ConstructorParameters<typeof CrmStudioRuntime>[0]["licenceCipher"];
 }): CrmStudioRuntime {
   const hostPath = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
   const options: ConstructorParameters<typeof CrmStudioRuntime>[0] = {
@@ -183,6 +191,9 @@ export function makeRuntime(input: {
   }
   if (input.crmScrape !== undefined) {
     options.crmScrape = input.crmScrape;
+  }
+  if (input.licenceCipher !== undefined) {
+    options.licenceCipher = input.licenceCipher;
   }
   return new CrmStudioRuntime(options);
 }

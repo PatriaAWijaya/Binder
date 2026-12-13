@@ -305,8 +305,9 @@ async function main(): Promise<void> {
       `limited=${JSON.stringify(limitedResult)} hits=${hit("/limited")}`,
     );
 
-    // 9. Restart with route flags connected. Force persists on.
-    // Stub fallbacks record not implemented and direct still fetches.
+    // 9. Restart with route flags set but no sealed credential. Force
+    // persists on. Flags alone never connect a route, so the honest
+    // not connected fallback is recorded and direct still fetches.
     await rt.stop();
     runtime = make(true);
     rt = runtime;
@@ -317,12 +318,12 @@ async function main(): Promise<void> {
     const flagResult = await resultOf(flagJob);
     const flagRoutes = Array.isArray(flagResult.routes) ? flagResult.routes.map((entry) => asRecord(entry)) : [];
     checks.check(
-      "restart keeps force, connected stubs record fallback, direct fetches",
+      "restart keeps force, flags alone stay not connected, direct fetches",
       act2.state === "active" &&
         settingsAfterRestart.forceEnabled &&
         flagDone &&
-        flagRoutes[0]?.reason === "official_api_not_implemented" &&
-        flagRoutes[1]?.reason === "apify_not_implemented" &&
+        flagRoutes[0]?.reason === "official_api_not_connected" &&
+        flagRoutes[1]?.reason === "apify_not_connected" &&
         flagResult.route === "direct" &&
         flagResult.fetched === 1,
       JSON.stringify(flagResult),

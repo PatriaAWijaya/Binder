@@ -39,6 +39,9 @@ import {
   decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
+  decodeCrmScrapeCredentialSaveResult,
+  decodeCrmScrapeCredentialsStatus,
+  decodeCrmScrapeCredentialTestResult,
   decodeCrmScrapeResetStatus,
   decodeCrmScrapeSettingsStatus,
   decodeCrmStudioActionResult,
@@ -1409,6 +1412,58 @@ describe("CRM scrape settings decoding", () => {
     ["a force string", { ...on, forceEnabled: "yes" }],
   ])("refuses a status with %s", (_name, value) => {
     expect(() => decodeCrmScrapeSettingsStatus(value)).toThrow();
+  });
+});
+
+describe("CRM scrape credentials decoding", () => {
+  const row = (source: string, hasOfficialApi: boolean, connected = false) => ({
+    source,
+    hasOfficialApi,
+    connected,
+    updatedAt: connected ? "2026-12-13T03:00:00.000Z" : null,
+  });
+  const status = {
+    sources: [
+      row("maps", true, true),
+      row("wa_group", false),
+      row("fb_group", false),
+      row("tg_group", true),
+      row("telegram", true),
+      row("instagram", true),
+      row("threads", false),
+      row("tiktok", false),
+      row("facebook", true),
+    ],
+    apify: { connected: true, actorSources: ["maps"], updatedAt: "2026-12-13T03:00:00.000Z" },
+  };
+
+  it("keeps connected flags, actor sources, and honest official flags", () => {
+    const decoded = decodeCrmScrapeCredentialsStatus(status);
+    expect(decoded.sources[0]?.connected).toBe(true);
+    expect(decoded.sources[1]?.hasOfficialApi).toBe(false);
+    expect(decoded.apify.actorSources).toEqual(["maps"]);
+    expect(decodeCrmScrapeCredentialSaveResult({ saved: true, reason: null, status }).saved).toBe(true);
+    expect(decodeCrmScrapeCredentialTestResult({ ok: false, reason: "unauthorized" }).reason).toBe("unauthorized");
+  });
+
+  it.each([
+    ["a secret field", { ...status, secret: "token" }],
+    ["an actor id", { ...status, apify: { ...status.apify, actorId: "user~actor" } }],
+    ["a credential url", { ...status, url: "https://api.example.test" }],
+    [
+      "connected without official API",
+      { ...status, sources: status.sources.map((r, i) => (i === 1 ? row("wa_group", false, true) : r)) },
+    ],
+    [
+      "a wrong official flag",
+      { ...status, sources: status.sources.map((r, i) => (i === 6 ? row("threads", true) : r)) },
+    ],
+    [
+      "actor sources while disconnected",
+      { ...status, apify: { connected: false, actorSources: ["maps"], updatedAt: null } },
+    ],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmScrapeCredentialsStatus(value)).toThrow();
   });
 });
 

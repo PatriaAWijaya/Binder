@@ -236,6 +236,12 @@ import type {
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
+  CrmScrapeCredentialDeleteInput,
+  CrmScrapeCredentialDeleteResult,
+  CrmScrapeCredentialInput,
+  CrmScrapeCredentialSaveResult,
+  CrmScrapeCredentialsStatus,
+  CrmScrapeCredentialTestResult,
   CrmScrapeResetStatus,
   CrmScrapeSettingsInput,
   CrmScrapeSettingsStatus,
@@ -1168,6 +1174,23 @@ export const IPC_ENDPOINTS = {
     // Turn force scrape on or off and set the manual interval. Turning
     // it off parks later direct jobs again. Nothing is sent.
     setCrmScrapeSettings: request<CrmScrapeSettingsInput, CrmScrapeSettingsStatus>()("app:set-crm-scrape-settings"),
+    // Official API and Apify credential status. Source names, connected
+    // flags, and change times only. The secret never crosses back.
+    getCrmScrapeCredentials: request<undefined, CrmScrapeCredentialsStatus>()("app:get-crm-scrape-credentials"),
+    // Save one credential typed in the local form. It is sealed in the
+    // main process like the licence. Only the status comes back.
+    saveCrmScrapeCredential: request<CrmScrapeCredentialInput, CrmScrapeCredentialSaveResult>()(
+      "app:save-crm-scrape-credential",
+    ),
+    // Delete one stored credential. Only the status comes back.
+    deleteCrmScrapeCredential: request<CrmScrapeCredentialDeleteInput, CrmScrapeCredentialDeleteResult>()(
+      "app:delete-crm-scrape-credential",
+    ),
+    // Test one stored credential against its official endpoint. A plain
+    // ok flag and reason code come back. Nothing is sent to anyone.
+    testCrmScrapeCredential: request<CrmScrapeCredentialDeleteInput, CrmScrapeCredentialTestResult>()(
+      "app:test-crm-scrape-credential",
+    ),
     // Campaign batches. Local only. Batch rows, honest states, counts.
     getCrmBatches: request<undefined, CrmBatchesStatus>()("app:get-crm-batches"),
     // Plan sequential batches with the recorded batch size. Nothing is sent.

@@ -1161,6 +1161,78 @@ export interface CrmScrapeSettingsInput {
 }
 
 /**
+ * Official API and Apify credentials for scrape routes. The user types a
+ * credential in the app form and the main process seals it with the same
+ * secure store cipher as the licence. The secret itself never comes back.
+ * Status carries only the source name, whether a credential is connected,
+ * and when it last changed. An agent can never read or write a credential.
+ * Sources with no official lead API say so honestly and take no form.
+ */
+export type CrmScrapeCredentialSource = "maps" | "telegram" | "facebook" | "instagram" | "apify";
+
+export interface CrmScrapeCredentialRow {
+  source: CrmScrapeSource;
+  /** True only when an official API route exists for this source. */
+  hasOfficialApi: boolean;
+  /** True only when a sealed credential for this source is stored. */
+  connected: boolean;
+  /** When the credential last changed, or null when never stored. */
+  updatedAt: string | null;
+}
+
+export interface CrmScrapeCredentialsStatus {
+  sources: CrmScrapeCredentialRow[];
+  apify: {
+    connected: boolean;
+    /** Sources with a configured Apify actor. Names only, never actor ids. */
+    actorSources: CrmScrapeSource[];
+    updatedAt: string | null;
+  };
+}
+
+/** One credential save from the local form. The secret goes one way only. */
+export interface CrmScrapeCredentialInput {
+  source: CrmScrapeCredentialSource;
+  secret: string;
+  /** Own account id where the official API needs one, else null. */
+  accountId: string | null;
+  /** Apify actor per source, only for the apify entry, else null. */
+  actors: Partial<Record<CrmScrapeSource, string>> | null;
+}
+
+export interface CrmScrapeCredentialSaveResult {
+  saved: boolean;
+  reason: "storage" | "invalid" | null;
+  status: CrmScrapeCredentialsStatus;
+}
+
+/** One credential delete from the local form. A source name only. */
+export interface CrmScrapeCredentialDeleteInput {
+  source: CrmScrapeCredentialSource;
+}
+
+export interface CrmScrapeCredentialDeleteResult {
+  deleted: boolean;
+  status: CrmScrapeCredentialsStatus;
+}
+
+/** Why a connection test failed. A plain code, never a message or URL. */
+export type CrmScrapeCredentialTestReason =
+  | "not_connected"
+  | "unauthorized"
+  | "forbidden"
+  | "rate_limited"
+  | "timeout"
+  | "network"
+  | "http_error"
+  | "bad_response";
+
+export interface CrmScrapeCredentialTestResult {
+  ok: boolean;
+  reason: CrmScrapeCredentialTestReason | null;
+}
+
+/**
  * Campaign batches on this computer. One batch is one queued job. Batches
  * run in order with the recorded batch size. The first batch needs explicit
  * approval in Studio. Later batches follow the recorded rule without new
