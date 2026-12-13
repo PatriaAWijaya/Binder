@@ -201,10 +201,11 @@ async function main(): Promise<void> {
       const progres = await progresOf(entry.id);
       orders.push(typeof progres.runnerOrder === "number" ? progres.runnerOrder : -1);
     }
-    const ordered = orders.every((value, index) => index === 0 || value > (orders[index - 1] ?? 0));
+    // The scheduled Tunda sweep claims first, so the batch orders follow it.
+    const ordered = orders.every((value, index) => index === 0 || value === (orders[index - 1] ?? 0) + 1);
     checks.check(
       "runner executed sequentially in queue order",
-      ordered && orders[0] === 1,
+      ordered && orders[0] === 2,
       `orders=${orders.join(",")}`,
     );
     const campaignResult = asRecord((await progresOf(campaignJob)).result);

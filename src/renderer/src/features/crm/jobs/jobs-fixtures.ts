@@ -48,6 +48,7 @@ export const jobsFixtureText: CrmJobsText = {
     "draft-followup": "Draf tindak lanjut",
     "campaign-run": "Jalankan kampanye",
     "campaign-batch": "Batch campaign",
+    "tunda-sweep": "Sweep Tunda",
     "import-csv": "Impor CSV",
     "scrape-contract": "Kontrak scraping",
     "whatsapp-dispatch": "Kirim WhatsApp",

@@ -1885,6 +1885,18 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }),
     approveCrmBatches: async () => ({ done: false, reason: "inactive" as const }),
     setCrmKillSwitch: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmTundaSweep: async () => ({
+      state: "inactive" as const,
+      notDue: 0,
+      due: 0,
+      drafted: 0,
+      skippedHeld: 0,
+      skippedBlocked: 0,
+      skippedOptout: 0,
+      sent: 0,
+      lastState: null,
+    }),
+    runCrmTundaSweep: async () => ({ done: false, reason: "inactive" as const }),
     getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     restoreCrmMigration: async () => ({

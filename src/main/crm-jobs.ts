@@ -26,6 +26,7 @@ export const CRM_JOB_KINDS: readonly CrmJobKind[] = [
   "draft-followup",
   "campaign-run",
   "campaign-batch",
+  "tunda-sweep",
   "import-csv",
   "scrape-contract",
   "whatsapp-dispatch",

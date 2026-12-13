@@ -17,6 +17,7 @@ import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
 import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
 import { CrmMigrationSection } from "../crm/migration/CrmMigrationSection";
 import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
+import { CrmTundaSweepSection } from "../crm/tunda-sweep/CrmTundaSweepSection";
 import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
@@ -75,6 +76,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
         <CrmStudioSection />
         <CrmJobsSection />
         <CrmBatchesSection />
+        <CrmTundaSweepSection />
         <CrmMcpPluginsSection />
         <CrmMigrationSection />
       </div>

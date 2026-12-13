@@ -50,6 +50,8 @@ export interface AppPort {
   planCrmBatches: BINDERDesktopApi["planCrmBatches"];
   approveCrmBatches: BINDERDesktopApi["approveCrmBatches"];
   setCrmKillSwitch: BINDERDesktopApi["setCrmKillSwitch"];
+  getCrmTundaSweep: BINDERDesktopApi["getCrmTundaSweep"];
+  runCrmTundaSweep: BINDERDesktopApi["runCrmTundaSweep"];
   getCrmMigration: BINDERDesktopApi["getCrmMigration"];
   importCrmMigration: BINDERDesktopApi["importCrmMigration"];
   restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];

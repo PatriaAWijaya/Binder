@@ -971,6 +971,7 @@ export type CrmJobKind =
   | "draft-followup"
   | "campaign-run"
   | "campaign-batch"
+  | "tunda-sweep"
   | "import-csv"
   | "scrape-contract"
   | "whatsapp-dispatch"
@@ -1155,6 +1156,39 @@ export interface CrmKillSwitchInput {
 export interface CrmBatchActionResult {
   done: boolean;
   reason: "inactive" | "not-found" | "unknown" | null;
+}
+
+/**
+ * The 14 day Tunda sweep on this computer. A lead in the Tunda stage for
+ * 14 days or more returns to Cold with the attention flag and one follow
+ * up draft that stops at draft. The sweep runs on a schedule in the job
+ * runner and by hand from this panel. Held, blocked, and opt out leads
+ * are skipped and counted. Test mode sends nothing, so sent stays 0.
+ * Counts and the last sweep state only. No payload crosses.
+ */
+export interface CrmTundaSweepStatus {
+  state: CrmStudioDataState;
+  /** Tunda leads that have not reached 14 days yet. */
+  notDue: number;
+  /** Tunda leads due now that can return with a draft. */
+  due: number;
+  /** Drafts the last finished sweep made. */
+  drafted: number;
+  /** Due leads skipped because they are held. */
+  skippedHeld: number;
+  /** Blocked leads past 14 days that stay blocked. */
+  skippedBlocked: number;
+  /** Due leads skipped because they opted out. */
+  skippedOptout: number;
+  sent: number;
+  /** State of the newest sweep job. Null when no sweep ran yet. */
+  lastState: CrmJobState | null;
+}
+
+/** One press of run sweep now. At most one sweep waits or runs at a time. */
+export interface CrmRunTundaSweepResult {
+  done: boolean;
+  reason: "inactive" | "already-queued" | "unknown" | null;
 }
 
 export type ExternalDestination =

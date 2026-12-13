@@ -63,6 +63,7 @@ export function CrmJobsSection(): JSX.Element {
       "draft-followup": t("crm.jobs.kind.draftFollowup"),
       "campaign-run": t("crm.jobs.kind.campaignRun"),
       "campaign-batch": t("crm.jobs.kind.campaignBatch"),
+      "tunda-sweep": t("crm.jobs.kind.tundaSweep"),
       "import-csv": t("crm.jobs.kind.importCsv"),
       "scrape-contract": t("crm.jobs.kind.scrapeContract"),
       "whatsapp-dispatch": t("crm.jobs.kind.whatsappDispatch"),

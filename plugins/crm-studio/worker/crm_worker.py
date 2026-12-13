@@ -495,6 +495,103 @@ def job_campaign_batch(job: Row) -> Row:
             "refusedOptout": int(counts.get("refused_optout") or 0),
             "eligible": int(counts.get("eligible") or 0)}
 
+# ---------- Tunda sweep ----------
+# A lead in Tunda for 14 days or more returns to Cold with the attention
+# flag and one follow up draft that stops at draft. The sweep is one
+# tunda-sweep job. The runner queues it on a schedule and Studio queues
+# it by hand. Held, blocked, and opt out leads are skipped and counted.
+# The draft insert and the stage move are one atomic statement, and the
+# episode key in messages.asal has a unique index, so a rerun or a
+# restart mid sweep cannot make a second draft for the same episode.
+# Due means updated_at plus 336 hours is at or before the injected
+# clock, so exactly 14 days is due and 13 days is untouched.
+
+TUNDA_SWEEP_LIMIT = 500
+TUNDA_SWEEP_BODY = ("Halo, ini draf pesan tindak lanjut sesudah masa tunda 14 hari. "
+                    "Pesan ini belum dikirim.")
+TUNDA_COUNTS_SQL = (
+    "SELECT "
+    "(count(*) FILTER (WHERE kategori='tunda' AND NOT due))::int AS not_due, "
+    "(count(*) FILTER (WHERE due AND kategori='tunda' AND NOT optout AND NOT tertahan))::int AS due, "
+    "(count(*) FILTER (WHERE due AND optout))::int AS skipped_optout, "
+    "(count(*) FILTER (WHERE due AND NOT optout AND kategori='blokir'))::int AS skipped_blocked, "
+    "(count(*) FILTER (WHERE due AND NOT optout AND kategori='tunda' AND tertahan))::int AS skipped_held "
+    "FROM (SELECT ls.kategori AS kategori, l.tertahan AS tertahan, "
+    "(ls.updated_at + interval '336 hours' <= to_timestamp($1::double precision)) AS due, "
+    f"{OPTOUT_SQL} AS optout "
+    "FROM lead_stages ls JOIN leads l ON l.id=ls.lead_id "
+    "WHERE ls.kategori='tunda' OR (ls.kategori='blokir' "
+    "AND ls.updated_at + interval '336 hours' <= to_timestamp($1::double precision))) pool")
+TUNDA_SWEEP_SQL = (
+    "WITH n AS (SELECT to_timestamp($1::double precision) AS t), "
+    "picked AS (SELECT ls.lead_id AS lead_id, ls.campaign_id AS campaign_id, "
+    "ls.updated_at AS episode_at FROM lead_stages ls "
+    "JOIN leads l ON l.id=ls.lead_id CROSS JOIN n "
+    "WHERE ls.kategori='tunda' AND ls.updated_at + interval '336 hours' <= n.t "
+    f"AND NOT l.tertahan AND NOT {OPTOUT_SQL} "
+    "ORDER BY ls.updated_at ASC, ls.lead_id ASC LIMIT $3::int FOR UPDATE OF ls SKIP LOCKED), "
+    "moved AS (UPDATE lead_stages ls SET kategori='cold', flag_atensi=TRUE, "
+    "alasan='kembali: tunda 14 hari selesai', updated_at=n.t "
+    "FROM picked p, n WHERE ls.lead_id=p.lead_id AND ls.kategori='tunda' "
+    "AND ls.updated_at=p.episode_at "
+    "RETURNING ls.lead_id AS lead_id, p.campaign_id AS campaign_id, p.episode_at AS episode_at), "
+    "drafted AS (INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status,asal,waktu) "
+    "SELECT m.lead_id, m.campaign_id, 'keluar', $2, 'whatsapp', 'draf', "
+    "'tunda-sweep:' || m.lead_id::text || ':' || "
+    "floor(extract(epoch FROM m.episode_at) * 1000000)::bigint::text, n.t "
+    "FROM moved m CROSS JOIN n ON CONFLICT DO NOTHING RETURNING lead_id) "
+    "SELECT (SELECT count(*)::int FROM moved) AS moved, "
+    "(SELECT count(*)::int FROM drafted) AS drafted")
+# Scheduled sweep: at most one active sweep job and at most one
+# scheduled sweep per 6 hour slot. A manual job also blocks the slot
+# while it waits or runs, and the sweep itself is idempotent either way.
+TUNDA_SCHEDULE_SQL = (
+    "INSERT INTO scrape_jobs (job_jenis, sumber, mode, parameter, status) "
+    "SELECT 'tunda-sweep', 'tunda', 'jadwal', "
+    "jsonb_build_object('origin', 'jadwal', 'slot', floor($1::double precision / 21600)::bigint), 'antre' "
+    "WHERE NOT EXISTS (SELECT 1 FROM scrape_jobs WHERE job_jenis='tunda-sweep' "
+    "AND status IN ('antre', 'berjalan', 'jeda')) "
+    "AND NOT EXISTS (SELECT 1 FROM scrape_jobs WHERE job_jenis='tunda-sweep' "
+    "AND mode='jadwal' AND parameter->>'slot' = floor($1::double precision / 21600)::bigint::text) "
+    "RETURNING id::text AS id")
+
+
+def job_tunda_sweep(job: Row) -> Row:
+    """Return due Tunda leads to Cold with one draft each. Sent stays 0."""
+    epoch = now_epoch()
+    counts = query(TUNDA_COUNTS_SQL, [epoch])[0]
+    moved = drafted = 0
+    while True:
+        rows = execute(TUNDA_SWEEP_SQL, [epoch, TUNDA_SWEEP_BODY, TUNDA_SWEEP_LIMIT])
+        chunk_moved = int(rows[0].get("moved") or 0) if rows else 0
+        chunk_drafted = int(rows[0].get("drafted") or 0) if rows else 0
+        moved += chunk_moved
+        drafted += chunk_drafted
+        if chunk_moved < TUNDA_SWEEP_LIMIT:
+            break
+    return {"mode": "no-send", "moved": moved, "drafted": drafted,
+            "notDue": int(counts.get("not_due") or 0),
+            "due": int(counts.get("due") or 0),
+            "skippedHeld": int(counts.get("skipped_held") or 0),
+            "skippedBlocked": int(counts.get("skipped_blocked") or 0),
+            "skippedOptout": int(counts.get("skipped_optout") or 0),
+            "sent": 0}
+
+
+def schedule_tunda_sweep() -> bool:
+    """Queue the scheduled sweep for this 6 hour slot when none is active.
+
+    False means the gateway did not answer yet, so the runner retries on
+    the next cycle instead of waiting for the next check window.
+    """
+    try:
+        rows = execute(TUNDA_SCHEDULE_SQL, [now_epoch()])
+    except GatewayError:
+        return False
+    if rows:
+        log("crm-worker tunda sweep queued on schedule")
+    return True
+
 
 def parse_csv_rows(text: str) -> list[Row]:
     """Read CSV text into rows with lower-case stripped header names."""
@@ -553,7 +650,8 @@ def job_whatsapp_dispatch(job: Row) -> Row:
 
 JOBS: dict[str, Callable[[Row], Row]] = {
     "segment": job_segment, "score-tag": job_score_tag, "draft-followup": job_draft_followup,
-    "campaign-run": job_campaign_run, "campaign-batch": job_campaign_batch, "import-csv": job_import_csv,
+    "campaign-run": job_campaign_run, "campaign-batch": job_campaign_batch,
+    "tunda-sweep": job_tunda_sweep, "import-csv": job_import_csv,
     "scrape-contract": job_scrape_contract, "whatsapp-dispatch": job_whatsapp_dispatch,
 }
 
@@ -580,7 +678,7 @@ RUNNER_DEFAULTS = {"pollMs": 500, "claimDelayMs": 2000, "maxPerCycle": 5,
 AWAITING_VERDICT = {"scrape": "scrape_awaiting_verdict",
                     "enrichment": "enrichment_awaiting_verdict",
                     "scrape-contract": "scrape_awaiting_verdict"}
-QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run", "campaign-batch",
+QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run", "campaign-batch", "tunda-sweep",
                "import-csv", "scrape-contract", "whatsapp-dispatch",
                "scrape", "enrichment"}
 
@@ -749,6 +847,7 @@ def runner_loop(stop: threading.Event) -> None:
     order = 0
     started = False
     last_stale = 0.0
+    last_sweep_check: float | None = None
     while not stop.is_set():
         try:
             if not started:
@@ -775,6 +874,9 @@ def runner_loop(stop: threading.Event) -> None:
                     "AND p.parameter->>'campaignId'=j.parameter->>'campaignId' "
                     "AND (p.parameter->>'batchNo')::int=(j.parameter->>'batchNo')::int-1 "
                     "AND p.status='selesai')", [])
+            if last_sweep_check is None or now - last_sweep_check >= 60.0:
+                if schedule_tunda_sweep():
+                    last_sweep_check = now
             claimed = 0
             while claimed < cfg["maxPerCycle"] and not stop.is_set():
                 claim = uuid.uuid4().hex

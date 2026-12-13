@@ -831,4 +831,28 @@ export const messages = defineMessages("crm", {
   "crm.batches.sentNote":
     "In test mode nothing is sent, so sent stays 0. Held, blocked and opt out leads never enter a batch.",
   "crm.batches.loading": "Loading batches...",
+  "crm.jobs.kind.tundaSweep": "Tunda sweep",
+  "crm.tundaSweep.title": "14 day Tunda sweep",
+  "crm.tundaSweep.intro":
+    "Leads that stay in the Tunda stage for 14 days or more go back to the follow up draft queue. A draft is made and stops there. Held, blocked, and opt out leads are skipped.",
+  "crm.tundaSweep.loading": "Loading sweep details...",
+  "crm.tundaSweep.runButton": "Run sweep now",
+  "crm.tundaSweep.refreshButton": "Refresh",
+  "crm.tundaSweep.inactive": "This sweep is not active right now.",
+  "crm.tundaSweep.failed": "We could not load the sweep details. Please try again.",
+  "crm.tundaSweep.scheduleNote": "This sweep also runs on a schedule in the job runner.",
+  "crm.tundaSweep.sentNote": "Nothing is sent in test mode. Sent stays at 0.",
+  "crm.tundaSweep.actionFailed": "The sweep could not be started. Please try again.",
+  "crm.tundaSweep.queuedDone": "Sweep queued. New drafts will appear in the follow up draft queue.",
+  "crm.tundaSweep.alreadyQueued": "A sweep is already queued or running.",
+  "crm.tundaSweep.neverRun": "Never run",
+  "crm.tundaSweep.lastSweepLabel": "Last sweep",
+  "crm.tundaSweep.countsLine":
+    "Not yet due: {notDue}, due now: {due}, drafts made by the last sweep: {drafted}, skipped held: {held}, skipped blocked: {blocked}, skipped opt out: {optout}, sent: {sent}",
+  "crm.tundaSweep.stateQueued": "Queued",
+  "crm.tundaSweep.stateRunning": "Running",
+  "crm.tundaSweep.statePaused": "Paused",
+  "crm.tundaSweep.stateDone": "Done",
+  "crm.tundaSweep.stateFailed": "Failed",
+  "crm.tundaSweep.stateCancelled": "Cancelled",
 });

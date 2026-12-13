@@ -383,6 +383,9 @@ export function appIpcHandlers({
       planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),
       approveCrmBatches: payloadHandler(parseCrmBatchActionInput, (input) => crmStudio.approveBatches(input)),
       setCrmKillSwitch: payloadHandler(parseCrmKillSwitchInput, (input) => crmStudio.setKillSwitch(input)),
+      // The 14 day Tunda sweep. Local only. Counts and last state only.
+      getCrmTundaSweep: handler(() => crmStudio.tundaSweepStatus()),
+      runCrmTundaSweep: handler(() => crmStudio.runTundaSweep()),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

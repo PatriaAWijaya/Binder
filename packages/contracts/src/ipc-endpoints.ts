@@ -233,6 +233,7 @@ import type {
   CrmMigrationStatus,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmRunTundaSweepResult,
   CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -245,6 +246,7 @@ import type {
   CrmStudioReason,
   CrmStudioSetStageInput,
   CrmStudioStatus,
+  CrmTundaSweepStatus,
   CrmWhatsappLinkStatus,
   EmailWindowTarget,
   ExportResult,
@@ -1158,6 +1160,10 @@ export const IPC_ENDPOINTS = {
     approveCrmBatches: request<CrmBatchActionInput, CrmBatchActionResult>()("app:approve-crm-batches"),
     // Kill switch. On holds the next batches. Off releases held batches.
     setCrmKillSwitch: request<CrmKillSwitchInput, CrmBatchActionResult>()("app:set-crm-kill-switch"),
+    // The 14 day Tunda sweep. Local only. Counts and last state only.
+    getCrmTundaSweep: request<undefined, CrmTundaSweepStatus>()("app:get-crm-tunda-sweep"),
+    // Run the sweep now. The renderer sends nothing. Nothing is sent.
+    runCrmTundaSweep: request<undefined, CrmRunTundaSweepResult>()("app:run-crm-tunda-sweep"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

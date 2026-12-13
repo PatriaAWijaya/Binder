@@ -845,4 +845,28 @@ export const messages = {
   "crm.batches.sentNote":
     "Pada mode uji tidak ada pesan yang dikirim, jadi terkirim tetap 0. Lead yang ditahan, diblokir, atau opt out tidak pernah masuk ke batch.",
   "crm.batches.loading": "Memuat batch...",
+  "crm.jobs.kind.tundaSweep": "Sweep Tunda",
+  "crm.tundaSweep.title": "Sweep Tunda 14 hari",
+  "crm.tundaSweep.intro":
+    "Lead yang berada di tahap Tunda selama 14 hari atau lebih akan kembali ke antrean tindak lanjut. Satu draf dibuat dan berhenti di situ. Lead yang tertahan, Blokir, dan opt out dilewati.",
+  "crm.tundaSweep.loading": "Memuat detail sweep...",
+  "crm.tundaSweep.runButton": "Jalankan sweep sekarang",
+  "crm.tundaSweep.refreshButton": "Muat ulang",
+  "crm.tundaSweep.inactive": "Sweep ini sedang tidak aktif.",
+  "crm.tundaSweep.failed": "Detail sweep tidak dapat dimuat. Silakan coba lagi.",
+  "crm.tundaSweep.scheduleNote": "Sweep ini juga berjalan sesuai jadwal di job runner.",
+  "crm.tundaSweep.sentNote": "Tidak ada yang dikirim dalam mode uji. Jumlah terkirim tetap 0.",
+  "crm.tundaSweep.actionFailed": "Sweep tidak dapat dimulai. Silakan coba lagi.",
+  "crm.tundaSweep.queuedDone": "Sweep masuk antrean. Draf baru akan muncul di antrean tindak lanjut.",
+  "crm.tundaSweep.alreadyQueued": "Sweep sudah dalam antrean atau sedang berjalan.",
+  "crm.tundaSweep.neverRun": "Belum pernah dijalankan",
+  "crm.tundaSweep.lastSweepLabel": "Sweep terakhir",
+  "crm.tundaSweep.countsLine":
+    "Belum jatuh tempo: {notDue}, jatuh tempo sekarang: {due}, draf dibuat oleh sweep terakhir: {drafted}, dilewati tertahan: {held}, dilewati Blokir: {blocked}, dilewati opt out: {optout}, terkirim: {sent}",
+  "crm.tundaSweep.stateQueued": "Dalam antrean",
+  "crm.tundaSweep.stateRunning": "Sedang berjalan",
+  "crm.tundaSweep.statePaused": "Dijeda",
+  "crm.tundaSweep.stateDone": "Selesai",
+  "crm.tundaSweep.stateFailed": "Gagal",
+  "crm.tundaSweep.stateCancelled": "Dibatalkan",
 } as const satisfies PartialTranslation<typeof source>;

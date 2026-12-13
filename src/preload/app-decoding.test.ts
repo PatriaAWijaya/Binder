@@ -36,11 +36,13 @@ import {
   decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
   decodeCrmPlanBatchesResult,
+  decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
   decodeCrmStudioOverview,
+  decodeCrmTundaSweepStatus,
   decodeCrmWhatsappLinkStatus,
   decodeCustomAgentResult,
   decodeCustomAgents,
@@ -1346,5 +1348,56 @@ describe("CRM campaign batches decoding", () => {
     ["a batch size past the cap", { state: "active", campaigns: [{ ...campaign, batchSize: 101 }], batches: [] }],
   ])("refuses a status with %s", (_name, value) => {
     expect(() => decodeCrmBatchesStatus(value)).toThrow();
+  });
+});
+
+describe("CRM tunda sweep decoding", () => {
+  const status = {
+    state: "active",
+    notDue: 1,
+    due: 2,
+    drafted: 3,
+    skippedHeld: 1,
+    skippedBlocked: 1,
+    skippedOptout: 1,
+    sent: 0,
+    lastState: "selesai",
+  };
+
+  it("keeps an active status and plain run results", () => {
+    expect(decodeCrmTundaSweepStatus(status).drafted).toBe(3);
+    expect(
+      decodeCrmTundaSweepStatus({
+        state: "inactive",
+        notDue: 0,
+        due: 0,
+        drafted: 0,
+        skippedHeld: 0,
+        skippedBlocked: 0,
+        skippedOptout: 0,
+        sent: 0,
+        lastState: null,
+      }).lastState,
+    ).toBeNull();
+    expect(decodeCrmRunTundaSweepResult({ done: true, reason: null }).done).toBe(true);
+    expect(decodeCrmRunTundaSweepResult({ done: false, reason: "already-queued" }).reason).toBe("already-queued");
+  });
+
+  it.each([
+    ["sent above zero", { ...status, sent: 1 }],
+    ["a token field", { ...status, token: "secret" }],
+    ["an unknown last state", { ...status, lastState: "done" }],
+    ["counts while inactive", { ...status, state: "inactive" }],
+    ["a negative count", { ...status, due: -1 }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmTundaSweepStatus(value)).toThrow();
+  });
+
+  it.each([
+    ["an unknown reason", { done: false, reason: "boom" }],
+    ["a done press with a reason", { done: true, reason: "unknown" }],
+    ["a path field", { done: true, reason: null, path: "/tmp/x" }],
+  ])("refuses a run result with %s", (_name, value) => {
+    expect(() => decodeCrmRunTundaSweepResult(value)).toThrow();
   });
 });

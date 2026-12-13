@@ -63,6 +63,7 @@ import {
   type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
   type CrmPlanBatchesResult,
+  type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
@@ -71,6 +72,7 @@ import {
   type CrmStudioOverview,
   type CrmStudioServiceStatus,
   type CrmStudioStatus,
+  type CrmTundaSweepStatus,
   type CrmWhatsappLinkStatus,
   CUSTOM_AGENT_LIMITS,
   type CustomAgentCheckResult,
@@ -1557,6 +1559,7 @@ const CRM_JOB_KINDS = [
   "draft-followup",
   "campaign-run",
   "campaign-batch",
+  "tunda-sweep",
   "import-csv",
   "scrape-contract",
   "whatsapp-dispatch",
@@ -1850,5 +1853,64 @@ export function decodeCrmBatchActionResult(value: unknown): CrmBatchActionResult
     throw new Error("Invalid CRM batch action reason.");
   }
   if (result.done !== (result.reason === null)) throw new Error("Invalid CRM batch action state.");
+  return { done: result.done, reason: result.reason };
+}
+
+/**
+ * Strict decoder for the 14 day Tunda sweep. Exact fields, counts only,
+ * sent must stay 0 in test mode, and the last state is a known job state
+ * or null. Outside the active state every count is zero and no last
+ * state rides along, so stale counts never read as live.
+ */
+export function decodeCrmTundaSweepStatus(value: unknown): CrmTundaSweepStatus {
+  const status = decodeRecord(value, "CRM tunda sweep status");
+  exactKeys(
+    status,
+    ["state", "notDue", "due", "drafted", "skippedHeld", "skippedBlocked", "skippedOptout", "sent", "lastState"],
+    "CRM tunda sweep status",
+  );
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM tunda sweep state.");
+  }
+  if (status.lastState !== null && !isOneOf(CRM_JOB_STATES, status.lastState)) {
+    throw new Error("Invalid CRM tunda sweep last state.");
+  }
+  const sent = countValue(status.sent, "CRM tunda sweep sent");
+  if (sent !== 0) throw new Error("Invalid CRM tunda sweep sent.");
+  const decoded = {
+    state: status.state,
+    notDue: countValue(status.notDue, "CRM tunda sweep not due"),
+    due: countValue(status.due, "CRM tunda sweep due"),
+    drafted: countValue(status.drafted, "CRM tunda sweep drafted"),
+    skippedHeld: countValue(status.skippedHeld, "CRM tunda sweep skipped held"),
+    skippedBlocked: countValue(status.skippedBlocked, "CRM tunda sweep skipped blocked"),
+    skippedOptout: countValue(status.skippedOptout, "CRM tunda sweep skipped optout"),
+    sent,
+    lastState: status.lastState,
+  };
+  if (
+    decoded.state !== "active" &&
+    (decoded.notDue !== 0 ||
+      decoded.due !== 0 ||
+      decoded.drafted !== 0 ||
+      decoded.skippedHeld !== 0 ||
+      decoded.skippedBlocked !== 0 ||
+      decoded.skippedOptout !== 0 ||
+      decoded.lastState !== null)
+  ) {
+    throw new Error("Invalid CRM tunda sweep outside the active state.");
+  }
+  return decoded;
+}
+
+/** Strict decoder for one run sweep press. A plain reason only. */
+export function decodeCrmRunTundaSweepResult(value: unknown): CrmRunTundaSweepResult {
+  const result = decodeRecord(value, "CRM run tunda sweep result");
+  exactKeys(result, ["done", "reason"], "CRM run tunda sweep result");
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM run tunda sweep done.");
+  if (result.reason !== null && !isOneOf(["inactive", "already-queued", "unknown"] as const, result.reason)) {
+    throw new Error("Invalid CRM run tunda sweep reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM run tunda sweep state.");
   return { done: result.done, reason: result.reason };
 }

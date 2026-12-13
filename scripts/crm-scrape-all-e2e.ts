@@ -89,6 +89,9 @@ async function main(): Promise<void> {
     // 2. Activate and press once. Cap 20 queues, 3 stay for a later press.
     const act = record(await rt.activate());
     checks.check("activate active", act.state === "active", JSON.stringify(act.services));
+    // The scheduled Tunda sweep runs first and finishes. Counts below
+    // include that one finished job.
+    await waitFor("scheduled tunda sweep done", async () => (await rt.jobsStatus()).counts.selesai === 1, 60000);
     const press1 = record(await rt.scrapeAllJobs());
     const status1 = record(await rt.jobsStatus());
     checks.check(
@@ -98,7 +101,7 @@ async function main(): Promise<void> {
         press1.queued === 20 &&
         press1.duplicates === 0 &&
         press1.overLimit === 3 &&
-        status1.counts.total === 20 &&
+        status1.counts.total === 21 &&
         status1.counts.antre + status1.counts.berjalan + status1.counts.jeda === 20,
       JSON.stringify({ press1, counts: status1.counts }),
     );
@@ -136,12 +139,12 @@ async function main(): Promise<void> {
     const press3 = record(await rt.scrapeAllJobs());
     const status3 = record(await rt.jobsStatus());
     checks.check(
-      "third press queues 0, 23 duplicates, total stays 24",
+      "third press queues 0, 23 duplicates, total stays 25",
       press3.done &&
         press3.queued === 0 &&
         press3.duplicates === 23 &&
         press3.overLimit === 0 &&
-        status3.counts.total === 24,
+        status3.counts.total === 25,
       JSON.stringify({ press3, counts: status3.counts }),
     );
 
@@ -159,7 +162,7 @@ async function main(): Promise<void> {
         pressAfterRestart.done &&
         pressAfterRestart.queued === 0 &&
         pressAfterRestart.duplicates === 23 &&
-        statusAfterRestart.counts.total === 24,
+        statusAfterRestart.counts.total === 25,
       JSON.stringify({ pressAfterRestart, counts: statusAfterRestart.counts }),
     );
 
@@ -174,12 +177,12 @@ async function main(): Promise<void> {
     );
     const statusDrained = record(await rt2.jobsStatus());
     checks.check(
-      "23 scrape jobs park jeda, 1 cancelled, none failed or done",
+      "23 scrape jobs park jeda, 1 cancelled, sweep done, none failed",
       drained &&
         statusDrained.counts.jeda === 23 &&
         statusDrained.counts.dibatalkan === 1 &&
         statusDrained.counts.gagal === 0 &&
-        statusDrained.counts.selesai === 0 &&
+        statusDrained.counts.selesai === 1 &&
         statusDrained.jobs
           .filter((job) => job.state === "jeda")
           .every((job) => job.reason === "scrape_awaiting_verdict"),

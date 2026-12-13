@@ -37,6 +37,7 @@ import type {
   CrmMigrationStatus,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
+  CrmRunTundaSweepResult,
   CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -48,6 +49,7 @@ import type {
   CrmStudioReason,
   CrmStudioSetStageInput,
   CrmStudioStatus,
+  CrmTundaSweepStatus,
   CrmWhatsappLinkStatus,
   McpServerConfig,
 } from "@openbot/contracts/ipc";
@@ -112,6 +114,7 @@ import {
   readCrmStudioLeads,
   readCrmStudioOverview,
 } from "./crm-studio-data";
+import { emptyCrmTundaSweepStatus, queueCrmTundaSweep, readCrmTundaSweepStatus } from "./crm-tunda-sweep";
 import {
   CrmWhatsappGateway,
   loadOrCreateWhatsappApiKey,
@@ -219,7 +222,7 @@ export interface CrmStudioRuntimeOptions {
     timeoutMs?: number;
     staleMs?: number;
     maxAttempts?: number;
-    /** Synthetic clock for quiet hours proof. Tests only. */
+    /** Synthetic clock for quiet hours and sweep proof. Tests only. */
     clockIso?: string;
   };
   onMcpServersChanged?: () => void;
@@ -639,6 +642,46 @@ export class CrmStudioRuntime {
     if (!query || !execute) return { done: false, reason: "inactive" };
     try {
       return await setCrmKillSwitch(query, execute, input);
+    } catch {
+      return { done: false, reason: "unknown" };
+    }
+  }
+
+  /** Now in epoch seconds. Tests inject a synthetic clock in options. */
+  #nowEpoch(): number {
+    const clock = this.#options.crmJobRunner?.clockIso;
+    if (clock) {
+      const parsed = Date.parse(clock);
+      if (!Number.isNaN(parsed)) return parsed / 1000;
+    }
+    return Date.now() / 1000;
+  }
+
+  /**
+   * The 14 day Tunda sweep for the local page: not yet due, due now,
+   * drafts the last finished sweep made, skipped with reasons, and the
+   * last sweep state. Sent stays 0. Never throws.
+   */
+  async tundaSweepStatus(): Promise<CrmTundaSweepStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmTundaSweepStatus(this.#studioDataState());
+    try {
+      return await readCrmTundaSweepStatus(query, this.#nowEpoch());
+    } catch {
+      this.#options.log?.("crm tunda sweep status read failed");
+      return emptyCrmTundaSweepStatus("failed");
+    }
+  }
+
+  /** Queues one sweep job from the panel. Nothing is sent. Never throws. */
+  async runTundaSweep(): Promise<CrmRunTundaSweepResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive" };
+    try {
+      const result = await queueCrmTundaSweep(query, execute);
+      this.#options.log?.(result.done ? "crm tunda sweep queued" : `crm tunda sweep refused: ${result.reason}`);
+      return result;
     } catch {
       return { done: false, reason: "unknown" };
     }
