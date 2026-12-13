@@ -1615,6 +1615,81 @@ const CRM_JOB_REASONS = [
   "internal_error",
   "unknown",
 ] as const;
+const CRM_SCRAPE_ROUTES = ["official_api", "apify", "direct"] as const;
+const CRM_SCRAPE_ROUTE_REASONS = [
+  "official_api_not_available",
+  "official_api_not_connected",
+  "official_api_connected",
+  "official_api_not_applicable",
+  "official_api_no_target",
+  "official_api_unauthorized",
+  "official_api_forbidden",
+  "official_api_rate_limited",
+  "official_api_timeout",
+  "official_api_network",
+  "official_api_http_error",
+  "official_api_bad_response",
+  "apify_not_connected",
+  "apify_connected",
+  "apify_not_applicable",
+  "apify_actor_not_configured",
+  "apify_unauthorized",
+  "apify_forbidden",
+  "apify_rate_limited",
+  "apify_timeout",
+  "apify_network",
+  "apify_http_error",
+  "apify_bad_response",
+  "apify_run_failed",
+] as const;
+
+function decodeCrmJobScrapeResult(value: unknown) {
+  if (value === null) return null;
+  const result = decodeRecord(value, "CRM job scrape result");
+  exactKeys(
+    result,
+    ["route", "fallbacks", "intervalMode", "intervalMs", "intervalsUsed", "found", "inserted", "duplicates", "failed"],
+    "CRM job scrape result",
+  );
+  if (!isOneOf(CRM_SCRAPE_ROUTES, result.route)) throw new Error("Invalid CRM job scrape route.");
+  const fallbacks = boundedList(result.fallbacks, 2, "CRM job scrape fallbacks", (entry) => {
+    const row = decodeRecord(entry, "CRM job scrape fallback");
+    exactKeys(row, ["route", "reason"], "CRM job scrape fallback");
+    if (!isOneOf(CRM_SCRAPE_ROUTES, row.route)) throw new Error("Invalid CRM job scrape fallback route.");
+    if (!isOneOf(CRM_SCRAPE_ROUTE_REASONS, row.reason)) throw new Error("Invalid CRM job scrape fallback reason.");
+    if (row.route === result.route) throw new Error("Invalid CRM job scrape fallback self.");
+    return { route: row.route, reason: row.reason };
+  });
+  if (result.intervalMode !== null && !isOneOf(["manual", "random"] as const, result.intervalMode)) {
+    throw new Error("Invalid CRM job scrape interval mode.");
+  }
+  const intervalMs = result.intervalMs === null ? null : countValue(result.intervalMs, "CRM job scrape interval");
+  if (intervalMs !== null && (intervalMs < 2000 || intervalMs > 60000)) {
+    throw new Error("Invalid CRM job scrape interval range.");
+  }
+  const intervalsUsed = boundedList(result.intervalsUsed, 20, "CRM job scrape intervals", (entry) => {
+    const used = countValue(entry, "CRM job scrape interval used");
+    if (used > 60000) throw new Error("Invalid CRM job scrape interval used range.");
+    return used;
+  });
+  const bounded = (entry: unknown, label: string) => {
+    const n = countValue(entry, label);
+    if (n > 100000) throw new Error(`Invalid ${label}.`);
+    return n;
+  };
+  return {
+    route: result.route,
+    fallbacks,
+    intervalMode: result.intervalMode,
+    intervalMs,
+    intervalsUsed,
+    found: bounded(result.found, "CRM job scrape found"),
+    inserted: bounded(result.inserted, "CRM job scrape inserted"),
+    duplicates: bounded(result.duplicates, "CRM job scrape duplicates"),
+    failed: bounded(result.failed, "CRM job scrape failed"),
+  };
+}
+
 const CRM_JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CRM_SCRAPE_SOURCES = [
   "maps",
@@ -1665,7 +1740,7 @@ export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
     const job = decodeRecord(entry, "CRM job");
     exactKeys(
       job,
-      ["id", "kind", "source", "group", "state", "reason", "attempts", "createdAt", "finishedAt"],
+      ["id", "kind", "source", "group", "state", "reason", "attempts", "createdAt", "finishedAt", "result"],
       "CRM job",
     );
     if (typeof job.id !== "string" || !CRM_JOB_ID.test(job.id)) throw new Error("Invalid CRM job id.");
@@ -1695,6 +1770,7 @@ export function decodeCrmJobsStatus(value: unknown): CrmJobsStatus {
       attempts,
       createdAt: jobIso(job.createdAt, "CRM job created time"),
       finishedAt: job.finishedAt === null ? null : jobIso(job.finishedAt, "CRM job finished time"),
+      result: decodeCrmJobScrapeResult(job.result),
     };
   });
   if (status.state !== "active" && (jobs.length !== 0 || counts.total !== 0)) {

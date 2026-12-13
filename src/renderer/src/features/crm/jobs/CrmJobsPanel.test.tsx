@@ -103,3 +103,13 @@ it("reset with nothing queued or paused answers honestly", () =>
     fireEvent.click(confirm);
     expect(await screen.findByText(text.resetNothing)).toBeTruthy();
   }));
+
+it("shows the scrape result route, fallback reasons, interval, and counts", () =>
+  scenario(async () => {
+    render(() => <CrmJobsPanel port={createFakeJobsPort()} text={text} initialStatus={ACTIVE_JOBS} />);
+    expect(await screen.findByText(text.resultRoute.direct)).toBeTruthy();
+    expect(await screen.findByText(text.resultFallback(text.routeReasonLabel.official_api_not_connected))).toBeTruthy();
+    expect(await screen.findByText(text.resultFallback(text.routeReasonLabel.apify_not_connected))).toBeTruthy();
+    expect(await screen.findByText(text.resultIntervalRandom("2410, 5873"))).toBeTruthy();
+    expect(await screen.findByText(text.resultCounts(5, 1, 1, 0))).toBeTruthy();
+  }));

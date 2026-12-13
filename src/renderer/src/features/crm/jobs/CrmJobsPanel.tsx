@@ -328,7 +328,38 @@ export function CrmJobsPanel(props: { port: JobsPort; text: CrmJobsText; initial
                             <span class="crm-jobs-dot" data-state={job().state} aria-hidden="true" />
                             <span>{stateName(job().state)}</span>
                           </td>
-                          <td>{reasonName(job().reason)}</td>
+                          <td>
+                            <div>{reasonName(job().reason)}</div>
+                            <Show when={job().result}>
+                              {(result) => (
+                                <div class="crm-jobs-result">
+                                  <div>{props.text.resultRoute[result().route]}</div>
+                                  <For each={result().fallbacks}>
+                                    {(fallback) => (
+                                      <div>
+                                        {props.text.resultFallback(props.text.routeReasonLabel[fallback.reason])}
+                                      </div>
+                                    )}
+                                  </For>
+                                  <div>
+                                    {result().intervalMode === "manual" && result().intervalMs != null
+                                      ? props.text.resultIntervalManual(result().intervalMs ?? 0)
+                                      : result().intervalsUsed.length > 0
+                                        ? props.text.resultIntervalRandom(result().intervalsUsed.join(", "))
+                                        : props.text.resultIntervalNone}
+                                  </div>
+                                  <div>
+                                    {props.text.resultCounts(
+                                      result().found,
+                                      result().inserted,
+                                      result().duplicates,
+                                      result().failed,
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </Show>
+                          </td>
                           <td class="crm-jobs-num">{job().attempts}</td>
                           <td>
                             <Show when={job().state === "antre"}>

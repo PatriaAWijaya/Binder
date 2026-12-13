@@ -10,16 +10,19 @@ import type {
   CrmJobKind,
   CrmJobReason,
   CrmJobRow,
+  CrmJobScrapeResult,
   CrmJobState,
   CrmJobsStatus,
   CrmResetScrapeResult,
   CrmScrapeAllResult,
   CrmScrapeResetStatus,
+  CrmScrapeRoute,
+  CrmScrapeRouteReason,
   CrmScrapeSettingsInput,
   CrmScrapeSettingsStatus,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
-import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 
 export type CrmJobQuery = (sql: string, params: readonly unknown[]) => Promise<readonly DynamicRecord[]>;
 export type CrmJobExecute = CrmJobQuery;
@@ -234,6 +237,87 @@ function toReason(value: unknown): CrmJobReason | null {
   return (typeof value === "string" ? JOB_REASONS.get(value) : undefined) ?? "unknown";
 }
 
+const ROUTE_REASONS: ReadonlySet<CrmScrapeRouteReason> = new Set<CrmScrapeRouteReason>([
+  "official_api_not_available",
+  "official_api_not_connected",
+  "official_api_connected",
+  "official_api_not_applicable",
+  "official_api_no_target",
+  "official_api_unauthorized",
+  "official_api_forbidden",
+  "official_api_rate_limited",
+  "official_api_timeout",
+  "official_api_network",
+  "official_api_http_error",
+  "official_api_bad_response",
+  "apify_not_connected",
+  "apify_connected",
+  "apify_not_applicable",
+  "apify_actor_not_configured",
+  "apify_unauthorized",
+  "apify_forbidden",
+  "apify_rate_limited",
+  "apify_timeout",
+  "apify_network",
+  "apify_http_error",
+  "apify_bad_response",
+  "apify_run_failed",
+]);
+const ROUTE_MAP: ReadonlyMap<string, CrmScrapeRoute> = new Map(
+  (["official_api", "apify", "direct"] as const).map((route) => [route, route]),
+);
+const ROUTE_REASON_MAP: ReadonlyMap<string, CrmScrapeRouteReason> = new Map(
+  [...ROUTE_REASONS].map((reason) => [reason, reason]),
+);
+
+function toRecord(value: unknown): DynamicRecord | null {
+  return isDynamicRecord(value) ? value : null;
+}
+
+/**
+ * The plain scrape result from the stored job progress. Allowlist only:
+ * route, fallback reasons, wait values, and counts. A stored host, path,
+ * URL, or token can never ride along. Anything unreadable reads as null.
+ */
+function toScrapeResult(value: unknown): CrmJobScrapeResult | null {
+  const result = toRecord(toRecord(value)?.result);
+  const route = typeof result?.route === "string" ? ROUTE_MAP.get(result.route) : undefined;
+  if (!result || !route) return null;
+  const fallbacks: CrmJobScrapeResult["fallbacks"] = [];
+  if (Array.isArray(result.routes)) {
+    for (const entry of result.routes.slice(0, 3)) {
+      const row = toRecord(entry);
+      const fallbackRoute = typeof row?.route === "string" ? ROUTE_MAP.get(row.route) : undefined;
+      const reason = typeof row?.reason === "string" ? ROUTE_REASON_MAP.get(row.reason) : undefined;
+      if (!fallbackRoute || !reason || fallbackRoute === route) continue;
+      fallbacks.push({ route: fallbackRoute, reason });
+    }
+  }
+  const intervalsUsed = Array.isArray(result.intervalsUsed)
+    ? result.intervalsUsed
+        .filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 60000)
+        .slice(0, 20)
+    : [];
+  const intervalMs =
+    typeof result.intervalMs === "number" &&
+    Number.isInteger(result.intervalMs) &&
+    result.intervalMs >= 2000 &&
+    result.intervalMs <= 60000
+      ? result.intervalMs
+      : null;
+  return {
+    route,
+    fallbacks,
+    intervalMode: result.intervalMode === "manual" || result.intervalMode === "random" ? result.intervalMode : null,
+    intervalMs,
+    intervalsUsed,
+    found: Math.min(toCount(result.found), 100000),
+    inserted: Math.min(toCount(result.inserted), 100000),
+    duplicates: Math.min(toCount(result.duplicates), 100000),
+    failed: Math.min(toCount(result.failed), 100000),
+  };
+}
+
 /** The newest 20 jobs and the counts per state. No payload crosses. */
 export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStatus> {
   const countRows = await query("SELECT status, count(*)::int AS n FROM scrape_jobs GROUP BY status", []);
@@ -247,7 +331,7 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
   const rows = await query(
     "SELECT id::text AS id, job_jenis, status, galat, " +
       "coalesce((progres->>'attempts')::int, 0) AS attempts, " +
-      "dibuat::text AS dibuat, selesai::text AS selesai, " +
+      "dibuat::text AS dibuat, selesai::text AS selesai, progres, " +
       `CASE WHEN job_jenis = 'scrape' AND sumber IN (${SOURCES_SQL}) THEN sumber END AS source, ` +
       "CASE WHEN job_jenis = 'scrape' AND jsonb_typeof(parameter->'group') = 'string' " +
       "THEN nullif(left(parameter->>'group', 120), '') END AS grup " +
@@ -271,6 +355,7 @@ export async function readCrmJobsStatus(query: CrmJobQuery): Promise<CrmJobsStat
       attempts: Math.min(toCount(row.attempts), 100),
       createdAt,
       finishedAt: toIso(row.selesai),
+      result: kind === "scrape" || kind === "enrichment" ? toScrapeResult(row.progres) : null,
     });
   }
   return { state: "active", jobs, counts };

@@ -11,6 +11,8 @@ import type {
   CrmResetScrapeResult,
   CrmScrapeAllResult,
   CrmScrapeResetStatus,
+  CrmScrapeRoute,
+  CrmScrapeRouteReason,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 
@@ -76,4 +78,11 @@ export interface CrmJobsText {
   sourceLabel: Record<CrmScrapeSource, string>;
   stateLabel: Record<CrmJobState, string>;
   reasonLabel: Record<CrmJobReason, string>;
+  resultRoute: Record<CrmScrapeRoute, string>;
+  resultFallback: (reason: string) => string;
+  routeReasonLabel: Record<CrmScrapeRouteReason, string>;
+  resultIntervalManual: (ms: number) => string;
+  resultIntervalRandom: (list: string) => string;
+  resultIntervalNone: string;
+  resultCounts: (found: number, inserted: number, duplicates: number, failed: number) => string;
 }

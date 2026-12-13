@@ -1035,6 +1035,53 @@ export type CrmScrapeSource =
   | "tiktok"
   | "facebook";
 
+/** Route a scrape job used. Fixed list, no free text. */
+export type CrmScrapeRoute = "official_api" | "apify" | "direct";
+
+/** Why an earlier route did not run. Plain codes only, never a message. */
+export type CrmScrapeRouteReason =
+  | "official_api_not_available"
+  | "official_api_not_connected"
+  | "official_api_connected"
+  | "official_api_not_applicable"
+  | "official_api_no_target"
+  | "official_api_unauthorized"
+  | "official_api_forbidden"
+  | "official_api_rate_limited"
+  | "official_api_timeout"
+  | "official_api_network"
+  | "official_api_http_error"
+  | "official_api_bad_response"
+  | "apify_not_connected"
+  | "apify_connected"
+  | "apify_not_applicable"
+  | "apify_actor_not_configured"
+  | "apify_unauthorized"
+  | "apify_forbidden"
+  | "apify_rate_limited"
+  | "apify_timeout"
+  | "apify_network"
+  | "apify_http_error"
+  | "apify_bad_response"
+  | "apify_run_failed";
+
+/**
+ * The plain result of one scrape job for the local page. Route used, why an
+ * earlier route was passed over, the wait between requests, and counts.
+ * No URL, host, path, token, or payload crosses.
+ */
+export interface CrmJobScrapeResult {
+  route: CrmScrapeRoute;
+  fallbacks: { route: CrmScrapeRoute; reason: CrmScrapeRouteReason }[];
+  intervalMode: "manual" | "random" | null;
+  intervalMs: number | null;
+  intervalsUsed: number[];
+  found: number;
+  inserted: number;
+  duplicates: number;
+  failed: number;
+}
+
 export interface CrmJobRow {
   id: string;
   kind: CrmJobKind;
@@ -1049,6 +1096,8 @@ export interface CrmJobRow {
   attempts: number;
   createdAt: string;
   finishedAt: string | null;
+  /** Plain scrape result. Null for other kinds and jobs without a result. */
+  result: CrmJobScrapeResult | null;
 }
 
 export interface CrmJobCounts {

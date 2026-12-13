@@ -48,6 +48,12 @@ export interface AppPort {
   cancelCrmJob: BINDERDesktopApi["cancelCrmJob"];
   getCrmScrapeReset: BINDERDesktopApi["getCrmScrapeReset"];
   resetCrmScrape: BINDERDesktopApi["resetCrmScrape"];
+  getCrmScrapeSettings: BINDERDesktopApi["getCrmScrapeSettings"];
+  setCrmScrapeSettings: BINDERDesktopApi["setCrmScrapeSettings"];
+  getCrmScrapeCredentials: BINDERDesktopApi["getCrmScrapeCredentials"];
+  saveCrmScrapeCredential: BINDERDesktopApi["saveCrmScrapeCredential"];
+  deleteCrmScrapeCredential: BINDERDesktopApi["deleteCrmScrapeCredential"];
+  testCrmScrapeCredential: BINDERDesktopApi["testCrmScrapeCredential"];
   getCrmBatches: BINDERDesktopApi["getCrmBatches"];
   planCrmBatches: BINDERDesktopApi["planCrmBatches"];
   approveCrmBatches: BINDERDesktopApi["approveCrmBatches"];

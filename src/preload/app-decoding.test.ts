@@ -1226,6 +1226,17 @@ describe("CRM jobs decoding", () => {
     attempts: 1,
     createdAt: "2026-12-13T03:00:00.000Z",
     finishedAt: "2026-12-13T03:00:02.000Z",
+    result: {
+      route: "direct",
+      fallbacks: [{ route: "apify", reason: "apify_not_connected" }],
+      intervalMode: "random",
+      intervalMs: null,
+      intervalsUsed: [2410],
+      found: 5,
+      inserted: 1,
+      duplicates: 1,
+      failed: 0,
+    },
   };
   const counts = { antre: 0, berjalan: 0, jeda: 1, selesai: 0, gagal: 0, dibatalkan: 0, total: 1 };
   const zero = { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 };
@@ -1243,6 +1254,15 @@ describe("CRM jobs decoding", () => {
 
   it.each([
     ["a payload field", { state: "active", jobs: [{ ...job, parameter: { csvText: "x" } }], counts }],
+    [
+      "a token in a result",
+      { state: "active", jobs: [{ ...job, result: { ...job.result, token: "secret" } }], counts },
+    ],
+    [
+      "a url in a result",
+      { state: "active", jobs: [{ ...job, result: { ...job.result, host: "example.test" } }], counts },
+    ],
+    ["an unknown route", { state: "active", jobs: [{ ...job, result: { ...job.result, route: "proxy" } }], counts }],
     ["a token field", { state: "active", jobs: [job], counts, token: "secret" }],
     ["a path in a job", { state: "active", jobs: [{ ...job, path: "/tmp/x" }], counts }],
     ["an unknown kind", { state: "active", jobs: [{ ...job, kind: "send-all" }], counts }],

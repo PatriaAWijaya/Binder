@@ -25,6 +25,7 @@
 @import "./features/crm/whatsapp/whatsapp.css";
 @import "./features/crm/studio/studio.css";
 @import "./features/crm/mcp-plugins/mcp-plugins.css";
+@import "./features/crm/scrape/scrape.css";
 @import "./features/crm/jobs/jobs.css";
 @import "./features/crm/batches/batches.css";
 @import "./features/crm/tunda-sweep/tunda-sweep.css";
