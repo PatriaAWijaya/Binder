@@ -156,7 +156,12 @@ jobs:
             }
             Push-Location $d.FullName
             try {
-              npx --yes node-gyp rebuild --runtime=electron --target=$env:ELECTRON_VERSION --arch=x64 --dist-url=https://electronjs.org/headers
+              # Pin a current node-gyp through --package: plain npx resolves
+              # the node-gyp@8.4.1 inside WAHA node_modules, which does not
+              # know the Visual Studio 18 install on the windows-2025 runner
+              # and fails with "Could not find any Visual Studio
+              # installation" (run 49104589618).
+              npx --yes --package=node-gyp@13.2.0 node-gyp rebuild --runtime=electron --target=$env:ELECTRON_VERSION --arch=x64 --dist-url=https://electronjs.org/headers
               if ($LASTEXITCODE -ne 0) { throw "node-gyp rebuild failed in $($d.FullName)" }
               $nodes = Get-ChildItem -Path (Join-Path $d.FullName 'build/Release') -Filter *.node -ErrorAction SilentlyContinue
               if (-not $nodes) { throw "No .node produced in $($d.FullName)" }
