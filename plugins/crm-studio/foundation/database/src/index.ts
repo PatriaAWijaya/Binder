@@ -480,7 +480,7 @@ class CrmDatabaseImpl implements CrmDatabase {
 
   transaction<T>(fn: (tx: TransactionClient) => Promise<T>): Promise<T> {
     // Error dari fn diteruskan apa adanya; transaksi di-rollback oleh PGlite.
-    return this.run((pg) => pg.transaction((tx) => fn(makeClient(tx))));
+    return this.run((pg) => pg.transaction((tx: RawRunner) => fn(makeClient(tx))));
   }
 
   dump(): Promise<Uint8Array> {

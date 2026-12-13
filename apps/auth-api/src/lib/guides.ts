@@ -22,7 +22,7 @@ export const GUIDES_COLLECTION: ContentCollection<"guides"> = {
   feedTitle: "BINDER guides",
   backLabel: "All guides",
   moreTitle: "More guides",
-  imageEyebrow: "OPENBOT · GUIDES",
+  imageEyebrow: "BINDER · GUIDES",
   articles: publishedFirst([
     {
       slug: "ai-agents-for-content-creation",

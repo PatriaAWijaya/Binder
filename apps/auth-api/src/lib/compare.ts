@@ -22,7 +22,7 @@ export const COMPARE_COLLECTION: ContentCollection<"compare"> = {
   feedTitle: "BINDER comparisons",
   backLabel: "All comparisons",
   moreTitle: "More comparisons",
-  imageEyebrow: "OPENBOT · COMPARE",
+  imageEyebrow: "BINDER · COMPARE",
   articles: publishedFirst([
     {
       slug: "paperclip",
