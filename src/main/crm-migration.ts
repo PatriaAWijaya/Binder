@@ -333,10 +333,11 @@ export function parsePgDump(text: string): Map<string, DumpTable> {
   }
   if (buf.trim() !== "" || st.mode !== "none") fail("invalid-dump", "Unterminated statement");
   // The scrape consent never travels with a dump. Old dumps carry the
-  // 18 data tables and still import. A consent table in a new dump is
-  // read and ignored, so local consent keeps its own value.
+  // 18 data tables from before payment applications and still import:
+  // that table reads as empty. A consent table in a new dump is read
+  // and ignored, so local consent keeps its own value.
   for (const t of DATA_TABLES) {
-    if (!tables.has(t)) fail("unsupported-dump", `Missing table: ${t}`);
+    if (t !== "pengajuan_pembayaran" && !tables.has(t)) fail("unsupported-dump", `Missing table: ${t}`);
   }
   return tables;
 }
@@ -360,6 +361,7 @@ const INSERT_ORDER: readonly string[] = [
   "pemicu_panggilan",
   "antrean_balasan",
   "panggilan_suara",
+  "pengajuan_pembayaran",
 ];
 
 interface SnapshotFile {
@@ -559,6 +561,14 @@ function validateSnapshot(value: unknown): SnapshotFile {
   const tables: Record<string, DumpTable> = {};
   for (const name of DATA_TABLES) {
     const t = rawTables[name];
+    // A snapshot from before schema v20 has no payment applications.
+    // It restores with that table empty, and its table count reads as
+    // the current application table count.
+    if (t === undefined && name === "pengajuan_pembayaran") {
+      tables[name] = { columns: [], rows: [] };
+      counts.tables = APP_TABLES.length;
+      continue;
+    }
     if (!isRecord(t) || !Array.isArray(t.columns) || !Array.isArray(t.rows)) {
       fail("invalid-dump", `Invalid table ${name}`);
     }

@@ -231,6 +231,7 @@ import type {
   CrmLicenceStatus,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmPaymentApplications,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
   CrmResetScrapeResult,
@@ -1203,6 +1204,10 @@ export const IPC_ENDPOINTS = {
     getCrmTundaSweep: request<undefined, CrmTundaSweepStatus>()("app:get-crm-tunda-sweep"),
     // Run the sweep now. The renderer sends nothing. Nothing is sent.
     runCrmTundaSweep: request<undefined, CrmRunTundaSweepResult>()("app:run-crm-tunda-sweep"),
+    // Payment applications. Local only. The main process runs the full
+    // owner gate on every call before any row is read. A denied result
+    // carries no list and no count, and the owner email never crosses.
+    getCrmPaymentApplications: request<undefined, CrmPaymentApplications>()("app:get-crm-payment-applications"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

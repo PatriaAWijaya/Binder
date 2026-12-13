@@ -32,6 +32,7 @@ const OWNER: AuthUser = {
   avatarUrl: null,
   analyticsEnabled: null,
   chatColor: null,
+  emailVerified: true,
 };
 const OTHER: AuthUser = {
   id: "user-other",
@@ -40,6 +41,7 @@ const OTHER: AuthUser = {
   avatarUrl: null,
   analyticsEnabled: null,
   chatColor: null,
+  emailVerified: true,
 };
 
 const checks: { name: string; passed: boolean; detail?: unknown }[] = [];

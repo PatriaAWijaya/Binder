@@ -30,6 +30,7 @@ export const APP_TABLES: readonly string[] = [
   "antrean_balasan",
   "panggilan_suara",
   "scrape_consent",
+  "pengajuan_pembayaran",
 ];
 
 /**
@@ -134,6 +135,11 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 19,
     name: "force_scrape_interval",
     sql: "-- Migrasi CRM Studio 019. Force scrape dan interval scrape langsung.\n-- Vonis Patria 13 Des 2026 14:26 WIB menggantikan persetujuan sekali.\n-- Force scrape pilihan eksplisit pengguna, tercatat, bisa dimatikan.\n-- Hanya relevan bila API resmi dan Apify tidak terhubung. Mati atau\n-- belum dipilih berarti job langsung parkir scrape_force_required\n-- tanpa jaringan. Persetujuan lama yang masih granted menjadi force\n-- nyala karena itu pilihan eksplisit yang sama. Interval manual dalam\n-- milidetik, kosong berarti acak per permintaan 2000 sampai 8000.\n-- Rentang manual sopan 2000 sampai 60000 ditegakkan juga di aplikasi.\n-- Tabel tetap 19 dan tetap tidak ikut dump atau snapshot.\nALTER TABLE scrape_consent ADD COLUMN IF NOT EXISTS force_enabled BOOLEAN NOT NULL DEFAULT FALSE;\nALTER TABLE scrape_consent ADD COLUMN IF NOT EXISTS force_changed_at TIMESTAMPTZ;\nALTER TABLE scrape_consent ADD COLUMN IF NOT EXISTS interval_ms INTEGER;\nUPDATE scrape_consent SET force_enabled = granted, force_changed_at = CASE WHEN granted THEN granted_at ELSE revoked_at END WHERE id = 1;\nDO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'scrape_consent_interval_ms_check') THEN ALTER TABLE scrape_consent ADD CONSTRAINT scrape_consent_interval_ms_check CHECK (interval_ms IS NULL OR (interval_ms >= 2000 AND interval_ms <= 60000)); END IF; END $$;\n",
+  },
+  {
+    version: 20,
+    name: "pengajuan_pembayaran",
+    sql: "-- Migrasi CRM Studio 020. Pengajuan pembayaran lisensi.\n-- Dashboard pembayaran hanya dibuka owner lewat gate sesi auth-api\n-- di proses utama. Tabel ini data aplikasi dan ikut dump serta\n-- snapshot. Tanpa kolom data rekening, tanpa kode lisensi, tanpa\n-- berkas bukti. Jumlah tabel aplikasi menjadi 20.\nCREATE TABLE IF NOT EXISTS pengajuan_pembayaran (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    ref TEXT NOT NULL UNIQUE,\n    tier TEXT NOT NULL,\n    kontak TEXT NOT NULL,\n    pesan TEXT,\n    status TEXT NOT NULL DEFAULT 'menunggu' CHECK (status IN ('menunggu', 'terverifikasi', 'ditolak')),\n    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n    decided_at TIMESTAMPTZ\n);\nCREATE INDEX IF NOT EXISTS idx_pengajuan_pembayaran_created ON pengajuan_pembayaran (created_at DESC, id DESC);\n",
   },
 ];
 

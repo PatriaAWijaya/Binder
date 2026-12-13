@@ -168,6 +168,8 @@ export function makeRuntime(input: {
   crmJobRunner?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmJobRunner"];
   crmScrape?: ConstructorParameters<typeof CrmStudioRuntime>[0]["crmScrape"];
   licenceCipher?: ConstructorParameters<typeof CrmStudioRuntime>[0]["licenceCipher"];
+  validatePaymentSession?: ConstructorParameters<typeof CrmStudioRuntime>[0]["validatePaymentSession"];
+  paymentEnv?: ConstructorParameters<typeof CrmStudioRuntime>[0]["paymentEnv"];
 }): CrmStudioRuntime {
   const hostPath = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
   const options: ConstructorParameters<typeof CrmStudioRuntime>[0] = {
@@ -194,6 +196,12 @@ export function makeRuntime(input: {
   }
   if (input.licenceCipher !== undefined) {
     options.licenceCipher = input.licenceCipher;
+  }
+  if (input.validatePaymentSession !== undefined) {
+    options.validatePaymentSession = input.validatePaymentSession;
+  }
+  if (input.paymentEnv !== undefined) {
+    options.paymentEnv = input.paymentEnv;
   }
   return new CrmStudioRuntime(options);
 }

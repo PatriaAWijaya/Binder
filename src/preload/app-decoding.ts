@@ -62,6 +62,7 @@ import {
   type CrmLicenceStatus,
   type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
+  type CrmPaymentApplications,
   type CrmPlanBatchesResult,
   type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
@@ -420,7 +421,15 @@ function decodeCentralAuthUser(value: unknown): CentralAuthUser {
     avatarUrl: nullableString(user, "avatarUrl"),
     ...optionalAnalyticsEnabled(user),
     ...optionalChatColor(user),
+    ...optionalEmailVerified(user),
   };
+}
+
+function optionalEmailVerified(user: DynamicRecord): Pick<CentralAuthUser, "emailVerified"> {
+  const { emailVerified } = user;
+  if (emailVerified === undefined) return {};
+  if (!isBoolean(emailVerified)) throw new Error("Invalid emailVerified.");
+  return { emailVerified };
 }
 
 function optionalChatColor(user: DynamicRecord): Pick<CentralAuthUser, "chatColor"> {
@@ -2205,4 +2214,60 @@ export function decodeCrmRunTundaSweepResult(value: unknown): CrmRunTundaSweepRe
   }
   if (result.done !== (result.reason === null)) throw new Error("Invalid CRM run tunda sweep state.");
   return { done: result.done, reason: result.reason };
+}
+
+const CRM_PAYMENT_GATE_REASONS = ["not_configured", "session_invalid", "not_owner", "email_unverified"] as const;
+const CRM_PAYMENT_APPLICATION_STATUSES = ["menunggu", "terverifikasi", "ditolak"] as const;
+
+/**
+ * Strict decoder for the payment application list. Exactly three fields
+ * cross, and each application carries exactly seven. A denied or
+ * inactive result carries no applications. A reason belongs to the
+ * denied state only. An extra field rejects the whole payload, so the
+ * owner email, a secret, or bank account data cannot ride along.
+ */
+export function decodeCrmPaymentApplications(value: unknown): CrmPaymentApplications {
+  const result = decodeRecord(value, "CRM payment applications");
+  exactKeys(result, ["state", "reason", "applications"], "CRM payment applications");
+  const { state, reason } = result;
+  if (!isOneOf(["allowed", "denied", "inactive"] as const, state)) {
+    throw new Error("Invalid CRM payment applications state.");
+  }
+  if (state === "denied") {
+    if (!isOneOf(CRM_PAYMENT_GATE_REASONS, reason)) {
+      throw new Error("Invalid CRM payment applications reason.");
+    }
+  } else if (reason !== null) {
+    throw new Error("Invalid CRM payment applications reason for this state.");
+  }
+  if (!Array.isArray(result.applications) || result.applications.length > 200) {
+    throw new Error("Invalid CRM payment applications list.");
+  }
+  if (state !== "allowed" && result.applications.length !== 0) {
+    throw new Error("Invalid CRM payment applications outside the allowed state.");
+  }
+  return {
+    state,
+    reason,
+    applications: result.applications.map((entry) => {
+      const application = decodeRecord(entry, "CRM payment application");
+      exactKeys(
+        application,
+        ["ref", "tier", "kontak", "pesan", "status", "createdAt", "decidedAt"],
+        "CRM payment application",
+      );
+      if (!isOneOf(CRM_PAYMENT_APPLICATION_STATUSES, application.status)) {
+        throw new Error("Invalid CRM payment application status.");
+      }
+      return {
+        ref: boundedText(application.ref, 64, "CRM payment application ref"),
+        tier: boundedText(application.tier, 60, "CRM payment application tier"),
+        kontak: boundedText(application.kontak, 320, "CRM payment application kontak"),
+        pesan: nullableBoundedText(application.pesan, 4000, "CRM payment application pesan"),
+        status: application.status,
+        createdAt: boundedText(application.createdAt, 64, "CRM payment application createdAt"),
+        decidedAt: nullableBoundedText(application.decidedAt, 64, "CRM payment application decidedAt"),
+      };
+    }),
+  };
 }

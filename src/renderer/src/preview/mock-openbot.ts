@@ -1962,6 +1962,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       lastState: null,
     }),
     runCrmTundaSweep: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmPaymentApplications: async () => ({ state: "inactive" as const, reason: null, applications: [] }),
     getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     restoreCrmMigration: async () => ({

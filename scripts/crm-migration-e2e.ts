@@ -69,7 +69,7 @@ async function dumpFromDatabase(db: CrmDatabase): Promise<string> {
     "SELECT pg_catalog.set_config('search_path', '', false);",
     "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;",
   ];
-  // An old dump carries the 18 data tables. The scrape consent is a
+  // A dump carries the 19 data tables. The scrape consent is a
   // local decision and never travels with a dump.
   for (const table of DATA_TABLES) {
     // Column names come from the schema of our own synthetic database.
@@ -260,7 +260,7 @@ const record = <T>(p: T): T => {
   payloads.push(p);
   return p;
 };
-const EXPECTED = { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 19 };
+const EXPECTED = { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 20 };
 type Counts = typeof EXPECTED;
 const FIELDS: (keyof Counts)[] = ["leads", "segments", "leadSegments", "sent", "pilotCoordinates", "held", "tables"];
 function countsEqual(a: Counts | null | undefined, b: Counts): boolean {
@@ -315,7 +315,18 @@ async function goodCounts(db: CrmDatabase, name: string, leads: number, sent: nu
     "parse: segment row nama",
     parsed.get("segments")?.rows[0]?.nama === "Pilot Sintetis" && parsed.get("segments")?.rows[0]?.id === uuid(1000),
   );
-  check("parse: 18 data tables, consent not required", parsed.size === 18 && DATA_TABLES.every((t) => parsed.has(t)));
+  check("parse: 19 data tables, consent not required", parsed.size === 19 && DATA_TABLES.every((t) => parsed.has(t)));
+  const oldOthers = DATA_TABLES.filter((t) => t !== "segments" && t !== "pengajuan_pembayaran");
+  const oldText = [
+    "SET statement_timeout = 0;",
+    `INSERT INTO public.segments (id, nama) VALUES ('${uuid(1000)}', 'Pilot Sintetis');`,
+    ...oldOthers.map((t) => `COPY public.${t} (id) FROM stdin;\n\\.\n`),
+  ].join("\n");
+  const oldParsed = parsePgDump(oldText);
+  check(
+    "parse: old dump without payment applications still imports",
+    oldParsed.size === 18 && !oldParsed.has("pengajuan_pembayaran"),
+  );
 }
 
 // Scenario A
@@ -353,7 +364,7 @@ check(
     c1.leadSegments === 276 &&
     c1.sent === 2 &&
     c1.held === 18 &&
-    c1.tables === 19,
+    c1.tables === 20,
 );
 check("A: similarity equals source", (await similarityTop(db)) === sourceSimilarity);
 check("A: embeddings 183", (await scalar(db, "SELECT count(embedding) AS n FROM leads")) === 183);
@@ -377,7 +388,7 @@ check(
       sent: 0,
       pilotCoordinates: 0,
       held: 0,
-      tables: 19,
+      tables: 20,
     }),
 );
 db = await openDb(targetRoot);

@@ -1,0 +1,69 @@
+/* Payment applications panel. Body text 15px, title 32px, buttons 44px. */
+.crm-payment {
+  display: grid;
+  gap: var(--openbot-space-4);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--openbot-space-6);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  font-size: var(--openbot-text-lg);
+  color: var(--openbot-text-primary);
+}
+.crm-payment p {
+  margin: 0;
+}
+.crm-payment-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--openbot-space-4);
+}
+.crm-payment-title {
+  margin: 0;
+  font-size: var(--openbot-text-display);
+  font-weight: var(--openbot-weight-bold);
+  line-height: 1.2;
+}
+.crm-payment-description {
+  color: var(--openbot-text-secondary);
+  line-height: 1.5;
+}
+.crm-payment button {
+  min-height: 44px;
+}
+.crm-payment-status {
+  color: var(--openbot-text-secondary);
+  line-height: 1.5;
+}
+.crm-payment-list {
+  display: grid;
+  gap: var(--openbot-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-payment-item {
+  padding: var(--openbot-space-4);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+}
+.crm-payment-fields {
+  display: grid;
+  gap: var(--openbot-space-2);
+  margin: 0;
+}
+.crm-payment-field {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) 1fr;
+  gap: var(--openbot-space-3);
+}
+.crm-payment-field dt {
+  color: var(--openbot-text-secondary);
+}
+.crm-payment-field dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

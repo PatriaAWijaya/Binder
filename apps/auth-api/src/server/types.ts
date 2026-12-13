@@ -266,6 +266,12 @@ export interface AuthUser {
   analyticsEnabled: boolean | null;
   /** The tint of the user's own chat bubbles, which members of every server of the user see. */
   chatColor: AvatarColor | null;
+  /**
+   * Always true. An account here only exists after a code sent to that
+   * email, or a company provider sign in that refused an unverified
+   * email. Owner only surfaces read this claim when it is present.
+   */
+  emailVerified: boolean;
 }
 
 export interface MobileAuthDevice {

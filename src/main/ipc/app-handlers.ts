@@ -408,6 +408,9 @@ export function appIpcHandlers({
       // The 14 day Tunda sweep. Local only. Counts and last state only.
       getCrmTundaSweep: handler(() => crmStudio.tundaSweepStatus()),
       runCrmTundaSweep: handler(() => crmStudio.runTundaSweep()),
+      // Payment applications. Local only. The runtime runs the full
+      // owner gate on every call. No owner email crosses.
+      getCrmPaymentApplications: handler(() => crmStudio.paymentApplications()),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

@@ -35,6 +35,7 @@ import {
   decodeCrmLicenceStatus,
   decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
+  decodeCrmPaymentApplications,
   decodeCrmPlanBatchesResult,
   decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
@@ -985,7 +986,7 @@ describe("CRM migration decoding", () => {
   const done = {
     state: "done",
     hasBackup: true,
-    counts: { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 19 },
+    counts: { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 20 },
     reason: null,
   };
   const idle = { state: "idle", hasBackup: false, counts: null, reason: null };
@@ -1589,5 +1590,40 @@ describe("CRM tunda sweep decoding", () => {
     ["a path field", { done: true, reason: null, path: "/tmp/x" }],
   ])("refuses a run result with %s", (_name, value) => {
     expect(() => decodeCrmRunTundaSweepResult(value)).toThrow();
+  });
+});
+
+describe("CRM payment applications decoding", () => {
+  const application = {
+    ref: "PB-20261213-AB12",
+    tier: "premium",
+    kontak: "6281200000001",
+    pesan: "Sudah transfer",
+    status: "menunggu",
+    createdAt: "2026-12-13T03:00:00.000Z",
+    decidedAt: null,
+  };
+
+  it("keeps an allowed list and plain denied and inactive results", () => {
+    const allowed = decodeCrmPaymentApplications({ state: "allowed", reason: null, applications: [application] });
+    expect(allowed.applications[0]?.ref).toBe("PB-20261213-AB12");
+    expect(decodeCrmPaymentApplications({ state: "denied", reason: "not_owner", applications: [] }).reason).toBe(
+      "not_owner",
+    );
+    expect(decodeCrmPaymentApplications({ state: "inactive", reason: null, applications: [] }).state).toBe("inactive");
+  });
+
+  it.each([
+    ["applications while denied", { state: "denied", reason: "not_owner", applications: [application] }],
+    ["a reason while allowed", { state: "allowed", reason: "not_owner", applications: [] }],
+    ["no reason while denied", { state: "denied", reason: null, applications: [] }],
+    ["an owner email field", { state: "denied", reason: "not_owner", applications: [], ownerEmail: "a@b.example" }],
+    [
+      "bank account data on an application",
+      { state: "allowed", reason: null, applications: [{ ...application, rekening: "123" }] },
+    ],
+    ["an unknown status", { state: "allowed", reason: null, applications: [{ ...application, status: "lunas" }] }],
+  ])("refuses a result with %s", (_name, value) => {
+    expect(() => decodeCrmPaymentApplications(value)).toThrow();
   });
 });

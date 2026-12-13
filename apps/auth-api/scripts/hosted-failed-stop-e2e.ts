@@ -30,6 +30,7 @@ const OWNER = {
   avatarUrl: null,
   analyticsEnabled: null,
   chatColor: null,
+  emailVerified: true,
 };
 const FLAG = "/run/openbot-pre-stop";
 

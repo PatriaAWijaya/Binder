@@ -1223,7 +1223,10 @@ export class D1AuthRepository implements AuthRepository {
         .bind(id, `email:${email}`, email, now, now)
         .run(),
     );
-    return { user: { id, email, name: null, avatarUrl: null, analyticsEnabled: null, chatColor: null }, created: true };
+    return {
+      user: { id, email, name: null, avatarUrl: null, analyticsEnabled: null, chatColor: null, emailVerified: true },
+      created: true,
+    };
   });
 }
 
@@ -1286,6 +1289,7 @@ function mapUser(row: UserRow): AuthUser {
     avatarUrl: row.avatar_url,
     analyticsEnabled: row.analytics_enabled === null ? null : row.analytics_enabled === 1,
     chatColor: isAvatarColor(row.chat_color) ? row.chat_color : null,
+    emailVerified: true,
   };
 }
 

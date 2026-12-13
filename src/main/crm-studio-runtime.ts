@@ -35,6 +35,7 @@ import type {
   CrmMcpPluginReason,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmPaymentApplications,
   CrmPlanBatchesInput,
   CrmPlanBatchesResult,
   CrmResetScrapeResult,
@@ -113,6 +114,8 @@ import {
   readCrmMcpHealth,
 } from "./crm-mcp";
 import { CrmMigration } from "./crm-migration";
+import { type CrmPaymentSession, checkCrmPaymentGate } from "./crm-payment-gate";
+import { readCrmPaymentApplications } from "./crm-payments";
 import {
   type CrmScrapeApiBases,
   type CrmScrapeCredentialStore,
@@ -274,6 +277,15 @@ export interface CrmStudioRuntimeOptions {
     apifyTimeoutMs?: number;
   };
   onMcpServersChanged?: () => void;
+  /**
+   * Fresh account session validation for the payment dashboard gate.
+   * The app injects a call to the account service. Missing means no
+   * session can validate, so the gate refuses. The session token never
+   * reaches this runtime.
+   */
+  validatePaymentSession?: () => Promise<CrmPaymentSession | null>;
+  /** Environment for the payment gate, read fresh on every call. */
+  paymentEnv?: () => Record<string, string | undefined>;
   log?: (message: string) => void;
 }
 
@@ -916,6 +928,36 @@ export class CrmStudioRuntime {
       return result;
     } catch {
       return { done: false, reason: "unknown" };
+    }
+  }
+
+  /**
+   * Payment applications for the local page. The full owner gate runs
+   * on every call, with no memo and no open flag: owner configuration,
+   * a fresh account session, an exact owner email match, and the
+   * verified claim rule. Only after the gate allows does the read run,
+   * through the same gateway read token as the Studio data. A denied
+   * result carries no list and no count. CRM Studio not active reads
+   * inactive with no data. Never throws. The owner email, a token, and
+   * bank account data never cross.
+   */
+  async paymentApplications(): Promise<CrmPaymentApplications> {
+    try {
+      const gate = await checkCrmPaymentGate({
+        env: this.#options.paymentEnv?.() ?? process.env,
+        validateSession: this.#options.validatePaymentSession ?? (async () => null),
+      });
+      if (!gate.allowed) {
+        this.#options.log?.(`crm payment applications refused: ${gate.reason}`);
+        return { state: "denied", reason: gate.reason, applications: [] };
+      }
+      const query = this.#studioQuery();
+      if (!query) return { state: "inactive", reason: null, applications: [] };
+      const applications = await readCrmPaymentApplications(query);
+      return { state: "allowed", reason: null, applications };
+    } catch {
+      this.#options.log?.("crm payment applications read failed");
+      return { state: "inactive", reason: null, applications: [] };
     }
   }
 
@@ -1782,7 +1824,7 @@ export class CrmStudioRuntime {
         healthCheck: async () => {
           if (activation.databaseError) return false;
           const health = await activation.database.health().catch(() => null);
-          return health?.status === "ok" && health.appTableCount === 19;
+          return health?.status === "ok" && health.appTableCount === 20;
         },
         startTimeoutMs: 120_000,
         healthPollMs: 250,

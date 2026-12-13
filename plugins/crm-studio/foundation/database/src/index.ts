@@ -93,7 +93,7 @@ export interface CrmDatabase {
 // Utilitas internal
 // ---------------------------------------------------------------------------
 
-const EXPECTED_APP_TABLE_COUNT = 19;
+const EXPECTED_APP_TABLE_COUNT = 20;
 
 const METADATA_SQL =
   "CREATE TABLE IF NOT EXISTS crm_schema_migrations (" +

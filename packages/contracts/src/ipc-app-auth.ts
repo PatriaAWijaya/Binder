@@ -288,6 +288,14 @@ export interface CentralAuthUser {
    * missing: no chat color, or the account service is older.
    */
   chatColor?: AvatarColor | null;
+  /**
+   * True when the account service states the email is verified. Missing:
+   * an older account service sends no claim. Sign in only happens through
+   * a code sent to that email or a company provider that refuses an
+   * unverified email, so a fresh validated session still proves control
+   * of the email. A present false always refuses owner only surfaces.
+   */
+  emailVerified?: boolean;
 }
 
 export interface CentralAuthIssue {
@@ -1387,6 +1395,39 @@ export interface CrmTundaSweepStatus {
 export interface CrmRunTundaSweepResult {
   done: boolean;
   reason: "inactive" | "already-queued" | "unknown" | null;
+}
+
+/** Why the payment dashboard gate refused. Plain codes only. */
+export type CrmPaymentGateReason = "not_configured" | "session_invalid" | "not_owner" | "email_unverified";
+
+export type CrmPaymentApplicationStatus = "menunggu" | "terverifikasi" | "ditolak";
+
+/**
+ * One licence payment application. Reference, tier, contact, message,
+ * status, and times only. No bank account data, no licence code, and
+ * no proof file ever crosses.
+ */
+export interface CrmPaymentApplication {
+  ref: string;
+  tier: string;
+  kontak: string;
+  pesan: string | null;
+  status: CrmPaymentApplicationStatus;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/**
+ * The payment dashboard list on this computer. The main process runs
+ * the full owner gate on every call: a fresh account session from the
+ * account service, an exact owner email match, and the verified claim
+ * rule. Denied carries no list and no count. Inactive means CRM Studio
+ * is not active. The owner email never crosses.
+ */
+export interface CrmPaymentApplications {
+  state: "allowed" | "denied" | "inactive";
+  reason: CrmPaymentGateReason | null;
+  applications: CrmPaymentApplication[];
 }
 
 export type ExternalDestination =

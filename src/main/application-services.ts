@@ -69,6 +69,7 @@ import {
   createContextCompactionSizesPreferenceStore,
 } from "./context-compaction-sizes-preference-store";
 import { createElectronChildSpawner } from "./crm-child-spawn";
+import { decodeCrmPaymentSession } from "./crm-payment-gate";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
 import { CrmStudioRuntime } from "./crm-studio-runtime";
 import { resolveCrmWorkerRuntime } from "./crm-worker";
@@ -1540,6 +1541,19 @@ export async function createApplicationServices({
       .filter(Boolean),
     onMcpServersChanged: () => {
       if (crmAgentService) Effect.runFork(crmAgentService.refreshAllAgentRuntimes());
+    },
+    // Payment dashboard gate: validate the account session fresh on
+    // every call. The raw decoder keeps a present verified claim as it
+    // is, so the gate can refuse it with a plain reason. Any failure is
+    // a null session. The token stays inside CentralAuthManager.
+    validatePaymentSession: async () => {
+      try {
+        return await runCauseEffect(
+          centralAuth.requestAuthorized("/v1/me", { method: "GET" }, decodeCrmPaymentSession, 5_000),
+        );
+      } catch {
+        return null;
+      }
     },
     log: (message) => logger.info(message),
   });

@@ -60,6 +60,7 @@ export interface AppPort {
   setCrmKillSwitch: BINDERDesktopApi["setCrmKillSwitch"];
   getCrmTundaSweep: BINDERDesktopApi["getCrmTundaSweep"];
   runCrmTundaSweep: BINDERDesktopApi["runCrmTundaSweep"];
+  getCrmPaymentApplications: BINDERDesktopApi["getCrmPaymentApplications"];
   getCrmMigration: BINDERDesktopApi["getCrmMigration"];
   importCrmMigration: BINDERDesktopApi["importCrmMigration"];
   restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];
