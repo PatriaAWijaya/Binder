@@ -57,6 +57,42 @@
       "detailSha256": "f85666d6f360a29f8cb29be4c7fd992e1c0d018b5b1a0f5c59cadddefa6883b8"
     },
     {
+      "slug": "gmail",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "4dbaa16088d1d53b230fa6a4ef75cdb559b6919a566dc02d6839e5414878f570"
+    },
+    {
+      "slug": "google-calendar",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "9fc9c60d0f53abe65c65b907d60adadbdca412b80af8585b139513a88d7dfbf9"
+    },
+    {
+      "slug": "google-drive",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "a61123647fb9fe251e508889f1fcb21cb3239775a519f2f5f2ab63048c6b7cb3"
+    },
+    {
+      "slug": "google-docs",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "d8a31948fe9a9b2eab62b28f0a9516f4c11a701d51d5df686ef6c71f72c8cf47"
+    },
+    {
+      "slug": "google-sheets",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "7cf8c3b51a81091dbcfd59839ebcdb3c2f13ba9243404def7ed9384920656491"
+    },
+    {
+      "slug": "google-slides",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "0c9536c2501404a16cf13d575168de1545ca9e0a1940dce5d1849976737cb59d"
+    },
+    {
       "slug": "cobrain",
       "version": "1.0.0",
       "featured": false,
@@ -1548,7 +1584,7 @@
       "slug": "crm-studio",
       "version": "0.7.1",
       "featured": false,
-      "detailSha256": "10c25cb22a9b2117a91f676af5802dc40d2a6eeea1b38f11e2bc1f072e2cd4d6"
+      "detailSha256": "297c77be54dd88c60aa9b55ba617c67bea91e7ce5117b8d422ad75d63ad52d98"
     }
   ]
 }

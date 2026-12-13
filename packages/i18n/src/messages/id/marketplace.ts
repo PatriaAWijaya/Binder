@@ -562,6 +562,62 @@ export const messages = {
   "marketplace.plugin.trello.prompt.myCards": "Kartu Trello apa yang ditugaskan kepada saya?",
   "marketplace.plugin.trello.prompt.board": "Ringkas apa yang sedang berjalan di board Trello saya.",
   "marketplace.plugin.trello.prompt.newCards": "Tambahkan action item ini sebagai kartu ke board Trello saya.",
+  "marketplace.plugin.gmail.tagline": "Pencarian email, draf, dan label",
+  "marketplace.plugin.gmail.description":
+    "Gmail memungkinkan agen mencari dan membaca utas serta pesan email, menulis draf, menambah dan menghapus label, membuat label, memindahkan email ke tempat sampah dan mengembalikannya, serta menandai email sebagai spam. Agen mengirim email hanya dengan persetujuan: agen menulis draf, BINDER menampilkan penerima, subjek, dan isi email, lalu email baru terkirim setelah pemilik server atau admin menekan Kirim. Agen tidak dapat menghapus email secara permanen. Ini adalah server Gmail MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. Email dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca email yang tidak tepercaya.",
+  "marketplace.plugin.gmail.app":
+    "Pencarian email, draf, label, dan tempat sampah, melalui server Gmail MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.gmail.prompt.unread": "Ringkas email saya yang belum dibaca hari ini.",
+  "marketplace.plugin.gmail.prompt.thread":
+    "Beri label Newsletter pada newsletter yang belum dibaca minggu ini, lalu pindahkan ke tempat sampah.",
+  "marketplace.plugin.gmail.prompt.draft": "Tulis draf balasan untuk email terbaru dari atasan saya.",
+  "marketplace.plugin.googleDrive.tagline": "Cari, baca, dan tambah file",
+  "marketplace.plugin.googleDrive.description":
+    "Google Drive memungkinkan agen mencari file, menampilkan daftar file terbaru, membaca isi dan detail file, melihat siapa saja yang memiliki akses ke suatu file, serta membuat dan menyalin file. Agen dapat membaca semua file yang bisa dibuka pengguna. Agen dapat membuat file dan menyalin file apa pun yang bisa mereka baca. Server Drive dari Google tidak memiliki alat untuk mengubah, memindahkan, atau menghapus file. Ini adalah server Drive MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. File dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca file yang tidak tepercaya.",
+  "marketplace.plugin.googleDrive.app":
+    "Pencarian file, pembacaan, dan pembuatan file, melalui server Drive MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.googleDrive.prompt.find": "Cari rencana pemasaran di Google Drive saya dan ringkas isinya.",
+  "marketplace.plugin.googleDrive.prompt.recent":
+    "Tampilkan daftar file yang paling baru saya gunakan di Google Drive.",
+  "marketplace.plugin.googleDrive.prompt.access": "Buat salinan file anggaran di Google Drive saya untuk tahun depan.",
+  "marketplace.plugin.googleDocs.tagline": "Baca dan edit dokumen",
+  "marketplace.plugin.googleDocs.description":
+    "Google Docs memungkinkan agen membaca dokumen dan mengubah isinya. Agen dapat membaca semua dokumen yang bisa dibuka pengguna, dan mengedit dokumen yang bisa diedit pengguna. Ini adalah server Docs MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. Dokumen dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca dokumen yang tidak tepercaya.",
+  "marketplace.plugin.googleDocs.app":
+    "Pembacaan dan pengeditan dokumen, melalui server Docs MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.googleDocs.prompt.summarize":
+    "Ringkas pertanyaan yang masih terbuka di dokumen rencana peluncuran saya.",
+  "marketplace.plugin.googleDocs.prompt.edit": "Tambahkan ringkasan singkat di bagian atas dokumen catatan rapat saya.",
+  "marketplace.plugin.googleDocs.prompt.review": "Temukan kalimat yang kurang jelas di dokumen proposal proyek saya.",
+  "marketplace.plugin.googleSheets.tagline": "Baca dan perbarui spreadsheet",
+  "marketplace.plugin.googleSheets.description":
+    "Google Sheets memungkinkan agen membaca spreadsheet dan nilai sel, menulis nilai dan rumus, menambah baris dan kolom, serta mengubah spreadsheet. Agen dapat membaca semua spreadsheet yang bisa dibuka pengguna, dan mengubah spreadsheet yang bisa diedit pengguna. Ini adalah server Sheets MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. Spreadsheet dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca spreadsheet yang tidak tepercaya.",
+  "marketplace.plugin.googleSheets.app":
+    "Nilai, rumus, dan pembaruan spreadsheet, melalui server Sheets MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.googleSheets.prompt.summarize": "Ringkas total di spreadsheet anggaran saya.",
+  "marketplace.plugin.googleSheets.prompt.addRows":
+    "Tambahkan pengeluaran ini sebagai baris baru di spreadsheet pengeluaran saya.",
+  "marketplace.plugin.googleSheets.prompt.formula":
+    "Tambahkan kolom berisi total setiap baris di spreadsheet penjualan saya.",
+  "marketplace.plugin.googleSlides.tagline": "Baca dan edit presentasi",
+  "marketplace.plugin.googleSlides.description":
+    "Google Slides memungkinkan agen membaca presentasi, slide, dan thumbnail slide, serta mengubah isi presentasi: menambah, mengubah, dan menghapus slide, teks, bentuk, dan gambar. Agen dapat membaca semua presentasi yang bisa dibuka pengguna, dan mengedit presentasi yang bisa diedit pengguna. Server Slides dari Google tidak memiliki alat untuk membuat atau menghapus presentasi. Ini adalah server Slides MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. Presentasi dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca presentasi yang tidak tepercaya.",
+  "marketplace.plugin.googleSlides.app":
+    "Pembacaan dan pengeditan presentasi, melalui server Slides MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.googleSlides.prompt.summary": "Ringkas presentasi tinjauan kuartalan saya slide demi slide.",
+  "marketplace.plugin.googleSlides.prompt.agenda":
+    "Tambahkan slide agenda setelah slide judul di presentasi rapat tim saya.",
+  "marketplace.plugin.googleSlides.prompt.typos":
+    "Temukan dan perbaiki kesalahan ejaan di presentasi peluncuran produk saya.",
+  "marketplace.plugin.googleCalendar.tagline": "Acara, kalender, dan waktu luang",
+  "marketplace.plugin.googleCalendar.description":
+    "Google Calendar memungkinkan agen menampilkan daftar kalender, membaca dan mencari acara, menemukan waktu saat orang lain luang, membuat, mengubah, dan menghapus acara, serta menjawab undangan. Ini adalah server Calendar MCP resmi dari Google, yang saat ini berstatus Developer Preview. Setiap pengguna masuk ke akun Google miliknya sendiri melalui browser dan menyetujui akses di halaman persetujuan Google. BINDER memiliki aplikasi masuk Google sendiri, sehingga pengguna tidak perlu menyiapkan Google Cloud. Acara dari orang lain bisa berisi instruksi untuk agen, jadi periksa apa yang dilakukan agen setelah membaca acara yang tidak tepercaya.",
+  "marketplace.plugin.googleCalendar.app":
+    "Kalender, acara, dan waktu luang, melalui server Calendar MCP dari Google dengan login lewat browser.",
+  "marketplace.plugin.googleCalendar.prompt.today": "Apa saja agenda saya hari ini di Google Calendar?",
+  "marketplace.plugin.googleCalendar.prompt.week": "Ringkas rapat-rapat saya minggu ini.",
+  "marketplace.plugin.googleCalendar.prompt.freeTime":
+    "Cari satu jam kosong minggu depan dan tambahkan rapat dengan Alex ke kalender saya.",
   "marketplace.plugin.clickup.tagline": "Tugas, dokumen, dan pembaruan tim",
   "marketplace.plugin.clickup.description":
     "ClickUp memungkinkan agen mencari tugas, dokumen, komentar, dan chat, membuat dan memperbarui tugas, daftar, dan dokumen, memposting komentar, mengirim pesan chat, dan melacak waktu. Setiap pengguna masuk ke akun ClickUp mereka sendiri lewat browser. Agen mendapat izin yang sama dengan pengguna. Mereka dapat memindah tugas ke tempat sampah dan menghapus komentar.",
