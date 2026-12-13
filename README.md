@@ -27,8 +27,9 @@ the `binder` branch. See [Download](#download) to get the latest release, or
 
 **New in 0.1.6:** CRM Studio is bundled in the installer and turns on with one button, with
 WhatsApp QR linking, the Studio page, six CRM plugins, lead scrape on every path, and scheduled
-posting. Agents wear the new Embun avatar, the interface is fully Indonesian, and the catalog
-stays at 774 skills. See the [changelog](CHANGELOG.md) for what changed
+posting. Agents wear the Embun avatar everywhere, the old avatar picker is fully
+replaced by Embun variants, eyes, finishes and colors, existing agents migrate
+automatically, the interface is fully Indonesian, and the catalog stays at 774 skills. See the [changelog](CHANGELOG.md) for what changed
 in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
 notes of each release.
 
@@ -44,9 +45,9 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,576,690 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,715,555 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,101,783 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,529,094 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,688,538 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,083,956 bytes) | `chmod +x` the AppImage and run it. |
 
 The 0.1.6 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
 file, Host package, or checksum file in this release.
@@ -57,7 +58,9 @@ from System Settings › Privacy & Security.
 
 ### Recent updates
 
-- **0.1.6** — CRM Studio bundled in the installer with one-button activation, WhatsApp QR linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun avatar, full Indonesian.
+- **0.1.6** — CRM Studio bundled in the installer with one-button activation, WhatsApp QR
+  linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun avatar with
+  the old picker fully replaced and existing agents migrated automatically, full Indonesian.
 - **0.1.5** — Servers page lists every company with a visible remove button, honest CRM Studio launch status, generic example prompts, and a release gate against tester content in the bundle.
 - **0.1.4** — The Workflows page is now a live control with task nodes under each agent; CRM Studio is a Marketplace plugin; the catalog is now 774 skills.
 - **0.1.3** — The catalog is now 751 skills in the bundle; divisions are born with a model; the Windows installer builds again.
