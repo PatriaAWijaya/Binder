@@ -12,10 +12,12 @@ import { CHANNEL_CHATS_CAPABILITY, decodeChannel, isQueuedMessageReceipt } from 
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
-import { TEAM_MESSAGE_CLIENT_ID_CAPABILITY } from "@openbot/contracts/team-protocol/current";
+import {
+  decodeTeamProtocolSupportExpanded,
+  TEAM_MESSAGE_CLIENT_ID_CAPABILITY,
+} from "@openbot/contracts/team-protocol/current";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { TEAM_PROTOCOL_V3 } from "@openbot/contracts/team-protocol/v3";
-import { decodeTeamProtocolSupportV9 } from "@openbot/contracts/team-protocol/v9";
 import { runTeamEffect } from "@openbot/team-client";
 import { verifyEd25519Base64Url } from "@openbot/team-client/ed25519";
 import { RemoteTeamDirectoryClient } from "@openbot/team-client/remote-directory";
@@ -278,7 +280,7 @@ async function send(request: ShareSendRequest): Promise<void> {
           if (!connected.ok) {
             throw new ShareStageError("connect", connected.error ?? "No connection.", connected.reference ?? null);
           }
-          const compatibility = decodeTeamProtocolSupportV9(
+          const compatibility = decodeTeamProtocolSupportExpanded(
             await teamRequest("compatibility", { method: "GET", path: TEAM_API_ROUTES.compatibility }),
           );
           const { minimum, maximum } = compatibility.protocol;

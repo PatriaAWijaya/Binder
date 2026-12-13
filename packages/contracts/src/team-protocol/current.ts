@@ -305,12 +305,7 @@ import {
 } from "./v1";
 import { TEAM_PROTOCOL_V3 } from "./v3";
 import { TEAM_OPEN_PROVIDERS_CAPABILITY } from "./v8";
-import {
-  decodeTeamProtocolSupportV9,
-  TEAM_LONG_CAPABILITY_LISTS_CAPABILITY,
-  TEAM_PROTOCOL_V9,
-  type TeamProtocolSupportV9,
-} from "./v9";
+import { decodeTeamProtocolSupportV9, TEAM_LONG_CAPABILITY_LISTS_CAPABILITY, type TeamProtocolSupportV9 } from "./v9";
 import {
   decodeTeamProtocolSupportV10,
   hasTeamProtocolV10Lists,
@@ -970,12 +965,12 @@ const TEAM_CAPABILITY_REGISTRY = [
   [UI_BLOCK_PREVIEW_EDIT_CAPABILITY, V9],
   [WORKFLOWS_MEDIA_CATALOG_CAPABILITY, V9],
   [AGENT_ACTIVE_QUEUES_CAPABILITY, V9],
-  [COMPANY_CAPABILITY, V9],
-  [COMPANY_CONTRACT_CAPABILITY, V9],
-  [COMPANY_DECIDE_MODEL_CAPABILITY, V9],
-  [AGENT_RUNS_CAPABILITY, V9],
-  [AGENT_PROFILE_CREATE_CAPABILITY, V9],
-  [CUSTOM_PROVIDER_EDIT_V2_CAPABILITY, V9],
+  [COMPANY_CAPABILITY, V10],
+  [COMPANY_CONTRACT_CAPABILITY, V10],
+  [COMPANY_DECIDE_MODEL_CAPABILITY, V10],
+  [AGENT_RUNS_CAPABILITY, V10],
+  [AGENT_PROFILE_CREATE_CAPABILITY, V10],
+  [CUSTOM_PROVIDER_EDIT_V2_CAPABILITY, V10],
   [AGENT_CREATE_OPERATION_CAPABILITY, V9],
   [TEAM_CAPABILITY_BASELINE_CAPABILITY, V10],
   [SERVER_SAFE_MODE_CAPABILITY, V10],
@@ -1185,15 +1180,16 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<s
 const TEAM_PROTOCOL_V8_CURRENT_CAPABILITIES = capabilitiesWhere((placement) => placement.since <= 8);
 const TEAM_PROTOCOL_V7_CURRENT_CAPABILITIES = capabilitiesWhere((placement) => placement.since <= 7);
 /**
- * The protocols that mobile and the web client speak through `packages/team-client`. They send protocol 9
- * requests; an older host reads them with its own codec. Protocol 3 is the oldest host that they accepted.
+ * The protocols that mobile and the web client speak through `packages/team-client`. They send protocol 10
+ * requests to a protocol 10 host and protocol 9 requests to an older host, which reads them with its own
+ * codec. Protocol 3 is the oldest host that they accepted.
  */
 export const TEAM_PROTOCOL_V10_BASELINE_CAPABILITIES = capabilitiesWhere((placement) => placement.since <= 9);
 const TEAM_PROTOCOL_V10_BASELINE_SET: ReadonlySet<string> = new Set<string>(TEAM_PROTOCOL_V10_BASELINE_CAPABILITIES);
 
 export const TEAM_WEBRTC_CLIENT_PROTOCOL: TeamProtocolSupportV1["protocol"] = {
   minimum: TEAM_PROTOCOL_V3,
-  maximum: TEAM_PROTOCOL_V9,
+  maximum: TEAM_PROTOCOL_V10,
 };
 
 export const TEAM_WEB_CLIENT_PROTOCOL: TeamProtocolSupportV1["protocol"] = {

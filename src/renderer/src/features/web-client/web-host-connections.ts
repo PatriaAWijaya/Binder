@@ -10,8 +10,7 @@ import {
 import { guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
-import { teamWebRtcClientProtocol } from "@openbot/contracts/team-protocol/current";
-import { decodeTeamProtocolSupportV9 } from "@openbot/contracts/team-protocol/v9";
+import { decodeTeamProtocolSupportExpanded, teamWebRtcClientProtocol } from "@openbot/contracts/team-protocol/current";
 import { runTeamEffect } from "@openbot/team-client";
 import { agentEventCanNotify } from "@openbot/team-client/agent-notifications";
 import type { RemoteTeamHost } from "@openbot/team-client/remote-directory";
@@ -307,7 +306,7 @@ export function createWebHostConnections(options: {
             response.error,
             response.status === undefined ? response.reference : (referenceFrom("http", response.status) ?? undefined),
           );
-        const support = decodeTeamProtocolSupportV9(response.body);
+        const support = decodeTeamProtocolSupportExpanded(response.body);
         // The same rule as opening the host, so the rail and the open agree.
         if (teamWebRtcClientProtocol(support.protocol).update) {
           entry.incompatible = true;

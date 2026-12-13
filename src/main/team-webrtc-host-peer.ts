@@ -17,7 +17,9 @@ import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_SEEN_SUBTASKS_CAPABILITY,
   CHANNEL_TASK_WAITS_CAPABILITY,
+  expandTeamCapabilitiesV10,
   isAgentProfileRoute,
+  isTeamCurrentCapability,
   supportsTeamSemanticTags,
   TEAM_AGENT_CREATE_MODEL_CAPABILITY,
   TEAM_CHANNEL_ATTENTION_CAPABILITY,
@@ -30,6 +32,7 @@ import {
   TEAM_UI_BLOCKS_CAPABILITY,
   TEAM_USAGE_TERTIARY_CAPABILITY,
   TEAM_VIDEO_GENERATION_CAPABILITY,
+  teamCapabilityHeaders,
 } from "@openbot/contracts/team-protocol/current";
 import { toWireAgentKeysObjectForPath } from "@openbot/contracts/team-protocol/current-agent-keys";
 import { MCP_MANY_SERVERS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-many-servers-v1";
@@ -103,6 +106,11 @@ import {
   TEAM_LONG_CAPABILITY_LISTS_CAPABILITY,
   teamProtocolSupportV9WireForm,
 } from "@openbot/contracts/team-protocol/v9";
+import {
+  decodeTeamProtocolSupportV10,
+  hasTeamProtocolV10Lists,
+  TEAM_CAPABILITY_BASELINE_CAPABILITY,
+} from "@openbot/contracts/team-protocol/v10";
 import { sourceText } from "@openbot/i18n/source";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, ManagedRuntime } from "effect";
 import type * as Ws from "ws";
@@ -672,7 +680,17 @@ export class TeamWebRtcHostPeer {
       return yield* new RemoteWorkflowError({
         cause: new GatewayError(503, "remote_disconnected", sourceText("error.remote.peerDisconnected")),
       });
-    const peerCapabilities = new Set(input.capabilities ?? []);
+    // A protocol 10 peer sends only the names past the baseline plus the absent baseline names.
+    // Expand both lists so route gates and event scope read the full set the peer claims.
+    const peerCapabilities = new Set(
+      ((input.capabilities ?? []).includes(TEAM_CAPABILITY_BASELINE_CAPABILITY)
+        ? expandTeamCapabilitiesV10({
+            capabilities: input.capabilities ?? [],
+            absent: input.absent ?? [],
+          })
+        : (input.capabilities ?? [])
+      ).filter(isTeamCurrentCapability),
+    );
     const capabilitiesChanged =
       peerCapabilities.size !== this.#peerCapabilities.size ||
       [...peerCapabilities].some((capability) => !this.#peerCapabilities.has(capability));
@@ -703,21 +721,23 @@ export class TeamWebRtcHostPeer {
     const sideRoute = teamSideRouteCodec(input.path);
     // Protocol 9 is the protocol 8 wire. Its marker is in the bootstrap list too, so the first
     // compatibility read of a protocol 9 peer gets the full capability list.
-    const protocol = peerCapabilities.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY)
-      ? 9
-      : peerCapabilities.has(TEAM_OPEN_PROVIDERS_CAPABILITY)
-        ? 8
-        : peerCapabilities.has(TEAM_PI_MUSE_CAPABILITY)
-          ? 7
-          : peerCapabilities.has(TEAM_CURSOR_CLINE_CAPABILITY)
-            ? 6
-            : peerCapabilities.has(TEAM_LOCAL_PROVIDERS_CAPABILITY)
-              ? 5
-              : peerCapabilities.has("opencode")
-                ? 4
-                : isTeamProtocolV3OnlyRoute(input.method, input.path)
-                  ? 3
-                  : 1;
+    const protocol = peerCapabilities.has(TEAM_CAPABILITY_BASELINE_CAPABILITY)
+      ? 10
+      : peerCapabilities.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY)
+        ? 9
+        : peerCapabilities.has(TEAM_OPEN_PROVIDERS_CAPABILITY)
+          ? 8
+          : peerCapabilities.has(TEAM_PI_MUSE_CAPABILITY)
+            ? 7
+            : peerCapabilities.has(TEAM_CURSOR_CLINE_CAPABILITY)
+              ? 6
+              : peerCapabilities.has(TEAM_LOCAL_PROVIDERS_CAPABILITY)
+                ? 5
+                : peerCapabilities.has("opencode")
+                  ? 4
+                  : isTeamProtocolV3OnlyRoute(input.method, input.path)
+                    ? 3
+                    : 1;
     const decodeRequest =
       protocol >= 8
         ? decodeTeamProtocolV8WebRtcHttpRequest
@@ -776,7 +796,7 @@ export class TeamWebRtcHostPeer {
             "Content-Type": uploaded?.mimeType ?? input.contentType ?? "application/json",
             "BINDER-Protocol-Version": String(protocol),
             "BINDER-App-Version": this.#appVersion,
-            "BINDER-Capabilities": [...this.#peerCapabilities].join(","),
+            ...teamCapabilityHeaders(protocol, [...this.#peerCapabilities]),
             ...(this.#localSessionId ? { "X-BINDER-WebRTC-Session": this.#localSessionId } : {}),
           },
           ...(requestBody === undefined ? {} : { body: requestBody }),
@@ -848,28 +868,34 @@ export class TeamWebRtcHostPeer {
                 : // A protocol 9 peer reads more capabilities than the protocol 7 and 8 encoders allow.
                   // The decoded view restores the capabilities protocol 9 implies; the frame
                   // carries the wire form, without them, so the list stays within 256.
-                  peerCapabilities.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY) &&
+                  protocol >= 10 &&
                     input.method === "GET" &&
                     input.path === TEAM_API_ROUTES.compatibility &&
-                    response.status === 200
-                  ? { ...teamProtocolSupportV9WireForm(decodeTeamProtocolSupportV9(body)) }
-                  : (peerCapabilities.has(TEAM_OPEN_PROVIDERS_CAPABILITY)
-                      ? encodeTeamProtocolV8WebRtcHttpResponse
-                      : peerCapabilities.has(TEAM_PI_MUSE_CAPABILITY)
-                        ? encodeTeamProtocolV7WebRtcHttpResponse
-                        : peerCapabilities.has(TEAM_CURSOR_CLINE_CAPABILITY)
-                          ? encodeTeamProtocolV6WebRtcHttpResponse
-                          : peerCapabilities.has(TEAM_LOCAL_PROVIDERS_CAPABILITY)
-                            ? encodeTeamProtocolV5WebRtcHttpResponse
-                            : peerCapabilities.has("opencode")
-                              ? encodeTeamProtocolV4WebRtcHttpResponse
-                              : encodeTeamProtocolV3WebRtcHttpResponse)(
-                      input.method,
-                      input.path,
-                      response.status,
-                      body,
-                      responseOptions,
-                    ),
+                    response.status === 200 &&
+                    hasTeamProtocolV10Lists(body)
+                  ? { ...decodeTeamProtocolSupportV10(body) }
+                  : peerCapabilities.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY) &&
+                      input.method === "GET" &&
+                      input.path === TEAM_API_ROUTES.compatibility &&
+                      response.status === 200
+                    ? { ...teamProtocolSupportV9WireForm(decodeTeamProtocolSupportV9(body)) }
+                    : (peerCapabilities.has(TEAM_OPEN_PROVIDERS_CAPABILITY)
+                        ? encodeTeamProtocolV8WebRtcHttpResponse
+                        : peerCapabilities.has(TEAM_PI_MUSE_CAPABILITY)
+                          ? encodeTeamProtocolV7WebRtcHttpResponse
+                          : peerCapabilities.has(TEAM_CURSOR_CLINE_CAPABILITY)
+                            ? encodeTeamProtocolV6WebRtcHttpResponse
+                            : peerCapabilities.has(TEAM_LOCAL_PROVIDERS_CAPABILITY)
+                              ? encodeTeamProtocolV5WebRtcHttpResponse
+                              : peerCapabilities.has("opencode")
+                                ? encodeTeamProtocolV4WebRtcHttpResponse
+                                : encodeTeamProtocolV3WebRtcHttpResponse)(
+                        input.method,
+                        input.path,
+                        response.status,
+                        body,
+                        responseOptions,
+                      ),
             ),
           }));
         }),
@@ -1225,6 +1251,7 @@ interface HttpRequestPayload {
   bodyTransferId?: string;
   contentType?: string;
   capabilities?: string[];
+  absent?: string[];
 }
 
 function isHttpRequest(value: TeamProtocolV2Json): value is TeamProtocolV2Json & HttpRequestPayload {
@@ -1239,7 +1266,8 @@ function isHttpRequest(value: TeamProtocolV2Json): value is TeamProtocolV2Json &
       (Array.isArray(value.capabilities) &&
         value.capabilities.length <=
           TEAM_PROTOCOL_CAPABILITY_LIMITS[
-            value.capabilities.includes(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY)
+            value.capabilities.includes(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY) ||
+            value.capabilities.includes(TEAM_CAPABILITY_BASELINE_CAPABILITY)
               ? 9
               : value.capabilities.includes(TEAM_PI_MUSE_CAPABILITY) ||
                   value.capabilities.includes(TEAM_OPEN_PROVIDERS_CAPABILITY)
@@ -1247,6 +1275,10 @@ function isHttpRequest(value: TeamProtocolV2Json): value is TeamProtocolV2Json &
                 : 1
           ] &&
         value.capabilities.every(isString))) &&
+    (value.absent === undefined ||
+      (Array.isArray(value.absent) &&
+        value.absent.length <= TEAM_PROTOCOL_CAPABILITY_LIMITS[9] &&
+        value.absent.every(isString))) &&
     (value.bodyTransferId === undefined || isString(value.bodyTransferId)) &&
     (value.contentType === undefined || isString(value.contentType))
   );

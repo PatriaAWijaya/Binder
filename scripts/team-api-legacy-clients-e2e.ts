@@ -79,10 +79,13 @@ import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-pr
 import { teamProtocolCapabilityLimit } from "@openbot/contracts/team-protocol/capability-limits";
 import {
   BROWSER_VAULT_SKIP_CAPABILITY,
+  decodeTeamProtocolSupportExpanded,
   TEAM_AGENT_ACTIVITY_CAPABILITY,
   TEAM_MEMBER_LEAVE_CAPABILITY,
   TEAM_USAGE_TERTIARY_CAPABILITY,
   TEAM_WEBRTC_CLIENT_PROTOCOL,
+  teamCapabilityHeaders,
+  teamCapabilityLists,
   teamWebRtcClientProtocol,
 } from "@openbot/contracts/team-protocol/current";
 import { CUSTOM_PROVIDER_EDIT_V2_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-edit-v2";
@@ -100,6 +103,7 @@ import {
   TEAM_PROTOCOL_V9,
   TEAM_PROTOCOL_V9_CAPABILITY_LIMIT,
 } from "@openbot/contracts/team-protocol/v9";
+import { TEAM_PROTOCOL_V10 } from "@openbot/contracts/team-protocol/v10";
 import { sourceText } from "@openbot/i18n/source";
 import { plugin } from "bun";
 import { Effect } from "effect";
@@ -1164,16 +1168,26 @@ try {
     const bootstrap = new Set<string>(TEAM_BOOTSTRAP_CAPABILITIES);
     assert.ok(bootstrap.has(TEAM_PI_MUSE_CAPABILITY), "The bootstrap list lost the protocol 7 marker.");
     assert.ok(bootstrap.has(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY), "The bootstrap list lost the protocol 9 marker.");
-    // `custom-provider-edit-v2` rides on protocol 9, and `remote-desktop-setup` and
-    // `member-leave-v1` left the sent list so protocol 9 still fits its 256: the host
-    // advertises each from its own platform.
+    // The six BINDER capabilities ride on protocol 10 since the protocol package: the
+    // protocol 9 list is the released 256 baseline again, and protocol 10 sends the six
+    // in its delta list.
     const sentP9 = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9);
+    assert.equal(sentP9.length, TEAM_PROTOCOL_V9_CAPABILITY_LIMIT, "The protocol 9 list is not 256.");
     assert.ok(
-      sentP9.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
-      "The protocol 9 list has no custom-provider-edit-v2.",
+      !sentP9.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+      "The protocol 9 list still sends custom-provider-edit-v2.",
     );
-    assert.ok(!sentP9.includes("remote-desktop-setup"), "The protocol 9 list still sends remote-desktop-setup.");
-    assert.ok(!sentP9.includes(TEAM_MEMBER_LEAVE_CAPABILITY), "The protocol 9 list still sends member-leave-v1.");
+    const listsP10 = teamCapabilityLists(TEAM_PROTOCOL_V10, teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10));
+    fits("protocol 10 delta", listsP10.capabilities, teamProtocolCapabilityLimit(TEAM_PROTOCOL_V10));
+    fits("protocol 10 absent", listsP10.absent ?? [], TEAM_PROTOCOL_V9_CAPABILITY_LIMIT);
+    assert.ok(
+      listsP10.capabilities.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+      "The protocol 10 delta has no custom-provider-edit-v2.",
+    );
+    // Both names are in the released baseline list. A host filters
+    // `remote-desktop-setup` from its served list by platform.
+    assert.ok(sentP9.includes("remote-desktop-setup"), "The protocol 9 list lost remote-desktop-setup.");
+    assert.ok(sentP9.includes(TEAM_MEMBER_LEAVE_CAPABILITY), "The protocol 9 list lost member-leave-v1.");
     return sizes;
   });
 
@@ -1258,6 +1272,32 @@ try {
       assert.ok(
         older.includes(TEAM_AGENT_PROFILE_GENERATION_CAPABILITY),
         `The ${host.label} protocol 7 answer lost agent-profile-generation.`,
+      );
+      // Protocol 10: the same host answers with delta and absent lists, maximum 10,
+      // and the expanded view shows the six BINDER capabilities.
+      const tenthResponse = await fetch(`http://127.0.0.1:${host.port}/v1/compatibility`, {
+        headers: {
+          Accept: "application/json",
+          [TEAM_PROTOCOL_VERSION_HEADER]: String(TEAM_PROTOCOL_V10),
+          [TEAM_APP_VERSION_HEADER]: CLIENT_VERSION,
+          ...teamCapabilityHeaders(TEAM_PROTOCOL_V10, teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10)),
+        },
+      });
+      assert.equal(
+        tenthResponse.status,
+        200,
+        `A ${host.label} host answered protocol 10 with ${tenthResponse.status}.`,
+      );
+      const tenthBody = await tenthResponse.json();
+      const tenth = decodeTeamProtocolSupportExpanded(tenthBody);
+      assert.equal(tenth.protocol.maximum, TEAM_PROTOCOL_V10, `A ${host.label} host maximum is not 10.`);
+      assert.ok(
+        tenth.capabilities.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+        `The ${host.label} protocol 10 answer has no custom-provider-edit-v2.`,
+      );
+      assert.ok(
+        !decoded.capabilities.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+        `The ${host.label} protocol 9 answer still shows custom-provider-edit-v2.`,
       );
       sizes[host.label] = { protocol9: wire.length, protocol7: older.length };
     }
@@ -2063,11 +2103,46 @@ try {
     };
     // The bootstrap list of a protocol 9 client has the marker, so its first read is complete.
     const first = decodeTeamProtocolSupportV9(await compatibility(TEAM_BOOTSTRAP_CAPABILITIES));
-    assert.equal(first.protocol.maximum, TEAM_PROTOCOL_V9);
+    assert.equal(first.protocol.maximum, TEAM_PROTOCOL_V10);
     assert.ok(first.capabilities.includes(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY), "The protocol 9 list has no marker.");
     // A protocol 9 request may carry more than 128 capabilities.
     const full = decodeTeamProtocolSupportV9(await compatibility(teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9)));
     assert.deepEqual(full.capabilities, first.capabilities);
+    assert.ok(
+      !full.capabilities.includes(CUSTOM_PROVIDER_EDIT_V2_CAPABILITY),
+      "A protocol 9 peer got a protocol 10 capability.",
+    );
+    // A protocol 10 peer sends delta and absent lists in the frame and reads the
+    // expanded answer with the six BINDER capabilities.
+    const lists = teamCapabilityLists(TEAM_PROTOCOL_V10, teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10));
+    const requestId10 = randomUUID();
+    const from10 = v2.bridge.sent.length;
+    v2.bridge.emit(
+      "data",
+      "peer-v2",
+      "rpc",
+      encodeTeamProtocolV2Frame(
+        createTeamProtocolV2Request(requestId10, "http.request", {
+          method: "GET",
+          path: "/v1/compatibility",
+          body: null,
+          capabilities: lists.capabilities,
+          ...(lists.absent ? { absent: lists.absent } : {}),
+        }),
+      ),
+    );
+    const frame10 = await v2.bridge.rpcFrom(from10, rpcResponse(requestId10));
+    assert.ok("result" in frame10, `The protocol 10 compatibility frame failed: ${JSON.stringify(frame10)}.`);
+    const tenth = decodeTeamProtocolSupportExpanded(record(frame10.result, "RPC result").body);
+    assert.equal(tenth.protocol.maximum, TEAM_PROTOCOL_V10);
+    // This minimal host serves no company or provider admin, so the six stay
+    // honestly absent here. The expanded answer still carries the baseline
+    // marker and more names than the protocol 9 answer.
+    assert.ok(tenth.capabilities.includes("capability-baseline-v1"), "A protocol 10 peer got no baseline marker.");
+    assert.ok(
+      tenth.capabilities.length > full.capabilities.length,
+      `A protocol 10 peer got ${tenth.capabilities.length} capabilities, protocol 9 got ${full.capabilities.length}.`,
+    );
     // The released protocol 8 decoder still reads what a protocol 8 peer gets.
     const v8 = decodeTeamProtocolSupportV8Base(await compatibility(teamCapabilitiesForProtocol(8)));
     assert.ok(v8.capabilities.length <= 128, `A protocol 8 peer got ${v8.capabilities.length} capabilities.`);
@@ -2099,9 +2174,14 @@ try {
     const frame = await v2.bridge.rpcFrom(from, rpcResponse(requestId));
     assert.ok("result" in frame, `The compatibility frame failed: ${JSON.stringify(frame)}.`);
     const host = decodeTeamProtocolSupportV9(record(frame.result, "RPC result").body).protocol;
-    // This host is in the support window and advertises 1-9: it works as before, on protocol 9.
-    assert.deepEqual(host, { minimum: TEAM_PROTOCOL_V1, maximum: TEAM_PROTOCOL_V9 });
-    assert.deepEqual(teamWebRtcClientProtocol(host), { protocol: TEAM_PROTOCOL_V9, update: null });
+    // This host advertises 1-10: a current client negotiates protocol 10, and a
+    // protocol 9 client still negotiates 9 against the same range.
+    assert.deepEqual(host, { minimum: TEAM_PROTOCOL_V1, maximum: TEAM_PROTOCOL_V10 });
+    assert.deepEqual(teamWebRtcClientProtocol(host), { protocol: TEAM_PROTOCOL_V10, update: null });
+    assert.deepEqual(teamWebRtcClientProtocol(host, { minimum: TEAM_PROTOCOL_V3, maximum: TEAM_PROTOCOL_V9 }), {
+      protocol: TEAM_PROTOCOL_V9,
+      update: null,
+    });
     // A host that raised its minimum to 9 still serves a client that speaks 9.
     const raised = { minimum: TEAM_PROTOCOL_V9, maximum: TEAM_PROTOCOL_V9 };
     assert.deepEqual(teamWebRtcClientProtocol(raised), { protocol: TEAM_PROTOCOL_V9, update: null });
