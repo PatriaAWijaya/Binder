@@ -131,7 +131,10 @@ jobs:
           while IFS= read -r -d '' dir; do
             name="$(basename "$dir")"
             [ -f "$dir/package.json" ] && [ -f "$dir/binding.gyp" ] || continue
-            pkgname="$(node -p "require('$dir/package.json').name")"
+            # ./ prefix required: require('node_modules/...') is a bare
+            # specifier and fails MODULE_NOT_FOUND, which silently skipped
+            # every addon on the Mac prep run (13 Dec 2026).
+            pkgname="$(node -p "require('./$dir/package.json').name")"
             [ "$pkgname" = "$name" ] || continue
             echo "Rebuilding $dir for Electron $ELECTRON_VERSION ($ARCH)"
             if [ "$name" = "better-sqlite3" ]; then
