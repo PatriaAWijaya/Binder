@@ -23,14 +23,20 @@ import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type {
+  CrmBatchActionInput,
+  CrmBatchActionResult,
+  CrmBatchesStatus,
   CrmCancelJobInput,
   CrmCancelJobResult,
   CrmJobsStatus,
+  CrmKillSwitchInput,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginReason,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmPlanBatchesInput,
+  CrmPlanBatchesResult,
   CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -57,6 +63,13 @@ import {
   type ServiceDefinition,
   Supervisor,
 } from "../../plugins/crm-studio/foundation/supervisor/index";
+import {
+  approveCrmBatches,
+  emptyCrmBatchesStatus,
+  planCrmBatches,
+  readCrmBatchesStatus,
+  setCrmKillSwitch,
+} from "./crm-batches";
 import { CrmDatabaseGateway } from "./crm-database-gateway";
 import {
   type CrmEnqueueResult,
@@ -206,6 +219,8 @@ export interface CrmStudioRuntimeOptions {
     timeoutMs?: number;
     staleMs?: number;
     maxAttempts?: number;
+    /** Synthetic clock for quiet hours proof. Tests only. */
+    clockIso?: string;
   };
   onMcpServersChanged?: () => void;
   log?: (message: string) => void;
@@ -568,6 +583,63 @@ export class CrmStudioRuntime {
       return result;
     } catch {
       this.#options.log?.("crm job cancel failed");
+      return { done: false, reason: "unknown" };
+    }
+  }
+
+  /**
+   * Campaign batches for the local page. Campaigns with recorded batch
+   * rules and every batch row in order with honest states and counts.
+   * While CRM Studio is not active the lists stay empty. Never throws.
+   */
+  async batchesStatus(): Promise<CrmBatchesStatus> {
+    const query = this.#studioQuery();
+    if (!query) return emptyCrmBatchesStatus(this.#studioDataState());
+    try {
+      return await readCrmBatchesStatus(query);
+    } catch {
+      this.#options.log?.("crm batches status read failed");
+      return emptyCrmBatchesStatus("failed");
+    }
+  }
+
+  /** Plans sequential batches with the recorded batch size. Nothing is sent. */
+  async planBatches(input: CrmPlanBatchesInput): Promise<CrmPlanBatchesResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    const empty = { batches: 0, eligible: 0, refusedHeld: 0, refusedBlocked: 0, refusedOptout: 0 };
+    if (!query || !execute) return { done: false, reason: "inactive", ...empty };
+    try {
+      const result = await planCrmBatches(query, execute, input);
+      this.#options.log?.(
+        result.done ? `crm batches planned=${result.batches} eligible=${result.eligible}` : "crm batches plan refused",
+      );
+      return result;
+    } catch {
+      return { done: false, reason: "unknown", ...empty };
+    }
+  }
+
+  /** Approves the first batch for the recorded rule. */
+  async approveBatches(input: CrmBatchActionInput): Promise<CrmBatchActionResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive" };
+    try {
+      return await approveCrmBatches(query, execute, input.campaignId);
+    } catch {
+      return { done: false, reason: "unknown" };
+    }
+  }
+
+  /** Kill switch. On holds the next batches. Off releases held batches. */
+  async setKillSwitch(input: CrmKillSwitchInput): Promise<CrmBatchActionResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive" };
+    try {
+      return await setCrmKillSwitch(query, execute, input);
+    } catch {
       return { done: false, reason: "unknown" };
     }
   }

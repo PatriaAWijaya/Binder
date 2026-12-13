@@ -15,6 +15,7 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | Studio actions | `src/main/crm-studio-actions.ts` | Fixed write SQL for stage, segment, and draft actions through the narrow studio-write token |
 | MCP plugin status | `src/renderer/src/features/crm/mcp-plugins/` | Six plugin states, plain reasons, and tool counts, injected port and text |
 | Job queue | `src/main/crm-jobs.ts` and `src/renderer/src/features/crm/jobs/` | Queue insert and status read in the main process, newest jobs panel with counts, injected port and text. Scrape all queues one job per registered source or group in local leads, at most 20 new jobs per press, active duplicates in antre, berjalan, or jeda skipped and counted, targets past the cap stay for a later press, queued jobs cancel from the panel, scrape jobs park in jeda with no network |
+| Campaign batches | `src/main/crm-batches.ts` and `src/renderer/src/features/crm/batches/` | Sequential campaign-batch jobs with recorded batch size, first batch approval in Studio, later batches follow the recorded rule hash, kill switch and quiet hours 21.00 to 08.00 WIB park batches in jeda with honest reasons, held blocked and opt out leads refused atomically and counted, restart mid batch drafts only the rest, sent stays 0 in test mode |
 | Data migration | `src/main/crm-migration.ts` and `src/renderer/src/features/crm/migration/` | Plain pg_dump import into the bundled database, snapshot before replace, one transaction, verified counts, held leads, restore |
 
 ## Ownership

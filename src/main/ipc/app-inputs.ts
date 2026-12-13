@@ -17,7 +17,10 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmBatchActionInput,
   CrmCancelJobInput,
+  CrmKillSwitchInput,
+  CrmPlanBatchesInput,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -786,6 +789,32 @@ export function parseCrmCancelJobInput(input: unknown): CrmCancelJobInput {
   if (!isDynamicRecord(input)) throw new Error("Invalid CRM job cancel.");
   exactInputKeys(input, ["jobId"], "Invalid CRM job cancel.");
   return { jobId: crmUuid(input.jobId, "Invalid CRM job cancel.") };
+}
+
+/** Plan batches: a campaign id and a batch size from 1 to 100. Nothing else. */
+export function parseCrmPlanBatchesInput(input: unknown): CrmPlanBatchesInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM batch plan.");
+  exactInputKeys(input, ["campaignId", "batchSize"], "Invalid CRM batch plan.");
+  const batchSize = input.batchSize;
+  if (typeof batchSize !== "number" || !Number.isInteger(batchSize) || batchSize < 1 || batchSize > 100) {
+    throw new Error("Invalid CRM batch plan.");
+  }
+  return { campaignId: crmUuid(input.campaignId, "Invalid CRM batch plan."), batchSize };
+}
+
+/** One batch action: a campaign id. Nothing else. */
+export function parseCrmBatchActionInput(input: unknown): CrmBatchActionInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM batch action.");
+  exactInputKeys(input, ["campaignId"], "Invalid CRM batch action.");
+  return { campaignId: crmUuid(input.campaignId, "Invalid CRM batch action.") };
+}
+
+/** Kill switch: a campaign id and one boolean. Nothing else. */
+export function parseCrmKillSwitchInput(input: unknown): CrmKillSwitchInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM kill switch.");
+  exactInputKeys(input, ["campaignId", "on"], "Invalid CRM kill switch.");
+  if (typeof input.on !== "boolean") throw new Error("Invalid CRM kill switch.");
+  return { campaignId: crmUuid(input.campaignId, "Invalid CRM kill switch."), on: input.on };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

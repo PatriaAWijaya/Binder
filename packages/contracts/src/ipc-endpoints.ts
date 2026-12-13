@@ -220,13 +220,19 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
+  CrmBatchActionInput,
+  CrmBatchActionResult,
+  CrmBatchesStatus,
   CrmCancelJobInput,
   CrmCancelJobResult,
   CrmJobsStatus,
+  CrmKillSwitchInput,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
   CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmPlanBatchesInput,
+  CrmPlanBatchesResult,
   CrmScrapeAllResult,
   CrmStudioActionResult,
   CrmStudioDraftInput,
@@ -1144,6 +1150,14 @@ export const IPC_ENDPOINTS = {
     scrapeAllCrmJobs: request<undefined, CrmScrapeAllResult>()("app:scrape-all-crm-jobs"),
     // Cancel one queued job. A job id only.
     cancelCrmJob: request<CrmCancelJobInput, CrmCancelJobResult>()("app:cancel-crm-job"),
+    // Campaign batches. Local only. Batch rows, honest states, counts.
+    getCrmBatches: request<undefined, CrmBatchesStatus>()("app:get-crm-batches"),
+    // Plan sequential batches with the recorded batch size. Nothing is sent.
+    planCrmBatches: request<CrmPlanBatchesInput, CrmPlanBatchesResult>()("app:plan-crm-batches"),
+    // Approve the first batch for the recorded rule.
+    approveCrmBatches: request<CrmBatchActionInput, CrmBatchActionResult>()("app:approve-crm-batches"),
+    // Kill switch. On holds the next batches. Off releases held batches.
+    setCrmKillSwitch: request<CrmKillSwitchInput, CrmBatchActionResult>()("app:set-crm-kill-switch"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

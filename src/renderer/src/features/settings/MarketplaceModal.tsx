@@ -11,6 +11,7 @@ import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDia
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
+import { CrmBatchesSection } from "../crm/batches/CrmBatchesSection";
 import { CrmJobsSection } from "../crm/jobs/CrmJobsSection";
 import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
 import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
@@ -73,6 +74,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
         <CrmWhatsappSection />
         <CrmStudioSection />
         <CrmJobsSection />
+        <CrmBatchesSection />
         <CrmMcpPluginsSection />
         <CrmMigrationSection />
       </div>

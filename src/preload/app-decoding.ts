@@ -54,12 +54,15 @@ import {
   type CentralAuthUser,
   type ChatBackgroundColor,
   type ChatWindowTarget,
+  type CrmBatchActionResult,
+  type CrmBatchesStatus,
   type CrmCancelJobResult,
   type CrmJobsStatus,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
   type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
+  type CrmPlanBatchesResult,
   type CrmScrapeAllResult,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
@@ -1553,6 +1556,7 @@ const CRM_JOB_KINDS = [
   "score-tag",
   "draft-followup",
   "campaign-run",
+  "campaign-batch",
   "import-csv",
   "scrape-contract",
   "whatsapp-dispatch",
@@ -1570,6 +1574,10 @@ const CRM_JOB_REASONS = [
   "lead_not_found",
   "campaign_not_found",
   "campaign_has_no_segment",
+  "batch_awaiting_approval",
+  "batch_kill_switch",
+  "batch_quiet_hours",
+  "batch_waiting_previous",
   "invalid_input",
   "invalid_csv",
   "too_many",
@@ -1702,5 +1710,145 @@ export function decodeCrmCancelJobResult(value: unknown): CrmCancelJobResult {
     throw new Error("Invalid CRM cancel job reason.");
   }
   if (result.done !== (result.reason === null)) throw new Error("Invalid CRM cancel job state.");
+  return { done: result.done, reason: result.reason };
+}
+
+const CRM_BATCH_STATES = ["antre", "menunggu-approval", "berjalan", "selesai", "ditahan", "gagal"] as const;
+const CRM_BATCH_REASONS = [
+  "batch_awaiting_approval",
+  "batch_kill_switch",
+  "batch_quiet_hours",
+  "batch_waiting_previous",
+  "unknown",
+] as const;
+
+function batchText(value: unknown, label: string): string {
+  if (typeof value !== "string" || value.length > 120) throw new Error(`Invalid ${label}.`);
+  return value;
+}
+
+function batchBool(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`Invalid ${label}.`);
+  return value;
+}
+
+/**
+ * Strict decoder for campaign batches. Exact fields, known states and
+ * reasons, bounded lists. Sent must stay 0 in test mode. Outside the
+ * active state both lists are empty.
+ */
+export function decodeCrmBatchesStatus(value: unknown): CrmBatchesStatus {
+  const status = decodeRecord(value, "CRM batches status");
+  exactKeys(status, ["state", "campaigns", "batches"], "CRM batches status");
+  if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
+    throw new Error("Invalid CRM batches state.");
+  }
+  const campaigns = boundedList(status.campaigns, 50, "CRM batch campaigns", (entry) => {
+    const campaign = decodeRecord(entry, "CRM batch campaign");
+    exactKeys(campaign, ["id", "name", "batchSize", "killSwitch", "approved"], "CRM batch campaign");
+    if (typeof campaign.id !== "string" || !CRM_JOB_ID.test(campaign.id)) {
+      throw new Error("Invalid CRM batch campaign id.");
+    }
+    const batchSize = countValue(campaign.batchSize, "CRM batch size");
+    if (batchSize < 1 || batchSize > 100) throw new Error("Invalid CRM batch size.");
+    return {
+      id: campaign.id,
+      name: batchText(campaign.name, "CRM batch campaign name"),
+      batchSize,
+      killSwitch: batchBool(campaign.killSwitch, "CRM batch kill switch"),
+      approved: batchBool(campaign.approved, "CRM batch approved"),
+    };
+  });
+  const batches = boundedList(status.batches, 200, "CRM batches", (entry) => {
+    const batch = decodeRecord(entry, "CRM batch");
+    exactKeys(
+      batch,
+      [
+        "campaignId",
+        "campaignName",
+        "batchNo",
+        "batchSize",
+        "state",
+        "reason",
+        "drafted",
+        "refusedHeld",
+        "refusedBlocked",
+        "refusedOptout",
+        "sent",
+      ],
+      "CRM batch",
+    );
+    if (typeof batch.campaignId !== "string" || !CRM_JOB_ID.test(batch.campaignId)) {
+      throw new Error("Invalid CRM batch campaign id.");
+    }
+    if (!isOneOf(CRM_BATCH_STATES, batch.state)) throw new Error("Invalid CRM batch state.");
+    if (batch.reason !== null && !isOneOf(CRM_BATCH_REASONS, batch.reason)) {
+      throw new Error("Invalid CRM batch reason.");
+    }
+    const batchNo = countValue(batch.batchNo, "CRM batch number");
+    const batchSize = countValue(batch.batchSize, "CRM batch size");
+    if (batchNo < 1 || batchNo > 1000 || batchSize < 1 || batchSize > 100) {
+      throw new Error("Invalid CRM batch number or size.");
+    }
+    const sent = countValue(batch.sent, "CRM batch sent");
+    if (sent !== 0) throw new Error("Invalid CRM batch sent.");
+    return {
+      campaignId: batch.campaignId,
+      campaignName: batchText(batch.campaignName, "CRM batch campaign name"),
+      batchNo,
+      batchSize,
+      state: batch.state,
+      reason: batch.reason,
+      drafted: countValue(batch.drafted, "CRM batch drafted"),
+      refusedHeld: countValue(batch.refusedHeld, "CRM batch refused held"),
+      refusedBlocked: countValue(batch.refusedBlocked, "CRM batch refused blocked"),
+      refusedOptout: countValue(batch.refusedOptout, "CRM batch refused optout"),
+      sent,
+    };
+  });
+  if (status.state !== "active" && (campaigns.length !== 0 || batches.length !== 0)) {
+    throw new Error("Invalid CRM batches outside the active state.");
+  }
+  return { state: status.state, campaigns, batches };
+}
+
+/** Strict decoder for one batch plan. Counts only. */
+export function decodeCrmPlanBatchesResult(value: unknown): CrmPlanBatchesResult {
+  const result = decodeRecord(value, "CRM batch plan result");
+  exactKeys(
+    result,
+    ["done", "reason", "batches", "eligible", "refusedHeld", "refusedBlocked", "refusedOptout"],
+    "CRM batch plan result",
+  );
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM batch plan done.");
+  if (
+    result.reason !== null &&
+    !isOneOf(["inactive", "not-found", "no-segment", "invalid", "unknown"] as const, result.reason)
+  ) {
+    throw new Error("Invalid CRM batch plan reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM batch plan state.");
+  const batches = countValue(result.batches, "CRM batch plan batches");
+  if (batches > 100) throw new Error("Invalid CRM batch plan batches.");
+  return {
+    done: result.done,
+    reason: result.reason,
+    batches,
+    eligible: countValue(result.eligible, "CRM batch plan eligible"),
+    refusedHeld: countValue(result.refusedHeld, "CRM batch plan refused held"),
+    refusedBlocked: countValue(result.refusedBlocked, "CRM batch plan refused blocked"),
+    refusedOptout: countValue(result.refusedOptout, "CRM batch plan refused optout"),
+  };
+}
+
+/** Strict decoder for one batch action. A plain reason only. */
+export function decodeCrmBatchActionResult(value: unknown): CrmBatchActionResult {
+  const result = decodeRecord(value, "CRM batch action result");
+  exactKeys(result, ["done", "reason"], "CRM batch action result");
+  if (typeof result.done !== "boolean") throw new Error("Invalid CRM batch action done.");
+  if (result.reason !== null && !isOneOf(["inactive", "not-found", "unknown"] as const, result.reason)) {
+    throw new Error("Invalid CRM batch action reason.");
+  }
+  if (result.done !== (result.reason === null)) throw new Error("Invalid CRM batch action state.");
   return { done: result.done, reason: result.reason };
 }

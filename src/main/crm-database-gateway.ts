@@ -38,6 +38,7 @@ const STUDIO_WRITE_PREFIXES = [
   "DELETE FROM lead_segments",
   "UPDATE segments",
   "UPDATE messages",
+  "UPDATE campaigns",
 ] as const;
 
 function isStudioWrite(sql: string): boolean {

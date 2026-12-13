@@ -56,7 +56,10 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmBatchActionInput,
   parseCrmCancelJobInput,
+  parseCrmKillSwitchInput,
+  parseCrmPlanBatchesInput,
   parseCrmStudioDraftInput,
   parseCrmStudioLeadInput,
   parseCrmStudioLeadSegmentInput,
@@ -375,6 +378,11 @@ export function appIpcHandlers({
       // Scrape all and cancel. Local only. Counts and a plain reason only.
       scrapeAllCrmJobs: handler(() => crmStudio.scrapeAllJobs()),
       cancelCrmJob: payloadHandler(parseCrmCancelJobInput, (input) => crmStudio.cancelJob(input)),
+      // Campaign batches. Local only. Batch rows, honest states, counts.
+      getCrmBatches: handler(() => crmStudio.batchesStatus()),
+      planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),
+      approveCrmBatches: payloadHandler(parseCrmBatchActionInput, (input) => crmStudio.approveBatches(input)),
+      setCrmKillSwitch: payloadHandler(parseCrmKillSwitchInput, (input) => crmStudio.setKillSwitch(input)),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

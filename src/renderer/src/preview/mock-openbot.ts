@@ -1873,6 +1873,18 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       overLimit: 0,
     }),
     cancelCrmJob: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
+    planCrmBatches: async () => ({
+      done: false,
+      reason: "inactive" as const,
+      batches: 0,
+      eligible: 0,
+      refusedHeld: 0,
+      refusedBlocked: 0,
+      refusedOptout: 0,
+    }),
+    approveCrmBatches: async () => ({ done: false, reason: "inactive" as const }),
+    setCrmKillSwitch: async () => ({ done: false, reason: "inactive" as const }),
     getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     restoreCrmMigration: async () => ({

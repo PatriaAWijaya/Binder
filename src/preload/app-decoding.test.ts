@@ -27,12 +27,15 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeCrmBatchActionResult,
+  decodeCrmBatchesStatus,
   decodeCrmCancelJobResult,
   decodeCrmJobsStatus,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
   decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
+  decodeCrmPlanBatchesResult,
   decodeCrmScrapeAllResult,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
@@ -1289,5 +1292,59 @@ describe("CRM cancel job decoding", () => {
     ["a path field", { done: true, reason: null, path: "/tmp/x" }],
   ])("refuses a result with %s", (_name, value) => {
     expect(() => decodeCrmCancelJobResult(value)).toThrow();
+  });
+});
+
+describe("CRM campaign batches decoding", () => {
+  const campaign = {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Campaign Sintetis",
+    batchSize: 2,
+    killSwitch: false,
+    approved: false,
+  };
+  const batch = {
+    campaignId: campaign.id,
+    campaignName: campaign.name,
+    batchNo: 1,
+    batchSize: 2,
+    state: "menunggu-approval",
+    reason: "batch_awaiting_approval",
+    drafted: 0,
+    refusedHeld: 1,
+    refusedBlocked: 1,
+    refusedOptout: 1,
+    sent: 0,
+  };
+
+  it("keeps an active status and plain action results", () => {
+    expect(decodeCrmBatchesStatus({ state: "active", campaigns: [campaign], batches: [batch] }).batches[0]?.sent).toBe(
+      0,
+    );
+    expect(decodeCrmBatchesStatus({ state: "inactive", campaigns: [], batches: [] }).batches.length).toBe(0);
+    expect(
+      decodeCrmPlanBatchesResult({
+        done: true,
+        reason: null,
+        batches: 2,
+        eligible: 4,
+        refusedHeld: 1,
+        refusedBlocked: 1,
+        refusedOptout: 1,
+      }).batches,
+    ).toBe(2);
+    expect(decodeCrmBatchActionResult({ done: true, reason: null }).done).toBe(true);
+  });
+
+  it.each([
+    ["sent above zero", { state: "active", campaigns: [campaign], batches: [{ ...batch, sent: 1 }] }],
+    ["a payload field", { state: "active", campaigns: [campaign], batches: [{ ...batch, parameter: {} }] }],
+    ["a token field", { state: "active", campaigns: [campaign], batches: [batch], token: "secret" }],
+    ["an unknown state", { state: "active", campaigns: [campaign], batches: [{ ...batch, state: "done" }] }],
+    ["an unknown reason", { state: "active", campaigns: [campaign], batches: [{ ...batch, reason: "boom" }] }],
+    ["batches while inactive", { state: "inactive", campaigns: [], batches: [batch] }],
+    ["a batch size past the cap", { state: "active", campaigns: [{ ...campaign, batchSize: 101 }], batches: [] }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmBatchesStatus(value)).toThrow();
   });
 });

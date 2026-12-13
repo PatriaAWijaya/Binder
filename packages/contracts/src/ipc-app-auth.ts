@@ -970,6 +970,7 @@ export type CrmJobKind =
   | "score-tag"
   | "draft-followup"
   | "campaign-run"
+  | "campaign-batch"
   | "import-csv"
   | "scrape-contract"
   | "whatsapp-dispatch"
@@ -990,6 +991,10 @@ export type CrmJobReason =
   | "lead_not_found"
   | "campaign_not_found"
   | "campaign_has_no_segment"
+  | "batch_awaiting_approval"
+  | "batch_kill_switch"
+  | "batch_quiet_hours"
+  | "batch_waiting_previous"
   | "invalid_input"
   | "invalid_csv"
   | "too_many"
@@ -1075,6 +1080,81 @@ export interface CrmCancelJobInput {
 export interface CrmCancelJobResult {
   done: boolean;
   reason: "inactive" | "not-found" | "not-queued" | "unknown" | null;
+}
+
+/**
+ * Campaign batches on this computer. One batch is one queued job. Batches
+ * run in order with the recorded batch size. The first batch needs explicit
+ * approval in Studio. Later batches follow the recorded rule without new
+ * approval while the rule stays the same. The kill switch holds the next
+ * batches. Quiet hours hold a batch until the next window. Test mode sends
+ * nothing, so sent stays 0. Held, blocked, and opt out leads never enter a
+ * batch. Counts and plain states only. No payload crosses.
+ */
+export type CrmBatchState = "antre" | "menunggu-approval" | "berjalan" | "selesai" | "ditahan" | "gagal";
+export type CrmBatchReason =
+  | "batch_awaiting_approval"
+  | "batch_kill_switch"
+  | "batch_quiet_hours"
+  | "batch_waiting_previous"
+  | "unknown"
+  | null;
+
+export interface CrmBatchCampaign {
+  id: string;
+  name: string;
+  batchSize: number;
+  killSwitch: boolean;
+  approved: boolean;
+}
+
+export interface CrmBatchRow {
+  campaignId: string;
+  campaignName: string;
+  batchNo: number;
+  batchSize: number;
+  state: CrmBatchState;
+  reason: CrmBatchReason;
+  drafted: number;
+  refusedHeld: number;
+  refusedBlocked: number;
+  refusedOptout: number;
+  sent: number;
+}
+
+export interface CrmBatchesStatus {
+  state: CrmStudioDataState;
+  campaigns: CrmBatchCampaign[];
+  batches: CrmBatchRow[];
+}
+
+export interface CrmPlanBatchesInput {
+  campaignId: string;
+  batchSize: number;
+}
+
+export interface CrmPlanBatchesResult {
+  done: boolean;
+  reason: "inactive" | "not-found" | "no-segment" | "invalid" | "unknown" | null;
+  batches: number;
+  eligible: number;
+  refusedHeld: number;
+  refusedBlocked: number;
+  refusedOptout: number;
+}
+
+export interface CrmBatchActionInput {
+  campaignId: string;
+}
+
+export interface CrmKillSwitchInput {
+  campaignId: string;
+  on: boolean;
+}
+
+export interface CrmBatchActionResult {
+  done: boolean;
+  reason: "inactive" | "not-found" | "unknown" | null;
 }
 
 export type ExternalDestination =

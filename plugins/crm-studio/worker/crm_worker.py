@@ -110,6 +110,9 @@ def parse_config(line: str) -> Row:
                             ("staleMs", 1000, 3600000), ("maxAttempts", 1, 10)):
             if key in runner and (not _is_int(runner[key]) or not lo <= runner[key] <= hi):
                 raise ValueError("jobRunner." + key)
+        clock = runner.get("clockIso")
+        if clock is not None and (not isinstance(clock, str) or len(clock) > 40):
+            raise ValueError("jobRunner.clockIso")
     return cfg
 
 
@@ -352,6 +355,147 @@ def job_campaign_run(job: Row) -> Row:
     return {"campaignId": campaign_id, "mode": "no-send", "drafted": drafted, "skipped": skipped, "sent": 0}
 
 
+# ---------- Campaign batches ----------
+# One batch is one campaign-batch job. Batches run in order. The first batch
+# needs explicit approval in Studio. Later batches follow the recorded rule
+# without new approval while the rule hash stays the approved hash. A changed
+# rule parks the batch for approval again. The kill switch and quiet hours
+# park the batch in jeda with an honest reason. Drafts stop at drafts and
+# sent stays 0 in test mode. Held, blocked, and opt out leads never enter a
+# batch. The draft insert is one statement, so refusal is atomic. A restart
+# mid batch drafts only the rest of the batch because messages.batch_no
+# records batch membership.
+
+WIB_OFFSET_SECONDS = 7 * 3600
+
+
+class BatchPark(Exception):
+    """Park a batch job in jeda with an honest reason code."""
+
+    def __init__(self, code: str, extra: Row | None = None) -> None:
+        super().__init__(code)
+        self.code, self.extra = code, extra or {}
+
+
+def now_epoch() -> float:
+    """Now in epoch seconds. Tests inject a synthetic clock in config."""
+    clock = ((STATE.config or {}).get("jobRunner") or {}).get("clockIso")
+    if isinstance(clock, str) and clock:
+        try:
+            from datetime import datetime, timezone
+
+            parsed = datetime.fromisoformat(clock.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.timestamp()
+        except ValueError:
+            pass
+    return time.time()
+
+
+def quiet_state(epoch: float) -> tuple[bool, float]:
+    """Quiet hours 21.00 to 08.00 WIB. Return quiet flag and next window."""
+    wib = epoch + WIB_OFFSET_SECONDS
+    day_start = wib - (wib % 86400)
+    hour = int((wib % 86400) // 3600)
+    if hour >= 21:
+        return True, day_start + 86400 + 8 * 3600 - WIB_OFFSET_SECONDS
+    if hour < 8:
+        return True, day_start + 8 * 3600 - WIB_OFFSET_SECONDS
+    return False, epoch
+
+
+OPTOUT_SQL = ("EXISTS (SELECT 1 FROM messages o WHERE o.lead_id=l.id "
+              "AND o.arah='masuk' AND o.intent='berhenti')")
+SEGMENT_LEADS_SQL = ("FROM leads l JOIN lead_segments s ON s.lead_id=l.id "
+                     "LEFT JOIN lead_stages ls ON ls.lead_id=l.id "
+                     "WHERE s.segment_id=$1::uuid ")
+BATCH_COUNTS_SQL = (
+    "SELECT "
+    f"(count(*) FILTER (WHERE {OPTOUT_SQL}))::int AS refused_optout, "
+    f"(count(*) FILTER (WHERE NOT {OPTOUT_SQL} AND coalesce(ls.kategori,'cold')='blokir'))::int AS refused_blocked, "
+    f"(count(*) FILTER (WHERE NOT {OPTOUT_SQL} AND coalesce(ls.kategori,'cold')<>'blokir' "
+    "AND (l.tertahan OR coalesce(ls.kategori,'cold')='tunda')))::int AS refused_held, "
+    f"(count(*) FILTER (WHERE NOT {OPTOUT_SQL} AND NOT l.tertahan "
+    "AND coalesce(ls.kategori,'cold') IN ('cold','warm','hot') AND l.telepon IS NOT NULL "
+    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.campaign_id=$2::uuid "
+    "AND d.lead_id=l.id AND d.arah='keluar' AND d.status='draf')))::int AS eligible "
+    + SEGMENT_LEADS_SQL)
+BATCH_DRAFT_SQL = (
+    "INSERT INTO messages(lead_id,campaign_id,arah,isi,channel,status,batch_no) "
+    "SELECT l.id,$2::uuid,'keluar',$4,$5,'draf',$6::int "
+    + SEGMENT_LEADS_SQL
+    + f"AND NOT l.tertahan AND coalesce(ls.kategori,'cold') IN ('cold','warm','hot') "
+    f"AND l.telepon IS NOT NULL AND NOT {OPTOUT_SQL} "
+    "AND NOT EXISTS (SELECT 1 FROM messages d WHERE d.campaign_id=$2::uuid "
+    "AND d.lead_id=l.id AND d.arah='keluar' AND d.status='draf') "
+    "ORDER BY l.skor DESC NULLS LAST, l.id ASC LIMIT $3::int "
+    "RETURNING lead_id::text AS lead_id")
+
+
+def job_campaign_batch(job: Row) -> Row:
+    """Run one campaign batch. Drafts only. Sent stays 0."""
+    campaign_id = get_uuid(job, "campaignId")
+    batch_no, batch_size = job.get("batchNo"), job.get("batchSize")
+    rule_hash = get_str(job, "ruleHash", 128)
+    if not _is_int(batch_no) or not 1 <= batch_no <= 1000:
+        raise JobError("invalid_input")
+    if not _is_int(batch_size) or not 1 <= batch_size <= 100:
+        raise JobError("invalid_input")
+    camp_rows = query("SELECT nama, segment_id::text AS segment_id, channel, status, aturan "
+                      "FROM campaigns WHERE id=$1::uuid LIMIT 1", [campaign_id])
+    if not camp_rows:
+        raise JobError("campaign_not_found")
+    camp = camp_rows[0]
+    if not camp.get("segment_id"):
+        raise JobError("campaign_has_no_segment")
+    aturan = camp.get("aturan")
+    if isinstance(aturan, str):
+        try:
+            aturan = json.loads(aturan)
+        except ValueError:
+            aturan = {}
+    if not isinstance(aturan, dict):
+        aturan = {}
+    base = {"campaignId": campaign_id, "batchNo": batch_no, "batchSize": batch_size, "sent": 0}
+    if aturan.get("killSwitch") is True or camp.get("status") == "berhenti":
+        raise BatchPark("batch_kill_switch", base)
+    if aturan.get("approvedRuleHash") != rule_hash:
+        raise BatchPark("batch_awaiting_approval", base)
+    if batch_no > 1:
+        prev = query("SELECT status FROM scrape_jobs WHERE job_jenis='campaign-batch' "
+                     "AND parameter->>'campaignId'=$1 "
+                     "AND (parameter->>'batchNo')::int=$2::int LIMIT 1",
+                     [campaign_id, batch_no - 1])
+        if not prev or prev[0].get("status") != "selesai":
+            raise BatchPark("batch_waiting_previous", base)
+    quiet, next_window = quiet_state(now_epoch())
+    if quiet:
+        raise BatchPark("batch_quiet_hours", {**base, "nextWindow": next_window})
+    counts = query(BATCH_COUNTS_SQL, [camp["segment_id"], campaign_id])[0]
+    already = int(query("SELECT count(*)::int AS n FROM messages WHERE campaign_id=$1::uuid "
+                        "AND batch_no=$2::int AND arah='keluar' AND status='draf'",
+                        [campaign_id, batch_no])[0]["n"])
+    remaining = max(0, batch_size - already)
+    drafted_new = 0
+    if remaining > 0:
+        text = (f"Halo, kami dari kampanye {camp.get('nama') or ''}. "
+                "Ini draf pesan dan belum dikirim.")[:2000]
+        rows = execute(BATCH_DRAFT_SQL, [camp["segment_id"], campaign_id, remaining,
+                                         text, camp.get("channel") or "whatsapp", batch_no])
+        drafted_new = len(rows)
+    execute("UPDATE lead_stages SET campaign_id=$1::uuid WHERE lead_id IN "
+            "(SELECT lead_id FROM messages WHERE campaign_id=$1::uuid "
+            "AND batch_no=$2::int AND arah='keluar' AND status='draf')",
+            [campaign_id, batch_no])
+    return {**base, "mode": "no-send", "drafted": already + drafted_new,
+            "draftedNew": drafted_new,
+            "refusedHeld": int(counts.get("refused_held") or 0),
+            "refusedBlocked": int(counts.get("refused_blocked") or 0),
+            "refusedOptout": int(counts.get("refused_optout") or 0),
+            "eligible": int(counts.get("eligible") or 0)}
+
+
 def parse_csv_rows(text: str) -> list[Row]:
     """Read CSV text into rows with lower-case stripped header names."""
     rows: list[Row] = []
@@ -409,7 +553,7 @@ def job_whatsapp_dispatch(job: Row) -> Row:
 
 JOBS: dict[str, Callable[[Row], Row]] = {
     "segment": job_segment, "score-tag": job_score_tag, "draft-followup": job_draft_followup,
-    "campaign-run": job_campaign_run, "import-csv": job_import_csv,
+    "campaign-run": job_campaign_run, "campaign-batch": job_campaign_batch, "import-csv": job_import_csv,
     "scrape-contract": job_scrape_contract, "whatsapp-dispatch": job_whatsapp_dispatch,
 }
 
@@ -436,7 +580,7 @@ RUNNER_DEFAULTS = {"pollMs": 500, "claimDelayMs": 2000, "maxPerCycle": 5,
 AWAITING_VERDICT = {"scrape": "scrape_awaiting_verdict",
                     "enrichment": "enrichment_awaiting_verdict",
                     "scrape-contract": "scrape_awaiting_verdict"}
-QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run",
+QUEUE_KINDS = {"segment", "score-tag", "draft-followup", "campaign-run", "campaign-batch",
                "import-csv", "scrape-contract", "whatsapp-dispatch",
                "scrape", "enrichment"}
 
@@ -578,6 +722,12 @@ def execute_queued(row: Row, claim: str) -> None:
         if _finish(job_id, claim, "selesai", None, {"result": result}):
             _bump("done")
             STATE.add(done=1)
+    except BatchPark as park:
+        patch = {"result": {**park.extra, "sent": 0}}
+        if park.extra.get("nextWindow") is not None:
+            patch["nextWindow"] = park.extra["nextWindow"]
+        if _finish(job_id, claim, "jeda", park.code, patch):
+            _bump("paused")
     except JobError as exc:
         patch = {"result": {**exc.extra, "sent": 0}}
         if _finish(job_id, claim, "gagal", exc.code, patch):
@@ -610,6 +760,21 @@ def runner_loop(stop: threading.Event) -> None:
             if now - last_stale >= 30.0:
                 last_stale = now
                 recover_jobs(cfg["staleMs"] / 1000.0)
+            # Release parked batches whose blocker cleared. Quiet hours
+            # release at the next window on the injected clock. A waiting
+            # batch releases when the previous batch is done.
+            execute("UPDATE scrape_jobs SET status='antre', galat=NULL, dibuat=now() "
+                    "WHERE job_jenis='campaign-batch' AND status='jeda' "
+                    "AND galat='batch_quiet_hours' "
+                    "AND coalesce((progres->>'nextWindow')::double precision,0) <= $1::double precision",
+                    [now_epoch()])
+            execute("UPDATE scrape_jobs j SET status='antre', galat=NULL, dibuat=now() "
+                    "WHERE j.job_jenis='campaign-batch' AND j.status='jeda' "
+                    "AND j.galat='batch_waiting_previous' AND EXISTS ("
+                    "SELECT 1 FROM scrape_jobs p WHERE p.job_jenis='campaign-batch' "
+                    "AND p.parameter->>'campaignId'=j.parameter->>'campaignId' "
+                    "AND (p.parameter->>'batchNo')::int=(j.parameter->>'batchNo')::int-1 "
+                    "AND p.status='selesai')", [])
             claimed = 0
             while claimed < cfg["maxPerCycle"] and not stop.is_set():
                 claim = uuid.uuid4().hex

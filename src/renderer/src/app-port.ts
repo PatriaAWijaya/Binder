@@ -46,6 +46,10 @@ export interface AppPort {
   getCrmJobs: BINDERDesktopApi["getCrmJobs"];
   scrapeAllCrmJobs: BINDERDesktopApi["scrapeAllCrmJobs"];
   cancelCrmJob: BINDERDesktopApi["cancelCrmJob"];
+  getCrmBatches: BINDERDesktopApi["getCrmBatches"];
+  planCrmBatches: BINDERDesktopApi["planCrmBatches"];
+  approveCrmBatches: BINDERDesktopApi["approveCrmBatches"];
+  setCrmKillSwitch: BINDERDesktopApi["setCrmKillSwitch"];
   getCrmMigration: BINDERDesktopApi["getCrmMigration"];
   importCrmMigration: BINDERDesktopApi["importCrmMigration"];
   restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];

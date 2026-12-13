@@ -26,6 +26,7 @@
 @import "./features/crm/studio/studio.css";
 @import "./features/crm/mcp-plugins/mcp-plugins.css";
 @import "./features/crm/jobs/jobs.css";
+@import "./features/crm/batches/batches.css";
 @import "@openbot/ui/features/agents/first-agent-setup.css";
 @import "./styles/app-shell.css";
 @import "@openbot/ui/features/sidebar/sidebar-views.css";
