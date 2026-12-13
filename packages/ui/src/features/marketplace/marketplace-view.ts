@@ -163,10 +163,18 @@ export function serverAddress(server: McpServerConfig): string {
   }
 }
 
-/** Whether an app matches the search. */
+/**
+ * Whether an app matches the search. The creator counts too, so "google" finds Gmail and
+ * "meta" finds Meta Ads even when the name and tagline do not say the ecosystem.
+ */
 export function matchesApp(app: MarketplaceApp, query: string): boolean {
   const text = query.trim().toLowerCase();
-  return !text || app.name.toLowerCase().includes(text) || app.tagline.toLowerCase().includes(text);
+  return (
+    !text ||
+    app.name.toLowerCase().includes(text) ||
+    app.tagline.toLowerCase().includes(text) ||
+    (app.kind === "plugin" && app.plugin.creatorName.toLowerCase().includes(text))
+  );
 }
 
 /** The apps of each category, in the catalog order. A server that the user added is in Other. */

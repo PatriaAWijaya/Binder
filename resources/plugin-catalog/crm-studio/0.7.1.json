@@ -1,7 +1,7 @@
 {
   "slug": "crm-studio",
   "name": "CRM Studio",
-  "tagline": "Persistent follow-up for WhatsApp, Telegram, and Messenger",
+  "tagline": "WhatsApp, Telegram and Messenger follow-up, Threads posting",
   "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. CRM Studio runs as a service on this computer. When it is not running, BINDER says so plainly instead of opening an empty page. Requires an annual licence (Basic Rp600.000/yr for 1 operator account per channel, Business Rp1.000.000/yr for up to 5 per channel, Premium Rp1.500.000/yr for up to 10 per channel). The BINDER owner account is exempt.",
   "category": "productivity",
   "creatorName": "BINDER",
