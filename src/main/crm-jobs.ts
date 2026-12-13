@@ -14,8 +14,9 @@ import type {
   CrmJobsStatus,
   CrmResetScrapeResult,
   CrmScrapeAllResult,
-  CrmScrapeConsentStatus,
   CrmScrapeResetStatus,
+  CrmScrapeSettingsInput,
+  CrmScrapeSettingsStatus,
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
@@ -42,6 +43,9 @@ const JOB_REASON_LIST: readonly CrmJobReason[] = [
   "scrape_reset",
   "enrichment_awaiting_verdict",
   "scrape_consent_required",
+  "scrape_force_required",
+  "scrape_robots_disallowed",
+  "scrape_not_html",
   "scrape_host_cooldown",
   "scrape_rate_limited",
   "scrape_blocked",
@@ -380,50 +384,79 @@ export async function resetCrmScrape(query: CrmJobQuery, execute: CrmJobExecute)
   }
 }
 
-export function emptyCrmScrapeConsentStatus(state: "inactive" | "failed"): CrmScrapeConsentStatus {
-  return { state, granted: false, grantedAt: null, revokedAt: null };
+export function emptyCrmScrapeSettingsStatus(state: "inactive" | "failed"): CrmScrapeSettingsStatus {
+  return { state, forceEnabled: false, forceChangedAt: null, intervalMs: null };
 }
 
-const CONSENT_READ_SQL =
-  "SELECT granted, granted_at::text AS granted_at, revoked_at::text AS revoked_at " +
-  "FROM scrape_consent WHERE id = 1";
+/** Polite manual interval bounds. Random mode uses 2000 to 8000. */
+export const CRM_SCRAPE_INTERVAL_MIN_MS = 2000;
+export const CRM_SCRAPE_INTERVAL_MAX_MS = 60000;
 
-// One upsert records the consent. Granting twice keeps the first grant
-// time. Revoking keeps the grant time and stamps the revoke time. The
-// statement starts with INSERT INTO scrape_consent for the studio write
-// allowlist. Only the main process token may run it.
-const CONSENT_SET_SQL =
-  "INSERT INTO scrape_consent (id, granted, granted_at, revoked_at, updated_at) " +
-  "VALUES (1, $1::boolean, CASE WHEN $1::boolean THEN now() END, NULL, now()) " +
+export function isValidCrmScrapeInterval(value: unknown): value is number | null {
+  return (
+    value === null ||
+    (typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= CRM_SCRAPE_INTERVAL_MIN_MS &&
+      value <= CRM_SCRAPE_INTERVAL_MAX_MS)
+  );
+}
+
+const SETTINGS_READ_SQL =
+  "SELECT force_enabled, force_changed_at::text AS force_changed_at, interval_ms " + "FROM scrape_consent WHERE id = 1";
+
+// One upsert records the force choice and the manual interval. The legacy
+// granted columns stay in step so old history stays readable. The change
+// time moves only when the force choice itself changes. The statement
+// starts with INSERT INTO scrape_consent for the studio write allowlist.
+// Only the main process token may run it. An agent can never turn force
+// scrape on for itself.
+const SETTINGS_SET_SQL =
+  "INSERT INTO scrape_consent (id, granted, granted_at, revoked_at, updated_at, " +
+  "force_enabled, force_changed_at, interval_ms) " +
+  "VALUES (1, $1::boolean, CASE WHEN $1::boolean THEN now() END, " +
+  "CASE WHEN $1::boolean THEN NULL ELSE now() END, now(), $1::boolean, now(), $2::int) " +
   "ON CONFLICT (id) DO UPDATE SET granted = EXCLUDED.granted, " +
   "granted_at = CASE WHEN EXCLUDED.granted AND NOT scrape_consent.granted " +
   "THEN now() ELSE scrape_consent.granted_at END, " +
   "revoked_at = CASE WHEN EXCLUDED.granted THEN NULL " +
   "WHEN scrape_consent.granted THEN now() ELSE scrape_consent.revoked_at END, " +
-  "updated_at = now() " +
-  "RETURNING granted, granted_at::text AS granted_at, revoked_at::text AS revoked_at";
+  "force_enabled = EXCLUDED.force_enabled, " +
+  "force_changed_at = CASE WHEN EXCLUDED.force_enabled IS DISTINCT FROM scrape_consent.force_enabled " +
+  "THEN now() ELSE scrape_consent.force_changed_at END, " +
+  "interval_ms = EXCLUDED.interval_ms, updated_at = now() " +
+  "RETURNING force_enabled, force_changed_at::text AS force_changed_at, interval_ms";
 
-function toConsentStatus(row: DynamicRecord | undefined): CrmScrapeConsentStatus {
+function toSettingsStatus(row: DynamicRecord | undefined): CrmScrapeSettingsStatus {
+  const interval = row?.interval_ms;
   return {
     state: "active",
-    granted: row?.granted === true,
-    grantedAt: toIso(row?.granted_at),
-    revokedAt: toIso(row?.revoked_at),
+    forceEnabled: row?.force_enabled === true,
+    forceChangedAt: toIso(row?.force_changed_at),
+    intervalMs: isValidCrmScrapeInterval(interval) ? interval : null,
   };
 }
 
-/** The recorded direct scrape consent. A missing row reads as not granted. */
-export async function readCrmScrapeConsent(query: CrmJobQuery): Promise<CrmScrapeConsentStatus> {
-  const rows = await query(CONSENT_READ_SQL, []);
-  return toConsentStatus(rows[0]);
+/** The recorded force scrape choice. A missing row reads as off. */
+export async function readCrmScrapeSettings(query: CrmJobQuery): Promise<CrmScrapeSettingsStatus> {
+  const rows = await query(SETTINGS_READ_SQL, []);
+  return toSettingsStatus(rows[0]);
 }
 
 /**
- * Grants or revokes direct scrape consent in one upsert. The runner
- * releases parked consent jobs on its next cycle after a grant. After a
- * revoke, later direct jobs park again. Nothing is sent.
+ * Records the force scrape choice and manual interval in one upsert. The
+ * runner releases parked force jobs on its next cycle after force turns
+ * on. After force turns off, later direct jobs park again. An interval
+ * outside the polite range is refused here as well as in the input
+ * parser, so no caller can store an aggressive interval. Nothing is sent.
  */
-export async function setCrmScrapeConsent(execute: CrmJobExecute, granted: boolean): Promise<CrmScrapeConsentStatus> {
-  const rows = await execute(CONSENT_SET_SQL, [granted]);
-  return toConsentStatus(rows[0]);
+export async function setCrmScrapeSettings(
+  execute: CrmJobExecute,
+  input: CrmScrapeSettingsInput,
+): Promise<CrmScrapeSettingsStatus> {
+  if (typeof input.forceEnabled !== "boolean" || !isValidCrmScrapeInterval(input.intervalMs)) {
+    throw new Error("invalid scrape settings");
+  }
+  const rows = await execute(SETTINGS_SET_SQL, [input.forceEnabled, input.intervalMs]);
+  return toSettingsStatus(rows[0]);
 }

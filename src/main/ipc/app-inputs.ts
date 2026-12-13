@@ -21,7 +21,7 @@ import type {
   CrmCancelJobInput,
   CrmKillSwitchInput,
   CrmPlanBatchesInput,
-  CrmScrapeConsentInput,
+  CrmScrapeSettingsInput,
   CrmStudioDraftInput,
   CrmStudioLeadInput,
   CrmStudioLeadSegmentInput,
@@ -818,12 +818,23 @@ export function parseCrmKillSwitchInput(input: unknown): CrmKillSwitchInput {
   return { campaignId: crmUuid(input.campaignId, "Invalid CRM kill switch."), on: input.on };
 }
 
-/** Direct scrape consent: one boolean. Nothing else. */
-export function parseCrmScrapeConsentInput(input: unknown): CrmScrapeConsentInput {
-  if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape consent.");
-  exactInputKeys(input, ["granted"], "Invalid CRM scrape consent.");
-  if (typeof input.granted !== "boolean") throw new Error("Invalid CRM scrape consent.");
-  return { granted: input.granted };
+/**
+ * Force scrape settings: the explicit choice and the manual interval.
+ * The interval is null for random per request, or a polite manual value
+ * from 2000 to 60000 milliseconds. Anything more aggressive is refused.
+ */
+export function parseCrmScrapeSettingsInput(input: unknown): CrmScrapeSettingsInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM scrape settings.");
+  exactInputKeys(input, ["forceEnabled", "intervalMs"], "Invalid CRM scrape settings.");
+  if (typeof input.forceEnabled !== "boolean") throw new Error("Invalid CRM scrape settings.");
+  const interval = input.intervalMs;
+  if (
+    interval !== null &&
+    (typeof interval !== "number" || !Number.isInteger(interval) || interval < 2000 || interval > 60000)
+  ) {
+    throw new Error("Invalid CRM scrape settings.");
+  }
+  return { forceEnabled: input.forceEnabled, intervalMs: interval };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

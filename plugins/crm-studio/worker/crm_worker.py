@@ -136,6 +136,12 @@ def parse_config(line: str) -> Row:
             if key in direct and (not _is_int(direct[key])
                                   or not lo <= direct[key] <= hi):
                 raise ValueError("scrapeDirect." + key)
+        rand = direct.get("randomIntervalMs")
+        if rand is not None and (not isinstance(rand, list) or len(rand) != 2
+                                 or not all(_is_int(x) and 0 <= x <= 60000
+                                            for x in rand)
+                                 or rand[0] > rand[1]):
+            raise ValueError("scrapeDirect.randomIntervalMs")
         allow = direct.get("allowHosts")
         if allow is not None and (not isinstance(allow, list)
                                   or len(allow) > 10
@@ -662,27 +668,35 @@ def job_import_csv(job: Row) -> Row:
     return {"inserted": inserted, "skipped": skipped, "invalid": invalid}
 
 
-# ---------- Scrape routes and consent ----------
+# ---------- Scrape routes, force scrape, and the direct executor ----------
 # Route order is fixed: official API, then Apify, then direct scrape.
-# Group 1 has honest stubs for the first two routes. A stub never runs and
-# never pretends. The fallback reason is recorded on every job. Direct
-# scrape is the last route and needs the recorded user consent first.
-# LinkedIn is never requested by this server. Manual import stays.
-# robots.txt is not consulted by the minimal direct executor. The consent
-# text in the panel must say so plainly.
+# Group 3 fills the first two routes. Until then they are honest stubs and
+# the fallback reason is recorded on every job. Direct scrape runs only
+# when the user turned force scrape on in the app. Force off parks the job
+# with zero network. The choice is recorded and can be turned off again.
+# The manual interval comes from the same recorded settings. Empty means
+# a random interval per request from 2000 to 8000 milliseconds, so there
+# is no fixed pattern. Retry-After is honoured by stopping and cooling
+# the host down. A block stops the job with no attempt to get around it.
+# robots.txt is fetched once per origin and honoured. LinkedIn is never
+# requested by this server. Manual import stays.
 
 import email.utils
+import html.parser
 import http.client
 import ipaddress
+import random
 import re
 import socket
 import ssl
+import unicodedata
 import urllib.parse as _up
 from datetime import timezone
 
 _SCRAPE_UA = "BINDER CRM Studio scrape"
 _SCRAPE_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.1"
 _SCRAPE_LAST: dict[str, float] = {}
+_ROBOTS_CACHE: dict[str, tuple[float, list[tuple[bool, str]], int]] = {}
 _SCRAPE_LOCK = threading.Lock()
 _REDIRECTS = (301, 302, 303, 307, 308)
 _COOLDOWN_SQL = (
@@ -691,6 +705,10 @@ _COOLDOWN_SQL = (
     "FROM scrape_jobs WHERE galat='scrape_rate_limited' "
     "AND progres->'result'->>'host'=$1 "
     "ORDER BY selesai DESC NULLS LAST, dibuat DESC LIMIT 1")
+_RANDOM_INTERVAL_MS = (2000, 8000)
+_MANUAL_INTERVAL_MS = (2000, 60000)
+_MAX_PAGES_PER_JOB = 5
+_MAX_CANDIDATES = 50
 
 
 class ScrapePark(Exception):
@@ -704,8 +722,9 @@ class ScrapePark(Exception):
 def scrape_cfg() -> Row:
     """Scrape route and direct limits from config with safe defaults.
 
-    Presence flags only. No token rides in this config in group 1.
-    allowHosts is a test seam for a local fixture. Production never sets it.
+    Presence flags only. No token rides in this config. allowHosts and a
+    small randomIntervalMs range are test seams for a local fixture.
+    Production never sets them, so production intervals stay polite.
     """
     cfg = STATE.config if isinstance(STATE.config, dict) else {}
     routes = cfg.get("scrapeRoutes")
@@ -720,10 +739,18 @@ def scrape_cfg() -> Row:
     def strs(v: Any) -> list[str]:
         return [s for s in v if isinstance(s, str)] if isinstance(v, list) else []
 
+    rand = direct.get("randomIntervalMs")
+    if (isinstance(rand, list) and len(rand) == 2
+            and all(_is_int(x) and 0 <= x <= 60000 for x in rand)
+            and rand[0] <= rand[1]):
+        random_range = (rand[0], rand[1])
+    else:
+        random_range = _RANDOM_INTERVAL_MS
     return {
         "officialApiSources": strs(routes.get("officialApiSources")),
         "apifyConnected": routes.get("apifyConnected") is True,
-        "minIntervalMs": num("minIntervalMs", 2000, 0),
+        "floorMs": num("minIntervalMs", 0, 0),
+        "randomIntervalMs": random_range,
         "timeoutMs": num("timeoutMs", 15000, 1),
         "maxBytes": num("maxBytes", 1000000, 1),
         "allowHosts": strs(direct.get("allowHosts")),
@@ -733,8 +760,8 @@ def scrape_cfg() -> Row:
 def route_plan(source: str | None) -> tuple[str, list[Row]]:
     """Return the chosen route and the ordered route outcomes.
 
-    Official API and Apify are honest stubs in group 1. The reason names
-    stay stable for the full executors in group 3.
+    Official API and Apify are honest stubs until group 3. The reason
+    names stay stable for the full executors.
     """
     cfg = scrape_cfg()
     if source is None:
@@ -755,10 +782,18 @@ def route_plan(source: str | None) -> tuple[str, list[Row]]:
     return "direct", routes
 
 
-def consent_granted() -> bool:
-    """True only when the recorded consent row exists and is granted."""
-    rows = query("SELECT granted FROM scrape_consent WHERE id=1", [])
-    return bool(rows) and rows[0].get("granted") is True
+def scrape_settings() -> Row:
+    """Recorded force choice and manual interval. Missing row means off."""
+    rows = query("SELECT force_enabled, interval_ms FROM scrape_consent "
+                 "WHERE id=1", [])
+    if not rows:
+        return {"forceEnabled": False, "intervalMs": None}
+    interval = rows[0].get("interval_ms")
+    if not (_is_int(interval)
+            and _MANUAL_INTERVAL_MS[0] <= interval <= _MANUAL_INTERVAL_MS[1]):
+        interval = None
+    return {"forceEnabled": rows[0].get("force_enabled") is True,
+            "intervalMs": interval}
 
 
 def _check_claim() -> None:
@@ -821,26 +856,6 @@ def _retry_seconds(value: str | None) -> int:
     return min(n, 86400) if n >= 0 else 60
 
 
-def _pace(host: str, interval_ms: int, deadline: float) -> None:
-    """Wait for the per host minimum interval. Never wait past deadline."""
-    gap = interval_ms / 1000.0
-    with _SCRAPE_LOCK:
-        now = time.monotonic()
-        if len(_SCRAPE_LAST) > 1024:
-            for k in [k for k, v in _SCRAPE_LAST.items() if v < now - 3600]:
-                del _SCRAPE_LAST[k]
-        slot = max(now, _SCRAPE_LAST.get(host, 0.0) + gap)
-        if slot >= deadline:
-            raise JobError("job_timeout")
-        _SCRAPE_LAST[host] = slot
-    while True:
-        _check_claim()
-        wait = slot - time.monotonic()
-        if wait <= 0:
-            return
-        time.sleep(min(wait, 0.25))
-
-
 def _resolve(host: str, port: int, timeout: float) -> list[str] | None:
     """Resolve a host in a helper thread. Return addresses or None."""
     h = host[1:-1] if host.startswith("[") and host.endswith("]") else host
@@ -884,204 +899,961 @@ def _cooldown_until(host: str) -> int | None:
     return int(s) if re.fullmatch(r"[0-9]{1,12}", s) else None
 
 
-def polite_fetch(url: str, routes: list[Row]) -> Row:
-    """Fetch one URL politely. The minimal direct executor.
+class Fetcher:
+    """Polite direct fetcher for one job. Counts every request it makes.
 
-    Consent is checked last, before any socket, and again before every
-    request. A 429 stops the job and persists a host cooldown. A block
-    stops the job with no attempt to get around it. No retry in a job.
+    Force is checked before every request, so turning force off mid job
+    stops at the next request boundary. The interval for each request is
+    the recorded manual interval, or a fresh random draw when no manual
+    interval is set. Every interval used is recorded on the job result.
     """
-    result: Row = {"route": "direct", "routes": routes, "executed": True,
-                   "parsed": False, "mode": "fetch_only", "network": False,
-                   "requests": 0, "fetched": 0, "bytes": 0,
-                   "httpStatus": None, "host": None, "path": None,
-                   "leads": 0, "sent": 0}
-    cfg = scrape_cfg()
-    sp = _split_url(url)
-    if not sp:
-        raise JobError("invalid_input", extra=result)
-    _scheme, host, port, path, _q = sp
-    result["host"], result["path"] = host, path
-    _check_target(result, cfg, host, port)
-    cu = _cooldown_until(host)
-    if cu is not None and cu > now_epoch():
-        raise ScrapePark("scrape_host_cooldown",
-                         dict(result, nextWindow=cu))
-    if not consent_granted():
-        raise ScrapePark("scrape_consent_required", result)
-    max_bytes = cfg["maxBytes"]
-    tl = getattr(_TL, "deadline", None)
-    deadline = min(time.monotonic() + cfg["timeoutMs"] / 1000.0,
-                   tl if tl else float("inf"))
-    allow = set(cfg["allowHosts"])
-    warned = False
 
-    def remaining() -> float:
-        r = deadline - time.monotonic()
-        if r <= 0:
-            raise JobError("job_timeout", extra=result)
-        return r
+    def __init__(self, routes: list[Row], mode: str) -> None:
+        self.cfg = scrape_cfg()
+        self.result: Row = {
+            "route": "direct", "routes": routes, "executed": True,
+            "parsed": False, "mode": mode, "network": False, "requests": 0,
+            "fetched": 0, "bytes": 0, "httpStatus": None, "host": None,
+            "path": None, "leads": 0, "sent": 0, "forceEnabled": False,
+            "intervalMode": None, "intervalMs": None, "intervalsUsed": [],
+            "robotsChecked": 0, "robotsDisallowed": 0}
+        self.crawl_delay_ms: dict[str, int] = {}
 
-    for hop in range(4):
+    def snapshot(self) -> Row:
+        out = dict(self.result)
+        out["intervalsUsed"] = list(self.result["intervalsUsed"])
+        return out
+
+    def _pace(self, host: str, deadline: float) -> None:
+        """Choose the interval for this request and wait for the slot."""
+        settings = scrape_settings()
+        self.result["forceEnabled"] = settings["forceEnabled"]
+        if not settings["forceEnabled"]:
+            raise ScrapePark("scrape_force_required", self.snapshot())
+        manual = settings["intervalMs"]
+        if manual is not None:
+            chosen, mode = manual, "manual"
+        else:
+            lo, hi = self.cfg["randomIntervalMs"]
+            chosen, mode = random.randint(lo, hi), "random"
+        effective = max(chosen, self.cfg["floorMs"],
+                        self.crawl_delay_ms.get(host, 0))
+        self.result["intervalMode"] = mode
+        self.result["intervalMs"] = manual
+        self.result["intervalsUsed"].append(effective)
+        gap = effective / 1000.0
+        with _SCRAPE_LOCK:
+            now = time.monotonic()
+            if len(_SCRAPE_LAST) > 1024:
+                for k in [k for k, v in _SCRAPE_LAST.items()
+                          if v < now - 3600]:
+                    del _SCRAPE_LAST[k]
+            last = _SCRAPE_LAST.get(host)
+            slot = now if last is None else max(now, last + gap)
+            if slot >= deadline:
+                raise JobError("job_timeout", extra=self.snapshot())
+            _SCRAPE_LAST[host] = slot
+        while True:
+            _check_claim()
+            wait = slot - time.monotonic()
+            if wait <= 0:
+                return
+            time.sleep(min(wait, 0.25))
+
+    def fetch(self, url: str, robots: bool = True) -> tuple[bytes, str, str]:
+        """Fetch one page. Return body, content type, final URL."""
+        cfg = self.cfg
         sp = _split_url(url)
         if not sp:
-            raise JobError("invalid_input", extra=result)
-        scheme, host, port, path, query_s = sp
-        result["host"], result["path"] = host, path
-        _check_target(result, cfg, host, port)
-        if not consent_granted():
-            raise ScrapePark("scrape_consent_required", result)
-        _pace(host, cfg["minIntervalMs"], deadline)
-        remaining()
-        addrs = _resolve(host, port, remaining())
-        if not addrs:
+            raise JobError("invalid_input", extra=self.snapshot())
+        _scheme, host, port, path, _q = sp
+        self.result["host"], self.result["path"] = host, path
+        _check_target(self.snapshot(), cfg, host, port)
+        cu = _cooldown_until(host)
+        if cu is not None and cu > now_epoch():
+            raise ScrapePark("scrape_host_cooldown",
+                             dict(self.snapshot(), nextWindow=cu))
+        if robots:
+            self._check_robots(url)
+        return self._fetch_raw(url)
+
+    def _fetch_raw(self, url: str) -> tuple[bytes, str, str]:
+        cfg = self.cfg
+        max_bytes = cfg["maxBytes"]
+        tl = getattr(_TL, "deadline", None)
+        job_deadline = tl if tl else float("inf")
+        # The fetch timeout starts after the polite interval wait, so a
+        # long manual interval never eats the fetch budget. The job
+        # deadline still bounds the wait itself.
+        deadline = job_deadline
+        allow = set(cfg["allowHosts"])
+        warned = False
+
+        def remaining() -> float:
+            r = deadline - time.monotonic()
+            if r <= 0:
+                raise JobError("job_timeout", extra=self.snapshot())
+            return r
+
+        for hop in range(4):
+            sp = _split_url(url)
+            if not sp:
+                raise JobError("invalid_input", extra=self.snapshot())
+            scheme, host, port, path, query_s = sp
+            self.result["host"], self.result["path"] = host, path
+            _check_target(self.snapshot(), cfg, host, port)
+            if hop > 0:
+                cu = _cooldown_until(host)
+                if cu is not None and cu > now_epoch():
+                    raise ScrapePark("scrape_host_cooldown",
+                                     dict(self.snapshot(), nextWindow=cu))
+                self._check_robots(url)
+            self._pace(host, job_deadline)
+            deadline = min(time.monotonic() + cfg["timeoutMs"] / 1000.0,
+                           job_deadline)
             remaining()
-            raise _fail(result, "scrape_fetch_failed", "dns")
-        allowed = f"{host}:{port}" in allow
-        for a in addrs:
-            try:
-                ip = ipaddress.ip_address(a.split("%")[0])
-            except ValueError:
-                raise _fail(result, "scrape_fetch_failed", "dns") from None
-            if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-                ip = ip.ipv4_mapped
-            if not ip.is_global:
-                if not allowed:
-                    raise _fail(result, "scrape_fetch_failed",
-                                "non_global_address")
-                if not warned:
-                    warned = True
-                    log("crm-worker scrape allowHosts test seam used "
-                        f"host={host} port={port}")
-        target = path + ("?" + query_s if query_s else "")
-        hh = f"[{host}]" if ":" in host and not host.startswith("[") else host
-        if port != (443 if scheme == "https" else 80):
-            hh = f"{hh}:{port}"
-        headers = {"Host": hh, "User-Agent": _SCRAPE_UA,
-                   "Accept": _SCRAPE_ACCEPT, "Connection": "close"}
-        conn = None
-        stage = "connect"
-        try:
-            result["network"] = True
-            sock = socket.create_connection((addrs[0], port),
-                                            timeout=remaining())
-            if scheme == "https":
-                stage = "tls"
+            addrs = _resolve(host, port, remaining())
+            if not addrs:
+                remaining()
+                raise _fail(self.snapshot(), "scrape_fetch_failed", "dns")
+            allowed = f"{host}:{port}" in allow
+            for a in addrs:
                 try:
-                    sock = ssl.create_default_context().wrap_socket(
-                        sock, server_hostname=host)
-                except BaseException:
-                    sock.close()
-                    raise
+                    ip = ipaddress.ip_address(a.split("%")[0])
+                except ValueError:
+                    raise _fail(self.snapshot(), "scrape_fetch_failed",
+                                "dns") from None
+                if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+                    ip = ip.ipv4_mapped
+                if not ip.is_global:
+                    if not allowed:
+                        raise _fail(self.snapshot(), "scrape_fetch_failed",
+                                    "non_global_address")
+                    if not warned:
+                        warned = True
+                        log("crm-worker scrape allowHosts test seam used "
+                            f"host={host} port={port}")
+            target = path + ("?" + query_s if query_s else "")
+            hh = f"[{host}]" if ":" in host and not host.startswith("[") else host
+            if port != (443 if scheme == "https" else 80):
+                hh = f"{hh}:{port}"
+            headers = {"Host": hh, "User-Agent": _SCRAPE_UA,
+                       "Accept": _SCRAPE_ACCEPT, "Connection": "close"}
+            conn = None
             stage = "connect"
-            conn = http.client.HTTPConnection(host, port,
-                                              timeout=remaining())
-            conn.sock = sock
-            sock.settimeout(remaining())
-            conn.request("GET", target, headers=headers)
-            result["requests"] += 1
-            stage = "timeout"
-            resp = conn.getresponse()
-            status = resp.status
-            result["httpStatus"] = status
-            if status in _REDIRECTS:
-                loc = resp.getheader("Location")
-                if not loc or hop >= 3:
-                    raise _fail(result, "scrape_http_error", "redirect")
-                got = 0
-                while got < max_bytes:
+            try:
+                self.result["network"] = True
+                sock = socket.create_connection((addrs[0], port),
+                                                timeout=remaining())
+                if scheme == "https":
+                    stage = "tls"
+                    try:
+                        sock = ssl.create_default_context().wrap_socket(
+                            sock, server_hostname=host)
+                    except BaseException:
+                        sock.close()
+                        raise
+                stage = "connect"
+                conn = http.client.HTTPConnection(host, port,
+                                                  timeout=remaining())
+                conn.sock = sock
+                sock.settimeout(remaining())
+                conn.request("GET", target, headers=headers)
+                self.result["requests"] += 1
+                stage = "timeout"
+                resp = conn.getresponse()
+                status = resp.status
+                self.result["httpStatus"] = status
+                if status in _REDIRECTS:
+                    loc = resp.getheader("Location")
+                    if not loc or hop >= 3:
+                        raise _fail(self.snapshot(), "scrape_http_error",
+                                    "redirect")
+                    got = 0
+                    while got < max_bytes:
+                        _check_claim()
+                        if sock.fileno() >= 0:
+                            sock.settimeout(remaining())
+                        chunk = resp.read(min(65536, max_bytes - got))
+                        if not chunk:
+                            break
+                        got += len(chunk)
+                    url = _up.urljoin(url, loc)
+                    continue
+                if status == 429 or (status == 503
+                                     and resp.getheader("Retry-After")):
+                    ras = _retry_seconds(resp.getheader("Retry-After"))
+                    snap = self.snapshot()
+                    snap["retryAfterSeconds"] = ras
+                    snap["cooldownUntil"] = int(now_epoch()) + ras
+                    raise _fail(snap, "scrape_rate_limited", f"http_{status}")
+                if status in (401, 403, 451):
+                    raise _fail(self.snapshot(), "scrape_blocked",
+                                f"http_{status}")
+                if not 200 <= status < 300:
+                    raise _fail(self.snapshot(), "scrape_http_error",
+                                f"http_{status}")
+                cl = (resp.getheader("Content-Length") or "").strip()
+                if cl.isdigit() and int(cl) > max_bytes:
+                    raise _fail(self.snapshot(),
+                                "scrape_response_too_large", "content_length")
+                chunks: list[bytes] = []
+                total = 0
+                while True:
                     _check_claim()
                     if sock.fileno() >= 0:
                         sock.settimeout(remaining())
-                    chunk = resp.read(min(65536, max_bytes - got))
+                    chunk = resp.read(65536)
                     if not chunk:
                         break
-                    got += len(chunk)
-                url = _up.urljoin(url, loc)
-                continue
-            if status == 429 or (status == 503
-                                 and resp.getheader("Retry-After")):
-                ras = _retry_seconds(resp.getheader("Retry-After"))
-                result["retryAfterSeconds"] = ras
-                result["cooldownUntil"] = int(now_epoch()) + ras
-                raise _fail(result, "scrape_rate_limited", f"http_{status}")
-            if status in (401, 403, 451):
-                raise _fail(result, "scrape_blocked", f"http_{status}")
-            if not 200 <= status < 300:
-                raise _fail(result, "scrape_http_error", f"http_{status}")
-            cl = (resp.getheader("Content-Length") or "").strip()
-            if cl.isdigit() and int(cl) > max_bytes:
-                raise _fail(result, "scrape_response_too_large",
-                            "content_length")
-            total = 0
-            while True:
-                _check_claim()
-                if sock.fileno() >= 0:
-                    sock.settimeout(remaining())
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                total += len(chunk)
-                result["bytes"] = total
-                if total > max_bytes:
-                    raise _fail(result, "scrape_response_too_large", "body")
-            result["fetched"] = 1
-            result["bytes"] = total
-            return result
-        except (JobError, ScrapePark):
-            raise
-        except socket.gaierror:
-            raise _fail(result, "scrape_fetch_failed", "dns") from None
-        except (socket.timeout, TimeoutError):
-            remaining()
-            raise _fail(result, "scrape_fetch_failed", "timeout") from None
-        except ssl.SSLError:
-            raise _fail(result, "scrape_fetch_failed", "tls") from None
-        except (OSError, http.client.HTTPException) as exc:
-            log(f"crm-worker scrape fetch error type={type(exc).__name__}")
-            remaining()
-            raise _fail(result, "scrape_fetch_failed",
-                        "tls" if stage == "tls" else "connect") from None
-        finally:
-            if conn is not None:
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise _fail(self.snapshot(),
+                                    "scrape_response_too_large", "body")
+                    chunks.append(chunk)
+                self.result["fetched"] += 1
+                self.result["bytes"] += total
+                ctype = (resp.getheader("Content-Type") or "").lower()
+                return b"".join(chunks), ctype, url
+            except (JobError, ScrapePark):
+                raise
+            except socket.gaierror:
+                raise _fail(self.snapshot(), "scrape_fetch_failed",
+                            "dns") from None
+            except (socket.timeout, TimeoutError):
+                raise _fail(self.snapshot(), "scrape_fetch_failed",
+                            "timeout") from None
+            except ssl.SSLError:
+                raise _fail(self.snapshot(), "scrape_fetch_failed",
+                            "tls") from None
+            except (OSError, http.client.HTTPException) as exc:
+                log(f"crm-worker scrape fetch error type={type(exc).__name__}")
+                raise _fail(self.snapshot(), "scrape_fetch_failed",
+                            "tls" if stage == "tls" else "connect") from None
+            finally:
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+        raise _fail(self.snapshot(), "scrape_http_error", "redirect")
+
+    def _check_robots(self, url: str) -> None:
+        """Honour robots.txt for this URL. Stop honestly when disallowed."""
+        sp = _split_url(url)
+        if not sp:
+            raise JobError("invalid_input", extra=self.snapshot())
+        scheme, host, port, path, query_s = sp
+        if path == "/robots.txt":
+            return
+        origin = f"{scheme}://{host}:{port}"
+        now = time.monotonic()
+        with _SCRAPE_LOCK:
+            cached = _ROBOTS_CACHE.get(origin)
+        if cached is None or now - cached[0] > 3600:
+            rules, delay_ms = self._fetch_robots(scheme, host, port)
+            with _SCRAPE_LOCK:
+                _ROBOTS_CACHE[origin] = (now, rules, delay_ms)
+        else:
+            _at, rules, delay_ms = cached
+        self.result["robotsChecked"] += 1
+        if delay_ms > 60000:
+            self.result["robotsDisallowed"] += 1
+            raise _fail(self.snapshot(), "scrape_robots_disallowed",
+                        "crawl_delay")
+        if delay_ms:
+            self.crawl_delay_ms[host] = max(
+                self.crawl_delay_ms.get(host, 0), delay_ms)
+        target = path + ("?" + query_s if query_s else "")
+        best_len, allowed = -1, True
+        for is_allow, pattern in rules:
+            if _robots_match(pattern, target):
+                if len(pattern) > best_len or (len(pattern) == best_len
+                                               and is_allow):
+                    best_len, allowed = len(pattern), is_allow
+        if not allowed:
+            self.result["robotsDisallowed"] += 1
+            raise _fail(self.snapshot(), "scrape_robots_disallowed",
+                        "disallow")
+
+    def _fetch_robots(self, scheme: str, host: str,
+                      port: int) -> tuple[list[tuple[bool, str]], int]:
+        """Fetch and parse robots.txt once per origin.
+
+        No file means allow all. A refusal or a server error means stay
+        away. A 429 stops with the usual cooldown. The fetch itself is
+        paced and force checked like any other request.
+        """
+        hh = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        if port != (443 if scheme == "https" else 80):
+            hh = f"{hh}:{port}"
+        robots_url = f"{scheme}://{hh}/robots.txt"
+        try:
+            body, ctype, _final = self._fetch_raw(robots_url)
+        except JobError as exc:
+            if exc.code == "scrape_http_error" and exc.extra.get("detail") \
+                    in ("http_404", "http_410", "http_400"):
+                return [], 0
+            if exc.code == "scrape_blocked":
+                raise _fail(self.snapshot(), "scrape_robots_disallowed",
+                            "robots_forbidden") from None
+            if exc.code in ("scrape_rate_limited", "scrape_linkedin_manual_only",
+                            "job_timeout", "job_claim_lost"):
+                raise
+            raise _fail(self.snapshot(), "scrape_robots_disallowed",
+                        "robots_unreachable") from None
+        if "text/html" in ctype:
+            return [], 0
+        return _parse_robots(body[:512000].decode("utf-8", "replace"))
+
+
+def _robots_match(pattern: str, target: str) -> bool:
+    """Prefix match with star wildcard and a trailing dollar anchor."""
+    if not pattern:
+        return False
+    anchored = pattern.endswith("$")
+    core = pattern[:-1] if anchored else pattern
+    regex = "^" + ".*".join(re.escape(part) for part in core.split("*"))
+    if anchored:
+        regex += "$"
+    return re.match(regex, target) is not None
+
+
+def _parse_robots(text: str) -> tuple[list[tuple[bool, str]], int]:
+    """Parse robots groups. Our agent group wins over the star group."""
+    groups: list[tuple[list[str], list[tuple[bool, str]], float | None]] = []
+    agents: list[str] = []
+    rules: list[tuple[bool, str]] = []
+    delay: float | None = None
+    in_agents = False
+
+    def flush() -> None:
+        nonlocal agents, rules, delay
+        if agents:
+            groups.append((agents, rules, delay))
+        agents, rules, delay = [], [], None
+
+    for raw in text.lstrip("\ufeff").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        field, value = line.split(":", 1)
+        field, value = field.strip().lower(), value.strip()
+        if field == "user-agent":
+            if not in_agents:
+                flush()
+                in_agents = True
+            agents.append(value.lower())
+        elif field in ("disallow", "allow", "crawl-delay") and agents:
+            in_agents = False
+            if field == "crawl-delay":
                 try:
-                    conn.close()
-                except Exception:
-                    pass
-    raise _fail(result, "scrape_http_error", "redirect")
+                    delay = max(0.0, float(value))
+                except ValueError:
+                    delay = None
+            elif value:
+                rules.append((field == "allow", value))
+    flush()
+    specific = [g for g in groups
+                if any(a and a != "*" and ("binder".startswith(a)
+                                           or a.startswith("binder"))
+                       for a in g[0])]
+    chosen = specific or [g for g in groups if "*" in g[0]]
+    merged: list[tuple[bool, str]] = []
+    delay_ms = 0
+    for _agents, group_rules, group_delay in chosen:
+        merged.extend(group_rules)
+        if group_delay is not None:
+            delay_ms = max(delay_ms, int(group_delay * 1000))
+    return merged, delay_ms
+
+
+# ---------- Extraction from public HTML ----------
+
+_SOCIAL_HOSTS = {
+    "instagram.com": "instagram", "facebook.com": "facebook",
+    "tiktok.com": "tiktok", "threads.net": "threads",
+    "x.com": "x", "twitter.com": "x", "youtube.com": "youtube",
+    "linkedin.com": "linkedin",
+}
+_SOCIAL_REJECT = {"sharer", "share", "intent", "hashtag", "explore", "p",
+                  "reel", "reels", "login", "plugins", "watch", "search",
+                  "profile.php", "pages", "groups", "events"}
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]+"
+                       r"(?:\.[A-Za-z0-9\-]+)+")
+_PHONE_TEXT_RE = re.compile(r"(?<!\d)(?:\+?62|0)[\s().\-]*\d"
+                            r"(?:[\s().\-]*\d){7,12}(?!\d)")
+_BAD_EMAIL_TLD = {"png", "jpg", "jpeg", "gif", "webp", "svg", "css", "js"}
+_BAD_EMAIL_LOCAL = {"noreply", "no-reply", "donotreply", "mailer-daemon",
+                    "postmaster", "your", "name", "user", "test", "email",
+                    "nama"}
+_BAD_EMAIL_DOMAIN = {"example.com", "domain.com", "email.com",
+                     "yourdomain.com", "wixpress.com"}
+
+
+def normalize_phone(raw: Any, bare_ok: bool = False) -> str | None:
+    """Normalize an Indonesian phone to 62 digits. None when not valid."""
+    if not isinstance(raw, str):
+        return None
+    text = unicodedata.normalize("NFKC", raw).strip()
+    text = re.split(r"(?i)\b(?:ext|extension|x)\b\.?\s*\d+\s*$", text)[0]
+    plus = text.startswith("+")
+    digits = re.sub(r"\D", "", text)
+    if digits.startswith("0062"):
+        digits = digits[2:]
+    if digits.startswith("62"):
+        national = digits[2:]
+        if national.startswith("0"):
+            national = national[1:]
+    elif digits.startswith("0"):
+        national = digits[1:]
+    elif bare_ok and digits.startswith("8"):
+        national = digits
+    elif plus:
+        return None
+    else:
+        return None
+    if national.startswith("800") or national.startswith("1500"):
+        return None
+    if national.startswith("8"):
+        if not 9 <= len(national) <= 12:
+            return None
+    elif national[:1] in "234567":
+        if not 8 <= len(national) <= 11:
+            return None
+    else:
+        return None
+    if len(set(national)) == 1 or national in "12345678901234567890":
+        return None
+    return "62" + national
+
+
+def clean_email(raw: Any) -> str | None:
+    """Return a lower case email when it looks real. None otherwise."""
+    if not isinstance(raw, str):
+        return None
+    email = raw.strip().strip(".,;:)>\"'").lower()
+    if len(email) > 254 or not _EMAIL_RE.fullmatch(email):
+        return None
+    local, domain = email.rsplit("@", 1)
+    tld = domain.rsplit(".", 1)[-1]
+    if not tld.isalpha() or not 2 <= len(tld) <= 24:
+        return None
+    if tld in _BAD_EMAIL_TLD or local in _BAD_EMAIL_LOCAL:
+        return None
+    if domain in _BAD_EMAIL_DOMAIN or domain.endswith(".example"):
+        return None
+    return email
+
+
+def _clean_text(value: Any, limit: int) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = " ".join(unicodedata.normalize("NFKC", value).split())
+    return text[:limit] if len(text) >= 2 else None
+
+
+def _social_from_url(url: str) -> tuple[str, str] | None:
+    sp = _split_url(url)
+    if not sp:
+        return None
+    _scheme, host, _port, path, _q = sp
+    bare = host[4:] if host.startswith("www.") else host
+    platform = _SOCIAL_HOSTS.get(bare)
+    if not platform:
+        return None
+    parts = [p for p in path.split("/") if p]
+    if not parts or parts[0].lower() in _SOCIAL_REJECT:
+        return None
+    handle = parts[0].lstrip("@").lower()
+    if platform == "linkedin":
+        if parts[0].lower() not in ("company", "in") or len(parts) < 2:
+            return None
+        handle = parts[1].lower()
+    if platform == "youtube" and not parts[0].startswith("@"):
+        return None
+    if not re.fullmatch(r"[a-z0-9._\-]{2,50}", handle):
+        return None
+    return platform, "@" + handle
+
+
+def _website_key(url: Any) -> str | None:
+    sp = _split_url(url)
+    if not sp:
+        return None
+    _scheme, host, _port, path, _q = sp
+    bare = host[4:] if host.startswith("www.") else host
+    if bare in _SOCIAL_HOSTS or bare in ("wa.me", "linktr.ee",
+                                         "api.whatsapp.com"):
+        return None
+    return bare + (path.rstrip("/") if path != "/" else "")
+
+
+class _PageParser(html.parser.HTMLParser):
+    """Collect title, headings, links, meta, JSON-LD, and visible text."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title: list[str] = []
+        self.h1: list[str] = []
+        self.address: list[str] = []
+        self.text: list[str] = []
+        self.links: list[str] = []
+        self.meta: dict[str, str] = {}
+        self.jsonld: list[str] = []
+        self._stack: list[str] = []
+        self._ld = False
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        a = {k.lower(): (v or "") for k, v in attrs}
+        self._stack.append(tag)
+        if tag == "a" and a.get("href"):
+            self.links.append(a["href"].strip())
+        elif tag == "link" and a.get("rel") == "canonical" and a.get("href"):
+            self.meta.setdefault("canonical", a["href"].strip())
+        elif tag == "meta":
+            key = (a.get("property") or a.get("name") or "").lower()
+            if key and a.get("content"):
+                self.meta.setdefault(key, a["content"].strip())
+        elif tag == "script" and a.get("type", "").lower() == "application/ld+json":
+            self._ld = True
+            self.jsonld.append("")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._ld = False
+        if tag in self._stack:
+            while self._stack and self._stack[-1] != tag:
+                self._stack.pop()
+            if self._stack:
+                self._stack.pop()
+
+    def handle_data(self, data: str) -> None:
+        if self._ld and self.jsonld:
+            self.jsonld[-1] += data
+            return
+        if any(t in self._stack for t in ("script", "style", "noscript")):
+            return
+        if "title" in self._stack:
+            self.title.append(data)
+        if "h1" in self._stack:
+            self.h1.append(data)
+        if "address" in self._stack:
+            self.address.append(data)
+        self.text.append(data)
+
+
+def _ld_candidates(parser: _PageParser) -> list[Row]:
+    """Business candidates from JSON-LD blocks."""
+    out: list[Row] = []
+
+    def walk(node: Any, depth: int) -> None:
+        if depth > 5 or len(out) >= _MAX_CANDIDATES:
+            return
+        if isinstance(node, list):
+            for item in node[:100]:
+                walk(item, depth + 1)
+            return
+        if not isinstance(node, dict):
+            return
+        for key in ("@graph", "itemListElement", "mainEntity"):
+            if key in node:
+                walk(node[key], depth + 1)
+        name = _clean_text(node.get("name"), 120)
+        phones: list[str] = []
+        emails: list[str] = []
+
+        def add_phone(v: Any) -> None:
+            p = normalize_phone(v, bare_ok=True)
+            if p and p not in phones:
+                phones.append(p)
+
+        def add_email(v: Any) -> None:
+            e = clean_email(v)
+            if e and e not in emails:
+                emails.append(e)
+
+        add_phone(node.get("telephone"))
+        add_email(node.get("email"))
+        contact = node.get("contactPoint")
+        for c in contact if isinstance(contact, list) else [contact]:
+            if isinstance(c, dict):
+                add_phone(c.get("telephone"))
+                add_email(c.get("email"))
+        address = node.get("address")
+        alamat = kota = None
+        if isinstance(address, dict):
+            parts = [_clean_text(address.get(k), 200) for k in
+                     ("streetAddress", "addressLocality", "addressRegion",
+                      "postalCode")]
+            alamat = ", ".join(p for p in parts if p)[:300] or None
+            kota = _clean_text(address.get("addressLocality"), 100)
+        elif isinstance(address, str):
+            alamat = _clean_text(address, 300)
+        website = node.get("url") if isinstance(node.get("url"), str) else None
+        sosial: dict[str, str] = {}
+        same = node.get("sameAs")
+        for link in same if isinstance(same, list) else [same]:
+            if isinstance(link, str):
+                found = _social_from_url(link)
+                if found:
+                    sosial.setdefault(found[0], found[1])
+        if name and (phones or emails or website or alamat or sosial):
+            out.append({"nama": name, "phones": phones, "emails": emails,
+                        "website": website, "alamat": alamat, "kota": kota,
+                        "sosial": sosial})
+
+    for block in parser.jsonld[:20]:
+        try:
+            walk(json.loads(block), 0)
+        except ValueError:
+            continue
+    return out
+
+
+def extract_candidates(body: bytes, ctype: str, final_url: str) -> list[Row]:
+    """Extract lead candidates from one public HTML page."""
+    charset = "utf-8"
+    m = re.search(r"charset=([\w\-]+)", ctype)
+    if m:
+        charset = m.group(1)
+    try:
+        text = body.decode(charset, "replace")
+    except LookupError:
+        text = body.decode("utf-8", "replace")
+    parser = _PageParser()
+    try:
+        parser.feed(text)
+    except Exception:
+        pass
+    phones: list[str] = []
+    emails: list[str] = []
+    sosial: dict[str, str] = {}
+
+    def add_phone(v: Any, bare: bool = False) -> None:
+        p = normalize_phone(v, bare_ok=bare)
+        if p and p not in phones and len(phones) < 5:
+            phones.append(p)
+
+    def add_email(v: Any) -> None:
+        e = clean_email(v)
+        if e and e not in emails and len(emails) < 5:
+            emails.append(e)
+
+    for href in parser.links[:2000]:
+        low = href.lower()
+        if low.startswith("tel:"):
+            add_phone(_up.unquote(href[4:].split(";")[0]), bare=True)
+        elif low.startswith("mailto:"):
+            for part in _up.unquote(href[7:].split("?")[0]).split(","):
+                add_email(part)
+        else:
+            absolute = _up.urljoin(final_url, href)
+            sp = _split_url(absolute)
+            if sp and sp[1] in ("wa.me", "www.wa.me"):
+                add_phone(sp[3].strip("/"), bare=True)
+            elif sp and sp[1] == "api.whatsapp.com":
+                add_phone(_up.parse_qs(sp[4]).get("phone", [""])[0],
+                          bare=True)
+            else:
+                found = _social_from_url(absolute)
+                if found:
+                    sosial.setdefault(found[0], found[1])
+    visible = unicodedata.normalize("NFKC", " ".join(parser.text))
+    for match in _PHONE_TEXT_RE.findall(visible):
+        add_phone(match)
+    for match in _EMAIL_RE.findall(visible):
+        add_email(match)
+
+    candidates = _ld_candidates(parser)
+    if candidates:
+        if len(candidates) == 1:
+            only = candidates[0]
+            for p in phones:
+                if p not in only["phones"]:
+                    only["phones"].append(p)
+            for e in emails:
+                if e not in only["emails"]:
+                    only["emails"].append(e)
+            for k, v in sosial.items():
+                only["sosial"].setdefault(k, v)
+            only["alamat"] = only["alamat"] or _clean_text(
+                " ".join(parser.address), 300)
+        return candidates[:_MAX_CANDIDATES]
+
+    name = (_clean_text(parser.meta.get("og:site_name"), 120)
+            or _clean_text(parser.meta.get("og:title"), 120)
+            or _clean_text(" ".join(parser.h1), 120))
+    if not name:
+        title = _clean_text(" ".join(parser.title), 200) or ""
+        parts = [p.strip() for p in re.split(r"[|\-–—·]", title) if p.strip()]
+        generic = {"home", "beranda", "selamat datang", "welcome"}
+        name = next((p[:120] for p in parts
+                     if p.lower() not in generic and len(p) >= 2), None)
+    if not name:
+        return []
+    website = parser.meta.get("canonical") or final_url
+    if not _website_key(website):
+        website = None
+    return [{"nama": name, "phones": phones, "emails": emails,
+             "website": website,
+             "alamat": _clean_text(" ".join(parser.address), 300),
+             "kota": None, "sosial": sosial}]
+
+
+def _candidate_row(cand: Row) -> Row:
+    """Flatten one candidate into lead columns."""
+    phones = cand.get("phones") or []
+    emails = cand.get("emails") or []
+    sosial = cand.get("sosial") or {}
+    handle = next(iter(sosial.values()), None)
+    return {"nama": cand.get("nama"),
+            "telepon": phones[0] if phones else None,
+            "telepon_lain": phones[1] if len(phones) > 1 else None,
+            "email": emails[0] if emails else None,
+            "website": cand.get("website"), "alamat": cand.get("alamat"),
+            "kota": cand.get("kota"), "sosial": sosial, "handle": handle}
+
+
+def _match_existing(row: Row) -> Row | None:
+    """Find an existing lead by strong keys. None when truly new."""
+    phones = [p for p in (row.get("telepon"), row.get("telepon_lain")) if p]
+    clauses: list[str] = []
+    params: list[Any] = []
+    if phones:
+        params.append(phones)
+        clauses.append(f"(l.telepon = ANY(${len(params)}::text[]) "
+                       f"OR l.telepon_lain = ANY(${len(params)}::text[]))")
+    if row.get("email"):
+        params.append(row["email"])
+        clauses.append(f"lower(l.email) = ${len(params)}")
+    site_key = _website_key(row.get("website"))
+    if site_key:
+        params.append("%" + site_key.split("/")[0] + "%")
+        clauses.append(f"l.website ILIKE ${len(params)}")
+    handles = list((row.get("sosial") or {}).values())
+    if handles:
+        params.append(handles)
+        clauses.append(f"l.handle = ANY(${len(params)}::text[])")
+    if row.get("nama") and row.get("alamat"):
+        params.append(row["nama"].lower())
+        params.append(row["alamat"].lower())
+        clauses.append(f"(lower(l.nama) = ${len(params) - 1} "
+                       f"AND lower(l.alamat) = ${len(params)})")
+    if not clauses:
+        return None
+    rows = query(
+        "SELECT l.id::text AS id, l.nama, l.telepon, l.telepon_lain, "
+        "l.email, l.website, l.alamat, l.kota, l.sosial, l.handle, "
+        "l.tertahan, s.kategori AS stage, " + OPTOUT_SQL + " AS optout "
+        "FROM leads l LEFT JOIN lead_stages s ON s.lead_id=l.id WHERE "
+        + " OR ".join(clauses) + " LIMIT 20", params)
+    for found in rows:
+        found_phones = {found.get("telepon"), found.get("telepon_lain")}
+        if phones and found_phones & set(phones):
+            return found
+        if row.get("email") and (found.get("email") or "").lower() \
+                == row["email"]:
+            return found
+        if site_key and _website_key(found.get("website")) == site_key:
+            return found
+        if handles and found.get("handle") in handles:
+            return found
+        if row.get("nama") and row.get("alamat") \
+                and (found.get("nama") or "").lower() == row["nama"].lower() \
+                and (found.get("alamat") or "").lower() \
+                == row["alamat"].lower():
+            return found
+    return None
+
+
+def _protected_kind(found: Row) -> str | None:
+    if found.get("optout"):
+        return "optout"
+    if found.get("stage") == "blokir":
+        return "blocked"
+    if found.get("tertahan"):
+        return "held"
+    return None
+
+
+def _store_candidates(candidates: list[Row], source: str | None,
+                      group: str | None, kategori: str | None) -> Row:
+    """Insert new leads into Cold. Duplicates and protected stay untouched."""
+    counts = {"found": len(candidates), "inserted": 0, "duplicates": 0,
+              "skippedHeld": 0, "skippedBlocked": 0, "skippedOptout": 0,
+              "failed": 0}
+    sumber = source if source in ("maps", "wa_group", "telegram", "csv",
+                                  "instagram", "threads", "tiktok",
+                                  "facebook", "fb_group", "tg_group") \
+        else "web"
+    for cand in candidates:
+        row = _candidate_row(cand)
+        if not row["nama"] or not (row["telepon"] or row["email"]
+                                   or row["website"] or row["sosial"]):
+            counts["failed"] += 1
+            continue
+        found = _match_existing(row)
+        if found is not None:
+            kind = _protected_kind(found)
+            if kind == "held":
+                counts["skippedHeld"] += 1
+            elif kind == "blocked":
+                counts["skippedBlocked"] += 1
+            elif kind == "optout":
+                counts["skippedOptout"] += 1
+            else:
+                counts["duplicates"] += 1
+            continue
+        lead_id = str(uuid.uuid4())
+        skor = score_lead(row)
+        try:
+            gateway_call("transaction", statements=[
+                {"sql": "INSERT INTO leads (id, nama, telepon, telepon_lain, "
+                        "email, website, kota, alamat, kategori, sumber, "
+                        "asal_grup, handle, sosial, skor) VALUES "
+                        "($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,"
+                        "$13::jsonb,$14)",
+                 "params": [lead_id, row["nama"], row["telepon"],
+                            row["telepon_lain"], row["email"],
+                            row["website"], row["kota"], row["alamat"],
+                            kategori, sumber, group, row["handle"],
+                            json.dumps(row["sosial"]), skor]},
+                {"sql": "INSERT INTO lead_stages (lead_id, kategori) "
+                        "VALUES ($1::uuid, 'cold')",
+                 "params": [lead_id]}])
+            counts["inserted"] += 1
+        except GatewayError:
+            counts["failed"] += 1
+    return counts
+
+
+def _is_html(ctype: str, body: bytes) -> bool:
+    if "text/html" in ctype or "application/xhtml" in ctype:
+        return True
+    if ctype and not ctype.startswith("text/plain"):
+        return False
+    head = body[:512].lstrip().lower()
+    return head.startswith(b"<!doctype html") or head.startswith(b"<html") \
+        or b"<body" in head
 
 
 def job_scrape(job: Row) -> Row:
-    """Run one scrape job through the route plan.
+    """Run one scrape job through the route plan and the direct executor.
 
-    A job with no URL has no target yet. It fails honestly and no consent
-    is asked for a job that can fetch nothing. Source target resolution
-    is the full direct executor in group 2.
+    A job with a URL fetches that public page. A job without a URL uses
+    the registered target websites for its source and group. No website
+    means the honest scrape_no_target failure and zero network.
     """
     source = job.get("source") or job.get("sumber")
     if not isinstance(source, str) or len(source) > 50:
         source = None
+    group = job.get("group") or job.get("grup")
+    if not isinstance(group, str) or len(group) > 120:
+        group = None
+    kategori = job.get("kategori")
+    if not isinstance(kategori, str) or len(kategori) > 100:
+        kategori = None
     routes = route_plan(source)[1]
-    url = job.get("url")
-    if not isinstance(url, str) or not url.strip():
-        raise JobError("scrape_no_target", extra={
-            "route": "direct", "routes": routes, "executed": False,
-            "parsed": False, "mode": "fetch_only", "network": False,
-            "requests": 0, "fetched": 0, "bytes": 0, "httpStatus": None,
-            "host": None, "path": None, "leads": 0, "sent": 0,
-            "source": source,
-            "detail": {"missing": "url", "resolver": "unavailable"}})
-    result = dict(polite_fetch(url, routes))
+    fetcher = Fetcher(routes, "direct_parse")
+    urls: list[str] = []
+    url = job.get("url") or job.get("targetUrl") or job.get("website")
+    if isinstance(url, str) and url.strip():
+        urls = [url.strip()]
+    elif source:
+        rows = query(
+            "SELECT DISTINCT website FROM leads WHERE sumber=$1 "
+            "AND ($2::text IS NULL OR asal_grup=$2) "
+            "AND btrim(coalesce(website,'')) <> '' AND NOT tertahan "
+            "ORDER BY website LIMIT $3::int",
+            [source, group, _MAX_PAGES_PER_JOB])
+        urls = [r["website"] for r in rows
+                if isinstance(r.get("website"), str)]
+    if not urls:
+        result = fetcher.snapshot()
+        result.update({"executed": False, "mode": "direct_parse",
+                       "source": source, "found": 0, "inserted": 0,
+                       "duplicates": 0, "failed": 0,
+                       "detail": {"missing": "url",
+                                  "resolver": "registered_target"}})
+        raise JobError("scrape_no_target", extra=result)
+    totals = {"found": 0, "inserted": 0, "duplicates": 0, "skippedHeld": 0,
+              "skippedBlocked": 0, "skippedOptout": 0, "failed": 0,
+              "pages": 0, "pagesFailed": 0}
+    for page_url in urls[:_MAX_PAGES_PER_JOB]:
+        try:
+            body, ctype, final_url = fetcher.fetch(page_url)
+        except (ScrapePark, JobError) as exc:
+            if len(urls) > 1 and isinstance(exc, JobError) and exc.code in (
+                    "scrape_http_error", "scrape_fetch_failed",
+                    "scrape_not_html", "scrape_response_too_large",
+                    "scrape_robots_disallowed", "invalid_input"):
+                totals["pagesFailed"] += 1
+                totals["failed"] += 1
+                continue
+            merged = fetcher.snapshot()
+            merged.update(totals)
+            merged["source"] = source
+            merged["leads"] = totals["inserted"]
+            if isinstance(exc, ScrapePark):
+                raise ScrapePark(exc.code, merged) from None
+            detail = exc.extra.get("detail") if isinstance(exc.extra, dict) \
+                else None
+            if isinstance(exc.extra, dict):
+                for key in ("retryAfterSeconds", "cooldownUntil",
+                            "nextWindow"):
+                    if key in exc.extra:
+                        merged[key] = exc.extra[key]
+            raise _fail(merged, exc.code,
+                        detail if isinstance(detail, str) else None) from None
+        if not _is_html(ctype, body):
+            merged = fetcher.snapshot()
+            merged.update(totals)
+            merged["source"] = source
+            raise _fail(merged, "scrape_not_html", ctype.split(";")[0]
+                        or "unknown")
+        fetcher.result["parsed"] = True
+        totals["pages"] += 1
+        candidates = extract_candidates(body, ctype, final_url)
+        stored = _store_candidates(candidates, source, group, kategori)
+        for key in totals:
+            if key in stored:
+                totals[key] += stored[key]
+    result = fetcher.snapshot()
+    result.update(totals)
     result["source"] = source
+    result["leads"] = totals["inserted"]
+    result["newLeads"] = totals["inserted"]
     return result
 
 
-def job_enrichment(job: Row) -> Row:
-    """Validate enrichment targets. Group 1 fetches and writes nothing.
+_ENRICH_COUNTS_SQL = (
+    "SELECT count(*) FILTER (WHERE eligible) AS eligible_total, "
+    "count(*) FILTER (WHERE tertahan AND NOT optout AND stage <> 'blokir') "
+    "AS skipped_held, "
+    "count(*) FILTER (WHERE stage = 'blokir' AND NOT optout) "
+    "AS skipped_blocked, "
+    "count(*) FILTER (WHERE optout) AS skipped_optout, "
+    "count(*) FILTER (WHERE NOT eligible AND NOT tertahan AND NOT optout "
+    "AND stage NOT IN ('blokir','tunda') AND NOT site) "
+    "AS skipped_no_website FROM (SELECT "
+    "coalesce(l.tertahan,false) AS tertahan, "
+    "coalesce(s.kategori,'cold') AS stage, "
+    + OPTOUT_SQL + " AS optout, "
+    "(btrim(coalesce(l.website,'')) <> '') AS site, "
+    "(NOT coalesce(l.tertahan,false) "
+    "AND coalesce(s.kategori,'cold') IN ('cold','warm','hot') "
+    "AND btrim(coalesce(l.website,'')) <> '' AND NOT " + OPTOUT_SQL
+    + ") AS eligible "
+    "FROM leads l LEFT JOIN lead_stages s ON s.lead_id=l.id WHERE_PLACEHOLDER) t")
 
-    Held, blocked, Tunda, and opt out leads are skipped and counted.
-    The honest end state is a failure code group 2 removes. No consent
-    is asked because no network request is made.
+
+def job_enrichment(job: Row) -> Row:
+    """Fetch eligible lead websites and fill empty fields only.
+
+    Held, blocked, Tunda, and opt out leads are skipped and counted and
+    never fetched. Existing values are never overwritten. Force off
+    parks the job before any network request.
     """
     preset = get_str(job, "preset", 100)
     batas = job.get("batas")
@@ -1100,39 +1872,148 @@ def job_enrichment(job: Row) -> Row:
                 uuid.UUID(x)
             except ValueError:
                 raise JobError("invalid_input") from None
-    # An empty lead_ids list means every lead, as enrichment_start sends it.
     where = "WHERE l.id = ANY($1::uuid[])" if ids else ""
     params: list[Any] = [ids] if ids else []
-    sql = (
-        "SELECT count(*) FILTER (WHERE NOT held AND site AND stage_ok) "
-        "AS eligible_total, count(*) FILTER (WHERE held) AS skipped_held, "
-        "count(*) FILTER (WHERE NOT held AND NOT site) "
-        "AS skipped_no_website FROM (SELECT "
-        "(coalesce(l.tertahan,false) "
-        "OR coalesce(s.kategori IN ('blokir','tunda'),false) "
-        "OR EXISTS (SELECT 1 FROM messages o WHERE o.lead_id=l.id "
-        "AND o.arah='masuk' AND o.intent='berhenti')) AS held, "
-        "(btrim(coalesce(l.website,'')) <> '') AS site, "
-        "(s.kategori IS NULL OR s.kategori IN ('cold','warm','hot')) "
-        "AS stage_ok FROM leads l "
-        "LEFT JOIN lead_stages s ON s.lead_id=l.id " + where + ") t")
-    rows = query(sql, params)
+    rows = query(_ENRICH_COUNTS_SQL.replace("WHERE_PLACEHOLDER", where),
+                 params)
     row = rows[0] if rows else {}
     total = int(row.get("eligible_total") or 0)
-    result: Row = {
-        "route": "direct", "routes": route_plan(None)[1],
-        "executed": False, "parsed": False, "mode": "validate_only",
-        "network": False, "requests": 0, "fetched": 0, "leads": 0,
-        "sent": 0, "preset": preset, "batas": batas,
-        "eligible": min(total, batas), "eligibleTotal": total,
-        "skippedHeld": int(row.get("skipped_held") or 0),
-        "skippedNoWebsite": int(row.get("skipped_no_website") or 0)}
-    raise JobError("enrichment_no_website" if total == 0
-                   else "enrichment_not_implemented", extra=result)
+    routes = route_plan(None)[1]
+    fetcher = Fetcher(routes, "enrichment")
+    base = {"preset": preset, "batas": batas,
+            "eligible": min(total, batas), "eligibleTotal": total,
+            "skippedHeld": int(row.get("skipped_held") or 0),
+            "skippedBlocked": int(row.get("skipped_blocked") or 0),
+            "skippedOptout": int(row.get("skipped_optout") or 0),
+            "skippedNoWebsite": int(row.get("skipped_no_website") or 0),
+            "enriched": 0, "unchanged": 0, "failed": 0, "fieldsFilled": 0,
+            "skippedRobots": 0}
+    if total == 0:
+        result = fetcher.snapshot()
+        result.update(base)
+        result["executed"] = False
+        raise JobError("enrichment_no_website", extra=result)
+    settings = scrape_settings()
+    fetcher.result["forceEnabled"] = settings["forceEnabled"]
+    if not settings["forceEnabled"]:
+        result = fetcher.snapshot()
+        result.update(base)
+        raise ScrapePark("scrape_force_required", result)
+    leads = query(
+        "SELECT l.id::text AS id, l.nama, l.telepon, l.telepon_lain, "
+        "l.email, l.website, l.alamat, l.kota, l.sosial, l.handle "
+        "FROM leads l LEFT JOIN lead_stages s ON s.lead_id=l.id "
+        + (where + " AND " if where else "WHERE ")
+        + "NOT l.tertahan AND coalesce(s.kategori,'cold') "
+        "IN ('cold','warm','hot') AND btrim(coalesce(l.website,'')) <> '' "
+        "AND NOT " + OPTOUT_SQL + " ORDER BY l.id LIMIT $"
+        + str(len(params) + 1) + "::int",
+        params + [batas])
+    for lead in leads:
+        try:
+            body, ctype, final_url = fetcher.fetch(lead["website"])
+        except ScrapePark as exc:
+            merged = fetcher.snapshot()
+            merged.update(base)
+            raise ScrapePark(exc.code, merged) from None
+        except JobError as exc:
+            if exc.code in ("scrape_rate_limited", "scrape_blocked",
+                            "job_timeout", "job_claim_lost",
+                            "scrape_linkedin_manual_only"):
+                merged = fetcher.snapshot()
+                merged.update(base)
+                detail = exc.extra.get("detail") \
+                    if isinstance(exc.extra, dict) else None
+                if isinstance(exc.extra, dict):
+                    for key in ("retryAfterSeconds", "cooldownUntil",
+                                "nextWindow"):
+                        if key in exc.extra:
+                            merged[key] = exc.extra[key]
+                raise _fail(merged, exc.code,
+                            detail if isinstance(detail, str) else None) \
+                    from None
+            if exc.code == "scrape_robots_disallowed":
+                base["skippedRobots"] += 1
+            base["failed"] += 1
+            continue
+        if not _is_html(ctype, body):
+            base["failed"] += 1
+            continue
+        fetcher.result["parsed"] = True
+        candidates = extract_candidates(body, ctype, final_url)
+        if not candidates:
+            base["unchanged"] += 1
+            continue
+        cand = _candidate_row(candidates[0])
+        for other in candidates[1:]:
+            flat = _candidate_row(other)
+            if flat["telepon"] and flat["telepon"] == lead.get("telepon"):
+                cand = flat
+                break
+        fills = _enrich_lead(lead, cand)
+        if fills:
+            base["enriched"] += 1
+            base["fieldsFilled"] += fills
+        else:
+            base["unchanged"] += 1
+    result = fetcher.snapshot()
+    result.update(base)
+    result["leads"] = base["enriched"]
+    return result
+
+
+def _enrich_lead(lead: Row, cand: Row) -> int:
+    """Fill empty fields of one lead. Return the number of fields filled."""
+    def empty(v: Any) -> bool:
+        return v is None or (isinstance(v, str) and not v.strip())
+
+    telepon = cand["telepon"] if empty(lead.get("telepon")) else None
+    telepon_lain = None
+    if empty(lead.get("telepon_lain")):
+        for phone in (cand["telepon"], cand["telepon_lain"]):
+            if phone and phone != lead.get("telepon") and phone != telepon:
+                telepon_lain = phone
+                break
+    email = cand["email"] if empty(lead.get("email")) else None
+    alamat = cand["alamat"] if empty(lead.get("alamat")) else None
+    kota = cand["kota"] if empty(lead.get("kota")) else None
+    existing_sosial = lead.get("sosial") if isinstance(
+        lead.get("sosial"), dict) else {}
+    new_sosial = {k: v for k, v in (cand["sosial"] or {}).items()
+                  if k not in existing_sosial}
+    handle = cand["handle"] if empty(lead.get("handle")) else None
+    fills = sum(1 for v in (telepon, telepon_lain, email, alamat, kota,
+                            handle) if v) + len(new_sosial)
+    if not fills:
+        return 0
+    updated = execute(
+        "UPDATE leads SET "
+        "telepon = CASE WHEN btrim(coalesce(telepon,''))='' AND $2::text "
+        "IS NOT NULL THEN $2 ELSE telepon END, "
+        "telepon_lain = CASE WHEN btrim(coalesce(telepon_lain,''))='' "
+        "AND $3::text IS NOT NULL THEN $3 ELSE telepon_lain END, "
+        "email = CASE WHEN btrim(coalesce(email,''))='' AND $4::text "
+        "IS NOT NULL THEN $4 ELSE email END, "
+        "alamat = CASE WHEN btrim(coalesce(alamat,''))='' AND $5::text "
+        "IS NOT NULL THEN $5 ELSE alamat END, "
+        "kota = CASE WHEN btrim(coalesce(kota,''))='' AND $6::text "
+        "IS NOT NULL THEN $6 ELSE kota END, "
+        "handle = CASE WHEN btrim(coalesce(handle,''))='' AND $7::text "
+        "IS NOT NULL THEN $7 ELSE handle END, "
+        "sosial = $8::jsonb || coalesce(sosial,'{}'::jsonb) "
+        "WHERE id=$1::uuid AND NOT tertahan "
+        "AND NOT EXISTS (SELECT 1 FROM lead_stages s WHERE s.lead_id=leads.id "
+        "AND s.kategori IN ('blokir','tunda')) "
+        "AND NOT EXISTS (SELECT 1 FROM messages o WHERE o.lead_id=leads.id "
+        "AND o.arah='masuk' AND o.intent='berhenti') "
+        "RETURNING id::text AS id",
+        [lead["id"], telepon, telepon_lain, email, alamat, kota, handle,
+         json.dumps(new_sosial)])
+    return fills if updated else 0
 
 
 def job_scrape_contract(job: Row) -> Row:
-    """Return the scrape contract and route plan. No network, no consent."""
+    """Return the scrape contract and route plan. No network, no force."""
     source = get_str(job, "source", 50)
     if source not in SUPPORTED_SOURCES:
         raise JobError("unknown_source")
@@ -1154,10 +2035,10 @@ _RELEASE_RET = " RETURNING id::text AS id"
 def release_parked_scrape() -> int:
     """Release parked scrape jobs whose blocker has cleared.
 
-    Old verdict rows always release. They then run or park on consent.
-    Consent rows release only with a granted consent. Cooldown rows
-    release when their window is due. A manual pause has no reason code
-    and is never released here.
+    Old verdict rows always release. They then run or park on force.
+    Force rows, including the old consent reason, release only while
+    force scrape is on. Cooldown rows release when their window is due.
+    A manual pause has no reason code and is never released here.
     """
     a = execute(
         "UPDATE scrape_jobs " + _RELEASE_SET + _RELEASE_WHERE +
@@ -1165,9 +2046,9 @@ def release_parked_scrape() -> int:
         + _RELEASE_RET, [])
     b = execute(
         "UPDATE scrape_jobs " + _RELEASE_SET + _RELEASE_WHERE +
-        "galat='scrape_consent_required' AND EXISTS "
-        "(SELECT 1 FROM scrape_consent WHERE id=1 AND granted)"
-        + _RELEASE_RET, [])
+        "galat IN ('scrape_force_required','scrape_consent_required') "
+        "AND EXISTS (SELECT 1 FROM scrape_consent WHERE id=1 "
+        "AND force_enabled)" + _RELEASE_RET, [])
     c = execute(
         "UPDATE scrape_jobs " + _RELEASE_SET + _RELEASE_WHERE +
         "galat='scrape_host_cooldown' AND progres->>'nextWindow' ~ "
@@ -1207,9 +2088,9 @@ def run_job(job: Row) -> Row:
 # one atomic UPDATE and runs it. The claim id in progres guards the finish
 # write, so a pause or cancel during the run keeps its own status and this
 # runner writes nothing over it. Scrape and enrichment run through the
-# route plan. Direct scrape needs the recorded consent and parks in jeda
+# route plan. Direct scrape needs force scrape on and parks in jeda
 # without it. Held and blocked leads are refused inside the draft
-# handlers and skipped by enrichment validation.
+# handlers and skipped by enrichment.
 
 RUNNER_DEFAULTS = {"pollMs": 500, "claimDelayMs": 2000, "maxPerCycle": 5,
                    "timeoutMs": 120000, "staleMs": 120000, "maxAttempts": 3}

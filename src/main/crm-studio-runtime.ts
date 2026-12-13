@@ -40,9 +40,9 @@ import type {
   CrmResetScrapeResult,
   CrmRunTundaSweepResult,
   CrmScrapeAllResult,
-  CrmScrapeConsentInput,
-  CrmScrapeConsentStatus,
   CrmScrapeResetStatus,
+  CrmScrapeSettingsInput,
+  CrmScrapeSettingsStatus,
   CrmStudioActionResult,
   CrmStudioDraftInput,
   CrmStudioLeadDetail,
@@ -81,15 +81,15 @@ import {
   type CrmEnqueueResult,
   cancelCrmJob,
   emptyCrmJobsStatus,
-  emptyCrmScrapeConsentStatus,
   emptyCrmScrapeResetStatus,
+  emptyCrmScrapeSettingsStatus,
   enqueueCrmJob,
   readCrmJobsStatus,
-  readCrmScrapeConsent,
   readCrmScrapeResetStatus,
+  readCrmScrapeSettings,
   resetCrmScrape,
   scrapeAllCrmJobs,
-  setCrmScrapeConsent,
+  setCrmScrapeSettings,
 } from "./crm-jobs";
 import {
   type CrmLicenceCipher,
@@ -246,6 +246,7 @@ export interface CrmStudioRuntimeOptions {
     officialApiSources?: readonly string[];
     apifyConnected?: boolean;
     minIntervalMs?: number;
+    randomIntervalMs?: readonly [number, number];
     timeoutMs?: number;
     maxBytes?: number;
     allowHosts?: readonly string[];
@@ -659,37 +660,38 @@ export class CrmStudioRuntime {
   }
 
   /**
-   * The recorded risk consent for direct scrape. State and times only.
-   * While CRM Studio is not active the consent reads as not granted.
+   * The recorded force scrape choice and interval. While CRM Studio is
+   * not active force reads as off.
    * Never throws. No token crosses.
    */
-  async scrapeConsent(): Promise<CrmScrapeConsentStatus> {
+  async scrapeSettings(): Promise<CrmScrapeSettingsStatus> {
     const query = this.#studioQuery();
-    if (!query) return emptyCrmScrapeConsentStatus(this.#studioDataState());
+    if (!query) return emptyCrmScrapeSettingsStatus(this.#studioDataState());
     try {
-      return await readCrmScrapeConsent(query);
+      return await readCrmScrapeSettings(query);
     } catch {
-      this.#options.log?.("crm scrape consent read failed");
-      return emptyCrmScrapeConsentStatus("failed");
+      this.#options.log?.("crm scrape settings read failed");
+      return emptyCrmScrapeSettingsStatus("failed");
     }
   }
 
   /**
-   * Grants or revokes direct scrape consent through the narrow studio
-   * write token. The runner releases parked consent jobs after a grant.
-   * After a revoke, later direct jobs park again. Nothing is sent.
+   * Records the force scrape choice and manual interval through the
+   * narrow studio write token. The runner releases parked force jobs
+   * after force turns on. After force turns off, later direct jobs park
+   * again. Nothing is sent.
    * Never throws.
    */
-  async setScrapeConsent(input: CrmScrapeConsentInput): Promise<CrmScrapeConsentStatus> {
+  async setScrapeSettings(input: CrmScrapeSettingsInput): Promise<CrmScrapeSettingsStatus> {
     const execute = this.#studioExecute();
-    if (!execute) return emptyCrmScrapeConsentStatus(this.#studioDataState());
+    if (!execute) return emptyCrmScrapeSettingsStatus(this.#studioDataState());
     try {
-      const result = await setCrmScrapeConsent(execute, input.granted);
-      this.#options.log?.(`crm scrape consent granted=${result.granted}`);
+      const result = await setCrmScrapeSettings(execute, input);
+      this.#options.log?.(`crm force scrape enabled=${result.forceEnabled}`);
       return result;
     } catch {
-      this.#options.log?.("crm scrape consent write failed");
-      return emptyCrmScrapeConsentStatus("failed");
+      this.#options.log?.("crm scrape settings write failed");
+      return emptyCrmScrapeSettingsStatus("failed");
     }
   }
 
@@ -1681,6 +1683,9 @@ export class CrmStudioRuntime {
               scrapeDirect: {
                 ...(this.#options.crmScrape?.minIntervalMs !== undefined
                   ? { minIntervalMs: this.#options.crmScrape.minIntervalMs }
+                  : {}),
+                ...(this.#options.crmScrape?.randomIntervalMs !== undefined
+                  ? { randomIntervalMs: [...this.#options.crmScrape.randomIntervalMs] }
                   : {}),
                 ...(this.#options.crmScrape?.timeoutMs !== undefined
                   ? { timeoutMs: this.#options.crmScrape.timeoutMs }

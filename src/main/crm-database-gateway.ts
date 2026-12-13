@@ -44,9 +44,9 @@ const STUDIO_WRITE_PREFIXES = [
 ] as const;
 
 /**
- * Only the Studio action token may write the scrape consent. The worker
- * and MCP tokens read it through queries. An agent must never grant its
- * own consent through a child token.
+ * Only the Studio action token may write the force scrape settings. The
+ * worker and MCP tokens read them through queries. An agent must never
+ * turn force scrape on for itself through a child token.
  */
 const CONSENT_WRITE_RE = /\b(?:insert\s+into|update|delete\s+from)\s+scrape_consent\b/i;
 
@@ -198,7 +198,7 @@ export class CrmDatabaseGateway {
         const statements =
           checked.kind === "execute" ? [checked] : checked.kind === "transaction" ? checked.statements : [];
         if (statements.some((statement) => CONSENT_WRITE_RE.test(statement.sql))) {
-          return send(403, { ok: false, error: "consent_write_only" });
+          return send(403, { ok: false, error: "force_write_only" });
         }
       }
       if (client.scope === "studio-write") {

@@ -987,6 +987,9 @@ export type CrmJobReason =
   | "scrape_reset"
   | "enrichment_awaiting_verdict"
   | "scrape_consent_required"
+  | "scrape_force_required"
+  | "scrape_robots_disallowed"
+  | "scrape_not_html"
   | "scrape_host_cooldown"
   | "scrape_rate_limited"
   | "scrape_blocked"
@@ -1133,24 +1136,28 @@ export interface CrmResetScrapeResult {
 }
 
 /**
- * The recorded risk consent for direct scrape on this computer. Direct
- * scrape is the last route after the official API and Apify. Without
- * this consent a job that falls to direct scrape parks and takes no
- * data. The consent can be revoked at any time. Times only, no token.
+ * The recorded force scrape choice and interval on this computer.
+ * Force scrape is the explicit user choice to scrape directly when the
+ * official API and Apify are not connected. It can be turned off at any
+ * time. While it is off a job that falls to direct scrape parks and
+ * takes no data. The manual interval is in milliseconds. Null means a
+ * random interval per request inside the polite range. No token crosses.
  */
-export interface CrmScrapeConsentStatus {
+export interface CrmScrapeSettingsStatus {
   state: CrmStudioDataState;
-  /** True only when the user granted direct scrape and has not revoked it. */
-  granted: boolean;
-  /** When consent was first granted in this grant period, or null. */
-  grantedAt: string | null;
-  /** When consent was last revoked, or null while granted or never asked. */
-  revokedAt: string | null;
+  /** True only when the user turned force scrape on. */
+  forceEnabled: boolean;
+  /** When the force choice last changed, or null when never chosen. */
+  forceChangedAt: string | null;
+  /** Manual interval in milliseconds, or null for random per request. */
+  intervalMs: number | null;
 }
 
-/** One consent change from the local page. A boolean only. */
-export interface CrmScrapeConsentInput {
-  granted: boolean;
+/** One force scrape change from the local page. No token. */
+export interface CrmScrapeSettingsInput {
+  forceEnabled: boolean;
+  /** Null for random, else a polite manual interval in milliseconds. */
+  intervalMs: number | null;
 }
 
 /**

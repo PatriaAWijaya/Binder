@@ -1740,6 +1740,22 @@
     "tr",
     "zh"
   ],
+  "crm.jobs.reason.scrapeForceRequired": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
   "crm.jobs.reason.scrapeHostCooldown": [
     "ar",
     "de",
@@ -1804,6 +1820,7 @@
     "tr",
     "zh"
   ],
+  "crm.jobs.reason.scrapeNotHtml": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "crm.jobs.reason.scrapeRateLimited": [
     "ar",
     "de",
@@ -1822,6 +1839,22 @@
   ],
   "crm.jobs.reason.scrapeReset": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "crm.jobs.reason.scrapeResponseTooLarge": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
+  "crm.jobs.reason.scrapeRobotsDisallowed": [
     "ar",
     "de",
     "es",

@@ -39,8 +39,8 @@ import {
   decodeCrmResetScrapeResult,
   decodeCrmRunTundaSweepResult,
   decodeCrmScrapeAllResult,
-  decodeCrmScrapeConsentStatus,
   decodeCrmScrapeResetStatus,
+  decodeCrmScrapeSettingsStatus,
   decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
@@ -1378,32 +1378,37 @@ describe("CRM scrape reset decoding", () => {
   });
 });
 
-describe("CRM scrape consent decoding", () => {
-  const granted = {
+describe("CRM scrape settings decoding", () => {
+  const on = {
     state: "active",
-    granted: true,
-    grantedAt: "2026-12-13T03:00:00.000Z",
-    revokedAt: null,
+    forceEnabled: true,
+    forceChangedAt: "2026-12-13T03:00:00.000Z",
+    intervalMs: 3000,
   };
 
-  it("keeps granted, revoked, and inactive consent", () => {
-    expect(decodeCrmScrapeConsentStatus(granted).granted).toBe(true);
+  it("keeps force on, force off with random interval, and inactive", () => {
+    expect(decodeCrmScrapeSettingsStatus(on).forceEnabled).toBe(true);
+    expect(decodeCrmScrapeSettingsStatus(on).intervalMs).toBe(3000);
+    expect(decodeCrmScrapeSettingsStatus({ ...on, forceEnabled: false, intervalMs: null }).intervalMs).toBeNull();
     expect(
-      decodeCrmScrapeConsentStatus({ ...granted, granted: false, revokedAt: "2026-12-13T04:00:00.000Z" }).revokedAt,
-    ).toBe("2026-12-13T04:00:00.000Z");
-    expect(
-      decodeCrmScrapeConsentStatus({ state: "inactive", granted: false, grantedAt: null, revokedAt: null }).granted,
+      decodeCrmScrapeSettingsStatus({
+        state: "inactive",
+        forceEnabled: false,
+        forceChangedAt: null,
+        intervalMs: null,
+      }).forceEnabled,
     ).toBe(false);
   });
 
   it.each([
-    ["a token field", { ...granted, token: "secret" }],
-    ["granted while inactive", { ...granted, state: "inactive" }],
-    ["revoked while granted", { ...granted, revokedAt: "2026-12-13T04:00:00.000Z" }],
-    ["a bad grant time", { ...granted, grantedAt: "tomorrow" }],
-    ["a granted string", { ...granted, granted: "yes" }],
+    ["a token field", { ...on, token: "secret" }],
+    ["force on while inactive", { ...on, state: "inactive" }],
+    ["an aggressive interval", { ...on, intervalMs: 500 }],
+    ["a fractional interval", { ...on, intervalMs: 2500.5 }],
+    ["a bad change time", { ...on, forceChangedAt: "tomorrow" }],
+    ["a force string", { ...on, forceEnabled: "yes" }],
   ])("refuses a status with %s", (_name, value) => {
-    expect(() => decodeCrmScrapeConsentStatus(value)).toThrow();
+    expect(() => decodeCrmScrapeSettingsStatus(value)).toThrow();
   });
 });
 

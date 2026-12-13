@@ -101,7 +101,7 @@ async function main(): Promise<void> {
     await scrapeJob(1, "antre", null);
     await scrapeJob(2, "antre", null);
     await scrapeJob(3, "jeda", "scrape_consent_required");
-    await scrapeJob(4, "jeda", "scrape_consent_required");
+    await scrapeJob(4, "jeda", "scrape_force_required");
     await scrapeJob(5, "selesai", null);
     await scrapeJob(6, "gagal", "internal_error");
     await seed.execute(

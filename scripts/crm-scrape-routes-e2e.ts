@@ -1,7 +1,7 @@
 // CRM scrape route end to end proof. Synthetic data only.
 // A local mock server is the only scrape target. No real network scrape,
-// no live stack, no message sent. Route order, consent park and release,
-// revoke, polite stop on 429 and block, size cap, LinkedIn refusal, and
+// no live stack, no message sent. Route order, force park and release,
+// force off, polite stop on 429 and block, size cap, LinkedIn refusal, and
 // old verdict jobs running again are proved against the mock counts.
 // Usage: bun scripts/crm-scrape-routes-e2e.ts
 
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
       crmScrape: {
         officialApiSources: flags ? ["maps"] : [],
         apifyConnected: flags,
-        minIntervalMs: 50,
+        randomIntervalMs: [50, 120],
         timeoutMs: 5000,
         maxBytes: 4096,
         allowHosts: [`127.0.0.1:${port}`, `127.0.0.2:${port}`],
@@ -124,19 +124,19 @@ async function main(): Promise<void> {
 
     runtime = make(false);
     let rt = runtime;
-    const consentBefore = record(await rt.scrapeConsent());
+    const settingsBefore = record(await rt.scrapeSettings());
     const act = record(await rt.activate());
-    const consentInitial = record(await rt.scrapeConsent());
+    const settingsInitial = record(await rt.scrapeSettings());
     checks.check(
-      "activate active, consent not granted yet",
+      "activate active, force scrape off yet",
       act.state === "active" &&
-        consentBefore.state === "inactive" &&
-        !consentBefore.granted &&
-        consentInitial.state === "active" &&
-        !consentInitial.granted &&
-        consentInitial.grantedAt === null &&
-        consentInitial.revokedAt === null,
-      JSON.stringify({ consentBefore, consentInitial }),
+        settingsBefore.state === "inactive" &&
+        !settingsBefore.forceEnabled &&
+        settingsInitial.state === "active" &&
+        !settingsInitial.forceEnabled &&
+        settingsInitial.forceChangedAt === null &&
+        settingsInitial.intervalMs === null,
+      JSON.stringify({ settingsBefore, settingsInitial }),
     );
 
     const jobRow = async (id: string) => {
@@ -169,16 +169,17 @@ async function main(): Promise<void> {
       return result.ok ? result.jobId : "";
     };
 
-    // 1. Old verdict jobs run again. Scrape parks on consent with zero
-    // mock hits. Enrichment validates targets and fails honestly.
-    const oldParked = await waitJob(oldScrape, "jeda", "scrape_consent_required");
-    const enrichmentDone = await waitJob(oldEnrichment, "gagal", "enrichment_not_implemented");
+    // 1. Old verdict jobs run again. Both park on force with zero mock
+    // hits. Enrichment counts its targets honestly while parked.
+    const oldParked = await waitJob(oldScrape, "jeda", "scrape_force_required");
+    const enrichmentParked = await waitJob(oldEnrichment, "jeda", "scrape_force_required");
     const enrichmentResult = await resultOf(oldEnrichment);
     checks.check(
-      "old verdict jobs run, scrape parks consent, enrichment honest",
+      "old verdict jobs run, both park on force, zero network",
       oldParked &&
-        enrichmentDone &&
+        enrichmentParked &&
         hit("/ok") === 0 &&
+        hit("/robots.txt") === 0 &&
         enrichmentResult.network === false &&
         enrichmentResult.eligibleTotal === 1 &&
         enrichmentResult.skippedHeld === 1 &&
@@ -186,29 +187,29 @@ async function main(): Promise<void> {
       `hits=${hit("/ok")} enrichment=${JSON.stringify(enrichmentResult)}`,
     );
 
-    // 2. A fresh scrape job also parks on consent. Mock stays untouched.
+    // 2. A fresh scrape job also parks on force. Mock stays untouched.
     const fresh = await enqueue({ kind: "scrape", source: "maps", url: `${base}/ok` });
-    const freshParked = fresh !== "" && (await waitJob(fresh, "jeda", "scrape_consent_required"));
+    const freshParked = fresh !== "" && (await waitJob(fresh, "jeda", "scrape_force_required"));
     checks.check(
-      "no consent parks scrape, mock sees zero requests",
+      "force off parks scrape, mock sees zero requests",
       freshParked && hit("/ok") === 0,
       `hits=${hit("/ok")}`,
     );
 
-    // 3. Grant consent. Parked jobs release and fetch the fixture.
-    const granted = record(await rt.setScrapeConsent({ granted: true }));
+    // 3. Turn force on. Parked jobs release and fetch the fixture.
+    const granted = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
     const oldDone = await waitJob(oldScrape, "selesai");
     const freshDone = await waitJob(fresh, "selesai");
     const freshResult = await resultOf(fresh);
     const routes = Array.isArray(freshResult.routes) ? freshResult.routes.map((entry) => asRecord(entry)) : [];
     checks.check(
       "grant releases parked jobs, direct route, fallback recorded",
-      granted.granted &&
-        granted.grantedAt !== null &&
-        granted.revokedAt === null &&
+      granted.forceEnabled &&
+        granted.forceChangedAt !== null &&
+        granted.intervalMs === null &&
         oldDone &&
         freshDone &&
-        hit("/ok") === 2 &&
+        hit("/ok") === 3 &&
         freshResult.route === "direct" &&
         freshResult.fetched === 1 &&
         freshResult.leads === 0 &&
@@ -220,15 +221,15 @@ async function main(): Promise<void> {
       `hits=${hit("/ok")} result=${JSON.stringify(freshResult)}`,
     );
 
-    // 4. Granting twice keeps the first grant time.
-    const grantedAgain = record(await rt.setScrapeConsent({ granted: true }));
+    // 4. Turning force on twice keeps the first change time.
+    const grantedAgain = record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
     checks.check(
-      "second grant keeps grant time",
-      grantedAgain.granted && grantedAgain.grantedAt === granted.grantedAt,
+      "second force on keeps change time",
+      grantedAgain.forceEnabled && grantedAgain.forceChangedAt === granted.forceChangedAt,
       JSON.stringify(grantedAgain),
     );
 
-    // 5. Polite and honest stops while consent is granted.
+    // 5. Polite and honest stops while force is on.
     const redirectJob = await enqueue({ kind: "scrape", source: "maps", url: `${base}/redirect` });
     const redirectDone = redirectJob !== "" && (await waitJob(redirectJob, "selesai"));
     const redirectResult = await resultOf(redirectJob);
@@ -261,7 +262,7 @@ async function main(): Promise<void> {
       `hits=${JSON.stringify([...hits.entries()])}`,
     );
 
-    // 6. No target address fails honestly, consent or not.
+    // 6. No target address fails honestly, force or not.
     const noTarget = await enqueue({ kind: "scrape", source: "instagram", group: "Grup Sintetis" });
     const noTargetDone = noTarget !== "" && (await waitJob(noTarget, "gagal", "scrape_no_target"));
     const noTargetResult = await resultOf(noTarget);
@@ -271,23 +272,22 @@ async function main(): Promise<void> {
       JSON.stringify(noTargetResult),
     );
 
-    // 7. Revoke. The next direct job parks again, mock count unchanged.
+    // 7. Force off. The next direct job parks again, mock unchanged.
     const okBefore = hit("/ok");
-    const revoked = record(await rt.setScrapeConsent({ granted: false }));
+    const revoked = record(await rt.setScrapeSettings({ forceEnabled: false, intervalMs: null }));
     const afterRevoke = await enqueue({ kind: "scrape", source: "maps", url: `${base}/ok` });
-    const revokeParked = afterRevoke !== "" && (await waitJob(afterRevoke, "jeda", "scrape_consent_required"));
+    const revokeParked = afterRevoke !== "" && (await waitJob(afterRevoke, "jeda", "scrape_force_required"));
     checks.check(
-      "revoke parks later direct jobs, mock untouched",
-      !revoked.granted &&
-        revoked.grantedAt === granted.grantedAt &&
-        revoked.revokedAt !== null &&
+      "force off parks later direct jobs, mock untouched",
+      !revoked.forceEnabled &&
+        revoked.forceChangedAt !== granted.forceChangedAt &&
         revokeParked &&
         hit("/ok") === okBefore,
       `hits=${hit("/ok")} before=${okBefore}`,
     );
 
-    // 8. Grant again, then 429 stops and the host cools down.
-    record(await rt.setScrapeConsent({ granted: true }));
+    // 8. Force on again, then 429 stops and the host cools down.
+    record(await rt.setScrapeSettings({ forceEnabled: true, intervalMs: null }));
     const releasedAgain = await waitJob(afterRevoke, "selesai");
     const limitedJob = await enqueue({ kind: "scrape", source: "maps", url: `${base2}/limited` });
     const limitedDone = limitedJob !== "" && (await waitJob(limitedJob, "gagal", "scrape_rate_limited"));
@@ -305,21 +305,21 @@ async function main(): Promise<void> {
       `limited=${JSON.stringify(limitedResult)} hits=${hit("/limited")}`,
     );
 
-    // 9. Restart with route flags connected. Consent persists granted.
+    // 9. Restart with route flags connected. Force persists on.
     // Stub fallbacks record not implemented and direct still fetches.
     await rt.stop();
     runtime = make(true);
     rt = runtime;
     const act2 = record(await rt.activate());
-    const consentAfterRestart = record(await rt.scrapeConsent());
+    const settingsAfterRestart = record(await rt.scrapeSettings());
     const flagJob = await enqueue({ kind: "scrape", source: "maps", url: `${base}/ok` });
     const flagDone = flagJob !== "" && (await waitJob(flagJob, "selesai"));
     const flagResult = await resultOf(flagJob);
     const flagRoutes = Array.isArray(flagResult.routes) ? flagResult.routes.map((entry) => asRecord(entry)) : [];
     checks.check(
-      "restart keeps consent, connected stubs record fallback, direct fetches",
+      "restart keeps force, connected stubs record fallback, direct fetches",
       act2.state === "active" &&
-        consentAfterRestart.granted &&
+        settingsAfterRestart.forceEnabled &&
         flagDone &&
         flagRoutes[0]?.reason === "official_api_not_implemented" &&
         flagRoutes[1]?.reason === "apify_not_implemented" &&

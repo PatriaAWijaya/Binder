@@ -66,8 +66,8 @@ import {
   type CrmResetScrapeResult,
   type CrmRunTundaSweepResult,
   type CrmScrapeAllResult,
-  type CrmScrapeConsentStatus,
   type CrmScrapeResetStatus,
+  type CrmScrapeSettingsStatus,
   type CrmStudioActionResult,
   type CrmStudioLeadDetail,
   type CrmStudioLeadRow,
@@ -1575,6 +1575,9 @@ const CRM_JOB_REASONS = [
   "scrape_reset",
   "enrichment_awaiting_verdict",
   "scrape_consent_required",
+  "scrape_force_required",
+  "scrape_robots_disallowed",
+  "scrape_not_html",
   "scrape_host_cooldown",
   "scrape_rate_limited",
   "scrape_blocked",
@@ -1785,24 +1788,31 @@ export function decodeCrmResetScrapeResult(value: unknown): CrmResetScrapeResult
 }
 
 /**
- * Strict decoder for the direct scrape consent. Exact fields, state and
- * times only. Outside the active state nothing reads as granted, so a
- * stale consent never opens direct scrape. No token can ride along.
+ * Strict decoder for the force scrape settings. Exact fields only.
+ * Outside the active state force reads as off with no interval, so a
+ * stale choice never opens direct scrape. The interval is null for
+ * random or a polite manual value. No token can ride along.
  */
-export function decodeCrmScrapeConsentStatus(value: unknown): CrmScrapeConsentStatus {
-  const status = decodeRecord(value, "CRM scrape consent status");
-  exactKeys(status, ["state", "granted", "grantedAt", "revokedAt"], "CRM scrape consent status");
+export function decodeCrmScrapeSettingsStatus(value: unknown): CrmScrapeSettingsStatus {
+  const status = decodeRecord(value, "CRM scrape settings status");
+  exactKeys(status, ["state", "forceEnabled", "forceChangedAt", "intervalMs"], "CRM scrape settings status");
   if (!isOneOf(["active", "inactive", "failed"] as const, status.state)) {
-    throw new Error("Invalid CRM scrape consent state.");
+    throw new Error("Invalid CRM scrape settings state.");
   }
-  if (typeof status.granted !== "boolean") throw new Error("Invalid CRM scrape consent granted.");
-  const grantedAt = status.grantedAt === null ? null : jobIso(status.grantedAt, "CRM scrape consent grant time");
-  const revokedAt = status.revokedAt === null ? null : jobIso(status.revokedAt, "CRM scrape consent revoke time");
-  if (status.state !== "active" && (status.granted || grantedAt !== null || revokedAt !== null)) {
-    throw new Error("Invalid CRM scrape consent outside the active state.");
+  if (typeof status.forceEnabled !== "boolean") throw new Error("Invalid CRM scrape settings force.");
+  const forceChangedAt =
+    status.forceChangedAt === null ? null : jobIso(status.forceChangedAt, "CRM scrape settings change time");
+  const intervalMs = status.intervalMs;
+  if (
+    intervalMs !== null &&
+    (typeof intervalMs !== "number" || !Number.isInteger(intervalMs) || intervalMs < 2000 || intervalMs > 60000)
+  ) {
+    throw new Error("Invalid CRM scrape settings interval.");
   }
-  if (status.granted && revokedAt !== null) throw new Error("Invalid CRM scrape consent revoked while granted.");
-  return { state: status.state, granted: status.granted, grantedAt, revokedAt };
+  if (status.state !== "active" && (status.forceEnabled || forceChangedAt !== null || intervalMs !== null)) {
+    throw new Error("Invalid CRM scrape settings outside the active state.");
+  }
+  return { state: status.state, forceEnabled: status.forceEnabled, forceChangedAt, intervalMs };
 }
 
 /** Strict decoder for one job cancel. A plain reason only. */

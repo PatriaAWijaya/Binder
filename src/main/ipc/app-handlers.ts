@@ -60,7 +60,7 @@ import {
   parseCrmCancelJobInput,
   parseCrmKillSwitchInput,
   parseCrmPlanBatchesInput,
-  parseCrmScrapeConsentInput,
+  parseCrmScrapeSettingsInput,
   parseCrmStudioDraftInput,
   parseCrmStudioLeadInput,
   parseCrmStudioLeadSegmentInput,
@@ -382,9 +382,9 @@ export function appIpcHandlers({
       // Group scrape reset. Local only. Counts and a plain reason only.
       getCrmScrapeReset: handler(() => crmStudio.scrapeResetStatus()),
       resetCrmScrape: handler(() => crmStudio.resetScrape()),
-      // Direct scrape consent. Local only. State and times only.
-      getCrmScrapeConsent: handler(() => crmStudio.scrapeConsent()),
-      setCrmScrapeConsent: payloadHandler(parseCrmScrapeConsentInput, (input) => crmStudio.setScrapeConsent(input)),
+      // Force scrape settings. Local only. State, time, and interval.
+      getCrmScrapeSettings: handler(() => crmStudio.scrapeSettings()),
+      setCrmScrapeSettings: payloadHandler(parseCrmScrapeSettingsInput, (input) => crmStudio.setScrapeSettings(input)),
       // Campaign batches. Local only. Batch rows, honest states, counts.
       getCrmBatches: handler(() => crmStudio.batchesStatus()),
       planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),
