@@ -25,6 +25,7 @@ import { join } from "node:path";
 import type {
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmMigrationStatus,
   CrmStudioLeadDetail,
   CrmStudioLeads,
   CrmStudioLeadsInput,
@@ -61,6 +62,7 @@ import {
   crmMcpServerConfigs,
   readCrmMcpHealth,
 } from "./crm-mcp";
+import { CrmMigration } from "./crm-migration";
 import {
   type CrmStudioQuery,
   emptyCrmStudioLeadDetail,
@@ -323,10 +325,58 @@ export class CrmStudioRuntime {
   #lastWhatsappLink: { state: CrmWhatsappLinkStatus["state"]; reason: CrmWhatsappLinkStatus["reason"] } | null = null;
   #whatsappWatchTimer: ReturnType<typeof setInterval> | null = null;
   #whatsappWatchBusy = false;
+  readonly #migration: CrmMigration;
 
   constructor(options: CrmStudioRuntimeOptions) {
     this.#options = options;
     this.#logs = new CrmServiceLogWriter(options.rootDir);
+    this.#migration = new CrmMigration({
+      rootDir: options.rootDir,
+      openDatabase: () => this.#openMigrationDatabase(),
+      log: (message) => this.#logs.write("crm-database", "stdout", message),
+    });
+  }
+
+  /**
+   * The database for a data move. While CRM Studio is active the move uses
+   * the running database, so its serial queue orders the move against every
+   * other read and write. While inactive a short lived database service
+   * opens the same data, moves it, and closes. No other service starts.
+   */
+  async #openMigrationDatabase(): Promise<{ database: CrmDatabase; close: () => Promise<void> }> {
+    const running = this.#activation?.database;
+    if (running && running.state === "running") {
+      return { database: running, close: async () => undefined };
+    }
+    const root = this.#options.rootDir;
+    await mkdir(join(root, "database"), { recursive: true, mode: 0o700 });
+    await mkdir(join(root, "backups"), { recursive: true, mode: 0o700 });
+    const database = createCrmDatabase({
+      dataDir: join(root, "database"),
+      backupDir: join(root, "backups"),
+      logger: (message) => this.#logs.write("crm-database", "stdout", message),
+    });
+    await database.start();
+    return { database, close: () => database.stop() };
+  }
+
+  /** The data move state. No path or secret crosses. Never throws. */
+  migrationStatus(): Promise<CrmMigrationStatus> {
+    return this.#migration.status();
+  }
+
+  /**
+   * Imports one old dump file that the main process picked. Serialized with
+   * activation, so a move cannot race a start or a stop. The snapshot of
+   * the data before the move stays ready for restore. Never throws.
+   */
+  importMigration(filePath: string): Promise<CrmMigrationStatus> {
+    return this.#serialize(() => this.#migration.importDumpFile(filePath));
+  }
+
+  /** Restores the snapshot from before the last import. Never throws. */
+  restoreMigration(): Promise<CrmMigrationStatus> {
+    return this.#serialize(() => this.#migration.restorePrevious());
   }
 
   onStatus(listener: (status: CrmStudioStatus) => void): () => void {

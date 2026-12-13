@@ -272,10 +272,12 @@ def job_draft_followup(job: Row) -> Row:
     lead_id = get_uuid(job, "leadId")
     campaign_id = get_uuid(job, "campaignId", required=False)
     body = get_str(job, "body", 2000, required=False)
-    rows = query("SELECT l.nama AS nama, ls.kategori AS kategori FROM leads l "
+    rows = query("SELECT l.nama AS nama, l.tertahan AS tertahan, ls.kategori AS kategori FROM leads l "
                  "LEFT JOIN lead_stages ls ON ls.lead_id=l.id WHERE l.id=$1::uuid LIMIT 1", [lead_id])
     if not rows:
         raise JobError("lead_not_found")
+    if rows[0].get("tertahan"):
+        raise JobError("lead_held")
     if rows[0].get("kategori") == "blokir":
         raise JobError("lead_blocked")
     if body is None:
@@ -299,7 +301,7 @@ def job_campaign_run(job: Row) -> Row:
     leads = query("SELECT l.id::text AS id, l.nama AS nama FROM leads l "
                   "JOIN lead_segments s ON s.lead_id=l.id "
                   "LEFT JOIN lead_stages ls ON ls.lead_id=l.id "
-                  "WHERE s.segment_id=$1::uuid AND coalesce(ls.kategori,'cold') <> 'blokir' "
+                  "WHERE s.segment_id=$1::uuid AND coalesce(ls.kategori,'cold') <> 'blokir' AND NOT l.tertahan "
                   "AND l.telepon IS NOT NULL ORDER BY l.skor DESC NULLS LAST LIMIT $2",
                   [camp[0]["segment_id"], limit])
     drafted = skipped = 0

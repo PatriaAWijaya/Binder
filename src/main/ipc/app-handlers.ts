@@ -353,6 +353,25 @@ export function appIpcHandlers({
       getCrmStudioOverview: handler(() => crmStudio.studioOverview()),
       getCrmStudioLeads: payloadHandler(parseCrmStudioLeadsInput, (input) => crmStudio.studioLeads(input)),
       getCrmStudioLead: payloadHandler(parseCrmStudioLeadInput, (input) => crmStudio.studioLead(input.leadId)),
+      // Moving old lead data. Local only. The main process picks the dump
+      // file with its own dialog. The renderer sends no path and the status
+      // payload carries no path, so a cancel returns the current status.
+      getCrmMigration: handler(() => crmStudio.migrationStatus()),
+      importCrmMigration: handler(async () => {
+        const mainWindow = getMainWindow();
+        const options: OpenDialogOptions = {
+          title: language.translate("crm.migration.dialogTitle"),
+          properties: ["openFile"],
+          filters: [{ name: language.translate("crm.migration.dialogFilter"), extensions: ["sql", "txt"] }],
+        };
+        const result = mainWindow
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options);
+        const path = result.canceled ? undefined : result.filePaths[0];
+        if (!path) return crmStudio.migrationStatus();
+        return crmStudio.importMigration(path);
+      }),
+      restoreCrmMigration: handler(() => crmStudio.restoreMigration()),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

@@ -465,7 +465,7 @@ def lead_or_error(lead_id: str) -> dict:
     rows = query(
         "SELECT l.id::text AS id, l.nama, l.telepon, l.email, l.website, "
         "l.kota, l.kategori, l.sumber, l.rating, l.jumlah_ulasan, l.skor, "
-        "ls.kategori AS stage "
+        "l.tertahan AS tertahan, ls.kategori AS stage "
         "FROM leads l LEFT JOIN lead_stages ls ON ls.lead_id = l.id "
         "WHERE l.id = $1::uuid LIMIT 1",
         [lead_id],
@@ -1226,6 +1226,8 @@ def tool_summarize_thread(args):
 def tool_draft_followup(args):
     lead_id = get_uuid(args, "lead_id", required=True)
     lead = lead_or_error(lead_id)
+    if lead.get("tertahan"):
+        raise ToolError("lead_held", "This lead is held back, no follow-up can be drafted.")
     if _stage_of(lead) == "blokir":
         raise ToolError("lead_blocked", "This lead is blocked, no follow-up can be drafted.")
     provider = get_str(args, "provider", 32, required=False) or "template"
@@ -1282,6 +1284,8 @@ def _send(channel, args):
     lead_id = get_uuid(args, "lead_id", required=True)
     lead = lead_or_error(lead_id)
     isi = get_str(args, "isi", 4000)
+    if lead.get("tertahan"):
+        raise ToolError("lead_held", "This lead is held back, nothing was sent.")
     if _stage_of(lead) == "blokir":
         raise ToolError("lead_blocked", "This lead is blocked, nothing was sent.")
     dry_run = get_bool(args, "dry_run", True)
@@ -1358,7 +1362,7 @@ def tool_start_campaign(args):
         "SELECT l.id::text AS id, l.nama AS nama FROM leads l "
         "JOIN lead_segments s ON s.lead_id = l.id "
         "LEFT JOIN lead_stages ls ON ls.lead_id = l.id "
-        "WHERE s.segment_id = $1::uuid AND COALESCE(ls.kategori, 'cold') <> 'blokir' "
+        "WHERE s.segment_id = $1::uuid AND COALESCE(ls.kategori, 'cold') <> 'blokir' AND NOT l.tertahan "
         "AND l.telepon IS NOT NULL ORDER BY l.skor DESC NULLS LAST LIMIT 100",
         [camp["segment_id"]],
     )

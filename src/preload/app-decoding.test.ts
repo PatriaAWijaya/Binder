@@ -29,6 +29,7 @@ import {
   decodeChatWindowTargets,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
+  decodeCrmMigrationStatus,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
   decodeCrmStudioOverview,
@@ -961,6 +962,42 @@ describe("CRM licence decoding", () => {
     ["an unknown refusal", { saved: false, refusal: "boom", status: active }],
   ])("refuses a save result with %s", (_name, value) => {
     expect(() => decodeCrmLicenceSaveResult(value)).toThrow();
+  });
+});
+
+describe("CRM migration decoding", () => {
+  const done = {
+    state: "done",
+    hasBackup: true,
+    counts: { leads: 183, segments: 11, leadSegments: 276, sent: 2, pilotCoordinates: 71, held: 18, tables: 18 },
+    reason: null,
+  };
+  const idle = { state: "idle", hasBackup: false, counts: null, reason: null };
+
+  it("keeps each honest state", () => {
+    expect(decodeCrmMigrationStatus(done)).toEqual(done);
+    expect(decodeCrmMigrationStatus(idle)).toEqual(idle);
+    expect(decodeCrmMigrationStatus({ state: "running", hasBackup: true, counts: null, reason: null }).state).toBe(
+      "running",
+    );
+    expect(
+      decodeCrmMigrationStatus({ state: "failed", hasBackup: true, counts: null, reason: "invalid-dump" }).reason,
+    ).toBe("invalid-dump");
+  });
+
+  it.each([
+    ["a path field", { ...done, path: "/data/dump.sql" }],
+    ["a missing field", { state: "idle", hasBackup: false, counts: null }],
+    ["an unknown state", { ...idle, state: "moving" }],
+    ["counts outside done", { ...idle, counts: done.counts }],
+    ["no counts when done", { ...done, counts: null }],
+    ["a reason outside failed", { ...done, reason: "unknown" }],
+    ["no reason when failed", { state: "failed", hasBackup: true, counts: null, reason: null }],
+    ["an unknown reason", { state: "failed", hasBackup: true, counts: null, reason: "boom" }],
+    ["a negative count", { ...done, counts: { ...done.counts, held: -1 } }],
+    ["an extra count field", { ...done, counts: { ...done.counts, path: "/data" } }],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmMigrationStatus(value)).toThrow();
   });
 });
 

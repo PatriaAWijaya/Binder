@@ -222,6 +222,7 @@ import type {
   ComputerUseState,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmMigrationStatus,
   CrmStudioLeadDetail,
   CrmStudioLeadInput,
   CrmStudioLeads,
@@ -1113,6 +1114,12 @@ export const IPC_ENDPOINTS = {
     getCrmStudioOverview: request<undefined, CrmStudioOverview>()("app:get-crm-studio-overview"),
     getCrmStudioLeads: request<CrmStudioLeadsInput, CrmStudioLeads>()("app:get-crm-studio-leads"),
     getCrmStudioLead: request<CrmStudioLeadInput, CrmStudioLeadDetail>()("app:get-crm-studio-lead"),
+    // Moving old lead data into the bundled database. Local only. The main
+    // process picks the dump file with its own dialog, so the renderer
+    // sends no path and the status payload carries no path.
+    getCrmMigration: request<undefined, CrmMigrationStatus>()("app:get-crm-migration"),
+    importCrmMigration: request<undefined, CrmMigrationStatus>()("app:import-crm-migration"),
+    restoreCrmMigration: request<undefined, CrmMigrationStatus>()("app:restore-crm-migration"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

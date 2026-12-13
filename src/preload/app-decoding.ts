@@ -56,6 +56,7 @@ import {
   type ChatWindowTarget,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
+  type CrmMigrationStatus,
   type CrmStudioLeadDetail,
   type CrmStudioLeadRow,
   type CrmStudioLeads,
@@ -1193,6 +1194,62 @@ function countValue(value: unknown, label: string): number {
     throw new Error(`Invalid ${label}.`);
   }
   return value;
+}
+
+const CRM_MIGRATION_STATES = ["idle", "running", "done", "failed"] as const;
+const CRM_MIGRATION_REASONS = [
+  "invalid-dump",
+  "unsupported-dump",
+  "verification-failed",
+  "database-unavailable",
+  "no-backup",
+  "storage-full",
+  "file-unreadable",
+  "unknown",
+] as const;
+
+/**
+ * Strict decoder for the data move status. Exactly four fields cross.
+ * Counts belong to the done state only. A reason belongs to the failed
+ * state only. An extra field rejects the whole payload, so no file path
+ * or secret can ride along under a new name.
+ */
+export function decodeCrmMigrationStatus(value: unknown): CrmMigrationStatus {
+  const status = decodeRecord(value, "CRM migration status");
+  exactKeys(status, ["state", "hasBackup", "counts", "reason"], "CRM migration status");
+  const { state, hasBackup, reason } = status;
+  if (!isOneOf(CRM_MIGRATION_STATES, state)) throw new Error("Invalid CRM migration state.");
+  if (typeof hasBackup !== "boolean") throw new Error("Invalid CRM migration backup flag.");
+  if (state === "done") {
+    if (reason !== null) throw new Error("Invalid CRM migration reason for this state.");
+    const counts = decodeRecord(status.counts, "CRM migration counts");
+    exactKeys(
+      counts,
+      ["leads", "segments", "leadSegments", "sent", "pilotCoordinates", "held", "tables"],
+      "CRM migration counts",
+    );
+    return {
+      state,
+      hasBackup,
+      counts: {
+        leads: countValue(counts.leads, "CRM migration leads"),
+        segments: countValue(counts.segments, "CRM migration segments"),
+        leadSegments: countValue(counts.leadSegments, "CRM migration lead segments"),
+        sent: countValue(counts.sent, "CRM migration sent"),
+        pilotCoordinates: countValue(counts.pilotCoordinates, "CRM migration pilot coordinates"),
+        held: countValue(counts.held, "CRM migration held"),
+        tables: countValue(counts.tables, "CRM migration tables"),
+      },
+      reason,
+    };
+  }
+  if (status.counts !== null) throw new Error("Invalid CRM migration counts for this state.");
+  if (state === "failed") {
+    if (!isOneOf(CRM_MIGRATION_REASONS, reason)) throw new Error("Invalid CRM migration reason.");
+  } else if (reason !== null) {
+    throw new Error("Invalid CRM migration reason for this state.");
+  }
+  return { state, hasBackup, counts: null, reason };
 }
 
 function boundedList<T>(value: unknown, max: number, label: string, decode: (entry: unknown) => T): T[] {

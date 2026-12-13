@@ -1843,6 +1843,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }),
     getCrmStudioLeads: async () => ({ state: "inactive" as const, total: 0, leads: [] }),
     getCrmStudioLead: async () => ({ state: "inactive" as const, lead: null }),
+    getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
+    importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
+    restoreCrmMigration: async () => ({
+      state: "failed" as const,
+      hasBackup: false,
+      counts: null,
+      reason: "no-backup" as const,
+    }),
     voice: mockVoice.voice,
     workflows: (() => {
       const workflows = mockWorkflows(

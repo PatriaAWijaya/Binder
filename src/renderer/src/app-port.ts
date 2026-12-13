@@ -37,6 +37,9 @@ export interface AppPort {
   getCrmStudioOverview: BINDERDesktopApi["getCrmStudioOverview"];
   getCrmStudioLeads: BINDERDesktopApi["getCrmStudioLeads"];
   getCrmStudioLead: BINDERDesktopApi["getCrmStudioLead"];
+  getCrmMigration: BINDERDesktopApi["getCrmMigration"];
+  importCrmMigration: BINDERDesktopApi["importCrmMigration"];
+  restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];
   openChatWindow: BINDERDesktopApi["openChatWindow"];
   getChatWindows: BINDERDesktopApi["getChatWindows"];
   onChatWindows: BINDERDesktopApi["onChatWindows"];

@@ -823,6 +823,49 @@ export interface CrmStudioLeadDetail {
   lead: CrmStudioLead | null;
 }
 
+/**
+ * Moving old lead data into the bundled database on this computer. Local
+ * only, like activation. The main process picks the dump file with its own
+ * dialog. The renderer sends no path and receives no path. Counts are the
+ * verified result of the last import or restore.
+ */
+export type CrmMigrationState = "idle" | "running" | "done" | "failed";
+
+/** Plain failure reasons for the data move. Each one has one recovery action. */
+export type CrmMigrationReason =
+  | "invalid-dump"
+  | "unsupported-dump"
+  | "verification-failed"
+  | "database-unavailable"
+  | "no-backup"
+  | "storage-full"
+  | "file-unreadable"
+  | "unknown";
+
+export interface CrmMigrationCounts {
+  leads: number;
+  segments: number;
+  leadSegments: number;
+  /** Outgoing messages already sent. The move never sends a message. */
+  sent: number;
+  /** Pilot leads with map coordinates. */
+  pilotCoordinates: number;
+  /** Leads held back from every send until Patria orders a release. */
+  held: number;
+  /** Application tables present after the move. */
+  tables: number;
+}
+
+export interface CrmMigrationStatus {
+  state: CrmMigrationState;
+  /** A snapshot of the data before the last import can be restored. */
+  hasBackup: boolean;
+  /** Verified counts. Present only in the done state. */
+  counts: CrmMigrationCounts | null;
+  /** Non-null only in the failed state. Never a message, path, or secret. */
+  reason: CrmMigrationReason | null;
+}
+
 export type ExternalDestination =
   | "opencode-install"
   | "opencode-auth"

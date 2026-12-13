@@ -12,6 +12,7 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | WhatsApp link panel | `src/renderer/src/features/crm/whatsapp/` | Five link states, QR drawn in the app, bounded scan polling, one primary action, plain recovery reasons, injected port and text |
 | Licence panel | `src/renderer/src/features/crm/licence/` | Five licence states, yearly prices, one code field and one primary action, plain refusal reasons, injected port and text |
 | Studio surface | `src/renderer/src/features/crm/studio/` | Funnel summary, lead table with stage and campaign filters, lead detail, segments, campaigns, follow up drafts, injected port and text |
+| Data migration | `src/main/crm-migration.ts` and `src/renderer/src/features/crm/migration/` | Plain pg_dump import into the bundled database, snapshot before replace, one transaction, verified counts, held leads, restore |
 
 ## Ownership
 
@@ -126,6 +127,9 @@ Commands:
 | `app:get-crm-studio-overview` | Funnel counts, segments, campaigns, and follow up drafts |
 | `app:get-crm-studio-leads` | Lead table for one stage filter and one campaign or all campaigns |
 | `app:get-crm-studio-lead` | One lead with its segments and recent messages |
+| `app:get-crm-migration` | Return the data move state, backup flag, verified counts, and reason code |
+| `app:import-crm-migration` | Pick one dump file in the main process dialog, then import it |
+| `app:restore-crm-migration` | Restore the snapshot from before the last import |
 
 Add a status change event after the first snapshot. Validate every payload in preload. Keep sender validation and navigation policy unchanged.
 
@@ -158,6 +162,20 @@ One table shows the complete database. The stage filter holds Semua, Cold, Warm,
 While CRM Studio is not active, each payload state is `inactive` or `failed` and every list is empty, so the panel states the honest condition and shows no table. Stale data never reads as live data. The preload decoder is strict: exact fields at every level, bounded text and lists, stage words from the fixed set, and empty lists outside the active state. No payload carries a token, a licence code, or a data path. Text lives under `crm.studio.*` in English and Indonesian, 82 keys per language. Other locales are recorded in `packages/i18n/untranslated.json`. One story exists per data state. The DOM panel test sits beside the panel.
 
 Proof: `scripts/crm-studio-data-e2e.ts` plants synthetic leads, one segment, one campaign, and one draft in a temporary foundation database, then reads funnel, filters, detail, segments, campaigns, and drafts through the same main process methods the IPC handlers call. The live database is never touched.
+
+## Data migration
+
+Tahap 5 Kelompok B adds the tool that moves old lead data into the bundled PGlite database. It is proven on synthetic dumps only. The live Postgres data has not been migrated.
+
+The import reads a plain SQL dump from pg_dump. The parser accepts COPY data and INSERT data for the 18 application tables. It skips known pg_dump boilerplate and DDL because the bundled schema already exists. Any other statement is refused. A dump without a data section for every one of the 18 tables is refused. A column that the bundled schema does not know is refused, so data is never dropped in silence.
+
+The main process picks the file with its own dialog. The renderer sends no path and receives no path. Before the replace, the current data is written to a snapshot file under `backups/` with mode 0600 through an atomic rename. The replace then runs in one database transaction: truncate the 18 tables, insert in foreign key order through `jsonb_populate_recordset`, verify every table count plus the sent count and the embedding count, mark held leads, and read the final counts. A failure rolls the transaction back and the data before the import stays whole. Importing the same dump twice gives the same result because the replace is total. Restore reads the snapshot and runs the same replace and verification inside one transaction, and the counts must equal the snapshot counts before commit.
+
+Held leads carry the `leads.tertahan` flag from schema version 14. The dump marks them through a `tertahan` column, or through a `mode_lead_ai` row with mode `manusia_saja` and a reason that contains the word tertahan, or through a `lead_stages` reason with that word. The import sets the flag and the `manusia_saja` mode. The worker and the MCP sidecar refuse drafts and sends for held leads and leave them out of campaign drafts. Release stays outside this tool and needs an order from Patria. A plain dump with no held mark cannot tell the tool which leads are held, so the mark must be present in the dump data before a live move.
+
+The status payload is `{ state, hasBackup, counts, reason }`. Counts appear only in the done state and hold leads, segments, lead segments, sent, pilot leads with coordinates, held, and tables. A reason code appears only in the failed state. The preload decoder is strict. The panel sits below the Studio surface on the local page only, with one primary action, a confirmation step before import and before restore, an honest no backup state, verified counts after a move, and one recovery sentence per failure reason. Text lives under `crm.migration.*` in English and Indonesian, 50 keys per language. Other locales are recorded in `packages/i18n/untranslated.json`.
+
+Proof: `scripts/crm-migration-e2e.ts` builds a synthetic dump shaped like the live schema with 183 leads, 11 segments, 276 lead segments, 2 sent, 71 pilot leads with coordinates, and 18 held. It proves the import counts, 18 tables, the same vector similarity order before and after, idempotent reimport, a broken dump and an unsupported dump that fail with the data whole, restore to the snapshot, an import while CRM Studio is active, and payloads with no path and no secret. The live database is never touched and no message is sent.
 
 ## Failure and rollback
 
