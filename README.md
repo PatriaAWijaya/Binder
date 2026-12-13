@@ -21,13 +21,14 @@ Inception, DeepSeek, and OpenRouter, plus custom OpenAI-compatible gateways and 
 (Ollama, LM Studio). It gives every agent its own workspace and conversation, and provides local
 queues, file transfers, an embedded browser, and agent-to-agent messaging in one desktop app.
 
-BINDER 0.1.5 is the latest release, the Community edition. The tree is at 0.1.5 in development on
+BINDER 0.1.6 is the latest release. The tree is at 0.1.6 in development on
 the `binder` branch. See [Download](#download) to get the latest release, or
 [Building from source](#building-from-source) to build it.
 
-**New in 0.1.5:** Settings, Servers lists every company including broken ones with a visible
-remove button, Launch CRM Studio checks whether Studio really answers before opening, and the
-CRM Studio example prompts are generic for any business. The catalog stays at 774 skills. See the [changelog](CHANGELOG.md) for what changed
+**New in 0.1.6:** CRM Studio is bundled in the installer and turns on with one button, with
+WhatsApp QR linking, the Studio page, six CRM plugins, lead scrape on every path, and scheduled
+posting. Agents wear the new Embun avatar, the interface is fully Indonesian, and the catalog
+stays at 774 skills. See the [changelog](CHANGELOG.md) for what changed
 in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
 notes of each release.
 
@@ -43,11 +44,11 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.5-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.5/BINDER-0.1.5-arm64.dmg) (291,247,300 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.5-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.5/BINDER-0.1.5-x64.exe) (259,737,660 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.5-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.5/BINDER-0.1.5-x86_64.AppImage) (274,264,377 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,576,690 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,715,555 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,101,783 bytes) | `chmod +x` the AppImage and run it. |
 
-The 0.1.5 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
+The 0.1.6 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
 file, Host package, or checksum file in this release.
 
 These builds are unsigned (ad-hoc). macOS shows a Gatekeeper warning on first open and Windows
@@ -56,6 +57,7 @@ from System Settings › Privacy & Security.
 
 ### Recent updates
 
+- **0.1.6** — CRM Studio bundled in the installer with one-button activation, WhatsApp QR linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun avatar, full Indonesian.
 - **0.1.5** — Servers page lists every company with a visible remove button, honest CRM Studio launch status, generic example prompts, and a release gate against tester content in the bundle.
 - **0.1.4** — The Workflows page is now a live control with task nodes under each agent; CRM Studio is a Marketplace plugin; the catalog is now 774 skills.
 - **0.1.3** — The catalog is now 751 skills in the bundle; divisions are born with a model; the Windows installer builds again.
@@ -720,7 +722,7 @@ described above.
 Releases are tag-driven: `bun run release:patch`, `release:minor`, or `release:major` prepares the version and changelog.
 After review, commit, preflight, and tag the release; pushing the tag builds the release in GitHub
 Actions. The complete procedure is documented in [docs/RELEASING.md](docs/RELEASING.md). The latest
-release is [0.1.5](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.5). See
+release is [0.1.6](https://github.com/PatriaAWijaya/Binder/releases/tag/v0.1.6). See
 [Download](#download) to get it.
 
 > [!NOTE]
@@ -741,7 +743,7 @@ Found a bug or have an idea? Open an [issue](https://github.com/PatriaAWijaya/Bi
 
 Copyright 2026 Patria A. Wijaya.
 
-BINDER Community edition is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). PolyForm covers the whole tree: code written for BINDER and parts derived from OpenBot (Copyright 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością). Versions of OpenBot up to and including 0.1.11 remain
+BINDER is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). PolyForm covers the whole tree: code written for BINDER and parts derived from OpenBot (Copyright 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością). Versions of OpenBot up to and including 0.1.11 remain
 available under Apache-2.0.
 See [NOTICE](NOTICE) for attribution and third-party notices.
 
