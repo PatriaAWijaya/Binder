@@ -1843,6 +1843,22 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }),
     getCrmStudioLeads: async () => ({ state: "inactive" as const, total: 0, leads: [] }),
     getCrmStudioLead: async () => ({ state: "inactive" as const, lead: null }),
+    setCrmStudioLeadStage: async () => ({ done: false, reason: "inactive" as const }),
+    addCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
+    removeCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
+    approveCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
+    rejectCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
+    getCrmMcpPlugins: async () => ({
+      plugins: [
+        { id: "crm-scrape" as const, state: "inactive" as const, reason: null, toolCount: 23 },
+        { id: "crm-segment" as const, state: "inactive" as const, reason: null, toolCount: 3 },
+        { id: "crm-followup" as const, state: "inactive" as const, reason: null, toolCount: 3 },
+        { id: "crm-channels" as const, state: "inactive" as const, reason: null, toolCount: 4 },
+        { id: "crm-memory" as const, state: "inactive" as const, reason: null, toolCount: 2 },
+        { id: "crm-dashboard" as const, state: "inactive" as const, reason: null, toolCount: 4 },
+      ],
+      totalTools: 0,
+    }),
     getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
     restoreCrmMigration: async () => ({

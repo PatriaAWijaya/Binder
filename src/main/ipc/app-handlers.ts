@@ -56,9 +56,12 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmStudioDraftInput,
   parseCrmStudioLeadInput,
+  parseCrmStudioLeadSegmentInput,
   parseCrmStudioLeadsInput,
   parseCrmStudioReason,
+  parseCrmStudioSetStageInput,
   parseExternalDestination,
   parseExternalLinkPreference,
   parseRemoteNetworkRoutePreference,
@@ -353,6 +356,19 @@ export function appIpcHandlers({
       getCrmStudioOverview: handler(() => crmStudio.studioOverview()),
       getCrmStudioLeads: payloadHandler(parseCrmStudioLeadsInput, (input) => crmStudio.studioLeads(input)),
       getCrmStudioLead: payloadHandler(parseCrmStudioLeadInput, (input) => crmStudio.studioLead(input.leadId)),
+      // Studio write actions. Local only. Ids and fixed choices, checked
+      // before dispatch. Approving a draft queues it and sends nothing.
+      setCrmStudioLeadStage: payloadHandler(parseCrmStudioSetStageInput, (input) => crmStudio.studioSetStage(input)),
+      addCrmStudioLeadSegment: payloadHandler(parseCrmStudioLeadSegmentInput, (input) =>
+        crmStudio.studioAddSegment(input),
+      ),
+      removeCrmStudioLeadSegment: payloadHandler(parseCrmStudioLeadSegmentInput, (input) =>
+        crmStudio.studioRemoveSegment(input),
+      ),
+      approveCrmStudioDraft: payloadHandler(parseCrmStudioDraftInput, (input) => crmStudio.studioApproveDraft(input)),
+      rejectCrmStudioDraft: payloadHandler(parseCrmStudioDraftInput, (input) => crmStudio.studioRejectDraft(input)),
+      // The six CRM MCP plugins. Local only. State and tool counts only.
+      getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
       // Moving old lead data. Local only. The main process picks the dump
       // file with its own dialog. The renderer sends no path and the status
       // payload carries no path, so a cancel returns the current status.

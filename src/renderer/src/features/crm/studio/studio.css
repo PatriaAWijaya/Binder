@@ -265,3 +265,58 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Write actions. Labels sit above fields through Field. Buttons stay 44px. */
+.crm-studio-actions {
+  display: grid;
+  gap: var(--openbot-space-3);
+}
+.crm-studio-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--openbot-space-3);
+}
+.crm-studio-action-row > * {
+  min-width: 220px;
+}
+.crm-studio-confirm {
+  display: grid;
+  gap: var(--openbot-space-3);
+  margin: 0;
+  padding: var(--openbot-space-4);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+}
+.crm-studio-confirm legend {
+  font-weight: var(--openbot-weight-semibold);
+  padding: 0 var(--openbot-space-2);
+}
+.crm-studio-action-message {
+  font-weight: var(--openbot-weight-semibold);
+}
+.crm-studio-action-message[data-ok="no"] {
+  color: var(--openbot-danger);
+}
+.crm-studio-held {
+  color: var(--openbot-danger);
+  font-weight: var(--openbot-weight-semibold);
+}
+.crm-studio-segment-rows {
+  display: grid;
+  gap: var(--openbot-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-studio-segment-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+}
+.crm-studio select,
+.crm-studio [role="combobox"] {
+  min-height: 44px;
+}

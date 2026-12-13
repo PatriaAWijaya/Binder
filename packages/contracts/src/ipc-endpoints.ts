@@ -222,13 +222,18 @@ import type {
   ComputerUseState,
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmStudioActionResult,
+  CrmStudioDraftInput,
   CrmStudioLeadDetail,
   CrmStudioLeadInput,
+  CrmStudioLeadSegmentInput,
   CrmStudioLeads,
   CrmStudioLeadsInput,
   CrmStudioOverview,
   CrmStudioReason,
+  CrmStudioSetStageInput,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
   EmailWindowTarget,
@@ -1114,6 +1119,19 @@ export const IPC_ENDPOINTS = {
     getCrmStudioOverview: request<undefined, CrmStudioOverview>()("app:get-crm-studio-overview"),
     getCrmStudioLeads: request<CrmStudioLeadsInput, CrmStudioLeads>()("app:get-crm-studio-leads"),
     getCrmStudioLead: request<CrmStudioLeadInput, CrmStudioLeadDetail>()("app:get-crm-studio-lead"),
+    // Studio write actions. Ids and fixed choices only. Approving a draft
+    // queues it. Nothing here sends a message.
+    setCrmStudioLeadStage: request<CrmStudioSetStageInput, CrmStudioActionResult>()("app:set-crm-studio-lead-stage"),
+    addCrmStudioLeadSegment: request<CrmStudioLeadSegmentInput, CrmStudioActionResult>()(
+      "app:add-crm-studio-lead-segment",
+    ),
+    removeCrmStudioLeadSegment: request<CrmStudioLeadSegmentInput, CrmStudioActionResult>()(
+      "app:remove-crm-studio-lead-segment",
+    ),
+    approveCrmStudioDraft: request<CrmStudioDraftInput, CrmStudioActionResult>()("app:approve-crm-studio-draft"),
+    rejectCrmStudioDraft: request<CrmStudioDraftInput, CrmStudioActionResult>()("app:reject-crm-studio-draft"),
+    // The six CRM MCP plugins on this computer. State and tool counts only.
+    getCrmMcpPlugins: request<undefined, CrmMcpPluginsStatus>()("app:get-crm-mcp-plugins"),
     // Moving old lead data into the bundled database. Local only. The main
     // process picks the dump file with its own dialog, so the renderer
     // sends no path and the status payload carries no path.

@@ -10,6 +10,7 @@
 import { Button, Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openbot/ui";
 import type { JSX } from "@solidjs/web";
 import { createStore, createUniqueId, For, onSettled, Show } from "solid-js";
+import { CrmDraftActions, CrmLeadActions } from "./CrmStudioActions";
 import type {
   CrmStudioLeadDetail,
   CrmStudioLeads,
@@ -160,6 +161,19 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
       s.detailId = null;
       s.detailBusy = false;
     });
+  };
+
+  const refreshAfterAction = (): void => {
+    const detailId = state.detailId;
+    void (async () => {
+      const [overview, leads] = await Promise.all([fetchOverview(), fetchLeads(state.stage, state.campaign)]);
+      if (disposed) return;
+      setState((s) => {
+        s.overview = overview;
+        s.leads = leads;
+      });
+      if (detailId) await viewDetail(detailId);
+    })();
   };
 
   onSettled(() => {
@@ -410,6 +424,13 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
                         )}
                         {row(text().field.updatedAt, fmt(lead().updatedAt))}
                       </dl>
+                      <CrmLeadActions
+                        port={props.port}
+                        text={text()}
+                        lead={lead()}
+                        segments={overview().segments}
+                        onChanged={refreshAfterAction}
+                      />
                       <h4>{text().messagesHeading}</h4>
                       <Show
                         when={lead().messages.length > 0}
@@ -524,6 +545,12 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
                           {fmt(draft().createdAt)}
                         </p>
                         <p class="crm-studio-body">{draft().body}</p>
+                        <CrmDraftActions
+                          port={props.port}
+                          text={text()}
+                          draft={draft()}
+                          onChanged={refreshAfterAction}
+                        />
                       </li>
                     )}
                   </For>

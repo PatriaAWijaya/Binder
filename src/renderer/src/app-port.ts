@@ -37,6 +37,12 @@ export interface AppPort {
   getCrmStudioOverview: BINDERDesktopApi["getCrmStudioOverview"];
   getCrmStudioLeads: BINDERDesktopApi["getCrmStudioLeads"];
   getCrmStudioLead: BINDERDesktopApi["getCrmStudioLead"];
+  setCrmStudioLeadStage: BINDERDesktopApi["setCrmStudioLeadStage"];
+  addCrmStudioLeadSegment: BINDERDesktopApi["addCrmStudioLeadSegment"];
+  removeCrmStudioLeadSegment: BINDERDesktopApi["removeCrmStudioLeadSegment"];
+  approveCrmStudioDraft: BINDERDesktopApi["approveCrmStudioDraft"];
+  rejectCrmStudioDraft: BINDERDesktopApi["rejectCrmStudioDraft"];
+  getCrmMcpPlugins: BINDERDesktopApi["getCrmMcpPlugins"];
   getCrmMigration: BINDERDesktopApi["getCrmMigration"];
   importCrmMigration: BINDERDesktopApi["importCrmMigration"];
   restoreCrmMigration: BINDERDesktopApi["restoreCrmMigration"];

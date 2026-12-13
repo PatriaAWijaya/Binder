@@ -17,10 +17,15 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmStudioDraftInput,
   CrmStudioLeadInput,
+  CrmStudioLeadSegmentInput,
   CrmStudioLeadsInput,
   CrmStudioReason,
+  CrmStudioSetStageInput,
+  CrmStudioStage,
   CrmStudioStageFilter,
+  CrmStudioStageReason,
   DeleteHostedSiteInput,
   DynamicIslandAction,
   DynamicIslandPreference,
@@ -720,6 +725,59 @@ export function parseCrmStudioLeadInput(input: unknown): CrmStudioLeadInput {
     throw new Error("Invalid CRM Studio lead.");
   }
   return { leadId: input.leadId };
+}
+
+const CRM_STUDIO_STAGES: readonly CrmStudioStage[] = ["cold", "warm", "hot", "tunda", "blokir"];
+const CRM_STUDIO_STAGE_REASONS: readonly CrmStudioStageReason[] = [
+  "asked-to-stop",
+  "wrong-number",
+  "not-interested",
+  "asked-later",
+  "busy-now",
+  "waiting-decision",
+  "other",
+];
+
+function exactInputKeys(input: DynamicRecord, keys: readonly string[], label: string): void {
+  const found = Object.keys(input).sort();
+  const wanted = [...keys].sort();
+  if (found.length !== wanted.length || found.some((key, index) => key !== wanted[index])) {
+    throw new Error(label);
+  }
+}
+
+function crmUuid(value: unknown, label: string): string {
+  if (typeof value !== "string" || !CRM_STUDIO_UUID.test(value)) throw new Error(label);
+  return value;
+}
+
+/** One stage change: a lead id, one stage word, and one fixed reason or null. */
+export function parseCrmStudioSetStageInput(input: unknown): CrmStudioSetStageInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio stage change.");
+  exactInputKeys(input, ["leadId", "stage", "reason"], "Invalid CRM Studio stage change.");
+  const stage = CRM_STUDIO_STAGES.find((candidate) => candidate === input.stage);
+  if (!stage) throw new Error("Invalid CRM Studio stage change.");
+  const reason =
+    input.reason === null ? null : CRM_STUDIO_STAGE_REASONS.find((candidate) => candidate === input.reason);
+  if (reason === undefined) throw new Error("Invalid CRM Studio stage change.");
+  return { leadId: crmUuid(input.leadId, "Invalid CRM Studio stage change."), stage, reason };
+}
+
+/** One segment change: a lead id and a segment id. Nothing else. */
+export function parseCrmStudioLeadSegmentInput(input: unknown): CrmStudioLeadSegmentInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio segment change.");
+  exactInputKeys(input, ["leadId", "segmentId"], "Invalid CRM Studio segment change.");
+  return {
+    leadId: crmUuid(input.leadId, "Invalid CRM Studio segment change."),
+    segmentId: crmUuid(input.segmentId, "Invalid CRM Studio segment change."),
+  };
+}
+
+/** One draft action: a draft id. Nothing else. */
+export function parseCrmStudioDraftInput(input: unknown): CrmStudioDraftInput {
+  if (!isDynamicRecord(input)) throw new Error("Invalid CRM Studio draft action.");
+  exactInputKeys(input, ["draftId"], "Invalid CRM Studio draft action.");
+  return { draftId: crmUuid(input.draftId, "Invalid CRM Studio draft action.") };
 }
 
 /** The recovery reason the renderer names. Anything else is refused before dispatch. */

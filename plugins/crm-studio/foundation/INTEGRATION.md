@@ -12,6 +12,8 @@ Status: integrated into the Electron main process on branch `binder` after the O
 | WhatsApp link panel | `src/renderer/src/features/crm/whatsapp/` | Five link states, QR drawn in the app, bounded scan polling, one primary action, plain recovery reasons, injected port and text |
 | Licence panel | `src/renderer/src/features/crm/licence/` | Five licence states, yearly prices, one code field and one primary action, plain refusal reasons, injected port and text |
 | Studio surface | `src/renderer/src/features/crm/studio/` | Funnel summary, lead table with stage and campaign filters, lead detail, segments, campaigns, follow up drafts, injected port and text |
+| Studio actions | `src/main/crm-studio-actions.ts` | Fixed write SQL for stage, segment, and draft actions through the narrow studio-write token |
+| MCP plugin status | `src/renderer/src/features/crm/mcp-plugins/` | Six plugin states, plain reasons, and tool counts, injected port and text |
 | Data migration | `src/main/crm-migration.ts` and `src/renderer/src/features/crm/migration/` | Plain pg_dump import into the bundled database, snapshot before replace, one transaction, verified counts, held leads, restore |
 
 ## Ownership
@@ -127,6 +129,12 @@ Commands:
 | `app:get-crm-studio-overview` | Funnel counts, segments, campaigns, and follow up drafts |
 | `app:get-crm-studio-leads` | Lead table for one stage filter and one campaign or all campaigns |
 | `app:get-crm-studio-lead` | One lead with its segments and recent messages |
+| `app:set-crm-studio-lead-stage` | Set one lead stage with a fixed reason choice |
+| `app:add-crm-studio-lead-segment` | Add one lead to one segment |
+| `app:remove-crm-studio-lead-segment` | Remove one lead from one segment |
+| `app:approve-crm-studio-draft` | Queue one draft. Nothing is sent |
+| `app:reject-crm-studio-draft` | Reject one draft |
+| `app:get-crm-mcp-plugins` | Six MCP plugin states and tool counts |
 | `app:get-crm-migration` | Return the data move state, backup flag, verified counts, and reason code |
 | `app:import-crm-migration` | Pick one dump file in the main process dialog, then import it |
 | `app:restore-crm-migration` | Restore the snapshot from before the last import |
@@ -176,6 +184,122 @@ Held leads carry the `leads.tertahan` flag from schema version 14. The dump mark
 The status payload is `{ state, hasBackup, counts, reason }`. Counts appear only in the done state and hold leads, segments, lead segments, sent, pilot leads with coordinates, held, and tables. A reason code appears only in the failed state. The preload decoder is strict. The panel sits below the Studio surface on the local page only, with one primary action, a confirmation step before import and before restore, an honest no backup state, verified counts after a move, and one recovery sentence per failure reason. Text lives under `crm.migration.*` in English and Indonesian, 50 keys per language. Other locales are recorded in `packages/i18n/untranslated.json`.
 
 Proof: `scripts/crm-migration-e2e.ts` builds a synthetic dump shaped like the live schema with 183 leads, 11 segments, 276 lead segments, 2 sent, 71 pilot leads with coordinates, and 18 held. It proves the import counts, 18 tables, the same vector similarity order before and after, idempotent reimport, a broken dump and an unsupported dump that fail with the data whole, restore to the snapshot, an import while CRM Studio is active, and payloads with no path and no secret. The live database is never touched and no message is sent.
+
+## Studio actions and MCP plugin status
+
+Tahap 5 Kelompok C.
+
+The Studio surface now writes through a narrow IPC layer.
+
+### Actions
+
+* Set stage: cold, warm, hot, tunda, blokir.
+* tunda and blokir require a reason from a fixed choice list.
+* The reason is stored as a plain Indonesian phrase in `lead_stages.alasan`.
+* Add or remove segment membership. The segment count is recomputed.
+* Approve draft: draf to antrean.
+* Reject draft: draf to ditolak.
+* The renderer sends ids and fixed choices only.
+* Parsers accept exact fields only. Ids must be UUIDs and choices must be enums.
+* SQL is fixed and parameterized in `src/main/crm-studio-actions.ts`.
+
+### Tokens and gateway
+
+* Reads use the `crm-studio-ui` read token.
+* Writes use the new `crm-studio-actions` token with gateway scope `studio-write`.
+* The gateway allowlist holds only these statements:
+  * `INSERT INTO lead_stages`
+  * `UPDATE lead_stages`
+  * `INSERT INTO lead_segments`
+  * `DELETE FROM lead_segments`
+  * `UPDATE segments`
+  * `UPDATE messages`
+* Any other write is refused with 403.
+* The token stays in the main process.
+* The token never reaches the child UI or any log payload.
+
+### Result shape
+
+Every action returns `{done, reason}`.
+
+Reason codes are stable:
+
+* `inactive`
+* `invalid-input`
+* `lead-not-found`
+* `segment-not-found`
+* `draft-not-found`
+* `reason-required`
+* `lead-held`
+* `lead-blocked`
+* `draft-not-pending`
+* `already-in-segment`
+* `not-in-segment`
+* `unknown`
+
+Each code has one plain sentence in English and one in Indonesian.
+
+### Approve safety
+
+* Approve is one atomic update.
+* It refuses held leads and blokir leads.
+* A queued draft sends nothing.
+* The dispatch guard is unchanged and test mode stays locked.
+* There is no new send path.
+* The sent count stays 0 in the proof.
+* Inline confirm is required for blokir and for approve.
+
+### Data shape changes
+
+* The lead row and the draft row now carry `held`.
+* The draft row also carries `stage`.
+* The detail view carries `segmentIds`.
+
+### MCP plugin status panel
+
+The panel sits on the local page below Studio.
+
+It lists six plugins in this order, with fixed tool counts:
+
+| Plugin | Tools |
+| --- | --- |
+| crm-scrape | 23 |
+| crm-segment | 3 |
+| crm-followup | 3 |
+| crm-channels | 4 |
+| crm-memory | 2 |
+| crm-dashboard | 4 |
+
+* States: inactive, starting, active, failed.
+* A failed or inactive plugin shows a plain reason code:
+  * `component-missing`
+  * `gateway-disconnected`
+  * `health-mismatch`
+  * `license-expired`
+  * `unknown`
+* `totalTools` counts active plugins only. It is 39 when all six are active.
+* IPC channel: `app:get-crm-mcp-plugins`.
+* The strict preload decoder requires exactly six plugins in the fixed order.
+* It checks the fixed counts and that the total matches the active plugins.
+* The payload has no token and no path. It carries a loopback URL only.
+
+### Proof
+
+`scripts/crm-studio-actions-e2e.ts` passes 22 of 22 checks on synthetic data:
+
+* inactive refusal
+* plugin status before and after
+* stage change and funnel
+* segment add and remove
+* approve to antrean with sent 0
+* held and blocked leads refused
+* reject
+* gateway scope
+* clean payload
+
+DOM panel tests and decoder tests are added.
+
+Text is added in EN and ID, 71 keys. Other locales are untranslated.
 
 ## Failure and rollback
 

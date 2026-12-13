@@ -742,6 +742,10 @@ export interface CrmStudioDraftRow {
   id: string;
   leadId: string;
   leadName: string;
+  /** Held leads never enter the send queue. */
+  held: boolean;
+  /** Stage of the lead, so a blocked draft is plain before approval. */
+  stage: CrmStudioStage | null;
   campaignName: string | null;
   channel: string;
   body: string;
@@ -778,6 +782,8 @@ export interface CrmStudioLeadRow {
   campaignId: string | null;
   campaignName: string | null;
   validPhone: boolean;
+  /** Held leads never enter the send queue. */
+  held: boolean;
 }
 
 export interface CrmStudioLeadsInput {
@@ -808,6 +814,8 @@ export interface CrmStudioLead extends CrmStudioLeadRow {
   cta: string | null;
   conversationStep: number;
   segments: string[];
+  /** Segment ids in the same order as the names, for add and remove actions. */
+  segmentIds: string[];
   messages: CrmStudioLeadMessage[];
   /** ISO 8601 text, or null when the lead has no stage row yet. */
   updatedAt: string | null;
@@ -864,6 +872,91 @@ export interface CrmMigrationStatus {
   counts: CrmMigrationCounts | null;
   /** Non-null only in the failed state. Never a message, path, or secret. */
   reason: CrmMigrationReason | null;
+}
+
+/**
+ * Write actions on the Studio surface. The renderer sends ids and choices
+ * from fixed lists only. SQL stays in the main process. Approving a draft
+ * moves it to the queue. It never sends a message.
+ */
+export type CrmStudioStageReason =
+  | "asked-to-stop"
+  | "wrong-number"
+  | "not-interested"
+  | "asked-later"
+  | "busy-now"
+  | "waiting-decision"
+  | "other";
+
+export type CrmStudioActionReason =
+  | "inactive"
+  | "invalid-input"
+  | "lead-not-found"
+  | "segment-not-found"
+  | "draft-not-found"
+  | "reason-required"
+  | "lead-held"
+  | "lead-blocked"
+  | "draft-not-pending"
+  | "already-in-segment"
+  | "not-in-segment"
+  | "unknown";
+
+export interface CrmStudioActionResult {
+  done: boolean;
+  /** Null when the action is done. A plain code, never a message or path. */
+  reason: CrmStudioActionReason | null;
+}
+
+export interface CrmStudioSetStageInput {
+  leadId: string;
+  stage: CrmStudioStage;
+  /** Required for tunda and blokir. A choice from the fixed list. */
+  reason: CrmStudioStageReason | null;
+}
+
+export interface CrmStudioLeadSegmentInput {
+  leadId: string;
+  segmentId: string;
+}
+
+export interface CrmStudioDraftInput {
+  draftId: string;
+}
+
+/**
+ * The six CRM MCP plugins on this computer. Local only, like activation.
+ * No token, no path, and no loopback address crosses IPC.
+ */
+export type CrmMcpPluginId =
+  | "crm-scrape"
+  | "crm-segment"
+  | "crm-followup"
+  | "crm-channels"
+  | "crm-memory"
+  | "crm-dashboard";
+
+export type CrmMcpPluginState = "inactive" | "starting" | "active" | "failed";
+
+export type CrmMcpPluginReason =
+  | "component-missing"
+  | "gateway-disconnected"
+  | "health-mismatch"
+  | "license-expired"
+  | "unknown";
+
+export interface CrmMcpPluginRow {
+  id: CrmMcpPluginId;
+  state: CrmMcpPluginState;
+  /** Non-null only in the failed state. */
+  reason: CrmMcpPluginReason | null;
+  toolCount: number;
+}
+
+export interface CrmMcpPluginsStatus {
+  plugins: CrmMcpPluginRow[];
+  /** Tools ready now, from active plugins only. It is 39 when all are active. */
+  totalTools: number;
 }
 
 export type ExternalDestination =

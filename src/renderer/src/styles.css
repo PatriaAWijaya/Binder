@@ -24,6 +24,7 @@
 @import "./features/crm/migration/migration.css";
 @import "./features/crm/whatsapp/whatsapp.css";
 @import "./features/crm/studio/studio.css";
+@import "./features/crm/mcp-plugins/mcp-plugins.css";
 @import "@openbot/ui/features/agents/first-agent-setup.css";
 @import "./styles/app-shell.css";
 @import "@openbot/ui/features/sidebar/sidebar-views.css";

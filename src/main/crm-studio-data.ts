@@ -74,7 +74,8 @@ const LEAD_COLUMNS = `
   ls.kategori AS stage,
   ls.campaign_id::text AS campaign_id,
   c.nama AS campaign_name,
-  (NOT ${INVALID_PHONE_SQL}) AS valid_phone`;
+  (NOT ${INVALID_PHONE_SQL}) AS valid_phone,
+  l.tertahan AS held`;
 
 // Joins shared by the list query and the detail query.
 // The campaign is the one that handles the lead (R22b).
@@ -125,10 +126,13 @@ const SQL_DRAFTS = `
     c.nama AS campaign_name,
     m.channel AS channel,
     m.isi AS body,
-    m.waktu AS created_at
+    m.waktu AS created_at,
+    l.tertahan AS held,
+    ls.kategori AS stage
   FROM messages m
   JOIN leads l ON l.id = m.lead_id
   LEFT JOIN campaigns c ON c.id = m.campaign_id
+  LEFT JOIN lead_stages ls ON ls.lead_id = l.id
   WHERE m.status = 'draf' AND m.arah = 'keluar'
   ORDER BY m.waktu DESC, m.id DESC
   LIMIT 100`;
@@ -144,7 +148,7 @@ const SQL_LEAD_DETAIL = `
   LIMIT 1`;
 
 const SQL_LEAD_SEGMENTS = `
-  SELECT s.nama AS name
+  SELECT s.id::text AS id, s.nama AS name
   FROM lead_segments lsg
   JOIN segments s ON s.id = lsg.segment_id
   WHERE lsg.lead_id = $1::uuid
@@ -272,6 +276,7 @@ function mapLeadRow(row: Row): CrmStudioLeadRow {
     campaignId: nullableText(row.campaign_id, MAX_ID),
     campaignName: nullableText(row.campaign_name, MAX_CAMPAIGN_NAME),
     validPhone: row.valid_phone === true,
+    held: row.held === true,
   };
 }
 
@@ -295,6 +300,8 @@ function mapDraftRow(row: Row): CrmStudioDraftRow {
     channel: text(row.channel, MAX_CHANNEL),
     body: text(row.body, MAX_BODY),
     createdAt: isoText(row.created_at),
+    held: row.held === true,
+    stage: stageOf(row.stage),
   };
 }
 
@@ -414,6 +421,7 @@ export async function readCrmStudioLead(query: CrmStudioQuery, leadId: string): 
     cta: nullableText(row.cta, MAX_CTA),
     conversationStep: count(row.conversation_step),
     segments: segmentRows.map((segment) => text(segment.name, MAX_SEGMENT_NAME)).filter((name) => name.length > 0),
+    segmentIds: segmentRows.map((segment) => text(segment.id, MAX_ID)).filter((id) => id.length > 0),
     messages: messageRows.map((message) => ({
       id: text(message.id, MAX_ID),
       direction: text(message.direction, MAX_DIRECTION),

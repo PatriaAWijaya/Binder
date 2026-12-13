@@ -56,7 +56,9 @@ import {
   type ChatWindowTarget,
   type CrmLicenceSaveResult,
   type CrmLicenceStatus,
+  type CrmMcpPluginsStatus,
   type CrmMigrationStatus,
+  type CrmStudioActionResult,
   type CrmStudioLeadDetail,
   type CrmStudioLeadRow,
   type CrmStudioLeads,
@@ -1252,7 +1254,7 @@ export function decodeCrmMigrationStatus(value: unknown): CrmMigrationStatus {
   return { state, hasBackup, counts: null, reason };
 }
 
-function boundedList<T>(value: unknown, max: number, label: string, decode: (entry: unknown) => T): T[] {
+function boundedList<T>(value: unknown, max: number, label: string, decode: (entry: unknown, index: number) => T): T[] {
   if (!Array.isArray(value) || value.length > max) throw new Error(`Invalid ${label}.`);
   return value.map(decode);
 }
@@ -1293,11 +1295,20 @@ export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
   });
   const drafts = boundedList(overview.drafts, 100, "CRM Studio drafts", (entry) => {
     const draft = decodeRecord(entry, "CRM Studio draft");
-    exactKeys(draft, ["id", "leadId", "leadName", "campaignName", "channel", "body", "createdAt"], "CRM Studio draft");
+    exactKeys(
+      draft,
+      ["id", "leadId", "leadName", "held", "stage", "campaignName", "channel", "body", "createdAt"],
+      "CRM Studio draft",
+    );
+    const draftStage = draft.stage === null ? null : isOneOf(CRM_STUDIO_STAGES, draft.stage) ? draft.stage : undefined;
+    if (draftStage === undefined) throw new Error("Invalid CRM Studio draft stage.");
+    if (typeof draft.held !== "boolean") throw new Error("Invalid CRM Studio draft held flag.");
     return {
       id: boundedText(draft.id, 64, "CRM Studio draft id"),
       leadId: boundedText(draft.leadId, 64, "CRM Studio draft lead"),
       leadName: boundedText(draft.leadName, 300, "CRM Studio draft lead name"),
+      held: draft.held,
+      stage: draftStage,
       campaignName: nullableBoundedText(draft.campaignName, 300, "CRM Studio draft campaign"),
       channel: boundedText(draft.channel, 60, "CRM Studio draft channel"),
       body: boundedText(draft.body, 4000, "CRM Studio draft body"),
@@ -1340,12 +1351,14 @@ function decodeCrmStudioLeadRow(value: unknown): CrmStudioLeadRow {
       "campaignId",
       "campaignName",
       "validPhone",
+      "held",
     ],
     "CRM Studio lead",
   );
   const stage = lead.stage === null ? null : isOneOf(CRM_STUDIO_STAGES, lead.stage) ? lead.stage : undefined;
   if (stage === undefined) throw new Error("Invalid CRM Studio lead stage.");
   if (typeof lead.validPhone !== "boolean") throw new Error("Invalid CRM Studio lead phone validity.");
+  if (typeof lead.held !== "boolean") throw new Error("Invalid CRM Studio lead held flag.");
   return {
     id: boundedText(lead.id, 64, "CRM Studio lead id"),
     name: boundedText(lead.name, 300, "CRM Studio lead name"),
@@ -1363,6 +1376,7 @@ function decodeCrmStudioLeadRow(value: unknown): CrmStudioLeadRow {
     campaignId: nullableBoundedText(lead.campaignId, 64, "CRM Studio lead campaign"),
     campaignName: nullableBoundedText(lead.campaignName, 300, "CRM Studio lead campaign name"),
     validPhone: lead.validPhone,
+    held: lead.held,
   };
 }
 
@@ -1407,16 +1421,18 @@ export function decodeCrmStudioLeadDetail(value: unknown): CrmStudioLeadDetail {
       "campaignId",
       "campaignName",
       "validPhone",
+      "held",
       "reason",
       "cta",
       "conversationStep",
       "segments",
+      "segmentIds",
       "messages",
       "updatedAt",
     ],
     "CRM Studio lead detail lead",
   );
-  const { reason, cta, conversationStep, segments, messages, updatedAt, ...row } = lead;
+  const { reason, cta, conversationStep, segments, segmentIds, messages, updatedAt, ...row } = lead;
   return {
     state,
     lead: {
@@ -1426,6 +1442,9 @@ export function decodeCrmStudioLeadDetail(value: unknown): CrmStudioLeadDetail {
       conversationStep: countValue(conversationStep, "CRM Studio lead conversation step"),
       segments: boundedList(segments, 50, "CRM Studio lead segments", (entry) =>
         boundedText(entry, 300, "CRM Studio lead segment name"),
+      ),
+      segmentIds: boundedList(segmentIds, 50, "CRM Studio lead segment ids", (entry) =>
+        boundedText(entry, 64, "CRM Studio lead segment id"),
       ),
       messages: boundedList(messages, 20, "CRM Studio lead messages", (entry) => {
         const message = decodeRecord(entry, "CRM Studio lead message");
@@ -1442,4 +1461,86 @@ export function decodeCrmStudioLeadDetail(value: unknown): CrmStudioLeadDetail {
       updatedAt: nullableBoundedText(updatedAt, 64, "CRM Studio lead updated time"),
     },
   };
+}
+
+const CRM_STUDIO_ACTION_REASONS = [
+  "inactive",
+  "invalid-input",
+  "lead-not-found",
+  "segment-not-found",
+  "draft-not-found",
+  "reason-required",
+  "lead-held",
+  "lead-blocked",
+  "draft-not-pending",
+  "already-in-segment",
+  "not-in-segment",
+  "unknown",
+] as const;
+
+/**
+ * Strict decoder for one Studio action result. Exactly two fields cross.
+ * A reason belongs to a refused action only.
+ */
+export function decodeCrmStudioActionResult(value: unknown): CrmStudioActionResult {
+  const result = decodeRecord(value, "CRM Studio action result");
+  exactKeys(result, ["done", "reason"], "CRM Studio action result");
+  const { done, reason } = result;
+  if (typeof done !== "boolean") throw new Error("Invalid CRM Studio action flag.");
+  if (done) {
+    if (reason !== null) throw new Error("Invalid CRM Studio action reason for a done action.");
+    return { done, reason };
+  }
+  if (!isOneOf(CRM_STUDIO_ACTION_REASONS, reason)) throw new Error("Invalid CRM Studio action reason.");
+  return { done, reason };
+}
+
+const CRM_MCP_PLUGINS = [
+  { id: "crm-scrape", toolCount: 23 },
+  { id: "crm-segment", toolCount: 3 },
+  { id: "crm-followup", toolCount: 3 },
+  { id: "crm-channels", toolCount: 4 },
+  { id: "crm-memory", toolCount: 2 },
+  { id: "crm-dashboard", toolCount: 4 },
+] as const;
+const CRM_MCP_PLUGIN_STATES = ["inactive", "starting", "active", "failed"] as const;
+const CRM_MCP_PLUGIN_REASONS = [
+  "component-missing",
+  "gateway-disconnected",
+  "health-mismatch",
+  "license-expired",
+  "unknown",
+] as const;
+
+/**
+ * Strict decoder for the six MCP plugins. Exactly the six known plugins in
+ * order, each with its fixed tool count. A reason belongs to the failed
+ * state only. The total counts active plugins only, so it is 39 only when
+ * every plugin is active. No token, path, or loopback address can ride
+ * along under a new name.
+ */
+export function decodeCrmMcpPluginsStatus(value: unknown): CrmMcpPluginsStatus {
+  const status = decodeRecord(value, "CRM MCP plugins status");
+  exactKeys(status, ["plugins", "totalTools"], "CRM MCP plugins status");
+  const plugins = boundedList(status.plugins, 6, "CRM MCP plugins", (entry, index) => {
+    const plugin = decodeRecord(entry, "CRM MCP plugin");
+    exactKeys(plugin, ["id", "state", "reason", "toolCount"], "CRM MCP plugin");
+    const expected = CRM_MCP_PLUGINS[index];
+    if (!expected || plugin.id !== expected.id) throw new Error("Invalid CRM MCP plugin id.");
+    if (!isOneOf(CRM_MCP_PLUGIN_STATES, plugin.state)) throw new Error("Invalid CRM MCP plugin state.");
+    if (plugin.toolCount !== expected.toolCount) throw new Error("Invalid CRM MCP plugin tool count.");
+    if (plugin.state === "failed") {
+      if (!isOneOf(CRM_MCP_PLUGIN_REASONS, plugin.reason)) throw new Error("Invalid CRM MCP plugin reason.");
+    } else if (plugin.reason !== null) {
+      throw new Error("Invalid CRM MCP plugin reason for this state.");
+    }
+    return { id: expected.id, state: plugin.state, reason: plugin.reason, toolCount: expected.toolCount };
+  });
+  if (plugins.length !== CRM_MCP_PLUGINS.length) throw new Error("Invalid CRM MCP plugins.");
+  const totalTools = countValue(status.totalTools, "CRM MCP total tools");
+  const activeTools = plugins
+    .filter((plugin) => plugin.state === "active")
+    .reduce((sum, plugin) => sum + plugin.toolCount, 0);
+  if (totalTools !== activeTools) throw new Error("Invalid CRM MCP total tools.");
+  return { plugins, totalTools };
 }

@@ -88,3 +88,43 @@ it("lead detail opens with fields and messages, then closes", () =>
     close.click();
     await vi.waitFor(() => expect(screen.queryByText("Alasan sintetis")).toBeNull());
   }));
+
+it("approving a draft asks first, then queues through the port", () =>
+  scenario(async () => {
+    const port = createFakeStudioPort();
+    render(() => <CrmStudioPanel port={port} text={text} initialOverview={ACTIVE_OVERVIEW} />);
+    const approve = await screen.findByRole("button", { name: text.action.approveDraft });
+    approve.click();
+    expect(await screen.findByText(text.action.confirmApproveTitle)).toBeTruthy();
+    expect(port.calls.approveDraft).toEqual([]);
+    const confirm = await screen.findByRole("button", { name: text.action.confirmApprove });
+    confirm.click();
+    expect(await screen.findByText(text.action.done.draftApproved)).toBeTruthy();
+    expect(port.calls.approveDraft).toEqual([ACTIVE_OVERVIEW.drafts[0]?.id]);
+  }));
+
+it("rejecting a draft runs at once through the port", () =>
+  scenario(async () => {
+    const port = createFakeStudioPort();
+    render(() => <CrmStudioPanel port={port} text={text} initialOverview={ACTIVE_OVERVIEW} />);
+    const reject = await screen.findByRole("button", { name: text.action.rejectDraft });
+    reject.click();
+    expect(await screen.findByText(text.action.done.draftRejected)).toBeTruthy();
+    expect(port.calls.rejectDraft).toEqual([ACTIVE_OVERVIEW.drafts[0]?.id]);
+  }));
+
+it("lead detail shows stage and segment actions and removes a segment", () =>
+  scenario(async () => {
+    const port = createFakeStudioPort();
+    render(() => <CrmStudioPanel port={port} text={text} initialOverview={ACTIVE_OVERVIEW} />);
+    const detailButtons = await screen.findAllByRole("button", { name: text.viewDetail });
+    detailButtons[0]?.click();
+    expect(await screen.findByText(text.action.stageHeading)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: text.action.segmentHeading })).toBeTruthy();
+    const remove = await screen.findByRole("button", { name: text.action.removeNamedSegment("Segmen Sintetis") });
+    remove.click();
+    expect(await screen.findByText(text.action.done.segmentRemoved)).toBeTruthy();
+    expect(port.calls.removeSegment).toEqual([
+      { leadId: LEAD_COLD.id, segmentId: "22222222-2222-4222-8222-222222222222" },
+    ]);
+  }));

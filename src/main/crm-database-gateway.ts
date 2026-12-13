@@ -21,8 +21,27 @@ export type CrmDatabaseRequest =
   | { version: 1; kind: "execute"; sql: string; params: unknown[] }
   | { version: 1; kind: "transaction"; statements: Array<{ sql: string; params: unknown[] }> };
 
-/** What one child token may do. Studio UI reads. The worker and the six MCP plugins write. */
-type CrmGatewayScope = "read" | "write";
+/**
+ * What one child token may do. Studio UI reads. The worker and the six MCP
+ * plugins write. The Studio action token writes only the fixed Studio
+ * action statements below, and it never leaves the main process.
+ */
+type CrmGatewayScope = "read" | "write" | "studio-write";
+
+/** The only write statements the Studio action token may run. */
+const STUDIO_WRITE_PREFIXES = [
+  "INSERT INTO lead_stages",
+  "UPDATE lead_stages",
+  "INSERT INTO lead_segments",
+  "DELETE FROM lead_segments",
+  "UPDATE segments",
+  "UPDATE messages",
+] as const;
+
+function isStudioWrite(sql: string): boolean {
+  const text = sql.trimStart();
+  return STUDIO_WRITE_PREFIXES.some((prefix) => text.startsWith(prefix));
+}
 
 export interface CrmGatewayClientToken {
   name: string;
@@ -162,6 +181,13 @@ export class CrmDatabaseGateway {
       if (!checked) return send(400, { ok: false, error: "invalid_request" });
       if (client.scope === "read" && (checked.kind === "execute" || checked.kind === "transaction")) {
         return send(403, { ok: false, error: "read_only" });
+      }
+      if (client.scope === "studio-write") {
+        const statements =
+          checked.kind === "execute" ? [checked] : checked.kind === "transaction" ? checked.statements : [];
+        if (statements.some((statement) => !isStudioWrite(statement.sql))) {
+          return send(403, { ok: false, error: "studio_write_only" });
+        }
       }
 
       const result = await this.#dispatch(client, checked);

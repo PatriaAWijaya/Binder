@@ -29,7 +29,9 @@ import {
   decodeChatWindowTargets,
   decodeCrmLicenceSaveResult,
   decodeCrmLicenceStatus,
+  decodeCrmMcpPluginsStatus,
   decodeCrmMigrationStatus,
+  decodeCrmStudioActionResult,
   decodeCrmStudioLeadDetail,
   decodeCrmStudioLeads,
   decodeCrmStudioOverview,
@@ -1019,6 +1021,7 @@ describe("CRM Studio data decoding", () => {
     campaignId: null,
     campaignName: null,
     validPhone: true,
+    held: false,
   };
   const overview = {
     state: "active",
@@ -1032,6 +1035,8 @@ describe("CRM Studio data decoding", () => {
         id: "draft-1",
         leadId: lead.id,
         leadName: lead.name,
+        held: false,
+        stage: "cold",
         campaignName: "Campaign",
         channel: "whatsapp",
         body: "Draf sintetis",
@@ -1061,6 +1066,7 @@ describe("CRM Studio data decoding", () => {
         cta: null,
         conversationStep: 0,
         segments: ["Segmen"],
+        segmentIds: ["seg-1"],
         messages: [],
         updatedAt: null,
       },
@@ -1096,7 +1102,16 @@ describe("CRM Studio data decoding", () => {
       () =>
         decodeCrmStudioLeadDetail({
           state: "inactive",
-          lead: { ...lead, reason: null, cta: null, conversationStep: 0, segments: [], messages: [], updatedAt: null },
+          lead: {
+            ...lead,
+            reason: null,
+            cta: null,
+            conversationStep: 0,
+            segments: [],
+            segmentIds: [],
+            messages: [],
+            updatedAt: null,
+          },
         }),
     ],
     [
@@ -1110,6 +1125,7 @@ describe("CRM Studio data decoding", () => {
             cta: null,
             conversationStep: 0,
             segments: [],
+            segmentIds: [],
             messages: [
               {
                 id: "m1",
@@ -1127,5 +1143,60 @@ describe("CRM Studio data decoding", () => {
     ],
   ])("refuses a payload with %s", (_name, decode) => {
     expect(decode).toThrow();
+  });
+});
+
+describe("CRM Studio action decoding", () => {
+  it("keeps done and refused results", () => {
+    expect(decodeCrmStudioActionResult({ done: true, reason: null })).toEqual({ done: true, reason: null });
+    expect(decodeCrmStudioActionResult({ done: false, reason: "lead-held" }).reason).toBe("lead-held");
+  });
+
+  it.each([
+    ["a token field", { done: true, reason: null, token: "secret" }],
+    ["a reason when done", { done: true, reason: "unknown" }],
+    ["no reason when refused", { done: false, reason: null }],
+    ["an unknown reason", { done: false, reason: "boom" }],
+    ["a missing field", { done: true }],
+  ])("refuses a result with %s", (_name, value) => {
+    expect(() => decodeCrmStudioActionResult(value)).toThrow();
+  });
+});
+
+describe("CRM MCP plugins decoding", () => {
+  const plugins = [
+    { id: "crm-scrape", state: "active", reason: null, toolCount: 23 },
+    { id: "crm-segment", state: "active", reason: null, toolCount: 3 },
+    { id: "crm-followup", state: "active", reason: null, toolCount: 3 },
+    { id: "crm-channels", state: "active", reason: null, toolCount: 4 },
+    { id: "crm-memory", state: "active", reason: null, toolCount: 2 },
+    { id: "crm-dashboard", state: "active", reason: null, toolCount: 4 },
+  ];
+
+  it("keeps six active plugins with 39 tools and six inactive with none", () => {
+    expect(decodeCrmMcpPluginsStatus({ plugins, totalTools: 39 }).totalTools).toBe(39);
+    const inactive = plugins.map((plugin) => ({ ...plugin, state: "inactive" }));
+    expect(decodeCrmMcpPluginsStatus({ plugins: inactive, totalTools: 0 }).totalTools).toBe(0);
+    const failed = plugins.map((plugin) => ({ ...plugin, state: "failed", reason: "component-missing" }));
+    expect(decodeCrmMcpPluginsStatus({ plugins: failed, totalTools: 0 }).plugins[0]?.reason).toBe("component-missing");
+  });
+
+  it.each([
+    ["a loopback url field", { plugins, totalTools: 39, url: "http://127.0.0.1:1234" }],
+    ["a token in a plugin", { plugins: [{ ...plugins[0], token: "secret" }, ...plugins.slice(1)], totalTools: 39 }],
+    ["five plugins", { plugins: plugins.slice(0, 5), totalTools: 35 }],
+    ["a wrong order", { plugins: [...plugins].reverse(), totalTools: 39 }],
+    ["a wrong tool count", { plugins: [{ ...plugins[0], toolCount: 24 }, ...plugins.slice(1)], totalTools: 40 }],
+    ["a total above active tools", { plugins, totalTools: 40 }],
+    ["a reason while active", { plugins: [{ ...plugins[0], reason: "unknown" }, ...plugins.slice(1)], totalTools: 39 }],
+    [
+      "no reason while failed",
+      {
+        plugins: plugins.map((plugin) => ({ ...plugin, state: "failed" })),
+        totalTools: 0,
+      },
+    ],
+  ])("refuses a status with %s", (_name, value) => {
+    expect(() => decodeCrmMcpPluginsStatus(value)).toThrow();
   });
 });

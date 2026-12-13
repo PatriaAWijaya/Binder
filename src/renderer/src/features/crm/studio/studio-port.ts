@@ -4,23 +4,31 @@
 // opens the database and never sends SQL.
 
 import type {
+  CrmStudioActionReason,
+  CrmStudioActionResult,
   CrmStudioLead,
   CrmStudioLeadDetail,
   CrmStudioLeadRow,
   CrmStudioLeads,
   CrmStudioOverview,
+  CrmStudioSegmentRow,
   CrmStudioStage,
   CrmStudioStageFilter,
+  CrmStudioStageReason,
 } from "@openbot/contracts/ipc";
 
 export type {
+  CrmStudioActionReason,
+  CrmStudioActionResult,
   CrmStudioLead,
   CrmStudioLeadDetail,
   CrmStudioLeadRow,
   CrmStudioLeads,
   CrmStudioOverview,
+  CrmStudioSegmentRow,
   CrmStudioStage,
   CrmStudioStageFilter,
+  CrmStudioStageReason,
 };
 
 export interface StudioPort {
@@ -30,6 +38,20 @@ export interface StudioPort {
   getLeads(input: { stage: CrmStudioStageFilter; campaignId: string | null }): Promise<CrmStudioLeads>;
   /** One lead with its segments and recent messages. */
   getLead(leadId: string): Promise<CrmStudioLeadDetail>;
+  /** Change one lead stage. A reason choice is required for tunda and blokir. */
+  setStage(input: {
+    leadId: string;
+    stage: CrmStudioStage;
+    reason: CrmStudioStageReason | null;
+  }): Promise<CrmStudioActionResult>;
+  /** Add one lead to one segment. */
+  addSegment(input: { leadId: string; segmentId: string }): Promise<CrmStudioActionResult>;
+  /** Remove one lead from one segment. */
+  removeSegment(input: { leadId: string; segmentId: string }): Promise<CrmStudioActionResult>;
+  /** Approve one draft into the queue. Nothing is sent. */
+  approveDraft(draftId: string): Promise<CrmStudioActionResult>;
+  /** Reject one draft. */
+  rejectDraft(draftId: string): Promise<CrmStudioActionResult>;
 }
 
 export interface CrmStudioText {
@@ -104,6 +126,39 @@ export interface CrmStudioText {
   emptyCampaigns: string;
   channelLabel: (value: string) => string;
   campaignStatusLabel: (value: string) => string;
+  held: string;
+  action: {
+    stageHeading: string;
+    newStageLabel: string;
+    reasonLabel: string;
+    chooseReason: string;
+    reasonLabelFor: Record<CrmStudioStageReason, string>;
+    saveStage: string;
+    confirmBlockTitle: string;
+    confirmBlockBody: string;
+    confirmBlock: string;
+    cancel: string;
+    segmentHeading: string;
+    segmentLabel: string;
+    chooseSegment: string;
+    addToSegment: string;
+    removeFromSegment: string;
+    removeNamedSegment: (name: string) => string;
+    approveDraft: string;
+    rejectDraft: string;
+    confirmApproveTitle: string;
+    confirmApproveBody: string;
+    confirmApprove: string;
+    working: string;
+    done: {
+      stage: string;
+      segmentAdded: string;
+      segmentRemoved: string;
+      draftApproved: string;
+      draftRejected: string;
+    };
+    failed: Record<CrmStudioActionReason, string>;
+  };
   draftsHeading: string;
   emptyDrafts: string;
   draftFor: (leadName: string) => string;

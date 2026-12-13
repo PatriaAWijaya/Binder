@@ -12,6 +12,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
 import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
+import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
 import { CrmMigrationSection } from "../crm/migration/CrmMigrationSection";
 import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
 import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
@@ -70,6 +71,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
         <CrmLicenceSection />
         <CrmWhatsappSection />
         <CrmStudioSection />
+        <CrmMcpPluginsSection />
         <CrmMigrationSection />
       </div>
     ),

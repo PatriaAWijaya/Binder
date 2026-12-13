@@ -25,12 +25,18 @@ import { join } from "node:path";
 import type {
   CrmLicenceSaveResult,
   CrmLicenceStatus,
+  CrmMcpPluginReason,
+  CrmMcpPluginsStatus,
   CrmMigrationStatus,
+  CrmStudioActionResult,
+  CrmStudioDraftInput,
   CrmStudioLeadDetail,
+  CrmStudioLeadSegmentInput,
   CrmStudioLeads,
   CrmStudioLeadsInput,
   CrmStudioOverview,
   CrmStudioReason,
+  CrmStudioSetStageInput,
   CrmStudioStatus,
   CrmWhatsappLinkStatus,
   McpServerConfig,
@@ -63,6 +69,14 @@ import {
   readCrmMcpHealth,
 } from "./crm-mcp";
 import { CrmMigration } from "./crm-migration";
+import {
+  addCrmStudioLeadSegment,
+  approveCrmStudioDraft,
+  type CrmStudioExecute,
+  rejectCrmStudioDraft,
+  removeCrmStudioLeadSegment,
+  setCrmStudioLeadStage,
+} from "./crm-studio-actions";
 import {
   type CrmStudioQuery,
   emptyCrmStudioLeadDetail,
@@ -297,6 +311,19 @@ interface ActivationState {
   whatsapp: CrmWhatsappGateway;
   webhook: WhatsappWebhookReceiver;
   webhookSecret: string;
+}
+
+/** Maps a service reason to the plain plugin reason the page can show. */
+function mapMcpPluginReason(reason: string | null): CrmMcpPluginReason {
+  switch (reason) {
+    case "component-missing":
+    case "gateway-disconnected":
+    case "health-mismatch":
+    case "license-expired":
+      return reason;
+    default:
+      return "unknown";
+  }
 }
 
 function toLicenceStatus(info: CrmLicenceInfo): CrmLicenceStatus {
@@ -703,6 +730,99 @@ export class CrmStudioRuntime {
     }
   }
 
+  /**
+   * Studio write actions. Each one runs fixed SQL from crm-studio-actions
+   * through the gateway. Reads use the read token. Writes use the narrow
+   * studio-write token. Approving a draft queues it and sends nothing.
+   * While CRM Studio is not active the result says so and nothing changes.
+   * Never throws. No error text, token, or path crosses.
+   */
+  studioSetStage(input: CrmStudioSetStageInput): Promise<CrmStudioActionResult> {
+    return this.#studioAction("set-stage", (query, execute) => setCrmStudioLeadStage(query, execute, input));
+  }
+
+  studioAddSegment(input: CrmStudioLeadSegmentInput): Promise<CrmStudioActionResult> {
+    return this.#studioAction("add-segment", (query, execute) => addCrmStudioLeadSegment(query, execute, input));
+  }
+
+  studioRemoveSegment(input: CrmStudioLeadSegmentInput): Promise<CrmStudioActionResult> {
+    return this.#studioAction("remove-segment", (query, execute) => removeCrmStudioLeadSegment(query, execute, input));
+  }
+
+  studioApproveDraft(input: CrmStudioDraftInput): Promise<CrmStudioActionResult> {
+    return this.#studioAction("approve-draft", (query, execute) => approveCrmStudioDraft(query, execute, input));
+  }
+
+  studioRejectDraft(input: CrmStudioDraftInput): Promise<CrmStudioActionResult> {
+    return this.#studioAction("reject-draft", (query, execute) => rejectCrmStudioDraft(query, execute, input));
+  }
+
+  async #studioAction(
+    name: string,
+    run: (query: CrmStudioQuery, execute: CrmStudioExecute) => Promise<CrmStudioActionResult>,
+  ): Promise<CrmStudioActionResult> {
+    const query = this.#studioQuery();
+    const execute = this.#studioExecute();
+    if (!query || !execute) return { done: false, reason: "inactive" };
+    try {
+      const result = await run(query, execute);
+      this.#options.log?.(
+        result.done ? `crm studio action ${name} done` : `crm studio action ${name} refused: ${result.reason}`,
+      );
+      return result;
+    } catch {
+      this.#options.log?.(`crm studio action ${name} failed`);
+      return { done: false, reason: "unknown" };
+    }
+  }
+
+  /** One write function for Studio actions, or null while not active. */
+  #studioExecute(): CrmStudioExecute | null {
+    if (this.snapshot().state !== "active") return null;
+    const activation = this.#activation;
+    const port = activation?.gateway.port;
+    const token = activation?.tokens.get("crm-studio-actions");
+    if (!activation || !port || !token) return null;
+    return async (sql, params) => {
+      const response = await fetch(`http://127.0.0.1:${port}/v1/database`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ version: 1, kind: "execute", sql, params: [...params] }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !isRecord(body) || body.ok !== true || !isRecord(body.result)) {
+        throw new Error("crm studio gateway write failed");
+      }
+      const rows = body.result.rows;
+      if (!Array.isArray(rows) || !rows.every(isRecord)) {
+        throw new Error("crm studio gateway write failed");
+      }
+      return rows;
+    };
+  }
+
+  /**
+   * The six MCP plugins for the local page. State, plain reason, and tool
+   * count per plugin, plus the tools ready now. No token, path, or
+   * loopback address crosses. Never throws.
+   */
+  async mcpPluginsStatus(): Promise<CrmMcpPluginsStatus> {
+    const rows = await this.mcpPluginStatus().catch(() => []);
+    const plugins = rows.map((row) => ({
+      id: row.id,
+      state: row.state,
+      reason: row.state === "failed" ? mapMcpPluginReason(row.reason) : null,
+      toolCount: row.toolCount,
+    }));
+    return {
+      plugins,
+      totalTools: plugins
+        .filter((plugin) => plugin.state === "active")
+        .reduce((sum, plugin) => sum + plugin.toolCount, 0),
+    };
+  }
+
   #studioDataState(): "inactive" | "failed" {
     return this.snapshot().state === "failed" ? "failed" : "inactive";
   }
@@ -937,7 +1057,7 @@ export class CrmStudioRuntime {
     });
 
     const tokens = new Map<string, string>();
-    for (const id of ["crm-worker", "crm-studio-ui", "crm-mcp"]) {
+    for (const id of ["crm-worker", "crm-studio-ui", "crm-studio-actions", "crm-mcp"]) {
       const token = randomBytes(32).toString("base64url");
       tokens.set(id, token);
       registerSecretValue(token);
@@ -947,6 +1067,10 @@ export class CrmStudioRuntime {
       tokens: [
         { name: "crm-worker", token: tokens.get("crm-worker") ?? "", scope: "write" },
         { name: "crm-studio-ui", token: tokens.get("crm-studio-ui") ?? "", scope: "read" },
+        // Studio actions write through a new narrow token. The gateway
+        // accepts only the fixed Studio action statements for this scope.
+        // The token stays in this process and never reaches a child or UI.
+        { name: "crm-studio-actions", token: tokens.get("crm-studio-actions") ?? "", scope: "studio-write" },
         // crm-mcp writes: drafts, segments, tags, scores, jobs, replies, and
         // campaign state are tool writes. Read scope cannot serve the six
         // plugins. Dispatch stays locked in the sidecar and the main guard.

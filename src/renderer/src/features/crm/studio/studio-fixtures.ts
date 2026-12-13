@@ -97,6 +97,60 @@ export const studioFixtureText: CrmStudioText = {
   emptyCampaigns: "Belum ada campaign.",
   channelLabel: (value) => (value === "whatsapp" ? "WhatsApp" : value),
   campaignStatusLabel: (value) => (value === "berjalan" ? "Berjalan" : value),
+  held: "Ditahan",
+  action: {
+    stageHeading: "Ubah tahap",
+    newStageLabel: "Tahap baru",
+    reasonLabel: "Alasan",
+    chooseReason: "Pilih alasan",
+    reasonLabelFor: {
+      "asked-to-stop": "Meminta kami berhenti",
+      "wrong-number": "Nomor salah",
+      "not-interested": "Tidak tertarik",
+      "asked-later": "Meminta dihubungi nanti",
+      "busy-now": "Sedang sibuk",
+      "waiting-decision": "Menunggu keputusan",
+      other: "Lainnya",
+    },
+    saveStage: "Simpan tahap",
+    confirmBlockTitle: "Blokir kontak ini?",
+    confirmBlockBody: "Kami akan berhenti mengirim semua pesan ke kontak ini. Apakah Anda yakin?",
+    confirmBlock: "Blokir kontak",
+    cancel: "Batalkan",
+    segmentHeading: "Keanggotaan segmen",
+    segmentLabel: "Segmen",
+    chooseSegment: "Pilih segmen",
+    addToSegment: "Tambahkan ke segmen",
+    removeFromSegment: "Keluarkan dari segmen",
+    removeNamedSegment: (name) => `Lepas dari segmen ${name}`,
+    approveDraft: "Setujui draf",
+    rejectDraft: "Tolak draf",
+    confirmApproveTitle: "Setujui draf ini?",
+    confirmApproveBody: "Draf yang disetujui akan menunggu di antrean. Tidak ada pesan yang dikirim sekarang.",
+    confirmApprove: "Setujui draf",
+    working: "Mohon tunggu",
+    done: {
+      stage: "Tahap disimpan.",
+      segmentAdded: "Berhasil ditambahkan ke segmen.",
+      segmentRemoved: "Berhasil dikeluarkan dari segmen.",
+      draftApproved: "Draf disetujui dan masuk antrean. Belum dikirim.",
+      draftRejected: "Draf ditolak.",
+    },
+    failed: {
+      inactive: "Fitur ini belum aktif.",
+      "invalid-input": "Ada data yang tidak valid. Silakan periksa dan coba lagi.",
+      "lead-not-found": "Kami tidak dapat menemukan kontak ini.",
+      "segment-not-found": "Kami tidak dapat menemukan segmen ini.",
+      "draft-not-found": "Kami tidak dapat menemukan draf ini.",
+      "reason-required": "Silakan pilih alasan.",
+      "lead-held": "Kontak ini sedang ditahan.",
+      "lead-blocked": "Kontak ini diblokir.",
+      "draft-not-pending": "Draf ini tidak lagi menunggu peninjauan.",
+      "already-in-segment": "Kontak ini sudah ada di segmen.",
+      "not-in-segment": "Kontak ini tidak ada di segmen.",
+      unknown: "Terjadi kesalahan. Silakan coba lagi.",
+    },
+  },
   draftsHeading: "Draf follow up",
   emptyDrafts: "Belum ada draf follow up.",
   draftFor: (leadName) => `Draf untuk ${leadName}`,
@@ -123,6 +177,7 @@ export const LEAD_COLD: CrmStudioLeadRow = {
   campaignId: CAMPAIGN_ID,
   campaignName: "Campaign Sintetis",
   validPhone: true,
+  held: false,
 };
 
 export const LEAD_WARM: CrmStudioLeadRow = {
@@ -158,6 +213,8 @@ export const ACTIVE_OVERVIEW: CrmStudioOverview = {
       id: "55555555-5555-4555-8555-555555555555",
       leadId: LEAD_COLD.id,
       leadName: LEAD_COLD.name,
+      held: false,
+      stage: "cold",
       campaignName: "Campaign Sintetis",
       channel: "whatsapp",
       body: "Halo, draf sintetis yang belum terkirim.",
@@ -175,12 +232,30 @@ export const INACTIVE_OVERVIEW: CrmStudioOverview = {
 };
 
 export interface FakeStudioPort extends StudioPort {
-  calls: { overview: number; leads: Array<{ stage: CrmStudioStageFilter; campaignId: string | null }>; lead: string[] };
+  calls: {
+    overview: number;
+    leads: Array<{ stage: CrmStudioStageFilter; campaignId: string | null }>;
+    lead: string[];
+    setStage: Array<{ leadId: string; stage: string; reason: string | null }>;
+    addSegment: Array<{ leadId: string; segmentId: string }>;
+    removeSegment: Array<{ leadId: string; segmentId: string }>;
+    approveDraft: string[];
+    rejectDraft: string[];
+  };
 }
 
 export function createFakeStudioPort(overview: CrmStudioOverview = ACTIVE_OVERVIEW): FakeStudioPort {
   const allLeads = [LEAD_COLD, LEAD_WARM];
-  const calls: FakeStudioPort["calls"] = { overview: 0, leads: [], lead: [] };
+  const calls: FakeStudioPort["calls"] = {
+    overview: 0,
+    leads: [],
+    lead: [],
+    setStage: [],
+    addSegment: [],
+    removeSegment: [],
+    approveDraft: [],
+    rejectDraft: [],
+  };
   return {
     calls,
     getOverview: async () => {
@@ -210,6 +285,7 @@ export function createFakeStudioPort(overview: CrmStudioOverview = ACTIVE_OVERVI
           cta: "Jadwalkan demo",
           conversationStep: 1,
           segments: ["Segmen Sintetis"],
+          segmentIds: [SEGMENT_ID],
           messages: [
             {
               id: "66666666-6666-4666-8666-666666666666",
@@ -223,6 +299,29 @@ export function createFakeStudioPort(overview: CrmStudioOverview = ACTIVE_OVERVI
           updatedAt: "2026-12-13T01:00:00.000Z",
         },
       };
+    },
+    setStage: async (input) => {
+      calls.setStage.push(input);
+      if ((input.stage === "blokir" || input.stage === "tunda") && input.reason === null) {
+        return { done: false, reason: "reason-required" as const };
+      }
+      return { done: true, reason: null };
+    },
+    addSegment: async (input) => {
+      calls.addSegment.push(input);
+      return { done: true, reason: null };
+    },
+    removeSegment: async (input) => {
+      calls.removeSegment.push(input);
+      return { done: true, reason: null };
+    },
+    approveDraft: async (draftId) => {
+      calls.approveDraft.push(draftId);
+      return { done: true, reason: null };
+    },
+    rejectDraft: async (draftId) => {
+      calls.rejectDraft.push(draftId);
+      return { done: true, reason: null };
     },
   };
 }

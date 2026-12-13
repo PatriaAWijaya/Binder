@@ -18,6 +18,11 @@ function createCrmStudioPort(): StudioPort {
     getOverview: () => port.getCrmStudioOverview(),
     getLeads: (input) => port.getCrmStudioLeads(input),
     getLead: (leadId) => port.getCrmStudioLead({ leadId }),
+    setStage: (input) => port.setCrmStudioLeadStage(input),
+    addSegment: (input) => port.addCrmStudioLeadSegment(input),
+    removeSegment: (input) => port.removeCrmStudioLeadSegment(input),
+    approveDraft: (draftId) => port.approveCrmStudioDraft({ draftId }),
+    rejectDraft: (draftId) => port.rejectCrmStudioDraft({ draftId }),
   };
 }
 
@@ -68,6 +73,10 @@ export function CrmStudioSection(): JSX.Element {
         return t("crm.studio.messageStatus.replied");
       case "gagal":
         return t("crm.studio.messageStatus.failed");
+      case "antrean":
+        return t("crm.studio.messageStatus.queued");
+      case "ditolak":
+        return t("crm.studio.messageStatus.rejected");
       default:
         return value;
     }
@@ -162,6 +171,60 @@ export function CrmStudioSection(): JSX.Element {
     emptyCampaigns: t("crm.studio.emptyCampaigns"),
     channelLabel,
     campaignStatusLabel,
+    held: t("crm.studio.held"),
+    action: {
+      stageHeading: t("crm.studio.action.stageHeading"),
+      newStageLabel: t("crm.studio.action.newStageLabel"),
+      reasonLabel: t("crm.studio.action.reasonLabel"),
+      chooseReason: t("crm.studio.action.chooseReason"),
+      reasonLabelFor: {
+        "asked-to-stop": t("crm.studio.action.reason.askedToStop"),
+        "wrong-number": t("crm.studio.action.reason.wrongNumber"),
+        "not-interested": t("crm.studio.action.reason.notInterested"),
+        "asked-later": t("crm.studio.action.reason.askedLater"),
+        "busy-now": t("crm.studio.action.reason.busyNow"),
+        "waiting-decision": t("crm.studio.action.reason.waitingDecision"),
+        other: t("crm.studio.action.reason.other"),
+      },
+      saveStage: t("crm.studio.action.saveStage"),
+      confirmBlockTitle: t("crm.studio.action.confirmBlockTitle"),
+      confirmBlockBody: t("crm.studio.action.confirmBlockBody"),
+      confirmBlock: t("crm.studio.action.confirmBlock"),
+      cancel: t("crm.studio.action.cancel"),
+      segmentHeading: t("crm.studio.action.segmentHeading"),
+      segmentLabel: t("crm.studio.action.segmentLabel"),
+      chooseSegment: t("crm.studio.action.chooseSegment"),
+      addToSegment: t("crm.studio.action.addToSegment"),
+      removeFromSegment: t("crm.studio.action.removeFromSegment"),
+      removeNamedSegment: (name) => t("crm.studio.action.removeNamedSegment", { name }),
+      approveDraft: t("crm.studio.action.approveDraft"),
+      rejectDraft: t("crm.studio.action.rejectDraft"),
+      confirmApproveTitle: t("crm.studio.action.confirmApproveTitle"),
+      confirmApproveBody: t("crm.studio.action.confirmApproveBody"),
+      confirmApprove: t("crm.studio.action.confirmApprove"),
+      working: t("crm.studio.action.working"),
+      done: {
+        stage: t("crm.studio.action.done.stage"),
+        segmentAdded: t("crm.studio.action.done.segmentAdded"),
+        segmentRemoved: t("crm.studio.action.done.segmentRemoved"),
+        draftApproved: t("crm.studio.action.done.draftApproved"),
+        draftRejected: t("crm.studio.action.done.draftRejected"),
+      },
+      failed: {
+        inactive: t("crm.studio.action.failed.inactive"),
+        "invalid-input": t("crm.studio.action.failed.invalidInput"),
+        "lead-not-found": t("crm.studio.action.failed.leadNotFound"),
+        "segment-not-found": t("crm.studio.action.failed.segmentNotFound"),
+        "draft-not-found": t("crm.studio.action.failed.draftNotFound"),
+        "reason-required": t("crm.studio.action.failed.reasonRequired"),
+        "lead-held": t("crm.studio.action.failed.leadHeld"),
+        "lead-blocked": t("crm.studio.action.failed.leadBlocked"),
+        "draft-not-pending": t("crm.studio.action.failed.draftNotPending"),
+        "already-in-segment": t("crm.studio.action.failed.alreadyInSegment"),
+        "not-in-segment": t("crm.studio.action.failed.notInSegment"),
+        unknown: t("crm.studio.action.failed.unknown"),
+      },
+    },
     draftsHeading: t("crm.studio.draftsHeading"),
     emptyDrafts: t("crm.studio.emptyDrafts"),
     draftFor: (leadName) => t("crm.studio.draftFor", { name: leadName }),
