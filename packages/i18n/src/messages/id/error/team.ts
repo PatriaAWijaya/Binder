@@ -53,6 +53,11 @@ export const messages = {
   "error.team.tooManySignInAttempts": "Terlalu banyak percobaan masuk. Coba lagi nanti.",
   "error.team.clientUpdateRequired": "Perbarui klien BINDER ini sebelum terhubung ke host ini.",
   "error.team.hostUpdateRequired": "Perbarui BINDER di host sebelum terhubung.",
+  "error.team.serverSafeMode": "Server ini dalam mode aman karena BINDER di dalamnya tidak dapat berjalan.",
+  "error.team.serverSafeModeNewerDatabase":
+    "BINDER {version} di server ini tidak dapat membuka datanya, karena data tersebut disimpan oleh versi BINDER yang lebih baru. Rilis BINDER yang lebih baru di server akan memperbaikinya.",
+  "error.team.serverSafeModeStartFailed":
+    "BINDER {version} di server ini berhenti setelah gagal berjalan berkali-kali. Rilis BINDER yang lebih baru di server akan memperbaikinya.",
   "error.team.sidebarLayoutUnavailable": "Tata letak sidebar tidak tersedia.",
   "error.team.providersUnsupported": "Pengaturan penyedia tidak didukung koneksi ini.",
   "error.team.providerNotManaged": "BINDER tidak mengelola CLI penyedia ini.",
@@ -60,6 +65,7 @@ export const messages = {
   "error.team.channelContextUnsupported": "Koneksi ini tidak mendukung percakapan baru atau pemadatan di kanal.",
   "error.team.channelPictureUnsupported": "Gambar kanal tidak didukung koneksi ini.",
   "error.team.channelDeleteUnsupported": "Penghapusan kanal tidak didukung koneksi ini.",
+  "error.team.routineCheckScriptsUnsupported": "Skrip pemeriksaan rutinitas tidak didukung oleh koneksi ini.",
   "error.team.historyDeleteUnsupported": "Penghapusan riwayat tidak didukung koneksi ini.",
   "error.team.channelTaskCancelUnsupported": "Pembatalan tugas kanal tidak didukung koneksi ini.",
   "error.team.membersCannotDeleteChannels": "Anggota tidak dapat menghapus kanal.",
@@ -101,6 +107,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "Pertanyaan sampingan tidak didukung koneksi ini.",
   "error.team.liveVoiceUnsupported":
     "Company ini tidak mendukung suara live Codex. Perbarui BINDER di komputer yang menjalankannya.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Server ini tidak mendukung suara langsung Gemini. Perbarui BINDER di komputer yang menjalankannya.",
   "error.team.routineFlowsUnsupported":
     "Company ini tidak mendukung alur rutinitas. Perbarui BINDER di komputer yang menjalankannya.",
   "error.team.routineCanvasTooLarge":
@@ -123,6 +131,7 @@ export const messages = {
   "error.team.routineResultsUnsupported": "Tujuan rutinitas tidak didukung koneksi ini.",
   "error.team.agentMemoryLimitUnsupported": "Batas memori agen tidak didukung koneksi ini.",
   "error.team.agentFoldersUnsupported": "Folder agen tidak didukung koneksi ini.",
+  "error.team.channelFoldersUnsupported": "Folder kanal tidak didukung oleh koneksi ini.",
   "error.team.folderUnavailable": "Folder ini tidak tersedia di komputer host.",
   "error.team.memoryReviewUnsupported": "Tinjauan memori tidak didukung koneksi ini.",
   "error.team.skillLearningUnsupported": "Pembelajaran skill tidak didukung koneksi ini.",
@@ -130,6 +139,10 @@ export const messages = {
   "error.team.promptCacheTtlUnsupported": "Waktu cache prompt tidak didukung koneksi ini.",
   "error.team.claudeUserSetupUnsupported": "Koneksi ini tidak mendukung sakelar penyiapan Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "Koneksi ini tidak mendukung ukuran pemadatan Claude.",
+  "error.team.contextCompactionSizesUnsupported": "Koneksi ini tidak mendukung ukuran pemadatan untuk penyedia ini.",
+  "error.team.mediaApprovalCreditsInvalid": "Masukkan bilangan bulat kredit dari 0 sampai 100.000.",
+  "error.team.googleAppsUsageUnsupported": "Koneksi ini tidak mendukung penggunaan aplikasi Google.",
+  "error.team.googleAppsLimitInvalid": "Masukkan bilangan bulat kredit dari 0 sampai 100.000, atau nonaktifkan batas.",
   "error.team.providerEnvironmentUnsupported": "Koneksi ini tidak mendukung variabel penyedia.",
   "error.team.modelVisibilityUnsupported": "Daftar model tidak didukung koneksi ini.",
   "error.team.providerDefaultUnsupported": "Penyedia default tidak didukung koneksi ini.",
@@ -223,6 +236,7 @@ export const messages = {
   "error.team.signInRelayUsed": "Masuk ini sudah dikirim.",
   "error.team.signInRelayMismatch": "Alamat ini bukan dari masuk ini.",
   "error.team.signInRelayLinkUnknown": "Tidak ada agen di company ini yang menampilkan tautan masuk ini.",
+  "error.team.hostSharedInstructionsUnsupported": "Tentang saya dan aturan tidak didukung oleh koneksi ini.",
   "error.team.hostPersonalityUnsupported": "Kepribadian company tidak didukung koneksi ini.",
   "error.team.agentWaitsUnsupported": "Wait terbuka tidak didukung koneksi ini.",
   "error.team.pendingApprovalUnsupported": "Membaca seluruh persetujuan tidak didukung koneksi ini.",
@@ -233,4 +247,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "Proses latar belakang tidak didukung koneksi ini.",
   "error.team.providerUseUnsupported": "Mengaktifkan dan menonaktifkan penyedia tidak didukung koneksi ini.",
   "error.team.providerUseInvalid": "Penyedia ini tidak punya sakelar nyala/mati.",
+  "error.team.mediaApprovalChoiceUnsupported":
+    "Server ini tidak mendukung pilihan model dalam persetujuan media. Perbarui BINDER di server.",
 } as const satisfies PartialTranslation<typeof source>;

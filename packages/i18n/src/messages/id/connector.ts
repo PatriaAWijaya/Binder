@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/connector";
 
 export const messages = {
+  "connector.github.title": "GitHub",
   "connector.github.description":
     "Setiap agen di komputer ini dapat memakai repositori, issue, dan pull request GitHub Anda, serta gh dan git.",
   "connector.github.connect": "Hubungkan GitHub",
@@ -65,6 +66,7 @@ export const messages = {
   "connector.dangerZone": "Zona bahaya",
   "connector.statusUnknown": "Tidak diketahui",
   "connector.readFailed": "BINDER tidak dapat membaca status koneksi ini.",
+  "connector.slack.title": "Slack",
   "connector.slack.description":
     "Orang menyebut @BINDER di Slack atau mengirim pesan langsung. Orkestrator Slack bertanya ke agen yang tepat lalu menjawab.",
   "connector.slack.statusConnected": "Terhubung",
@@ -141,6 +143,7 @@ export const messages = {
     one: "{count} ruang kerja · Orkestrator Slack menjawab",
     other: "{count} ruang kerja · Orkestrator Slack menjawab",
   },
+  "connector.discord.title": "Discord",
   "connector.discord.description":
     "Orang menyebut @BINDER di kanal server Discord. Orkestrator Discord bertanya ke agen yang tepat lalu menjawab.",
   "connector.discord.statusConnected": "Terhubung",
@@ -232,6 +235,7 @@ export const messages = {
   "connector.discord.accessRoleDeleted": "{role} (dihapus)",
   "connector.discord.accessSave": "Simpan",
   "connector.discord.accessHostUpdate": "Perbarui BINDER di {host} untuk memilih peran.",
+  "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "Tambahkan bot BINDER ke grup Telegram atau buka chat langsung dengannya. Orkestrator Telegram bertanya ke agen yang tepat lalu menjawab.",
   "connector.telegram.statusConnected": "Terhubung",
@@ -312,6 +316,7 @@ export const messages = {
     "Ini chat terakhir, jadi Orkestrator Telegram dan percakapannya dihapus dari BINDER.",
   "connector.telegram.keep": "Tetap terhubung",
   "connector.telegram.close": "Tutup",
+  "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description":
     "Tautkan nomor WhatsApp ke komputer ini. Orkestrator WhatsApp bertanya ke agen yang tepat lalu menjawab.",
   "connector.whatsapp.descriptionHost":
@@ -461,6 +466,7 @@ export const messages = {
   "connector.whatsapp.requestDetail": "Kode {code} · {number}",
   "connector.whatsapp.approve": "Setujui",
   "connector.whatsapp.deny": "Tolak",
+  "connector.onePassword.title": "1Password",
   "connector.onePassword.description":
     "Bagikan brankas 1Password khusus dengan BINDER lewat akun layanan, agar agen dapat masuk ke situs di browser BINDER.",
   "connector.onePassword.howItWorks":
@@ -490,6 +496,7 @@ export const messages = {
     "Sebagai ganti langkah ini, tempel token akun layanan dari 1Password.com.",
   "connector.onePassword.useTokenAction": "Pakai token",
   "connector.onePassword.tokenLabel": "Token akun layanan",
+  "connector.onePassword.tokenPlaceholder": "ops_…",
   "connector.onePassword.connectWithToken": "Hubungkan",
   "connector.onePassword.approveInApp": "Setujui permintaan di app 1Password",
   "connector.onePassword.cancel": "Batal",
@@ -514,6 +521,7 @@ export const messages = {
     "{host} terhubung dengan token akun layanan. Di 1Password.com, buat akun layanan yang hanya dapat membaca brankas yang Anda bagikan dengan BINDER, lalu tempel tokennya di sini. {host} memeriksa token dan menyimpannya; komputer ini tidak. Agen tidak pernah melihat kata sandi.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} melupakan token. Brankas dan akun layanan tetap di 1Password; hapus di sana bila tidak lagi Anda butuhkan.",
+  "connector.bitwarden.title": "Bitwarden",
   "connector.bitwarden.description": "Isi login browser dari Bitwarden.",
   "connector.bitwarden.setup":
     "Pasang Bitwarden CLI dan masuk dengan bw login. Buat folder bernama Shared with BINDER dan letakkan hanya login yang boleh dipakai agen di dalamnya. Jalankan bw unlock --raw lalu tempel kunci sesi di bawah. Jangan tempel kata sandi utama Anda.",
@@ -542,11 +550,13 @@ export const messages = {
   "connector.bitwarden.folderTitle": "Folder bersama",
   "connector.bitwarden.folderDescription":
     "Pindahkan login ke folder ini di Bitwarden agar agen dapat masuk dengannya. Hapus untuk berhenti.",
+  "connector.bitwarden.folderName": "Dibagikan dengan BINDER",
   "connector.bitwarden.folderKind": "Folder di Bitwarden",
   "connector.bitwarden.clientId": "client_id kunci API",
   "connector.bitwarden.clientSecret": "client_secret kunci API",
   "connector.bitwarden.masterPassword": "Kata sandi utama",
   "connector.bitwarden.connecting": "Menghubungkan",
+  "connector.protonPass.title": "Proton Pass",
   "connector.protonPass.description": "Biarkan agen masuk ke situs dengan login di brankas Proton Pass bersama.",
   "connector.protonPass.descriptionHost":
     "Biarkan agen di {host} masuk ke situs dengan login di brankas Proton Pass bersama.",
@@ -554,11 +564,13 @@ export const messages = {
   "connector.protonPass.moreWays": "Cara lain untuk menghubungkan",
   "connector.protonPass.useKey": "Pakai kunci akses",
   "connector.protonPass.keyLabel": "Kunci akses",
+  "connector.protonPass.keyPlaceholder": "pst_…",
   "connector.protonPass.setupTitle": "Siapkan",
   "connector.protonPass.setupDescription":
     "Penghubungan membuka halaman masuk Proton di browser Anda. Kemudian BINDER membuat brankas bersama dan hanya menyimpan kunci baca saja untuknya.",
   "connector.protonPass.setupDescriptionHost":
     "Penghubungan membuka halaman masuk Proton di browser Anda. Kemudian {host} membuat brankas bersama dan hanya menyimpan kunci baca saja untuknya.",
+  "connector.protonPass.vaultName": "Dibagikan dengan BINDER",
   "connector.protonPass.vaultSetup":
     "BINDER membuat brankas ini saat Anda menghubungkan. Pindahkan login ke dalamnya untuk membagikannya.",
   "connector.protonPass.showSteps": "Tampilkan langkah",

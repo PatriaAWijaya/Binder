@@ -90,6 +90,7 @@ export const messages = {
   "sitePage.pricing.title": "Harga BINDER",
   "sitePage.pricing.description":
     "Company terkelola dan lisensi untuk tim. BINDER gratis untuk pemakaian pribadi di komputer Anda sendiri.",
+  "sitePage.pricing.imageAlt": "Tim kecil. Ide cemerlang. Tiga agen BINDER di bawah kubah kaca",
   "sitePage.pricing.heading": "Harga",
   // The first block of the pricing page, above the order form.
   "sitePage.pricing.personal.title": "Pemakaian pribadi gratis",
@@ -109,6 +110,7 @@ export const messages = {
   "sitePage.teams.title": "BINDER untuk Tim",
   "sitePage.teams.description":
     "Jalankan BINDER di infrastruktur terkelola atau biarkan kami merancang penerapan kustom sesuai tim, alur kerja, dan sistem yang sudah ada.",
+  "sitePage.teams.imageAlt": "Rencana besar. Lebih baik bersama. Dua agen BINDER dihubungkan oleh jembatan kertas",
   // {team} is a row of agent avatars. The word before {team} stays on one line with the avatars.
   "sitePage.teams.hero.heading": "Bawa tim {team} rekan kerja AI ke perusahaan Anda",
   "sitePage.teams.setups.heading": "Pilih penyiapan yang cocok untuk tim Anda",
@@ -162,6 +164,7 @@ export const messages = {
   "sitePage.contact.title": "Hubungi tim BINDER",
   "sitePage.contact.description":
     "Kirim pesan ke tim BINDER tentang penyiapan kustom, kemitraan, atau pers. Setiap pesan dibaca oleh seseorang.",
+  "sitePage.contact.imageAlt": "Tim kecil. Selalu siap. Agen BINDER di sekitar planet kertas",
   "sitePage.contact.heading": "Bicara dengan tim",
   "sitePage.contact.intro": "Ceritakan apa yang Anda butuhkan. Seseorang di tim BINDER membaca setiap pesan.",
   // The other ways to reach the team. Discord, GitHub and X are names.

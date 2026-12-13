@@ -153,8 +153,12 @@ export const messages = {
   // {name} is a server that signed in earlier with the command. The app is not connected to it now.
   "server.install.offline": "{name} sedang offline.",
   "server.install.expired": "Perintah ini kedaluwarsa. Buat yang baru.",
+  "server.install.agentPrompt":
+    'Pasang BINDER di company Linux ini dan masukkan ke akun BINDER saya.\nJalankan perintah ini sebagai root. Perintah ini tidak mengajukan pertanyaan dan memerlukan beberapa menit:\n\n{command}\n\nPerintah ini berakhir dengan baris "BINDER is connected to your account." dan kode keluar 0.\nPerintah ini hanya berlaku sekali, selama 15 menit. Jangan simpan di mana pun.',
   // Puts an SSH task into the composer of the open chat.
   "server.install.setUpWithAgent": "Siapkan dengan agen",
+  "server.install.sshAgentPrompt":
+    "Hubungkan lewat SSH ke company Linux saya dan pasang BINDER di sana sebagai company.\n\nAlamat SSH (user@host):",
   // Shown over the plans when the account has the maximum number of hosted servers. The plans are disabled.
   "server.add.limit.title": "Akun ini sudah mencapai jumlah company maksimum",
   "server.add.limit.description": {
@@ -790,6 +794,17 @@ export const messages = {
     "Natural: agen mengirim pembaruan singkat selagi bekerja, dan chat menampilkannya. Klasik: agen menjawab sekali, saat selesai.",
   "server.settings.responseStyleNatural": "Natural",
   "server.settings.responseStyleClassic": "Klasik",
+  "server.settings.customBehavior": "Perilaku khusus",
+  "server.settings.customBehaviorDescription":
+    "Beri tahu setiap agen tentang Anda dan cara berperilaku. Agen memakai teks ini di chat setiap anggota server ini.",
+  "server.settings.aboutUser": "Tentang saya",
+  "server.settings.aboutUserResize": "Ubah ukuran Tentang saya",
+  "server.settings.aboutUserPlaceholder": "Nama Anda, pekerjaan Anda, dan hal yang perlu diketahui agen tentang Anda.",
+  "server.settings.sharedRules": "Aturan untuk setiap agen",
+  "server.settings.sharedRulesResize": "Ubah ukuran aturan",
+  "server.settings.sharedRulesPlaceholder":
+    "Misalnya: Tulis dalam bahasa Inggris Britania. Tanyakan dulu sebelum mengirim email.",
+  "server.settings.sharedInstructionsLoadFailed": "Tidak dapat memuat Tentang saya dan aturan.",
   "server.settings.personalityLoadFailed": "Kepribadian company tidak dapat dimuat.",
   // The setup page of a server in a container, such as an Umbrel app (ServerSetupScreen.tsx).
   "server.setup.pageTitle": "Company BINDER",

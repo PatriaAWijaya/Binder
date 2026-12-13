@@ -249,6 +249,17 @@ export const messages = {
     "Server menolak akun yang Anda pakai untuk masuk. Periksa apakah akun ini dapat memakai layanan. Untuk memakai akun lain, keluar, lalu masuk lagi.",
   "error.backend.mcpSignInClientRefused":
     "Server masuk tidak menerima BINDER saat masuk selesai. Masuk lagi: BINDER mendaftar lagi ke server.",
+  "error.backend.googleMcpDailyLimit":
+    "{service} mencapai batas BINDER hari ini untuk akun Google ini. Layanan akan berfungsi lagi besok.",
+  "error.backend.googleMcpLimited": "Google membatasi penggunaan {service} untuk sementara. Coba lagi nanti.",
+  "error.backend.googleAppsLimitReached":
+    "{service} berhenti: server ini sudah memakai batas kredit bulanan untuk aplikasi Google. Pemilik atau admin dapat mengubah batas di Pengaturan server > Aplikasi Google.",
+  "error.backend.googleAppsNoCredits":
+    "{service} berhenti: server ini tidak memiliki kredit yang cukup untuk panggilan aplikasi Google berikutnya. Pemilik atau admin dapat membeli kredit di Pengaturan server > Aplikasi Google.",
+  "error.backend.googleAppsCreditsUnavailable":
+    "BINDER tidak dapat memperoleh kredit untuk panggilan {service} sekarang. Coba lagi nanti.",
+  "error.backend.googleAppsMonthlyLimit":
+    "Server ini tidak memiliki sisa panggilan aplikasi Google berbayar bulan ini. Tambahkan kredit, lalu coba lagi.",
   "error.backend.mcpSignInAppRefused":
     "Server masuk tidak menerima aplikasi masuk server ini. Periksa client ID dan client secret aplikasi masuk, lalu masuk lagi.",
   "error.backend.mcpCommandNotFound": "Perintah tidak ditemukan: {command}",
@@ -267,6 +278,7 @@ export const messages = {
     "Server ini meminta masuk, dan BINDER masuk hanya lewat https. Ubah URL ke {url}.",
   "error.backend.mcpSignInCancelled": "Masuk dibatalkan.",
   "error.backend.mcpSignInTimedOut": "Masuk tidak selesai di browser.",
+  "error.backend.mcpSignInRefused": "Halaman masuk menolak akses. Masuk lagi.",
   "error.backend.mcpSignInResponseTimedOut": "Respons masuk tidak tiba tepat waktu.",
   "error.backend.mcpSignInMetadataUnreadable":
     "BINDER tidak dapat membaca informasi masuk server ini. Periksa alamat server lalu coba lagi.",
@@ -305,6 +317,8 @@ export const messages = {
   "error.backend.mcpOAuthRequestRefused":
     "Server MCP menolak permintaan ini, tetapi masuk ke server itu masih aktif. Mungkin akun tidak dapat memakai tool ini, atau masuk tidak memberikan semua akses yang diperlukan. Pengguna dapat memeriksa paket dan akses akun di layanan, atau masuk lagi ke server di BINDER dan mengizinkan semua akses yang diminta.",
   "error.backend.mcpServerUnreachable": "BINDER tidak dapat menjangkau server. Periksa URL dan jaringan Anda.",
+  "error.backend.mcpServerCertificateUntrusted":
+    "BINDER tidak memercayai sertifikat keamanan server ini. Pastikan komputer yang menjalankan BINDER memercayainya. Jika Anda memercayainya setelah BINDER dimulai, tutup BINDER di komputer tersebut lalu buka lagi.",
   "error.backend.mcpLocalServerOff":
     "Tidak ada server yang menjawab di {address} pada komputer ini. Jalankan server, atau nyalakan di aplikasi yang menjalankannya, lalu coba lagi.",
   "error.backend.mcpServerBlocked":
@@ -340,6 +354,8 @@ export const messages = {
   "error.backend.readBoundaryUnavailable": "Batas baca sudah tidak tersedia.",
   "error.backend.sharedFileOutside": "Berkas bersama harus berada di dalam direktori bersama.",
   "error.backend.sharedPathIsFolder": "Path bersama adalah folder, bukan berkas.",
+  "error.backend.pathIsFolder":
+    "Tautan ini mengarah ke folder, bukan berkas. Minta agen untuk memberikan tautan ke berkas di dalam folder.",
   "error.backend.sharedPathNotFile": "Path bersama bukan berkas.",
   "error.backend.workspaceFileOutside": "Berkas ruang kerja harus berada di dalam ruang kerja agen.",
   "error.backend.workspacePathNotFile": "Path ruang kerja bukan berkas.",
@@ -432,6 +448,8 @@ export const messages = {
   "error.backend.mcpServerHttpCredentials": "Server menjawab {status}. Periksa API key atau kredensial lain.",
   "error.backend.mcpServerHttpUrl":
     "Server menjawab {status}. Periksa URL. Tautan mungkin salah, kedaluwarsa, atau dihapus.",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} memblokir koneksi dari jaringan komputer yang menjalankan BINDER. Masuk lagi tidak akan membantu. Coba lagi nanti, atau gunakan jaringan lain.",
   "error.backend.mcpServerBearerKey":
     "Server ini menerima API key, bukan masuk. Di bawah Headers, atur kunci ke Authorization dan nilainya ke Bearer, spasi, dan API key Anda.",
   "error.backend.mcpSignInAppUrl": "Aplikasi masuk membutuhkan URL server yang valid.",
@@ -469,4 +487,11 @@ export const messages = {
     "Agen ini punya {count} tugas terbuka. Tutup tugas, lalu mulai atau buka tugas lain.",
   "error.backend.taskRemoteUnsupported": "Tugas hanya tersedia untuk agen di komputer ini.",
   "error.backend.taskStartFailed": "BINDER tidak dapat memulai tugas. Kerjakan di giliran ini saja.",
+  "error.backend.dashboardCardLimit": "Dasbor hanya dapat memuat {limit} kartu.",
+  "error.backend.dashboardCardGone": "Kartu tidak ada atau sudah dihapus.",
+  "error.backend.dashboardCardSize": "Kartu tidak dapat memiliki ukuran ini.",
+  "error.backend.dashboardChart": "Bagan pada kartu tidak valid.",
+  "error.backend.dashboardContent": "Judul atau isi kartu kosong atau terlalu panjang.",
+  "error.backend.dashboardRefresh": "Pembaruan otomatis memerlukan perintah dan interval dari 10 detik sampai 1 hari.",
+  "error.backend.googleSignInUnavailable": "BINDER tidak dapat menyelesaikan proses masuk Google. Coba lagi nanti.",
 } as const satisfies PartialTranslation<typeof source>;

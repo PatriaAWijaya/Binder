@@ -45,6 +45,7 @@ export const messages = {
   "browser.reload": "Muat ulang halaman",
   "browser.stopLoading": "Hentikan pemuatan",
   "browser.recording.label": "Perekaman browser aktif",
+  "browser.recording.badge": "REC",
   "browser.diagnosticErrors": {
     one: "{count} kesalahan diagnostik browser",
     other: "{count} kesalahan diagnostik browser",
@@ -144,6 +145,14 @@ export const messages = {
   "browser.dock.needsAnswer": "{name} membutuhkan jawaban Anda",
   "browser.dock.needsApproval": "{name} membutuhkan persetujuan Anda",
   "browser.dock.answerInChat": "Jawab di chat",
+  "browser.dock.held.question": "Jawab pertanyaan terlebih dahulu. Lalu kirim catatannya.",
+  "browser.dock.held.uploading": "Tunggu sampai unggahan berkas selesai. Lalu kirim lagi.",
+  "browser.dock.held.uploadFailed":
+    "Ada berkas yang gagal diunggah. Kembali ke chat untuk mencoba lagi atau menghapusnya.",
+  "browser.dock.held.voice": "Hentikan input suara. Lalu kirim lagi.",
+  "browser.dock.held.agent": "{name} tidak dapat menerima pesan sekarang. Kembali ke chat untuk melihat alasannya.",
+  "browser.dock.held.key": "Kembali ke chat dan pilih tindakan untuk kunci tersebut. Setelah itu catatan akan dikirim.",
+  "browser.dock.held.sending": "Tunggu sampai pesan terakhir terkirim. Lalu kirim lagi.",
   "browser.tab.newRight": "Tab baru di kanan",
   "browser.tab.duplicate": "Gandakan",
   "browser.tab.moveLeft": "Pindah tab ke kiri",
@@ -220,6 +229,7 @@ export const messages = {
   "browser.proxies.dialogDescription":
     "Pakai socks5, http, atau https. Nama pengguna dan kata sandi bersifat opsional, untuk tiap jenis. Kata sandi tetap terenkripsi di komputer yang menjalankan BINDER.",
   "browser.proxies.address": "Alamat",
+  "browser.proxies.addressPlaceholder": "socks5://user:password@host:1080",
   "browser.proxies.deleteUsed": {
     one: "{count} profil memakai proxy ini. Profil itu berubah menjadi Otomatis.",
     other: "{count} profil memakai proxy ini. Profil itu berubah menjadi Otomatis.",

@@ -11,6 +11,7 @@ export const messages = {
   "marketplace.category.productivity": "Produktivitas",
   "marketplace.category.research": "Riset",
   "marketplace.category.automation": "Otomatisasi",
+  "marketplace.category.marketing": "Pemasaran",
   "marketplace.category.other": "Lainnya",
   "marketplace.loadFailed": "Marketplace tidak dapat dimuat.",
   "marketplace.loading.skills": "Memuat skill",
@@ -618,6 +619,7 @@ export const messages = {
   "marketplace.auth.apiKey": "Kunci API",
   "marketplace.auth.personalApiKey": "Kunci API pribadi",
   "marketplace.auth.createKey": "Buat kunci",
+  "marketplace.skill.doc": "SKILL.md",
 
   // Skills.
   "marketplace.try.in": "Coba di {name}",
@@ -660,6 +662,7 @@ export const messages = {
   "marketplace.skills.github.reading": "Mencari skill di repositori",
   "marketplace.skills.github.trust": "BINDER tidak meninjau skill dari GitHub. Baca skill sebelum Anda menambahkannya.",
   "marketplace.skills.github.source": "GitHub · {repository} pada {commit}",
+  "marketplace.skills.github.open": "GitHub",
   "marketplace.skills.github.openName": "Buka {repository} di GitHub",
   "marketplace.skills.status.notAdded": "Belum ditambahkan",
   "marketplace.skills.status.on": "Aktif di {agents}",

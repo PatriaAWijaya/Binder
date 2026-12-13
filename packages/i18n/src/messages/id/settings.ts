@@ -416,6 +416,7 @@ export const messages = {
   "settings.profile.share.copied": "Gambar disalin",
   "settings.profile.share.copyFailed": "Tidak dapat menyalin gambar.",
   "settings.profile.share.createFailed": "Tidak dapat membuat gambar.",
+  "settings.profile.share.fileName": "binder-activity.png",
   "settings.profile.share.caption": "Enam bulan terakhir saya dengan BINDER",
   "settings.profile.activity.title": "Aktivitas di komputer ini",
   "settings.profile.activity.activeDays": {
@@ -452,6 +453,52 @@ export const messages = {
   "settings.profile.account.title": "Akun",
   "settings.profile.email.title": "Email",
   "settings.profile.email.description": "Dipakai untuk masuk ke BINDER.",
+  "settings.profile.deletion.title": "Hapus akun",
+  "settings.profile.deletion.description":
+    "BINDER menghapus akun Anda {days} hari setelah Anda mengonfirmasi. Anda dapat membatalkannya sampai saat itu.",
+  "settings.profile.deletion.paidPlans": {
+    one: "Anda membayar {count} paket. Batalkan di Penagihan, lalu tunggu sampai masa berbayarnya berakhir.",
+    other: "Anda membayar {count} paket. Batalkan di Penagihan, lalu tunggu sampai masa berbayarnya berakhir.",
+  },
+  "settings.profile.deletion.sharedServers": {
+    one: "Anda memiliki {count} server yang digunakan orang lain. Hapus orang lain tersebut, atau serahkan server ke pemilik baru.",
+    other:
+      "Anda memiliki {count} server yang digunakan orang lain. Hapus orang lain tersebut, atau serahkan server ke pemilik baru.",
+  },
+  "settings.profile.deletion.openBilling": "Buka Penagihan",
+  "settings.profile.deletion.action": "Hapus akun",
+  "settings.profile.deletion.scheduledTitle": "Penghapusan dijadwalkan",
+  "settings.profile.deletion.daysLeft": { one: "Dalam {count} hari", other: "Dalam {count} hari" },
+  "settings.profile.deletion.scheduledDescription": "BINDER menghapus akun Anda pada {date}.",
+  "settings.profile.deletion.scheduledBlocked":
+    "Jika pada tanggal tersebut Anda masih membayar paket atau memiliki server yang digunakan orang lain, BINDER membatalkan penghapusan.",
+  "settings.profile.deletion.cancel": "Batalkan penghapusan",
+  "settings.profile.deletion.cancelled": "Penghapusan akun dibatalkan. Akun Anda tetap ada.",
+  "settings.profile.deletion.loadFailed": "Tidak dapat memuat status penghapusan akun.",
+  "settings.profile.deletion.scheduleFailed": "Tidak dapat menjadwalkan penghapusan akun. Silakan coba lagi.",
+  "settings.profile.deletion.scheduleBlocked":
+    "Anda tidak dapat menghapus akun sekarang. Anda membayar paket atau memiliki server yang digunakan orang lain.",
+  "settings.profile.deletion.cancelFailed": "Tidak dapat membatalkan penghapusan akun. Silakan coba lagi.",
+  "settings.profile.deletion.dialog.title": "Hapus akun Anda?",
+  "settings.profile.deletion.dialog.description":
+    "BINDER menghapus akun Anda {days} hari setelah Anda mengonfirmasi. Sampai saat itu, Anda dapat membatalkannya.",
+  "settings.profile.deletion.dialog.timeline": "Yang akan terjadi",
+  "settings.profile.deletion.dialog.today": "Hari ini",
+  "settings.profile.deletion.dialog.todayDetail":
+    "Penghapusan dijadwalkan. Anda tetap masuk, dan Anda dapat membatalkannya di Pengaturan.",
+  "settings.profile.deletion.dialog.endDetail":
+    "BINDER menghapus akun. Setelah tanggal ini, akun tidak dapat dikembalikan.",
+  "settings.profile.deletion.dialog.deleted": "Dihapus",
+  "settings.profile.deletion.dialog.deletedProfile": "Profil, nama, dan foto Anda",
+  "settings.profile.deletion.dialog.deletedSessions": "Sesi masuk Anda di semua komputer dan ponsel",
+  "settings.profile.deletion.dialog.deletedServers":
+    "Koneksi server Anda ke BINDER, keanggotaan Anda, dan undangan Anda yang masih terbuka",
+  "settings.profile.deletion.dialog.kept": "Disimpan",
+  "settings.profile.deletion.dialog.keptLocal":
+    "Agen, chat, dan berkas di komputer dan server Anda. Semuanya tidak pernah meninggalkan tempat itu.",
+  "settings.profile.deletion.dialog.keptInvoices": "Faktur, karena diwajibkan oleh hukum.",
+  "settings.profile.deletion.dialog.hold": "Tahan untuk menghapus akun",
+  "settings.profile.deletion.dialog.holdHint": "Tahan tombol selama 2 detik.",
   "settings.profile.sessions.title": "Sesi akun",
   "settings.profile.sessions.description":
     "Sesi tetap masuk sampai Anda keluar atau memutuskannya. Memutuskan juga mengakhiri koneksi jarak jauh aktif akun ini.",
@@ -674,8 +721,15 @@ export const messages = {
     "Percakapan suara dengan agen apa pun memakai suara live OpenAI dengan proses masuk Codex Anda. Suara Anda, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
   "settings.voice.speech.codexLive.serverDescription":
     "Percakapan suara dengan agen apa pun memakai suara live OpenAI dengan proses masuk Codex company. Suara Anda, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
+  "settings.voice.geminiLive.title": "Suara langsung Gemini",
+  "settings.voice.geminiLive.description":
+    "Percakapan suara dengan agen mana pun menggunakan Gemini 4 Live dengan kunci API Gemini Anda. Suara Anda, permintaan Anda, dan balasan agen dikirim ke Google.",
+  "settings.voice.geminiLive.serverDescription":
+    "Percakapan suara dengan agen mana pun menggunakan Gemini 4 Live dengan kunci API Gemini milik server. Suara Anda, permintaan Anda, dan balasan agen dikirim ke Google.",
   "settings.voice.speech.speed.title": "Kecepatan",
   "settings.voice.speech.voice.title": "Suara",
+  "settings.voice.speech.voice.description":
+    "Berlaku untuk percakapan suara Anda berikutnya. Agen dengan suara sendiri tetap memakainya.",
   "settings.voice.speech.voice.female": "Suara perempuan {number}",
   "settings.voice.speech.voice.male": "Suara laki-laki {number}",
   "settings.voice.speech.voice.listen": "Dengarkan",
@@ -693,6 +747,7 @@ export const messages = {
   "settings.voice.server.speechSummary": "Balasan lisan · {model} · {voice}",
   "settings.voice.server.dialog.setUpTitle": "Siapkan server suara",
   "settings.voice.server.dialog.editTitle": "Ubah server suara",
+  "settings.voice.server.dialog.subtitle": "/v1/audio yang kompatibel dengan OpenAI",
   "settings.voice.server.address": "Alamat",
   "settings.voice.server.apiKey": "Kunci API (opsional)",
   "settings.voice.server.apiKeySaved": "Tersimpan",
@@ -822,4 +877,45 @@ export const messages = {
   "settings.transfer.copy.open": "Buka {server}",
   "settings.transfer.copy.loadFailed": "Agen tidak dapat dibaca",
   "settings.transfer.copy.failed": "Penyalinan tidak selesai",
+  "settings.googleApps.title": "Aplikasi Google",
+  "settings.googleApps.description": "Panggilan yang dilakukan agen ke Gmail, Google Calendar, dan Google Drive.",
+  "settings.googleApps.loadFailed": "Tidak dapat memuat penggunaan aplikasi Google.",
+  "settings.googleApps.month.title": "Bulan ini",
+  "settings.googleApps.month.description":
+    "Semua aplikasi Google di server ini berbagi {free} panggilan gratis per bulan. Setelah itu, 1 kredit = {perCredit} panggilan. Satu pencarian dihitung sebagai {search} panggilan.",
+  "settings.googleApps.month.calls": "Panggilan pada {month}",
+  "settings.googleApps.calls": { one: "{amount} panggilan", other: "{amount} panggilan" },
+  "settings.googleApps.credits": { one: "{amount} kredit", other: "{amount} kredit" },
+  "settings.googleApps.bar.pace": "sejauh ini · sekitar {amount} pada {date}",
+  "settings.googleApps.bar.summary": "{used} sejauh ini, sekitar {paced} pada {date}",
+  "settings.googleApps.bar.need": "Sekitar {credits} untuk {month}",
+  "settings.googleApps.bar.freeEnough": "Panggilan gratis cukup untuk {month}",
+  "settings.googleApps.bar.free": "Gratis",
+  "settings.googleApps.bar.credits": "Kredit",
+  "settings.googleApps.bar.expected": "Perkiraan",
+  "settings.googleApps.bar.overLimit": "Melebihi batas",
+  "settings.googleApps.bar.noCredits": "Tidak ada kredit",
+  "settings.googleApps.bar.limit": "Batas",
+  "settings.googleApps.bar.of": "{used} dari {total}",
+  "settings.googleApps.bar.setLimit": "Atur batas ke {amount}",
+  "settings.googleApps.balance.title": "Kredit server",
+  "settings.googleApps.balance.empty": "Kredit habis. Panggilan aplikasi Google dihentikan.",
+  "settings.googleApps.balance.enough": "Cukup untuk {month} dengan laju ini.",
+  "settings.googleApps.balance.runsOut": "Habis sekitar {date} dengan laju ini.",
+  "settings.googleApps.limit.title": "Batas kredit bulanan",
+  "settings.googleApps.limit.description":
+    "Saat server mencapai batas, panggilan aplikasi Google berhenti sampai {date}.",
+  "settings.googleApps.limit.value": "Batas",
+  "settings.googleApps.limit.valueDescription":
+    "1 kredit = {perCredit} panggilan, jadi {credits} = {calls} setelah panggilan gratis.",
+  "settings.googleApps.limit.unit": "kredit per bulan",
+  "settings.googleApps.stopped.limitTitle": "Aplikasi Google dihentikan untuk bulan ini",
+  "settings.googleApps.stopped.limit":
+    "Server mencapai batasnya sebesar {credits}. Naikkan batas, atau tunggu sampai {date}.",
+  "settings.googleApps.stopped.creditsTitle": "Aplikasi Google dihentikan",
+  "settings.googleApps.stopped.credits":
+    "Kredit server habis. Beli kredit, atau tunggu sampai {date} untuk panggilan gratis yang baru.",
+  "settings.googleApps.apps.title": "Menurut aplikasi",
+  "settings.googleApps.apps.description": "Semua akun Google dan anggota di server ini.",
+  "settings.googleApps.apps.bar": "{app}: {calls} pada {month}",
 } as const satisfies PartialTranslation<typeof source>;

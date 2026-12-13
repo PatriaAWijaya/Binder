@@ -18,7 +18,9 @@ export const messages = {
   "error.auth.serviceStatus": "Layanan akun mengembalikan kesalahan ({status}). Coba lagi nanti.",
   "error.auth.invalidHostedServer": "Layanan akun mengembalikan server yang dihosting tidak valid.",
   "error.auth.invalidServerClaim": "Layanan akun mengembalikan klaim server yang tidak valid.",
+  "error.auth.invalidAccountDeletion": "Layanan akun mengembalikan status penghapusan akun yang tidak valid.",
   "error.auth.codeNotSent": "BINDER tidak dapat mengirim kode masuk.",
+  "error.auth.emailUndeliverable": "Email ke alamat ini ditolak. Periksa alamatnya atau gunakan email lain.",
   "error.auth.deliveryTimeout":
     "BINDER tidak dapat mengonfirmasi pengiriman tepat waktu. Kode mungkin masih sampai; periksa pengiriman sebelum mengirim lagi.",
   "error.auth.deliveryInterrupted":

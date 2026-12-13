@@ -7,6 +7,8 @@ export const messages = {
   "queue.attachment": "Lampiran",
   "queue.hold.named": "Menunggu, {name} sedang bekerja di {channel}",
   "queue.hold.unnamed": "Menunggu, agen ini sedang bekerja di {channel}",
+  "queue.hold.providerRestart": "Menunggu, penyedia sedang dimulai ulang",
+  "queue.hold.signIn": "Menunggu, masuk ke penyedia untuk melanjutkan",
   "queue.item.label": "Pesan antrean {position}: {preview}",
   "queue.item.labelEditing": "Pesan antrean {position}, sedang diubah: {preview}",
   "queue.item.editing": "Mengubah",

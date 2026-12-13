@@ -16,4 +16,7 @@ export const messages = {
   "error.kind.permission": "Anda tidak punya izin untuk menyelesaikan tindakan ini. Minta akses ke pemilik.",
   "error.kind.rateLimit": "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
   "error.kind.service": "Layanan tidak tersedia. Tunggu sebentar, lalu coba lagi.",
+  "error.kind.clock":
+    "Koneksi aman gagal karena tanggal atau waktu di komputer yang menjalankan BINDER kemungkinan salah. Perbaiki tanggal dan waktu, lalu coba lagi.",
+  "error.kind.interrupted": "Koneksi tertutup sebelum jawaban selesai. Kirim pesan Anda lagi.",
 } as const satisfies PartialTranslation<typeof source>;

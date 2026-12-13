@@ -298,6 +298,8 @@ export const messages = {
   "crm.access.none": "Tidak ada agen",
 
   "crm.export.button": "Ekspor",
+  "crm.export.customersFile": "pelanggan",
+  "crm.export.paymentsFile": "pembayaran",
   "crm.export.done": { one: "Mengekspor {count} baris ke {file}", other: "Mengekspor {count} baris ke {file}" },
 
   "crm.form.customerTitle": "Pelanggan baru",
@@ -330,6 +332,7 @@ export const messages = {
   "crm.source.linked": "Ditautkan ke {source}. {source} menetapkan ID pelanggan.",
   "crm.source.connectTitle": "Hubungkan {source}",
   "crm.source.keyLabel": "Kunci terbatas",
+  "crm.source.keyPlaceholder": "rk_live_…",
   "crm.source.createKey": "Buat kunci di {source}",
   "crm.source.stripeKeyHelp":
     "Stripe membuka kunci hanya baca, siap dibuat. Buat kunci itu, lalu salin dan tempel di sini. BINDER hanya membaca dari Stripe.",

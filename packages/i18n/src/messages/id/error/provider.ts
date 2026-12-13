@@ -226,6 +226,8 @@ export const messages = {
     "OpenCode Go menolak API key tersimpan Anda. Kunci mungkin kedaluwarsa. Buat kunci baru di OpenCode Console, tempel di pengaturan OpenCode, lalu coba lagi.",
   "error.provider.opencodeServiceFailure":
     "OpenCode tidak dapat menyelesaikan giliran ini karena layanan lokalnya gagal. Coba lagi. Jika kesalahan berlanjut, hubungkan lagi OpenCode di Pengaturan.",
+  "error.provider.opencodeStorageFailure":
+    "OpenCode tidak dapat menyimpan giliran ini di penyimpanannya sendiri, sehingga giliran dihentikan. Kirim pesan Anda lagi. Jika ini sering terjadi, kurangi jumlah agen OpenCode yang bekerja bersamaan, dan pastikan disk memiliki ruang kosong.",
   "error.provider.opencodeRateLimited":
     "Penyedia model menolak permintaan karena batas lajunya. Tunggu beberapa menit atau pilih model lain, lalu coba lagi.\n{detail}",
   "error.provider.opencodeBilling":
@@ -236,6 +238,8 @@ export const messages = {
     "Model ini tidak dapat membaca berkas atau gambar di Chat ini. BINDER memulai sesi OpenCode baru dengan riwayat Chat. Kirim lagi pesan Anda tanpa berkas, atau pilih model yang dapat membaca berkas. Jika Anda menambahkan model ini ke penyedia kustom, kosongkan Gambar di Menerima pada pengaturannya.",
   "error.provider.opencodeContextTooSmall":
     "Chat ini tidak muat di jendela konteks model. Di Ollama atau LM Studio, muat model dengan panjang konteks yang lebih besar, lalu masukkan jendela yang sama di pengaturan penyedia BINDER. Atau pilih model yang lebih besar.",
+  "error.provider.opencodeTokensPerMinuteTooSmall":
+    "Paket penyedia model hanya menerima {limit} token per menit. Pesan ini membutuhkan {requested} token, karena juga memuat instruksi dan tool agen. Menunggu atau memperpendek pesan tidak membantu. Pilih model lain, atau paket yang lebih besar di akun penyedia.",
   "error.provider.opencodeFreeLimit":
     "Model OpenCode gratis sudah mencapai batas pemakaian. Semua model gratis berbagi batas ini. Untuk melanjutkan, tempel kunci OpenCode Go di pengaturan OpenCode, atau pilih model dari penyedia lain.",
   "error.provider.opencodeProviderFailed":
@@ -263,6 +267,10 @@ export const messages = {
     "Model OpenCode mengakhiri giliran sesudah penalarannya, tanpa jawaban. Coba lagi, atau pilih model lain.",
   "error.provider.acpNoAnswer":
     "{provider} mengakhiri giliran tanpa jawaban. Kirim lagi pesannya, atau mulai Chat baru.",
+  "error.provider.lowMemoryStopped":
+    "{provider} berhenti saat memori server ini hampir habis. Kurangi jumlah agen yang bekerja bersamaan, lalu kirim pesan lagi.",
+  "error.provider.lowMemoryStoppedHosted":
+    "{provider} berhenti saat memori server ini hampir habis. Kurangi jumlah agen yang bekerja bersamaan, lalu kirim pesan lagi. Paket yang lebih besar memberi server lebih banyak memori.",
   "error.provider.chatgptPageFailed": "BINDER tidak dapat membuka halaman koneksi ChatGPT.",
   "error.provider.noneReady": "Tidak ada penyedia agen yang siap.",
   "error.provider.claudeTurnActive": "Tunggu giliran Claude aktif sebelum memuat ulang konteksnya.",
@@ -370,6 +378,8 @@ export const messages = {
     "Muse tidak dapat memulai server MCP dan memblokir MCP di sesi ini. BINDER memulai sesi Muse baru dengan riwayat Chat. Coba lagi. Jika kesalahan berlanjut, matikan Kendali Komputer atau server MCP yang gagal untuk agen ini.",
   "error.provider.claudeSessionMissing":
     "Claude Code tidak dapat menemukan sesi tersimpan Chat ini. BINDER memulai sesi Claude Code baru dengan riwayat Chat. Coba lagi.",
+  "error.provider.claudeMcpHistoryRefused":
+    "Model tidak dapat membaca panggilan tool sebelumnya di chat ini. BINDER memulai sesi Claude Code baru dengan riwayat chat. Coba lagi. Jika error berlanjut, pilih model lain.",
   "error.provider.grokSignIn": "Jalankan `grok login` atau atur XAI_API_KEY untuk memakai Grok.",
   "error.provider.acpSignInTimedOut": "Masuk kehabisan waktu.",
   "error.provider.acpSignInStopped": "Masuk berhenti sebelum selesai.",
@@ -541,4 +551,10 @@ export const messages = {
   "error.provider.registryBindingChanged": "Agen kustom berubah selama pemasangan. Coba lagi.",
   "error.provider.registryInstallFailed": "Pemasangan agen gagal. Pemasangan sebelumnya tidak berubah.",
   "error.provider.registryRemoveBusy": "Tunggu pemasangan agen dan pekerjaan ACP aktif selesai sebelum menghapusnya.",
+  "error.provider.serviceUnreachableTryAgain":
+    "{provider} tidak dapat terhubung ke layanannya. Periksa koneksi internet Anda, lalu coba lagi.",
+  "error.provider.acpModelNotOffered":
+    "{provider} saat ini tidak menawarkan {model}. Pilih model lain untuk agen ini, lalu coba lagi.",
+  "error.provider.antigravityLicenseRefused":
+    "Google menyatakan akun Anda tidak memiliki lisensi untuk memakai model ini. Pilih model lain, lalu kirim pesan Anda lagi.\n{detail}",
 } as const satisfies PartialTranslation<typeof source>;

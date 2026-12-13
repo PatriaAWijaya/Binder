@@ -42,6 +42,12 @@ export const messages = {
   "mobile.channel.chat.deletedNotice": "Kanal dihapus. Pratinjau saja.",
   "mobile.channel.chat.waitBusy": "Menunggu, {name} sedang bekerja di {channel}",
   "mobile.channel.chat.waitFull": "Menunggu, {name} mulai saat tugas yang berjalan selesai",
+  "mobile.channel.chat.waitPlace": "Menunggu, {name} mulai saat ada tempat kosong. Sedang bekerja: {working}",
+  "mobile.channel.chat.waitFolder": "Menunggu, {holder} memakai folder {folder} sebelum {name}",
+  "mobile.channel.chat.waitBrowser": "Menunggu, {holder} memakai browser sebelum {name}",
+  "mobile.channel.chat.waitLimit": "Menunggu, {name} mencapai batas penggunaan",
+  "mobile.channel.chat.waitLimitReset": "Menunggu, {name} mencapai batas penggunaan hingga {reset}",
+  "mobile.channel.chat.waitWork": "Menunggu, {name} mulai saat pekerjaannya saat ini selesai",
   "mobile.channel.records.loadFailed": "Pengaturan kanal tidak dapat dimuat.",
   "mobile.channel.records.gone": "Item ini sudah tidak tersedia.",
   "mobile.channel.records.enabled": "Diaktifkan",
@@ -76,6 +82,9 @@ export const messages = {
   "mobile.channel.form.deselectAll": "Batalkan semua pilihan",
   "mobile.channel.form.memories": "Memori",
   "mobile.channel.form.routines": "Rutinitas",
+  "mobile.channel.folders.description":
+    "Semua anggota {channel} dapat mengubah berkas dan menjalankan perintah di folder ini.",
+  "mobile.channel.folders.removeBody": "Anggota {channel} tidak lagi dapat mengubah berkas di {folder}",
   "mobile.channel.form.deleteTitle": "Hapus kanal?",
   "mobile.channel.form.deleteBody":
     "Kanal ini berhenti. Riwayatnya tetap ada di Kanal yang dihapus hanya untuk pratinjau. Anda dapat memulihkannya dari sana. Agen anggota tetap disimpan.",
@@ -134,4 +143,8 @@ export const messages = {
   "mobile.channel.picture.icon.store": "Toko",
   "mobile.channel.picture.icon.workflow": "Alur kerja",
   "mobile.channel.picture.icon.card": "Kartu",
+  "mobile.channel.list.loadFailed": "Tidak dapat memuat kanal.",
+  "mobile.channel.actions.loadFailed": "Tidak dapat memuat tindakan tugas.",
+  "mobile.channel.actions.refreshFailedTitle": "Tidak dapat menyegarkan riwayat",
+  "mobile.channel.actions.changeFailedTitle": "Tidak dapat mengubah tugas",
 } as const satisfies PartialTranslation<typeof source>;

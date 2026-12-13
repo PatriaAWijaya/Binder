@@ -31,5 +31,6 @@ export const messages = {
   "error.host.tenantShutdownTimeout": "Shutdown tenant kehabisan waktu. Tidak ada penggantian aplikasi yang dimulai.",
   "error.host.tenantHealthMissing":
     "Laporan kesehatan tenant hilang atau tidak sehat sesudah restart. Periksa sesi tenant sebelum pembaruan lain.",
+  "error.host.sharedInstructionsInvalid": "Teks ini tidak valid atau terlalu panjang.",
   "error.host.personalityInvalid": "Gaya respons ini tidak dikenal.",
 } as const satisfies PartialTranslation<typeof source>;

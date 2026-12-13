@@ -6,6 +6,7 @@ export const messages = {
   "mobile.share.signInDescription":
     "Pindai kode QR di BINDER pada komputer Anda. Lalu Anda dapat memilih agen yang menerima yang Anda bagikan.",
   "mobile.share.reading": "Membaca yang Anda bagikan…",
+  "mobile.share.readFailedTitle": "Tidak dapat membaca yang dibagikan",
   "mobile.share.readFailed": "BINDER tidak dapat membaca yang Anda bagikan. Bagikan lagi.",
   "mobile.share.content": "Untuk dibagikan",
   "mobile.share.footer": "Chat terbuka dengan ini di kolom pesan. Tidak ada yang terkirim sampai Anda mengirimnya.",

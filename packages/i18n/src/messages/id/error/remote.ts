@@ -81,6 +81,17 @@ export const messages = {
   "error.remote.requestFailed": "Permintaan jarak jauh gagal.",
   "error.remote.pinnedKeyMissing": "Host jarak jauh tidak punya kunci perangkat yang dipin.",
   "error.remote.hostDidNotConnect": "Host WebRTC tidak terhubung.",
+  "error.remote.hostKeyMissing":
+    "BINDER tidak dapat memverifikasi server ini karena kunci keamanannya hilang atau berubah. Minta pemilik server untuk memeriksa server.",
+  "error.remote.connectionNotStarted":
+    "BINDER tidak dapat memulai koneksi ke server ini. Jika berlanjut, tutup BINDER lalu buka lagi.",
+  "error.remote.connectionServiceUnreachable":
+    "Komputer ini tidak dapat menjangkau layanan koneksi BINDER. Periksa koneksi internetnya. BINDER akan terhubung lagi secara otomatis.",
+  "error.remote.deviceConnectionServiceUnreachable":
+    "Perangkat ini tidak dapat menjangkau layanan koneksi BINDER. Periksa koneksi internet dan VPN-nya. BINDER akan terhubung lagi secara otomatis.",
+  "error.remote.serverAnswerTimeout": "Server tidak menjawab tepat waktu. BINDER akan terhubung lagi secara otomatis.",
+  "error.remote.signInConnectionClosed":
+    "Koneksi ke server tertutup saat masuk. Jika berlanjut, pastikan tanggal dan waktu di server dan di perangkat ini sudah benar.",
   "error.remote.connectionCancelled": "Koneksi jarak jauh dibatalkan.",
   "error.remote.hostDisconnected": "Host WebRTC terputus.",
   "error.remote.eventGap": "Urutan event host ada yang hilang.",
@@ -178,6 +189,8 @@ export const messages = {
   "error.remote.iceFailed":
     "Koneksi langsung ke host tidak dapat dibuat. Firewall, VPN, atau proxy dapat memblokirnya.",
   "error.remote.iceDisconnected": "Koneksi langsung ke host terputus.",
+  "error.remote.webrtcBlocked":
+    "Perangkat ini memblokir koneksi yang dibutuhkan BINDER. Jika Mode Isolasi aktif, nonaktifkan untuk BINDER di Pengaturan > Privasi & Keamanan > Mode Isolasi.",
   "error.remote.directoryUnreachable": "BINDER tidak dapat menjangkau layanan BINDER. Periksa koneksi Anda.",
   "error.remote.directoryTimeout": "Layanan BINDER tidak menjawab tepat waktu. Coba lagi.",
   "error.remote.inviteAlreadyUsed": "Undangan ini sudah dipakai. Minta undangan baru.",
