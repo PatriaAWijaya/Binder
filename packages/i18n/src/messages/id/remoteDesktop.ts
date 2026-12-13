@@ -19,9 +19,9 @@ export const messages = {
   "remoteDesktop.openFailed": "Tidak dapat membuka desktop",
   "remoteDesktop.notSharingTitle": "{name} tidak membagikan layarnya",
   "remoteDesktop.notSharingDescription":
-    "Company memblokir BINDER merekam layarnya. Di company itu, buka System Settings → Privacy & Security → Screen Recording, nyalakan BINDER, lalu coba lagi di sini.",
-  "remoteDesktop.setup.check.screenRecording": "Perekaman Layar",
-  "remoteDesktop.setup.check.accessibility": "Aksesibilitas",
+    "Sunshine.app, pembantu yang menangkap layar, belum punya akses Perekaman Layar di company itu. Di company itu, buka System Settings → Privacy & Security → Screen Recording, tambahkan Sunshine.app dan nyalakan, lalu coba lagi di sini. Menyalakan BINDER saja tidak memberi izin desktop jarak jauh.",
+  "remoteDesktop.setup.check.screenRecording": "Perekaman Layar (Sunshine.app)",
+  "remoteDesktop.setup.check.accessibility": "Aksesibilitas (Sunshine.app)",
   "remoteDesktop.setup.check.service": "Layanan Sunshine",
   "remoteDesktop.setup.check.displays": "Ketersediaan tampilan",
   "remoteDesktop.setup.check.guiSession": "Sesi pengguna macOS",
@@ -46,7 +46,7 @@ export const messages = {
   "remoteDesktop.setup.grantAccess": "Beri {name} akses",
   "remoteDesktop.setup.grant": "Beri akses",
   "remoteDesktop.setup.grantHelp":
-    "Biarkan akun Sunshine tetap masuk di Mac. Di akun itu, beri akses di System Settings → Privacy & Security. Pemberian akses membuka jendela pembantu. Seret Sunshine.app ke daftar izin.",
+    "Desktop jarak jauh ditangkap dan dikendalikan Sunshine.app, pembantu di dalam BINDER, jadi Sunshine.app yang butuh kedua izin ini. Menyalakan BINDER di daftar tidak dihitung di sini. Tekan Beri akses: panel Privacy & Security yang tepat terbuka bersama jendela pembantu. Seret kartu Sunshine.app ke daftar, atau pakai tombol +, lalu nyalakan Sunshine.app. Lakukan di Perekaman Layar dan Aksesibilitas, di akun Mac yang tetap masuk. Kembali ke sini dan status diperiksa lagi, atau tekan Periksa lagi. Build ini tidak ditandatangani, jadi sesudah pembaruan macOS bisa tetap menampilkan Sunshine.app menyala padahal izin lama tidak berlaku lagi: hapus dengan tombol −, tambahkan Sunshine.app lagi, lalu nyalakan.",
   "remoteDesktop.setup.restartRequired":
     "Sunshine perlu dimulai ulang. Akhiri sesi desktop jarak jauh yang aktif, lalu periksa lagi. Sesi aktif tidak akan dimulai ulang.",
   "remoteDesktop.setup.showInFinder": "Tampilkan Sunshine di Finder",

@@ -67,7 +67,6 @@ export function WebPhoneAppScreen(props: { variant: AppVariant; onContinue: () =
           <AppLogo variant={props.variant} animation="blink" interactive class="account-login-logo" />
           <span class="account-login-wordmark-column">
             <span class="account-login-wordmark">{PRODUCT_NAME}</span>
-            <span class="account-login-edition">{t("app.edition.community")}</span>
           </span>
         </header>
         <section class="account-login" aria-labelledby="web-phone-app-title">

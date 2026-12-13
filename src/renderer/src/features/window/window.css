@@ -948,27 +948,16 @@
   }
 }
 
-/* A window page covers the sidebar, so the edition line of the sidebar footer hides with it. The
- * frame carries the line below the page instead, so every window page shows it. The page shrinks
- * by the height of the line, so the line never covers page content. */
+/* A window page fills the frame beside the sidebar. */
 .app-frame-edge:not([data-window-page-kind="agents"]) > .window-page {
   display: flex;
   flex-direction: column;
 }
 
-.app-frame-edge:not([data-window-page-kind="agents"]) > .window-page > :not(.window-page-edition),
+.app-frame-edge:not([data-window-page-kind="agents"]) > .window-page > *,
 .app-frame-edge:not([data-window-page-kind="agents"]) > .window-page > .window-page-portal > * {
   flex: 1 1 auto;
   min-height: 0;
-}
-
-.window-page-edition {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  padding: var(--openbot-space-2) var(--openbot-space-4);
-  border-top: 1px solid var(--openbot-border);
-  background: var(--openbot-bg-canvas);
 }
 
 /* The settings page: the nav at the width of the sidebar, and the path to an open detail page above the panel. */

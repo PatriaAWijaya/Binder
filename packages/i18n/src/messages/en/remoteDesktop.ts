@@ -19,9 +19,9 @@ export const messages = defineMessages("remoteDesktop", {
   "remoteDesktop.openFailed": "Could not open the desktop",
   "remoteDesktop.notSharingTitle": "{name} is not sharing its screen",
   "remoteDesktop.notSharingDescription":
-    "The company blocks BINDER from recording its screen. On that company, open System Settings → Privacy & Security → Screen Recording, turn on BINDER, then try again here.",
-  "remoteDesktop.setup.check.screenRecording": "Screen Recording",
-  "remoteDesktop.setup.check.accessibility": "Accessibility",
+    "Sunshine.app, the helper that captures the screen, does not have Screen Recording access on that company. On that company, open System Settings → Privacy & Security → Screen Recording, add Sunshine.app and turn it on, then try again here. Turning on BINDER alone does not grant remote desktop.",
+  "remoteDesktop.setup.check.screenRecording": "Screen Recording (Sunshine.app)",
+  "remoteDesktop.setup.check.accessibility": "Accessibility (Sunshine.app)",
   "remoteDesktop.setup.check.service": "Sunshine service",
   "remoteDesktop.setup.check.displays": "Display availability",
   "remoteDesktop.setup.check.guiSession": "macOS user session",
@@ -46,7 +46,7 @@ export const messages = defineMessages("remoteDesktop", {
   "remoteDesktop.setup.grantAccess": "Grant {name} access",
   "remoteDesktop.setup.grant": "Grant",
   "remoteDesktop.setup.grantHelp":
-    "Keep the Sunshine account logged in on the Mac. In that account, grant access in System Settings → Privacy & Security. Grant opens a helper window. Drag Sunshine.app into the permission list.",
+    "Remote desktop is captured and controlled by Sunshine.app, a helper inside BINDER, so Sunshine.app is the app that needs both permissions. Turning on BINDER in the list does not count here. Press Grant: it opens the right Privacy & Security list and a helper window. Drag the Sunshine.app card into the list, or use the + button, then turn Sunshine.app on. Do this in both Screen Recording and Accessibility, in the Mac account that stays logged in. Come back here and the status is checked again, or press Check again. This build is not signed, so after an update macOS may keep showing Sunshine.app switched on while the old grant no longer applies: remove it with the − button, add Sunshine.app again, and turn it on.",
   "remoteDesktop.setup.restartRequired":
     "Sunshine needs a restart. End active remote desktop sessions, then check again. Active sessions will not be restarted.",
   "remoteDesktop.setup.showInFinder": "Show Sunshine in Finder",

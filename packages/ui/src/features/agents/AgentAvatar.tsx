@@ -322,8 +322,9 @@ function GeneratedAvatar(props: {
   // plush. It shows each mood with the flat faces, and a busy one breathes. It has no orbit rings, as
   // the plush has none.
   const flat = createMemo(() => avatarStyleForSeed(props.seed) === "flat");
-  // Embun is the generated default. A shape or expression preview and a seed that carries a
-  // picked Bloub face keep drawing Bloub, so a choice already made stays on screen.
+  // Embun is the generated default, including a seed the first-agent flow assigned. A shape
+  // or expression preview and a seed that carries a picked Bloub face keep drawing Bloub, so
+  // a choice already made stays on screen.
   const embun = createMemo(
     () =>
       resolveGeneratedAvatarKind({
@@ -515,6 +516,7 @@ function GeneratedAvatar(props: {
       class={`${props.class} ${embun() ? "agent-avatar-embun" : "agent-avatar-bloub"}`}
       style={spanStyle()}
       data-avatar="generated"
+      data-avatar-kind={embun() ? "embun" : "bloub"}
       data-mood={props.mood}
       data-breathe={flatBreathe()}
       aria-hidden="true"

@@ -3,7 +3,6 @@ import type { messages as source } from "../en/app";
 
 export const messages = {
   "app.loading": "Cargando BINDER",
-  "app.edition.community": "Edición Comunitaria",
   "app.leftPanel.resize": "Cambiar el tamaño de la barra lateral izquierda",
   "app.host.thisMac": "Este Mac",
   "app.host.thisComputer": "Este equipo",

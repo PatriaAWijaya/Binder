@@ -136,6 +136,10 @@ const kindCases: Array<[string, Parameters<typeof resolveGeneratedAvatarKind>[0]
   ["picked face seed", { seed: "agent-1:face:3", shapePreview: false, expressionPreview: false }, "bloub"],
   ["picked flat seed", { seed: "agent-1:flat:3", shapePreview: false, expressionPreview: false }, "bloub"],
   ["picker candidate seed", { seed: "agent-1:avatar:2:5", shapePreview: false, expressionPreview: false }, "bloub"],
+  ["first-agent fallback seed", { seed: "first-bot", shapePreview: false, expressionPreview: false }, "embun"],
+  ["first-agent flat seed", { seed: "first-bot:flat:5", shapePreview: false, expressionPreview: false }, "embun"],
+  ["first-agent face seed", { seed: "first-bot:face:5", shapePreview: false, expressionPreview: false }, "embun"],
+  ["first-agent embun seed", { seed: "first-bot:embun:2", shapePreview: false, expressionPreview: false }, "embun"],
 ];
 for (const [name, input, expected] of kindCases) {
   check(`resolve ${name}`, resolveGeneratedAvatarKind(input) === expected, expected);

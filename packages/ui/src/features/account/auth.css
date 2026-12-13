@@ -54,13 +54,6 @@
   line-height: var(--openbot-leading-display);
 }
 
-.account-login-edition {
-  color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
-  font-weight: 500;
-  line-height: var(--openbot-leading-sm);
-}
-
 .account-login {
   width: 100%;
   border: 0;

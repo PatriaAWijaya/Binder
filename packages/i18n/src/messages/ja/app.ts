@@ -4,7 +4,6 @@ import type { messages as source } from "../en/app";
 export const messages = {
   // The app shell, shared state, and shared controls without a feature of their own.
   "app.loading": "BINDER を読み込んでいます",
-  "app.edition.community": "コミュニティ版",
   "app.leftPanel.resize": "左サイドバーのサイズを変更",
   "app.host.thisMac": "この Mac",
   "app.host.thisComputer": "このコンピューター",

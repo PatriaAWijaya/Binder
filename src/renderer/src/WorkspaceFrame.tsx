@@ -1,6 +1,5 @@
 import type { ServerSummary } from "@openbot/contracts/ipc";
 import { RemoteCompatibilityScreen } from "@openbot/ui/features/remote-desktop/RemoteCompatibilityScreen";
-import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { omit, type ParentProps, Show } from "solid-js";
 import { type WindowPage, windowPageKind } from "./features/window/window-page-context";
@@ -39,7 +38,6 @@ type WorkspaceFrameProps = ParentProps<
  * The order of the children is the paint order the stylesheet expects.
  */
 export function WorkspaceFrame(props: WorkspaceFrameProps) {
-  const { t } = useText();
   const platform = usePlatform();
   const layout = useLayout();
   const pageOpen = () => windowPageKind(props.windowPage) !== "agents";
@@ -97,14 +95,7 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
         </div>
       </div>
       <Show when={pageOpen()}>
-        <div class="conversation-panel window-page">
-          {props.page}
-          {/* A window page covers the sidebar, so the edition line of the sidebar footer hides with
-              it. The frame carries the line below the page instead, so every window page shows it. */}
-          <footer class="window-page-edition">
-            <span class="account-login-edition">{t("app.edition.community")}</span>
-          </footer>
-        </div>
+        <div class="conversation-panel window-page">{props.page}</div>
       </Show>
       {props.after}
     </div>

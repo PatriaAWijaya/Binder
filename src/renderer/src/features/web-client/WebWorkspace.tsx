@@ -3533,7 +3533,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                             onDismiss={communityCard.dismiss}
                           />
                         </Show>
-                        <span class="account-login-edition">{t("app.edition.community")}</span>
                       </>
                     }
                     emptyAction={

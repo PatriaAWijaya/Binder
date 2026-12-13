@@ -324,30 +324,13 @@ export function avatarHueForColor(color: string): AvatarHue | null {
 }
 
 /**
- * A seed that ends in a face a person picked: `:face:` or `:flat:` plus a number, or a picker
- * candidate `:avatar:` plus batch and number. Such a seed is a choice, never a default.
- */
-const PICKED_FACE_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
-
-/** The longest seed the wire accepts (`AVATAR_SEED_PATTERN` in `@openbot/contracts/ipc`). */
-const AVATAR_SEED_MAX_LENGTH = 128;
-
-/**
- * The default face of a marketplace listing: a flat squircle in the listing's pastel colour,
- * with the eyes the listing seed already has. A face a person picked stays unchanged, and a
- * seed this cannot draw stays unchanged, so a listing read never fails on its avatar. The
- * listing seed never changes on the server: this only changes the seed the desktop shows,
- * installs and submits.
+ * The default face of a marketplace listing: the listing seed itself, which draws Embun.
+ * It used to rewrite a plain seed to a flat squircle seed; that seed reads as a picked Bloub
+ * face, so installed agents kept the old avatar instead of the Embun default. A seed that
+ * carries a picked face stays unchanged too, so a listing read never fails on its avatar.
  */
 export function defaultAvatarSeedForListing(seed: string): string {
-  if (PICKED_FACE_SEED_PATTERN.test(seed)) return seed;
-  const profile = bloubAvatarProfile(seed, null);
-  try {
-    const next = avatarSeedForFace(seed, { shape: "squircle", expression: profile.expression }, "flat");
-    return next.length <= AVATAR_SEED_MAX_LENGTH ? next : seed;
-  } catch {
-    return seed;
-  }
+  return seed;
 }
 
 function stableIndex(value: string, length: number): number {

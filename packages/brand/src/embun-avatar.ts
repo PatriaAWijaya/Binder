@@ -518,12 +518,21 @@ export function embunAvatarSvg(options: EmbunOptions): string {
  */
 const PICKED_FACE_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
 
+/**
+ * A seed the first-agent flow gave an agent before Embun: `first-bot`, or a flat squircle
+ * `first-bot:flat:<n>` (older: `first-bot:face:<n>`). No person picked that face; the flow
+ * assigned it, so it is a default and draws Embun. The settings picker writes `<agentId>:...`
+ * and an agent id is never the literal `first-bot`, so a picked face never matches this.
+ */
+const FIRST_AGENT_DEFAULT_SEED_PATTERN = /^first-bot(?::(?:face|flat):\d+)?$/;
+
 export type GeneratedAvatarKind = "embun" | "bloub";
 
 /**
- * Which generated avatar an agent draws when it has no custom picture. Embun is the default.
- * A Bloub shape or expression preview, and a seed that carries a picked Bloub face, keep
- * drawing Bloub, so a choice the person already made stays on screen.
+ * Which generated avatar an agent draws when it has no custom picture. Embun is the default,
+ * including the seed the first-agent flow assigned before Embun existed. A Bloub shape or
+ * expression preview, and a seed that carries a picked Bloub face, keep drawing Bloub, so a
+ * choice the person already made stays on screen.
  */
 export function resolveGeneratedAvatarKind(input: {
   seed: string;
@@ -531,6 +540,7 @@ export function resolveGeneratedAvatarKind(input: {
   expressionPreview: boolean;
 }): GeneratedAvatarKind {
   if (input.shapePreview || input.expressionPreview) return "bloub";
+  if (FIRST_AGENT_DEFAULT_SEED_PATTERN.test(input.seed)) return "embun";
   if (PICKED_FACE_SEED_PATTERN.test(input.seed)) return "bloub";
   return "embun";
 }

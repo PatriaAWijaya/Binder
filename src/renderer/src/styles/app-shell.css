@@ -895,27 +895,6 @@ textarea {
   container-type: inline-size;
 }
 
-/* The compact sidebar hides its footer, so the edition line gets its own row at the bottom. The
- * rail is 88px wide, so the full text wraps to two centred lines instead of one. */
-.sidebar-edition-compact {
-  margin-top: auto;
-  padding: var(--openbot-space-2) var(--openbot-space-1);
-  text-align: center;
-  text-wrap: balance;
-}
-
-/* The footer of a separate chat window, which has no sidebar. The panes stretch every direct
- * child, so this rule keeps the footer at its own height at the bottom of the chat. */
-.server-connection-content > .chat-window-edition {
-  flex: 0 0 auto;
-}
-
-.chat-window-edition {
-  padding: var(--openbot-space-2) var(--openbot-space-3);
-  border-top: 1px solid var(--openbot-border);
-  text-align: center;
-}
-
 .sidebar-topbar {
   display: flex;
   height: var(--left-header-height);

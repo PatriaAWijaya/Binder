@@ -45,12 +45,11 @@ export function createStaticAvatarSvg(
   color: AvatarColor | null = null,
   options?: { embun?: boolean },
 ): SVGSVGElement {
-  // A surface that shows the agent as the app draws it asks for Embun. The default stays
-  // Bloub, so a surface that chose the Bloub drawing keeps it.
-  if (
-    options?.embun &&
-    resolveGeneratedAvatarKind({ seed, shapePreview: false, expressionPreview: false }) === "embun"
-  ) {
+  // The resolver is the one source of truth, the same one AgentAvatar uses: Embun is the
+  // generated default, a seed that carries a picked Bloub face keeps Bloub. The `embun`
+  // option stays accepted for callers that already pass it; it no longer gates the drawing.
+  void options;
+  if (resolveGeneratedAvatarKind({ seed, shapePreview: false, expressionPreview: false }) === "embun") {
     const parsed = new DOMParser().parseFromString(embunAvatarSvg({ seed, hue, color, size: 100 }), "image/svg+xml");
     const svg = parsed.documentElement;
     if (!(svg instanceof SVGSVGElement)) throw new Error("Embun did not render an SVG avatar.");

@@ -380,7 +380,6 @@ export function InitialSetup(props: InitialSetupProps) {
             </div>
           </Show>
         </Dialog.Content>
-        <span class="account-login-edition">{t("app.edition.community")}</span>
       </main>
     </Dialog.Root>
   );

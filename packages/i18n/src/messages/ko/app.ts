@@ -3,7 +3,6 @@ import type { messages as source } from "../en/app";
 
 export const messages = {
   "app.loading": "BINDER 불러오는 중",
-  "app.edition.community": "커뮤니티 에디션",
   "app.leftPanel.resize": "왼쪽 사이드바 크기 조절",
   "app.host.thisMac": "이 Mac",
   "app.host.thisComputer": "이 컴퓨터",
