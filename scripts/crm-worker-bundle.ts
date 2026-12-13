@@ -222,8 +222,27 @@ await writeFile(
   [`# Python version: ${pythonVersion}`, "# Standard library only.", "# No third party dependencies.", ""].join("\n"),
 );
 
+// On Windows the interpreter needs its DLLs beside it. Copy the DLLs
+// folder and the python3xx.dll files from the prefix root. This layout is
+// not proven on a real Windows machine yet.
+if (win) {
+  const dllsSrc = path.join(prefix, "DLLs");
+  if (existsSync(dllsSrc)) await cp(dllsSrc, path.join(out, "DLLs"), { recursive: true, dereference: true });
+  for (const name of await readdir(prefix).catch(() => [])) {
+    if (/^python3.*\.dll$/i.test(name)) await copyFile(path.join(prefix, name), path.join(out, name));
+  }
+}
+
 // Copy the licence. The CPython PSF licence must travel with the runtime.
-const licenceSrc = ["LICENSE", "LICENSE.txt"].map((n) => path.join(prefix, n)).find((p) => existsSync(p));
+// A system prefix keeps it in the standard library folder, as
+// /usr/lib/python3.12/LICENSE.txt on Ubuntu. A source prefix keeps it at
+// the root.
+const licenceSrc = [
+  path.join(prefix, "LICENSE"),
+  path.join(prefix, "LICENSE.txt"),
+  path.join(stdSrc, "LICENSE.txt"),
+  path.join(prefix, "lib", `python${minor}`, "LICENSE.txt"),
+].find((p) => existsSync(p));
 if (licenceSrc) {
   await copyFile(licenceSrc, path.join(out, "LICENSE"));
 } else {

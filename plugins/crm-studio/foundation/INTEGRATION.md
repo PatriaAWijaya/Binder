@@ -348,3 +348,66 @@ Measured on this Linux x64 VM on 13 Dec 2026 from the live WAHA build, whose `di
 ## Deliberately held
 
 Installer compilation and measurement, version bump, live Postgres data migration, Mac steps, native dependency rebuild for the Electron ABI, a real QR scan and number pairing gate with Patria and a test phone, macOS and Windows Python bundle proof, the remaining Studio actions beyond this read surface, real scrape runners, and channel dispatch beyond the test number guard. A plain licence provisioning file is sealed with the existing secure store cipher and removed when that cipher can persist. Each held item waits for its own stage or verdict.
+
+## Packaging audit and installer projection, Tahap 4 Kelompok D
+
+Date of measurement: 13 Dec 2026. Host: Linux x64 VM.
+
+### Audit per platform
+
+The root `electron-builder.yml` puts `resources/waha` and `resources/crm-worker` in `extraResources`. This applies to all targets:
+
+- macOS: DMG and zip.
+- Windows: NSIS x64.
+- Linux: AppImage x64 and arm64.
+
+`asarUnpack` lists these items, so WASM and data files keep real paths:
+
+- `out/main/crm-service-host.js`
+- `out/main/crm-whatsapp-launcher.js`
+- `node_modules/@electric-sql/pglite`
+- `pglite-pgvector`
+
+The Studio UI is renderer code. It stays inside the asar through `files: out/**`. The CRM renderer, main, and preload source is 298976 bytes.
+
+The app downloads nothing for CRM at runtime. The worker and MCP use only the Python standard library. The WAHA bundle is local. CRM fetches from the main process go to loopback only.
+
+The `install.sh` and `install-crm-studio` scripts in `plugins/crm-studio` are not in `files` or `extraResources`. They do not ship. The `check-bundle-content` gate rejects "run install.sh" text in shipped catalog content.
+
+### Gaps found and fixed
+
+1. electron-builder only warns when an `extraResources` source is missing. It then skips the source. An installer could ship without a sidecar. The new `scripts/check-crm-packaging.ts` gate runs first in every dist script. It fails on these faults: missing bundle, manifest platform or arch mismatch, placeholder license, missing MCP entry, or an install script in a bundle. An x64 bundle cannot ship in the arm64 AppImage. The proof `scripts/crm-packaging-e2e.ts` passes 6 of 6 synthetic cases. On this VM the gate fails with one line: `resources/waha` missing. No built WAHA source is present.
+2. The Python bundle script missed the PSF license at `/usr/lib/python3.12/LICENSE.txt`. It shipped a placeholder with `licenceFound` false. It now finds the file. `licenceFound` is true and the bundle holds the real PSF text.
+3. The Windows Python bundle copied no DLLs. The script now copies the DLLs folder and the `python3xx.dll` files. This is not proven on Windows.
+4. The WAHA bundle script reported missing production packages but still succeeded. It now throws.
+
+Consequence: the dist scripts and the mac-build CI workflow need both bundles on the build machine before compile. This preparation is a held Mac and release stage step.
+
+### Measured sizes
+
+- WAHA NOWEB Linux x64 (measured in Tahap 3, bundle absent now): 206.4 MiB apparent. dist 2.6 MiB, node_modules 203.7 MiB, 600 packages. Gzip tarball: 65 MB.
+- CRM Python worker and MCP (measured now): 20317879 bytes in 554 files. bin 8020928, stdlib 12202809, worker 21517, mcp 58689. Gzip tarball: 6122200 bytes.
+- PGlite and pgvector: 27032502 bytes apparent. The `files` pattern excludes 6045472 bytes of source maps. Shipped size is about 20987030 bytes. The gzip tarball of the full packages is 9263531 bytes. This is an upper bound.
+
+Total CRM addition: about 258 MB apparent, about 80.5 MB compressed (decimal MB).
+
+### Projection
+
+The basis is v0.1.5: DMG 291 MB, AppImage 274 MB. That release has no CRM or PGlite. The CRM runtime landed after the 0.1.5 version bump on 12 Dec 2026.
+
+Assumption: installer compression is near the gzip tarball ratio.
+
+- DMG: about 372 MB (range 365 to 375).
+- AppImage: about 355 MB (range 348 to 358).
+- Windows NSIS uses LZMA and may be smaller. This is unproven. No Windows basis size exists.
+
+macOS and Windows bundle sizes are not measured. Linux arm64 bundles are not prepared.
+
+### Honest limits
+
+- WAHA native addons use the Node ABI of the WAHA build machine. The packaged app runs the sidecar through Electron `utilityProcess`. Rebuild or verify against the Electron ABI before any installer claim.
+- The PSF license now travels on Linux. macOS and Windows prefix layouts are unproven.
+- Real scrape runners do not exist. Scrape jobs only queue.
+- Plugin status has no UI surface yet.
+- No installer was compiled.
+- No Mac step, QR scan, pairing, or live data migration was done.

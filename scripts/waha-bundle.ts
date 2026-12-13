@@ -310,6 +310,12 @@ async function main(): Promise<void> {
       }
     }
   }
+  if (missing.length > 0) {
+    throw new Error(
+      `The WAHA source is missing ${missing.length} production package(s): ${missing.join(", ")}. ` +
+        "Install the WAHA production dependencies for this platform first. A bundle with a missing package must not ship.",
+    );
+  }
   for (const name of [...kept].sort()) {
     await copyPackage(join(sourceModules, name), join(out, "node_modules", name));
   }
