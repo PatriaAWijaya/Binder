@@ -174,6 +174,10 @@ async function checkBuilderConfig(opts: Options): Promise<void> {
   }
   const required = [
     "from: resources/waha",
+    // electron-builder drops a root node_modules from extraResources, so
+    // the WAHA dependencies need their own entry or the packaged sidecar
+    // ships with no dependencies (Linux v0.1.6 build, 13 Dec 2026).
+    "from: resources/waha/node_modules",
     "from: resources/crm-worker",
     "out/main/crm-service-host.js",
     "out/main/crm-whatsapp-launcher.js",

@@ -68,6 +68,16 @@ extraResources:
   # match the Electron ABI. That rebuild is part of the packaging stage.
   - from: resources/waha
     to: waha
+  # The WAHA dependencies need their own entry. electron-builder's copy
+  # filter unconditionally drops a root node_modules folder, so the entry
+  # above ships dist only (proven on the Linux v0.1.6 build, 13 Dec 2026:
+  # resources/waha in the package held 4.1 MB of the 196 MiB bundle, with
+  # no dependencies at all). Copying node_modules as the source root puts
+  # the package names at the relative root, which the filter keeps.
+  - from: resources/waha/node_modules
+    to: waha/node_modules
+    filter:
+      - "**/*"
   # The CRM Python worker sidecar. `resources/crm-worker` is a build output,
   # prepared per platform before compiling with `bun scripts/crm-worker-bundle.ts
   # --python-prefix <cpython prefix> --out resources/crm-worker`. It sits
