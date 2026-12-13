@@ -694,5 +694,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "CRM Studio yükleyicide yer alır ve tek bir düğmeyle açılır.",
+          "WhatsApp'ı uygulama içinde QR kodla bağlayın.",
+          "Studio, potansiyel müşterilerinizi, segmentlerinizi, kampanyalarınızı ve taslaklarınızı uygulamada gösterir.",
+          "39 araçlı altı CRM eklentisi, ajanlarınız için otomatik olarak başlar.",
+          "Lead toplama önce resmi API'yi, sonra Apify'ı, ardından doğrudan scrape'i dener.",
+          "Threads, Telegram ve WhatsApp gruplarına gönderi planlayın."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Embun, yeni görsel kimliğiyle yeni varsayılan ajan avatarıdır.",
+          "Endonezce artık uygulamadaki tüm metinleri kapsıyor.",
+          "Takım protokolü 10, şirket ve ajan çalıştırma özellikleri ekler. Protokol 9 kullanan uygulamalar yine bağlanabilir."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Tek bir gönderim kapısı kill switch'i ve günlük sınırı tutar, taslaklar da abonelikten çıkan leadleri atlar.",
+          "Uygulama, BINDER v0.34.1 veya daha eski sürümdeki sunuculara yeniden bağlanıyor."
+        ]
+      }
+    ]
   }
 ]

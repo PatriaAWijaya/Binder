@@ -8,6 +8,64 @@ BINDER is a local-first desktop workspace for teams of persistent AI teammates. 
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-13
+
+### Added
+
+- CRM Studio is now in the installer and turns on with one button. The database, worker,
+  gateway, Studio page, and plugins start in order. The yearly licence gate runs first, and
+  the owner account needs no code. A licence screen shows the yearly prices and takes the code,
+  sealed on this computer. The installer adds about 80 MB, and the build stops if a helper
+  file is missing.
+- WhatsApp links inside the app. The CRM Studio page shows a QR code from the bundled gateway,
+  with plain link states and one recovery action. Linking starts only when you press the
+  button. Unlinking asks first and deletes the session. Joined servers and the web client keep
+  the old CRM page.
+- CRM Studio has a surface in the app: funnel summary, lead table with filters, lead detail,
+  segments, campaigns, and follow-up drafts. You can set a lead stage, edit segments, and
+  approve or reject drafts. Approving only queues a draft. Nothing is sent. Held and blocked
+  leads cannot be approved.
+- Import Old Data moves old lead data into the bundled database. It saves a snapshot first and
+  shows verified counts. Restore Previous Data returns the snapshot. A failed import keeps the
+  current data. A read-only payment list opens for the owner account only. You cannot create
+  applications from the app yet.
+- Six CRM MCP plugins with 39 tools run in the app when CRM Studio is active. Agents get them
+  with no manual setup. A plugin that you added with the same name is kept. Each plugin shows
+  its status, and each tool call checks your licence.
+- Lead scrape runs in a fixed order: official API, then Apify, then direct scrape. Direct
+  scrape needs force scrape on, honors robots.txt, and waits between requests. Credentials are
+  sealed. Studio has scrape settings and a scrape all action. New leads enter Cold. Held,
+  blocked, and opt out leads are never touched. LinkedIn is never requested. Use CSV import.
+- Scheduled posting works for Threads, Telegram, and WhatsApp groups. Save draft and approve
+  are separate buttons. The window is 09.00 to 20.00 WIB. A channel without credentials reads
+  not connected, and its schedules wait. Facebook, Instagram, LinkedIn, and TikTok are not
+  available yet.
+- CRM jobs run one by one in a queue, in a Python worker with its own runtime (about 19.3 MB).
+  The worker cannot send WhatsApp messages. Campaigns run in batches, and the first batch
+  needs your approval in Studio. The 14 day Tunda sweep returns due leads to drafts. Drafts
+  stay drafts.
+
+### Changed
+
+- New visual identity. Embun is the default agent avatar. The splash mark is white on brand
+  blue, and the social cards show BINDER. Custom pictures keep drawing as before.
+- Team protocol 10 is supported. Company, agent runs, agent profile creation, and custom
+  provider editing need protocol 10 on both sides. Protocol 9 apps still connect, but they do
+  not show these features.
+- Indonesian now covers every app text, including the phone screens.
+- BINDER builds on OpenBot v0.88.0. The catalog stays at 774 skills. Upstream functions without
+  a BINDER foundation answer with a plain unavailable reason.
+
+### Fixed
+
+- One send gate holds the kill switch and the daily cap per channel. Drafts skip opt out leads,
+  and one lead keeps one active draft per channel. The direct campaign run is retired. A batch
+  behind a failed batch fails honestly. Force scrape needs a fresh confirmation.
+- The app connects again to servers on BINDER v0.34.1 or older. BINDER no longer advertises
+  workflow presence or thumbhash support. The web client shows which side must update when
+  protocols do not match.
+
+
 ## [0.1.5] - 2026-12-12
 
 ### Fixed

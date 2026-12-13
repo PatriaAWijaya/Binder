@@ -22,7 +22,7 @@ jobs:
   macos:
     name: Build unsigned macOS arm64
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -63,6 +63,107 @@ jobs:
           bun run install:remote-desktop-runtime
           bun run verify:remote-desktop-runtime
           bun run prepare:cua-driver
+
+      - name: Checkout WAHA source (pinned commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: PatriaAWijaya/WA-CRM
+          ref: c42f68ab25b93fd77f583e17477cbcc9d14471cc
+          path: waha-src
+          persist-credentials: false
+
+      - name: Setup Node 22 for WAHA
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.x'
+
+      - name: Resolve Electron version from repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$(node - <<'NODE'
+          const fs = require('fs'), path = require('path');
+          let v;
+          try { v = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'node_modules', 'electron', 'package.json'), 'utf8')).version; } catch (e) {}
+          if (!v) {
+            const p = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+            const r = (p.devDependencies || {}).electron || (p.dependencies || {}).electron;
+            v = String(r || '').replace(/^[\^~]/, '');
+          }
+          if (!/^\d+\.\d+\.\d+$/.test(v)) { console.error('Cannot resolve exact Electron version: ' + v); process.exit(1); }
+          console.log(v);
+          NODE
+          )"
+          echo "Electron version: $V"
+          echo "ELECTRON_VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Install and build WAHA (npm install, no lockfile in fork)
+        working-directory: waha-src
+        shell: bash
+        timeout-minutes: 40
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          node --version
+          npm install
+          rm -rf node_modules/whatsapp-web.js/node_modules/puppeteer-core
+          npm run build
+
+      - name: Rebuild ABI-specific WAHA native addons for Electron
+        working-directory: waha-src
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          : "${ELECTRON_VERSION:?ELECTRON_VERSION not set}"
+          FOUND_SQLITE3=0
+          while IFS= read -r -d '' dir; do
+            name="$(basename "$dir")"
+            [ -f "$dir/package.json" ] && [ -f "$dir/binding.gyp" ] || continue
+            pkgname="$(node -p "require('$dir/package.json').name")"
+            [ "$pkgname" = "$name" ] || continue
+            echo "Rebuilding $dir for Electron $ELECTRON_VERSION ($ARCH)"
+            ( cd "$dir" && npx --yes node-gyp rebuild --runtime=electron --target="$ELECTRON_VERSION" --arch="$ARCH" --dist-url=https://electronjs.org/headers )
+            ls "$dir"/build/Release/*.node >/dev/null 2>&1 || { echo "No .node produced in $dir"; exit 1; }
+            if [ "$name" = "sqlite3" ]; then FOUND_SQLITE3=1; fi
+          done < <(find node_modules -type d \( -name sqlite3 -o -name better-sqlite3 \) -print0)
+          if [ "$FOUND_SQLITE3" -ne 1 ]; then echo 'sqlite3 not found in WAHA node_modules (needed at boot)'; exit 1; fi
+
+      - name: Bundle WAHA into resources/waha
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          bun scripts/waha-bundle.ts --source waha-src --out resources/waha --platform darwin --arch "$ARCH"
+
+      - name: Bundle CRM Python worker into resources/crm-worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          python3 --version
+          PREFIX="$(python3 -c 'import sys; print(sys.prefix)')"
+          test -d "$PREFIX" || { echo "Python prefix does not exist: $PREFIX"; exit 1; }
+          echo "Python prefix: $PREFIX"
+          bun scripts/crm-worker-bundle.ts --python-prefix "$PREFIX" --out resources/crm-worker --platform darwin --arch "$ARCH"
+
+      - name: Check CRM packaging gate
+        run: bun run check:crm-packaging
 
       - name: Build unsigned DMG and ZIP
         run: bun run dist:mac

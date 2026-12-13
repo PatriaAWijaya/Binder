@@ -694,5 +694,38 @@
         ]
       }
     ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-13",
+    "notices": [],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "CRM Studio zit in het installatieprogramma en zet je met één knop aan.",
+          "Koppel WhatsApp in de app met een QR-code.",
+          "Studio toont je leads, segmenten, campagnes en concepten in de app.",
+          "Zes CRM-plugins met 39 tools starten automatisch voor je agents.",
+          "Leads scrapen probeert eerst de officiële API, dan Apify en dan directe scraping.",
+          "Plan berichten in voor Threads, Telegram en WhatsApp-groepen."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Embun is de nieuwe standaardavatar voor agents, met een nieuwe visuele identiteit.",
+          "Indonesisch dekt nu alle teksten in de app.",
+          "Teamprotocol 10 voegt bedrijfs- en agent-runfuncties toe. Apps met protocol 9 kunnen nog steeds verbinden."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Eén verzendpoort bevat de noodstop en het dagelijkse limiet, en concepten slaan leads over die zich hebben afgemeld.",
+          "De app maakt weer verbinding met servers op BINDER v0.34.1 of ouder."
+        ]
+      }
+    ]
   }
 ]
