@@ -85,6 +85,10 @@ export function CrmActivationSection(): JSX.Element {
         message: t("crm.activation.reason.licenseExpired"),
         recoveryLabel: t("crm.activation.recovery.licenseExpired"),
       },
+      "component-missing": {
+        message: t("crm.activation.reason.componentMissing"),
+        recoveryLabel: t("crm.activation.recovery.componentMissing"),
+      },
       unknown: {
         message: t("crm.activation.reason.unknown"),
         recoveryLabel: t("crm.activation.recovery.unknown"),

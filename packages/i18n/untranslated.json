@@ -1122,6 +1122,22 @@
     "zh"
   ],
   "crm.activation.description": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "crm.activation.reason.componentMissing": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
   "crm.activation.reason.dataUnreadable": [
     "ar",
     "de",
@@ -1205,6 +1221,22 @@
     "zh"
   ],
   "crm.activation.reason.wrongService": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
+  "crm.activation.recovery.componentMissing": [
     "ar",
     "de",
     "es",

@@ -16,9 +16,16 @@ export type ActivationReasonCode =
   | "storage-full"
   | "data-unreadable"
   | "license-expired"
+  | "component-missing"
   | "unknown";
 
-export type ActivationRecoveryKind = "retry" | "close-other-app" | "free-storage" | "restore-backup" | "renew-license";
+export type ActivationRecoveryKind =
+  | "retry"
+  | "close-other-app"
+  | "free-storage"
+  | "restore-backup"
+  | "renew-license"
+  | "reinstall-app";
 
 export interface ActivationState {
   status: ActivationStatus;
@@ -40,6 +47,7 @@ export const ACTIVATION_REASONS: Readonly<Record<ActivationReasonCode, { recover
     "storage-full": Object.freeze({ recovery: "free-storage" }),
     "data-unreadable": Object.freeze({ recovery: "restore-backup" }),
     "license-expired": Object.freeze({ recovery: "renew-license" }),
+    "component-missing": Object.freeze({ recovery: "reinstall-app" }),
     unknown: Object.freeze({ recovery: "retry" }),
   });
 

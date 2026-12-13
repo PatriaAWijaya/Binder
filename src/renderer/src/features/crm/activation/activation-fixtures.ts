@@ -56,6 +56,10 @@ export const activationFixtureText: CrmActivationText = {
       message: "Lisensi sudah berakhir. Perpanjang lisensi lalu coba lagi.",
       recoveryLabel: "Perpanjang Lisensi",
     },
+    "component-missing": {
+      message: "Satu bagian CRM Studio tidak ada di instalasi ini. Pasang aplikasi BINDER lagi lalu coba lagi.",
+      recoveryLabel: "Sudah Dipasang Lagi, Coba Lagi",
+    },
     unknown: {
       message:
         "CRM Studio gagal menyala karena sebab yang belum diketahui. Coba lagi dan hubungi bantuan bila tetap gagal.",

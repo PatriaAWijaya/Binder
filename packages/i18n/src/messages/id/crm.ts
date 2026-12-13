@@ -386,6 +386,8 @@ export const messages = {
   "crm.activation.reason.storageFull": "Ruang penyimpanan hampir penuh. Kosongkan ruang lalu coba lagi.",
   "crm.activation.reason.dataUnreadable": "Data lama tidak bisa dibuka. Salinan cadangan tersedia untuk dipulihkan.",
   "crm.activation.reason.licenseExpired": "Lisensi sudah berakhir atau belum ada. Perpanjang lisensi lalu coba lagi.",
+  "crm.activation.reason.componentMissing":
+    "Satu bagian CRM Studio tidak ada di instalasi ini. Pasang BINDER lagi lalu coba lagi.",
   "crm.activation.reason.unknown":
     "CRM Studio gagal menyala karena sebab yang belum diketahui. Coba lagi dan hubungi bantuan bila tetap gagal.",
   "crm.activation.recovery.unreachable": "Coba Lagi",
@@ -395,6 +397,7 @@ export const messages = {
   "crm.activation.recovery.storageFull": "Sudah Dikosongkan, Coba Lagi",
   "crm.activation.recovery.dataUnreadable": "Pulihkan Salinan Cadangan",
   "crm.activation.recovery.licenseExpired": "Lisensi Sudah Diperpanjang, Coba Lagi",
+  "crm.activation.recovery.componentMissing": "Sudah Dipasang Lagi, Coba Lagi",
   "crm.activation.recovery.unknown": "Coba Lagi",
   "crm.activation.studio.title": "CRM Studio",
   "crm.activation.studio.description": "Database CRM lokal Anda di komputer ini.",

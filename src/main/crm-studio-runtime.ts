@@ -287,6 +287,8 @@ interface ActivationState {
   supervisor: Supervisor | null;
   tokens: Map<string, string>;
   databaseError: string | null;
+  /** Service id whose bundled part is absent, for the plain reason. No path. */
+  componentMissing: string | null;
   whatsappApiKey: string;
   workerControlToken: string;
   mcpControlToken: string;
@@ -312,7 +314,7 @@ export class CrmStudioRuntime {
   #phase: "inactive" | "starting" | "failed" | null = null;
   #failureReason: CrmStudioReason | null = null;
   #licenceExpiresAt: number | null = null;
-  #expiryTimer: ReturnType<typeof setInterval> | null = null;
+  #expiryTimer: ReturnType<typeof setTimeout> | null = null;
   #mutex: Promise<unknown> = Promise.resolve();
   #pendingRestore: Uint8Array | undefined;
   #listeners = new Set<(status: CrmStudioStatus) => void>();
@@ -339,7 +341,10 @@ export class CrmStudioRuntime {
       return {
         id,
         state: found?.status ?? ("inactive" as const),
-        reason: found?.reason?.code ?? null,
+        reason:
+          found?.status === "failed" && this.#activation?.componentMissing === id
+            ? "component_missing"
+            : (found?.reason?.code ?? null),
       };
     });
     if (this.#phase === "failed") {
@@ -785,9 +790,15 @@ export class CrmStudioRuntime {
   }
 
   #mapFailureReason(): CrmStudioReason {
+    if (this.#activation?.componentMissing) return "component-missing";
     const databaseError = this.#activation?.databaseError;
     if (databaseError === "locked") return "wrong-service";
-    if (databaseError === "migration_failed" || databaseError === "integrity_failed") return "data-unreadable";
+    if (
+      databaseError === "migration_failed" ||
+      databaseError === "integrity_failed" ||
+      databaseError === "data_unreadable"
+    )
+      return "data-unreadable";
     if (databaseError === "storage-full") return "storage-full";
     const failed = this.#activation?.supervisor?.getSnapshot()?.services.find((service) => service.status === "failed");
     switch (failed?.reason?.code) {
@@ -905,6 +916,7 @@ export class CrmStudioRuntime {
       supervisor: null,
       tokens,
       databaseError: null,
+      componentMissing: null,
       whatsappApiKey,
       workerControlToken,
       mcpControlToken,
@@ -981,7 +993,7 @@ export class CrmStudioRuntime {
 
   async #stopInternal(): Promise<void> {
     if (this.#expiryTimer) {
-      clearInterval(this.#expiryTimer);
+      clearTimeout(this.#expiryTimer);
       this.#expiryTimer = null;
     }
     this.#stopWhatsappWatcher();
@@ -1002,18 +1014,26 @@ export class CrmStudioRuntime {
   }
 
   #startExpiryWatch(): void {
-    if (this.#expiryTimer) clearInterval(this.#expiryTimer);
-    if (this.#licenceExpiresAt === null) return;
-    this.#expiryTimer = setInterval(() => {
-      if (this.#licenceExpiresAt !== null && Date.now() > this.#licenceExpiresAt) {
-        void this.#serialize(async () => {
-          await this.#stopInternal();
-          this.#phase = "failed";
-          this.#failureReason = "license-expired";
-          this.#emit();
-        });
+    if (this.#expiryTimer) clearTimeout(this.#expiryTimer);
+    this.#expiryTimer = null;
+    const expiresAt = this.#licenceExpiresAt;
+    if (expiresAt === null) return;
+    // Wake at the expiry time so the status turns honest at once. A far
+    // expiry wakes in 60 seconds and reschedules from there.
+    const delay = Math.min(60_000, Math.max(0, expiresAt - Date.now() + 250));
+    this.#expiryTimer = setTimeout(() => {
+      this.#expiryTimer = null;
+      if (this.#licenceExpiresAt === null || Date.now() <= this.#licenceExpiresAt) {
+        this.#startExpiryWatch();
+        return;
       }
-    }, 60_000);
+      void this.#serialize(async () => {
+        await this.#stopInternal();
+        this.#phase = "failed";
+        this.#failureReason = "license-expired";
+        this.#emit();
+      });
+    }, delay);
     this.#expiryTimer.unref?.();
   }
 
@@ -1113,6 +1133,7 @@ export class CrmStudioRuntime {
           spawn: (_definition: ServiceDefinition, context: { port?: number; env: Record<string, string> }) => {
             const runtime = this.#workerRuntime();
             if (!runtime) {
+              activation.componentMissing = "crm-worker";
               throw new Error("CRM Python worker bundle is not present in this installation");
             }
             const configLine = JSON.stringify({
@@ -1198,6 +1219,7 @@ export class CrmStudioRuntime {
             const entryPath = this.#options.whatsappEntryPath ?? null;
             const launcherPath = this.#options.whatsappLauncherPath;
             if (!entryPath || !launcherPath) {
+              activation.componentMissing = "crm-whatsapp";
               throw new Error("WhatsApp gateway bundle is not present in this installation");
             }
             return this.#options.spawnChild({
@@ -1257,6 +1279,7 @@ export class CrmStudioRuntime {
           spawn: (_definition: ServiceDefinition, context: { port?: number; env: Record<string, string> }) => {
             const runtime = this.#workerRuntime();
             if (!runtime) {
+              activation.componentMissing = "crm-mcp";
               throw new Error("CRM Python worker bundle is not present in this installation");
             }
             const entryPath = crmMcpEntryPath(

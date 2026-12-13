@@ -381,6 +381,8 @@ export const messages = defineMessages("crm", {
   "crm.activation.reason.storageFull": "Storage is almost full. Free some space, then try again.",
   "crm.activation.reason.dataUnreadable": "The old data cannot be opened. A backup copy is available to restore.",
   "crm.activation.reason.licenseExpired": "The licence has ended or is missing. Renew the licence, then try again.",
+  "crm.activation.reason.componentMissing":
+    "One part of CRM Studio is missing from this installation. Install BINDER again, then try again.",
   "crm.activation.reason.unknown":
     "CRM Studio did not turn on for a reason that is not known yet. Try again and ask for help if it keeps failing.",
   "crm.activation.recovery.unreachable": "Try again",
@@ -390,6 +392,7 @@ export const messages = defineMessages("crm", {
   "crm.activation.recovery.storageFull": "Freed, try again",
   "crm.activation.recovery.dataUnreadable": "Restore the backup copy",
   "crm.activation.recovery.licenseExpired": "Licence renewed, try again",
+  "crm.activation.recovery.componentMissing": "Installed Again, Try Again",
   "crm.activation.recovery.unknown": "Try again",
   "crm.activation.studio.title": "CRM Studio",
   "crm.activation.studio.description": "Your local CRM database on this computer.",

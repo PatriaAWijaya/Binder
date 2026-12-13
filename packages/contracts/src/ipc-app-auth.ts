@@ -613,6 +613,7 @@ export type CrmStudioReason =
   | "storage-full"
   | "data-unreadable"
   | "license-expired"
+  | "component-missing"
   | "unknown";
 
 export interface CrmStudioServiceStatus {

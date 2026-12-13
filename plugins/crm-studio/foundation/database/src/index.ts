@@ -284,6 +284,7 @@ class CrmDatabaseImpl implements CrmDatabase {
   private async doStart(): Promise<void> {
     let locked = false;
     let pg: PGlite | null = null;
+    let hadData = false;
     try {
       if (activeDataDirs.has(this.absDir)) {
         throw new CrmDatabaseError("already_running", `Database pada ${this.absDir} sudah berjalan dalam proses ini`);
@@ -298,7 +299,7 @@ class CrmDatabaseImpl implements CrmDatabase {
       }
       locked = true;
 
-      const hadData = existsSync(path.join(this.absDir, "PG_VERSION"));
+      hadData = existsSync(path.join(this.absDir, "PG_VERSION"));
       if (this.restoreFrom !== undefined && hadData) {
         throw new CrmDatabaseError("restore_target_not_empty", "Pemulihan ditolak: dataDir sudah berisi data");
       }
@@ -358,6 +359,13 @@ class CrmDatabaseImpl implements CrmDatabase {
       if (locked) await this.releaseLock();
       this.state = "stopped";
       if (error instanceof CrmDatabaseError) throw error;
+      // Old data that cannot be opened is not a plain start failure. The
+      // data and every backup stay untouched for the restore recovery.
+      if (hadData || this.restoreFrom !== undefined) {
+        throw new CrmDatabaseError("data_unreadable", `Data lama tidak dapat dibuka: ${errorMessage(error)}`, {
+          cause: error,
+        });
+      }
       throw new CrmDatabaseError("start_failed", `Gagal memulai database: ${errorMessage(error)}`, {
         cause: error,
       });

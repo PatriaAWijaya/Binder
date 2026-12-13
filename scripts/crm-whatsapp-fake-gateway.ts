@@ -60,6 +60,10 @@ async function readJson(request: IncomingMessage): Promise<JsonRecord> {
   }
 }
 
+// Test switch that simulates a disconnected gateway. While it is on, every
+// API path fails and only the ping answers.
+let broken = false;
+
 const server = createServer((request, response) => {
   void handle(request, response);
 });
@@ -68,6 +72,12 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
   const path = url.pathname;
   if (path === "/ping") return reply(response, 200, { message: "pong" });
+  if (path === "/__test/break" && request.method === "POST") {
+    const body = await readJson(request);
+    broken = body.on === true;
+    return reply(response, 200, { broken });
+  }
+  if (broken && path.startsWith("/api/")) return reply(response, 500, { error: "gateway broken" });
   if (path === "/__test/sent") return reply(response, 200, sent);
   if (path === "/__test/incoming" && request.method === "POST") {
     const body = await readJson(request);

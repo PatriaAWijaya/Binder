@@ -1025,6 +1025,7 @@ const CRM_STUDIO_REASONS = [
   "storage-full",
   "data-unreadable",
   "license-expired",
+  "component-missing",
   "unknown",
 ] as const;
 
