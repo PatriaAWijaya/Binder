@@ -156,7 +156,10 @@ jobs:
                 if (!fs.readFileSync(p, "utf8").includes("V8_MAJOR_VERSION >= 15")) { console.error("better-sqlite3 V8 15 patch did not apply"); process.exit(1); }
               ' "$dir"
             fi
-            ( cd "$dir" && npx --yes node-gyp rebuild --runtime=electron --target="$ELECTRON_VERSION" --arch="$ARCH" --dist-url=https://electronjs.org/headers )
+            # Pin a current node-gyp through --package: plain npx resolves
+            # the node-gyp@8.4.1 inside WAHA node_modules, whose gyp imports
+            # distutils and fails on Python 3.13 (Mac build, 13 Dec 2026).
+            ( cd "$dir" && npx --yes --package=node-gyp@13.2.0 node-gyp rebuild --runtime=electron --target="$ELECTRON_VERSION" --arch="$ARCH" --dist-url=https://electronjs.org/headers )
             ls "$dir"/build/Release/*.node >/dev/null 2>&1 || { echo "No .node produced in $dir"; exit 1; }
             if [ "$name" = "sqlite3" ]; then FOUND_SQLITE3=1; fi
           done < <(find node_modules -type d \( -name sqlite3 -o -name better-sqlite3 \) -print0)
