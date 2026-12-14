@@ -39,6 +39,14 @@ it("owner needs no code and sees no field", () =>
     expect(screen.queryByRole("button")).toBeNull();
   }));
 
+it("loads owner status when no initial status is given", () =>
+  scenario(async () => {
+    const port = createFakeLicencePort({ status: OWNER });
+    render(() => <CrmLicencePanel port={port} text={text} />);
+    expect(await screen.findByText(text.statusLabel.owner)).toBeTruthy();
+    expect(screen.queryByLabelText(text.codeLabel)).toBeNull();
+  }));
+
 it("no licence shows prices and the field, and a misshapen code never reaches the port", () =>
   scenario(async () => {
     const port = createFakeLicencePort({ status: NONE });

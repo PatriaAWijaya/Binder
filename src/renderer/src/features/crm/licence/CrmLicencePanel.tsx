@@ -47,7 +47,7 @@ export function CrmLicencePanel(props: CrmLicencePanelProps): JSX.Element {
     activationTried: boolean;
   }>({
     status: props.initialStatus ?? null,
-    busy: props.initialStatus === undefined,
+    busy: false,
     code: "",
     notice: null,
     justSaved: false,
