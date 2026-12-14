@@ -59,7 +59,7 @@ const appPath = resolve(
   appPathArgument ?? (architecture === "x64" ? "dist/linux-unpacked" : "dist/linux-arm64-unpacked"),
 );
 // electron-builder names the Linux binary after `name` in package.json, not `productName`.
-const executablePath = resolve(appPath, "openbot");
+const executablePath = resolve(appPath, "binder");
 const resourcesPath = resolve(appPath, "resources");
 const asarPath = resolve(resourcesPath, "app.asar");
 const voiceRuntimePath = resolve(resourcesPath, "voice/runtime");
@@ -177,7 +177,7 @@ if (!isString(packageJson.version)) throw new Error("package.json version is mis
 // was built. It is the same file the running app reports through `app.getVersion()`.
 const packagedManifest = JSON.parse(await readAsarFile(asarPath, "package.json"));
 if (!isDynamicRecord(packagedManifest)) throw new Error("The packaged package.json is not a JSON object.");
-expectEqual(packagedManifest.name, "openbot", "packaged name");
+expectEqual(packagedManifest.name, "binder", "packaged name");
 expectEqual(packagedManifest.productName, "BINDER", "packaged product name");
 expectEqual(packagedManifest.version, packageJson.version, "packaged version");
 
