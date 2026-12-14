@@ -27,8 +27,9 @@ the `binder` branch. See [Download](#download) to get the latest release, or
 
 **New in 0.1.6:** CRM Studio is bundled in the installer and turns on with one button, with
 WhatsApp QR linking, the Studio page, six CRM plugins, lead scrape on every path, and scheduled
-posting. Agents wear the Embun avatar everywhere, the old avatar picker is fully
-replaced by Embun variants, eyes, finishes and colors, existing agents migrate
+posting. Agents wear the Embun gradasi avatar everywhere, one smooth gradient mass
+with Plush and Flat finishes, 12 variants, 3 eye types and 8 gradient palettes,
+existing agents migrate
 automatically, the interface is fully Indonesian, and the catalog stays at 774 skills. See the [changelog](CHANGELOG.md) for what changed
 in each version and the [Releases page](https://github.com/PatriaAWijaya/Binder/releases) for the
 notes of each release.
@@ -45,18 +46,18 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,540,598 bytes) | Open the disk image and drag BINDER into Applications. |
-| macOS 13 or newer (Intel) | [`BINDER-0.1.6-x64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.dmg) (386,012,697 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,722,056 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,409,519 bytes) | `chmod +x` the AppImage and run it. |
-| Linux (arm64) | [`BINDER-0.1.6-arm64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.AppImage) (292,190,134 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,560,819 bytes) | Open the disk image and drag BINDER into Applications. |
+| macOS 13 or newer (Intel) | [`BINDER-0.1.6-x64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.dmg) (386,077,791 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,761,121 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,401,787 bytes) | `chmod +x` the AppImage and run it. |
+| Linux (arm64) | [`BINDER-0.1.6-arm64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.AppImage) (292,178,159 bytes) | `chmod +x` the AppImage and run it. |
 
 The release also carries the macOS ZIP update files
 ([`BINDER-0.1.6-arm64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.zip),
 [`BINDER-0.1.6-x64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.zip)),
 the managed-host package
 [`BINDER-Host-0.1.6-arm64-unsigned.pkg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-Host-0.1.6-arm64-unsigned.pkg)
-(52,698,807 bytes, unsigned and not notarized, only for a host you control), the update
+(52,698,791 bytes, unsigned and not notarized, only for a host you control), the update
 manifests, and [`SHA256SUMS.txt`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/SHA256SUMS.txt)
 with the SHA-256 of every other asset.
 
@@ -67,8 +68,10 @@ from System Settings › Privacy & Security.
 ### Recent updates
 
 - **0.1.6** — CRM Studio bundled in the installer with one-button activation, WhatsApp QR
-  linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun avatar with
-  the old picker fully replaced and existing agents migrated automatically, full Indonesian.
+  linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun gradasi avatar with
+  Plush and Flat finishes and existing agents migrated automatically, company cards
+  that open their details, CEO deletion from the organisation structure, WhatsApp
+  connection state read correctly, full Indonesian.
   Google Workspace and Meta Ads Connect now show a plain setup guide and a sealed form for
   your own Google Cloud OAuth client or Meta app, because Google and Meta do not register
   BINDER as an app by themselves.
