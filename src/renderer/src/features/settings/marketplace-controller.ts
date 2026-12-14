@@ -2165,6 +2165,14 @@ export function createMarketplaceController(
     get crmActivationPanel() {
       return props.crmLocalSurface && calls().crmActivation ? crmActivationPanel : undefined;
     },
+    // The header dot and label read the same activation state as the panel,
+    // so they never claim connected while Studio is not running.
+    get crmActivationStatus() {
+      return props.crmLocalSurface && calls().crmActivation ? calls().getCrmActivation : undefined;
+    },
+    get onCrmActivationStatus() {
+      return props.crmLocalSurface && calls().crmActivation ? calls().onCrmActivationStatus : undefined;
+    },
     connector,
 
     error,

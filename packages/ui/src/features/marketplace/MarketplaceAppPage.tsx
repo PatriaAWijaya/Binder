@@ -126,12 +126,20 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     props.app.status === "connected" &&
     plugin().slug === CRM_STUDIO_PLUGIN_SLUG &&
     !!model().checkCrmStudio;
+  /**
+   * The header follows the real Studio state. With the activation panel that
+   * state is the bundled activation state behind the panel, never the plugin
+   * connection alone, so the dot is green only while Studio really runs.
+   * Without the panel it is the main process check, as before.
+   */
+  const tracksCrmState = () =>
+    plugin().slug === CRM_STUDIO_PLUGIN_SLUG && (crmPanel() ? !!model().crmActivationStatus : canCheck());
   /** Null means the first check has not answered yet. */
   const [crmState, setCrmState] = createSignal<CrmStudioState | null>(null);
   const [checking, setChecking] = createSignal(false);
   let latestCheck = 0;
   const runCheck = async () => {
-    const pending = model().checkCrmStudio?.();
+    const pending = crmPanel() ? model().crmActivationStatus?.() : model().checkCrmStudio?.();
     if (!pending) return;
     const id = ++latestCheck;
     setChecking(true);
@@ -146,15 +154,26 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     setChecking(false);
   };
   onSettled(() => {
-    if (canCheck()) void runCheck();
+    if (!tracksCrmState()) return;
+    // Activation changes behind the panel move the header with it.
+    const unsubscribe = crmPanel()
+      ? model().onCrmActivationStatus?.((status) => {
+          latestCheck++;
+          setChecking(false);
+          setCrmState(status.state);
+        })
+      : undefined;
+    void runCheck();
+    return unsubscribe;
   });
 
   const statusLabel = () => {
-    if (!canCheck()) return t(STATUS_LABEL[props.app.status]);
+    if (!tracksCrmState()) return t(STATUS_LABEL[props.app.status]);
     const state = crmState();
     if (checking() || state === null) return t("plugin.crmStudio.checking");
     return t(CRM_STUDIO_LABEL[state]);
   };
+  /** The old banner belongs to the check-only surface. The panel says it itself. */
   const crmProblem = (): "inactive" | "failed" | undefined => {
     if (!canCheck()) return undefined;
     const state = crmState();
@@ -166,7 +185,7 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
   };
   /** The status dot tells the same truth as its label: green only while Studio runs. */
   const headerStatus = () => {
-    if (!canCheck()) return props.app.status;
+    if (!tracksCrmState()) return props.app.status;
     const state = crmState();
     if (checking() || state === null || state === "starting") return "connecting" as const;
     if (state === "active") return "connected" as const;

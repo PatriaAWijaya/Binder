@@ -40,6 +40,12 @@ export interface MarketplaceCalls {
   checkCrmStudio?: (() => Promise<import("@openbot/contracts/ipc").CrmStudioStatus>) | undefined;
   /** True when this client can activate the bundled CRM services on this computer. */
   crmActivation?: boolean | undefined;
+  /** Reads the bundled CRM activation state on this computer. Absent with `crmActivation`. */
+  getCrmActivation?: (() => Promise<import("@openbot/contracts/ipc").CrmStudioStatus>) | undefined;
+  /** Follows the bundled CRM activation state. Returns the unsubscribe. Absent with `crmActivation`. */
+  onCrmActivationStatus?:
+    | ((listener: (status: import("@openbot/contracts/ipc").CrmStudioStatus) => void) => () => void)
+    | undefined;
   /** A sign-in that a joined server relays to this computer's browser. Absent: this client cannot take one. */
   signInRelay?: MarketplaceSignInRelay | undefined;
   /** Asks macOS on this computer for Automation access to Apple apps. Absent: this client cannot. */
@@ -90,6 +96,8 @@ export function desktopMarketplaceCalls(): MarketplaceCalls {
     openUrl: (url) => appPort().openUrl(url),
     checkCrmStudio: () => appPort().checkCrmStudio(),
     crmActivation: true,
+    getCrmActivation: () => appPort().getCrmActivation(),
+    onCrmActivationStatus: (listener) => appPort().onCrmActivationStatus(listener),
     signInRelay: {
       page: (url, serverId) => port.agent.mcpSignInRelay({ url }, serverId),
       open: (url, serverId) => port.agent.openMcpSignInRelay({ url }, serverId),

@@ -16,6 +16,17 @@ import { PROVIDERS_V8_CAPABILITY } from "@openbot/contracts/team-protocol/provid
 import { SIGN_IN_RELAY_PROVIDERS } from "@openbot/contracts/team-protocol/sign-in-relay-v1";
 
 /**
+ * Whether the Marketplace for `server` is the local surface where the bundled
+ * CRM services run. A local server on this computer (MasterWatch) is reached
+ * as a joined server, so its `kind` stays `"remote"` and only `thisComputer`
+ * marks it local. A joined server elsewhere is not local, and no server at
+ * all is this computer itself.
+ */
+export function crmLocalSurfaceFor(server: Pick<ServerSummary, "kind" | "thisComputer"> | undefined): boolean {
+  return server === undefined || server.kind !== "remote" || server.thisComputer === true;
+}
+
+/**
  * Whether a server can be asked for a capability-gated feature. A local server
  * can do everything; a remote one that never negotiated compatibility is given
  * the benefit of the doubt, except for features that require explicit support.
