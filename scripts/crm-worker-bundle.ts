@@ -105,6 +105,13 @@ function run(bin: string, args: string[], env: NodeJS.ProcessEnv): string {
 
 // Find the Python binary in the source prefix. Return the real file path.
 async function findPython(prefix: string, win: boolean): Promise<string> {
+  // macOS framework builds: bin/python3 is a 34 KB launcher stub that
+  // posix_spawns Resources/Python.app relative to libpython. Shipping
+  // the stub breaks outside the framework. Ship the real app binary.
+  if (!win) {
+    const appBinary = path.join(prefix, "Resources", "Python.app", "Contents", "MacOS", "Python");
+    if (existsSync(appBinary)) return realpath(appBinary);
+  }
   const names = win ? ["python.exe", "bin/python.exe"] : ["bin/python3", "bin/python"];
   for (const n of names) {
     const p = path.join(prefix, n);
