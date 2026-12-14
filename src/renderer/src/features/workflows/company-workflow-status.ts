@@ -1,4 +1,4 @@
-import type { AgentTask, AgentWait, CompanyDivisionRow, CompanyOrg } from "@openbot/contracts/ipc";
+import type { AgentTask, AgentWait, CompanyOrg } from "@openbot/contracts/ipc";
 import type { AgentRun } from "@openbot/contracts/ipc-agent-runs";
 import type { AppTextKey } from "@openbot/i18n";
 import type { SidebarAgentState } from "@openbot/ui/features/sidebar/sidebar-types";
@@ -11,19 +11,19 @@ import {
 } from "./company-workflow";
 
 /**
- * The live control of the company workflow (W4, R4): what each agent and task does now,
- * what is blocked, and what each division and the company add up to. This module is pure:
- * it derives every signal from the task snapshot, the agent states, the runs and the waits
- * the caller read. It reads nothing from the canvas nodes: the canvas hides completed
- * tasks and past-the-limit tasks (W3, render-only), so a blocked task must never be read
- * from what the canvas shows.
+ * The live status behind the company workflow nodes (W4, R4): what each agent and task
+ * does now and what is blocked. The canvas shows it on the nodes themselves, as a pulse
+ * while an agent or task works and as a blocker sign on the node a blocker belongs to.
+ * There is no summary strip and no empty panel. This module is pure: it derives every
+ * signal from the task snapshot, the agent states, the runs and the waits the caller
+ * read. It reads nothing from the canvas nodes: the canvas hides completed tasks and
+ * past-the-limit tasks (W3, render-only), so a blocked task must never be read from
+ * what the canvas shows.
  *
  * Precedence of one agent: blocked beats working, working beats waiting, waiting beats idle.
  * An agent with no task at all is idle, and idle is never blocked: an agent that has nothing
  * to do is not an agent that is stuck (R4).
  *
- * The counts count one live unit once, so the count and the blocked list always agree: the task
- * signals, plus the agent-level signal only where no task signal already names the same work.
  * A failed run with no task is read as the agent's own chat only when the agent has no task at
  * all: the lab database shows every failed task turn spawns null-taskId retry runs, so with
  * tasks present that run is a task run read through the task, never twice.
@@ -46,7 +46,7 @@ export interface CompanyLiveReason {
 
 /** One blocked thing: what, who, since when, and why. The HUD lists these, and a click focuses the node. */
 export interface CompanyBlockedItem {
-  /** The canvas node the HUD click focuses: a task node, or the agent node. */
+  /** The canvas node the blocker sign sits on: a task node, or the agent node. */
   nodeId: string;
   agentId: string;
   taskId: string | null;
@@ -89,32 +89,9 @@ export interface CompanyAgentSignal {
   blocked: CompanyBlockedItem[];
 }
 
-/** The counts of one division or of the company: tasks by bucket. */
-export interface CompanyLiveCounts {
-  running: number;
-  waiting: number;
-  completed: number;
-  failed: number;
-}
-
-/** The aggregate of one division: the counts of its members plus its short blocked list. */
-export interface CompanyDivisionAggregate extends CompanyLiveCounts {
-  divisionId: string;
-  name: string;
-  blocked: CompanyBlockedItem[];
-  /** True when any member works now. */
-  alive: boolean;
-}
-
-/** The whole live status: every agent, every division, the company counts, and the blocked list. */
+/** The whole live status: every agent, the blocked list, and the working task nodes. */
 export interface CompanyLiveStatus {
   agents: CompanyAgentSignal[];
-  divisions: CompanyDivisionAggregate[];
-  company: CompanyLiveCounts & {
-    blocked: number;
-    /** The agents with no task at all: idle, and shown as such, never as blocked. */
-    agentsWithNoTask: number;
-  };
   blocked: CompanyBlockedItem[];
   /** The task nodes that work now, for the canvas pulse. */
   workingTaskNodeIds: ReadonlySet<string>;
@@ -123,7 +100,6 @@ export interface CompanyLiveStatus {
 /** What the derivation reads. A missing runs or waits entry means the host cannot report them. */
 export interface CompanyLiveInput {
   org: CompanyOrg;
-  divisions: readonly CompanyDivisionRow[];
   tasksByAgent: ReadonlyMap<string, readonly AgentTask[]>;
   agentStates: Readonly<Record<string, SidebarAgentState>>;
   runsByAgent: ReadonlyMap<string, readonly AgentRun[] | null>;
@@ -318,9 +294,6 @@ export function deriveCompanyLiveStatus(input: CompanyLiveInput): CompanyLiveSta
   const agents: CompanyAgentSignal[] = [];
   const blocked: CompanyBlockedItem[] = [];
   const workingTaskNodeIds = new Set<string>();
-  const counts: CompanyLiveCounts = { running: 0, waiting: 0, completed: 0, failed: 0 };
-  const agentCounts = new Map<string, CompanyLiveCounts & { alive: boolean }>();
-  let agentsWithNoTask = 0;
   for (const agent of input.org.agents.filter((entry) => entry.status !== "terminated")) {
     const tasks = input.tasksByAgent.get(agent.agentId) ?? [];
     const runs = input.runsByAgent.get(agent.agentId) ?? null;
@@ -356,27 +329,6 @@ export function deriveCompanyLiveStatus(input: CompanyLiveInput): CompanyLiveSta
         });
       }
     }
-    // The counts count one live unit once: the task signals, plus the agent-level signal only
-    // where no task signal already names the same work. An agent that works on a task counts
-    // through the task; an agent that works or waits with no task counts through itself. An
-    // agent-level blocked item always counts: it is a distinct blocker the task signals do
-    // not name, so the count and the blocked list always agree.
-    const hasWorkingTask = taskSignals.some((signal) => signal.kind === "working");
-    const hasWaitingTask = taskSignals.some((signal) => signal.kind === "waiting");
-    const extraWorking = state?.kind === "working" && !hasWorkingTask;
-    const extraWaiting = own.waiting.length > 0 && !hasWorkingTask && !hasWaitingTask;
-    const agentCount: CompanyLiveCounts = {
-      running: taskSignals.filter((signal) => signal.kind === "working").length + (extraWorking ? 1 : 0),
-      waiting: taskSignals.filter((signal) => signal.kind === "waiting").length + (extraWaiting ? 1 : 0),
-      completed: taskSignals.filter((signal) => signal.kind === "completed").length,
-      // The agent's blocked list already holds its blocked tasks plus its agent-level items.
-      failed: agentBlocked.length,
-    };
-    counts.running += agentCount.running;
-    counts.waiting += agentCount.waiting;
-    counts.completed += agentCount.completed;
-    counts.failed += agentCount.failed;
-    agentCounts.set(agent.agentId, { ...agentCount, alive: hasWorkingTask || extraWorking });
     for (const signal of taskSignals) {
       if (signal.kind === "working") {
         workingTaskNodeIds.add(companyTaskNodeId(signal.task.id));
@@ -386,9 +338,6 @@ export function deriveCompanyLiveStatus(input: CompanyLiveInput): CompanyLiveSta
     const waiting = taskSignals.some((signal) => signal.kind === "waiting") || own.waiting.length > 0;
     const kind: CompanyLiveKind =
       agentBlocked.length > 0 ? "blocked" : working ? "working" : waiting ? "waiting" : "idle";
-    // "No task yet" names only the idle agents with no task: an agent with no task whose own
-    // chat failed is blocked, not idle, and the blocked list names it.
-    if (tasks.length === 0 && kind === "idle") agentsWithNoTask += 1;
     agents.push({
       agentId: agent.agentId,
       name: agent.name,
@@ -399,34 +348,7 @@ export function deriveCompanyLiveStatus(input: CompanyLiveInput): CompanyLiveSta
     });
     blocked.push(...agentBlocked);
   }
-  const divisions: CompanyDivisionAggregate[] = input.divisions
-    .filter((division) => division.status === "active")
-    .map((division) => {
-      const members = agents.filter(
-        (agent) => input.org.agents.find((entry) => entry.agentId === agent.agentId)?.divisionId === division.id,
-      );
-      const memberCounts = members.map(
-        (agent) => agentCounts.get(agent.agentId) ?? { running: 0, waiting: 0, completed: 0, failed: 0, alive: false },
-      );
-      const aggregate: CompanyDivisionAggregate = {
-        divisionId: division.id,
-        name: division.name,
-        running: memberCounts.reduce((sum, count) => sum + count.running, 0),
-        waiting: memberCounts.reduce((sum, count) => sum + count.waiting, 0),
-        completed: memberCounts.reduce((sum, count) => sum + count.completed, 0),
-        failed: memberCounts.reduce((sum, count) => sum + count.failed, 0),
-        blocked: members.flatMap((agent) => agent.blocked),
-        alive: memberCounts.some((count) => count.alive),
-      };
-      return aggregate;
-    });
   // The blocked list reads oldest first, so the longest wait is on top.
   blocked.sort((left, right) => (left.since ?? "").localeCompare(right.since ?? ""));
-  return {
-    agents,
-    divisions,
-    company: { ...counts, blocked: blocked.length, agentsWithNoTask },
-    blocked,
-    workingTaskNodeIds,
-  };
+  return { agents, blocked, workingTaskNodeIds };
 }

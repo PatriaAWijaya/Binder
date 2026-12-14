@@ -233,6 +233,65 @@
   height: var(--openbot-icon-xs);
 }
 
+/* The blocker sign inside a node card: a real blocker only, never an empty panel.
+   Icon plus words, never colour alone. */
+.wfn-node-blocked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-2);
+  border: 1px solid var(--openbot-danger-border);
+  border-radius: var(--openbot-radius-md);
+  background: var(--openbot-danger-soft);
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-sm);
+  line-height: var(--openbot-leading-sm);
+}
+
+.wfn-node-blocked-title {
+  display: flex;
+  gap: var(--openbot-space-1-5);
+  align-items: center;
+  margin: 0;
+  color: var(--openbot-danger-text);
+  font-weight: 600;
+}
+
+.wfn-node-blocked-title > svg {
+  width: var(--openbot-icon-sm);
+  height: var(--openbot-icon-sm);
+  flex: none;
+}
+
+.wfn-node-blocked-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wfn-node-blocked-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--openbot-space-2);
+}
+
+.wfn-node-blocked-what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wfn-node-blocked-reason {
+  color: var(--openbot-danger-text);
+  overflow-wrap: anywhere;
+}
+
+.wfn-node-blocked-since {
+  color: var(--openbot-text-secondary);
+}
+
 .wfn-field-result p {
   max-height: 120px;
   margin: 0;

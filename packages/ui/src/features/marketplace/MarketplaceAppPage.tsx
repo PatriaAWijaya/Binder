@@ -160,9 +160,18 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     const state = crmState();
     return state === "inactive" || state === "failed" ? state : undefined;
   };
+  /** Launch opens the Studio page only while Studio answers. It never starts anything. */
   const launch = () => {
     if (!canCheck() || crmState() === "active") model().openUrl(CRM_STUDIO_URL);
-    else void runCheck();
+  };
+  /** The status dot tells the same truth as its label: green only while Studio runs. */
+  const headerStatus = () => {
+    if (!canCheck()) return props.app.status;
+    const state = crmState();
+    if (checking() || state === null || state === "starting") return "connecting" as const;
+    if (state === "active") return "connected" as const;
+    if (state === "failed") return "attention" as const;
+    return "idle" as const;
   };
 
   return (
@@ -170,13 +179,19 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
       class="marketplace-plugin-page"
       logo={<AppMark app={props.app} />}
       name={props.app.name}
-      status={props.app.status}
+      status={headerStatus()}
       statusLabel={statusLabel()}
       subtitle={props.app.tagline}
       actions={
         <>
           <Show when={!crmPanel() && props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
-            <Button type="button" variant="default" size="sm" onClick={launch}>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              disabled={canCheck() && crmState() !== "active"}
+              onClick={launch}
+            >
               <ExternalLink aria-hidden="true" />
               {t("plugin.launchCrmStudio")}
             </Button>

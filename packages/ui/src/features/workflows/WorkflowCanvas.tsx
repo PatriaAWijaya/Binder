@@ -127,6 +127,7 @@ import {
   type WfnSize,
   type WfnStretch,
   type WorkflowAgentProgress,
+  type WorkflowNodeBlocker,
 } from "./workflow-board";
 import { type WorkflowBuild, workflowBuildPlan } from "./workflow-build";
 import { type Camera, type CameraMotion, glideCamera } from "./workflow-camera";
@@ -222,11 +223,13 @@ export interface WorkflowCanvasProps {
   workingAgentIds?: ReadonlySet<string> | undefined;
   /** The task nodes that work now: their nodes pulse (W4, R4). An agent node pulses through `workingAgentIds`; a task node pulses only when that task runs. */
   workingTaskNodeIds?: ReadonlySet<string> | undefined;
-  /** A node to focus: the canvas pans to it and selects it, then takes the request. The live control uses it for a blocked row (W4, R4). */
+  /** A node to focus: the canvas pans to it and selects it, then takes the request. */
   focusNodeRequest?: (() => { id: string; nonce: number } | undefined) | undefined;
   onFocusNodeTaken?: (() => void) | undefined;
   /** The nodes that start the company workflow (its CEO): they carry the starting-point mark. */
   startingNodeIds?: ReadonlySet<string> | undefined;
+  /** The real blockers of each node, by node id: the node shows the sign, reason and action. */
+  nodeBlockers?: Readonly<Record<string, readonly WorkflowNodeBlocker[]>> | undefined;
   /** The other people on this canvas. It shows only when `features.presence` is on. */
   presence?: WorkflowPresence | undefined;
   /**
@@ -798,6 +801,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     // The task nodes the canvas hides (completed, or past the per-agent limit): their edges hide too.
     hiddenNodeIds: () => hiddenTaskNodeIds(),
     startingNode: (id) => props.startingNodeIds?.has(id) ?? false,
+    nodeBlockers: (id) => props.nodeBlockers?.[id] ?? [],
     workingEdge: (edge) => {
       const working = props.workingAgentIds;
       if (!working) return false;
@@ -989,6 +993,8 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     const counts = new Map<string, number>();
     for (const node of live()) {
       if (node.kind !== "task") continue;
+      // A blocked task node stays visible: its sign is the only place the blocker shows.
+      if ((props.nodeBlockers?.[node.id]?.length ?? 0) > 0) continue;
       if (hideCompletedTasks() && board.field(node.id, "status") === "completed") {
         hidden.add(node.id);
         continue;
@@ -2191,7 +2197,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   };
 
   /**
-   * A focus request from outside the canvas (the live control): pan to the node and select it,
+   * A focus request from outside the canvas: pan to the node and select it,
    * then take the request so it does not run again. A node that is not on this canvas (a manual
    * workflow is open, or the node hides behind the "+N more tasks" chip) is a no-op.
    */
@@ -3182,6 +3188,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
                           ? ""
                           : undefined
                       }
+                      data-blocked={(props.nodeBlockers?.[node().id]?.length ?? 0) > 0 ? "" : undefined}
                       style={{
                         left: `${positions[node().id]?.x ?? 0}px`,
                         top: `${positions[node().id]?.y ?? 0}px`,

@@ -63,7 +63,7 @@ export const companyTaskNodeId = (taskId: string) => `company-task-${taskId}`;
 export const companyTaskEdgeId = (agentId: string, taskId: string) => `company-task-edge-${agentId}-${taskId}`;
 
 /**
- * The blocked thresholds of the live control (R4, K3). W4 reads them here.
+ * The blocked thresholds of the node status (R4, K3). W4 reads them here.
  * All three are decided (K3, five-verdict gate fix, 10 Dec 2026): `queued` past
  * 24 hours was decided 8 Dec 2026, and `failedInRow` 2 and `waitingForUserMs`
  * 48 hours were decided by Patria's delegation of 10 Dec 2026 14:59 WIB. They

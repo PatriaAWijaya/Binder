@@ -4,6 +4,7 @@ import type { AppTextKey } from "@openbot/i18n";
 import { Check, Clock3, ListChecks, LoaderCircle, Minus, Textarea, X } from "@openbot/ui";
 import { Show, untrack } from "solid-js";
 import { useText } from "../../text";
+import { NodeBlockers } from "./WorkflowNodeBlocker";
 import { Field, NodeShell, NodeToolbar, oneOf, useField, useLocked, useTextField } from "./workflow-node-parts";
 
 /** The states a task node shows, as the company workflow sync writes them. */
@@ -122,6 +123,7 @@ export function TaskNode(props: { id: string }) {
         <Show when={failed() && error().trim() !== ""}>
           <p class="wfn-task-error">{error()}</p>
         </Show>
+        <NodeBlockers id={props.id} />
       </Field>
     </NodeShell>
   );

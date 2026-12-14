@@ -351,6 +351,7 @@
     "./features/workflows/workflow-tool-art": "./src/features/workflows/workflow-tool-art.tsx",
     "./features/workflows/WorkflowPicker": "./src/features/workflows/WorkflowPicker.tsx",
     "./features/workflows/WorkflowAgentNode": "./src/features/workflows/WorkflowAgentNode.tsx",
+    "./features/workflows/WorkflowNodeBlocker": "./src/features/workflows/WorkflowNodeBlocker.tsx",
     "./features/workflows/WorkflowApprovalNode": "./src/features/workflows/WorkflowApprovalNode.tsx",
     "./features/workflows/WorkflowAssetNode": "./src/features/workflows/WorkflowAssetNode.tsx",
     "./features/workflows/WorkflowConditionNode": "./src/features/workflows/WorkflowConditionNode.tsx",

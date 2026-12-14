@@ -129,6 +129,8 @@ export interface MarketplaceControllerProps {
   pluginsBlocked?: MarketplaceAppsBlock | undefined;
   /** The joined server that keeps an app's credential. Absent when this computer keeps it. */
   pluginHostName?: string | undefined;
+  /** True when the marketplace shows this computer, where the bundled CRM services run. */
+  crmLocalSurface?: boolean | undefined;
   /** The joined server in `pluginHostName` runs on this computer (`thisComputer`): a local server. */
   pluginHostThisComputer?: boolean | undefined;
   /** The joined server in `pluginServerId` relays its sign-ins to this computer (`sign-in-relay-v1`). */
@@ -2156,10 +2158,12 @@ export function createMarketplaceController(
     openUrl: openPluginUrl,
     checkCrmStudio: () =>
       calls().checkCrmStudio?.() ?? Promise.resolve({ state: "inactive", reason: "unreachable" } as const),
-    // Local only: the bundled CRM services run on this computer. A joined
-    // server keeps the current CRM surface and gets no activation panel.
+    // Local only: the bundled CRM services run on this computer. The local
+    // server still names itself in pluginServerId, so locality is its own
+    // mark: a joined server keeps the current CRM surface and gets no
+    // activation panel, this computer always gets the panel.
     get crmActivationPanel() {
-      return !props.pluginServerId && calls().crmActivation ? crmActivationPanel : undefined;
+      return props.crmLocalSurface && calls().crmActivation ? crmActivationPanel : undefined;
     },
     connector,
 

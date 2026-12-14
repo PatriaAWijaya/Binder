@@ -19,6 +19,7 @@ import { Show, untrack } from "solid-js";
 import type { AgentProfile } from "../../data";
 import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
+import { NodeBlockers } from "./WorkflowNodeBlocker";
 import { PickerMenu, type PickerOption } from "./WorkflowPicker";
 import { useBoard } from "./workflow-board";
 import type { WorkflowCatalogs } from "./workflow-model";
@@ -191,6 +192,7 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
             <span>{t("workflow.company.startingPoint")}</span>
           </div>
         </Show>
+        <NodeBlockers id={props.id} />
         <Textarea
           class="wfn-input"
           aria-label={t("workflow.agent.task")}
