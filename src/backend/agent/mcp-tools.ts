@@ -12,6 +12,7 @@ import {
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { z } from "zod";
+import { isGoogleMcpResource } from "../google-mcp-sign-in";
 import type { McpSignInOffer } from "../mcp-oauth-provider";
 import type { McpProbeOutcome, McpToolArguments, McpToolCallResult } from "../mcp-probe";
 import { providerMcpServerName } from "../mcp-provider-shapes";
@@ -334,7 +335,13 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           server: describeServer(config, servers.signIns()),
           toolCount: outcome.toolCount,
           tools: outcome.tools,
-          error: sourceText("error.backend.mcpRegistrationRefused"),
+          error: sourceText(
+            isGoogleMcpResource(config.url)
+              ? "error.backend.googleMcpNeedsClient"
+              : config.url === "https://mcp.facebook.com/ads"
+                ? "error.backend.metaMcpNeedsClient"
+                : "error.backend.mcpRegistrationRefused",
+          ),
           next: "The tools that need a sign-in fail, and a sign-in cannot fix it. Tell the user what the error says, in plain words. Do not offer a Sign in card or ask the user to sign in.",
         });
       if (offer === "offered") {

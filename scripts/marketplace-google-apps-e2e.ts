@@ -59,8 +59,8 @@ for (const expected of GOOGLE) {
     `${expected.slug} server address wrong`,
   );
   check(
-    app !== undefined && Array.isArray(app.server.auth) && app.server.auth.some((flow) => flow.kind === "link"),
-    `${expected.slug} has no browser sign-in flow`,
+    app !== undefined && Array.isArray(app.server.auth) && app.server.auth.some((flow) => flow.kind === "oauth-app"),
+    `${expected.slug} has no own-client sign-in flow`,
   );
   check((GOOGLE_MCP_SCOPES[expected.url] ?? "").length > 0, `${expected.slug} has no Google sign-in scopes`);
 }

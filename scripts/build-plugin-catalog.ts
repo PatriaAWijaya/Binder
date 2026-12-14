@@ -96,7 +96,18 @@ export interface PluginLocalFlow {
   docsLabel?: string;
 }
 
-export type PluginAuthFlow = PluginLinkFlow | PluginKeyFlow | PluginLocalFlow;
+export interface PluginOAuthAppFlow {
+  id: string;
+  kind: "oauth-app";
+  label: string;
+  provider: "google" | "meta" | "custom";
+  scope: string;
+  apis: string[];
+  docsUrl?: string | null;
+  docsLabel?: string;
+}
+
+export type PluginAuthFlow = PluginLinkFlow | PluginKeyFlow | PluginLocalFlow | PluginOAuthAppFlow;
 
 export interface PluginHttpServer {
   name: string;
@@ -421,6 +432,8 @@ function parseFlow(slug: string, value: unknown, transport: unknown): PluginAuth
     return { id: value.id, kind: "link", label: value.label };
   }
   if (value.kind === "local") return parseLocalFlow(slug, value, { id: value.id, label: value.label }, transport);
+  if (value.kind === "oauth-app")
+    return parseOAuthAppFlow(slug, value, { id: value.id, label: value.label }, transport);
   if (value.kind !== "key" || !Array.isArray(value.fields) || value.fields.length === 0 || value.fields.length > 2) {
     throw new Error(`Plugin ${slug} has an invalid auth flow.`);
   }
@@ -474,6 +487,42 @@ function parseLocalFlow(
     kind: "local",
     steps: [...steps],
     ...(isString(note) ? { note } : {}),
+    ...(docsUrl ? { docsUrl } : {}),
+    ...(isString(docsLabel) ? { docsLabel } : {}),
+  };
+}
+
+function parseOAuthAppFlow(
+  slug: string,
+  value: DynamicRecord,
+  base: { id: string; label: string },
+  transport: unknown,
+): PluginOAuthAppFlow {
+  if (transport !== "http") throw new Error(`Plugin ${slug} oauth-app sign-in needs an http server.`);
+  if (value.provider !== "google" && value.provider !== "meta")
+    throw new Error(`Plugin ${slug} oauth-app provider is not known.`);
+  if (!isString(value.scope) || !value.scope.trim()) throw new Error(`Plugin ${slug} oauth-app needs a scope.`);
+  const apis = value.apis;
+  if (
+    !Array.isArray(apis) ||
+    apis.length === 0 ||
+    apis.length > 8 ||
+    !apis.every((api) => isString(api) && api.trim().length > 0)
+  ) {
+    throw new Error(`Plugin ${slug} oauth-app needs one to eight API names.`);
+  }
+  const docsUrl = value.docsUrl;
+  if (docsUrl !== undefined && docsUrl !== null && !isHttpsUrl(docsUrl)) {
+    throw new Error(`Plugin ${slug} auth needs an https docsUrl.`);
+  }
+  const docsLabel = value.docsLabel;
+  if (docsLabel !== undefined && !isString(docsLabel)) throw new Error(`Plugin ${slug} has an invalid auth flow.`);
+  return {
+    ...base,
+    kind: "oauth-app",
+    provider: value.provider,
+    scope: value.scope,
+    apis: [...apis],
     ...(docsUrl ? { docsUrl } : {}),
     ...(isString(docsLabel) ? { docsLabel } : {}),
   };
@@ -787,6 +836,16 @@ export type MobilePluginAuthFlow =
       label: string;
       steps: string[];
       note?: string;
+      docsUrl?: string | null;
+      docsLabel?: string;
+    }
+  | {
+      id: string;
+      kind: "oauth-app";
+      label: string;
+      provider: "google" | "meta" | "custom";
+      scope: string;
+      apis: string[];
       docsUrl?: string | null;
       docsLabel?: string;
     };

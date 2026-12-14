@@ -18,6 +18,7 @@ import { useText } from "../../text";
 import type { McpConnectSubject } from "./McpConnectShell";
 import { McpKeyDialog } from "./McpKeyDialog";
 import { McpLocalDialog } from "./McpLocalDialog";
+import { McpOAuthAppDialog, type McpOAuthAppSaved } from "./McpOAuthAppDialog";
 import { McpSignInDialog } from "./McpSignInDialog";
 
 export interface McpConnectDialogProps {
@@ -38,6 +39,17 @@ export interface McpConnectDialogProps {
   signInHostName?: string | undefined;
   /** Stops the sign-in, for the user who closes the dialog while it waits. */
   onCancelSignIn?: (() => void) | undefined;
+  /** The saved OAuth client of an oauth-app listing, or null when the user has not made one yet. */
+  onPrepareOAuthApp?: ((config: McpServerConfig) => Promise<McpOAuthAppSaved | null>) | undefined;
+  /** Saves the typed OAuth client sealed on the host, before the sign-in runs. */
+  onSaveOAuthClient?:
+    | ((
+        config: McpServerConfig,
+        flow: Extract<McpConnectFlow, { kind: "oauth-app" }>,
+        clientId: string,
+        clientSecret: string | null,
+      ) => Promise<void>)
+    | undefined;
   /** What opens over a sign-in while it waits, such as the page of a relayed sign-in. */
   signInExtra?: JSX.Element;
 }
@@ -45,7 +57,18 @@ export interface McpConnectDialogProps {
 export function McpConnectDialog(props: McpConnectDialogProps) {
   const { t } = useText();
   const [index, setIndex] = createSignal(0);
-  const flow = () => props.flows[index()] ?? props.flows[0];
+  const [ownClient, setOwnClient] = createSignal(false);
+  const flow = (): McpConnectFlow =>
+    ownClient()
+      ? {
+          id: "own-oauth-client",
+          kind: "oauth-app",
+          label: "Your own OAuth client",
+          provider: "custom",
+          scope: "",
+          apis: [],
+        }
+      : (props.flows[index()] ?? props.flows[0]);
   const keyFlow = () => {
     const current = flow();
     return current.kind === "key" ? current : null;
@@ -53,6 +76,10 @@ export function McpConnectDialog(props: McpConnectDialogProps) {
   const localFlow = () => {
     const current = flow();
     return current.kind === "local" ? current : null;
+  };
+  const oauthAppFlow = () => {
+    const current = flow();
+    return current.kind === "oauth-app" ? current : null;
   };
   /* The way in that is not on screen. A local server is never offered in place of a sign-in or a key. */
   const otherIndex = () => props.flows.findIndex((other, at) => at !== index() && other.kind !== "local");
@@ -91,6 +118,7 @@ export function McpConnectDialog(props: McpConnectDialogProps) {
           hostName={props.signInHostName}
           onCancelSignIn={props.onCancelSignIn}
           alternative={alternative()}
+          onUseOwnClient={props.onPrepareOAuthApp && props.onSaveOAuthClient ? () => setOwnClient(true) : undefined}
         />
         {props.signInExtra}
       </Match>
@@ -105,6 +133,29 @@ export function McpConnectDialog(props: McpConnectDialogProps) {
             onCancel={props.onCancel}
             onOpenUrl={props.onOpenUrl}
             hostName={props.hostName}
+            alternative={alternative()}
+          />
+        )}
+      </Match>
+      <Match when={oauthAppFlow()} keyed>
+        {(oauthApp) => (
+          <McpOAuthAppDialog
+            open={true}
+            subject={props.subject}
+            flow={oauthApp}
+            onTest={props.onSignIn}
+            onConnected={props.onConnected}
+            onCancel={props.onCancel}
+            onOpenUrl={props.onOpenUrl}
+            hostName={props.hostName}
+            onCancelSignIn={props.onCancelSignIn}
+            onPrepare={props.onPrepareOAuthApp ?? (async () => null)}
+            onSaveClient={
+              props.onSaveOAuthClient ??
+              (async () => {
+                throw new Error("This client cannot save an OAuth client.");
+              })
+            }
             alternative={alternative()}
           />
         )}

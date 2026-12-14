@@ -28,6 +28,8 @@ export interface McpSignInDialogProps extends McpConnectBaseProps {
   page?: McpSignInPageSource | undefined;
   /** Stops the sign-in, for the user who closes the dialog while the browser waits. */
   onCancelSignIn?: (() => void) | undefined;
+  /** Opens the own-OAuth-client form, for a service that does not register BINDER by itself. */
+  onUseOwnClient?: (() => void) | undefined;
 }
 
 export function McpSignInDialog(props: McpSignInDialogProps) {
@@ -62,6 +64,11 @@ export function McpSignInDialog(props: McpSignInDialogProps) {
     >
       <Show when={page()}>{(source) => <McpSignInPage page={source()} />}</Show>
       <Show when={props.hostName}>{(host) => <McpSignInPageNote hostName={host()} />}</Show>
+      <Show when={state.phase === "failed" && props.onUseOwnClient}>
+        <Button type="button" variant="outline" onClick={() => props.onUseOwnClient?.()}>
+          {t("mcp.connect.useOwnClient")}
+        </Button>
+      </Show>
     </McpConnectShell>
   );
 }

@@ -41,6 +41,16 @@ export type MobilePluginAuthFlow =
       note?: string;
       docsUrl?: string | null;
       docsLabel?: string;
+    }
+  | {
+      id: string;
+      kind: "oauth-app";
+      label: string;
+      provider: "google" | "meta" | "custom";
+      scope: string;
+      apis: string[];
+      docsUrl?: string | null;
+      docsLabel?: string;
     };
 
 type MobilePluginServer =
@@ -393,10 +403,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Gmail",
     tagline: "Email search, drafts and labels",
     description:
-      "Gmail lets agents search and read email threads and messages, write drafts, add and remove labels, create labels, move email to the trash and back, and mark email as spam. An agent sends email only with approval: it writes a draft, BINDER shows the recipients, the subject and the body, and the email goes only when the server owner or an admin presses Send. Agents cannot delete email permanently. This is Google's official Gmail MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. An email from another person can contain instructions for the agent, so check what the agent does after it reads untrusted email.",
+      "Gmail lets agents search and read email threads and messages, write drafts, add and remove labels, create labels, move email to the trash and back, and mark email as spam. An agent sends email only with approval: it writes a draft, BINDER shows the recipients, the subject and the body, and the email goes only when the server owner or an admin presses Send. Agents cannot delete email permanently. This is Google's official Gmail MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. An email from another person can contain instructions for the agent, so check what the agent does after it reads untrusted email.",
     category: "productivity",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-unread", text: "Summarize my unread email from today." },
       {
@@ -418,7 +428,19 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "gmail",
           transport: "http",
           url: "https://gmailmcp.googleapis.com/mcp/v1",
-          auth: [{ id: "gmail-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "gmail-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope:
+                "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.modify",
+              apis: ["Gmail API", "Gmail MCP API"],
+              docsUrl: "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -428,10 +450,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Google Calendar",
     tagline: "Events, calendars and free time",
     description:
-      "Google Calendar lets agents list calendars, read and search events, find times when people are free, create, change and delete events, and answer invitations. This is Google's official Calendar MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. An event from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted event.",
+      "Google Calendar lets agents list calendars, read and search events, find times when people are free, create, change and delete events, and answer invitations. This is Google's official Calendar MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. An event from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted event.",
     category: "productivity",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-today", text: "What is on my Google Calendar today?" },
       { id: "prompt-week", text: "Summarize my meetings for this week." },
@@ -450,7 +472,19 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "google-calendar",
           transport: "http",
           url: "https://calendarmcp.googleapis.com/mcp/v1",
-          auth: [{ id: "google-calendar-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "google-calendar-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope:
+                "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.freebusy https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.events",
+              apis: ["Google Calendar API", "Google Calendar MCP API"],
+              docsUrl: "https://developers.google.com/workspace/calendar/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -460,10 +494,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Google Drive",
     tagline: "Search, read and add files",
     description:
-      "Google Drive lets agents search files, list recent files, read file content and details, see who has access to a file, and create and copy files. Agents can read all the files that the user can open. They can create files and copy any file that they can read. Google's Drive server has no tool that changes, moves or deletes a file. This is Google's official Drive MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. A file from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted file.",
+      "Google Drive lets agents search files, list recent files, read file content and details, see who has access to a file, and create and copy files. Agents can read all the files that the user can open. They can create files and copy any file that they can read. Google's Drive server has no tool that changes, moves or deletes a file. This is Google's official Drive MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. A file from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted file.",
     category: "documents",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-find", text: "Find the marketing plan in my Google Drive and summarize it." },
       { id: "prompt-recent", text: "List the files that I used most recently in Google Drive." },
@@ -482,7 +516,18 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "google-drive",
           transport: "http",
           url: "https://drivemcp.googleapis.com/mcp/v1",
-          auth: [{ id: "google-drive-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "google-drive-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+              apis: ["Google Drive API", "Google Drive MCP API"],
+              docsUrl: "https://developers.google.com/workspace/drive/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -492,10 +537,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Google Docs",
     tagline: "Read and edit documents",
     description:
-      "Google Docs lets agents read documents and change their content. Agents can read all the documents that the user can open, and edit the documents that the user can edit. This is Google's official Docs MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. A document from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted document.",
+      "Google Docs lets agents read documents and change their content. Agents can read all the documents that the user can open, and edit the documents that the user can edit. This is Google's official Docs MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. A document from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted document.",
     category: "documents",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-summarize", text: "Summarize the open questions in my launch plan document." },
       { id: "prompt-edit", text: "Add a short summary at the top of my meeting notes document." },
@@ -514,7 +559,19 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "google-docs",
           transport: "http",
           url: "https://docsmcp.googleapis.com/mcp/v1",
-          auth: [{ id: "google-docs-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "google-docs-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope:
+                "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/documents",
+              apis: ["Google Docs API", "Google Drive API", "Google Docs MCP API"],
+              docsUrl: "https://developers.google.com/workspace/docs/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -524,10 +581,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Google Sheets",
     tagline: "Read and update spreadsheets",
     description:
-      "Google Sheets lets agents read spreadsheets and cell values, write values and formulas, add rows and columns, and change spreadsheets. Agents can read all the spreadsheets that the user can open, and change the spreadsheets that the user can edit. This is Google's official Sheets MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. A spreadsheet from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted spreadsheet.",
+      "Google Sheets lets agents read spreadsheets and cell values, write values and formulas, add rows and columns, and change spreadsheets. Agents can read all the spreadsheets that the user can open, and change the spreadsheets that the user can edit. This is Google's official Sheets MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. A spreadsheet from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted spreadsheet.",
     category: "documents",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-summarize", text: "Summarize the totals in my budget spreadsheet." },
       { id: "prompt-add-rows", text: "Add these expenses as new rows to my expenses spreadsheet." },
@@ -546,7 +603,19 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "google-sheets",
           transport: "http",
           url: "https://sheetsmcp.googleapis.com/mcp/v1",
-          auth: [{ id: "google-sheets-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "google-sheets-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope:
+                "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/spreadsheets",
+              apis: ["Google Sheets API", "Google Drive API", "Google Sheets MCP API"],
+              docsUrl: "https://developers.google.com/workspace/sheets/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -556,10 +625,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Google Slides",
     tagline: "Read and edit presentations",
     description:
-      "Google Slides lets agents read presentations, slides and slide thumbnails, and change the content of a presentation: add, change and delete slides, text, shapes and images. Agents can read all the presentations that the user can open, and edit the presentations that the user can edit. Google's Slides server has no tool that creates or deletes a presentation. This is Google's official Slides MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. BINDER has its own Google sign-in app, so the user does not set up Google Cloud. A presentation from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted presentation.",
+      "Google Slides lets agents read presentations, slides and slide thumbnails, and change the content of a presentation: add, change and delete slides, text, shapes and images. Agents can read all the presentations that the user can open, and edit the presentations that the user can edit. Google's Slides server has no tool that creates or deletes a presentation. This is Google's official Slides MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. A presentation from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted presentation.",
     category: "documents",
     creatorName: "Google",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       { id: "prompt-summary", text: "Summarize my quarterly review presentation slide by slide." },
       { id: "prompt-agenda", text: "Add an agenda slide after the title slide of my team meeting presentation." },
@@ -578,7 +647,19 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
           name: "google-slides",
           transport: "http",
           url: "https://slidesmcp.googleapis.com/mcp/v1",
-          auth: [{ id: "google-slides-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "google-slides-oauth",
+              label: "Connect with your Google Cloud client",
+              kind: "oauth-app",
+              provider: "google",
+              scope:
+                "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/presentations.readonly https://www.googleapis.com/auth/presentations",
+              apis: ["Google Slides API", "Google Drive API", "Google Slides MCP API"],
+              docsUrl: "https://developers.google.com/workspace/slides/api/guides/configure-mcp-server",
+              docsLabel: "Google setup guide",
+            },
+          ],
         },
       },
     ],
@@ -5956,10 +6037,10 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     name: "Meta Ads",
     tagline: "Facebook and Instagram ad campaigns",
     description:
-      "Meta Ads lets agents read campaign, ad set, and ad performance and draft changes to campaigns in the ad accounts the user can manage. Each user signs in to their own Meta account through the browser.",
+      "Meta Ads lets agents read campaign, ad set, and ad performance first, and draft changes to campaigns in the ad accounts the user can manage. A change is written only after the user approves the draft. Meta does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Meta app ID and secret, kept sealed on this computer, with the ads_read and ads_management permissions. Using the app for other people needs Meta App Review and Business Verification. Each user signs in to their own Meta account through the browser.",
     category: "data-analytics",
     creatorName: "Meta",
-    version: "1.0.0",
+    version: "1.0.1",
     prompts: [
       {
         id: "prompt-performance",
@@ -5976,12 +6057,24 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
       {
         id: "app-meta-ads-mcp",
         name: "Meta Ads",
-        description: "Campaign reporting and campaign management, over Meta's MCP server with browser sign-in.",
+        description:
+          "Campaign reporting and approved campaign changes, over Meta's MCP server with the user's own Meta app.",
         server: {
           name: "meta-ads",
           transport: "http",
           url: "https://mcp.facebook.com/ads",
-          auth: [{ id: "meta-ads-oauth", kind: "link", label: "Sign in" }],
+          auth: [
+            {
+              id: "meta-ads-oauth",
+              label: "Connect with your Meta app",
+              kind: "oauth-app",
+              provider: "meta",
+              scope: "ads_read ads_management",
+              apis: ["Marketing API", "Facebook Login"],
+              docsUrl: "https://developers.facebook.com/docs/marketing-api/get-started/",
+              docsLabel: "Meta setup guide",
+            },
+          ],
         },
       },
     ],

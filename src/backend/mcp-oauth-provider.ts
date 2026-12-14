@@ -56,7 +56,7 @@ import { sourceText } from "@openbot/i18n/source";
 import type { Logger } from "@openbot/logging";
 import { z } from "zod";
 import { runCauseEffect } from "./effect-boundary";
-import { type GoogleSignIn, withGoogleTokenBroker } from "./google-mcp-sign-in";
+import { GOOGLE_MCP_SCOPES, type GoogleSignIn, isGoogleMcpResource, withGoogleTokenBroker } from "./google-mcp-sign-in";
 import type { GoogleMcpUsage } from "./google-mcp-usage";
 import { readLimitedBody } from "./limited-body";
 import {
@@ -832,6 +832,7 @@ export class McpOAuth implements McpOAuthAuthority {
     const boundApp = { ...app, ...(issuer ? { issuer } : {}) };
     if (sameClient) {
       yield* this.#options.storage.write(key, { ...record, app: boundApp });
+      yield* this.#shareGoogleApp(key, boundApp, true);
       return false;
     }
     this.#invalidate(key);
@@ -839,6 +840,7 @@ export class McpOAuth implements McpOAuthAuthority {
       app: boundApp,
       ...(record.discovery ? { discovery: record.discovery } : {}),
     });
+    yield* this.#shareGoogleApp(key, boundApp, false);
     return record.tokens !== undefined;
   }).bind(this);
 
@@ -851,8 +853,51 @@ export class McpOAuth implements McpOAuthAuthority {
     if (!key || !record?.app) return false;
     this.#invalidate(key);
     yield* this.#options.storage.write(key, record.discovery ? { discovery: record.discovery } : {});
+    // The Google client is shared by the six Workspace apps, so removing it removes it for all.
+    if (isGoogleMcpResource(key)) {
+      for (const other of Object.keys(GOOGLE_MCP_SCOPES)) {
+        if (other === key) continue;
+        const held = this.#options.storage.read(other);
+        if (!held?.app) continue;
+        this.#invalidate(other);
+        yield* this.#options.storage.write(other, held.discovery ? { discovery: held.discovery } : {});
+      }
+    }
     return true;
   }).bind(this);
+
+  /**
+   * One Google Cloud client connects all six Workspace apps: saving it for one saves it for the
+   * other five, each with its own scope. A changed client drops the tokens the old one earned on
+   * every app; the same client keeps them.
+   */
+  readonly #shareGoogleApp = Effect.fn("McpOAuth.shareGoogleApp")(function* (
+    this: McpOAuth,
+    key: string,
+    app: McpOAuthApp,
+    sameClient: boolean,
+  ) {
+    if (!isGoogleMcpResource(key)) return;
+    for (const [other, scope] of Object.entries(GOOGLE_MCP_SCOPES)) {
+      if (other === key) continue;
+      const held = this.#options.storage.read(other) ?? {};
+      const shared: McpOAuthApp = {
+        clientId: app.clientId,
+        ...(app.clientSecret ? { clientSecret: app.clientSecret } : {}),
+        scope,
+        ...(app.issuer ? { issuer: app.issuer } : {}),
+      };
+      if (sameClient && held.app?.clientId === app.clientId) {
+        yield* this.#options.storage.write(other, { ...held, app: shared });
+      } else {
+        this.#invalidate(other);
+        yield* this.#options.storage.write(other, {
+          app: shared,
+          ...(held.discovery ? { discovery: held.discovery } : {}),
+        });
+      }
+    }
+  });
 
   /** Refuses the later writes of every refresh and sign-in already running, and ends the sign-in. */
   #invalidate(key: string): void {

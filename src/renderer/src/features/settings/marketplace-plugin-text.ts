@@ -501,6 +501,18 @@ const PLUGIN_TEXT = {
       "prompt-new-cards": "marketplace.plugin.trello.prompt.newCards",
     },
   },
+  "meta-ads": {
+    tagline: "marketplace.plugin.metaAds.tagline",
+    description: "marketplace.plugin.metaAds.description",
+    apps: {
+      "app-meta-ads-mcp": "marketplace.plugin.metaAds.app",
+    },
+    prompts: {
+      "prompt-performance": "marketplace.plugin.metaAds.prompt.performance",
+      "prompt-underperform": "marketplace.plugin.metaAds.prompt.underperform",
+      "prompt-draft-ad": "marketplace.plugin.metaAds.prompt.draftAd",
+    },
+  },
   gmail: {
     tagline: "marketplace.plugin.gmail.tagline",
     description: "marketplace.plugin.gmail.description",
@@ -690,7 +702,7 @@ function localizedFlow(flow: McpConnectFlow, t: AppTranslate): McpConnectFlow {
   const label = authText(t, flow.label);
   if (flow.kind === "link") return { ...flow, label };
   const docs = flow.docsLabel === undefined ? {} : { docsLabel: authText(t, flow.docsLabel) };
-  if (flow.kind === "local") return { ...flow, label, ...docs };
+  if (flow.kind === "local" || flow.kind === "oauth-app") return { ...flow, label, ...docs };
   return {
     ...flow,
     label,

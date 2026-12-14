@@ -2,30 +2,47 @@
   "slug": "meta-ads",
   "name": "Meta Ads",
   "tagline": "Facebook and Instagram ad campaigns",
-  "description": "Meta Ads lets agents read campaign, ad set, and ad performance and draft changes to campaigns in the ad accounts the user can manage. Each user signs in to their own Meta account through the browser.",
+  "description": "Meta Ads lets agents read campaign, ad set, and ad performance first, and draft changes to campaigns in the ad accounts the user can manage. A change is written only after the user approves the draft. Meta does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Meta app ID and secret, kept sealed on this computer, with the ads_read and ads_management permissions. Using the app for other people needs Meta App Review and Business Verification. Each user signs in to their own Meta account through the browser.",
   "category": "data-analytics",
   "creatorName": "Meta",
   "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ae/e1/2b/aee12bef-5d1f-62dc-1e55-f18ef82c4f93/AppIcon-MetaBrand-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "prompts": [
     {
       "id": "prompt-performance",
       "text": "How did my campaigns perform last week? Show spend, results, and cost per result."
     },
-    { "id": "prompt-underperform", "text": "Which ad sets have the highest cost per result this month?" },
-    { "id": "prompt-draft-ad", "text": "Draft three headline and primary text options for a new spring sale ad." }
+    {
+      "id": "prompt-underperform",
+      "text": "Which ad sets have the highest cost per result this month?"
+    },
+    {
+      "id": "prompt-draft-ad",
+      "text": "Draft three headline and primary text options for a new spring sale ad."
+    }
   ],
   "apps": [
     {
       "id": "app-meta-ads-mcp",
       "name": "Meta Ads",
-      "description": "Campaign reporting and campaign management, over Meta's MCP server with browser sign-in.",
+      "description": "Campaign reporting and approved campaign changes, over Meta's MCP server with the user's own Meta app.",
       "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ae/e1/2b/aee12bef-5d1f-62dc-1e55-f18ef82c4f93/AppIcon-MetaBrand-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg",
       "server": {
         "name": "meta-ads",
         "transport": "http",
         "url": "https://mcp.facebook.com/ads",
-        "auth": [{ "id": "meta-ads-oauth", "kind": "link", "label": "Sign in" }]
+        "auth": [
+          {
+            "id": "meta-ads-oauth",
+            "kind": "oauth-app",
+            "label": "Connect with your Meta app",
+            "provider": "meta",
+            "scope": "ads_read ads_management",
+            "apis": ["Marketing API", "Facebook Login"],
+            "docsUrl": "https://developers.facebook.com/docs/marketing-api/get-started/",
+            "docsLabel": "Meta setup guide"
+          }
+        ]
       }
     }
   ],
