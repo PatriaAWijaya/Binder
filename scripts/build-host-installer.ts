@@ -31,15 +31,19 @@ async function build(): Promise<void> {
   const version = z
     .object({ version: z.string().regex(/^\d+\.\d+\.\d+$/) })
     .parse(JSON.parse(await readFile("package.json", "utf8"))).version;
-  if (required("RELEASE_VERSION") !== version || required("GITHUB_REF_NAME") !== `v${version}`)
+  const unsigned = process.env.BINDER_ALLOW_UNSIGNED_HOST_PKG === "1";
+  // A manual dispatch cannot override the runner's GITHUB_REF_NAME, so the
+  // unsigned mode reads its own names. The signed release path is unchanged.
+  const refName = unsigned ? required("BINDER_HOST_REF_NAME") : required("GITHUB_REF_NAME");
+  if (required("RELEASE_VERSION") !== version || refName !== `v${version}`)
     throw new Error("Release tag/version mismatch.");
   const commit = (await command("/usr/bin/git", ["rev-parse", "HEAD"])).trim();
-  if (commit !== required("GITHUB_SHA")) throw new Error("Host package must use the tagged release commit.");
+  const expectedCommit = unsigned ? required("BINDER_HOST_SHA") : required("GITHUB_SHA");
+  if (commit !== expectedCommit) throw new Error("Host package must use the tagged release commit.");
   // The fork owner ordered an unsigned Host package for v0.1.6 on
   // 14 Dec 2026 because this fork has no Developer ID. The opt-in is
   // explicit, the default refusal above stays, and the asset name
   // carries -unsigned so it is never mistaken for the signed package.
-  const unsigned = process.env.BINDER_ALLOW_UNSIGNED_HOST_PKG === "1";
   if (unsigned)
     process.stdout.write("WARNING: building an UNSIGNED Host package. It is not signed and not notarized.\n");
   const identity = unsigned ? "-" : required("HOST_APPLICATION_IDENTITY");
