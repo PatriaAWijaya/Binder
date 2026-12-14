@@ -124,7 +124,10 @@ export function createWhatsAppConnector(
       .catch((error: unknown) => {
         if (actions.disposed() || read !== reads) return;
         const { t, errorMessage } = currentText();
-        setLoaded({ overview: untrack(overview), error: errorMessage(error, t("connector.readFailed")) });
+        setLoaded({
+          overview: untrack(overview),
+          error: errorMessage(error, t("connector.whatsapp.readFailedRecovery")),
+        });
       });
   };
   const run = (action: () => Promise<unknown>, track?: ConnectorAnalyticsAction) =>

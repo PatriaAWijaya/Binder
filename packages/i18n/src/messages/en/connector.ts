@@ -383,6 +383,8 @@ export const messages = defineMessages("connector", {
   "connector.whatsapp.connect": "Link WhatsApp",
   "connector.whatsapp.addAgent": "Add agent",
   "connector.whatsapp.actionFailed": "WhatsApp did not accept the change",
+  "connector.whatsapp.readFailedRecovery":
+    "BINDER could not read the WhatsApp connection on this company. Make sure the company is online, then try again. If it keeps failing, update BINDER on the computer that runs this company.",
   "connector.whatsapp.numbersTitle": "Numbers",
   "connector.whatsapp.linkNumber": "Link a number",
   "connector.whatsapp.ownNumberNote": "Your “Message yourself” chat and the people you allow reach BINDER.",

@@ -1152,8 +1152,19 @@ export class AgentStore {
       }
       for (const path of legacyPaths) yield* storedIO(() => rm(path, AGENT_FILES_REMOVAL));
       // Keep the record for retry until every managed path is removed. Publish the new
-      // in-memory list only after the database transaction succeeds.
-      const remaining = this.#state.agents.filter((candidate) => candidate.id !== id);
+      // in-memory list only after the database transaction succeeds. An agent that reported
+      // to the deleted one now reports to the deleted agent's own manager, or to nobody
+      // when the deleted agent was the root, so no report line points at a missing agent.
+      const managerId = agent?.reportsToAgentId;
+      const remaining = this.#state.agents
+        .filter((candidate) => candidate.id !== id)
+        .map((candidate) => {
+          if (candidate.reportsToAgentId !== id) return candidate;
+          const next = { ...candidate };
+          if (managerId && managerId !== candidate.id) next.reportsToAgentId = managerId;
+          else delete next.reportsToAgentId;
+          return next;
+        });
       this.#database.hardDeleteAgent(`agents:hard-delete:${randomUUID()}`, id, agent?.threadId ?? null, remaining);
       this.#state.agents = remaining;
       return agent ? { ...agent } : null;

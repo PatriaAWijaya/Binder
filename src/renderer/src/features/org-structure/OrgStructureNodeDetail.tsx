@@ -12,7 +12,8 @@ import type {
 } from "@openbot/contracts/ipc";
 import { COMPANY_PERMISSION_KEYS, userAssignedSkills } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
-import { Button, Crown, Tabs, X } from "@openbot/ui";
+import { Button, ConfirmDialog, Crown, Tabs, X } from "@openbot/ui";
+import { RadioGroup } from "@openbot/ui/complex";
 import type { AgentProfile } from "@openbot/ui/data";
 import { usageCost } from "@openbot/ui/features/usage/usage-format";
 import { useText } from "@openbot/ui/text";
@@ -103,6 +104,12 @@ export interface OrgStructureNodeDetailProps {
   onOpenMembersSettings: () => void;
   onSelectNode: (node: OrgStructureNode) => void;
   onClose: () => void;
+  /** True when the user may delete agents of this company. Absent hides the delete action. */
+  canDeleteAgent?: boolean;
+  /** True for the company owner: the delete confirmation then also offers a deep clean. */
+  canDeepCleanCompany?: boolean;
+  onDeleteAgent?: (agentId: string) => Promise<void>;
+  onDeepCleanCompany?: () => Promise<void>;
 }
 
 /**
@@ -114,8 +121,11 @@ export interface OrgStructureNodeDetailProps {
  */
 export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
   const text = useText();
-  const { t, format } = text;
+  const { t, format, errorMessage } = text;
   const [tab, setTab] = createTabState(props);
+  const [deleteOpen, setDeleteOpen] = createSignal(false);
+  const [deleteMode, setDeleteMode] = createSignal<"agent" | "deep-clean">("agent");
+  const [deleteError, setDeleteError] = createSignal<string | null>(null);
   const [skills, setSkills] = createStore<{ list: InstalledSkill[]; loaded: boolean; failed: boolean }>({
     list: [],
     loaded: false,
@@ -357,7 +367,80 @@ export function OrgStructureNodeDetail(props: OrgStructureNodeDetailProps) {
             {t("orgStructure.editDivision")}
           </Button>
         </Show>
+        <Show when={!isDivision() && node().agentId !== null && props.canDeleteAgent && props.onDeleteAgent}>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive-ghost"
+            onClick={() => {
+              setDeleteMode("agent");
+              setDeleteError(null);
+              setDeleteOpen(true);
+            }}
+          >
+            {node().isCeo ? t("orgStructure.deleteCeo") : t("orgStructure.deleteAgent")}
+          </Button>
+        </Show>
       </div>
+      <Show when={deleteOpen() && node().agentId !== null}>
+        <ConfirmDialog
+          open
+          initialFocus="cancel"
+          title={t("orgStructure.deleteTitle", { name: node().name })}
+          description={node().isCeo ? t("orgStructure.deleteCeoDescription") : t("orgStructure.deleteAgentDescription")}
+          confirmLabel={t("orgStructure.deleteConfirm")}
+          error={deleteError() ?? undefined}
+          onCancel={() => setDeleteOpen(false)}
+          onConfirm={async () => {
+            const agentId = node().agentId;
+            if (agentId === null) return;
+            try {
+              if (deleteMode() === "deep-clean" && props.onDeepCleanCompany) await props.onDeepCleanCompany();
+              else await props.onDeleteAgent?.(agentId);
+              setDeleteOpen(false);
+              props.onClose();
+            } catch (caught) {
+              setDeleteError(errorMessage(caught, t("orgStructure.deleteFailed")));
+            }
+          }}
+        >
+          <Show when={props.canDeepCleanCompany && props.onDeepCleanCompany}>
+            <RadioGroup.Root
+              class="server-settings-org-roles"
+              aria-label={t("orgStructure.deleteTitle", { name: node().name })}
+              value={deleteMode()}
+              onChange={(value) => {
+                if (value === "agent" || value === "deep-clean") setDeleteMode(value);
+              }}
+            >
+              <RadioGroup.Item class="server-settings-org-role" value="agent" onClick={() => setDeleteMode("agent")}>
+                <RadioGroup.ItemInput />
+                <RadioGroup.ItemControl class="server-settings-org-role-control" />
+                <span class="server-settings-org-role-text">
+                  <RadioGroup.ItemLabel>{t("orgStructure.deleteAgentOnly")}</RadioGroup.ItemLabel>
+                  <RadioGroup.ItemDescription>
+                    {t("orgStructure.deleteAgentOnlyDescription")}
+                  </RadioGroup.ItemDescription>
+                </span>
+              </RadioGroup.Item>
+              <RadioGroup.Item
+                class="server-settings-org-role"
+                value="deep-clean"
+                onClick={() => setDeleteMode("deep-clean")}
+              >
+                <RadioGroup.ItemInput />
+                <RadioGroup.ItemControl class="server-settings-org-role-control" />
+                <span class="server-settings-org-role-text">
+                  <RadioGroup.ItemLabel>{t("orgStructure.deleteDeepClean")}</RadioGroup.ItemLabel>
+                  <RadioGroup.ItemDescription>
+                    {t("orgStructure.deleteDeepCleanDescription")}
+                  </RadioGroup.ItemDescription>
+                </span>
+              </RadioGroup.Item>
+            </RadioGroup.Root>
+          </Show>
+        </ConfirmDialog>
+      </Show>
 
       <Tabs.List class="org-structure-detail-tabs" aria-label={node().name}>
         <For each={tabs()}>

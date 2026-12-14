@@ -405,7 +405,15 @@ export function createCompanyService(dependencies: CompanyServiceDependencies): 
 
   const readCompany = Effect.fn("CompanyService.readCompany")(function* () {
     const existing = yield* attempt(() => store.company());
-    if (existing) return existing;
+    if (existing) {
+      // Heal a company whose CEO or another agent was deleted by an older build that left
+      // the membership and the CEO contract behind: the read then honestly shows no CEO.
+      const agentIds = new Set(dependencies.agents.listAgents().map((agent) => agent.id));
+      const pruned = yield* attempt(() => store.pruneMissingAgentMembers(existing.id, agentIds));
+      if (!pruned) return existing;
+      yield* Effect.sync(() => changed("company-changed"));
+      return yield* requireCompany();
+    }
     // A fresh host has no identity until it is configured, after the startup seed already
     // ran, so its first read seeds instead of waiting for a restart (F5). The store seed
     // is idempotent, so a concurrent read cannot make a second company row. Without an

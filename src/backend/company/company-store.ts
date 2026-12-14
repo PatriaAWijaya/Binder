@@ -1196,6 +1196,50 @@ export class CompanyStore {
       .run(companyId, principalType, principalId);
   }
 
+  /**
+   * Removes the organisation rows of agents that no longer exist, and ends a CEO contract
+   * that named one of them. Agent deletion cleans these rows in its own transaction now;
+   * this heals companies where an older build deleted the CEO and left the contract and
+   * the membership behind, so the company honestly has no CEO and a new one can be hired.
+   * Returns true when a row changed.
+   */
+  pruneMissingAgentMembers(companyId: string, agentIds: ReadonlySet<string>): boolean {
+    return this.transaction(() => {
+      const rows = databaseRows(
+        this.db
+          .prepare("SELECT principal_id FROM company_membership WHERE company_id = ? AND principal_type = 'agent'")
+          .all(companyId),
+      );
+      const missing = rows
+        .map((row) => requiredStringColumn(row, "principal_id"))
+        .filter((principalId) => !agentIds.has(principalId));
+      const current = this.company();
+      const contractMissing =
+        current?.ceoAgentId !== null && current?.ceoAgentId !== undefined && !agentIds.has(current.ceoAgentId);
+      if (missing.length === 0 && !contractMissing) return false;
+      for (const principalId of missing) {
+        this.db
+          .prepare("UPDATE company_membership SET reports_to_member_id = NULL WHERE reports_to_member_id = ?")
+          .run(principalId);
+        this.deleteGrantsOf(companyId, "agent", principalId);
+        this.db
+          .prepare(
+            "DELETE FROM company_membership WHERE company_id = ? AND principal_type = 'agent' AND principal_id = ?",
+          )
+          .run(companyId, principalId);
+      }
+      if (contractMissing) {
+        this.db
+          .prepare(
+            `UPDATE company SET ceo_agent_id = NULL, ceo_provider = NULL, ceo_model = NULL,
+               ceo_contracted_at = NULL, ceo_contracted_by = NULL, updated_at = ? WHERE id = ?`,
+          )
+          .run(this.timestamp(), companyId);
+      }
+      return true;
+    });
+  }
+
   // --- Org chart -------------------------------------------------------------------------------
 
   /**

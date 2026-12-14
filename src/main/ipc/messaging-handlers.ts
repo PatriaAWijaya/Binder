@@ -423,19 +423,23 @@ export function messagingIpcHandlers({
       hostGetWhatsAppOverview: scopedQueryHandler({
         local: () => messaging.whatsappOverview(),
         remote: async (serverId) => {
+          // The four lists beside the overview are optional settings. One of them failing
+          // must not hide the numbers themselves: the overview still reads, and that setting
+          // shows its default until a later read succeeds.
+          const optional = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
           const [overview, workingMessages, statusReactions, readOnly, everyMessage] = await Promise.all([
             postWhatsApp(serverId, WHATSAPP_CONNECTOR_ROUTES.overview, decodeHostWhatsAppOverview),
             remoteServers.supportsCapability(serverId, WHATSAPP_WORKING_MESSAGE_CAPABILITY)
-              ? postWhatsApp(serverId, WHATSAPP_WORKING_MESSAGE_ROUTES.list, decodeWhatsAppWorkingMessages)
+              ? optional(postWhatsApp(serverId, WHATSAPP_WORKING_MESSAGE_ROUTES.list, decodeWhatsAppWorkingMessages))
               : null,
             remoteServers.supportsCapability(serverId, WHATSAPP_STATUS_REACTIONS_CAPABILITY)
-              ? postWhatsApp(serverId, WHATSAPP_STATUS_REACTIONS_ROUTES.list, decodeWhatsAppStatusReactions)
+              ? optional(postWhatsApp(serverId, WHATSAPP_STATUS_REACTIONS_ROUTES.list, decodeWhatsAppStatusReactions))
               : null,
             remoteServers.supportsCapability(serverId, WHATSAPP_READ_ONLY_CAPABILITY)
-              ? postWhatsApp(serverId, WHATSAPP_READ_ONLY_ROUTES.list, decodeWhatsAppReadOnly)
+              ? optional(postWhatsApp(serverId, WHATSAPP_READ_ONLY_ROUTES.list, decodeWhatsAppReadOnly))
               : null,
             remoteServers.supportsCapability(serverId, WHATSAPP_EVERY_MESSAGE_CAPABILITY)
-              ? postWhatsApp(serverId, WHATSAPP_EVERY_MESSAGE_ROUTES.list, decodeWhatsAppEveryMessage)
+              ? optional(postWhatsApp(serverId, WHATSAPP_EVERY_MESSAGE_ROUTES.list, decodeWhatsAppEveryMessage))
               : null,
           ]);
           return withWhatsAppEveryMessage(
