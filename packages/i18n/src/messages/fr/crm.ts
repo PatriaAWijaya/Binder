@@ -368,4 +368,14 @@ export const messages = {
   "crm.source.disconnectTitle": "Déconnecter {source} ?",
   "crm.source.disconnectBody":
     "BINDER arrête la synchronisation et supprime la clé. Les lignes importées restent, et vous pouvez les modifier.",
+  "crm.localTabs.label": "Sections CRM Studio",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Données",
+  "crm.localTabs.scrape": "Collecte",
+  "crm.localTabs.queue": "File et campagnes",
+  "crm.localTabs.posting": "Publication planifiée",
+  "crm.localTabs.licence": "Licence et paiement",
+  "crm.localTabs.plugins": "Plugins MCP",
+  "crm.localTabs.migration": "Migration des anciennes données",
+  "crm.scrapeCredentials.sourcePickerLabel": "Choisir une source",
 } as const satisfies PartialTranslation<typeof source>;

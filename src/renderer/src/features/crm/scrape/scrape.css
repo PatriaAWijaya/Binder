@@ -53,11 +53,6 @@
   gap: var(--openbot-space-2);
   width: 100%;
 }
-.crm-scrape-source-title {
-  margin: 0;
-  font-size: var(--openbot-text-lg);
-  font-weight: var(--openbot-weight-semibold);
-}
 .crm-scrape-form {
   display: grid;
   gap: var(--openbot-space-3);
@@ -100,4 +95,13 @@
 }
 .crm-scrape-table th {
   font-weight: var(--openbot-weight-semibold);
+}
+
+.crm-scrape-source-picker {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
 }

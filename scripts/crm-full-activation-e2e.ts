@@ -75,7 +75,7 @@ async function main(): Promise<void> {
     const root = await newRoot("nolicence");
     const runtime = makeRuntime({
       rootDir: root,
-      account: "someone-else",
+      account: "someone-else@example.com",
       launcher: helpers.launcher,
       fake: helpers.fake,
       publicKeyHex: kit.publicKeyHex,
@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     await writeFile(join(root, "licence"), `CRM_LICENCE_CODE=${code}\n`, { mode: 0o600 });
     const runtime = makeRuntime({
       rootDir: root,
-      account: "someone-else",
+      account: "someone-else@example.com",
       launcher: helpers.launcher,
       fake: helpers.fake,
       publicKeyHex: kit.publicKeyHex,

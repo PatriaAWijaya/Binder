@@ -367,4 +367,14 @@ export const messages = {
   "crm.source.disconnectTitle": "{source} bağlantısı kesilsin mi?",
   "crm.source.disconnectBody":
     "BINDER senkronizasyonu durdurur ve anahtarı siler. İçe aktarılan satırlar kalır ve bunları değiştirebilirsiniz.",
+  "crm.localTabs.label": "CRM Studio bölümleri",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Veriler",
+  "crm.localTabs.scrape": "Toplama",
+  "crm.localTabs.queue": "Kuyruk ve kampanyalar",
+  "crm.localTabs.posting": "Zamanlanmış gönderiler",
+  "crm.localTabs.licence": "Lisans ve ödeme",
+  "crm.localTabs.plugins": "MCP eklentileri",
+  "crm.localTabs.migration": "Eski veri taşıma",
+  "crm.scrapeCredentials.sourcePickerLabel": "Kaynak seçin",
 } as const satisfies PartialTranslation<typeof source>;

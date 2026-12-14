@@ -11,12 +11,24 @@
 // removed when the cipher can persist. The code is never sent to the renderer
 // and never written to a log.
 
-import { createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /** The production Ed25519 public key, as embedded in `lisensi.py`. Public by design. */
 const LICENCE_PUBLIC_KEY_HEX = "fe03649a0434e715984e6ee5e8f509ec292f76a6d62ee53377b34e501003c057";
+
+/**
+ * SHA-256 hashes of the owner account emails, prefixed before hashing.
+ * The plain emails never enter the bundle, the UI, or a log. A packaged
+ * clean install has no environment configuration, so the exemption must
+ * travel with the app; an environment override would let any user name
+ * their own address as owner.
+ */
+const OWNER_EMAIL_HASHES: readonly string[] = [
+  "5fff03e6cf85cdad9d735e6c8f5d703762168ff429cb4b680ec31f3da22f8da7",
+  "5ab24c1501df878fdf2b6c74e3f611e1e4c58649137aa701283fc51c25abed71",
+];
 
 /** Revoked licence nonces, hex. Mirrors `lisensi_blocklist.py`; empty today. */
 const REVOKED_NONCES: ReadonlySet<string> = new Set();
@@ -78,12 +90,15 @@ export interface CrmLicenceGateOptions {
   /** The `<userData>/crm-studio` directory. The licence file sits inside it. */
   rootDir: string;
   /**
-   * The signed in account name or email, read at check time. The owner is
-   * exempt from the licence. The owner source is the same as the payment
-   * gate: CRM_OWNER_EMAIL as a full email when configured, else only the
-   * exact account name patria. An email local part never counts.
+   * The signed in account email, read at check time from the main process
+   * auth session only. The owner is exempt from the licence. A display
+   * name never counts, and no environment value can name an owner.
    */
-  accountName: () => string | null;
+  accountEmail: () => string | null;
+  /** False only when the account service states the email is unverified. */
+  accountEmailVerified?: () => boolean;
+  /** Test seam: owner email hashes. Production reads the embedded hashes. */
+  ownerEmailHashes?: readonly string[];
   /** Test seam: a throwaway public key, hex. Production reads the embedded key. */
   publicKeyHex?: string;
   /** Test seam: the current time in milliseconds. */
@@ -92,16 +107,18 @@ export interface CrmLicenceGateOptions {
   cipher?: CrmLicenceCipher;
 }
 
-function isOwner(account: string | null): boolean {
-  if (!account) return false;
-  const value = account.trim().toLowerCase();
-  const configured = (process.env.CRM_OWNER_EMAIL ?? "").trim().toLowerCase();
-  // One owner source, the same as the payment gate: the full owner email
-  // when configured. Without it only the exact account name patria
-  // counts. An email local part never counts, so patria@contoh.com is
-  // refused and the real owner email is not locked out by its local part.
-  if (configured) return value === configured;
-  return value === "patria";
+function ownerEmailHash(email: string): Buffer {
+  return createHash("sha256").update(`binder-owner-v1:${email}`).digest();
+}
+
+function isOwner(options: CrmLicenceGateOptions): boolean {
+  const email = options.accountEmail()?.normalize("NFKC").trim().toLowerCase();
+  if (!email || options.accountEmailVerified?.() === false) return false;
+  const hash = ownerEmailHash(email);
+  return (options.ownerEmailHashes ?? OWNER_EMAIL_HASHES).some((candidate) => {
+    const expected = Buffer.from(candidate, "hex");
+    return expected.length === hash.length && timingSafeEqual(expected, hash);
+  });
 }
 
 function base32Decode(text: string): Buffer {
@@ -252,7 +269,7 @@ function infoFromVerdict(verdict: CodeVerdict): CrmLicenceInfo {
  * plain reason `unreadable`, not as no licence, and the file is left alone.
  */
 export async function readCrmLicenceStatus(options: CrmLicenceGateOptions): Promise<CrmLicenceInfo> {
-  if (isOwner(options.accountName())) {
+  if (isOwner(options)) {
     return { state: "owner", tier: null, accounts: null, expiresAt: null, reason: null };
   }
   const code = await readStoredLicenceCode(options.rootDir, options.cipher);
@@ -308,7 +325,7 @@ export async function saveCrmLicenceCode(
  * signature, expiry. It starts nothing and returns no secret.
  */
 export async function checkCrmLicence(options: CrmLicenceGateOptions): Promise<CrmLicenceVerdict> {
-  if (isOwner(options.accountName())) {
+  if (isOwner(options)) {
     return { allowed: true, via: "owner", tier: "UNIVERSAL", expiresAt: null };
   }
   const code = await readStoredLicenceCode(options.rootDir, options.cipher);

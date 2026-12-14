@@ -56,6 +56,7 @@ export function CrmScrapePanel(props: {
     confirmingRemove: string | null;
     interval: string;
     formEpoch: number;
+    selectedCredential: CrmScrapeCredentialSource;
   }>({
     settings: props.initialSettings ?? null,
     credentials: props.initialCredentials ?? null,
@@ -69,6 +70,7 @@ export function CrmScrapePanel(props: {
     confirmingRemove: null,
     interval: props.initialSettings?.intervalMs != null ? String(props.initialSettings.intervalMs) : "",
     formEpoch: 0,
+    selectedCredential: "maps",
   });
 
   const notice = (key: string, text: string, failed = false) =>
@@ -422,29 +424,49 @@ export function CrmScrapePanel(props: {
         <div class="crm-scrape-block">
           <h3 class="crm-scrape-heading">{props.text.credentialsTitle}</h3>
           <p class="crm-scrape-description">{props.text.credentialsDescription}</p>
-          <For each={CREDENTIAL_SOURCES}>
-            {(source) => {
-              const row = () => state.credentials?.sources.find((entry) => entry.source === source);
-              return (
-                <div class="crm-scrape-source">
-                  <h4 class="crm-scrape-source-title">
-                    {props.text.sourceLabel[source]}
+          <fieldset class="crm-scrape-source-picker">
+            <legend>{props.text.sourcePickerLabel}</legend>
+            <For each={[...CREDENTIAL_SOURCES, "apify" as const]}>
+              {(source) => {
+                const connected = () =>
+                  source === "apify"
+                    ? (state.credentials?.apify.connected ?? false)
+                    : (state.credentials?.sources.find((entry) => entry.source === source)?.connected ?? false);
+                return (
+                  <Button
+                    size="lg"
+                    variant={state.selectedCredential === source ? "default" : "outline"}
+                    aria-pressed={state.selectedCredential === source ? "true" : "false"}
+                    onClick={() =>
+                      setState((d) => {
+                        // An unsaved secret never lingers for another source.
+                        d.secrets = {};
+                        d.accountId = "";
+                        d.confirmingRemove = null;
+                        d.selectedCredential = source;
+                        d.formEpoch += 1;
+                      })
+                    }
+                  >
+                    {source === "apify" ? props.text.apify : props.text.sourceLabel[source]}
                     {" · "}
-                    {row()?.connected ? props.text.connected : props.text.notConnected}
-                  </h4>
-                  <For each={[state.formEpoch]}>{() => credentialForm(source, row()?.connected ?? false)}</For>
-                </div>
-              );
-            }}
-          </For>
+                    {connected() ? props.text.connected : props.text.notConnected}
+                  </Button>
+                );
+              }}
+            </For>
+          </fieldset>
           <div class="crm-scrape-source">
-            <h4 class="crm-scrape-source-title">
-              {props.text.apify}
-              {" · "}
-              {state.credentials?.apify.connected ? props.text.connected : props.text.notConnected}
-            </h4>
-            <For each={[state.formEpoch]}>
-              {() => credentialForm("apify", state.credentials?.apify.connected ?? false)}
+            <For each={[`${state.selectedCredential}:${state.formEpoch}`]}>
+              {() =>
+                credentialForm(
+                  state.selectedCredential,
+                  state.selectedCredential === "apify"
+                    ? (state.credentials?.apify.connected ?? false)
+                    : (state.credentials?.sources.find((entry) => entry.source === state.selectedCredential)
+                        ?.connected ?? false),
+                )
+              }
             </For>
           </div>
         </div>

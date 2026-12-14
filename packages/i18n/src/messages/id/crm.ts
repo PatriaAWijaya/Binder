@@ -365,6 +365,15 @@ export const messages = {
   "crm.source.disconnectBody":
     "BINDER menghentikan sinkronisasi dan menghapus kunci. Baris yang diimpor tetap ada, dan Anda dapat mengubahnya.",
   "crm.activation.title": "CRM Studio di komputer ini",
+  "crm.localTabs.label": "Bagian CRM Studio",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Data",
+  "crm.localTabs.scrape": "Scrape",
+  "crm.localTabs.queue": "Antrean dan campaign",
+  "crm.localTabs.posting": "Posting terjadwal",
+  "crm.localTabs.licence": "Lisensi dan pembayaran",
+  "crm.localTabs.plugins": "Plugin MCP",
+  "crm.localTabs.migration": "Migrasi data lama",
   "crm.activation.description":
     "Nyalakan CRM Studio dari tombol ini. Semua layanan berjalan di dalam aplikasi di komputer ini. Tanpa terminal dan tanpa unduhan terpisah.",
   "crm.activation.statusHeading": "Status",
@@ -844,6 +853,7 @@ export const messages = {
   "crm.jobs.reason.unknown": "Alasannya belum diketahui.",
   "crm.jobs.reason.jobClaimLost": "Pekerjaan dijeda atau dibatalkan saat berjalan.",
   "crm.scrapeCredentials.title": "API resmi dan Apify",
+  "crm.scrapeCredentials.sourcePickerLabel": "Pilih sumber",
   "crm.scrapeCredentials.description":
     "Simpan kredensial untuk tiap sumber. Kredensial tersegel di komputer ini dan tidak pernah ditampilkan lagi.",
   "crm.scrapeCredentials.connected": "Terhubung",

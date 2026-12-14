@@ -111,7 +111,8 @@ try {
 
   runtime = new CrmStudioRuntime({
     rootDir: root,
-    accountName: () => "patria",
+    accountEmail: () => "owner@example.com",
+    ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
     spawnChild: createNodeChildSpawner(hostPath),
     studioText,
     whatsappEntryPath: fake,

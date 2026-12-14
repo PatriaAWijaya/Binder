@@ -9,6 +9,17 @@
   gap: var(--openbot-space-4);
 }
 
+.crm-local-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+}
+
+.crm-local-tabs button {
+  min-height: 44px;
+  font-size: var(--openbot-text-lg);
+}
+
 .crm-whatsapp {
   display: grid;
   gap: var(--openbot-space-4);

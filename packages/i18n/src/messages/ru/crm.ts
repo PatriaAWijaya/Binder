@@ -414,4 +414,14 @@ export const messages = {
   "crm.source.disconnectTitle": "Отключить {source}?",
   "crm.source.disconnectBody":
     "BINDER остановит синхронизацию и удалит ключ. Импортированные строки останутся, и вы сможете их менять.",
+  "crm.localTabs.label": "Разделы CRM Studio",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Данные",
+  "crm.localTabs.scrape": "Сбор",
+  "crm.localTabs.queue": "Очередь и кампании",
+  "crm.localTabs.posting": "Запланированные публикации",
+  "crm.localTabs.licence": "Лицензия и оплата",
+  "crm.localTabs.plugins": "Плагины MCP",
+  "crm.localTabs.migration": "Перенос старых данных",
+  "crm.scrapeCredentials.sourcePickerLabel": "Выберите источник",
 } as const satisfies PartialTranslation<typeof source>;

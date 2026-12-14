@@ -39,6 +39,7 @@ export function CrmScrapeSection(): JSX.Element {
     routeDirectOn: t("crm.scrapePanel.routeDirectOn"),
     routeDirectOff: t("crm.scrapePanel.routeDirectOff"),
     credentialsTitle: t("crm.scrapeCredentials.title"),
+    sourcePickerLabel: t("crm.scrapeCredentials.sourcePickerLabel"),
     credentialsDescription: t("crm.scrapeCredentials.description"),
     connected: t("crm.scrapeCredentials.connected"),
     notConnected: t("crm.scrapeCredentials.notConnected"),

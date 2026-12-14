@@ -1500,9 +1500,13 @@ export async function createApplicationServices({
   let crmAgentService: AgentService | null = null;
   const crmStudio = new CrmStudioRuntime({
     rootDir: join(app.getPath("userData"), "crm-studio"),
-    accountName: () => {
+    accountEmail: () => {
       const state = centralAuth.getState();
-      return state.status === "signed_in" ? (state.user.email ?? state.user.name) : null;
+      return state.status === "signed_in" ? state.user.email : null;
+    },
+    accountEmailVerified: () => {
+      const state = centralAuth.getState();
+      return state.status === "signed_in" && state.user.emailVerified !== false;
     },
     spawnChild: createElectronChildSpawner(),
     studioText: () => ({

@@ -175,7 +175,8 @@ export function makeRuntime(input: {
   const hostPath = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
   const options: ConstructorParameters<typeof CrmStudioRuntime>[0] = {
     rootDir: input.rootDir,
-    accountName: () => input.account,
+    accountEmail: () => input.account,
+    ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
     spawnChild: input.spawnChild ?? createNodeChildSpawner(hostPath),
     studioText,
     whatsappEntryPath: input.fake,
