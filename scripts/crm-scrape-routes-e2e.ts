@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   const make = (flags: boolean): CrmStudioRuntime =>
     makeRuntime({
       rootDir: root,
-      account: "patria",
+      account: "owner@example.com",
       launcher: helpers.launcher,
       fake: helpers.fake,
       publicKeyHex: kit.publicKeyHex,

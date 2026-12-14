@@ -50,6 +50,7 @@ export interface CrmScrapeText {
   routeDirectOn: string;
   routeDirectOff: string;
   credentialsTitle: string;
+  sourcePickerLabel: string;
   credentialsDescription: string;
   connected: string;
   notConnected: string;

@@ -19,6 +19,7 @@ export const scrapeFixtureText: CrmScrapeText = {
   routeDirectOn: "Scrape langsung aktif",
   routeDirectOff: "Scrape langsung nonaktif",
   credentialsTitle: "API resmi dan Apify",
+  sourcePickerLabel: "Pilih sumber",
   credentialsDescription:
     "Simpan kredensial untuk tiap sumber. Kredensial tersegel di komputer ini dan tidak ditampilkan lagi.",
   connected: "Terhubung",

@@ -45,7 +45,7 @@ interface Ctx {
   roots: string[];
 }
 
-const OWNER = "patria@example.com";
+const OWNER = "owner@example.com";
 const HOST_PATH = join(import.meta.dir, "..", "src", "main", "crm-service-host.ts");
 const ALL_SERVICES = [...SERVICE_IDS];
 
@@ -430,7 +430,7 @@ async function scenarioD(ctx: Ctx): Promise<void> {
 
   const rt = makeRuntime({
     rootDir: root,
-    account: "someone-else",
+    account: "someone-else@example.com",
     launcher: ctx.launcher,
     fake: ctx.fake,
     publicKeyHex: kit.publicKeyHex,

@@ -222,7 +222,10 @@ interface CrmStudioText {
 export interface CrmStudioRuntimeOptions {
   /** `<userData>/crm-studio`. Data, backups, runtime, and logs live inside. */
   rootDir: string;
-  accountName: () => string | null;
+  accountEmail: () => string | null;
+  accountEmailVerified?: () => boolean;
+  /** Test seam for the owner email hashes. */
+  ownerEmailHashes?: readonly string[];
   spawnChild: CrmChildSpawner;
   studioText: () => CrmStudioText;
   /** Test seam for the licence public key. */
@@ -1488,7 +1491,9 @@ export class CrmStudioRuntime {
     return toLicenceStatus(
       await readCrmLicenceStatus({
         rootDir: this.#options.rootDir,
-        accountName: this.#options.accountName,
+        accountEmail: this.#options.accountEmail,
+        accountEmailVerified: this.#options.accountEmailVerified,
+        ownerEmailHashes: this.#options.ownerEmailHashes,
         publicKeyHex: this.#options.licencePublicKeyHex,
         cipher: this.#options.licenceCipher,
       }),
@@ -1505,7 +1510,9 @@ export class CrmStudioRuntime {
     return this.#serialize(async () => {
       const outcome = await saveCrmLicenceCode({
         rootDir: this.#options.rootDir,
-        accountName: this.#options.accountName,
+        accountEmail: this.#options.accountEmail,
+        accountEmailVerified: this.#options.accountEmailVerified,
+        ownerEmailHashes: this.#options.ownerEmailHashes,
         publicKeyHex: this.#options.licencePublicKeyHex,
         cipher: this.#options.licenceCipher,
         code,
@@ -1610,7 +1617,9 @@ export class CrmStudioRuntime {
     // nothing: no database, no gateway socket, no child.
     const verdict = await checkCrmLicence({
       rootDir: this.#options.rootDir,
-      accountName: this.#options.accountName,
+      accountEmail: this.#options.accountEmail,
+      accountEmailVerified: this.#options.accountEmailVerified,
+      ownerEmailHashes: this.#options.ownerEmailHashes,
       publicKeyHex: this.#options.licencePublicKeyHex,
       cipher: this.#options.licenceCipher,
     });

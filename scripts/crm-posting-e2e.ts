@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   const make = (clockIso: string, withMock: boolean): CrmStudioRuntime =>
     makeRuntime({
       rootDir: root,
-      account: "patria",
+      account: "owner@example.com",
       launcher: helpers.launcher,
       fake: helpers.fake,
       publicKeyHex: kit.publicKeyHex,

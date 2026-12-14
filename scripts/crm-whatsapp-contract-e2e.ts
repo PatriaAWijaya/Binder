@@ -72,7 +72,8 @@ const rootA = await mkdtemp(join(tmpdir(), "crm-whatsapp-a-"));
 const received: WhatsappMessage[] = [];
 const runtimeA = new CrmStudioRuntime({
   rootDir: rootA,
-  accountName: () => "patria",
+  accountEmail: () => "owner@example.com",
+  ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   whatsappEntryPath: fakeEntryPath,
@@ -184,7 +185,8 @@ const cipher = {
 const makeRuntimeB = () =>
   new CrmStudioRuntime({
     rootDir: rootB,
-    accountName: () => "patria",
+    accountEmail: () => "owner@example.com",
+    ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
     spawnChild: createNodeChildSpawner(hostPath),
     studioText,
     licenceCipher: cipher,
@@ -210,7 +212,8 @@ await runtimeB2.stop();
 const rootC = await mkdtemp(join(tmpdir(), "crm-whatsapp-c-"));
 const runtimeC = new CrmStudioRuntime({
   rootDir: rootC,
-  accountName: () => "patria",
+  accountEmail: () => "owner@example.com",
+  ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   whatsappEntryPath: null,

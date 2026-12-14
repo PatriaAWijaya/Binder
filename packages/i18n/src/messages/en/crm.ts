@@ -358,6 +358,15 @@ export const messages = defineMessages("crm", {
 
   // Local CRM Studio activation. The bundled services run on this computer.
   "crm.activation.title": "CRM Studio on this computer",
+  "crm.localTabs.label": "CRM Studio sections",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Data",
+  "crm.localTabs.scrape": "Scrape",
+  "crm.localTabs.queue": "Queue and campaigns",
+  "crm.localTabs.posting": "Scheduled posting",
+  "crm.localTabs.licence": "Licence and payment",
+  "crm.localTabs.plugins": "MCP plugins",
+  "crm.localTabs.migration": "Old data migration",
   "crm.activation.description":
     "Turn CRM Studio on from this button. Every service runs inside the app on this computer. No terminal and no separate download.",
   "crm.activation.statusHeading": "Status",
@@ -828,6 +837,7 @@ export const messages = defineMessages("crm", {
   "crm.jobs.reason.unknown": "The reason is not known.",
   "crm.jobs.reason.jobClaimLost": "The job was paused or cancelled while it ran.",
   "crm.scrapeCredentials.title": "Official API and Apify",
+  "crm.scrapeCredentials.sourcePickerLabel": "Choose a source",
   "crm.scrapeCredentials.description":
     "Store a credential for each source. It stays sealed on this computer and is never shown again.",
   "crm.scrapeCredentials.connected": "Connected",

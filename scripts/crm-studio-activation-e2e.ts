@@ -122,7 +122,7 @@ await writeFile(join(rootA, "licence"), `CRM_LICENCE_CODE=${licenceCode(Math.flo
 });
 const runtimeA = new CrmStudioRuntime({
   rootDir: rootA,
-  accountName: () => "someone-else",
+  accountEmail: () => "someone-else@example.com",
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   licencePublicKeyHex: publicKeyHex,
@@ -220,7 +220,8 @@ check("studio url gone after stop", runtimeA.studioUrl() === null);
 const rootB = await mkdtemp(join(tmpdir(), "crm-activation-b-"));
 const runtimeB = new CrmStudioRuntime({
   rootDir: rootB,
-  accountName: () => "patria@example.com",
+  accountEmail: () => "owner@example.com",
+  ownerEmailHashes: ["dce48b669367a23853e58731db6525a7efadeb1e245f4967bfea3b5125aa1582"],
   spawnChild: createNodeChildSpawner(hostPath),
   studioText,
   licencePublicKeyHex: publicKeyHex,

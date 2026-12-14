@@ -369,4 +369,14 @@ export const messages = {
   "crm.source.disconnectTitle": "Verbinding met {source} verbreken?",
   "crm.source.disconnectBody":
     "BINDER stopt de synchronisatie en verwijdert de sleutel. De geïmporteerde rijen blijven staan en je kunt ze wijzigen.",
+  "crm.localTabs.label": "CRM Studio onderdelen",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Gegevens",
+  "crm.localTabs.scrape": "Scrape",
+  "crm.localTabs.queue": "Wachtrij en campagnes",
+  "crm.localTabs.posting": "Geplande berichten",
+  "crm.localTabs.licence": "Licentie en betaling",
+  "crm.localTabs.plugins": "MCP plugins",
+  "crm.localTabs.migration": "Migratie oude gegevens",
+  "crm.scrapeCredentials.sourcePickerLabel": "Kies een bron",
 } as const satisfies PartialTranslation<typeof source>;

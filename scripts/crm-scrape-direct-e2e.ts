@@ -215,7 +215,7 @@ async function main(): Promise<void> {
 
     runtime = makeRuntime({
       rootDir: root,
-      account: "patria",
+      account: "owner@example.com",
       launcher: helpers.launcher,
       fake: helpers.fake,
       publicKeyHex: kit.publicKeyHex,

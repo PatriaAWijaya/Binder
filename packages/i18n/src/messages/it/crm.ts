@@ -367,4 +367,14 @@ export const messages = {
   "crm.source.disconnectTitle": "Scollegare {source}?",
   "crm.source.disconnectBody":
     "BINDER interrompe la sincronizzazione ed elimina la chiave. Le righe importate restano e puoi modificarle.",
+  "crm.localTabs.label": "Sezioni CRM Studio",
+  "crm.localTabs.whatsapp": "WhatsApp",
+  "crm.localTabs.data": "Dati",
+  "crm.localTabs.scrape": "Raccolta",
+  "crm.localTabs.queue": "Coda e campagne",
+  "crm.localTabs.posting": "Pubblicazione programmata",
+  "crm.localTabs.licence": "Licenza e pagamento",
+  "crm.localTabs.plugins": "Plugin MCP",
+  "crm.localTabs.migration": "Migrazione vecchi dati",
+  "crm.scrapeCredentials.sourcePickerLabel": "Scegli una fonte",
 } as const satisfies PartialTranslation<typeof source>;
