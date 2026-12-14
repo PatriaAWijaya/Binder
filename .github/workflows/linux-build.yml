@@ -1,0 +1,254 @@
+name: Build Linux (unsigned)
+
+# A standalone Linux build, separate from the release path, for the same
+# reason as mac-build.yml and windows-build.yml: the release workflow's
+# validate job cannot pass for this fork. Each architecture builds on a
+# native runner so the WAHA native addons, the Python worker, and the
+# launch check match the target. It publishes nothing and signs nothing.
+# Linux arm64 carries no remote desktop runtime: only the x64 build
+# installs that runtime (see electron-builder.yml).
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  linux:
+    name: Build unsigned Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            suffix: linux
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            suffix: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Set the release version from package.json
+        run: |
+          version=$(bun -p 'require("./package.json").version')
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install a virtual display for the launch check
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes xvfb fuse3
+
+      - name: Run Linux checks
+        if: matrix.arch == 'x64'
+        run: bun run lint
+
+      - name: Install and verify provider control artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bun scripts/install-codex-runtime.ts linux ${{ matrix.arch }}
+          bun scripts/install-claude-runtime.ts linux ${{ matrix.arch }}
+          bun scripts/install-grok-runtime.ts linux ${{ matrix.arch }}
+
+      - name: Checkout WAHA source (pinned commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: PatriaAWijaya/WA-CRM
+          ref: c42f68ab25b93fd77f583e17477cbcc9d14471cc
+          path: waha-src
+          persist-credentials: false
+
+      - name: Setup Node 22 for WAHA
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.x'
+
+      - name: Resolve Electron version from repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$(node - <<'NODE'
+          const fs = require('fs'), path = require('path');
+          let v;
+          try { v = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'node_modules', 'electron', 'package.json'), 'utf8')).version; } catch (e) {}
+          if (!v) {
+            const p = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+            const r = (p.devDependencies || {}).electron || (p.dependencies || {}).electron;
+            v = String(r || '').replace(/^[\^~]/, '');
+          }
+          if (!/^\d+\.\d+\.\d+$/.test(v)) { console.error('Cannot resolve exact Electron version: ' + v); process.exit(1); }
+          console.log(v);
+          NODE
+          )"
+          echo "Electron version: $V"
+          echo "ELECTRON_VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Install and build WAHA (npm install, no lockfile in fork)
+        working-directory: waha-src
+        shell: bash
+        timeout-minutes: 40
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          node --version
+          # --legacy-peer-deps: @liaoliaots/nestjs-redis@9 declares a peer on
+          # @nestjs/common@^9 while WAHA pins ^11. The proven local tree runs
+          # that exact combination, and plain npm install refuses it
+          # (ERESOLVE, windows run 49103846610).
+          npm install --legacy-peer-deps
+          rm -rf node_modules/whatsapp-web.js/node_modules/puppeteer-core
+          npm run build
+
+      - name: Rebuild ABI-specific WAHA native addons for Electron
+        working-directory: waha-src
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          : "${ELECTRON_VERSION:?ELECTRON_VERSION not set}"
+          FOUND_SQLITE3=0
+          while IFS= read -r -d '' dir; do
+            name="$(basename "$dir")"
+            [ -f "$dir/package.json" ] && [ -f "$dir/binding.gyp" ] || continue
+            # ./ prefix required: require('node_modules/...') is a bare
+            # specifier and fails MODULE_NOT_FOUND, which silently skipped
+            # every addon on the Mac prep run (13 Dec 2026).
+            pkgname="$(node -p "require('./$dir/package.json').name")"
+            [ "$pkgname" = "$name" ] || continue
+            echo "Rebuilding $dir for Electron $ELECTRON_VERSION ($ARCH)"
+            if [ "$name" = "better-sqlite3" ]; then
+              # better-sqlite3 12.x guards GetPrototypeV2/HolderV2 on V8 >= 13,
+              # but V8 15 (Electron 45) removed both and restored
+              # GetPrototype/Holder. Patch the guard or the rebuild fails.
+              # Proven on Linux against Electron 45.3.4 headers, 13 Dec 2026.
+              node -e '
+                const fs = require("fs");
+                const p = process.argv[1] + "/src/util/macros.cpp";
+                let s = fs.readFileSync(p, "utf8");
+                if (!s.includes("V8_MAJOR_VERSION >= 15")) {
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototype())\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())");
+                  s = s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()",
+                    "#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define PROPERTY_HOLDER(info) (info).Holder()\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()");
+                  fs.writeFileSync(p, s);
+                }
+                if (!fs.readFileSync(p, "utf8").includes("V8_MAJOR_VERSION >= 15")) { console.error("better-sqlite3 V8 15 patch did not apply"); process.exit(1); }
+              ' "$dir"
+            fi
+            # Pin a current node-gyp through --package: plain npx resolves
+            # the node-gyp@8.4.1 inside WAHA node_modules, whose gyp imports
+            # distutils and fails on Python 3.13 (Mac build, 13 Dec 2026).
+            ( cd "$dir" && npx --yes --package=node-gyp@13.2.0 node-gyp rebuild --runtime=electron --target="$ELECTRON_VERSION" --arch="$ARCH" --dist-url=https://electronjs.org/headers )
+            ls "$dir"/build/Release/*.node >/dev/null 2>&1 || { echo "No .node produced in $dir"; exit 1; }
+            if [ "$name" = "sqlite3" ]; then FOUND_SQLITE3=1; fi
+          done < <(find node_modules -type d \( -name sqlite3 -o -name better-sqlite3 \) -print0)
+          if [ "$FOUND_SQLITE3" -ne 1 ]; then echo 'sqlite3 not found in WAHA node_modules (needed at boot)'; exit 1; fi
+
+      - name: Bundle WAHA into resources/waha
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          bun scripts/waha-bundle.ts --source waha-src --out resources/waha --platform linux --arch "$ARCH"
+
+      - name: Bundle CRM Python worker into resources/crm-worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported runner arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          python3 --version
+          PREFIX="$(python3 -c 'import sys; print(sys.prefix)')"
+          test -d "$PREFIX" || { echo "Python prefix does not exist: $PREFIX"; exit 1; }
+          echo "Python prefix: $PREFIX"
+          bun scripts/crm-worker-bundle.ts --python-prefix "$PREFIX" --out resources/crm-worker --platform linux --arch "$ARCH"
+
+      - name: Check CRM packaging gate
+        run: bun run check:crm-packaging -- --platform linux --arch ${{ matrix.arch }}
+
+      - name: Build AppImage
+        run: bun run ${{ matrix.arch == 'arm64' && 'dist:linux:arm64' || 'dist:linux' }}
+
+      - name: Verify packaged application metadata and launch
+        run: xvfb-run -a bun run verify:package:linux "dist/${{ matrix.suffix }}-unpacked" --require-update-metadata
+
+      - name: Verify AppImage and updater metadata
+        shell: bash
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          appImages=(dist/*.AppImage)
+          if [ "${#appImages[@]}" -ne 1 ] || [ ! -f "dist/latest-$SUFFIX.yml" ]; then
+            echo "Expected one AppImage and latest-$SUFFIX.yml." >&2
+            find dist -maxdepth 1 -type f -print
+            exit 1
+          fi
+          if [ ! -x "${appImages[0]}" ]; then
+            echo "The AppImage is not executable." >&2
+            exit 1
+          fi
+          grep -Fq "version: $RELEASE_VERSION" "dist/latest-$SUFFIX.yml"
+          grep -Fq ".AppImage" "dist/latest-$SUFFIX.yml"
+          bun run verify:update-artifacts "$SUFFIX"
+          ls -l "${appImages[0]}"
+
+      - name: Generate checksums
+        shell: bash
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          set -euo pipefail
+          cd dist
+          shasum -a 256 ./*.AppImage | sed 's| \./| |' > "SHA256SUMS-$SUFFIX.txt"
+          cat "SHA256SUMS-$SUFFIX.txt"
+
+      - name: Generate Linux release SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: dist/${{ matrix.suffix }}-unpacked
+          format: spdx-json
+          output-file: dist/BINDER-${{ env.RELEASE_VERSION }}-${{ matrix.suffix }}.spdx.json
+          artifact-name: BINDER-${{ env.RELEASE_VERSION }}-${{ matrix.suffix }}-SBOM
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Upload Linux release assets
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-${{ matrix.suffix }}
+          path: |
+            dist/*.AppImage
+            dist/latest-${{ matrix.suffix }}.yml
+            dist/*.spdx.json
+            dist/SHA256SUMS-${{ matrix.suffix }}.txt
+          if-no-files-found: error
+          retention-days: 7

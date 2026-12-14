@@ -13,7 +13,7 @@ import {
   hostExecutableRequirement,
   hostFileMode,
 } from "./host-installation";
-import { expectedHostPaths, verifyHostInstaller } from "./verify-host-installer";
+import { expectedHostPaths, verifyHostInstaller, verifyHostPayload } from "./verify-host-installer";
 
 const exec = promisify(execFile);
 async function command(file: string, args: string[]): Promise<string> {
@@ -35,13 +35,21 @@ async function build(): Promise<void> {
     throw new Error("Release tag/version mismatch.");
   const commit = (await command("/usr/bin/git", ["rev-parse", "HEAD"])).trim();
   if (commit !== required("GITHUB_SHA")) throw new Error("Host package must use the tagged release commit.");
-  const identity = required("HOST_APPLICATION_IDENTITY");
-  const installer = required("HOST_INSTALLER_IDENTITY");
-  const keychain = required("HOST_SIGNING_KEYCHAIN");
+  // The fork owner ordered an unsigned Host package for v0.1.6 on
+  // 14 Dec 2026 because this fork has no Developer ID. The opt-in is
+  // explicit, the default refusal above stays, and the asset name
+  // carries -unsigned so it is never mistaken for the signed package.
+  const unsigned = process.env.BINDER_ALLOW_UNSIGNED_HOST_PKG === "1";
+  if (unsigned)
+    process.stdout.write("WARNING: building an UNSIGNED Host package. It is not signed and not notarized.\n");
+  const identity = unsigned ? "-" : required("HOST_APPLICATION_IDENTITY");
+  const installer = unsigned ? "" : required("HOST_INSTALLER_IDENTITY");
+  const keychain = unsigned ? "" : required("HOST_SIGNING_KEYCHAIN");
   if (
-    !identity.startsWith("Developer ID Application:") ||
-    !installer.startsWith("Developer ID Installer:") ||
-    ![identity, installer].every((name) => name.endsWith(`(${HOST_TEAM_ID})`))
+    !unsigned &&
+    (!identity.startsWith("Developer ID Application:") ||
+      !installer.startsWith("Developer ID Installer:") ||
+      ![identity, installer].every((name) => name.endsWith(`(${HOST_TEAM_ID})`)))
   )
     throw new Error("Wrong host signing identities.");
   const appVersion = (
@@ -55,7 +63,7 @@ async function build(): Promise<void> {
   const temp = await mkdtemp(join(tmpdir(), "openbot-host-build-"));
   const payload = join(temp, "payload");
   const installerScripts = join(temp, "scripts");
-  const destination = resolve(`dist/BINDER-Host-${version}-arm64.pkg`);
+  const destination = resolve(`dist/BINDER-Host-${version}-arm64${unsigned ? "-unsigned" : ""}.pkg`);
   try {
     await mkdir(join(payload, HOST_MANAGER_DIRECTORY), { recursive: true });
     for (const name of ["host-manager", "openbot-host"]) {
@@ -86,9 +94,7 @@ async function build(): Promise<void> {
         "--force",
         "--sign",
         identity,
-        "--keychain",
-        keychain,
-        "--timestamp",
+        ...(unsigned ? [] : ["--keychain", keychain, "--timestamp"]),
         "--options",
         "runtime",
         "--identifier",
@@ -100,8 +106,7 @@ async function build(): Promise<void> {
         "--verify",
         "--strict",
         "--verbose=2",
-        "-R",
-        hostExecutableRequirement(name),
+        ...(unsigned ? [] : ["-R", hostExecutableRequirement(name)]),
         binary,
       ]);
     }
@@ -141,16 +146,25 @@ async function build(): Promise<void> {
       "/",
       "--ownership",
       "recommended",
-      "--sign",
-      installer,
-      "--keychain",
-      keychain,
+      ...(unsigned ? [] : ["--sign", installer, "--keychain", keychain]),
       destination,
     ]);
-    await verifyHostInstaller(destination, version, false);
+    if (unsigned) {
+      // Payload gate without the signature gate: expand the package and
+      // require exactly the fixed host paths, scripts, and manifest.
+      const expanded = join(temp, "expanded");
+      await command("/usr/sbin/pkgutil", ["--expand-full", destination, expanded]);
+      await verifyHostPayload(expanded, version);
+    } else {
+      await verifyHostInstaller(destination, version, false);
+    }
     await rm("dist/host-sbom", { recursive: true, force: true });
     await cp(payload, "dist/host-sbom", { recursive: true });
-    process.stdout.write(`Built signed Host package for ${version}. Notarization is required before publication.\n`);
+    process.stdout.write(
+      unsigned
+        ? `Built UNSIGNED Host package for ${version}. It is not signed and not notarized.\n`
+        : `Built signed Host package for ${version}. Notarization is required before publication.\n`,
+    );
   } catch (error) {
     await rm(destination, { force: true });
     throw error;
