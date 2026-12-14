@@ -267,6 +267,10 @@ export const messages = {
     "Agen ini hanya dapat memakai server MCP dalam jumlah terbatas. Untuk memakai server ini, matikan server MCP yang tidak dibutuhkan agen.",
   "error.backend.mcpRegistrationRefused":
     "Server masuk belum menerima BINDER sebagai aplikasi. Akun Anda bukan penyebabnya. Gunakan cara lain untuk terhubung, misalnya server MCP lokal.",
+  "error.backend.googleMcpNeedsClient":
+    "Google tidak mendaftarkan BINDER sebagai aplikasi dengan sendirinya, jadi aplikasi ini terhubung dengan klien OAuth dari proyek Google Cloud Anda sendiri. Buka Connect untuk aplikasi ini di Marketplace, ikuti panduan di sana, dan tempel Client ID dan Client Secret Anda ke formulir. Akun Anda bukan penyebabnya.",
+  "error.backend.metaMcpNeedsClient":
+    "Meta tidak mendaftarkan BINDER sebagai aplikasi dengan sendirinya, jadi Meta Ads terhubung dengan aplikasi Meta dari akun developer Anda sendiri. Buka Connect untuk Meta Ads di Marketplace, ikuti panduan di sana, dan tempel App ID serta App Secret Anda ke formulir. Akun Anda bukan penyebabnya.",
   "error.backend.mcpSignInAbandonedGeneric": "Masuk ditinggalkan.",
   "error.backend.mcpSignInForgotten": "Masuk MCP terlupakan saat sedang berjalan.",
   "error.backend.mcpSignInAbandoned": "Masuk MCP ditinggalkan.",

@@ -28,6 +28,7 @@ import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result, Schema } from "effect";
 import { causeHelpers } from "./effect-boundary";
+import { isGoogleMcpResource } from "./google-mcp-sign-in";
 import {
   isLoopback,
   MCP_TOKEN_TIMEOUT_MS,
@@ -371,7 +372,12 @@ function describeProbeFailure(
   // With no metadata, the SDK registers at a guessed address, and a token server answers that with
   // a status such as Laravel's 419, or 401. The sign-in never existed; the key is what it wants.
   if (signIn?.signInServerMissing()) return BEARER_KEY;
-  if (signIn && isRegistrationRefusal(error, signIn)) return REGISTRATION_REFUSED;
+  if (signIn && isRegistrationRefusal(error, signIn))
+    return isGoogleMcpResource(config.url)
+      ? sourceText("error.backend.googleMcpNeedsClient")
+      : config.url === "https://mcp.facebook.com/ads"
+        ? sourceText("error.backend.metaMcpNeedsClient")
+        : REGISTRATION_REFUSED;
   if (accountRefused) return sourceText("error.backend.mcpSignInAccountRefused");
   const status = httpStatus(error);
   if (signIn && status === 401) return sourceText("error.backend.mcpSignInNotAccepted");

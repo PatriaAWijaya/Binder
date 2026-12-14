@@ -248,6 +248,19 @@ function decodeFlow(value: unknown): McpConnectFlow | null {
       ...docs.fields,
     };
   }
+  if (value.kind === "oauth-app") {
+    if ((value.provider !== "google" && value.provider !== "meta") || !isString(value.scope) || !value.scope.trim())
+      return null;
+    if (!Array.isArray(value.apis) || value.apis.length === 0 || !value.apis.every(isString)) return null;
+    return {
+      ...base,
+      kind: "oauth-app",
+      provider: value.provider,
+      scope: value.scope,
+      apis: [...value.apis],
+      ...docs.fields,
+    };
+  }
   if (value.kind !== "key" || !Array.isArray(value.fields) || value.fields.length === 0) return null;
   const fields = value.fields.map(decodeField);
   if (!fields.every((field) => field !== null)) return null;

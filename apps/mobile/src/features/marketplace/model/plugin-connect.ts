@@ -19,6 +19,8 @@ export function pluginConnectMethod(app: MobilePluginApp, canRelaySignIn: boolea
   const flow = flows[0];
   if (!flow) return { kind: "none" };
   if (flow.kind === "local") return { kind: "local" };
+  // The own-client form lives on the desktop; the phone says so instead of failing the sign-in.
+  if (flow.kind === "oauth-app") return { kind: "relayUnsupported" };
   if (flow.kind === "link") {
     if (canRelaySignIn) return { kind: "link", flow };
     const key = flows.find((other): other is Extract<MobilePluginAuthFlow, { kind: "key" }> => other.kind === "key");

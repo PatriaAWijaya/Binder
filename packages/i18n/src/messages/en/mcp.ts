@@ -22,6 +22,62 @@ export const messages = defineMessages("mcp", {
   "mcp.local.stepsTitle": "Turn on the server in {name}",
   "mcp.local.address": "Address",
   "mcp.local.docs": "Setup guide",
+  "mcp.google.description":
+    "Google does not register BINDER as an app by itself, so {name} connects with an OAuth client from your own Google Cloud project. BINDER keeps its secret sealed on {host} and never sends it to a BINDER server.",
+  "mcp.google.guideTitle": "Make your Google Cloud client once",
+  "mcp.google.step1":
+    "Open the Google setup guide below and start Personal mode onboarding. Choose or create a project.",
+  "mcp.google.step2":
+    "Set Application type to Desktop app, name it BINDER, and keep Use this client for an AI-powered agent selected. Agree to the policy and continue. Google enables the core Workspace APIs and MCP services for you.",
+  "mcp.google.step3":
+    "Manual setup instead: enable {apis} in APIs & Services, set up Google Auth Platform branding and audience, add your own account as a test user, then create a Desktop app client with Use this client for an AI-powered agent selected. If Google keeps your app in Testing, Google can expire the sign in after about 7 days and you sign in again from Connect.",
+  "mcp.google.step4": "Copy the Client ID and Client Secret Google shows, paste both below, then save and sign in.",
+  "mcp.google.clientId": "Google Cloud Client ID",
+  "mcp.google.clientSecret": "Google Cloud Client Secret",
+  "mcp.google.secretSaved": "A secret is already saved sealed on this computer. Leave this empty to keep it.",
+  "mcp.google.openGuide": "Open Google setup guide",
+  "mcp.google.saveAndSignIn": "Save and sign in to Google",
+  "mcp.google.signInSaved": "Sign in to Google",
+  "mcp.google.savedClient":
+    "Your Google Cloud client is already saved sealed. Sign in to connect {name}. The same client connects the other Google apps.",
+  "mcp.google.editClient": "Use a different client",
+  "mcp.google.checking": "Checking for a saved Google Cloud client…",
+  "mcp.meta.description":
+    "Meta does not register BINDER as an app by itself, so {name} connects with a Meta app from your own Meta developer account. BINDER keeps its secret sealed on {host}. Reading comes first, and a change is written only after you approve the draft.",
+  "mcp.meta.guideTitle": "Make your Meta app once",
+  "mcp.meta.step1":
+    "Open Meta for Developers, create an app for your business, and add the Marketing API and Facebook Login products.",
+  "mcp.meta.step2":
+    "In Facebook Login settings, add this exact Valid OAuth Redirect URI: http://127.0.0.1:28417/mcp-auth",
+  "mcp.meta.step3":
+    "Ask for the ads_read and ads_management permissions. Your own account as the app admin can use it now. Using it for other people needs Meta App Review and Business Verification, which only Meta can approve.",
+  "mcp.meta.step4": "Copy the App ID and App Secret from Settings, Basic, paste both below, then save and sign in.",
+  "mcp.meta.clientId": "Meta App ID",
+  "mcp.meta.clientSecret": "Meta App Secret",
+  "mcp.meta.secretSaved": "A secret is already saved sealed on this computer. Leave this empty to keep it.",
+  "mcp.meta.openGuide": "Open Meta setup guide",
+  "mcp.meta.saveAndSignIn": "Save and sign in to Meta",
+  "mcp.meta.signInSaved": "Sign in to Meta",
+  "mcp.meta.savedClient": "Your Meta app is already saved sealed. Sign in to connect {name}.",
+  "mcp.meta.editClient": "Use a different Meta app",
+  "mcp.meta.checking": "Checking for a saved Meta app…",
+  "mcp.customClient.description":
+    "This service does not register BINDER as an app by itself, so {name} connects with an OAuth client you register in your own account with the service. BINDER keeps its secret sealed on {host}.",
+  "mcp.customClient.guideTitle": "Register your own OAuth client",
+  "mcp.customClient.step1": "In your account with the service, create an OAuth client or app for BINDER.",
+  "mcp.customClient.step2": "Add this exact redirect URI to the client: http://127.0.0.1:28417/mcp-auth",
+  "mcp.customClient.step3": "Give the client the permissions the service asks for on its consent page.",
+  "mcp.customClient.step4": "Copy the Client ID and Client Secret, paste both below, then save and sign in.",
+  "mcp.customClient.clientId": "Client ID",
+  "mcp.customClient.clientSecret": "Client Secret",
+  "mcp.customClient.secretSaved": "A secret is already saved sealed on this computer. Leave this empty to keep it.",
+  "mcp.customClient.openGuide": "Open setup guide",
+  "mcp.customClient.saveAndSignIn": "Save and sign in",
+  "mcp.customClient.signInSaved": "Sign in",
+  "mcp.customClient.savedClient": "Your OAuth client is already saved sealed. Sign in to connect {name}.",
+  "mcp.customClient.editClient": "Use a different client",
+  "mcp.customClient.checking": "Checking for a saved OAuth client…",
+  "mcp.connect.useOwnClient": "Use your own OAuth client instead",
   "mcp.signIn.description":
     "Sign in to your {name} account. BINDER gets the tools that account can reach, and no password.",
   "mcp.signIn.waiting": "Waiting for the browser…",

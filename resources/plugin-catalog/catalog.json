@@ -58,39 +58,39 @@
     },
     {
       "slug": "gmail",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "4dbaa16088d1d53b230fa6a4ef75cdb559b6919a566dc02d6839e5414878f570"
+      "detailSha256": "d7f4161de69d2a53cd046f917c31a0a12f580292f63f0eccd2a557a392f7c9af"
     },
     {
       "slug": "google-calendar",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "9fc9c60d0f53abe65c65b907d60adadbdca412b80af8585b139513a88d7dfbf9"
+      "detailSha256": "a669ba241057479c635999f0cf70d0ec98873620e71293318966d855d72e0620"
     },
     {
       "slug": "google-drive",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "a61123647fb9fe251e508889f1fcb21cb3239775a519f2f5f2ab63048c6b7cb3"
+      "detailSha256": "a544ae316240b95261ec159fef9609ca84af41ce4c5b2be5a7d0f0d5e9cbc4c1"
     },
     {
       "slug": "google-docs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "d8a31948fe9a9b2eab62b28f0a9516f4c11a701d51d5df686ef6c71f72c8cf47"
+      "detailSha256": "c3b50ebace6af560a87dc3a56afaf4a902d74fb6ecaa305ea422890f0b386392"
     },
     {
       "slug": "google-sheets",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "7cf8c3b51a81091dbcfd59839ebcdb3c2f13ba9243404def7ed9384920656491"
+      "detailSha256": "53e6d77a01a31e87da10a4fc905ade3769ced5c1b7cbbc873fe011fbda2de0b2"
     },
     {
       "slug": "google-slides",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "0c9536c2501404a16cf13d575168de1545ca9e0a1940dce5d1849976737cb59d"
+      "detailSha256": "1d87f5cb3793b0a644a53dab615b9aa61ba8fea3275b4082d22392c405929855"
     },
     {
       "slug": "cobrain",
@@ -1042,9 +1042,9 @@
     },
     {
       "slug": "meta-ads",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "featured": false,
-      "detailSha256": "dd8c768ccd143fccd0b971fbd1ca25c30d324cc141e056eeaa60f725d51c3d32"
+      "detailSha256": "a06020a6ac75dddde086fe88f2293d9f8806c9b41e5a2be7b1c027f1386b3181"
     },
     {
       "slug": "metricool",

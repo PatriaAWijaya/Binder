@@ -23,6 +23,64 @@ export const messages = {
   "mcp.local.stepsTitle": "Nyalakan server di {name}",
   "mcp.local.address": "Alamat",
   "mcp.local.docs": "Panduan penyiapan",
+  "mcp.google.description":
+    "Google tidak mendaftarkan BINDER sebagai aplikasi dengan sendirinya, jadi {name} terhubung dengan klien OAuth dari proyek Google Cloud Anda sendiri. BINDER menyimpan secretnya tersegel di {host} dan tidak pernah mengirimnya ke server BINDER.",
+  "mcp.google.guideTitle": "Buat klien Google Cloud Anda sekali saja",
+  "mcp.google.step1":
+    "Buka panduan penyiapan Google di bawah dan mulai Personal mode onboarding. Pilih atau buat proyek.",
+  "mcp.google.step2":
+    "Atur Application type ke Desktop app, beri nama BINDER, dan biarkan Use this client for an AI-powered agent terpilih. Setujui kebijakannya lalu lanjutkan. Google mengaktifkan API Workspace inti dan layanan MCP untuk Anda.",
+  "mcp.google.step3":
+    "Penyiapan manual sebagai gantinya: aktifkan {apis} di APIs & Services, atur branding dan audience Google Auth Platform, tambahkan akun Anda sendiri sebagai test user, lalu buat klien Desktop app dengan Use this client for an AI-powered agent terpilih. Bila Google mempertahankan aplikasi Anda di Testing, Google bisa mengakhiri sesi masuk sesudah sekitar 7 hari dan Anda masuk lagi dari Connect.",
+  "mcp.google.step4":
+    "Salin Client ID dan Client Secret yang ditampilkan Google, tempel keduanya di bawah, lalu simpan dan masuk.",
+  "mcp.google.clientId": "Client ID Google Cloud",
+  "mcp.google.clientSecret": "Client Secret Google Cloud",
+  "mcp.google.secretSaved": "Secret sudah tersimpan tersegel di komputer ini. Kosongkan untuk mempertahankannya.",
+  "mcp.google.openGuide": "Buka panduan penyiapan Google",
+  "mcp.google.saveAndSignIn": "Simpan dan masuk ke Google",
+  "mcp.google.signInSaved": "Masuk ke Google",
+  "mcp.google.savedClient":
+    "Klien Google Cloud Anda sudah tersimpan tersegel. Masuk untuk menghubungkan {name}. Klien yang sama menghubungkan aplikasi Google lainnya.",
+  "mcp.google.editClient": "Pakai klien lain",
+  "mcp.google.checking": "Memeriksa klien Google Cloud yang tersimpan…",
+  "mcp.meta.description":
+    "Meta tidak mendaftarkan BINDER sebagai aplikasi dengan sendirinya, jadi {name} terhubung dengan aplikasi Meta dari akun developer Meta Anda sendiri. BINDER menyimpan secretnya tersegel di {host}. Membaca didahulukan, dan perubahan hanya ditulis sesudah Anda menyetujui drafnya.",
+  "mcp.meta.guideTitle": "Buat aplikasi Meta Anda sekali saja",
+  "mcp.meta.step1":
+    "Buka Meta for Developers, buat aplikasi untuk bisnis Anda, dan tambahkan produk Marketing API dan Facebook Login.",
+  "mcp.meta.step2":
+    "Di pengaturan Facebook Login, tambahkan Valid OAuth Redirect URI yang persis ini: http://127.0.0.1:28417/mcp-auth",
+  "mcp.meta.step3":
+    "Minta izin ads_read dan ads_management. Akun Anda sendiri sebagai admin aplikasi bisa memakainya sekarang. Memakainya untuk orang lain membutuhkan Meta App Review dan Business Verification, yang hanya bisa disetujui Meta.",
+  "mcp.meta.step4":
+    "Salin App ID dan App Secret dari Settings, Basic, tempel keduanya di bawah, lalu simpan dan masuk.",
+  "mcp.meta.clientId": "App ID Meta",
+  "mcp.meta.clientSecret": "App Secret Meta",
+  "mcp.meta.secretSaved": "Secret sudah tersimpan tersegel di komputer ini. Kosongkan untuk mempertahankannya.",
+  "mcp.meta.openGuide": "Buka panduan penyiapan Meta",
+  "mcp.meta.saveAndSignIn": "Simpan dan masuk ke Meta",
+  "mcp.meta.signInSaved": "Masuk ke Meta",
+  "mcp.meta.savedClient": "Aplikasi Meta Anda sudah tersimpan tersegel. Masuk untuk menghubungkan {name}.",
+  "mcp.meta.editClient": "Pakai aplikasi Meta lain",
+  "mcp.meta.checking": "Memeriksa aplikasi Meta yang tersimpan…",
+  "mcp.customClient.description":
+    "Layanan ini tidak mendaftarkan BINDER sebagai aplikasi dengan sendirinya, jadi {name} terhubung dengan klien OAuth yang Anda daftarkan di akun Anda sendiri pada layanan itu. BINDER menyimpan secretnya tersegel di {host}.",
+  "mcp.customClient.guideTitle": "Daftarkan klien OAuth Anda sendiri",
+  "mcp.customClient.step1": "Di akun Anda pada layanan itu, buat klien atau aplikasi OAuth untuk BINDER.",
+  "mcp.customClient.step2": "Tambahkan redirect URI yang persis ini ke klien: http://127.0.0.1:28417/mcp-auth",
+  "mcp.customClient.step3": "Beri klien izin yang diminta layanan di halaman persetujuannya.",
+  "mcp.customClient.step4": "Salin Client ID dan Client Secret, tempel keduanya di bawah, lalu simpan dan masuk.",
+  "mcp.customClient.clientId": "Client ID",
+  "mcp.customClient.clientSecret": "Client Secret",
+  "mcp.customClient.secretSaved": "Secret sudah tersimpan tersegel di komputer ini. Kosongkan untuk mempertahankannya.",
+  "mcp.customClient.openGuide": "Buka panduan penyiapan",
+  "mcp.customClient.saveAndSignIn": "Simpan dan masuk",
+  "mcp.customClient.signInSaved": "Masuk",
+  "mcp.customClient.savedClient": "Klien OAuth Anda sudah tersimpan tersegel. Masuk untuk menghubungkan {name}.",
+  "mcp.customClient.editClient": "Pakai klien lain",
+  "mcp.customClient.checking": "Memeriksa klien OAuth yang tersimpan…",
+  "mcp.connect.useOwnClient": "Pakai klien OAuth Anda sendiri saja",
   "mcp.signIn.description":
     "Masuk ke akun {name} Anda. BINDER mendapat tool yang bisa dijangkau akun itu, tanpa kata sandi.",
   "mcp.signIn.waiting": "Menunggu browser…",

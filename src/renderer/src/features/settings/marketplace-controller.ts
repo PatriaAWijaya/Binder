@@ -33,7 +33,12 @@ import {
 } from "@openbot/contracts/ipc";
 import { createMarketplaceShareUrl, type MarketplaceListingLink } from "@openbot/contracts/marketplace-links";
 import { mcpAccountFragment, mcpAccountUrl } from "@openbot/contracts/mcp-accounts";
-import { type McpConnectFlow, mcpFlowFields, savedKeyFlow } from "@openbot/contracts/mcp-connect-flows";
+import {
+  type McpConnectFlow,
+  type McpOAuthAppFlow,
+  mcpFlowFields,
+  savedKeyFlow,
+} from "@openbot/contracts/mcp-connect-flows";
 import { createPluginShareUrl } from "@openbot/contracts/plugin-links";
 import { TOAST_DURATION, toast } from "@openbot/ui";
 import type { BrowserViewRuntime } from "@openbot/ui/features/browser/BrowserLiveView";
@@ -1519,6 +1524,39 @@ export function createMarketplaceController(
       };
     },
   };
+  /**
+   * An oauth-app listing, such as Google Workspace: the row is saved first, because the host keeps
+   * the user's OAuth client sealed under the row's address. The row alone is not a connection; the
+   * app page keeps saying Not connected until the sign-in finishes.
+   */
+  async function oauthAppRow(config: McpServerConfig): Promise<McpServerConfig> {
+    const next = await changeMcpServers("mcp_server_saved", "mcp_server_save_failed", (serverId) =>
+      calls().mcp.saveMcpServer({ config }, serverId),
+    );
+    const row = next.find((candidate) => (config.id && candidate.id === config.id) || candidate.name === config.name);
+    if (!row) throw new Error(t("mcp.panel.saveFailed"));
+    return row;
+  }
+
+  async function prepareOAuthApp(config: McpServerConfig) {
+    const serverId = mcpServerId();
+    const row = await oauthAppRow(config);
+    const state = await calls().mcp.mcpSignInApp({ mcpServerId: row.id }, serverId);
+    return state.app ? { clientId: state.app.clientId, secretSaved: state.app.secretSaved } : null;
+  }
+
+  async function saveOAuthClient(
+    config: McpServerConfig,
+    flow: McpOAuthAppFlow,
+    clientId: string,
+    clientSecret: string | null,
+  ): Promise<void> {
+    const row = await oauthAppRow(config);
+    await changeSignInApp((serverId) =>
+      calls().mcp.saveMcpSignInApp({ mcpServerId: row.id, clientId, clientSecret, scope: flow.scope }, serverId),
+    );
+  }
+
   const serverSlotsBuilt = serverSlots?.(mcpTools);
 
   /**
@@ -1554,7 +1592,9 @@ export function createMarketplaceController(
     const flows = app.server.auth ?? [];
     // `pluginHostName` names a joined server that this account connects apps on, a member's too.
     if (!props.pluginHostName) return flows;
-    return flows.filter((flow) => flow.kind === "key" || (flow.kind === "link" && Boolean(signInRelay())));
+    return flows.filter(
+      (flow) => flow.kind === "key" || ((flow.kind === "link" || flow.kind === "oauth-app") && Boolean(signInRelay())),
+    );
   }
 
   /**
@@ -2145,6 +2185,8 @@ export function createMarketplaceController(
     cancelUninstall: () => setUninstalling(null),
     testPluginApp,
     signInPluginApp,
+    prepareOAuthApp,
+    saveOAuthClient,
     signInRelayed: relayed,
     /** The host tab of a sign-in whose page only the joined server can reach, while it waits. */
     signInHostPage: () => {

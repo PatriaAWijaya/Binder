@@ -157,6 +157,7 @@ const FLOW_SETUP = {
   link: "account",
   key: "key",
   local: "desktop",
+  "oauth-app": "account",
 } as const satisfies Record<McpConnectFlow["kind"], AppSetup>;
 
 /** The category of one app of a plugin, by the first way in that its listing gives. */

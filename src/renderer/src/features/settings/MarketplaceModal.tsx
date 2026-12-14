@@ -309,6 +309,8 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
             hostName={props.pluginHostName}
             signInHostName={props.pluginSignInRelay ? props.pluginHostName : undefined}
             onCancelSignIn={controller.cancelSignIn}
+            onPrepareOAuthApp={controller.prepareOAuthApp}
+            onSaveOAuthClient={controller.saveOAuthClient}
             signInExtra={
               /* The page opens in this computer's browser; the paste field is the way back when the
                  browser cannot reach this computer's listener. A page that only the joined server can

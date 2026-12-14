@@ -262,6 +262,10 @@ export const messages = defineMessages("error.backend", {
     "This agent can use only a limited number of MCP servers. To use this server, turn off an MCP server that the agent does not need.",
   "error.backend.mcpRegistrationRefused":
     "The sign-in server does not accept BINDER as an app yet. Your account is not the cause. Use another way to connect, such as a local MCP server.",
+  "error.backend.googleMcpNeedsClient":
+    "Google does not register BINDER as an app by itself, so this app connects with an OAuth client from your own Google Cloud project. Open Connect for this app in Marketplace, follow the guide there, and paste your Client ID and Client Secret into the form. Your account is not the cause.",
+  "error.backend.metaMcpNeedsClient":
+    "Meta does not register BINDER as an app by itself, so Meta Ads connects with a Meta app from your own developer account. Open Connect for Meta Ads in Marketplace, follow the guide there, and paste your App ID and App Secret into the form. Your account is not the cause.",
   "error.backend.mcpSignInAbandonedGeneric": "The sign-in was abandoned.",
   "error.backend.mcpSignInForgotten": "The MCP sign-in was forgotten while it was running.",
   "error.backend.mcpSignInAbandoned": "The MCP sign-in was abandoned.",

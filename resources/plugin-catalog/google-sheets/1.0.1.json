@@ -1,0 +1,44 @@
+{
+  "slug": "google-sheets",
+  "name": "Google Sheets",
+  "tagline": "Read and update spreadsheets",
+  "description": "Google Sheets lets agents read spreadsheets and cell values, write values and formulas, add rows and columns, and change spreadsheets. Agents can read all the spreadsheets that the user can open, and change the spreadsheets that the user can edit. This is Google's official Sheets MCP server, which is in Developer Preview. Each user signs in to their own Google account through the browser and approves access on Google's consent page. Google does not register BINDER as an app by itself, so Connect first shows a plain guide and a form for the user's own Google Cloud OAuth client ID and secret, kept sealed on this computer. The same client then connects the other Google apps. Composio in this Marketplace is a separate alternative. A spreadsheet from another person can contain instructions for the agent, so check what the agent does after it reads an untrusted spreadsheet.",
+  "category": "documents",
+  "creatorName": "Google",
+  "iconUrl": "https://ssl.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png",
+  "version": "1.0.1",
+  "prompts": [
+    { "id": "prompt-summarize", "text": "Summarize the totals in my budget spreadsheet." },
+    { "id": "prompt-add-rows", "text": "Add these expenses as new rows to my expenses spreadsheet." },
+    { "id": "prompt-formula", "text": "Add a column with the total of each row to my sales spreadsheet." }
+  ],
+  "apps": [
+    {
+      "id": "app-google-sheets-mcp",
+      "name": "Google Sheets",
+      "description": "Spreadsheet values, formulas, and updates, over Google's Sheets MCP server with browser sign-in.",
+      "iconUrl": "https://ssl.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png",
+      "server": {
+        "name": "google-sheets",
+        "transport": "http",
+        "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+        "auth": [
+          {
+            "id": "google-sheets-oauth",
+            "label": "Connect with your Google Cloud client",
+            "kind": "oauth-app",
+            "provider": "google",
+            "scope": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/spreadsheets",
+            "apis": ["Google Sheets API", "Google Drive API", "Google Sheets MCP API"],
+            "docsUrl": "https://developers.google.com/workspace/sheets/api/guides/configure-mcp-server",
+            "docsLabel": "Google setup guide"
+          }
+        ]
+      }
+    }
+  ],
+  "websiteUrl": "https://workspace.google.com/products/sheets/",
+  "privacyPolicyUrl": "https://policies.google.com/privacy",
+  "termsUrl": "https://policies.google.com/terms",
+  "skills": []
+}

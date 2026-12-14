@@ -54,6 +54,26 @@ export interface McpLinkFlow extends McpConnectFlowBase {
   kind: "link";
 }
 
+/**
+ * Sign-in with the user's own OAuth client, for a server whose authorization server does not
+ * register BINDER by itself, such as Google's Workspace MCP servers. The user creates the client
+ * in their own cloud project, pastes its id and secret into the connect dialog, and BINDER keeps
+ * them sealed with the server's sign-in record, never in the row. The scope is the listing's, so
+ * the user does not type it.
+ */
+export interface McpOAuthAppFlow extends McpConnectFlowBase {
+  kind: "oauth-app";
+  /** Whose cloud the client is made in. The dialog's guide is written for that provider. */
+  provider: "google" | "meta" | "custom";
+  /** The OAuth scope the sign-in asks for, space separated. */
+  scope: string;
+  /** The product and MCP APIs the guide tells the user to enable, by their console names. */
+  apis: string[];
+  /** The provider's own setup page. Opened externally; never fetched here. */
+  docsUrl?: string | null;
+  docsLabel?: string;
+}
+
 /** A credential the user pastes, or two. */
 export interface McpKeyFlow extends McpConnectFlowBase {
   kind: "key";
@@ -79,7 +99,7 @@ export interface McpLocalFlow extends McpConnectFlowBase {
   docsLabel?: string;
 }
 
-export type McpConnectFlow = McpLinkFlow | McpKeyFlow | McpLocalFlow;
+export type McpConnectFlow = McpLinkFlow | McpKeyFlow | McpLocalFlow | McpOAuthAppFlow;
 
 /** Every way into one server. The first is the one the dialog opens on. Empty is a server that
  *  asks for nothing, which still connects: a server that is down is found before an agent has it. */
