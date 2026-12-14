@@ -194,7 +194,26 @@ jobs:
         run: bun run check:crm-packaging -- --platform linux --arch ${{ matrix.arch }}
 
       - name: Build AppImage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun run ${{ matrix.arch == 'arm64' && 'dist:linux:arm64' || 'dist:linux' }}
+
+      - name: Permit the Electron sandbox for the verification build
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          set -euo pipefail
+          sudo chown root:root "dist/$SUFFIX-unpacked/chrome-sandbox"
+          sudo chmod 4755 "dist/$SUFFIX-unpacked/chrome-sandbox"
+          sudo tee /etc/apparmor.d/binder-verify >/dev/null <<PROFILE
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile binder-verify "$GITHUB_WORKSPACE/dist/$SUFFIX-unpacked/binder" flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          sudo apparmor_parser -r /etc/apparmor.d/binder-verify
 
       - name: Verify packaged application metadata and launch
         run: xvfb-run -a bun run verify:package:linux "dist/${{ matrix.suffix }}-unpacked" --require-update-metadata
