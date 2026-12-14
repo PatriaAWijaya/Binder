@@ -66,6 +66,20 @@ export const messages = defineMessages("orgStructure", {
   "orgStructure.agentNoDescription": "No description yet",
   "orgStructure.editDivision": "Edit",
   "orgStructure.closePanel": "Close panel",
+  "orgStructure.deleteAgent": "Delete agent",
+  "orgStructure.deleteCeo": "Delete CEO",
+  "orgStructure.deleteTitle": "Delete {name}?",
+  "orgStructure.deleteCeoDescription":
+    "The CEO agent is deleted. The company, its divisions and its other agents stay. The company then has no CEO until you hire a new one. Work that is running stops and may be incomplete. DeepBrain memory stays intact. You can undo for a few seconds after confirming.",
+  "orgStructure.deleteAgentDescription":
+    "This agent is deleted. The company, its divisions and its other agents stay. Work that is running stops and may be incomplete. DeepBrain memory stays intact. You can undo for a few seconds after confirming.",
+  "orgStructure.deleteAgentOnly": "Delete this agent only",
+  "orgStructure.deleteAgentOnlyDescription": "The company and its structure stay as they are.",
+  "orgStructure.deleteDeepClean": "Deep clean the whole company",
+  "orgStructure.deleteDeepCleanDescription":
+    "Deletes the company, its divisions, teams and memberships permanently. This cannot be undone. DeepBrain memory stays intact.",
+  "orgStructure.deleteConfirm": "Delete",
+  "orgStructure.deleteFailed": "The agent could not be deleted. Try again.",
   "orgStructure.activityTitle": "Activity",
   "orgStructure.runsTitle": "Runs",
   "orgStructure.costsTitle": "Costs",

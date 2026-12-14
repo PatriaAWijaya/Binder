@@ -65,6 +65,20 @@ export const messages = defineMessages("orgStructure", {
   "orgStructure.agentNoDescription": "Belum ada deskripsi",
   "orgStructure.editDivision": "Ubah",
   "orgStructure.closePanel": "Tutup panel",
+  "orgStructure.deleteAgent": "Hapus agen",
+  "orgStructure.deleteCeo": "Hapus CEO",
+  "orgStructure.deleteTitle": "Hapus {name}?",
+  "orgStructure.deleteCeoDescription":
+    "Agen CEO dihapus. Company, divisi dan agen lain tetap ada. Company lalu tidak punya CEO sampai Anda merekrut CEO baru. Pekerjaan yang sedang berjalan berhenti dan mungkin tidak selesai. Memori DeepBrain tetap utuh. Anda bisa membatalkan selama beberapa detik sesudah konfirmasi.",
+  "orgStructure.deleteAgentDescription":
+    "Agen ini dihapus. Company, divisi dan agen lain tetap ada. Pekerjaan yang sedang berjalan berhenti dan mungkin tidak selesai. Memori DeepBrain tetap utuh. Anda bisa membatalkan selama beberapa detik sesudah konfirmasi.",
+  "orgStructure.deleteAgentOnly": "Hapus agen ini saja",
+  "orgStructure.deleteAgentOnlyDescription": "Company dan strukturnya tetap seperti sekarang.",
+  "orgStructure.deleteDeepClean": "Deep clean seluruh company",
+  "orgStructure.deleteDeepCleanDescription":
+    "Menghapus company, divisi, tim dan keanggotaannya secara permanen. Tindakan ini tidak bisa dibatalkan. Memori DeepBrain tetap utuh.",
+  "orgStructure.deleteConfirm": "Hapus",
+  "orgStructure.deleteFailed": "Agen tidak bisa dihapus. Coba lagi.",
   "orgStructure.activityTitle": "Aktivitas",
   "orgStructure.runsTitle": "Runs",
   "orgStructure.costsTitle": "Biaya",

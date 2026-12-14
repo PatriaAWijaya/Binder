@@ -263,6 +263,44 @@ export class AgentRoster {
           "UPDATE workflow_nodes SET agent_id = NULL, fields_json = json_remove(fields_json, '$.agentId') WHERE agent_id = ?",
         ).run(agentId);
         db.prepare("UPDATE workflow_steps SET agent_id = NULL WHERE agent_id = ?").run(agentId);
+        // The company organisation loses the agent in the same transaction: its membership
+        // and grants go, reports that pointed at it are cleared, and a CEO contract that
+        // named it ends, so the company honestly has no CEO and a new one can be hired.
+        // DeepBrain memory is not in these tables and stays intact. A database from before
+        // the company migration has none of these tables and skips the cleanup.
+        const companyTables = new Set(
+          databaseRows(
+            db
+              .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('company', 'company_membership', 'company_permission_grant')",
+              )
+              .all(),
+          ).map((row) => requiredStringColumn(row, "name")),
+        );
+        if (companyTables.has("company_membership")) {
+          db.prepare("UPDATE company_membership SET reports_to_member_id = NULL WHERE reports_to_member_id = ?").run(
+            agentId,
+          );
+          db.prepare("DELETE FROM company_membership WHERE principal_type = 'agent' AND principal_id = ?").run(agentId);
+        }
+        if (companyTables.has("company_permission_grant")) {
+          db.prepare("DELETE FROM company_permission_grant WHERE principal_type = 'agent' AND principal_id = ?").run(
+            agentId,
+          );
+        }
+        if (companyTables.has("company")) {
+          const companyColumns = new Set(
+            databaseRows(db.prepare("PRAGMA table_info(company)").all()).map((row) =>
+              requiredStringColumn(row, "name"),
+            ),
+          );
+          if (companyColumns.has("ceo_agent_id")) {
+            db.prepare(
+              `UPDATE company SET ceo_agent_id = NULL, ceo_provider = NULL, ceo_model = NULL,
+                 ceo_contracted_at = NULL, ceo_contracted_by = NULL WHERE ceo_agent_id = ?`,
+            ).run(agentId);
+          }
+        }
         db.prepare("DELETE FROM agent_waits WHERE agent_id = ?").run(agentId);
         db.prepare("DELETE FROM projection_reactions WHERE agent_id = ?").run(agentId);
         db.prepare("DELETE FROM projection_deliveries WHERE recipient_agent_id = ?").run(agentId);

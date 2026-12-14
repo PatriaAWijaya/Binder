@@ -121,6 +121,86 @@
   gap: var(--openbot-space-2);
 }
 
+/* The card opens the company detail: the pointer and the focus ring say so. */
+.company-card {
+  cursor: pointer;
+}
+
+.company-card-open {
+  border-radius: var(--openbot-radius-card);
+}
+
+.company-card-open:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+}
+
+/* The company detail dialog body. */
+.company-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+  font-size: var(--openbot-text-md);
+}
+
+.company-detail-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--openbot-space-2);
+}
+
+.company-detail-label {
+  font-weight: 600;
+  margin: 0;
+}
+
+.company-detail-description,
+.company-detail-empty,
+.company-detail-saved {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-detail-empty,
+.company-detail-saved {
+  color: var(--openbot-text-secondary);
+}
+
+.company-detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  width: 100%;
+}
+
+.company-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--openbot-space-3);
+  margin: 0;
+}
+
+.company-detail-facts dt {
+  color: var(--openbot-text-secondary);
+}
+
+.company-detail-facts dd {
+  font-weight: 600;
+  margin: var(--openbot-space-1) 0 0;
+}
+
+.company-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+}
+
+.company-detail-actions button,
+.company-detail-section button {
+  min-height: 44px;
+}
+
 /* The company setup wizard: a wide dialog over the Companies page. The overlay comes from the
  * shared dialog layer, so the wizard sits above the pane and the sidebar; nested dialogs (More,
  * key, custom provider, sign-in) mount after it in the document and paint above it. */

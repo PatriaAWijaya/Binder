@@ -37,6 +37,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, createStore, For, Show } from "solid-js";
 import { useNavigation } from "../../navigation";
 import { agentTasksPort } from "../agent-tasks/agent-tasks-port";
+import { useAgentActions } from "../agents/agent-actions";
 import { createAgentActivity } from "../agents/agent-activity";
 import { useAgents } from "../agents/agents-context";
 import { useCompany } from "../company/company-context";
@@ -48,7 +49,7 @@ import {
   splitDivisionModelKey,
 } from "../company/division-model-choices";
 import { desktopCompanyOrgPort } from "../servers/company-org-port";
-import { serverCanAdminister } from "../servers/server-capabilities";
+import { serverCanAdminister, serverRoleCanAdminister } from "../servers/server-capabilities";
 import {
   buildOrgForest,
   layoutOrgForest,
@@ -125,6 +126,7 @@ export function OrgStructurePage(props: { serverId: string }) {
   /** The host hides by default (D30-D34): the page title must not name it. */
   const hostHidden = () => localServerHidden() && selectedCompany()?.kind === "local";
   const { agentList, modelOptions, setActiveAgentId, setAgentSetupOpen, setSettingsRequest } = useAgents();
+  const { deleteAgent } = useAgentActions();
   const { selectAgent } = useNavigation();
   const { agentStates } = createAgentActivity();
   const headerFrame = createPageHeaderFrame();
@@ -1392,6 +1394,16 @@ export function OrgStructurePage(props: { serverId: string }) {
                                     draft.open = true;
                                   })
                                 }
+                                canDeleteAgent={serverRoleCanAdminister(activeServer())}
+                                canDeepCleanCompany={activeServer()?.role === "owner"}
+                                onDeleteAgent={async (agentId) => {
+                                  await deleteAgent(agentId);
+                                  await loadOrgStructure(serverId(), agentIds()).catch(() => undefined);
+                                }}
+                                onDeepCleanCompany={async () => {
+                                  await desktopCompanyOrgPort(serverId()).delete({ mode: "deep-clean" });
+                                  await loadOrgStructure(serverId(), agentIds()).catch(() => undefined);
+                                }}
                               />
                             )}
                           </Show>

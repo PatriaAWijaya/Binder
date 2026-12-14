@@ -12,6 +12,7 @@ import { useServers } from "../servers/servers-context";
 import { createPageHeaderFrame } from "../window/page-header-frame";
 import { useWindowPage } from "../window/window-page-context";
 import { CompanyDeleteDialog } from "./CompanyDeleteDialog";
+import { CompanyDetailDialog } from "./CompanyDetailDialog";
 import { deriveCompanyPrefix, useCompany } from "./company-context";
 import { isUserCompanyServer } from "./company-predicates";
 import { useCompanySwitch } from "./company-switch";
@@ -61,6 +62,7 @@ export function CompaniesPage() {
   const { callbacks, joinServer } = useServerActions();
   const headerFrame = createPageHeaderFrame();
   const [deleteTarget, setDeleteTarget] = createSignal<ServerSummary | null>(null);
+  const [detailTarget, setDetailTarget] = createSignal<ServerSummary | null>(null);
   const [unarchiveError, setUnarchiveError] = createSignal<string | null>(null);
   const [unarchiveBusy, setUnarchiveBusy] = createSignal<string | null>(null);
 
@@ -181,7 +183,36 @@ export function CompaniesPage() {
             <For each={listedCompanies()} keyed={(server) => server.id}>
               {(server) => (
                 <li>
-                  <article class="company-card" data-current={server().active ? "" : undefined}>
+                  {/* The whole safe area of the card opens the company detail, including the
+                      Current company. Buttons inside the card keep their own action and do
+                      not open the detail. The identity header is the keyboard target. */}
+                  <article
+                    class="company-card company-card-open"
+                    data-current={server().active ? "" : undefined}
+                    {...{
+                      role: "button" as const,
+                      tabIndex: 0,
+                      "aria-label": t("company.page.openDetail", { name: server().name }),
+                      onClick: (event: MouseEvent) => {
+                        if (
+                          event.target instanceof HTMLElement &&
+                          event.target.closest("button, a, input, textarea, select")
+                        )
+                          return;
+                        setDetailTarget(server());
+                      },
+                      onKeyDown: (event: KeyboardEvent) => {
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        if (
+                          event.target instanceof HTMLElement &&
+                          event.target.closest("button, a, input, textarea, select")
+                        )
+                          return;
+                        event.preventDefault();
+                        setDetailTarget(server());
+                      },
+                    }}
+                  >
                     <header class="company-card-identity">
                       <ServerMark server={server()} />
                       <div class="company-card-names">
@@ -281,6 +312,33 @@ export function CompaniesPage() {
             </For>
           </ul>
         </Show>
+      </Show>
+      <Show when={detailTarget()}>
+        {(target) => (
+          <CompanyDetailDialog
+            server={target()}
+            roleLabel={roleLabel(target().role)}
+            statusLabel={statusLabel(target())}
+            canAdminister={serverRoleCanAdminister(target())}
+            canDelete={canDeleteCompany(target())}
+            onClose={() => setDetailTarget(null)}
+            onOpenWorkspace={() => {
+              const server = target();
+              setDetailTarget(null);
+              void openCompany(server);
+            }}
+            onRename={() => {
+              const server = target();
+              setDetailTarget(null);
+              windowPage.openCompanySettings(server.id, "general", "companies");
+            }}
+            onDelete={() => {
+              const server = target();
+              setDetailTarget(null);
+              setDeleteTarget(server);
+            }}
+          />
+        )}
       </Show>
       <Show when={deleteTarget()}>
         {(target) => (

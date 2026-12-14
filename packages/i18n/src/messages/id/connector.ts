@@ -339,6 +339,8 @@ export const messages = {
   "connector.whatsapp.connect": "Tautkan WhatsApp",
   "connector.whatsapp.addAgent": "Tambah agen",
   "connector.whatsapp.actionFailed": "WhatsApp tidak menerima perubahan",
+  "connector.whatsapp.readFailedRecovery":
+    "BINDER tidak dapat membaca koneksi WhatsApp di company ini. Pastikan company sedang online, lalu coba lagi. Bila terus gagal, perbarui BINDER di komputer yang menjalankan company ini.",
   "connector.whatsapp.numbersTitle": "Nomor",
   "connector.whatsapp.linkNumber": "Tautkan nomor",
   "connector.whatsapp.ownNumberNote": "Chat “Message yourself” Anda dan orang yang Anda izinkan menjangkau BINDER.",
