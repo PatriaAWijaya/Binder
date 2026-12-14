@@ -6,6 +6,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { providerAvailability, providerTurnedOff } from "@openbot/ui/components/provider-model-options";
 import { WorkflowCanvas } from "@openbot/ui/features/workflows/WorkflowCanvas";
+import type { WorkflowNodeBlocker } from "@openbot/ui/features/workflows/workflow-board";
 import {
   WORKFLOW_FEATURES_V1,
   type WorkflowCatalogs,
@@ -42,6 +43,8 @@ export function WorkflowsCanvas(props: {
   onFocusNodeTaken?: (() => void) | undefined;
   /** The nodes that start the company workflow (its CEO, W1/R1). */
   startingNodeIds?: ReadonlySet<string> | undefined;
+  /** The real blockers of each node, by node id: the node shows the sign, reason and action. */
+  nodeBlockers?: Readonly<Record<string, readonly WorkflowNodeBlocker[]>> | undefined;
   /** Opens the agent of an agent step in the organisation structure. */
   onOpenAgent?: ((agentId: string) => void) | undefined;
   /** The server of the host. The page shows the workflow of its last visit while it reads the host. */
@@ -255,6 +258,13 @@ export function WorkflowsCanvas(props: {
             readOnly={workflows.readOnly()}
             fitCover={builderCover}
             {...workflows.props}
+            workingAgentIds={props.workingAgentIds}
+            workingTaskNodeIds={props.workingTaskNodeIds}
+            focusNodeRequest={props.focusNodeRequest}
+            onFocusNodeTaken={props.onFocusNodeTaken}
+            startingNodeIds={props.startingNodeIds}
+            nodeBlockers={props.nodeBlockers}
+            onOpenAgent={props.onOpenAgent}
             onGraphChange={(graph) => {
               reportEdit();
               workflows.props.onGraphChange(graph);

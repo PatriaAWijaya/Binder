@@ -1,7 +1,8 @@
-import type { AgentTask, AgentWait, CompanyDivisionRow, CompanyOrg } from "@openbot/contracts/ipc";
+import type { AgentTask, AgentWait, CompanyOrg } from "@openbot/contracts/ipc";
 import { AGENT_RUNS_DEFAULT_LIMIT, type AgentRun } from "@openbot/contracts/ipc-agent-runs";
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { Button } from "@openbot/ui";
+import type { WorkflowNodeBlocker } from "@openbot/ui/features/workflows/workflow-board";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, createStore, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAuth } from "../account/account-context";
@@ -13,7 +14,7 @@ import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/se
 import { useServers } from "../servers/servers-context";
 import { useUsage } from "../usage/usage-context";
 import { useWindowPage } from "../window/window-page-context";
-import { CompanyWorkflowHud } from "./CompanyWorkflowHud";
+import { companyAgentNodeId } from "./company-workflow";
 import { type CompanyLiveStatus, deriveCompanyLiveStatus } from "./company-workflow-status";
 import {
   type CompanyWorkflowDeps,
@@ -64,10 +65,9 @@ export function WorkflowsPage(props: { serverId: string }) {
   );
 }
 
-/** The snapshots the live control reads: the org, the tasks, the runs and the waits of each agent. */
+/** The snapshots the node status reads: the org, the tasks, the runs and the waits of each agent. */
 interface LiveSnapshot {
   org: CompanyOrg | null;
-  divisions: readonly CompanyDivisionRow[];
   tasksByAgent: Record<string, readonly AgentTask[]>;
   runsByAgent: Record<string, readonly AgentRun[] | null>;
   waitsByAgent: Record<string, readonly AgentWait[] | null>;
@@ -93,14 +93,14 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
       ),
   );
   /**
-   * The live control (W4, R4): the task, run and wait snapshots of every agent, read from the
+   * The node status (W4, R4): the task, run and wait snapshots of every agent, read from the
    * host, never from the canvas nodes (the canvas hides completed and past-the-limit tasks).
    * A failed read keeps the last snapshot of that agent; a host that cannot report runs or
-   * waits gives null, and the derivation skips the rules that need them.
+   * waits gives null, and the derivation skips the rules that need them. The canvas shows
+   * the result on the nodes: a pulse while work runs, a blocker sign where work is stuck.
    */
   const [liveSnap, setLiveSnap] = createStore<LiveSnapshot>({
     org: null,
-    divisions: [],
     tasksByAgent: {},
     runsByAgent: {},
     waitsByAgent: {},
@@ -112,19 +112,13 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
     const request = liveRequest;
     const serverId = props.serverId;
     const previous = untrack(() => liveSnap);
-    const orgPort = desktopCompanyOrgPort(serverId);
-    const [org, divisions] = await Promise.all([
-      orgPort.org().catch(() => null),
-      orgPort
-        .divisions()
-        .then((list) => list.divisions)
-        .catch((): CompanyDivisionRow[] => []),
-    ]);
+    const org = await desktopCompanyOrgPort(serverId)
+      .org()
+      .catch(() => null);
     if (request !== liveRequest) return;
     if (org === null) {
       setLiveSnap(() => ({
         org: null,
-        divisions: [],
         tasksByAgent: {},
         runsByAgent: {},
         waitsByAgent: {},
@@ -160,7 +154,7 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
         }),
     );
     if (request !== liveRequest) return;
-    setLiveSnap(() => ({ org, divisions, tasksByAgent, runsByAgent, waitsByAgent, loaded: true }));
+    setLiveSnap(() => ({ org, tasksByAgent, runsByAgent, waitsByAgent, loaded: true }));
   };
   /** The pause after a change before the live status reads again. */
   let liveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -201,7 +195,6 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
     if (!snap.loaded || snap.org === null) return null;
     return deriveCompanyLiveStatus({
       org: snap.org,
-      divisions: snap.divisions,
       tasksByAgent: new Map(Object.entries(snap.tasksByAgent)),
       agentStates: agentStates(),
       runsByAgent: new Map(Object.entries(snap.runsByAgent)),
@@ -211,10 +204,33 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
   });
   /** The task nodes that work now: their canvas nodes pulse (W4, R4). */
   const workingTaskNodeIds = createMemo(() => liveStatus()?.workingTaskNodeIds);
-  /** The name of this server, for the live control panel. */
-  const serverName = () => servers().find((entry) => entry.id === props.serverId)?.name ?? props.serverId;
-  /** The node a blocked row asks the canvas to focus, taken by the canvas once it runs. */
-  const [focusNode, setFocusNode] = createSignal<{ id: string; nonce: number } | undefined>(undefined);
+  /**
+   * The blockers of each canvas node. Every blocker signs the agent node, so it stays
+   * visible even when its task node hides past the display limit, and a task blocker
+   * also signs its own task node. No blocker, no sign: the canvas carries no panel.
+   */
+  const nodeBlockers = createMemo((): Readonly<Record<string, readonly WorkflowNodeBlocker[]>> => {
+    const byNode: Record<string, WorkflowNodeBlocker[]> = {};
+    for (const item of liveStatus()?.blocked ?? []) {
+      const blocker: WorkflowNodeBlocker = {
+        what: item.what,
+        reasonKey: item.reason.key,
+        detail: item.reason.detail,
+        since: item.since,
+        agentId: item.agentId,
+      };
+      const agentNodeId = companyAgentNodeId(item.agentId);
+      const agentBlockers = byNode[agentNodeId] ?? [];
+      agentBlockers.push(blocker);
+      byNode[agentNodeId] = agentBlockers;
+      if (item.nodeId !== agentNodeId) {
+        const nodeBlockers = byNode[item.nodeId] ?? [];
+        nodeBlockers.push(blocker);
+        byNode[item.nodeId] = nodeBlockers;
+      }
+    }
+    return byNode;
+  });
   // The company workflow (T1) exists before the person looks for it: the background sync
   // runs it on every org event, and the page still makes and syncs it once per visit as
   // a safety net, in the background. A failure leaves the page as it was, and the banner
@@ -266,11 +282,6 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
           </Button>
         </div>
       </Show>
-      <CompanyWorkflowHud
-        status={liveStatus()}
-        companyName={serverName()}
-        onFocusNode={(nodeId) => setFocusNode({ id: nodeId, nonce: Date.now() })}
-      />
       <WorkflowsCanvas
         host={props.host}
         serverId={props.serverId}
@@ -282,8 +293,7 @@ function DesktopWorkflowsCanvas(props: { serverId: string; host: WorkflowHost; a
         request={request}
         workingAgentIds={workingAgentIds()}
         workingTaskNodeIds={workingTaskNodeIds()}
-        focusNodeRequest={focusNode}
-        onFocusNodeTaken={() => setFocusNode(undefined)}
+        nodeBlockers={nodeBlockers()}
         startingNodeIds={startingNodeIds()}
         onOpenAgent={(agentId) =>
           windowPage.openOrgStructure(null, { serverId: props.serverId, nodeId: `agent:${agentId}` })

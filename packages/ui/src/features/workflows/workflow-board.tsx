@@ -42,6 +42,17 @@ export interface WorkflowAgentProgress {
   done: number;
 }
 export type WfnEdgeTone = "idle" | "run" | "done";
+/** One real blocker on a node: what is stuck, why, and since when. Shown on the node itself. */
+export interface WorkflowNodeBlocker {
+  /** What is blocked: the task title, the wait note, or the agent name. */
+  what: string;
+  reasonKey: AppTextKey;
+  detail?: string | undefined;
+  /** When it started to wait or fail, ISO text, or null when no time is known. */
+  since: string | null;
+  /** The agent that owns the blocker, for the View agent action. */
+  agentId: string;
+}
 /** A value that a node keeps on the board: a text, a choice or a switch. */
 export type WfnFieldValue = string | number | boolean;
 export type WfnFields = Record<string, WfnFieldValue>;
@@ -233,6 +244,8 @@ export interface WfnBoard {
   openAgent?: ((agentId: string) => void) | undefined;
   /** Whether an agent node is the starting point of the company workflow (its CEO). */
   startingNode?: ((id: string) => boolean) | undefined;
+  /** The real blockers of a node, shown as a sign on the node. Empty when nothing is blocked. */
+  nodeBlockers?: ((id: string) => readonly WorkflowNodeBlocker[]) | undefined;
   /** The agents, models, places and files that the nodes offer. */
   catalogs: () => WorkflowCatalogs;
   /** The node kinds, triggers and outputs that the host runs. Without it, the nodes offer all of them. */
@@ -374,6 +387,8 @@ export interface BoardOptions {
   openAgent?: (agentId: string) => void;
   /** Whether an agent node is the starting point of the company workflow (its CEO). */
   startingNode?: (id: string) => boolean;
+  /** The real blockers of a node, shown as a sign on the node. */
+  nodeBlockers?: (id: string) => readonly WorkflowNodeBlocker[];
   /** The nodes the canvas hides from view, such as completed task nodes: their edges hide
    * with them. The board keeps them: a save still writes them. */
   hiddenNodeIds?: (() => ReadonlySet<string> | undefined) | undefined;
@@ -1049,6 +1064,7 @@ export function createBoard(options: BoardOptions) {
     duplicate: options.duplicate,
     openAgent: options.openAgent,
     startingNode: options.startingNode,
+    nodeBlockers: options.nodeBlockers,
     catalogs: () => options.catalogs(),
     features: () => options.features?.(),
     github: () => options.github?.(),
