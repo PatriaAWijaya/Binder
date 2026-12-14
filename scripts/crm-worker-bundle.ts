@@ -281,13 +281,39 @@ for (const [label, bytes] of Object.entries(components)) {
 process.stdout.write(`${"total".padEnd(10)} ${mb(total.bytes).padStart(7)} MB\n`);
 process.stdout.write(`files      ${total.files}\n`);
 
+// macOS: the copied interpreter still points at the build machine
+// Python framework (Homebrew on the CI runner), which does not exist
+// on a user Mac. Relink it to the libpython shipped in this bundle
+// and ad-hoc sign, or activation dies with dyld Library not loaded.
+if (opts.platform === "darwin") {
+  const libName = libFiles.map((f) => path.basename(f)).find((n) => /^libpython3\.\d+\.dylib$/.test(n));
+  if (!libName) throw new Error("No libpython dylib in bundle to relink the macOS interpreter");
+  const bundled = `@executable_path/../lib/${libName}`;
+  const deps = run("otool", ["-L", pythonOut], {})
+    .split("\n")
+    .slice(1)
+    .map((line) => line.trim().split(" (")[0] ?? "")
+    .filter((dep) => dep.includes("Python.framework") || /libpython3/.test(dep));
+  for (const dep of deps) {
+    execFileSync("install_name_tool", ["-change", dep, bundled, pythonOut]);
+  }
+  execFileSync("install_name_tool", ["-id", bundled, path.join(libOut, libName)]);
+  execFileSync("codesign", ["--force", "--sign", "-", pythonOut]);
+  execFileSync("codesign", ["--force", "--sign", "-", path.join(libOut, libName)]);
+  const after = run("otool", ["-L", pythonOut], {});
+  if (after.includes("Python.framework") || after.includes("/opt/homebrew")) {
+    throw new Error(`Bundled Python still references the build machine: ${after}`);
+  }
+}
+
 // Step 8: Self test. Run the bundled Python with an isolated environment.
+// No DYLD_LIBRARY_PATH on macOS: the relinked interpreter must start
+// exactly as the app will spawn it on a user machine.
 const testScript = "import csv, json, urllib.request, http.server, hmac, uuid, sys; print(sys.version.split()[0])";
 const testVersion = run(pythonOut, ["-c", testScript], {
   PYTHONHOME: out,
   PYTHONNOUSERSITE: "1",
   PYTHONDONTWRITEBYTECODE: "1",
   ...(opts.platform === "linux" ? { LD_LIBRARY_PATH: path.join(out, "lib") } : {}),
-  ...(opts.platform === "darwin" ? { DYLD_LIBRARY_PATH: path.join(out, "lib") } : {}),
 });
 process.stdout.write(`self test  ok python ${testVersion.trim()}\n`);
