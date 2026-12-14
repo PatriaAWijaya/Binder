@@ -18,8 +18,8 @@ import { observeOnScreen } from "../../on-screen";
 import { EmbunAvatar } from "./EmbunAvatar";
 
 /*
- * The agent avatar is Embun on every surface: one soft drop with a flat base and a small nub
- * that carries the expression. A custom picture the owner uploaded wins over the generated
+ * The agent avatar is Embun gradasi on every surface: one smooth gradient mass with no nub,
+ * tail, ring or dot. The role mark is colour only. A custom picture the owner uploaded wins over the generated
  * Embun. A seed from before Embun draws the Embun nearest the choice it carried, through the
  * one reading in `@openbot/brand/embun-avatar`, so no surface draws a shape, eyes or colour
  * from before Embun. The mood chooses the pose and never the silhouette or the colour.
@@ -40,7 +40,7 @@ const STATIC_MOTIONS: ReadonlySet<AvatarMotion> = new Set(["hover", "idle"]);
 // scroll regions with `[tabindex]` are too wide to count as one.
 const HOVER_GROUP = "[data-avatar-hover], button, a, [role='button'], [role='link'], [role='menuitem']";
 
-/** How a step activity poses the nub. The body and colour stay the seed's. */
+/** How a step activity poses the face. The body and colour stay the seed's. */
 const ACTIVITY_POSES: Readonly<Record<AgentStepActivity, EmbunPose>> = {
   searching: "listening",
   browsing: "listening",
@@ -56,7 +56,7 @@ const ACTIVITY_POSES: Readonly<Record<AgentStepActivity, EmbunPose>> = {
 const WORKING_POSES: readonly EmbunPose[] = ["working", "thinking", "listening"];
 const WORKING_POSE_MIN_MS = 700;
 const WORKING_POSE_MAX_MS = 3200;
-/** A step pose stays at least this long, so a fast step does not flicker the nub. */
+/** A step pose stays at least this long, so a fast step does not flicker the face. */
 const ACTIVITY_HOLD_MS = 1_400;
 
 interface AgentAvatarProps {
@@ -84,11 +84,11 @@ interface AgentAvatarProps {
    * sidebar badge.
    */
   workingFaces?: boolean;
-  /** What the running step of a working agent does. It poses the nub for that step. */
+  /** What the running step of a working agent does. It poses the face for that step. */
   activity?: AgentStepActivity | null | undefined;
   /**
-   * The Embun role mark: a plain agent, a division head with a small bead, or a CEO with a
-   * taller nub and a gold bead. A custom picture keeps drawing as it did.
+   * The Embun role mark, colour only: a CEO wears a three-colour gradient, a division head
+   * and a plain agent wear two colours. A custom picture keeps drawing as it did.
    */
   embunRole?: EmbunRole;
   /** The Embun pose by name. Without it the mood chooses the pose. */

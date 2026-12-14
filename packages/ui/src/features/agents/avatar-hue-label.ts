@@ -28,14 +28,12 @@ const AVATAR_PRESET_LABEL = {
 
 /** The name of each Embun colour anchor, by its degrees. */
 export const EMBUN_ANCHOR_LABEL: Readonly<Record<number, AppTextKey>> = {
-  25: "agent.color.orange",
-  65: "agent.color.yellow",
-  110: "agent.color.lime",
-  160: "agent.color.green",
-  210: "agent.color.blue",
-  260: "agent.color.indigo",
-  310: "agent.color.magenta",
-  350: "agent.color.red",
+  30: "agent.color.orange",
+  100: "agent.color.lime",
+  150: "agent.color.green",
+  215: "agent.color.blue",
+  280: "agent.color.violet",
+  320: "agent.color.magenta",
 };
 
 /** The name of a colour in an agent colour picker. */

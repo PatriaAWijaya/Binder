@@ -1315,7 +1315,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                               void saveAgentPatch({ avatarHue: option.hue, avatarColor: option.color });
                             }}
                           >
-                            <span class="avatar-color-swatch" style={{ background: option.color }} />
+                            <span class="avatar-color-swatch" style={{ background: option.gradient }} />
                           </Button>
                         )}
                       </For>

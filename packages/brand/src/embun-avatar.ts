@@ -2,31 +2,22 @@ import type { AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
 import type { AvatarMood } from "./bloub-avatar-motion";
 
 /**
- * Embun, the BINDER agent avatar (Patria, 12 Dec 2026). One soft drop with a flat base and a
- * small nub that is part of the body itself, with no leaf. The nub carries the expression, so
- * the nine poses read from its angle and squash, the eyes, and the mouth. The seed fixes the
- * body width, the nub height and lean, the base flatness, the eye gap and type, and the glint
- * side, so one agent keeps one face. The hue fixes the colour and a pose never changes it.
- * The role is a mark that can be put on and taken off: a plain agent, a division head with a
- * small dark bead, and a CEO with a taller nub and a gold bead. The body and face stay the
- * seed's in every role.
+ * Embun gradasi, the BINDER agent avatar (Patria, 14 Dec 2026). The silhouette is the
+ * contour traced from the approved reference render: one smooth mass with no nub, tail,
+ * ring or dot on top, a soft curve under the face, and a wider rounded base. The body is
+ * a colour gradient with fine speckles, oval black eyes with a light dot, and a small
+ * smile. Two finishes: `flat` is the clean gradient, `plush` is the full glossy render
+ * with highlights and speckles. The role mark is colour only: a CEO wears a three-colour
+ * gradient, a division head and a plain agent wear two colours from the same palette.
+ * The seed varies the body width, the eye gap and the speckles, never the crown.
  *
  * This module is pure geometry. It returns shapes a renderer draws, and a serializer that
  * writes the same geometry as one SVG string for evidence renders and tests.
  */
 
 export type EmbunRole = "agent" | "head" | "ceo";
-
-/**
- * The two Embun finishes the picker offers. `plush` is the soft Embun, with a shoulder
- * highlight and a ground shadow. `flat` is the solid Embun, with neither. Both draw the same
- * drop, nub and face; neither draws a shape from before Embun.
- */
 export type EmbunFinish = "plush" | "flat";
-
 export const EMBUN_FINISHES: readonly EmbunFinish[] = ["plush", "flat"];
-
-/** The eye types the picker offers: upright oval, round, wide bean. */
 export const EMBUN_EYE_TYPES = [0, 1, 2] as const;
 export type EmbunEyeType = (typeof EMBUN_EYE_TYPES)[number];
 
@@ -40,7 +31,6 @@ export type EmbunPose =
   | "confused"
   | "sleepy"
   | "loading";
-
 export const EMBUN_POSES: readonly EmbunPose[] = [
   "rest",
   "idle",
@@ -52,11 +42,6 @@ export const EMBUN_POSES: readonly EmbunPose[] = [
   "sleepy",
   "loading",
 ];
-
-/**
- * The pose each agent mood wears. The mood table has seven values and Embun has nine poses,
- * so `rest` and `thinking` show only when a surface asks for that pose by name.
- */
 export const EMBUN_POSE_FOR_MOOD: Readonly<Record<AvatarMood, EmbunPose>> = {
   idle: "idle",
   working: "working",
@@ -67,31 +52,36 @@ export const EMBUN_POSE_FOR_MOOD: Readonly<Record<AvatarMood, EmbunPose>> = {
   asleep: "sleepy",
 };
 
+/**
+ * The eight gradient palettes, top, middle and base. `senja` is sampled from the approved
+ * reference. A CEO draws all three stops. Every other role draws the middle to the base,
+ * so the two-colour gradient stays saturated on a light ground.
+ */
+export const EMBUN_PALETTES = [
+  { name: "senja", stops: ["#f9c854", "#e88bb0", "#25a5dd"] },
+  { name: "laut", stops: ["#5fd4c4", "#2f9fd8", "#2563c9"] },
+  { name: "mint", stops: ["#b8ec8a", "#4fd68f", "#1d9e8a"] },
+  { name: "anggur", stops: ["#d9a7e8", "#9a6fe0", "#5b4bc4"] },
+  { name: "koral", stops: ["#ffc46b", "#ff8a6b", "#e84e7a"] },
+  { name: "langit", stops: ["#a8dcf5", "#6db3ec", "#4a6fd4"] },
+  { name: "hutan", stops: ["#cde88a", "#6fc46a", "#2e8a5a"] },
+  { name: "mawar", stops: ["#ffd3c2", "#f79ac2", "#c95bb0"] },
+] as const;
+export type EmbunPaletteName = (typeof EMBUN_PALETTES)[number]["name"];
+
+/** The body contour traced from the approved reference, in the 64 by 64 viewBox. */
+export const EMBUN_BODY_PATH =
+  "M 33.12 4.00 C 35.04 4.51 40.36 6.05 42.48 7.08 C 44.61 8.11 44.99 9.16 45.90 10.20 C 46.80 11.24 47.35 12.28 47.89 13.32 C 48.43 14.36 48.79 15.41 49.14 16.44 C 49.49 17.47 49.74 18.49 49.97 19.52 C 50.21 20.55 50.35 21.60 50.56 22.64 C 50.76 23.68 50.97 24.72 51.18 25.76 C 51.39 26.80 51.57 27.84 51.80 28.88 C 52.04 29.92 52.28 30.97 52.59 32.00 C 52.91 33.03 53.32 34.05 53.72 35.08 C 54.11 36.11 54.54 37.16 54.97 38.20 C 55.39 39.24 55.89 40.28 56.26 41.32 C 56.62 42.36 56.92 43.41 57.13 44.44 C 57.34 45.47 57.49 46.49 57.50 47.52 C 57.52 48.55 57.50 49.60 57.21 50.64 C 56.93 51.68 56.62 52.72 55.80 53.76 C 54.98 54.80 55.66 55.84 52.30 56.88 C 48.95 57.92 39.26 59.48 35.66 60.00 C 32.06 60.52 34.68 60.52 30.71 60.00 C 26.74 59.48 15.60 57.92 11.86 56.88 C 8.13 55.84 9.12 54.80 8.29 53.76 C 7.45 52.72 7.17 51.68 6.87 50.64 C 6.57 49.60 6.50 48.55 6.50 47.52 C 6.49 46.49 6.62 45.47 6.83 44.44 C 7.04 43.41 7.38 42.36 7.74 41.32 C 8.11 40.28 8.57 39.24 8.99 38.20 C 9.42 37.16 9.87 36.11 10.28 35.08 C 10.69 34.05 11.11 33.03 11.45 32.00 C 11.79 30.97 12.06 29.92 12.32 28.88 C 12.58 27.84 12.79 26.80 12.99 25.76 C 13.19 24.72 13.35 23.68 13.53 22.64 C 13.71 21.60 13.85 20.55 14.07 19.52 C 14.28 18.49 14.51 17.47 14.82 16.44 C 15.13 15.41 15.42 14.36 15.94 13.32 C 16.46 12.28 17.04 11.24 17.94 10.20 C 18.84 9.16 19.18 8.11 21.35 7.08 C 23.52 6.05 29.00 4.51 30.96 4.00 C 32.92 3.49 31.20 3.49 33.12 4.00 Z";
+
 export interface EmbunParams {
-  /** Body half width factor, 0.92 to 1.08. */
   belly: number;
-  /** Nub height in viewBox units, 9.5 to 15 before the CEO factor. */
-  nubHeight: number;
-  /** Nub lean in degrees, minus 13 to 13. */
-  lean: number;
-  /** Base flatness, 0 to 0.18. */
-  squash: number;
-  /** Half the eye distance in viewBox units. */
   eyeGap: number;
-  /** 0 upright oval, 1 round, 2 wide bean. */
   eyeType: EmbunEyeType;
   glintSide: -1 | 1;
 }
 
 export type EmbunShape =
-  | {
-      kind: "path";
-      d: string;
-      fill: string;
-      stroke?: string;
-      strokeWidth?: number;
-      opacity?: number;
-    }
+  | { kind: "path"; d: string; fill: string; stroke?: string; strokeWidth?: number; opacity?: number }
   | {
       kind: "ellipse";
       cx: number;
@@ -115,110 +105,79 @@ export type EmbunShape =
     }
   | { kind: "text"; x: number; y: number; text: string; fontSize: number; fill: string };
 
+export interface EmbunGradientStop {
+  offset: number;
+  color: string;
+}
+
 export interface EmbunGeometry {
   pose: EmbunPose;
   role: EmbunRole;
+  finish: EmbunFinish;
   params: EmbunParams;
-  /** The hue the body drew from, after the seed chose one when none was given. */
   hue: number;
+  palette: EmbunPaletteName;
+  /** Gradient stops the body draws: three for a CEO, two for every other role. */
+  stops: EmbunGradientStop[];
+  /** The middle palette colour, for swatches and surfaces that need one colour. */
   bodyFill: string;
   shadeFill: string;
   inkFill: string;
-  /** The flat base shadow, from 24 px up. */
   shadow: EmbunShape | null;
   bodyTransform: string;
   bodyPath: string;
-  /** The soft shoulder highlight, from 32 px up. */
-  highlight: EmbunShape | null;
-  nubTransform: string;
-  nubOrigin: string;
-  nubPath: string;
-  /** The role bead on the nub tip. Null for a plain agent. */
-  bead: EmbunShape | null;
+  /** Glossy highlights, plush only, from 24 px up. */
+  highlights: EmbunShape[];
+  /** Fine speckles inside the body, plush only, from 32 px. Flat stays a clean gradient. */
+  speckles: EmbunShape[];
   eyes: EmbunShape[];
-  /** The mouth, from 24 px up. At 16 px the silhouette and the eyes speak. */
   mouth: EmbunShape | null;
-  /** Pose marks such as thinking dots, from 32 px up. */
   extra: EmbunShape[];
 }
 
 export interface EmbunOptions {
   seed: string;
-  /** The stored hue, or null when the seed chooses the colour. */
   hue?: AvatarHue | number | null;
-  /** The exact colour the owner chose. It wins over `hue` and draws as given. */
   color?: AvatarColor | null;
   role?: EmbunRole;
   pose?: EmbunPose;
-  /** The finish. Without it the seed says: a flat seed draws flat, every other seed plush. */
   finish?: EmbunFinish;
-  /** The eye type. Without it the seed says. */
   eyeType?: EmbunEyeType;
-  /** The drawn size in pixels. It sets the level of detail, not the geometry scale. */
   size?: number;
 }
 
 interface PoseSpec {
-  nubRot: number;
-  nubScaleY: number;
   bodyRot: number;
   bodyScaleY: number;
   eyes: "half" | "open" | "wide" | "glance" | "focus" | "happy" | "uneven" | "closed";
   mouth: "soft" | "smile" | "o" | "flat" | "open" | "wavy";
   extra?: "dots" | "sparkle" | "zzz" | "orbit";
 }
-
 const POSES: Readonly<Record<EmbunPose, PoseSpec>> = {
-  rest: { nubRot: 10, nubScaleY: 0.82, bodyRot: 0, bodyScaleY: 0.95, eyes: "half", mouth: "soft" },
-  idle: { nubRot: 0, nubScaleY: 1, bodyRot: 0, bodyScaleY: 1, eyes: "open", mouth: "smile" },
-  listening: { nubRot: -24, nubScaleY: 1.08, bodyRot: -4, bodyScaleY: 1.02, eyes: "wide", mouth: "o" },
-  thinking: {
-    nubRot: 38,
-    nubScaleY: 0.92,
-    bodyRot: 2,
-    bodyScaleY: 0.99,
-    eyes: "glance",
-    mouth: "flat",
-    extra: "dots",
-  },
-  working: { nubRot: 16, nubScaleY: 0.9, bodyRot: 0, bodyScaleY: 0.97, eyes: "focus", mouth: "flat" },
-  success: {
-    nubRot: -6,
-    nubScaleY: 1.22,
-    bodyRot: 0,
-    bodyScaleY: 1.07,
-    eyes: "happy",
-    mouth: "open",
-    extra: "sparkle",
-  },
-  confused: { nubRot: 52, nubScaleY: 0.88, bodyRot: -5, bodyScaleY: 0.99, eyes: "uneven", mouth: "wavy" },
-  sleepy: { nubRot: 64, nubScaleY: 0.78, bodyRot: 6, bodyScaleY: 0.93, eyes: "closed", mouth: "soft", extra: "zzz" },
-  loading: {
-    nubRot: 0,
-    nubScaleY: 1.12,
-    bodyRot: 0,
-    bodyScaleY: 0.98,
-    eyes: "half",
-    mouth: "soft",
-    extra: "orbit",
-  },
+  rest: { bodyRot: 0, bodyScaleY: 0.97, eyes: "half", mouth: "soft" },
+  idle: { bodyRot: 0, bodyScaleY: 1, eyes: "open", mouth: "smile" },
+  listening: { bodyRot: -3, bodyScaleY: 1.02, eyes: "wide", mouth: "o" },
+  thinking: { bodyRot: 2, bodyScaleY: 0.99, eyes: "glance", mouth: "flat", extra: "dots" },
+  working: { bodyRot: 0, bodyScaleY: 0.98, eyes: "focus", mouth: "flat" },
+  success: { bodyRot: 0, bodyScaleY: 1.05, eyes: "happy", mouth: "open", extra: "sparkle" },
+  confused: { bodyRot: -4, bodyScaleY: 0.99, eyes: "uneven", mouth: "wavy" },
+  sleepy: { bodyRot: 4, bodyScaleY: 0.95, eyes: "closed", mouth: "soft", extra: "zzz" },
+  loading: { bodyRot: 0, bodyScaleY: 0.99, eyes: "half", mouth: "soft", extra: "orbit" },
 };
 
-/** The CEO nub stands this much taller than the seed drew it. */
-export const EMBUN_CEO_NUB_FACTOR = 1.32;
 export const EMBUN_GOLD = "#f0b23e";
-
 const HUE_ANCHORS = [25, 65, 110, 160, 210, 260, 310, 350] as const;
+/** The hue each palette reads as, in palette order, for a saved hue with no colour. */
+const PALETTE_HUES = [30, 200, 150, 275, 12, 215, 115, 320] as const;
 
 function hashSeed(seed: string): number {
   let hash = 2166136261 >>> 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
 }
-
 function mulberry32(start: number): () => number {
   let state = start;
   return () => {
@@ -228,39 +187,92 @@ function mulberry32(start: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-/** The fixed shape one seed draws. The same seed always gives the same params. */
 export function embunParams(seed: string): EmbunParams {
   const random = mulberry32(hashSeed(seed));
-  const belly = 0.92 + random() * 0.16;
-  const nubHeight = 9.5 + random() * 5.5;
-  const lean = -13 + random() * 26;
-  const squash = random() * 0.18;
-  const eyeGap = 6.4 + random() * 2.2;
+  const belly = 0.97 + random() * 0.06;
+  // Three rolls the solid Embun spent on its nub, lean and squash. They stay spent, so the
+  // eye type keeps the sixth roll that migration 79 froze into migrated seeds: a legacy seed
+  // and its migrated grammar seed draw the same eyes.
+  random();
+  random();
+  random();
+  const eyeGap = 6.5 + random() * 0.9;
   const eyeRoll = random();
   return {
     belly,
-    nubHeight,
-    lean,
-    squash,
     eyeGap,
     eyeType: eyeRoll < 1 / 3 ? 0 : eyeRoll < 2 / 3 ? 1 : 2,
     glintSide: random() < 0.5 ? -1 : 1,
   };
 }
-
-/** The hue a seed chooses when no hue and no colour is stored. */
 export function embunHueForSeed(seed: string): number {
   const random = mulberry32(hashSeed(`${seed}:hue`));
   const anchor = HUE_ANCHORS[Math.floor(random() * HUE_ANCHORS.length)] ?? 210;
   return Math.round(anchor + (random() * 16 - 8));
 }
-
-function f(value: number): number {
-  return Math.round(value * 100) / 100;
+function f(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
-/** The full geometry of one Embun in the 64 by 64 viewBox. */
+/** Half width of the traced body at a height, for speckles that stay inside. */
+function halfWidthAt(y: number): number {
+  const profile: ReadonlyArray<readonly [number, number]> = [
+    [4, 2],
+    [8, 12],
+    [12, 15.5],
+    [18, 17.8],
+    [24, 19],
+    [30, 20.2],
+    [36, 22],
+    [42, 24.4],
+    [48, 25.5],
+    [52, 25],
+    [56, 21],
+    [59, 13],
+  ];
+  for (let i = 1; i < profile.length; i += 1) {
+    const [y1, w1] = profile[i] ?? [59, 13];
+    const [y0, w0] = profile[i - 1] ?? [4, 2];
+    if (y <= y1) return w0 + ((w1 - w0) * (y - y0)) / Math.max(1, y1 - y0);
+  }
+  return 10;
+}
+
+function paletteIndexFor(options: EmbunOptions, variant: string): number {
+  if (options.color) {
+    const exact = EMBUN_PALETTES.findIndex((p) => p.stops[1] === options.color);
+    if (exact >= 0) return exact;
+    const legacy = LEGACY_COLOR_PALETTE[options.color];
+    if (legacy !== undefined) return legacy;
+  }
+  const hue = options.hue;
+  if (hue !== null && hue !== undefined) {
+    let best = 0;
+    let bestDist = 999;
+    PALETTE_HUES.forEach((anchor, i) => {
+      const d = Math.min(Math.abs(anchor - hue), 360 - Math.abs(anchor - hue));
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  return hashSeed(`${variant}:palette`) % EMBUN_PALETTES.length;
+}
+
+/** Colours the solid Embun picker saved, mapped to the nearest gradient palette. */
+const LEGACY_COLOR_PALETTE: Readonly<Record<string, number>> = {
+  "#d07839": 4,
+  "#c4d039": 6,
+  "#52d039": 2,
+  "#39d09e": 1,
+  "#3985d0": 5,
+  "#6b39d0": 3,
+  "#d039b7": 7,
+  "#d03952": 0,
+};
+
 export function embunGeometry(options: EmbunOptions): EmbunGeometry {
   const role = options.role ?? "agent";
   const pose = options.pose ?? "idle";
@@ -269,100 +281,109 @@ export function embunGeometry(options: EmbunOptions): EmbunGeometry {
   const identity = embunSeedIdentity(options.seed);
   const params = { ...embunParams(identity.variant), eyeType: options.eyeType ?? identity.eyeType };
   const finish = options.finish ?? identity.finish;
-  const hue = ((options.hue ?? embunHueForSeed(identity.variant)) % 360) + 360;
-  const hueDegrees = hue % 360;
-
-  // A colour the owner chose draws exactly as chosen. The shade and the ink mix from it, so
-  // the face keeps its contrast family on any body colour.
-  const bodyFill = options.color ?? `hsl(${hueDegrees} 62% 52%)`;
-  const highlightFill = options.color
-    ? `color-mix(in oklch, ${options.color} 72%, white)`
-    : `hsl(${hueDegrees} 70% 66%)`;
-  const shadeFill = options.color ? `color-mix(in oklch, ${options.color} 76%, black)` : `hsl(${hueDegrees} 58% 40%)`;
-  const inkFill = options.color ? `color-mix(in oklch, ${options.color} 34%, black)` : `hsl(${hueDegrees} 45% 16%)`;
-
-  const cx = 32;
-  const baseY = 56;
-  const radius = 19 * params.belly;
-  const topY = 23;
-  const flat = params.squash * 6;
-  const big = size >= 24;
-
-  const bodyPath = [
-    `M ${f(cx - radius)} ${f(baseY - flat)}`,
-    `C ${f(cx - radius)} 44, ${f(cx - radius * 0.72)} ${f(topY + 4)}, ${f(cx - 4)} ${topY}`,
-    `C ${f(cx - 1)} ${topY - 1}, ${f(cx + 3)} ${topY - 1}, ${f(cx + 6)} ${topY + 1}`,
-    `C ${f(cx + radius * 0.78)} ${f(topY + 5)}, ${f(cx + radius)} 44, ${f(cx + radius)} ${f(baseY - flat)}`,
-    `C ${f(cx + radius)} ${baseY}, ${f(cx + radius * 0.5)} ${baseY + 1.5}, ${cx} ${baseY + 1.5}`,
-    `C ${f(cx - radius * 0.5)} ${baseY + 1.5}, ${f(cx - radius)} ${baseY}, ${f(cx - radius)} ${f(baseY - flat)} Z`,
-  ].join(" ");
-
-  // The nub is part of the body: a wide base that melts into the crown and a rounded tip,
-  // like a drop that has not let go. There is no leaf.
-  const nubBaseX = cx + 1;
-  const nubBaseY = topY + 3;
-  const nubHeight = params.nubHeight * (role === "ceo" ? EMBUN_CEO_NUB_FACTOR : 1);
-  const tipY = nubBaseY - nubHeight;
-  const nubPath = [
-    `M ${f(nubBaseX - 6.5)} ${f(nubBaseY + 2)}`,
-    `C ${f(nubBaseX - 5)} ${f(nubBaseY - nubHeight * 0.45)}, ${f(nubBaseX - 2.6)} ${f(tipY + 3)}, ${f(nubBaseX)} ${f(tipY)}`,
-    `C ${f(nubBaseX + 2.8)} ${f(tipY + 2.6)}, ${f(nubBaseX + 5.2)} ${f(nubBaseY - nubHeight * 0.4)}, ${f(nubBaseX + 6.5)} ${f(nubBaseY + 2)}`,
-    `C ${f(nubBaseX + 3)} ${f(nubBaseY + 4)}, ${f(nubBaseX - 3)} ${f(nubBaseY + 4)}, ${f(nubBaseX - 6.5)} ${f(nubBaseY + 2)} Z`,
-  ].join(" ");
-
-  const bead: EmbunShape | null =
+  const palette = EMBUN_PALETTES[paletteIndexFor(options, identity.variant)] ?? EMBUN_PALETTES[0];
+  const hue = (((options.hue ?? embunHueForSeed(identity.variant)) % 360) + 360) % 360;
+  const stops: EmbunGradientStop[] =
     role === "ceo"
-      ? { kind: "circle", cx: f(nubBaseX), cy: f(tipY - 0.5), r: 2.6, fill: EMBUN_GOLD }
-      : role === "head"
-        ? { kind: "circle", cx: f(nubBaseX), cy: f(tipY - 0.2), r: 2.1, fill: shadeFill }
-        : null;
+      ? [
+          { offset: 0, color: palette.stops[0] },
+          { offset: 0.52, color: palette.stops[1] },
+          { offset: 1, color: palette.stops[2] },
+        ]
+      : [
+          { offset: 0, color: palette.stops[1] },
+          { offset: 1, color: palette.stops[2] },
+        ];
+  const inkFill = "#2a2230";
+  const big = size >= 24;
+  const cx = 32;
 
-  const eyeY = 41;
-  const leftX = cx - params.eyeGap;
-  const rightX = cx + params.eyeGap;
+  const highlights: EmbunShape[] =
+    finish === "plush" && big
+      ? [
+          {
+            kind: "ellipse",
+            cx: 21.5,
+            cy: 15,
+            rx: 4.2,
+            ry: 7.5,
+            fill: "#ffffff",
+            opacity: 0.38,
+            transform: "rotate(-18 21.5 15)",
+          },
+          {
+            kind: "ellipse",
+            cx: 16.5,
+            cy: 40,
+            rx: 3,
+            ry: 9,
+            fill: "#ffffff",
+            opacity: 0.22,
+            transform: "rotate(-12 16.5 40)",
+          },
+        ]
+      : [];
+
+  const speckles: EmbunShape[] = [];
+  if (finish === "plush" && size >= 32) {
+    const random = mulberry32(hashSeed(`${identity.variant}:speckle`));
+    const count = 16;
+    for (let i = 0; i < count; i += 1) {
+      const y = 8 + random() * 48;
+      const x = cx + (random() * 2 - 1) * Math.max(2, halfWidthAt(y) - 2.5);
+      speckles.push({
+        kind: "circle",
+        cx: f(x),
+        cy: f(y),
+        r: f(0.35 + random() * 0.5),
+        fill: "#ffffff",
+        opacity: 0.55,
+      });
+    }
+  }
+
+  const eyeY = 26;
   const eyeRadii: ReadonlyArray<readonly [number, number]> = [
-    [2.5, 3.4],
-    [2.9, 2.9],
-    [3.4, 2.4],
+    [1.9, 2.6],
+    [2.2, 2.2],
+    [2.5, 1.9],
   ];
-  const [baseRx, baseRy] = eyeRadii[params.eyeType] ?? [2.9, 2.9];
-
+  const [baseRx, baseRy] = eyeRadii[params.eyeType] ?? [1.9, 2.6];
+  const eyeScale = big ? 1 : 1.2;
   const eye = (x: number, kind: PoseSpec["eyes"], scale = 1): EmbunShape[] => {
-    if (kind === "happy") {
+    if (kind === "happy")
       return [
         {
           kind: "path",
-          d: `M ${f(x - 3)} ${eyeY + 1} Q ${f(x)} ${f(eyeY - 3.4)} ${f(x + 3)} ${eyeY + 1}`,
+          d: `M ${f(x - 2.6)} ${eyeY + 0.8} Q ${f(x)} ${f(eyeY - 3)} ${f(x + 2.6)} ${eyeY + 0.8}`,
           fill: "none",
           stroke: inkFill,
-          strokeWidth: 2.2,
+          strokeWidth: 1.9,
         },
       ];
-    }
-    if (kind === "closed") {
+    if (kind === "closed")
       return [
         {
           kind: "path",
-          d: `M ${f(x - 3)} ${f(eyeY - 0.5)} Q ${f(x)} ${f(eyeY + 2.2)} ${f(x + 3)} ${f(eyeY - 0.5)}`,
+          d: `M ${f(x - 2.6)} ${f(eyeY - 0.4)} Q ${f(x)} ${f(eyeY + 1.9)} ${f(x + 2.6)} ${f(eyeY - 0.4)}`,
           fill: "none",
           stroke: inkFill,
-          strokeWidth: 2.2,
+          strokeWidth: 1.9,
         },
       ];
-    }
-    let rx = baseRx * scale;
-    let ry = baseRy * scale;
+    let rx = baseRx * scale * eyeScale;
+    let ry = baseRy * scale * eyeScale;
     let dx = 0;
     let dy = 0;
     if (kind === "half") ry *= 0.45;
     if (kind === "wide") {
-      ry *= 1.2;
-      rx *= 1.15;
+      ry *= 1.18;
+      rx *= 1.12;
     }
     if (kind === "focus") ry *= 0.55;
     if (kind === "glance") {
-      dx = 1.6;
-      dy = -1.4;
+      dx = 1.3;
+      dy = -1.1;
     }
     const shapes: EmbunShape[] = [
       { kind: "ellipse", cx: f(x + dx), cy: f(eyeY + dy), rx: f(rx), ry: f(ry), fill: inkFill },
@@ -370,117 +391,93 @@ export function embunGeometry(options: EmbunOptions): EmbunGeometry {
     if (big && (kind === "open" || kind === "wide" || kind === "glance")) {
       shapes.push({
         kind: "circle",
-        cx: f(x + dx + params.glintSide * 0.9),
-        cy: f(eyeY + dy - 1.1),
-        r: 0.85,
+        cx: f(x + dx - 0.65),
+        cy: f(eyeY + dy - 0.95),
+        r: 0.62,
         fill: "#ffffff",
-        opacity: 0.9,
+        opacity: 0.95,
       });
     }
     return shapes;
   };
-
   const eyes =
     spec.eyes === "uneven"
-      ? [...eye(leftX, "wide", 1.15), ...eye(rightX, "open", 0.62)]
-      : [...eye(leftX, spec.eyes), ...eye(rightX, spec.eyes)];
+      ? [...eye(cx - params.eyeGap, "wide", 1.12), ...eye(cx + params.eyeGap, "open", 0.66)]
+      : [...eye(cx - params.eyeGap, spec.eyes), ...eye(cx + params.eyeGap, spec.eyes)];
 
   let mouth: EmbunShape | null = null;
   if (big) {
-    const mouthY = 47.5;
-    const stroke = { fill: "none", stroke: inkFill, strokeWidth: 1.9 } as const;
-    if (spec.mouth === "smile") {
+    const mouthY = 31;
+    const stroke = { fill: "none", stroke: inkFill, strokeWidth: 1.8 } as const;
+    if (spec.mouth === "smile")
+      mouth = { kind: "path", d: `M ${cx - 3.1} ${mouthY} Q ${cx} ${mouthY + 2.9} ${cx + 3.1} ${mouthY}`, ...stroke };
+    else if (spec.mouth === "open")
       mouth = {
         kind: "path",
-        d: `M ${cx - 2.6} ${mouthY} Q ${cx} ${mouthY + 2.4} ${cx + 2.6} ${mouthY}`,
-        ...stroke,
-      };
-    } else if (spec.mouth === "open") {
-      mouth = {
-        kind: "path",
-        d: `M ${cx - 2.8} ${mouthY - 0.6} Q ${cx} ${mouthY + 4.4} ${cx + 2.8} ${mouthY - 0.6} Q ${cx} ${mouthY + 1} ${cx - 2.8} ${mouthY - 0.6} Z`,
+        d: `M ${cx - 3.2} ${mouthY - 0.5} Q ${cx} ${mouthY + 5} ${cx + 3.2} ${mouthY - 0.5} Q ${cx} ${mouthY + 1.1} ${cx - 3.2} ${mouthY - 0.5} Z`,
         fill: inkFill,
       };
-    } else if (spec.mouth === "o") {
-      mouth = { kind: "circle", cx, cy: mouthY + 0.6, r: 1.7, fill: inkFill };
-    } else if (spec.mouth === "flat") {
-      mouth = { kind: "path", d: `M ${cx - 2.4} ${mouthY + 0.8} L ${cx + 2.4} ${mouthY + 0.8}`, ...stroke };
-    } else if (spec.mouth === "wavy") {
+    else if (spec.mouth === "o") mouth = { kind: "circle", cx, cy: mouthY + 0.7, r: 1.7, fill: inkFill };
+    else if (spec.mouth === "flat")
+      mouth = { kind: "path", d: `M ${cx - 2.6} ${mouthY + 0.9} L ${cx + 2.6} ${mouthY + 0.9}`, ...stroke };
+    else if (spec.mouth === "wavy")
       mouth = {
         kind: "path",
-        d: `M ${cx - 3} ${mouthY + 0.6} Q ${cx - 1.5} ${mouthY - 0.8} ${cx} ${mouthY + 0.6} Q ${cx + 1.5} ${mouthY + 2} ${cx + 3} ${mouthY + 0.6}`,
+        d: `M ${cx - 3.2} ${mouthY + 0.7} Q ${cx - 1.6} ${mouthY - 0.8} ${cx} ${mouthY + 0.7} Q ${cx + 1.6} ${mouthY + 2.2} ${cx + 3.2} ${mouthY + 0.7}`,
         ...stroke,
       };
-    } else {
-      mouth = { kind: "path", d: `M ${cx - 2.2} ${mouthY} Q ${cx} ${mouthY + 1.7} ${cx + 2.2} ${mouthY}`, ...stroke };
-    }
+    else mouth = { kind: "path", d: `M ${cx - 2.6} ${mouthY} Q ${cx} ${mouthY + 2} ${cx + 2.6} ${mouthY}`, ...stroke };
   }
 
   const extra: EmbunShape[] = [];
   if (size >= 32 && spec.extra === "dots") {
     extra.push(
-      { kind: "circle", cx: 50, cy: 14, r: 1.8, fill: shadeFill },
-      { kind: "circle", cx: 55, cy: 10, r: 2.4, fill: shadeFill },
-      { kind: "circle", cx: 59, cy: 5.5, r: 3, fill: shadeFill },
+      { kind: "circle", cx: 53, cy: 12, r: 1.6, fill: palette.stops[2] },
+      { kind: "circle", cx: 57.5, cy: 8.5, r: 2.1, fill: palette.stops[2] },
+      { kind: "circle", cx: 61, cy: 4.5, r: 2.6, fill: palette.stops[2] },
     );
   } else if (size >= 32 && spec.extra === "sparkle") {
-    extra.push({
-      kind: "path",
-      d: "M 52 8 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z",
-      fill: EMBUN_GOLD,
-    });
+    extra.push({ kind: "path", d: "M 54 6 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z", fill: EMBUN_GOLD });
   } else if (size >= 32 && spec.extra === "zzz") {
     extra.push(
-      { kind: "text", x: 48, y: 18, text: "z", fontSize: 9, fill: shadeFill },
-      { kind: "text", x: 54, y: 11, text: "z", fontSize: 12, fill: shadeFill },
+      { kind: "text", x: 50, y: 16, text: "z", fontSize: 9, fill: palette.stops[2] },
+      { kind: "text", x: 56, y: 9, text: "z", fontSize: 12, fill: palette.stops[2] },
     );
   } else if (size >= 32 && spec.extra === "orbit") {
     extra.push(
       {
         kind: "ring",
-        cx: f(nubBaseX),
-        cy: f(tipY - 4),
-        r: 6.5,
-        stroke: shadeFill,
+        cx: 54,
+        cy: 10,
+        r: 5.5,
+        stroke: palette.stops[2],
         strokeWidth: 1.6,
         dashArray: "3 4",
-        opacity: 0.75,
+        opacity: 0.8,
       },
-      { kind: "circle", cx: f(nubBaseX + 6.5), cy: f(tipY - 4), r: 2, fill: shadeFill },
+      { kind: "circle", cx: 59.5, cy: 10, r: 1.9, fill: palette.stops[2] },
     );
   }
 
   return {
     pose,
     role,
+    finish,
     params,
-    hue: hueDegrees,
-    bodyFill,
-    shadeFill,
+    hue,
+    palette: palette.name,
+    stops,
+    bodyFill: palette.stops[1],
+    shadeFill: palette.stops[2],
     inkFill,
     shadow:
       big && finish === "plush"
-        ? { kind: "ellipse", cx, cy: 59.5, rx: f(radius * 0.92), ry: 2.6, fill: shadeFill, opacity: 0.28 }
+        ? { kind: "ellipse", cx, cy: 60.8, rx: 21, ry: 2.2, fill: palette.stops[2], opacity: 0.25 }
         : null,
-    bodyTransform: `rotate(${spec.bodyRot} 32 56) translate(0 ${f(56 * (1 - spec.bodyScaleY))}) scale(1 ${spec.bodyScaleY})`,
-    bodyPath,
-    highlight:
-      size >= 32 && finish === "plush"
-        ? {
-            kind: "ellipse",
-            cx: f(cx - radius * 0.42),
-            cy: 34,
-            rx: 4.6,
-            ry: 7,
-            fill: highlightFill,
-            opacity: 0.38,
-            transform: `rotate(-14 ${f(cx - radius * 0.42)} 34)`,
-          }
-        : null,
-    nubTransform: `rotate(${f(params.lean + spec.nubRot)} ${f(nubBaseX)} ${f(nubBaseY)}) translate(0 ${f(nubBaseY * (1 - spec.nubScaleY))}) scale(1 ${spec.nubScaleY})`,
-    nubOrigin: `${f(nubBaseX)}px ${f(nubBaseY)}px`,
-    nubPath,
-    bead,
+    bodyTransform: `rotate(${spec.bodyRot} 32 58) translate(32 58) scale(${f(params.belly)} ${spec.bodyScaleY}) translate(-32 -58)`,
+    bodyPath: EMBUN_BODY_PATH,
+    highlights,
+    speckles,
     eyes,
     mouth,
     extra,
@@ -513,42 +510,33 @@ function shapeSvg(shape: EmbunShape): string {
 /** One Embun as a standalone SVG string, for evidence renders and tests. */
 export function embunAvatarSvg(options: EmbunOptions): string {
   const size = options.size ?? 32;
-  const geometry = embunGeometry(options);
+  const g = embunGeometry(options);
+  const id = `embun-${g.palette}-${g.role}-${g.finish}-${hashSeed(embunSeedIdentity(options.seed).variant).toString(36)}`;
+  const stops = g.stops.map((s) => `<stop offset="${s.offset}" stop-color="${s.color}"/>`).join("");
   const parts = [
-    geometry.shadow ? shapeSvg(geometry.shadow) : "",
-    `<g transform="${geometry.bodyTransform}">`,
-    `<path d="${geometry.bodyPath}" fill="${geometry.bodyFill}"/>`,
-    geometry.highlight ? shapeSvg(geometry.highlight) : "",
-    `<g transform="${geometry.nubTransform}">`,
-    `<path d="${geometry.nubPath}" fill="${geometry.bodyFill}"/>`,
-    geometry.bead ? shapeSvg(geometry.bead) : "",
+    `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0.25" y2="1">${stops}</linearGradient></defs>`,
+    g.shadow ? shapeSvg(g.shadow) : "",
+    `<g transform="${g.bodyTransform}">`,
+    `<path d="${g.bodyPath}" fill="url(#${id})"/>`,
+    ...g.highlights.map(shapeSvg),
+    ...g.speckles.map(shapeSvg),
+    ...g.eyes.map(shapeSvg),
+    g.mouth ? shapeSvg(g.mouth) : "",
     "</g>",
-    ...geometry.eyes.map(shapeSvg),
-    geometry.mouth ? shapeSvg(geometry.mouth) : "",
-    "</g>",
-    ...geometry.extra.map(shapeSvg),
+    ...g.extra.map(shapeSvg),
   ];
-  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Embun ${geometry.role} ${geometry.pose}">${parts.join("")}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Embun ${g.role} ${g.pose}">${parts.join("")}</svg>`;
 }
 
 /**
- * The seed grammar of a picked Embun: `embun:v1:<finish>:<eye>:<variant>`. The variant is
- * hashed for the body width, the nub, the eye gap and the glint side, and it may itself
- * contain colons, so the parser splits on the first four colons only. A seed that does not
- * parse, including a future `embun:v2:` seed, reads as a plain variant and never throws.
- *
- * A seed from before Embun reads as the Embun nearest the choice it carried: the whole old
- * seed is the variant, a `:flat:` seed keeps the flat finish, and the eye type comes from
- * the hash. Migration 79 writes exactly that reading back as a grammar seed, so an agent
- * draws the same Embun before and after the migration, and on a peer that still sends the
- * old seed. A custom photo is not a seed and is never rewritten.
+ * Seed grammar `embun:v1:<finish>:<eye>:<variant>`, unchanged from the solid Embun, so a
+ * saved seed, a migrated seed and a peer seed all keep drawing the same agent. A seed from
+ * before Embun reads as the nearest choice it carried. A custom photo is not a seed.
  */
 const EMBUN_SEED_PATTERN = /^embun:v1:(plush|flat):([0-2]):(.+)$/;
 const LEGACY_PICKED_SEED_PATTERN = /:(?:face|flat):\d+$|:avatar:\d+:\d+$/;
 const LEGACY_FLAT_SEED_PATTERN = /:flat:\d+$/;
 const FIRST_AGENT_SEED_PATTERN = /^first-bot(?::(?:face|flat):\d+)?$/;
-
-/** The longest seed a released peer accepts (`AVATAR_SEED_PATTERN` in the contracts). */
 const AVATAR_SEED_MAX_LENGTH = 128;
 
 export interface EmbunSeedIdentity {
@@ -557,7 +545,6 @@ export interface EmbunSeedIdentity {
   variant: string;
 }
 
-/** What a seed draws: its finish, its eye type and the variant that is hashed. */
 export function embunSeedIdentity(seed: string): EmbunSeedIdentity {
   const parsed = EMBUN_SEED_PATTERN.exec(seed);
   if (parsed) {
@@ -573,51 +560,35 @@ export function embunSeedIdentity(seed: string): EmbunSeedIdentity {
     variant: seed,
   };
 }
-
-/** The grammar seed for one picked Embun. */
 export function embunSeedForChoice(choice: EmbunSeedIdentity): string {
   return `embun:v1:${choice.finish}:${choice.eyeType}:${choice.variant}`;
 }
-
-/** True when a seed carries a face picked, or assigned, before Embun. */
 export function isLegacyAvatarSeed(seed: string): boolean {
   return FIRST_AGENT_SEED_PATTERN.test(seed) || LEGACY_PICKED_SEED_PATTERN.test(seed);
 }
-
-/**
- * The grammar seed migration 79 writes for a legacy seed: the same reading
- * `embunSeedIdentity` already draws, written down. Null when the seed needs no rewrite:
- * a plain seed, a grammar seed, or a legacy seed so long that the grammar form would pass
- * the length a released peer accepts. That seed stays legacy and keeps drawing the same
- * Embun through the reading above.
- */
 export function migratedEmbunSeed(seed: string): string | null {
   if (!isLegacyAvatarSeed(seed)) return null;
   const migrated = embunSeedForChoice(embunSeedIdentity(seed));
   return migrated.length <= AVATAR_SEED_MAX_LENGTH ? migrated : null;
 }
 
-/** One colour of the Embun picker: a hue anchor, its body colour and the hue a peer reads. */
 export interface EmbunColorChoice {
-  /** The Embun hue anchor, in degrees. */
   anchor: number;
-  /** The body colour the anchor draws, saved as `avatarColor`. */
   color: AvatarColor;
-  /** The nearest hue a released peer knows, saved as `avatarHue`. */
   hue: AvatarHue;
+  /** CSS gradient of the palette, for the picker swatch. */
+  gradient: string;
+  palette: EmbunPaletteName;
 }
 
-/**
- * The colours of the Embun picker: the eight hue anchors the seed chooses from, as the body
- * colour each anchor draws. No colour from the picker before Embun is offered.
- */
-export const EMBUN_COLOR_CHOICES: readonly EmbunColorChoice[] = [
-  { anchor: 25, color: "#d07839", hue: 30 },
-  { anchor: 65, color: "#c4d039", hue: 55 },
-  { anchor: 110, color: "#52d039", hue: 100 },
-  { anchor: 160, color: "#39d09e", hue: 150 },
-  { anchor: 210, color: "#3985d0", hue: 215 },
-  { anchor: 260, color: "#6b39d0", hue: 245 },
-  { anchor: 310, color: "#d039b7", hue: 320 },
-  { anchor: 350, color: "#d03952", hue: 0 },
-];
+/** The saved hue of each palette, in palette order. A colour also saves its exact middle stop. */
+const CHOICE_HUES = [30, 215, 150, 280, 30, 215, 100, 320] as const satisfies readonly AvatarHue[];
+
+/** The eight palettes of the picker, in palette order. */
+export const EMBUN_COLOR_CHOICES: readonly EmbunColorChoice[] = EMBUN_PALETTES.map((palette, i) => ({
+  anchor: CHOICE_HUES[i] ?? 215,
+  color: palette.stops[1],
+  hue: CHOICE_HUES[i] ?? 215,
+  gradient: `linear-gradient(160deg, ${palette.stops[0]}, ${palette.stops[1]} 52%, ${palette.stops[2]})`,
+  palette: palette.name,
+}));

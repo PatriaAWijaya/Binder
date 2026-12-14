@@ -7,14 +7,15 @@ import {
   embunGeometry,
 } from "@openbot/brand/embun-avatar";
 import type { AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createUniqueId, For, Show } from "solid-js";
 
 /**
- * The Embun drawing itself, with no box of its own: the surface sizes it through
- * `.agent-avatar > svg`, as it sizes the Bloub. Motion is CSS transform only. The body
- * breathes and the nub sways with a phase lag, so the nub feels carried by the body.
- * `animated` is the caller's gating decision, the same one the Bloub obeys, and reduced
- * motion stops the loop in the stylesheet while the pose stays readable standing still.
+ * The Embun gradasi drawing itself, with no box of its own: the surface sizes it through
+ * `.agent-avatar > svg`. One smooth gradient mass traced from the approved reference, no
+ * nub, ring or dot. The role mark is colour only, three gradient stops for a CEO and two
+ * for every other role. Each instance owns its gradient definition under a unique id, so
+ * a long list never shares or loses a fill when a neighbour unmounts. Motion is the CSS
+ * breathing loop, gated by the caller and by reduced motion in the stylesheet.
  */
 export function EmbunAvatar(props: {
   seed: string;
@@ -26,6 +27,7 @@ export function EmbunAvatar(props: {
   eyeType?: EmbunEyeType | undefined;
   animated: boolean;
 }) {
+  const gradientId = `embun-${createUniqueId()}`;
   const geometry = createMemo(() =>
     embunGeometry({
       seed: props.seed,
@@ -45,18 +47,20 @@ export function EmbunAvatar(props: {
       aria-hidden="true"
       data-embun-role={props.role}
       data-embun-pose={props.pose}
+      data-embun-finish={geometry().finish}
+      data-embun-palette={geometry().palette}
     >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0.25" y2="1">
+          <For each={geometry().stops}>{(stop) => <stop offset={stop.offset} stop-color={stop.color} />}</For>
+        </linearGradient>
+      </defs>
       <Show when={geometry().shadow}>{(shadow) => <EmbunShapeView shape={shadow()} />}</Show>
       <g transform={geometry().bodyTransform}>
         <g class="embun-body-anim">
-          <path class="embun-body" d={geometry().bodyPath} fill={geometry().bodyFill} />
-          <Show when={geometry().highlight}>{(highlight) => <EmbunShapeView shape={highlight()} />}</Show>
-          <g transform={geometry().nubTransform}>
-            <g class="embun-nub-anim" style={{ "transform-origin": geometry().nubOrigin }}>
-              <path d={geometry().nubPath} fill={geometry().bodyFill} />
-              <Show when={geometry().bead}>{(bead) => <EmbunShapeView shape={bead()} />}</Show>
-            </g>
-          </g>
+          <path class="embun-body" d={geometry().bodyPath} fill={`url(#${gradientId})`} />
+          <For each={geometry().highlights}>{(shape) => <EmbunShapeView shape={shape} />}</For>
+          <For each={geometry().speckles}>{(shape) => <EmbunShapeView shape={shape} />}</For>
           <For each={geometry().eyes}>{(eye) => <EmbunShapeView shape={eye} />}</For>
           <Show when={geometry().mouth}>{(mouth) => <EmbunShapeView shape={mouth()} />}</Show>
         </g>

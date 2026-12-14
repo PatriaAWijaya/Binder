@@ -215,8 +215,8 @@ const EMBUN_ROLES = ["ceo", "head", "agent"] as const satisfies readonly EmbunRo
 
 /**
  * Embun, the generated default: nine poses across the three roles, then the same agent at
- * 16 and 32 px. The nub carries the pose, the CEO nub stands taller with a gold bead, the
- * division head wears a small dark bead, and a plain agent is plain. The silhouette and the
+ * 16 and 32 px. One smooth gradient mass with no nub, ring or dot. The role mark is colour
+ * only: the CEO gradient has three colours, every other role two. The silhouette and the
  * two eyes are what must read at 16 px.
  */
 export const Embun: AgentStory = {
