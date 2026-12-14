@@ -45,12 +45,20 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,559,373 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,719,519 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,141,769 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,560,038 bytes) | Open the disk image and drag BINDER into Applications. |
+| macOS 13 or newer (Intel) | [`BINDER-0.1.6-x64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.dmg) (385,995,656 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,720,041 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,384,792 bytes) | `chmod +x` the AppImage and run it. |
+| Linux (arm64) | [`BINDER-0.1.6-arm64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.AppImage) (292,165,906 bytes) | `chmod +x` the AppImage and run it. |
 
-The 0.1.6 release has these three packages only. There is no macOS Intel, Linux arm64, ZIP update
-file, Host package, or checksum file in this release.
+The release also carries the macOS ZIP update files
+([`BINDER-0.1.6-arm64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.zip),
+[`BINDER-0.1.6-x64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.zip)),
+the managed-host package
+[`BINDER-Host-0.1.6-arm64-unsigned.pkg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-Host-0.1.6-arm64-unsigned.pkg)
+(52,698,277 bytes, unsigned and not notarized, only for a host you control), the update
+manifests, and [`SHA256SUMS.txt`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/SHA256SUMS.txt)
+with the SHA-256 of every other asset.
 
 These builds are unsigned (ad-hoc). macOS shows a Gatekeeper warning on first open and Windows
 shows a SmartScreen warning. Both are expected for an unsigned build. On macOS, open the app anyway
