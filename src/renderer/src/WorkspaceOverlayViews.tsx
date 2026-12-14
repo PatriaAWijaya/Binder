@@ -17,6 +17,7 @@ import { canManageStorage, serverHasBackgroundProcesses, serverHasStorage } from
 import type { ServerSettingsModalProps } from "./features/servers/ServerSettingsModal";
 import type { ServerUpdateOptions } from "./features/servers/ServerUpdatePanel";
 import {
+  crmLocalSurfaceFor,
   remoteAdminServer,
   remoteUpdateServer,
   serverCanAdminister,
@@ -198,7 +199,7 @@ export function MarketplaceOverlay(props: {
             props.server?.kind === "remote" && serverCanManageMcp(props.server) ? props.server.name : undefined
           }
           pluginHostThisComputer={props.server?.thisComputer === true}
-          crmLocalSurface={props.server?.kind !== "remote"}
+          crmLocalSurface={crmLocalSurfaceFor(props.server)}
           pluginSignInRelay={
             props.server?.kind === "remote" && serverSupportsCapability(props.server, "sign-in-relay-v1")
           }

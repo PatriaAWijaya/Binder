@@ -363,6 +363,13 @@ export interface MarketplaceModel {
    * the web client, which keep the current CRM surface.
    */
   crmActivationPanel?: (() => JSX.Element) | undefined;
+  /**
+   * Reads the bundled CRM activation state behind `crmActivationPanel`, so the
+   * page header tells the same truth as the panel. Present only with the panel.
+   */
+  crmActivationStatus?: (() => Promise<CrmStudioStatus>) | undefined;
+  /** Follows that activation state as it changes. Returns the unsubscribe. */
+  onCrmActivationStatus?: ((listener: (status: CrmStudioStatus) => void) => () => void) | undefined;
   /** The connector of a `connector` app. */
   connector: (id: ConnectorId) => MarketplaceConnector | undefined;
 
