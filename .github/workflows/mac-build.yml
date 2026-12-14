@@ -239,8 +239,8 @@ jobs:
         env:
           BINDER_ALLOW_UNSIGNED_HOST_PKG: "1"
           RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
-          GITHUB_REF_NAME: v${{ env.RELEASE_VERSION }}
-          GITHUB_SHA: ${{ github.sha }}
+          BINDER_HOST_REF_NAME: v${{ env.RELEASE_VERSION }}
+          BINDER_HOST_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           bun scripts/build-host-installer.ts
