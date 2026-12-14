@@ -84,7 +84,7 @@ export interface FirstAgentSetupProps {
 
 /**
  * The Embun variants a new agent can start with. Each plain seed draws a different Embun
- * (body, nub and eyes come from the seed), so the face row chooses between Embun shapes and
+ * (palette, body width and eyes come from the seed), so the face row chooses between Embun shapes and
  * a new agent never starts on the old flat squircle. The suggestions take variants 2-7 and
  * set their own color. A new agent starts on one of the first nine.
  */
@@ -458,7 +458,11 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
               >
                 <span
                   class="first-agent-color-swatch"
-                  style={{ background: embunGeometry({ seed: props.value.avatarSeed }).bodyFill }}
+                  style={{
+                    background: `linear-gradient(160deg, ${embunGeometry({ seed: props.value.avatarSeed })
+                      .stops.map((stop) => stop.color)
+                      .join(", ")})`,
+                  }}
                 />
               </Button>
               <For each={EMBUN_COLOR_CHOICES}>
@@ -475,7 +479,7 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
                     data-cuelume-tap="select"
                     onClick={() => updateDraft({ avatarHue: option.hue, avatarColor: option.color })}
                   >
-                    <span class="first-agent-color-swatch" style={{ background: option.color }} />
+                    <span class="first-agent-color-swatch" style={{ background: option.gradient }} />
                   </Button>
                 )}
               </For>

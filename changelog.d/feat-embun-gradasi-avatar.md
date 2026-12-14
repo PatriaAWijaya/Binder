@@ -1,0 +1,3 @@
+### Changed
+
+- The agent avatar is now Embun gradasi: one smooth gradient mass traced from the approved reference, with a soft curve under the face, a wider rounded base, oval eyes and a small smile, and no nub, tail, ring or dot. The picker keeps the Flat and Plush finishes, where Plush is the full glossy render with highlights and fine speckles and Flat is the clean gradient, and offers eight gradient palettes. The role mark is colour only: a CEO wears a three-colour gradient and every other role wears two colours from the same palette. Saved seeds and colours keep drawing the same agent through the nearest palette, and an uploaded photo still wins.

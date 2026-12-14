@@ -2692,7 +2692,7 @@ textarea {
 
 /* A photo shows as the mobile app shows it: the image cropped to a circle, with no ring, border or
    background added, so its edge and colours stay as the person chose them. */
-/* Embun: the body breathes and the nub sways with a phase lag, transform only. The loop
+/* Embun gradasi: the body breathes, transform only. The loop
    runs only while the avatar is gated animated, and reduced motion stops it outright while
    the pose stays readable standing still. The outline ring follows the body path the same
    way it follows the Bloub silhouette. */
@@ -2710,11 +2710,6 @@ textarea {
   animation: embun-breathe 3.6s ease-in-out infinite;
 }
 
-.embun-animated .embun-nub-anim {
-  transform-box: view-box;
-  animation: embun-sway 3.6s ease-in-out -0.35s infinite;
-}
-
 @keyframes embun-breathe {
   0%,
   100% {
@@ -2725,19 +2720,8 @@ textarea {
   }
 }
 
-@keyframes embun-sway {
-  0%,
-  100% {
-    transform: rotate(-2.4deg);
-  }
-  50% {
-    transform: rotate(2.4deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .embun-animated .embun-body-anim,
-  .embun-animated .embun-nub-anim {
+  .embun-animated .embun-body-anim {
     animation: none;
   }
 }

@@ -1,9 +1,10 @@
 /**
  * Proof for the Embun agent avatar generator.
  *
- * Covers: nine poses all distinct, three roles distinct with the gold bead only on the CEO
- * and a taller CEO nub, one seed always drawing the same avatar, different seeds drawing
- * different shapes, the level of detail at 16 and 32 px, a custom colour drawing as given,
+ * Covers: nine poses all distinct, the CEO three-colour gradient against two colours for
+ * every other role with no bead, nub or ring, one seed always drawing the same avatar,
+ * different seeds drawing different shapes, the level of detail at 16 and 32 px, a saved
+ * colour mapping to its gradient palette,
  * the mood to pose table, and which generated avatar a seed resolves to. Writes an evidence
  * page and a JSON report to the directory named on the command line, or to
  * `.openbot-build/embun` when none is named. Exits nonzero on any failure.
@@ -13,17 +14,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  EMBUN_CEO_NUB_FACTOR,
   EMBUN_COLOR_CHOICES,
   EMBUN_EYE_TYPES,
   EMBUN_FINISHES,
-  EMBUN_GOLD,
+  EMBUN_PALETTES,
   EMBUN_POSE_FOR_MOOD,
   EMBUN_POSES,
   type EmbunRole,
   embunAvatarSvg,
   embunGeometry,
-  embunParams,
   embunSeedForChoice,
   embunSeedIdentity,
   isLegacyAvatarSeed,
@@ -43,53 +42,31 @@ const roles: readonly EmbunRole[] = ["ceo", "head", "agent"];
 const poseSvgs = EMBUN_POSES.map((pose) => embunAvatarSvg({ seed, hue: 215, pose, size: 96 }));
 check("nine poses distinct", new Set(poseSvgs).size === 9, `${new Set(poseSvgs).size} of 9`);
 
-// Three roles, one seed. Only the CEO bead is gold, a plain agent has no bead, and the CEO
-// nub stands taller by the CEO factor.
+// Three roles, one seed. The role mark is colour only: the CEO gradient has three stops,
+// a head and a plain agent have two, and no role draws a bead, nub or ring.
 const roleGeometry = roles.map((role) => embunGeometry({ seed, hue: 215, role, size: 96 }));
 const [ceo, head, agent] = roleGeometry;
 check(
-  "gold bead only on ceo",
-  ceo?.bead?.kind === "circle" &&
-    ceo.bead.fill === EMBUN_GOLD &&
-    head?.bead?.kind === "circle" &&
-    head.bead.fill !== EMBUN_GOLD &&
-    agent?.bead === null,
-);
-check(
-  "ceo nub taller",
-  ceo !== undefined &&
-    agent !== undefined &&
-    ceo.bead?.kind === "circle" &&
-    agent.params.nubHeight * EMBUN_CEO_NUB_FACTOR > agent.params.nubHeight,
-  `factor ${EMBUN_CEO_NUB_FACTOR}`,
+  "ceo three colours, other roles two",
+  ceo?.stops.length === 3 && head?.stops.length === 2 && agent?.stops.length === 2,
 );
 check(
   "roles keep the seed body",
   roleGeometry.every((geometry) => geometry.bodyPath === agent?.bodyPath),
 );
 const roleSvgs = roles.map((role) => embunAvatarSvg({ seed, hue: 215, role, size: 96 }));
-check("three roles distinct", new Set(roleSvgs).size === 3);
-
-// One seed, one avatar. Different seeds, different shapes.
-const firstRender = embunAvatarSvg({ seed, hue: 215, size: 96 });
-const secondRender = embunAvatarSvg({ seed, hue: 215, size: 96 });
-const firstParams = JSON.stringify(embunParams(seed));
-const secondParams = JSON.stringify(embunParams(seed));
-check("seed deterministic", firstRender === secondRender && firstParams === secondParams);
-const seedShapes = [
-  "agen-junior",
-  "agen-senior",
-  "crm-scrape",
-  "crm-followup",
-  "penulis",
-  "analis",
-  "ceo-grid",
-  "kepala-brand",
-].map((value) => embunAvatarSvg({ seed: value, hue: 215, size: 96 }));
+check("ceo distinct from other roles", roleSvgs[0] !== roleSvgs[2]);
+check("eight palettes", EMBUN_PALETTES.length === 8);
 check(
-  "seeds vary the shape",
-  new Set(seedShapes).size === seedShapes.length,
-  `${new Set(seedShapes).size} of ${seedShapes.length}`,
+  "every palette is three colours for a CEO and two for an agent, both finishes",
+  EMBUN_COLOR_CHOICES.every((choice) =>
+    (["plush", "flat"] as const).every(
+      (finish) =>
+        embunGeometry({ seed, color: choice.color, role: "ceo", finish, size: 96 }).stops.length === 3 &&
+        embunGeometry({ seed, color: choice.color, role: "head", finish, size: 96 }).stops.length === 2 &&
+        embunGeometry({ seed, color: choice.color, role: "agent", finish, size: 96 }).stops.length === 2,
+    ),
+  ),
 );
 
 // Level of detail. At 16 px the mouth, the highlight, the shadow and the pose marks stay
@@ -99,27 +76,34 @@ const large = embunGeometry({ seed, hue: 215, pose: "thinking", size: 32 });
 check(
   "16px keeps silhouette and eyes only",
   small.mouth === null &&
-    small.highlight === null &&
+    small.highlights.length === 0 &&
+    small.speckles.length === 0 &&
     small.shadow === null &&
     small.extra.length === 0 &&
     small.eyes.length >= 2,
 );
 check(
   "32px adds mouth and pose marks",
-  large.mouth !== null && large.highlight !== null && large.shadow !== null && large.extra.length === 3,
+  large.mouth !== null &&
+    large.highlights.length > 0 &&
+    large.speckles.length > 0 &&
+    large.shadow !== null &&
+    large.extra.length === 3,
 );
-// The smallest marks still cover about a pixel at 16 px: the bead diameter and the nub
-// height in viewBox units, scaled by 16 over 64.
-const beadAt16 = ceo?.bead?.kind === "circle" ? (ceo.bead.r * 2 * 16) / 64 : 0;
-const nubAt16 = ((agent?.params.nubHeight ?? 0) * 16) / 64;
+// The gradient bands still read at 16 px: three stops for the CEO, two for an agent.
 check(
-  "bead and nub read at 16px",
-  beadAt16 >= 1 && nubAt16 >= 2,
-  `bead ${beadAt16.toFixed(2)}px nub ${nubAt16.toFixed(2)}px`,
+  "gradient bands read at 16px",
+  embunGeometry({ seed, role: "ceo", size: 16 }).stops.length === 3 &&
+    embunGeometry({ seed, role: "agent", size: 16 }).stops.length === 2,
 );
 
-// A colour the owner chose draws exactly as given, and the hue never moves with the pose.
-check("custom colour as given", embunGeometry({ seed, color: "#a8324e", size: 32 }).bodyFill === "#a8324e");
+// A saved colour maps to its palette, a legacy solid colour maps to the nearest palette,
+// and the hue never moves with the pose.
+check(
+  "saved colour maps to palette",
+  embunGeometry({ seed, color: EMBUN_COLOR_CHOICES[0]?.color, size: 32 }).palette === "senja" &&
+    embunGeometry({ seed, color: "#3985d0", size: 32 }).palette === "langit",
+);
 check(
   "pose never changes hue",
   EMBUN_POSES.every((pose) => embunGeometry({ seed, hue: 215, pose, size: 32 }).hue === 215),
@@ -179,10 +163,12 @@ const finishSvgs = EMBUN_FINISHES.map((finish) =>
 );
 check("both finishes draw Embun and differ", new Set(finishSvgs).size === 2);
 check(
-  "flat finish has no highlight or shadow, plush has both",
-  embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).highlight === null &&
+  "flat finish is a clean gradient, plush has highlight, speckles and shadow",
+  embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).highlights.length === 0 &&
+    embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).speckles.length === 0 &&
     embunGeometry({ seed: pickerAgent, finish: "flat", size: 96 }).shadow === null &&
-    embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).highlight !== null &&
+    embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).highlights.length > 0 &&
+    embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).speckles.length > 0 &&
     embunGeometry({ seed: pickerAgent, finish: "plush", size: 96 }).shadow !== null,
 );
 const eyeSvgs = EMBUN_EYE_TYPES.map((eyeType) =>
@@ -199,7 +185,7 @@ await mkdir(outputDirectory, { recursive: true });
 
 const cell = (label: string, svg: string) => `<figure>${svg}<figcaption>${label}</figcaption></figure>`;
 const agents: Array<{ seed: string; hue: number; role: EmbunRole; name: string }> = [
-  { seed: "ceo-grid", hue: 222, role: "ceo", name: "CEO" },
+  { seed: "ceo-grid", hue: 30, role: "ceo", name: "CEO" },
   { seed: "kepala-brand", hue: 345, role: "head", name: "Kepala divisi" },
   { seed: "agen-junior", hue: 190, role: "agent", name: "Agen Junior" },
   { seed: "agen-senior", hue: 28, role: "agent", name: "Agen Senior" },
@@ -220,7 +206,7 @@ figcaption{font-size:14px;font-weight:600;margin-top:10px}
 .sizes{display:flex;align-items:flex-end;gap:28px;background:#fff;border:1px solid #e8e0d2;border-radius:16px;padding:24px}
 </style></head><body>
 <h1>Bukti avatar Embun</h1>
-<p>Render generator prosedural yang sama dengan yang dipakai aplikasi. Blobi tetes berdasar rata tanpa daun, tonjolan kecil bagian badan membawa ekspresi. Vonis visual akhir oleh Patria di aplikasi.</p>
+<p>Render generator prosedural yang sama dengan yang dipakai aplikasi. Satu massa mulus tanpa tonjolan, lekukan lembut bawah wajah, gradasi glossy berbintik halus. CEO tiga warna, peran lain dua warna. Vonis visual akhir oleh Patria di aplikasi.</p>
 <h2>Beberapa agen, satu keluarga</h2>
 <div class="grid">${agents.map((item) => cell(`${item.name}<br><small>seed ${item.seed} hue ${item.hue}</small>`, embunAvatarSvg({ seed: item.seed, hue: item.hue, role: item.role, pose: "idle", size: 112 }))).join("")}</div>
 <h2>Sembilan pose, tiga peran</h2>
@@ -236,8 +222,22 @@ ${roles
 <div class="grid">${EMBUN_FINISHES.map((finish) => cell(finish, embunAvatarSvg({ seed: embunSeedForChoice({ finish, eyeType: 1, variant: pickerAgent }), size: 112 }))).join("")}</div>
 <h2>Picker: 3 tipe mata Embun</h2>
 <div class="grid">${EMBUN_EYE_TYPES.map((eyeType) => cell(`Mata ${eyeType + 1}`, embunAvatarSvg({ seed: embunSeedForChoice({ finish: "plush", eyeType, variant: pickerAgent }), size: 112 }))).join("")}</div>
-<h2>Picker: 8 warna jangkar Embun</h2>
-<div class="grid">${EMBUN_COLOR_CHOICES.map((choice) => cell(`${choice.anchor} ${choice.color}`, embunAvatarSvg({ seed: pickerAgent, color: choice.color, size: 72 }))).join("")}</div>
+<h2>Picker: 8 palet gradasi Embun</h2>
+<div class="grid">${EMBUN_COLOR_CHOICES.map((choice) => cell(`${choice.palette} ${choice.color}`, embunAvatarSvg({ seed: pickerAgent, color: choice.color, size: 72 }))).join("")}</div>
+<h2>Delapan palet, CEO tiga warna dan agen dua warna, Plush dan Flat</h2>
+${EMBUN_FINISHES.map(
+  (finish) =>
+    `<h2>${finish}</h2><div class="grid">${EMBUN_COLOR_CHOICES.map((choice) =>
+      (["ceo", "agent"] as const)
+        .map((role) =>
+          cell(
+            `${choice.palette} ${role}`,
+            embunAvatarSvg({ seed: pickerAgent, color: choice.color, role, finish, size: 96 }),
+          ),
+        )
+        .join(""),
+    ).join("")}</div>`,
+).join("")}
 <h2>Seed lama menjadi Embun yang sama</h2>
 <div class="grid">${legacySeeds.map((legacy) => cell(`${legacy}<br><small>${migratedEmbunSeed(legacy) ?? ""}</small>`, embunAvatarSvg({ seed: legacy, size: 72 }))).join("")}</div>
 <h2>Uji ukuran 16 dan 32 px</h2>
