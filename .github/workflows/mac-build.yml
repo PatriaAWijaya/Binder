@@ -20,8 +20,20 @@ permissions: {}
 
 jobs:
   macos:
-    name: Build unsigned macOS arm64
-    runs-on: macos-15
+    name: Build unsigned macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            os: macos-15
+            suffix: macos
+            app_dir: mac-arm64
+          - arch: x64
+            os: macos-15-intel
+            suffix: macos-x64
+            app_dir: mac
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:
       contents: read
@@ -216,32 +228,54 @@ jobs:
           grep -F '.zip' dist/latest-mac.yml
           bun run verify:update-artifacts macos
 
+      # The Host package is built unsigned only on the fork owner's explicit
+      # order (14 Dec 2026): this fork has no Developer ID, so the signed and
+      # notarized package the release workflow builds cannot exist here. The
+      # opt-in env keeps the script's default refusal intact, and the asset
+      # name carries -unsigned so it is never mistaken for the signed one.
+      - name: Build unsigned Host package
+        if: matrix.arch == 'arm64'
+        shell: bash
+        env:
+          BINDER_ALLOW_UNSIGNED_HOST_PKG: "1"
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+          GITHUB_REF_NAME: v${{ env.RELEASE_VERSION }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          bun scripts/build-host-installer.ts
+          ls -l "dist/BINDER-Host-$RELEASE_VERSION-arm64-unsigned.pkg"
+
       - name: Generate checksums
         shell: bash
         run: |
           cd dist
-          shasum -a 256 "BINDER-$RELEASE_VERSION-arm64.dmg" "BINDER-$RELEASE_VERSION-arm64.zip" > SHA256SUMS-macos.txt
+          artifacts=("BINDER-$RELEASE_VERSION-${{ matrix.arch }}.dmg" "BINDER-$RELEASE_VERSION-${{ matrix.arch }}.zip")
+          if [[ "${{ matrix.arch }}" == "arm64" ]]; then artifacts+=("BINDER-Host-$RELEASE_VERSION-arm64-unsigned.pkg"); fi
+          shasum -a 256 "${artifacts[@]}" > "SHA256SUMS-${{ matrix.suffix }}.txt"
+          cat "SHA256SUMS-${{ matrix.suffix }}.txt"
 
       - name: Generate macOS release SBOM
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
-          path: dist/mac-arm64/BINDER.app
+          path: dist/${{ matrix.app_dir }}/BINDER.app
           format: spdx-json
-          output-file: dist/BINDER-${{ env.RELEASE_VERSION }}-macos.spdx.json
-          artifact-name: BINDER-${{ env.RELEASE_VERSION }}-macOS-SBOM
+          output-file: dist/BINDER-${{ env.RELEASE_VERSION }}-${{ matrix.suffix }}.spdx.json
+          artifact-name: BINDER-${{ env.RELEASE_VERSION }}-${{ matrix.suffix }}-SBOM
           upload-artifact: false
           upload-release-assets: false
 
       - name: Upload macOS release assets
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: release-macos
+          name: release-${{ matrix.suffix }}
           path: |
             dist/*.dmg
             dist/*.zip
+            dist/BINDER-Host-*-unsigned.pkg
             dist/*.blockmap
             dist/latest-mac.yml
             dist/*.spdx.json
-            dist/SHA256SUMS-macos.txt
+            dist/SHA256SUMS-${{ matrix.suffix }}.txt
           if-no-files-found: error
           retention-days: 7
