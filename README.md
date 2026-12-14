@@ -45,18 +45,18 @@ Get the latest version from the **[Releases page](https://github.com/PatriaAWija
 
 | System | Package | How to run |
 | --- | --- | --- |
-| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,560,038 bytes) | Open the disk image and drag BINDER into Applications. |
-| macOS 13 or newer (Intel) | [`BINDER-0.1.6-x64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.dmg) (385,995,656 bytes) | Open the disk image and drag BINDER into Applications. |
-| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,720,041 bytes) | Open the installer and follow the steps. |
-| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,384,792 bytes) | `chmod +x` the AppImage and run it. |
-| Linux (arm64) | [`BINDER-0.1.6-arm64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.AppImage) (292,165,906 bytes) | `chmod +x` the AppImage and run it. |
+| macOS 13 or newer (Apple silicon) | [`BINDER-0.1.6-arm64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.dmg) (375,540,598 bytes) | Open the disk image and drag BINDER into Applications. |
+| macOS 13 or newer (Intel) | [`BINDER-0.1.6-x64.dmg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.dmg) (386,012,697 bytes) | Open the disk image and drag BINDER into Applications. |
+| Windows 10 or newer (x64) | [`BINDER-0.1.6-x64.exe`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.exe) (366,722,056 bytes) | Open the installer and follow the steps. |
+| Linux (x64) | [`BINDER-0.1.6-x86_64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x86_64.AppImage) (355,409,519 bytes) | `chmod +x` the AppImage and run it. |
+| Linux (arm64) | [`BINDER-0.1.6-arm64.AppImage`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.AppImage) (292,190,134 bytes) | `chmod +x` the AppImage and run it. |
 
 The release also carries the macOS ZIP update files
 ([`BINDER-0.1.6-arm64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-arm64.zip),
 [`BINDER-0.1.6-x64.zip`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-0.1.6-x64.zip)),
 the managed-host package
 [`BINDER-Host-0.1.6-arm64-unsigned.pkg`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/BINDER-Host-0.1.6-arm64-unsigned.pkg)
-(52,698,277 bytes, unsigned and not notarized, only for a host you control), the update
+(52,698,807 bytes, unsigned and not notarized, only for a host you control), the update
 manifests, and [`SHA256SUMS.txt`](https://github.com/PatriaAWijaya/Binder/releases/download/v0.1.6/SHA256SUMS.txt)
 with the SHA-256 of every other asset.
 
@@ -69,6 +69,9 @@ from System Settings › Privacy & Security.
 - **0.1.6** — CRM Studio bundled in the installer with one-button activation, WhatsApp QR
   linking, Studio page, six CRM plugins, lead scrape, scheduled posting, Embun avatar with
   the old picker fully replaced and existing agents migrated automatically, full Indonesian.
+  Google Workspace and Meta Ads Connect now show a plain setup guide and a sealed form for
+  your own Google Cloud OAuth client or Meta app, because Google and Meta do not register
+  BINDER as an app by themselves.
 - **0.1.5** — Servers page lists every company with a visible remove button, honest CRM Studio launch status, generic example prompts, and a release gate against tester content in the bundle.
 - **0.1.4** — The Workflows page is now a live control with task nodes under each agent; CRM Studio is a Marketplace plugin; the catalog is now 774 skills.
 - **0.1.3** — The catalog is now 751 skills in the bundle; divisions are born with a model; the Windows installer builds again.
