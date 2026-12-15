@@ -234,6 +234,8 @@ export function CrmStudioSection(): JSX.Element {
     emptyDrafts: t("crm.studio.emptyDrafts"),
     draftFor: (leadName) => t("crm.studio.draftFor", { name: leadName }),
     emptyLeads: t("crm.studio.emptyLeads"),
+    emptyAllLeads: t("crm.studio.emptyAllLeads"),
+    emptyAllLeadsAction: t("crm.studio.emptyAllLeadsAction"),
   };
   return (
     <CrmStudioPanel

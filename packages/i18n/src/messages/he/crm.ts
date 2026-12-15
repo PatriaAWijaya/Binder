@@ -380,4 +380,11 @@ export const messages = {
   "crm.localTabs.plugins": "תוספי MCP",
   "crm.localTabs.migration": "העברת נתונים ישנים",
   "crm.scrapeCredentials.sourcePickerLabel": "בחירת מקור",
+  "crm.whatsapp.status.checking": "בודק את מצב הקישור",
+  "crm.whatsapp.statusDescription.checking": "קורא את מצב קישור ה-WhatsApp האמיתי. המתן רגע.",
+  "crm.studio.emptyAllLeads": "אין עדיין לידים. מסד הנתונים ריק.",
+  "crm.studio.emptyAllLeadsAction":
+    "הוסף את הלידים הראשונים מלשונית Scrape באפליקציה, או בקש מסוכן להוסיף ליד. לידים חדשים מופיעים כאן ובלשונית הנתונים.",
+  "crm.studio.applyFilters": "החל מסננים",
+  "crm.studio.backToLeads": "חזרה ללידים",
 } as const satisfies PartialTranslation<typeof source>;

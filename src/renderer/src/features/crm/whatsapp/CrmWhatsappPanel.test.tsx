@@ -145,3 +145,47 @@ it("follows a pushed connected event without polling", () =>
     expect(await screen.findByText(text.statusLabel.connected)).toBeTruthy();
     expect(screen.queryByRole("img", { name: text.qrLabel })).toBeNull();
   }));
+
+it("shows neutral checking before the first read, never a stale failure", () =>
+  scenario(async () => {
+    const resolveBox: { resolve: ((status: typeof UNLINKED) => void) | null } = { resolve: null };
+    const port = createFakeWhatsappPort();
+    port.getStatus = () =>
+      new Promise((resolve) => {
+        resolveBox.resolve = resolve;
+      });
+    render(() => <CrmWhatsappPanel port={port} text={text} />);
+    expect(await screen.findByText(text.checkingLabel)).toBeTruthy();
+    expect(screen.queryByText(text.statusLabel.failed)).toBeNull();
+    expect(screen.queryByText(text.reasonText["gateway-inactive"].message)).toBeNull();
+    resolveBox.resolve?.(UNLINKED);
+    expect(await screen.findByText(text.statusLabel.unlinked)).toBeTruthy();
+  }));
+
+it("watchdog ends Working with a recovery button when a read never answers", () =>
+  scenario(async () => {
+    vi.useFakeTimers();
+    const port = createFakeWhatsappPort();
+    port.getStatus = () => new Promise(() => undefined);
+    render(() => <CrmWhatsappPanel port={port} text={text} actionTimeoutMs={1000} />);
+    expect(await screen.findByText(text.checkingLabel)).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await screen.findByText(text.statusLabel.failed)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: text.reasonText.unknown.recoveryLabel })).toBeTruthy();
+  }));
+
+it("activation event replaces a stale gateway-inactive failure without a press", () =>
+  scenario(async () => {
+    const port = createFakeWhatsappPort({ status: UNLINKED });
+    render(() => (
+      <CrmWhatsappPanel
+        port={port}
+        text={text}
+        initialStatus={{ state: "failed", reason: "gateway-inactive", qr: null }}
+      />
+    ));
+    expect(await screen.findByText(text.reasonText["gateway-inactive"].message)).toBeTruthy();
+    port.emit(UNLINKED);
+    expect(await screen.findByText(text.statusLabel.unlinked)).toBeTruthy();
+    expect(screen.queryByText(text.reasonText["gateway-inactive"].message)).toBeNull();
+  }));

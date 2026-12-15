@@ -424,4 +424,11 @@ export const messages = {
   "crm.localTabs.plugins": "Wtyczki MCP",
   "crm.localTabs.migration": "Migracja starych danych",
   "crm.scrapeCredentials.sourcePickerLabel": "Wybierz źródło",
+  "crm.whatsapp.status.checking": "Sprawdzanie stanu powiązania",
+  "crm.whatsapp.statusDescription.checking": "Odczytywanie rzeczywistego stanu powiązania WhatsApp. Poczekaj chwilę.",
+  "crm.studio.emptyAllLeads": "Nie ma jeszcze leadów. Ta baza danych jest pusta.",
+  "crm.studio.emptyAllLeadsAction":
+    "Dodaj pierwsze leady w zakładce Scrape w aplikacji lub poproś agenta o dodanie leada. Nowe leady pojawią się tutaj i w zakładce Dane.",
+  "crm.studio.applyFilters": "Zastosuj filtry",
+  "crm.studio.backToLeads": "Wróć do leadów",
 } as const satisfies PartialTranslation<typeof source>;

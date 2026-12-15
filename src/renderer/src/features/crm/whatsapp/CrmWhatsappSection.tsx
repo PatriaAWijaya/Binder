@@ -43,6 +43,8 @@ export function CrmWhatsappSection(): JSX.Element {
       failed: t("crm.whatsapp.statusDescription.failed"),
     },
     waitingPreparing: t("crm.whatsapp.waitingPreparing"),
+    checkingLabel: t("crm.whatsapp.status.checking"),
+    checkingDescription: t("crm.whatsapp.statusDescription.checking"),
     stepsHeading: t("crm.whatsapp.stepsHeading"),
     stepOpen: t("crm.whatsapp.step.open"),
     stepLinked: t("crm.whatsapp.step.linked"),

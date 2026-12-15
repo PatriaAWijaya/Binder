@@ -424,4 +424,11 @@ export const messages = {
   "crm.localTabs.plugins": "Плагины MCP",
   "crm.localTabs.migration": "Перенос старых данных",
   "crm.scrapeCredentials.sourcePickerLabel": "Выберите источник",
+  "crm.whatsapp.status.checking": "Проверка состояния привязки",
+  "crm.whatsapp.statusDescription.checking": "Чтение реального состояния привязки WhatsApp. Подождите немного.",
+  "crm.studio.emptyAllLeads": "Лидов пока нет. Эта база данных пуста.",
+  "crm.studio.emptyAllLeadsAction":
+    "Добавьте первых лидов на вкладке Scrape в приложении или попросите агента добавить лида. Новые лиды появятся здесь и на вкладке данных.",
+  "crm.studio.applyFilters": "Применить фильтры",
+  "crm.studio.backToLeads": "Назад к лидам",
 } as const satisfies PartialTranslation<typeof source>;

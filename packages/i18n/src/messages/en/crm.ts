@@ -420,6 +420,8 @@ export const messages = defineMessages("crm", {
   "crm.whatsapp.status.connected": "Connected",
   "crm.whatsapp.status.disconnected": "Disconnected",
   "crm.whatsapp.status.failed": "Linking failed",
+  "crm.whatsapp.status.checking": "Checking link status",
+  "crm.whatsapp.statusDescription.checking": "Reading the real WhatsApp link status. Please wait a moment.",
   "crm.whatsapp.statusDescription.unlinked":
     "WhatsApp is not linked yet. Press the button below, then scan the QR code with your phone.",
   "crm.whatsapp.statusDescription.waitingScan": "The QR code is ready to scan. It renews itself when it expires.",
@@ -601,6 +603,11 @@ export const messages = defineMessages("crm", {
   "crm.studio.emptyDrafts": "No follow up drafts yet.",
   "crm.studio.draftFor": "Draft for {name}",
   "crm.studio.emptyLeads": "No leads match this filter.",
+  "crm.studio.emptyAllLeads": "No leads yet. This database is empty.",
+  "crm.studio.emptyAllLeadsAction":
+    "Add your first leads from the Scrape tab in the app, or ask an agent to add a lead. New leads appear here and in the Data tab.",
+  "crm.studio.applyFilters": "Apply Filters",
+  "crm.studio.backToLeads": "Back to Leads",
   "crm.studio.held": "On hold",
   "crm.studio.messageStatus.queued": "Queued",
   "crm.studio.messageStatus.rejected": "Rejected",

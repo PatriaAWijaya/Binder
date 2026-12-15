@@ -322,7 +322,18 @@ export function CrmStudioPanel(props: PanelProps): JSX.Element {
                     <p class="crm-studio-meta">{text().leadCount(leads().leads.length, leads().total)}</p>
                     <Show
                       when={leads().leads.length > 0}
-                      fallback={<p class="crm-studio-empty">{text().emptyLeads}</p>}
+                      fallback={
+                        overview().funnel.total === 0 ? (
+                          <div class="crm-studio-empty" role="status">
+                            <p>
+                              <strong>{text().emptyAllLeads}</strong>
+                            </p>
+                            <p>{text().emptyAllLeadsAction}</p>
+                          </div>
+                        ) : (
+                          <p class="crm-studio-empty">{text().emptyLeads}</p>
+                        )
+                      }
                     >
                       <div class="crm-studio-table-wrap">
                         <table>

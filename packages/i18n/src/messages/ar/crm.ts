@@ -447,4 +447,11 @@ export const messages = {
   "crm.localTabs.plugins": "إضافات MCP",
   "crm.localTabs.migration": "ترحيل البيانات القديمة",
   "crm.scrapeCredentials.sourcePickerLabel": "اختر مصدرًا",
+  "crm.whatsapp.status.checking": "جارٍ التحقق من حالة الربط",
+  "crm.whatsapp.statusDescription.checking": "قراءة حالة ربط واتساب الحقيقية. انتظر لحظة.",
+  "crm.studio.emptyAllLeads": "لا توجد عملاء محتملون بعد. قاعدة البيانات فارغة.",
+  "crm.studio.emptyAllLeadsAction":
+    "أضف أول عملاء محتملين من علامة تبويب Scrape في التطبيق، أو اطلب من وكيل إضافة عميل محتمل. يظهر العملاء الجدد هنا وفي علامة تبويب البيانات.",
+  "crm.studio.applyFilters": "تطبيق عوامل التصفية",
+  "crm.studio.backToLeads": "العودة إلى العملاء المحتملين",
 } as const satisfies PartialTranslation<typeof source>;

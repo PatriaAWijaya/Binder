@@ -378,4 +378,11 @@ export const messages = {
   "crm.localTabs.plugins": "Complementos MCP",
   "crm.localTabs.migration": "Migración de datos antiguos",
   "crm.scrapeCredentials.sourcePickerLabel": "Elige una fuente",
+  "crm.whatsapp.status.checking": "Comprobando el estado de vinculación",
+  "crm.whatsapp.statusDescription.checking": "Leyendo el estado real de vinculación de WhatsApp. Espera un momento.",
+  "crm.studio.emptyAllLeads": "Aún no hay clientes potenciales. Esta base de datos está vacía.",
+  "crm.studio.emptyAllLeadsAction":
+    "Añade tus primeros clientes potenciales desde la pestaña Scrape de la app o pide a un agente que añada uno. Los nuevos aparecen aquí y en la pestaña Datos.",
+  "crm.studio.applyFilters": "Aplicar filtros",
+  "crm.studio.backToLeads": "Volver a clientes potenciales",
 } as const satisfies PartialTranslation<typeof source>;

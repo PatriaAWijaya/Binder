@@ -34,6 +34,9 @@ export interface CrmWhatsappText {
   statusDescription: Record<CrmWhatsappLinkState, string>;
   /** Shown while the session starts and no QR can be scanned yet. */
   waitingPreparing: string;
+  /** Neutral state before the first real read answers. Never a failure. */
+  checkingLabel: string;
+  checkingDescription: string;
   stepsHeading: string;
   stepOpen: string;
   stepLinked: string;

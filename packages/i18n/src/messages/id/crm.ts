@@ -426,6 +426,8 @@ export const messages = {
   "crm.whatsapp.status.connected": "Tersambung",
   "crm.whatsapp.status.disconnected": "Terputus",
   "crm.whatsapp.status.failed": "Gagal menautkan",
+  "crm.whatsapp.status.checking": "Memeriksa status tautan",
+  "crm.whatsapp.statusDescription.checking": "Membaca status tautan WhatsApp yang sebenarnya. Tunggu sebentar.",
   "crm.whatsapp.statusDescription.unlinked":
     "WhatsApp belum tertaut. Tekan tombol di bawah lalu pindai kode QR dengan ponsel Anda.",
   "crm.whatsapp.statusDescription.waitingScan": "Kode QR siap dipindai. Kode diperbarui sendiri bila kedaluwarsa.",
@@ -611,6 +613,11 @@ export const messages = {
   "crm.studio.emptyDrafts": "Belum ada draf tindak lanjut.",
   "crm.studio.draftFor": "Draf untuk {name}",
   "crm.studio.emptyLeads": "Tidak ada lead yang cocok dengan filter ini.",
+  "crm.studio.emptyAllLeads": "Belum ada lead. Database ini kosong.",
+  "crm.studio.emptyAllLeadsAction":
+    "Tambahkan lead pertama dari tab Scrape di aplikasi, atau minta agen menambahkan lead. Lead baru tampil di sini dan di tab Data.",
+  "crm.studio.applyFilters": "Terapkan Filter",
+  "crm.studio.backToLeads": "Kembali ke Lead",
   "crm.studio.held": "Ditahan",
   "crm.studio.messageStatus.queued": "Dalam antrean",
   "crm.studio.messageStatus.rejected": "Ditolak",
