@@ -16,41 +16,41 @@
   --openbot-provider-current: currentcolor;
   /* Main screen canvas and drawer, used by the native app. The desktop also uses the sidebar, the
      sheet (its menus) and the grouped tokens, so tokens-light.css sets them too. */
-  --openbot-bg-native-canvas: #181818;
-  --openbot-bg-native-sidebar: #151515;
+  --openbot-bg-native-canvas: #141414;
+  --openbot-bg-native-sidebar: #111111;
   /* Grouped sheet surfaces, used by the native app. */
-  --openbot-bg-sheet: #272727;
-  --openbot-bg-grouped: #252525;
-  --openbot-text-grouped-secondary: #96969b;
-  --openbot-border-grouped: #38383a;
+  --openbot-bg-sheet: #2b2b2b;
+  --openbot-bg-grouped: #282828;
+  --openbot-text-grouped-secondary: #9a9aa0;
+  --openbot-border-grouped: #3d3d3f;
   --openbot-radius-grouped: 16px;
   /* The milky chrome of the iPhone app where it has no Liquid Glass: the bar buttons. */
-  --openbot-bg-chrome-glass: rgba(38, 38, 40, 0.96);
-  --openbot-border-chrome-glass: rgba(255, 255, 255, 0.12);
+  --openbot-bg-chrome-glass: rgba(43, 43, 45, 0.96);
+  --openbot-border-chrome-glass: rgba(255, 255, 255, 0.13);
 
   /* Neutral color system. Keep UI colors here, not in components.
      Dark elevation follows Apple HIG: each raised material is a small step
      lighter than the one under it, and separators stay visible without a
      hard line, so a card reads against the canvas by fill and border. */
-  --openbot-bg-canvas: #181818;
+  --openbot-bg-canvas: #141414;
   /* The window frame around the page card, darker than the card, so the card comes forward. */
   --openbot-bg-frame: #0d0d0d;
   /* A rail inside a menu, a step darker than the menu sheet. */
-  --openbot-bg-sheet-inset: #101010;
-  --openbot-bg-canvas-clear: rgba(24, 24, 24, 0);
-  --openbot-bg-sidebar: #151515;
-  --openbot-marketplace-detail-bg: #1c1c1c;
-  --openbot-bg-surface: #232323;
-  --openbot-bg-surface-raised: #2a2a2a;
-  --openbot-bg-control: #2a2a2a;
-  --openbot-bg-control-hover: #303030;
-  --openbot-bg-control-active: #363636;
-  --openbot-tabs-bar-bg: #232323;
-  --openbot-tabs-pill-bg: #303030;
-  --openbot-bg-overlay: rgba(24, 24, 24, 0.92);
+  --openbot-bg-sheet-inset: #121212;
+  --openbot-bg-canvas-clear: rgba(20, 20, 20, 0);
+  --openbot-bg-sidebar: #111111;
+  --openbot-marketplace-detail-bg: #1e1e1e;
+  --openbot-bg-surface: #262626;
+  --openbot-bg-surface-raised: #2f2f2f;
+  --openbot-bg-control: #2f2f2f;
+  --openbot-bg-control-hover: #353535;
+  --openbot-bg-control-active: #3b3b3b;
+  --openbot-tabs-bar-bg: #262626;
+  --openbot-tabs-pill-bg: #353535;
+  --openbot-bg-overlay: rgba(20, 20, 20, 0.92);
   --openbot-dialog-overlay: rgba(0, 0, 0, 0.1);
   --openbot-dialog-ring: rgba(255, 255, 255, 0.14);
-  --openbot-bg-glass: rgba(39, 39, 39, 0.76);
+  --openbot-bg-glass: rgba(43, 43, 43, 0.76);
 
   /* Translucent glass surfaces: the landing page, and the browser dock and previews of the desktop. */
   --openbot-glass-surface: rgba(255, 255, 255, 0.07);
@@ -119,9 +119,9 @@
   --openbot-queue-border: var(--openbot-border-strong);
   --openbot-queue-text: var(--openbot-text-primary);
   --openbot-queue-action: var(--openbot-text-muted);
-  --openbot-border: rgba(255, 255, 255, 0.08);
-  --openbot-border-strong: rgba(255, 255, 255, 0.12);
-  --openbot-image-outline: rgba(255, 255, 255, 0.1);
+  --openbot-border: rgba(255, 255, 255, 0.09);
+  --openbot-border-strong: rgba(255, 255, 255, 0.13);
+  --openbot-image-outline: rgba(255, 255, 255, 0.11);
   /* Focus is neutral: a grey border or a thin grey ring, never blue and never a halo. */
   --openbot-border-focus: var(--openbot-text-muted);
   --openbot-text-primary: #ffffff;
@@ -146,11 +146,11 @@
   --openbot-onboarding-desktop-indigo: #6f7de8;
   --openbot-onboarding-window: #f3f5f8;
   --openbot-text-secondary: #dcdcdc;
-  --openbot-text-muted: #979797;
-  /* Dim still reads as text, so it keeps 4.5:1 on the canvas (5.3:1), the surface (4.9:1)
-     and a raised surface (4.8:1). It takes the light theme's old value; the light theme takes
-     this one's. The step from muted stays: muted is 6.0:1 on the canvas, dim 5.3:1. */
-  --openbot-text-dim: #8e8e93;
+  --openbot-text-muted: #9d9d9d;
+  /* Dim still reads as text, so it keeps 4.5:1 on the canvas (6.4:1), the surface (5.3:1),
+     a sheet (4.9:1) and a raised surface (4.7:1). Muted is 6.8:1 on the canvas and 5.6:1
+     on the surface, so the step between them stays. */
+  --openbot-text-dim: #98989e;
   --openbot-text-readable: rgba(255, 255, 255, 0.52);
   --openbot-text-muted-on-light: rgba(20, 20, 20, 0.52);
   --openbot-text-dim-on-light: rgba(20, 20, 20, 0.36);
@@ -307,11 +307,11 @@
   --openbot-file-pink-soft: rgba(217, 138, 201, 0.14);
   --openbot-file-default: #42a0ff;
   --openbot-file-default-soft: rgba(0, 124, 247, 0.14);
-  --openbot-data-table-border: #38383a;
+  --openbot-data-table-border: #3d3d3f;
   --openbot-data-table-header-text: #a1a1a1;
   --openbot-data-table-text: #f5f5f5;
   --openbot-data-table-outer-border: rgba(255, 255, 255, 0);
-  --openbot-data-table-ring: rgba(255, 255, 255, 0.12);
+  --openbot-data-table-ring: rgba(255, 255, 255, 0.13);
   --openbot-shadow-popover-ambient: rgba(0, 0, 0, 0.1);
   --openbot-shadow-dialog: rgba(0, 0, 0, 0.48);
   --openbot-shadow-menu: rgba(0, 0, 0, 0.45);
