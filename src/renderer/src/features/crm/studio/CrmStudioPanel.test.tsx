@@ -128,3 +128,29 @@ it("lead detail shows stage and segment actions and removes a segment", () =>
       { leadId: LEAD_COLD.id, segmentId: "22222222-2222-4222-8222-222222222222" },
     ]);
   }));
+
+it("clean install shows honest empty state with scrape action, not a blank page", () =>
+  scenario(async () => {
+    const emptyOverview = {
+      state: "active" as const,
+      funnel: { cold: 0, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 0 },
+      segments: [],
+      campaigns: [],
+      drafts: [],
+    };
+    const port = createFakeStudioPort(emptyOverview);
+    render(() => (
+      <CrmStudioPanel
+        port={port}
+        text={text}
+        initialOverview={emptyOverview}
+        initialLeads={{ state: "active", total: 0, leads: [] }}
+      />
+    ));
+    expect(await screen.findByText(text.funnelHeading)).toBeTruthy();
+    expect(await screen.findByText(text.emptyAllLeads)).toBeTruthy();
+    expect(await screen.findByText(text.emptyAllLeadsAction)).toBeTruthy();
+    expect(await screen.findByText(text.emptySegments)).toBeTruthy();
+    expect(await screen.findByText(text.emptyCampaigns)).toBeTruthy();
+    expect(await screen.findByText(text.emptyDrafts)).toBeTruthy();
+  }));

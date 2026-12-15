@@ -356,4 +356,11 @@ export const messages = {
   "crm.localTabs.plugins": "MCP 插件",
   "crm.localTabs.migration": "旧数据迁移",
   "crm.scrapeCredentials.sourcePickerLabel": "选择来源",
+  "crm.whatsapp.status.checking": "正在检查关联状态",
+  "crm.whatsapp.statusDescription.checking": "正在读取真实的 WhatsApp 关联状态。请稍等。",
+  "crm.studio.emptyAllLeads": "尚无线索。此数据库为空。",
+  "crm.studio.emptyAllLeadsAction":
+    "从应用的 Scrape 标签添加首批线索，或请代理添加线索。新线索会显示在此处和数据标签中。",
+  "crm.studio.applyFilters": "应用筛选",
+  "crm.studio.backToLeads": "返回线索",
 } as const satisfies PartialTranslation<typeof source>;

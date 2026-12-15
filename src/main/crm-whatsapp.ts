@@ -219,7 +219,7 @@ export class CrmWhatsappGateway {
     return this.#session;
   }
 
-  async #request(path: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
+  async #request(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<unknown> {
     const baseUrl = this.#options.baseUrl();
     const apiKey = this.#options.apiKey();
     if (!baseUrl || !apiKey) throw new Error("WhatsApp gateway is not active");
@@ -231,7 +231,7 @@ export class CrmWhatsappGateway {
         ...(init.body === undefined ? {} : { "content-type": "application/json" }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(init.timeoutMs ?? 20_000),
     });
     if (!response.ok) {
       await response.text().catch(() => "");
@@ -265,7 +265,7 @@ export class CrmWhatsappGateway {
 
   async sessionStatus(): Promise<WhatsappSessionStatus> {
     try {
-      const body = await this.#request(`/api/sessions/${encodeURIComponent(this.#session)}`);
+      const body = await this.#request(`/api/sessions/${encodeURIComponent(this.#session)}`, { timeoutMs: 8_000 });
       if (isRecord(body)) {
         return { name: textField(body, "name") || this.#session, status: textField(body, "status") || "UNKNOWN" };
       }
@@ -311,7 +311,9 @@ export class CrmWhatsappGateway {
 
   /** Raw QR payload for the in app renderer. Null when no QR is pending. */
   async qr(): Promise<string | null> {
-    const body = await this.#request(`/api/${encodeURIComponent(this.#session)}/auth/qr?format=raw`);
+    const body = await this.#request(`/api/${encodeURIComponent(this.#session)}/auth/qr?format=raw`, {
+      timeoutMs: 8_000,
+    });
     if (isRecord(body) && typeof body.value === "string" && body.value) return body.value;
     return null;
   }

@@ -160,6 +160,8 @@ export const studioFixtureText: CrmStudioText = {
   emptyDrafts: "Belum ada draf follow up.",
   draftFor: (leadName) => `Draf untuk ${leadName}`,
   emptyLeads: "Tidak ada lead yang cocok dengan filter ini.",
+  emptyAllLeads: "Belum ada lead. Database ini kosong.",
+  emptyAllLeadsAction: "Tambahkan lead pertama dari tab Scrape di aplikasi, atau minta agen menambahkan lead.",
 };
 
 export const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";

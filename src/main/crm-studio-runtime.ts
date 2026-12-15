@@ -210,14 +210,7 @@ interface CrmChildSpawnInput {
 
 export type CrmChildSpawner = (input: CrmChildSpawnInput) => ProcessHandle;
 
-interface CrmStudioText {
-  title: string;
-  description: string;
-  leads: string;
-  campaigns: string;
-  waiting: string;
-  empty: string;
-}
+type CrmStudioText = Record<string, string>;
 
 export interface CrmStudioRuntimeOptions {
   /** `<userData>/crm-studio`. Data, backups, runtime, and logs live inside. */
@@ -1553,6 +1546,7 @@ export class CrmStudioRuntime {
       this.#phase = null;
       this.#failureReason = null;
       this.#emit();
+      void this.whatsappLinkStatus().catch(() => undefined);
       return this.snapshot();
     });
   }
@@ -1759,6 +1753,11 @@ export class CrmStudioRuntime {
       this.#options.log?.(`crm activation failed: ${this.#mapFailureReason()}`);
     }
     this.#emit();
+    // The WhatsApp panel may already be open with a stale gateway-inactive
+    // reason from before activation. Read the real link state now so the
+    // change event reaches it without a press. Activation never creates a
+    // session; this only reads.
+    void this.whatsappLinkStatus().catch(() => undefined);
     return this.snapshot();
   }
 

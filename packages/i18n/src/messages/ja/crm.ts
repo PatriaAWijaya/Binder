@@ -357,4 +357,11 @@ export const messages = {
   "crm.localTabs.plugins": "MCP プラグイン",
   "crm.localTabs.migration": "旧データ移行",
   "crm.scrapeCredentials.sourcePickerLabel": "ソースを選択",
+  "crm.whatsapp.status.checking": "リンク状態を確認中",
+  "crm.whatsapp.statusDescription.checking": "実際のWhatsAppリンク状態を読み取っています。少しお待ちください。",
+  "crm.studio.emptyAllLeads": "リードはまだありません。このデータベースは空です。",
+  "crm.studio.emptyAllLeadsAction":
+    "アプリのScrapeタブから最初のリードを追加するか、エージェントにリードの追加を依頼してください。新しいリードはこことデータタブに表示されます。",
+  "crm.studio.applyFilters": "フィルターを適用",
+  "crm.studio.backToLeads": "リードに戻る",
 } as const satisfies PartialTranslation<typeof source>;

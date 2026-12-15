@@ -23,6 +23,8 @@ export const whatsappFixtureText: CrmWhatsappText = {
     failed: "WhatsApp belum bisa ditautkan. Baca penyebabnya lalu tekan tombol pemulihan.",
   },
   waitingPreparing: "Kode QR sedang disiapkan. Tunggu sebentar.",
+  checkingLabel: "Memeriksa status tautan",
+  checkingDescription: "Membaca status tautan WhatsApp yang sebenarnya. Tunggu sebentar.",
   stepsHeading: "Cara menautkan",
   stepOpen: "Buka WhatsApp di ponsel Anda.",
   stepLinked: "Pilih Perangkat Tertaut lalu Tautkan Perangkat.",

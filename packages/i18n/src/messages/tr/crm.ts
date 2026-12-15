@@ -377,4 +377,11 @@ export const messages = {
   "crm.localTabs.plugins": "MCP eklentileri",
   "crm.localTabs.migration": "Eski veri taşıma",
   "crm.scrapeCredentials.sourcePickerLabel": "Kaynak seçin",
+  "crm.whatsapp.status.checking": "Bağlantı durumu kontrol ediliyor",
+  "crm.whatsapp.statusDescription.checking": "Gerçek WhatsApp bağlantı durumu okunuyor. Bir an bekleyin.",
+  "crm.studio.emptyAllLeads": "Henüz potansiyel müşteri yok. Bu veritabanı boş.",
+  "crm.studio.emptyAllLeadsAction":
+    "İlk potansiyel müşterilerinizi uygulamadaki Scrape sekmesinden ekleyin veya bir ajandan eklemesini isteyin. Yenileri burada ve Veri sekmesinde görünür.",
+  "crm.studio.applyFilters": "Filtreleri uygula",
+  "crm.studio.backToLeads": "Potansiyel müşterilere dön",
 } as const satisfies PartialTranslation<typeof source>;

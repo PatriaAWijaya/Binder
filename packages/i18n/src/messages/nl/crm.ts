@@ -379,4 +379,11 @@ export const messages = {
   "crm.localTabs.plugins": "MCP plugins",
   "crm.localTabs.migration": "Migratie oude gegevens",
   "crm.scrapeCredentials.sourcePickerLabel": "Kies een bron",
+  "crm.whatsapp.status.checking": "Koppelstatus controleren",
+  "crm.whatsapp.statusDescription.checking": "De echte WhatsApp-koppelstatus wordt gelezen. Wacht even.",
+  "crm.studio.emptyAllLeads": "Nog geen leads. Deze database is leeg.",
+  "crm.studio.emptyAllLeadsAction":
+    "Voeg uw eerste leads toe via het Scrape-tabblad in de app, of vraag een agent om een lead toe te voegen. Nieuwe leads verschijnen hier en in het Gegevens-tabblad.",
+  "crm.studio.applyFilters": "Filters toepassen",
+  "crm.studio.backToLeads": "Terug naar leads",
 } as const satisfies PartialTranslation<typeof source>;

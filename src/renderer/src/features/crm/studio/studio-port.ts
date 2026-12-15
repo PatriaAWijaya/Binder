@@ -165,4 +165,6 @@ export interface CrmStudioText {
   emptyDrafts: string;
   draftFor: (leadName: string) => string;
   emptyLeads: string;
+  emptyAllLeads: string;
+  emptyAllLeadsAction: string;
 }
