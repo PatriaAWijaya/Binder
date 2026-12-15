@@ -469,6 +469,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
   const html =
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<meta name="color-scheme" content="light dark">` +
     `<title>${t("title")}</title><style>` +
     `*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;color:#1c1c1e;background:#fff;font-size:16px;line-height:1.5}` +
     `main{max-width:1200px;margin:0 auto;padding:32px 24px 64px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}` +
@@ -492,6 +493,14 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     `.detail dt{color:#555;font-weight:600}.detail dd{margin:4px 0 0}` +
     `.list{list-style:none;padding:0}.list li{border:1px solid #e5e5e5;border-radius:12px;padding:16px;margin:0 0 12px}` +
     `.valid{font-size:13px;color:#555;margin-left:6px}.valid[data-valid="no"]{color:#b00020;font-weight:600}` +
+    `@media (prefers-color-scheme:dark){:root{color-scheme:dark}` +
+    `body{color:#fff;background:#141414}.description,.meta,.detail dt,.valid{color:#9d9d9d}` +
+    `.funnel li,.empty,.list li{background:#262626;border-color:rgba(255,255,255,0.09)}` +
+    `select{background:#2f2f2f;color:#fff;border-color:rgba(255,255,255,0.13)}` +
+    `button,.button{background:#fff;border-color:#fff;color:#141414}` +
+    `.button.secondary{background:#262626;color:#fff;border-color:rgba(255,255,255,0.13)}` +
+    `th,td{border-bottom-color:rgba(255,255,255,0.09)}` +
+    `.valid[data-valid="no"]{color:#ff6069}}` +
     `</style></head><body><main><h1>${t("title")}</h1><p class="description">${t("description")}</p>${body}</main></body></html>`;
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
