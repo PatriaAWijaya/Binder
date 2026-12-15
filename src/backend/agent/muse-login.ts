@@ -200,9 +200,7 @@ function waitForLoginCompleted(host: SpawnedMspConnection, timeoutMs: number, on
       const reason = signInReason(result.message);
       return Effect.fail(
         new CliCodeLoginFailed({
-          cause: reason
-            ? new ProviderSignInError({ message: sourceText("error.provider.acpSignInFailedReason", { reason }) })
-            : new Error(sourceText("error.provider.acpSignInFailed")),
+          cause: new ProviderSignInError({ message: museSignInFailureMessage(reason) }),
         }),
       );
     }),
@@ -216,4 +214,18 @@ function waitForLoginCompleted(host: SpawnedMspConnection, timeoutMs: number, on
 
 function isHttpsUrl(value: string): boolean {
   return URL.canParse(value) && new URL(value).protocol === "https:";
+}
+
+/** Muse saved no credential because the system keychain was out of reach (`FM-008`). */
+const KEYCHAIN_SAVE_FAILED = /\bFM-008\b|keychain unavailable/i;
+
+/**
+ * What the user reads when a Muse sign-in ends without a session. A keychain save failure names the
+ * one step that fixes it and never shows Muse's raw reason, which carries a credential file path.
+ */
+export function museSignInFailureMessage(reason: string | null): string {
+  if (reason && KEYCHAIN_SAVE_FAILED.test(reason)) return sourceText("error.provider.museKeychainUnavailable");
+  return reason
+    ? sourceText("error.provider.acpSignInFailedReason", { reason })
+    : sourceText("error.provider.acpSignInFailed");
 }

@@ -479,6 +479,8 @@ export const messages = {
     "Muse 在无法使用外部工具时无法生成资料。请改用其他服务商生成资料，然后为该助手选择 Muse。",
   "error.provider.museAuthUnverified": "Muse 身份验证尚未确认。请在主机电脑上连接，或设置 Meta API 密钥。",
   "error.provider.museSignIn": "请在主机电脑上登录 Muse 以继续。",
+  "error.provider.museKeychainUnavailable":
+    "Muse 登录已成功，但由于系统钥匙串不可用，BINDER 无法保存会话。请退出 BINDER，从程序坞或 Finder（不要从终端）重新打开，然后再登录一次。",
   "error.provider.inceptionSignIn": "请添加 Inception API 密钥以继续。",
   "error.provider.deepseekSignIn": "请添加 DeepSeek API 密钥以继续。",
   "error.provider.openrouterSignIn": "请添加 OpenRouter API 密钥以继续。",

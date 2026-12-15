@@ -545,6 +545,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Muse kimlik doğrulaması doğrulanmadı. Ana makinede bağlanın veya bir Meta API anahtarı ayarlayın.",
   "error.provider.museSignIn": "Devam etmek için ana makinede Muse'da oturum açın.",
+  "error.provider.museKeychainUnavailable":
+    "Muse oturumu başarıyla açıldı, ancak sistem anahtar zinciri kullanılamadığı için BINDER oturumu kaydedemedi. BINDER'ı kapatın, Terminal'den değil Dock veya Finder'dan yeniden açın ve bir kez daha oturum açın.",
   "error.provider.inceptionSignIn": "Devam etmek için bir Inception API anahtarı ekleyin.",
   "error.provider.deepseekSignIn": "Devam etmek için bir DeepSeek API anahtarı ekleyin.",
   "error.provider.openrouterSignIn": "Devam etmek için bir OpenRouter API anahtarı ekleyin.",

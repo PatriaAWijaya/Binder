@@ -559,6 +559,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Muse の認証が確認されていません。ホストコンピューターで接続するか、Meta API キーを設定してください。",
   "error.provider.museSignIn": "続行するには、ホストコンピューターで Muse にサインインしてください。",
+  "error.provider.museKeychainUnavailable":
+    "Museへのサインインは成功しましたが、システムのキーチェーンが利用できないため、BINDERがセッションを保存できませんでした。BINDERを終了し、ターミナルではなくDockまたはFinderから開き直して、もう一度サインインしてください。",
   "error.provider.inceptionSignIn": "続行するには、Inception API キーを追加してください。",
   "error.provider.deepseekSignIn": "続けるには DeepSeek API キーを追加してください。",
   "error.provider.openrouterSignIn": "続けるには OpenRouter API キーを追加してください。",

@@ -546,6 +546,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "De verificatie van Muse is niet bevestigd. Verbind op de hostcomputer, of stel een Meta-API-sleutel in.",
   "error.provider.museSignIn": "Log in bij Muse op de hostcomputer om door te gaan.",
+  "error.provider.museKeychainUnavailable":
+    "Inloggen bij Muse is gelukt, maar BINDER kon de sessie niet opslaan omdat de systeemsleutelhanger niet beschikbaar is. Sluit BINDER af, open het opnieuw via het Dock of de Finder (niet via een terminal) en log nog één keer in.",
   "error.provider.inceptionSignIn": "Voeg een Inception-API-sleutel toe om door te gaan.",
   "error.provider.deepseekSignIn": "Voeg een DeepSeek-API-sleutel toe om door te gaan.",
   "error.provider.openrouterSignIn": "Voeg een OpenRouter-API-sleutel toe om door te gaan.",

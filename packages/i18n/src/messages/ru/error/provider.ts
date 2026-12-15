@@ -537,6 +537,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Аутентификация Muse не подтверждена. Подключитесь на компьютере-хосте или задайте ключ API Meta.",
   "error.provider.museSignIn": "Чтобы продолжить, войдите в Muse на компьютере-хосте.",
+  "error.provider.museKeychainUnavailable":
+    "Вход в Muse выполнен, но BINDER не смог сохранить сеанс, так как системная связка ключей недоступна. Закройте BINDER, снова откройте его из Dock или Finder (не из терминала) и войдите ещё раз.",
   "error.provider.inceptionSignIn": "Чтобы продолжить, добавьте ключ API Inception.",
   "error.provider.deepseekSignIn": "Добавьте ключ API DeepSeek, чтобы продолжить.",
   "error.provider.openrouterSignIn": "Добавьте ключ API OpenRouter, чтобы продолжить.",

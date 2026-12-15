@@ -535,6 +535,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Muse 인증이 확인되지 않았어요. 호스트 컴퓨터에서 연결하거나 Meta API 키를 설정하세요.",
   "error.provider.museSignIn": "계속하려면 호스트 컴퓨터에서 Muse에 로그인하세요.",
+  "error.provider.museKeychainUnavailable":
+    "Muse 로그인은 성공했지만 시스템 키체인을 사용할 수 없어 BINDER가 세션을 저장하지 못했습니다. BINDER를 종료한 후 터미널이 아닌 Dock 또는 Finder에서 다시 열고, 한 번 더 로그인하세요.",
   "error.provider.inceptionSignIn": "계속하려면 Inception API 키를 추가하세요.",
   "error.provider.deepseekSignIn": "계속하려면 DeepSeek API 키를 추가하세요.",
   "error.provider.openrouterSignIn": "계속하려면 OpenRouter API 키를 추가하세요.",

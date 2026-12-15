@@ -535,6 +535,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Autentikasi Muse belum terverifikasi. Hubungkan di komputer host, atau atur Meta API key.",
   "error.provider.museSignIn": "Masuk ke Muse di komputer host untuk melanjutkan.",
+  "error.provider.museKeychainUnavailable":
+    "Masuk ke Muse berhasil, tetapi BINDER tidak bisa menyimpan sesi karena keychain sistem tidak tersedia. Tutup BINDER, buka lagi dari Dock atau Finder (bukan dari terminal), lalu masuk sekali lagi.",
   "error.provider.inceptionSignIn": "Tambahkan API key Inception untuk melanjutkan.",
   "error.provider.deepseekSignIn": "Tambahkan API key DeepSeek untuk melanjutkan.",
   "error.provider.openrouterSignIn": "Tambahkan API key OpenRouter untuk melanjutkan.",

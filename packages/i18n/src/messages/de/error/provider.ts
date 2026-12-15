@@ -566,6 +566,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Die Muse-Authentifizierung ist nicht bestätigt. Verbinde dich auf dem Host-Computer oder lege einen Meta-API-Schlüssel fest.",
   "error.provider.museSignIn": "Melde dich auf dem Host-Computer bei Muse an, um fortzufahren.",
+  "error.provider.museKeychainUnavailable":
+    "Die Anmeldung bei Muse hat funktioniert, aber BINDER konnte die Sitzung nicht speichern, weil der System-Schlüsselbund nicht verfügbar ist. Beende BINDER, öffne es erneut über das Dock oder den Finder (nicht über ein Terminal) und melde dich noch einmal an.",
   "error.provider.inceptionSignIn": "Füge einen Inception-API-Schlüssel hinzu, um fortzufahren.",
   "error.provider.deepseekSignIn": "Füge einen DeepSeek-API-Schlüssel hinzu, um fortzufahren.",
   "error.provider.openrouterSignIn": "Füge einen OpenRouter-API-Schlüssel hinzu, um fortzufahren.",
