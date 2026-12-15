@@ -116,20 +116,21 @@ ONBOARDING_PATH = Path(os.environ.get(
 
 CSS = """
 :root{
---openbot-bg-canvas:#1a1a1a;--openbot-bg-frame:#0d0d0d;
---openbot-bg-sidebar:#1a1a1a;--openbot-bg-surface:#212121;
---openbot-bg-surface-raised:#242424;--openbot-bg-control:#212121;
---openbot-bg-control-hover:#242424;--openbot-bg-control-active:#2a2a2a;
+--openbot-bg-canvas:#141414;--openbot-bg-frame:#0d0d0d;
+--openbot-bg-sidebar:#111111;--openbot-bg-surface:#262626;
+--openbot-bg-surface-raised:#2f2f2f;--openbot-bg-control:#2f2f2f;
+--openbot-bg-control-hover:#353535;--openbot-bg-control-active:#3b3b3b;
 --openbot-text-primary:#ffffff;--openbot-text-secondary:#dcdcdc;
---openbot-text-muted:#979797;
+--openbot-text-muted:#9d9d9d;
 --openbot-accent:#007cf7;--openbot-accent-hover:#1f8fff;
 --openbot-accent-text:#42a0ff;--openbot-accent-soft:rgba(0,124,247,0.16);
 --openbot-success:#31cf76;--openbot-success-soft:rgba(49,207,118,0.12);
 --openbot-warning:#ff9412;--openbot-warning-soft:rgba(255,148,18,0.12);
 --openbot-danger:#fd2f3b;--openbot-danger-text:#ff6069;
---openbot-border:rgba(255,255,255,0.035);
---openbot-border-strong:rgba(255,255,255,0.045);
---openbot-radius-grouped:16px}
+--openbot-border:rgba(255,255,255,0.09);
+--openbot-border-strong:rgba(255,255,255,0.13);
+--openbot-bg-sheet:#2b2b2b;--openbot-bg-grouped:#282828;
+--openbot-border-grouped:#3d3d3f;--openbot-radius-grouped:16px}
 :root[data-openbot-color-scheme="light"]{color-scheme:light;
 --openbot-bg-canvas:#f5f5f6;--openbot-bg-frame:#e8e8eb;
 --openbot-bg-sidebar:#f5f5f6;--openbot-bg-surface:#ffffff;
@@ -143,7 +144,9 @@ CSS = """
 --openbot-warning:#f08a00;--openbot-warning-soft:rgba(240,138,0,0.14);
 --openbot-danger:#e8222d;--openbot-danger-text:#c0141d;
 --openbot-border:rgba(20,20,20,0.07);
---openbot-border-strong:rgba(20,20,20,0.1)}
+--openbot-border-strong:rgba(20,20,20,0.1);
+--openbot-bg-sheet:#ffffff;--openbot-bg-grouped:#ffffff;
+--openbot-border-grouped:#e3e3e6}
 *{box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 margin:0;font-size:15px;line-height:1.5;color:var(--openbot-text-primary);
