@@ -16,38 +16,41 @@
   --openbot-provider-current: currentcolor;
   /* Main screen canvas and drawer, used by the native app. The desktop also uses the sidebar, the
      sheet (its menus) and the grouped tokens, so tokens-light.css sets them too. */
-  --openbot-bg-native-canvas: #141414;
-  --openbot-bg-native-sidebar: #141414;
+  --openbot-bg-native-canvas: #181818;
+  --openbot-bg-native-sidebar: #151515;
   /* Grouped sheet surfaces, used by the native app. */
-  --openbot-bg-sheet: #141414;
-  --openbot-bg-grouped: #212121;
+  --openbot-bg-sheet: #272727;
+  --openbot-bg-grouped: #252525;
   --openbot-text-grouped-secondary: #96969b;
-  --openbot-border-grouped: #333335;
+  --openbot-border-grouped: #38383a;
   --openbot-radius-grouped: 16px;
   /* The milky chrome of the iPhone app where it has no Liquid Glass: the bar buttons. */
   --openbot-bg-chrome-glass: rgba(38, 38, 40, 0.96);
-  --openbot-border-chrome-glass: rgba(255, 255, 255, 0.08);
+  --openbot-border-chrome-glass: rgba(255, 255, 255, 0.12);
 
-  /* Neutral color system. Keep UI colors here, not in components. */
-  --openbot-bg-canvas: #1a1a1a;
+  /* Neutral color system. Keep UI colors here, not in components.
+     Dark elevation follows Apple HIG: each raised material is a small step
+     lighter than the one under it, and separators stay visible without a
+     hard line, so a card reads against the canvas by fill and border. */
+  --openbot-bg-canvas: #181818;
   /* The window frame around the page card, darker than the card, so the card comes forward. */
   --openbot-bg-frame: #0d0d0d;
   /* A rail inside a menu, a step darker than the menu sheet. */
   --openbot-bg-sheet-inset: #101010;
-  --openbot-bg-canvas-clear: rgba(26, 26, 26, 0);
-  --openbot-bg-sidebar: #1a1a1a;
-  --openbot-marketplace-detail-bg: #111111;
-  --openbot-bg-surface: #212121;
-  --openbot-bg-surface-raised: #242424;
-  --openbot-bg-control: #212121;
-  --openbot-bg-control-hover: #242424;
-  --openbot-bg-control-active: #2a2a2a;
-  --openbot-tabs-bar-bg: #212121;
-  --openbot-tabs-pill-bg: #2a2a2a;
-  --openbot-bg-overlay: rgba(26, 26, 26, 0.92);
+  --openbot-bg-canvas-clear: rgba(24, 24, 24, 0);
+  --openbot-bg-sidebar: #151515;
+  --openbot-marketplace-detail-bg: #1c1c1c;
+  --openbot-bg-surface: #232323;
+  --openbot-bg-surface-raised: #2a2a2a;
+  --openbot-bg-control: #2a2a2a;
+  --openbot-bg-control-hover: #303030;
+  --openbot-bg-control-active: #363636;
+  --openbot-tabs-bar-bg: #232323;
+  --openbot-tabs-pill-bg: #303030;
+  --openbot-bg-overlay: rgba(24, 24, 24, 0.92);
   --openbot-dialog-overlay: rgba(0, 0, 0, 0.1);
-  --openbot-dialog-ring: rgba(255, 255, 255, 0.1);
-  --openbot-bg-glass: rgba(33, 33, 33, 0.76);
+  --openbot-dialog-ring: rgba(255, 255, 255, 0.14);
+  --openbot-bg-glass: rgba(39, 39, 39, 0.76);
 
   /* Translucent glass surfaces: the landing page, and the browser dock and previews of the desktop. */
   --openbot-glass-surface: rgba(255, 255, 255, 0.07);
@@ -116,8 +119,8 @@
   --openbot-queue-border: var(--openbot-border-strong);
   --openbot-queue-text: var(--openbot-text-primary);
   --openbot-queue-action: var(--openbot-text-muted);
-  --openbot-border: rgba(255, 255, 255, 0.035);
-  --openbot-border-strong: rgba(255, 255, 255, 0.045);
+  --openbot-border: rgba(255, 255, 255, 0.08);
+  --openbot-border-strong: rgba(255, 255, 255, 0.12);
   --openbot-image-outline: rgba(255, 255, 255, 0.1);
   /* Focus is neutral: a grey border or a thin grey ring, never blue and never a halo. */
   --openbot-border-focus: var(--openbot-text-muted);
@@ -304,7 +307,7 @@
   --openbot-file-pink-soft: rgba(217, 138, 201, 0.14);
   --openbot-file-default: #42a0ff;
   --openbot-file-default-soft: rgba(0, 124, 247, 0.14);
-  --openbot-data-table-border: #303030;
+  --openbot-data-table-border: #38383a;
   --openbot-data-table-header-text: #a1a1a1;
   --openbot-data-table-text: #f5f5f5;
   --openbot-data-table-outer-border: rgba(255, 255, 255, 0);
@@ -315,7 +318,7 @@
   --openbot-shadow-dynamic-island: rgba(0, 0, 0, 0.6);
   --openbot-shadow-ring: rgba(228, 228, 228, 0.04);
   --openbot-border-on-light: rgba(20, 20, 20, 0.14);
-  --openbot-hover: rgba(255, 255, 255, 0.06);
+  --openbot-hover: rgba(255, 255, 255, 0.07);
   /* The default fonts. The desktop puts a font that the user chooses in Settings before them, in
    * --openbot-font-sans and --openbot-font-mono, so a letter that the chosen font does not have still
    * shows. On macOS the system font (SF Pro) comes first: -apple-system and BlinkMacSystemFont exist
@@ -454,7 +457,7 @@
   --openbot-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --openbot-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --openbot-shadow-raised: 0 12px 32px var(--openbot-shadow-popover-ambient);
-  --openbot-shadow-card: 0 0 0 transparent;
+  --openbot-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
   --openbot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.48);
   --openbot-focus-ring: 0 0 0 1px var(--openbot-border-focus);
   --openbot-layer-dropdown: 40;

@@ -95,17 +95,17 @@
 
   @variant dark {
     /* biome-ignore lint/suspicious/noDuplicateCustomProperties: Theme variants intentionally share semantic token names. */
-    --openbot-bg-canvas: #1a1a1a;
-    --openbot-bg-native-canvas: #141414;
-    --openbot-bg-native-sidebar: #141414;
-    --openbot-bg-sidebar: #1a1a1a;
-    --openbot-bg-surface: #212121;
-    --openbot-bg-surface-raised: #242424;
-    --openbot-bg-control: #212121;
-    --openbot-bg-control-active: #2a2a2a;
-    --openbot-bg-overlay: rgba(26, 26, 26, 0.92);
-    --openbot-border: rgba(255, 255, 255, 0.035);
-    --openbot-border-strong: rgba(255, 255, 255, 0.045);
+    --openbot-bg-canvas: #181818;
+    --openbot-bg-native-canvas: #181818;
+    --openbot-bg-native-sidebar: #151515;
+    --openbot-bg-sidebar: #151515;
+    --openbot-bg-surface: #232323;
+    --openbot-bg-surface-raised: #2a2a2a;
+    --openbot-bg-control: #2a2a2a;
+    --openbot-bg-control-active: #363636;
+    --openbot-bg-overlay: rgba(24, 24, 24, 0.92);
+    --openbot-border: rgba(255, 255, 255, 0.08);
+    --openbot-border-strong: rgba(255, 255, 255, 0.12);
     --openbot-text-primary: #ffffff;
     --openbot-text-secondary: #dcdcdc;
     --openbot-text-muted: #979797;
@@ -130,17 +130,17 @@
     --openbot-danger-text: #ff6069;
     --openbot-drawer-scrim: #000000;
     --openbot-scroll-edge-overlay: rgba(0, 0, 0, 0.72);
-    --openbot-shadow-card: 0 0 0 transparent;
+    --openbot-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
     --openbot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.48);
     --openbot-tracking-tight: -0.1px;
     --openbot-tracking-wide: 0.02em;
-    --openbot-bg-sheet: #141414;
-    --openbot-bg-grouped: #212121;
+    --openbot-bg-sheet: #272727;
+    --openbot-bg-grouped: #252525;
     --openbot-text-grouped-secondary: #96969b;
-    --openbot-border-grouped: #333335;
+    --openbot-border-grouped: #38383a;
     --openbot-radius-grouped: 16px;
     --openbot-bg-chrome-glass: rgba(38, 38, 40, 0.96);
-    --openbot-border-chrome-glass: rgba(255, 255, 255, 0.08);
+    --openbot-border-chrome-glass: rgba(255, 255, 255, 0.12);
     --openbot-file-blue: #74b9ff;
     --openbot-file-blue-soft: rgba(116, 185, 255, 0.14);
     --openbot-file-yellow: #ff9412;
