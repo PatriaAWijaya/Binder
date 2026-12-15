@@ -552,6 +552,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "La autenticación de Muse no está verificada. Conéctate en el equipo host o define una clave de API de Meta.",
   "error.provider.museSignIn": "Inicia sesión en Muse en el equipo host para continuar.",
+  "error.provider.museKeychainUnavailable":
+    "El inicio de sesión en Muse funcionó, pero BINDER no pudo guardar la sesión porque el llavero del sistema no está disponible. Cierra BINDER, ábrelo de nuevo desde el Dock o el Finder (no desde una terminal) e inicia sesión una vez más.",
   "error.provider.inceptionSignIn": "Añade una clave de API de Inception para continuar.",
   "error.provider.deepseekSignIn": "Añade una clave de API de DeepSeek para continuar.",
   "error.provider.openrouterSignIn": "Añade una clave de API de OpenRouter para continuar.",

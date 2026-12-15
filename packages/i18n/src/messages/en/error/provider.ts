@@ -533,6 +533,8 @@ export const messages = defineMessages("error.provider", {
   "error.provider.museAuthUnverified":
     "Muse authentication is not verified. Connect on the host computer, or set a Meta API key.",
   "error.provider.museSignIn": "Sign in to Muse on the host computer to continue.",
+  "error.provider.museKeychainUnavailable":
+    "Sign-in to Muse worked, but BINDER could not save your session because the system keychain is not available. Quit BINDER, open it again from the Dock or Finder (not from a terminal), then sign in once more.",
   "error.provider.inceptionSignIn": "Add an Inception API key to continue.",
   "error.provider.deepseekSignIn": "Add a DeepSeek API key to continue.",
   "error.provider.openrouterSignIn": "Add an OpenRouter API key to continue.",

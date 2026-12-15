@@ -504,6 +504,8 @@ export const messages = {
     "لا يستطيع Muse إنشاء ملف تعريف بدون الوصول إلى أدوات خارجية. استخدم مزوّدًا آخر لإنشاء ملف التعريف، ثم اختر Muse للوكيل.",
   "error.provider.museAuthUnverified": "لم يتم التحقق من مصادقة Muse. اتصل على الحاسوب المضيف، أو عيّن مفتاح Meta API.",
   "error.provider.museSignIn": "سجّل الدخول إلى Muse على الحاسوب المضيف للمتابعة.",
+  "error.provider.museKeychainUnavailable":
+    "تم تسجيل الدخول إلى Muse بنجاح، لكن تعذّر على BINDER حفظ الجلسة لأن سلسلة مفاتيح النظام غير متاحة. أغلق BINDER ثم افتحه مرة أخرى من Dock أو Finder (وليس من الطرفية)، ثم سجّل الدخول مرة أخرى.",
   "error.provider.inceptionSignIn": "أضف مفتاح Inception API للمتابعة.",
   "error.provider.deepseekSignIn": "أضف مفتاح DeepSeek API للمتابعة.",
   "error.provider.openrouterSignIn": "أضف مفتاح OpenRouter API للمتابعة.",

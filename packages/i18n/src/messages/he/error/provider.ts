@@ -506,6 +506,8 @@ export const messages = {
     "Muse לא יכול ליצור פרופיל בלי גישה לכלים חיצוניים. יש להשתמש בספק אחר כדי ליצור את הפרופיל, ואז לבחור ב-Muse עבור הסוכן.",
   "error.provider.museAuthUnverified": "האימות של Muse לא אומת. יש להתחבר במחשב המארח, או להגדיר מפתח API של Meta.",
   "error.provider.museSignIn": "יש להתחבר אל Muse במחשב המארח כדי להמשיך.",
+  "error.provider.museKeychainUnavailable":
+    "ההתחברות ל-Muse הצליחה, אך BINDER לא הצליח לשמור את הסשן כי מחזיקת המפתחות של המערכת אינה זמינה. סגור את BINDER ופתח אותו שוב מה-Dock או מ-Finder (לא מהטרמינל), ואז התחבר שוב פעם אחת.",
   "error.provider.inceptionSignIn": "יש להוסיף מפתח API של Inception כדי להמשיך.",
   "error.provider.deepseekSignIn": "יש להוסיף מפתח API של DeepSeek כדי להמשיך.",
   "error.provider.openrouterSignIn": "יש להוסיף מפתח API של OpenRouter כדי להמשיך.",

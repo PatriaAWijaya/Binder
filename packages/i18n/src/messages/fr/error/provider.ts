@@ -564,6 +564,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "L’authentification Muse n’est pas vérifiée. Connectez-vous sur l’ordinateur hôte, ou définissez une clé d’API Meta.",
   "error.provider.museSignIn": "Connectez-vous à Muse sur l’ordinateur hôte pour continuer.",
+  "error.provider.museKeychainUnavailable":
+    "La connexion à Muse a réussi, mais BINDER n'a pas pu enregistrer la session car le trousseau système n'est pas disponible. Quittez BINDER, rouvrez-le depuis le Dock ou le Finder (pas depuis un terminal), puis reconnectez-vous une fois.",
   "error.provider.inceptionSignIn": "Ajoutez une clé d’API Inception pour continuer.",
   "error.provider.deepseekSignIn": "Ajoutez une clé d’API DeepSeek pour continuer.",
   "error.provider.openrouterSignIn": "Ajoutez une clé d’API OpenRouter pour continuer.",

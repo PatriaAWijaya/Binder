@@ -536,6 +536,8 @@ export const messages = {
   "error.provider.museAuthUnverified":
     "Uwierzytelnienie Muse nie jest zweryfikowane. Połącz się na komputerze hosta lub ustaw klucz API Meta.",
   "error.provider.museSignIn": "Zaloguj się do Muse na komputerze hosta, aby kontynuować.",
+  "error.provider.museKeychainUnavailable":
+    "Logowanie do Muse się powiodło, ale BINDER nie mógł zapisać sesji, ponieważ systemowy pęk kluczy jest niedostępny. Zamknij BINDER, otwórz go ponownie z Docka lub Findera (nie z terminala) i zaloguj się jeszcze raz.",
   "error.provider.inceptionSignIn": "Dodaj klucz API Inception, aby kontynuować.",
   "error.provider.deepseekSignIn": "Dodaj klucz API DeepSeek, aby kontynuować.",
   "error.provider.openrouterSignIn": "Dodaj klucz API OpenRouter, aby kontynuować.",
