@@ -173,6 +173,7 @@ export async function createDaemon(options) {
   }
 
   let runtimeState = "stopped"; // stopped | running
+  const ownerChallenges = new Map(); // email -> {challengeId, expiresAt} account-service code, never exposed
   let runtimeHandle = null;
 
   const audit = (event, detail = {}) =>
@@ -416,56 +417,14 @@ export async function createDaemon(options) {
         return json(res, 200, { ok: true, token, email: OWNER_EMAIL });
       }
 
-      // Standalone owner sign-in: the account service emails a code to
-      // the owner address and verifies it. Only the owner email may use
-      // this path; everyone else registers and pays by bank transfer.
-      if (method === "POST" && path === "/v1/auth/owner-login/start") {
-        const { email: rawEmail } = await readJson(req);
-        if (!isOwnerEmail(rawEmail)) return json(res, 403, { error: "owner_only_use_registration" });
-        try {
-          const upstream = await authFetch(`${authApiUrl}/v1/auth/email/start`, {
-            method: "POST",
-            headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
-            body: JSON.stringify({ email: OWNER_EMAIL }),
-          });
-          const body = await upstream.json().catch(() => ({}));
-          if (!upstream.ok || !body.challengeId) return json(res, 502, { error: "owner_login_unavailable" });
-          return json(res, 200, { ok: true, challengeId: body.challengeId, expiresAt: body.expiresAt ?? null });
-        } catch {
-          return json(res, 502, { error: "owner_login_unavailable" });
-        }
-      }
-      if (method === "POST" && path === "/v1/auth/owner-login/verify") {
-        const { challengeId, code } = await readJson(req);
-        try {
-          const upstream = await authFetch(`${authApiUrl}/v1/auth/email/verify`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ challengeId: String(challengeId ?? ""), code: String(code ?? "") }),
-          });
-          const body = await upstream.json().catch(() => ({}));
-          const user = body.user ?? {};
-          // A code sent to the owner email proves control of it; an
-          // explicit unverified claim still refuses.
-          if (!upstream.ok || !isOwnerEmail(user.email) || user.emailVerified === false)
-            return json(res, 403, { error: "owner_login_refused" });
-        } catch {
-          return json(res, 502, { error: "owner_login_unavailable" });
-        }
-        const result = await activateOwner("standalone_login");
-        const token = await mintOwnerSession();
-        return json(res, 200, { ok: true, token, email: OWNER_EMAIL, ...result });
-      }
-
-      // Registration with verified email.
-      if (method === "POST" && path === "/v1/auth/register") {
-        const { email: rawEmail } = await readJson(req);
-        const email = normalizeEmail(rawEmail);
-        if (!isEmailShaped(email)) return json(res, 400, { error: "invalid_email" });
+      // One sign-in door for everyone. The branch is server-side only:
+      // the prerecorded owner account proves control through the account
+      // service email code, everyone else through the local code. The UI
+      // has no owner menu and the start response does not reveal which
+      // branch ran. A local code can never grant owner.
+      async function sendLocalCode(email) {
         const existing = store.data.codes[email];
-        if (existing && now() - existing.sentAt < 60_000) {
-          return json(res, 429, { error: "resend_cooldown" });
-        }
+        if (existing && now() - existing.sentAt < 60_000) return { status: 429, body: { error: "resend_cooldown" } };
         const code = String(randomBytes(3).readUIntBE(0, 3) % 1_000_000).padStart(6, "0");
         const hmac = createHmac("sha256", pepper).update(`${email}|${code}`).digest("hex");
         await store.update((data) => {
@@ -476,23 +435,68 @@ export async function createDaemon(options) {
         if (mailer) {
           await mailer({
             to: email,
-            subject: "Kode verifikasi CRM Studio",
-            text: `Kode verifikasi Anda: ${code}. Berlaku 10 menit.`,
+            subject: "Kode masuk CRM Studio",
+            text: `Kode masuk Anda: ${code}. Berlaku 10 menit.`,
           });
           delivered = true;
         } else {
-          // No mail provider configured: the code goes to a local outbox file
-          // in the data folder (owner-operated installs). Reported honestly.
           await writeFile(join(dataDir, "outbox-last-code.json"), JSON.stringify({ email, code, at: now() }), {
             mode: 0o600,
           });
         }
-        await audit("register_code_sent", { delivered });
-        return json(res, 200, { ok: true, delivered, note: delivered ? null : "mailer_belum_dikonfigurasi" });
+        await audit("auth_code_sent", { delivered });
+        return { status: 200, body: { ok: true, delivered, note: delivered ? null : "mailer_belum_dikonfigurasi" } };
+      }
+      if (method === "POST" && (path === "/v1/auth/start" || path === "/v1/auth/register")) {
+        const { email: rawEmail } = await readJson(req);
+        const email = normalizeEmail(rawEmail);
+        if (!isEmailShaped(email)) return json(res, 400, { error: "invalid_email" });
+        if (!isOwnerEmail(email)) {
+          const result = await sendLocalCode(email);
+          return json(res, result.status, result.body);
+        }
+        try {
+          const upstream = await authFetch(`${authApiUrl}/v1/auth/email/start`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
+            body: JSON.stringify({ email: OWNER_EMAIL }),
+          });
+          const body = await upstream.json().catch(() => ({}));
+          if (!upstream.ok || !body.challengeId) return json(res, 502, { error: "login_unavailable" });
+          ownerChallenges.set(email, {
+            challengeId: body.challengeId,
+            expiresAt: body.expiresAt ?? now() + CODE_TTL_MS,
+          });
+          await audit("auth_code_sent", { delivered: true });
+          return json(res, 200, { ok: true, delivered: true, note: null });
+        } catch {
+          return json(res, 502, { error: "login_unavailable" });
+        }
       }
       if (method === "POST" && path === "/v1/auth/verify") {
         const { email: rawEmail, code } = await readJson(req);
         const email = normalizeEmail(rawEmail);
+        if (isOwnerEmail(email)) {
+          const challenge = ownerChallenges.get(email);
+          if (!challenge || now() > challenge.expiresAt) return json(res, 400, { error: "code_expired" });
+          try {
+            const upstream = await authFetch(`${authApiUrl}/v1/auth/email/verify`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ challengeId: challenge.challengeId, code: String(code ?? "") }),
+            });
+            const body = await upstream.json().catch(() => ({}));
+            const user = body.user ?? {};
+            if (!upstream.ok || !isOwnerEmail(user.email) || user.emailVerified === false)
+              return json(res, 403, { error: "code_mismatch" });
+          } catch {
+            return json(res, 502, { error: "login_unavailable" });
+          }
+          ownerChallenges.delete(email);
+          const result = await activateOwner("standalone_login");
+          const token = await mintOwnerSession();
+          return json(res, 200, { ok: true, token, email: OWNER_EMAIL, ...result });
+        }
         const entry = store.data.codes[email];
         if (!entry || now() > entry.expiresAt) return json(res, 400, { error: "code_expired" });
         if (entry.attempts >= 5) return json(res, 429, { error: "too_many_attempts" });
@@ -507,12 +511,13 @@ export async function createDaemon(options) {
         }
         const token = randomBytes(32).toString("base64url");
         await store.update((data) => {
+          data.accounts[email] ??= { email, verifiedAt: null, createdAt: now() };
           data.accounts[email].verifiedAt = now();
           delete data.codes[email];
           data.sessions[hashSecret(token)] = { email, createdAt: now() };
           data.deviceId ??= deviceId ?? randomUUID();
         });
-        await audit("email_verified", { owner: isOwnerEmail(email) });
+        await audit("email_verified", { owner: false });
         const entitlement = await syncRuntime(email);
         return json(res, 200, { ok: true, token, email, entitlement, runtime: runtimeState });
       }

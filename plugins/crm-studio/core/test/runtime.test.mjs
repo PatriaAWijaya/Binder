@@ -24,6 +24,13 @@ async function fixture(now = DAYTIME) {
     now: () => clock,
     mailer: async (mail) => sent.push(mail),
     deviceId: "runtime-device",
+    authFetch: async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (url.endsWith("/v1/auth/email/start"))
+        return { ok: true, json: async () => ({ challengeId: "chal-1", expiresAt: clock + 600_000 }) };
+      if (body.code !== "123456") return { ok: false, json: async () => ({ error: "bad_code" }) };
+      return { ok: true, json: async () => ({ user: { email: "wijaya.patria@gmail.com", emailVerified: true } }) };
+    },
   });
   const api = async (path, { method = "GET", token, body, headers = {} } = {}) => {
     const res = await fetch(`${daemon.url}${path}`, {
@@ -45,8 +52,8 @@ async function fixture(now = DAYTIME) {
     return { status: res.status, body: parsed };
   };
   const signIn = async (email) => {
-    await api("/v1/auth/register", { method: "POST", body: { email } });
-    const code = sent.at(-1).text.match(/(\d{6})/)[1];
+    await api("/v1/auth/start", { method: "POST", body: { email } });
+    const code = email === "wijaya.patria@gmail.com" ? "123456" : sent.at(-1).text.match(/(\d{6})/)[1];
     const verified = await api("/v1/auth/verify", { method: "POST", body: { email, code } });
     return verified.body.token;
   };

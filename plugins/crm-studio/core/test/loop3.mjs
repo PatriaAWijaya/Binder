@@ -107,7 +107,7 @@ for (let round = 1; round <= 3; round += 1) {
   );
   const sent = [];
   let starts = 0;
-  const daemon = await createDaemon({
+  let daemon = await createDaemon({
     dataDir,
     mailer: async (mail) => sent.push(mail),
     authorityKeyFile: keyFile,
@@ -135,7 +135,7 @@ for (let round = 1; round <= 3; round += 1) {
   const check = (name, ok) => checks.push({ name, ok: Boolean(ok) });
   try {
     const email = `loop${round}@example.com`;
-    await api("/v1/auth/register", { method: "POST", body: { email } });
+    await api("/v1/auth/start", { method: "POST", body: { email } });
     const code = sent.at(-1).text.match(/(\d{6})/)[1];
     const verified = await api("/v1/auth/verify", { method: "POST", body: { email, code } });
     const token = verified.body.token;
@@ -144,6 +144,23 @@ for (let round = 1; round <= 3; round += 1) {
     check("runtime not started", starts === 0);
     const order = (await api("/v1/orders", { method: "POST", token, body: { tier: "business" } })).body.order;
     check("unique nominal", order.totalIdr > 1_000_000 && order.totalIdr <= 1_000_999);
+    for (const [tier, price] of [
+      ["basic", 600_000],
+      ["premium", 1_500_000],
+    ]) {
+      const tierEmail = `loop${round}-${tier}@example.com`;
+      await api("/v1/auth/start", { method: "POST", body: { email: tierEmail } });
+      const tierCode = sent.at(-1).text.match(/(\d{6})/)[1];
+      const tierToken = (await api("/v1/auth/verify", { method: "POST", body: { email: tierEmail, code: tierCode } }))
+        .body.token;
+      const tierOrder = (await api("/v1/orders", { method: "POST", token: tierToken, body: { tier } })).body.order;
+      check(
+        `${tier} plan order locked before payment`,
+        tierOrder.totalIdr > price &&
+          tierOrder.totalIdr <= price + 999 &&
+          (await api("/v1/dashboard", { token: tierToken })).status === 403,
+      );
+    }
     await api(`/v1/orders/${order.id}/proof`, {
       method: "POST",
       token,
@@ -222,12 +239,34 @@ for (let round = 1; round <= 3; round += 1) {
     );
     const realFetch = (path, opts) => fetch(`${daemon.url}${path}`, opts);
 
+    // First screen: three plan cards + small existing-account card, no owner menu.
+    let ui = runUi(appServed, { fetchImpl: realFetch });
+    await waitFor(() => ui.els.page.innerHTML.includes("Sudah punya akun"));
+    check(
+      "login first screen: Basic Business Premium cards, existing card, no owner menu",
+      [
+        "Basic",
+        "Rp600.000",
+        "1 akun per tab",
+        "Business",
+        "Rp1.000.000",
+        "5 akun per tab",
+        "Premium",
+        "Rp1.500.000",
+        "10 akun per tab",
+        "Plugin MCP untuk agen BINDER",
+        "Sudah punya akun",
+      ].every((t) => ui.els.page.innerHTML.includes(t)) &&
+        !ui.els.page.innerHTML.includes("Masuk sebagai owner") &&
+        !appServed.includes("owner-login"),
+    );
+
     // Nonowner: registration done, no payment yet -> locked rail, transfer order.
     const email2 = `loop${round}-nonowner@example.com`;
-    await api("/v1/auth/register", { method: "POST", body: { email: email2 } });
+    await api("/v1/auth/start", { method: "POST", body: { email: email2 } });
     const code2 = sent.at(-1).text.match(/(\d{6})/)[1];
     const token2 = (await api("/v1/auth/verify", { method: "POST", body: { email: email2, code: code2 } })).body.token;
-    let ui = runUi(appServed, { token: token2, fetchImpl: realFetch });
+    ui = runUi(appServed, { token: token2, fetchImpl: realFetch });
     check("rail renders before async status", ui.railAtBoot.includes("Dashboard") && ui.railAtBoot.includes("Setting"));
     check(
       "icon rail: svg icons, hover/focus tooltip, aria-label, 64px rail, 48px targets",
@@ -277,7 +316,7 @@ for (let round = 1; round <= 3; round += 1) {
 
     // Expired/unknown session -> sign-in, stale token cleared, no hang.
     ui = runUi(appServed, { token: "sesi-kedaluwarsa", fetchImpl: realFetch });
-    await waitFor(() => ui.els.page.innerHTML.includes("Registrasi"));
+    await waitFor(() => ui.els.page.innerHTML.includes("Sudah punya akun"));
     check(
       "expired session goes to auth, token cleared",
       ui.storage.getItem("crmToken") === null && ui.els.status.textContent.includes("Sesi tidak berlaku"),
@@ -334,6 +373,27 @@ for (let round = 1; round <= 3; round += 1) {
 
     const second = await createDaemon({ dataDir });
     check("second daemon refused", second.alreadyRunning === true);
+    // Persistent session: restart daemon on same data, owner token still opens.
+    await daemon.close();
+    daemon = await createDaemon({
+      dataDir,
+      mailer: async (mail) => sent.push(mail),
+      authorityKeyFile: keyFile,
+      publicKeyHex: publicHex,
+      deviceId: `loop-device-${round}`,
+    });
+    const afterRestart = await fetch(`${daemon.url}/v1/entitlement`, {
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    const afterBody = await afterRestart.json();
+    ui = runUi(appServed, { token: ownerToken, fetchImpl: (path, opts) => fetch(`${daemon.url}${path}`, opts) });
+    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
+    check(
+      "session persists across daemon/app restart, no login screen",
+      afterRestart.status === 200 &&
+        afterBody.entitlement.state === "owner" &&
+        !ui.els.page.innerHTML.includes("Sudah punya akun"),
+    );
   } finally {
     await daemon.close();
   }

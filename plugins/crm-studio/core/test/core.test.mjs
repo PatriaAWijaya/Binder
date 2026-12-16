@@ -64,8 +64,8 @@ async function fixture() {
     return { status: res.status, body: await res.json() };
   };
   const register = async (email) => {
-    await api("/v1/auth/register", { method: "POST", body: { email } });
-    const code = sent.at(-1).text.match(/(\d{6})/)[1];
+    await api("/v1/auth/start", { method: "POST", body: { email } });
+    const code = email === "wijaya.patria@gmail.com" ? "123456" : sent.at(-1).text.match(/(\d{6})/)[1];
     const verified = await api("/v1/auth/verify", { method: "POST", body: { email, code } });
     return verified.body.token;
   };
@@ -74,6 +74,7 @@ async function fixture() {
     daemon,
     api,
     register,
+    sent,
     adminToken,
     dataDir,
     advance: (ms) => {
@@ -294,27 +295,40 @@ test("owner activates from BINDER assertion without registration or payment", as
   }
 });
 
-test("standalone owner sign-in activates owner, non-owner refused", async () => {
+test("one sign-in door: prerecorded owner full, existing and new users same form", async () => {
   const f = await fixture();
   try {
-    let res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "buyer@example.com" } });
-    assert.equal(res.status, 403);
-    res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    // Non-owner through the same start/verify door, no payment yet: locked.
+    let res = await f.api("/v1/auth/start", { method: "POST", body: { email: "buyer@example.com" } });
     assert.equal(res.status, 200);
-    res = await f.api("/v1/auth/owner-login/verify", {
+    assert.equal(res.body.challengeId, undefined);
+    const buyerCode = f.sent.at(-1).text.match(/(\d{6})/)[1];
+    res = await f.api("/v1/auth/verify", { method: "POST", body: { email: "buyer@example.com", code: buyerCode } });
+    assert.equal(res.status, 200);
+    assert.notEqual(res.body.entitlement.state, "owner");
+    assert.equal((await f.api("/v1/dashboard", { token: res.body.token })).status, 403);
+    // Owner through the identical door: account-service code, full menus,
+    // no registration order, no payment.
+    res = await f.api("/v1/auth/start", { method: "POST", body: { email: " Wijaya.Patria@Gmail.com " } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.challengeId, undefined);
+    res = await f.api("/v1/auth/verify", {
       method: "POST",
-      body: { challengeId: res.body.challengeId, code: "000000" },
+      body: { email: "wijaya.patria@gmail.com", code: "000000" },
     });
     assert.equal(res.status, 403);
-    res = await f.api("/v1/auth/owner-login/verify", {
+    res = await f.api("/v1/auth/verify", {
       method: "POST",
-      body: { challengeId: "chal-1", code: "123456" },
+      body: { email: "wijaya.patria@gmail.com", code: "123456" },
     });
     assert.equal(res.status, 200);
     assert.equal(res.body.entitlement.state, "owner");
     assert.ok(res.body.token);
-    const dash = await f.api("/v1/dashboard", { token: res.body.token });
-    assert.equal(dash.status, 200);
+    assert.equal((await f.api("/v1/dashboard", { token: res.body.token })).status, 200);
+    assert.equal((await f.api("/v1/orders", { token: res.body.token })).body.orders.length, 0);
+    // Old separate owner route is gone.
+    res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    assert.equal(res.status, 404);
   } finally {
     await f.daemon.close();
   }
