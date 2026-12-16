@@ -447,11 +447,5 @@ export const messages = {
   "error.backend.taskOpenLimitReached": "لدى هذا الوكيل {count} مهام مفتوحة. أغلق مهمة، ثم ابدأ مهمة أخرى أو افتحها.",
   "error.backend.taskRemoteUnsupported": "المهام متاحة فقط للوكلاء على هذا الحاسوب.",
   "error.backend.taskStartFailed": "تعذّر على BINDER بدء المهمة. أنجز العمل في هذا الدور بدلًا من ذلك.",
-  "error.backend.dashboardCardLimit": "يمكن أن تحتوي لوحة المعلومات على {limit} بطاقة فقط.",
-  "error.backend.dashboardCardGone": "البطاقة غير موجودة أو تمت إزالتها بالفعل.",
-  "error.backend.dashboardCardSize": "لا يمكن أن تكون البطاقة بهذا الحجم.",
-  "error.backend.dashboardChart": "المخطط في البطاقة غير صالح.",
-  "error.backend.dashboardContent": "عنوان البطاقة أو محتواها فارغ أو طويل جدًا.",
-  "error.backend.dashboardRefresh": "يحتاج التحديث التلقائي إلى أمر وفاصل زمني من 10 ثوانٍ إلى يوم واحد.",
   "error.backend.googleSignInUnavailable": "تعذّر على BINDER إكمال تسجيل الدخول إلى Google. حاول مرة أخرى لاحقًا.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -444,11 +444,5 @@ export const messages = {
   "error.backend.taskOpenLimitReached": "לסוכן הזה יש {count} משימות פתוחות. יש לסגור משימה ואז להתחיל או לפתוח אחרת.",
   "error.backend.taskRemoteUnsupported": "משימות זמינות רק לסוכנים שנמצאים במחשב הזה.",
   "error.backend.taskStartFailed": "BINDER לא הצליח להתחיל את המשימה. יש לבצע את העבודה בתור הזה במקום.",
-  "error.backend.dashboardCardLimit": "לוח המחוונים יכול להכיל רק {limit} כרטיסים.",
-  "error.backend.dashboardCardGone": "הכרטיס לא קיים או שכבר הוסר.",
-  "error.backend.dashboardCardSize": "הכרטיס לא יכול להיות בגודל הזה.",
-  "error.backend.dashboardChart": "התרשים בכרטיס אינו תקין.",
-  "error.backend.dashboardContent": "הכותרת או התוכן של הכרטיס ריקים או ארוכים מדי.",
-  "error.backend.dashboardRefresh": "עדכון אוטומטי צריך פקודה ומרווח זמן בין 10 שניות ליום אחד.",
   "error.backend.googleSignInUnavailable": "BINDER לא הצליח להשלים את ההתחברות עם Google. יש לנסות שוב מאוחר יותר.",
 } as const satisfies PartialTranslation<typeof source>;

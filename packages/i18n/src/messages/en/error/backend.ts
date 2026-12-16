@@ -485,11 +485,5 @@ export const messages = defineMessages("error.backend", {
     "This agent has {count} open tasks. Close a task, then start or open another one.",
   "error.backend.taskRemoteUnsupported": "Tasks are only available for agents on this computer.",
   "error.backend.taskStartFailed": "BINDER could not start the task. Do the work in this turn instead.",
-  "error.backend.dashboardCardLimit": "The Dashboard can hold only {limit} cards.",
-  "error.backend.dashboardCardGone": "The card does not exist or is already removed.",
-  "error.backend.dashboardCardSize": "The card cannot have this size.",
-  "error.backend.dashboardChart": "The chart on the card is not valid.",
-  "error.backend.dashboardContent": "The card title or content is empty or too long.",
-  "error.backend.dashboardRefresh": "The automatic update needs a command and an interval from 10 seconds to 1 day.",
   "error.backend.googleSignInUnavailable": "BINDER could not complete the Google sign-in. Try again later.",
 });

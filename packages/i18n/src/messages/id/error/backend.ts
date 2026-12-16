@@ -491,11 +491,5 @@ export const messages = {
     "Agen ini punya {count} tugas terbuka. Tutup tugas, lalu mulai atau buka tugas lain.",
   "error.backend.taskRemoteUnsupported": "Tugas hanya tersedia untuk agen di komputer ini.",
   "error.backend.taskStartFailed": "BINDER tidak dapat memulai tugas. Kerjakan di giliran ini saja.",
-  "error.backend.dashboardCardLimit": "Dasbor hanya dapat memuat {limit} kartu.",
-  "error.backend.dashboardCardGone": "Kartu tidak ada atau sudah dihapus.",
-  "error.backend.dashboardCardSize": "Kartu tidak dapat memiliki ukuran ini.",
-  "error.backend.dashboardChart": "Bagan pada kartu tidak valid.",
-  "error.backend.dashboardContent": "Judul atau isi kartu kosong atau terlalu panjang.",
-  "error.backend.dashboardRefresh": "Pembaruan otomatis memerlukan perintah dan interval dari 10 detik sampai 1 hari.",
   "error.backend.googleSignInUnavailable": "BINDER tidak dapat menyelesaikan proses masuk Google. Coba lagi nanti.",
 } as const satisfies PartialTranslation<typeof source>;
