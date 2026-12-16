@@ -169,6 +169,8 @@ function runPreload(fileName: string): PreloadRun {
     URLSearchParams,
     crypto,
     structuredClone,
+    // Electron sandboxed preloads still see process.arch and process.platform.
+    process: { arch: process.arch, platform: process.platform },
   };
   try {
     runInNewContext(source, context, { filename: fileName });
