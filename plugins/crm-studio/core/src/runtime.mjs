@@ -19,7 +19,19 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import {
+  applyDiscoveryFilters,
+  candidateKeys,
+  DISCOVERY_SOURCES,
+  estimateDiscovery,
+  extractPublicContacts,
+  isPrivateHost,
+  normalizeCandidate,
+  robotsAllows,
+  scoreCandidate,
+} from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
+import { SocialLinks } from "./social.mjs";
 import { JsonStore } from "./store.mjs";
 
 export const STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir", "tidak_valid"]);
@@ -48,35 +60,35 @@ export const CHANNEL_DEFS = Object.freeze([
   {
     id: "instagram",
     name: "Instagram",
-    available: false,
+    available: true,
     nextStep:
       "Instagram butuh aplikasi Meta, akun bisnis atau kreator, dan review Meta. Selesaikan itu dulu di Meta for Developers.",
   },
   {
     id: "facebook",
     name: "Facebook",
-    available: false,
+    available: true,
     nextStep:
       "Facebook dan Messenger butuh aplikasi Meta, token Page, webhook publik, dan review Meta. Selesaikan itu dulu di Meta for Developers.",
   },
   {
     id: "threads",
     name: "Threads",
-    available: false,
+    available: true,
     nextStep:
       "Threads butuh aplikasi Meta dengan Threads API dan review Meta. Selesaikan itu dulu di Meta for Developers.",
   },
   {
     id: "linkedin",
     name: "LinkedIn",
-    available: false,
+    available: true,
     nextStep:
       "LinkedIn butuh aplikasi developer LinkedIn dan persetujuan produk API. Daftarkan aplikasi di LinkedIn Developer Portal dulu.",
   },
   {
     id: "tiktok",
     name: "TikTok",
-    available: false,
+    available: true,
     nextStep:
       "TikTok butuh aplikasi developer TikTok dan audit aplikasi. Daftarkan aplikasi di TikTok for Developers dulu.",
   },
@@ -340,6 +352,10 @@ const INITIAL = {
   memory: [],
   scheduledPosts: [],
   channelAccounts: {},
+  discoveryJobs: [],
+  discoveryCandidates: [],
+  discoveryUsage: { month: "", creditsUsed: 0 },
+  socialEvents: [],
   optouts: [],
   settings: {
     channel: { telegramBotTokenSet: false, messengerPageTokenSet: false },
@@ -365,13 +381,33 @@ export class CrmRuntime {
   #wahaStatuses = {};
   #timer = null;
   #ticking = false;
+  #fetch;
 
-  constructor(store, { now = () => Date.now(), secrets = {}, waha = null, fetchImpl, googleEndpoints } = {}) {
+  constructor(
+    store,
+    { now = () => Date.now(), secrets = {}, waha = null, fetchImpl, googleEndpoints, socialEndpoints } = {},
+  ) {
     this.#store = store;
     this.#now = now;
     this.#secrets = secrets;
     this.#waha = waha;
+    this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
+    this.social = new SocialLinks(secrets, {
+      now,
+      fetchImpl,
+      endpoints: socialEndpoints,
+      onEvent: (event) => this.#recordSocialEvent(event),
+    });
+  }
+
+  async #recordSocialEvent(event) {
+    await this.#update((data) => {
+      data.socialEvents ??= [];
+      data.socialEvents.push({ id: randomUUID(), at: this.#now(), ...event });
+      if (data.socialEvents.length > 500) data.socialEvents.splice(0, data.socialEvents.length - 500);
+      this.#audit(data, "social_webhook_event", { platform: event.platform, type: event.type });
+    });
   }
 
   static async load(dataDir, options = {}) {
@@ -527,6 +563,8 @@ export class CrmRuntime {
           };
     }
     if (def.id === "google") return this.google.status(row.id);
+    if (["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(def.id))
+      return this.social.status(def.id, row.id);
     return {
       state: "unavailable",
       connected: false,
@@ -566,6 +604,8 @@ export class CrmRuntime {
     const status = this.#channelAccountStatus(def, row);
     if (status.connected) throw new Error("channel_account_connected");
     if (channel === "google") this.google.forget(accountId);
+    if (["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(channel))
+      this.social.forget(channel, accountId);
     await this.#update((data) => {
       data.channelAccounts[channel] = rows.filter((r) => r.id !== accountId);
       this.#audit(data, "channel_account_removed", { channel, accountId });
@@ -649,6 +689,11 @@ export class CrmRuntime {
       address: String(input.address ?? "").trim(),
       website: String(input.website ?? "").trim(),
       source: String(input.source ?? "manual"),
+      handle: String(input.handle ?? ""),
+      socials: input.socials ?? {},
+      followers: input.followers ?? null,
+      engagement: input.engagement ?? null,
+      provenance: input.provenance ?? null,
       stage: validPhone(phone) || input.email ? "cold" : "tidak_valid",
       invalidReason: validPhone(phone) || input.email ? null : "telepon/email tidak valid",
       score: 0,
@@ -748,10 +793,15 @@ export class CrmRuntime {
           category: row.category ?? row.kategori ?? "",
           address: row.address ?? row.alamat ?? "",
           website: row.website ?? "",
+          handle: row.handle ?? "",
+          socials: row.socials ?? {},
+          followers: row.followers ?? null,
+          engagement: row.engagement ?? null,
+          provenance: row.provenance ?? null,
           source,
           stage: ok ? "cold" : "tidak_valid",
           invalidReason: ok ? null : "telepon/email tidak valid",
-          score: 0,
+          score: row.score ?? 0,
           tags: [],
           campaignId: null,
           createdAt: this.#now(),
@@ -819,9 +869,10 @@ export class CrmRuntime {
   }
 
   // ---- Segments ----------------------------------------------------------
-  async segmentLeads({ name, stage = null, city = null, category = null, minScore = null }) {
+  async segmentLeads({ name, stage = null, city = null, category = null, minScore = null, leadIds = null }) {
     const members = this.data.leads.filter(
       (lead) =>
+        (!leadIds || leadIds.includes(lead.id)) &&
         (!stage || lead.stage === stage) &&
         (!city || lead.city.toLowerCase() === String(city).toLowerCase()) &&
         (!category || lead.category.toLowerCase() === String(category).toLowerCase()) &&
@@ -1472,6 +1523,11 @@ export class CrmRuntime {
             nextStep: "Buat bot lewat BotFather di Telegram, lalu tempel tokennya di Setting.",
           },
       google: this.google.status("google-1"),
+      instagram: this.social.status("instagram", this.#channelAccountRows("instagram")[0].id),
+      facebook: this.social.status("facebook", this.#channelAccountRows("facebook")[0].id),
+      threads: this.social.status("threads", this.#channelAccountRows("threads")[0].id),
+      linkedin: this.social.status("linkedin", this.#channelAccountRows("linkedin")[0].id),
+      tiktok: this.social.status("tiktok", this.#channelAccountRows("tiktok")[0].id),
       messenger: {
         state: "unavailable",
         connected: false,
@@ -1508,6 +1564,18 @@ export class CrmRuntime {
         ? await this.#waha.sendImage(digits, text, media)
         : await this.#waha.sendText(digits, text);
       return result.ok ? { ok: true, providerId: String(result.id ?? "") } : { ok: false, reason: result.reason };
+    }
+    if (["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(channel)) {
+      const accountId = this.#channelAccountRows(channel)[0].id;
+      try {
+        const result = await this.social.action(channel, accountId, "dm", {
+          recipientId: lead.socials?.[channel] ?? lead.handle ?? lead.phone,
+          text,
+        });
+        return { ok: true, providerId: String(result.id ?? result.messageId ?? "") };
+      } catch (error) {
+        return { ok: false, reason: error.plainMessage ?? error.message };
+      }
     }
     return { ok: false, reason: `channel_not_supported:${channel}` };
   }
@@ -1615,6 +1683,419 @@ export class CrmRuntime {
     this.#timer = null;
   }
 
+  // ---- Lead discovery ----------------------------------------------------
+  #discoveryUsage() {
+    const month = new Date(this.#now()).toISOString().slice(0, 7);
+    const usage = this.data.discoveryUsage ?? { month, creditsUsed: 0 };
+    return usage.month === month ? usage : { month, creditsUsed: 0 };
+  }
+
+  discoverySourcesView(entitlement = null) {
+    const settings = this.data.settings.scrape ?? {};
+    const statusFor = (source) => {
+      if (source === "google_maps" || source === "google_places")
+        return this.#secrets.googleApiKey || this.#secrets.mapsApiKey
+          ? { state: "ready", label: "Places API siap" }
+          : { state: "needs_credentials", label: "Isi kunci Google Scrape di Setting Scrape" };
+      if (source === "x")
+        return this.#secrets.xBearerToken
+          ? { state: "ready", label: "Bearer Token X tersimpan" }
+          : { state: "needs_credentials", label: "Isi Bearer Token X di Setting Scrape, atau Apify" };
+      if (source === "web_public") return { state: "ready", label: "URL publik, robots dihormati" };
+      if (source === "linkedin") return { state: "manual_only", label: "Manual bookmarklet lalu impor" };
+      const account = this.#channelAccountRows(source)[0];
+      const linked = this.social.status(source, account.id);
+      if (linked.connected) return { state: "ready", label: linked.label };
+      if (this.#secrets.apifyToken && (settings[`actor_${source}`] || settings.actor))
+        return { state: "ready", label: "Apify siap dengan actor milik user" };
+      return {
+        state: "needs_credentials",
+        label: "Tautkan akun resmi, isi Apify, force URL publik, atau impor manual",
+      };
+    };
+    return {
+      sources: Object.entries(DISCOVERY_SOURCES).map(([id, def]) => ({ id, ...def, ...statusFor(id) })),
+      usage: this.#discoveryUsage(),
+      estimate: estimateDiscovery({ sources: ["instagram"], volumeTarget: 100 }, this.#discoveryUsage(), entitlement),
+      jobs: (this.data.discoveryJobs ?? []).slice(-20).reverse(),
+      candidates: (this.data.discoveryCandidates ?? []).slice(-200).reverse(),
+    };
+  }
+
+  discoveryEstimate(input = {}, entitlement = null) {
+    return estimateDiscovery(input, this.#discoveryUsage(), entitlement);
+  }
+
+  async #fetchPublic(url, { force = false } = {}) {
+    const target = new URL(String(url));
+    if (!["http:", "https:"].includes(target.protocol)) throw new Error("discovery_url_invalid");
+    if (isPrivateHost(target.hostname)) throw new Error("discovery_private_url_blocked");
+    if (/linkedin\.com$/i.test(target.hostname)) throw new Error("discovery_linkedin_server_forbidden");
+    if (!force) {
+      const robotsUrl = `${target.origin}/robots.txt`;
+      const robots = await this.#fetch(robotsUrl, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+      if (robots?.ok && !robotsAllows(await robots.text(), target.pathname))
+        throw Object.assign(new Error("discovery_robots_blocked"), {
+          plainMessage:
+            "robots.txt situs melarang halaman ini. Pakai jalur resmi, Apify, impor manual, atau force dengan persetujuan risiko.",
+        });
+    }
+    const response = await this.#fetch(target, {
+      signal: AbortSignal.timeout(20000),
+      headers: { "user-agent": "CRM-Studio/0.2 lead-discovery" },
+      redirect: "follow",
+    });
+    if (!response.ok)
+      throw Object.assign(new Error("discovery_fetch_failed"), {
+        plainMessage: `Situs menjawab ${response.status}. Periksa URL atau pakai jalur lain.`,
+      });
+    const finalUrl = new URL(response.url || target);
+    if (isPrivateHost(finalUrl.hostname)) throw new Error("discovery_private_url_blocked");
+    return { html: (await response.text()).slice(0, 750000), url: finalUrl.toString() };
+  }
+
+  async #discoveryAdapter(source, input) {
+    const mode = input.mode ?? "official";
+    const volume = Math.min(Math.max(Number(input.volumeTarget ?? 100) || 100, 1), 5000);
+    const queryText = [input.keyword, input.niche, input.location].filter(Boolean).join(" ").trim();
+    if (mode === "manual") {
+      const rows = Array.isArray(input.manualRows) ? input.manualRows : parseCsv(input.manualCsv ?? "");
+      return { rows, reason: rows.length ? null : "Tempel CSV manual atau impor file di Database." };
+    }
+    if (mode === "apify") {
+      const settings = this.data.settings.scrape ?? {};
+      const actor = settings[`actor_${source}`] || settings.actor;
+      if (!this.#secrets.apifyToken || !actor)
+        return { rows: [], reason: "Isi token Apify dan actor sumber ini di Setting Scrape." };
+      const response = await this.#fetch(
+        `https://api.apify.com/v2/acts/${encodeURIComponent(actor)}/run-sync-get-dataset-items?timeout=120`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${this.#secrets.apifyToken}` },
+          body: JSON.stringify({
+            query: queryText,
+            keyword: input.keyword ?? "",
+            location: input.location ?? "",
+            niche: input.niche ?? "",
+            source,
+            maxItems: volume,
+          }),
+          signal: AbortSignal.timeout(130000),
+        },
+      );
+      if (!response.ok)
+        return { rows: [], reason: `Apify menjawab ${response.status}. Periksa token, actor, dan kuota.` };
+      const items = await response.json().catch(() => []);
+      return { rows: (Array.isArray(items) ? items : []).slice(0, volume), reason: null };
+    }
+    if (mode === "force" || source === "web_public") {
+      const url = String(input.url ?? (/^https?:\/\//i.test(input.keyword ?? "") ? input.keyword : "")).trim();
+      if (!url) return { rows: [], reason: "Isi URL publik yang jelas untuk web publik atau force." };
+      const page = await this.#fetchPublic(url, { force: mode === "force" });
+      const found = extractPublicContacts(page.html, page.url);
+      const rows = [];
+      const phones = [...found.phones];
+      for (const email of found.emails)
+        rows.push({
+          name: found.title,
+          email,
+          phone: phones.shift() ?? "",
+          website: page.url,
+          socials: found.socials,
+          basis: "public_web",
+        });
+      for (const phone of phones)
+        rows.push({ name: found.title, phone, website: page.url, socials: found.socials, basis: "public_web" });
+      if (!rows.length && found.title)
+        rows.push({ name: found.title, website: page.url, socials: found.socials, basis: "public_web" });
+      return { rows: rows.slice(0, volume), reason: rows.length ? null : "Halaman terbaca, tidak ada kontak publik." };
+    }
+    if (source === "google_maps" || source === "google_places") {
+      const key = this.#secrets.googleApiKey || this.#secrets.mapsApiKey;
+      if (!key) return { rows: [], reason: "Isi kunci Google Scrape Places API (New) di Setting Scrape." };
+      const rows = await this.google.placesSearch(key, queryText, { maxResultCount: Math.min(volume, 20) });
+      return { rows, reason: rows.length ? null : "Places selesai, tidak ada hasil." };
+    }
+    if (source === "x") {
+      if (!this.#secrets.xBearerToken)
+        return { rows: [], reason: "Isi Bearer Token X di Setting Scrape, atau pilih Apify/manual." };
+      const url = new URL("https://api.x.com/2/tweets/search/recent");
+      url.searchParams.set("query", queryText || "bisnis Indonesia");
+      url.searchParams.set("max_results", String(Math.min(Math.max(volume, 10), 100)));
+      url.searchParams.set("expansions", "author_id");
+      url.searchParams.set("user.fields", "name,username,description,location,url,public_metrics");
+      const response = await this.#fetch(url, {
+        headers: { authorization: `Bearer ${this.#secrets.xBearerToken}` },
+        signal: AbortSignal.timeout(20000),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok)
+        return { rows: [], reason: `X API menjawab ${response.status}. Periksa Bearer Token dan tier API.` };
+      return {
+        rows: (body.includes?.users ?? []).map((u) => ({
+          id: u.id,
+          name: u.name,
+          username: u.username,
+          bio: u.description,
+          city: u.location,
+          website: u.url,
+          followers: u.public_metrics?.followers_count,
+          basis: "x_official_api",
+        })),
+        reason: null,
+      };
+    }
+    if (["instagram", "facebook", "threads", "tiktok"].includes(source)) {
+      const accountId = this.#channelAccountRows(source)[0].id;
+      const status = this.social.status(source, accountId);
+      if (!status.connected)
+        return {
+          rows: [],
+          reason: `${status.label}. ${status.nextStep ?? ""} Pencarian tanpa akun pilih Apify, force URL publik, atau manual.`,
+        };
+      try {
+        const result = await this.social.action(source, accountId, "analytics", { query: queryText });
+        const rows = Array.isArray(result.rows) ? result.rows : result.profile ? [result.profile] : [];
+        return {
+          rows,
+          reason: rows.length
+            ? null
+            : "Akun resmi terhubung, tetapi API resmi channel ini tidak memberi pencarian lead luas. Pakai Apify, force URL publik, atau manual untuk discovery.",
+        };
+      } catch (error) {
+        return { rows: [], reason: error.plainMessage ?? error.message };
+      }
+    }
+    if (source === "linkedin")
+      return {
+        rows: [],
+        reason: "LinkedIn manual bookmarklet di browser user lalu impor CSV. Server tidak meminta linkedin.com.",
+      };
+    return { rows: [], reason: "Sumber discovery tidak dikenal." };
+  }
+
+  async discoveryRun(input = {}, entitlement = null) {
+    const sources = [...new Set((input.sources ?? []).filter((s) => DISCOVERY_SOURCES[s]))];
+    if (!sources.length) throw new Error("discovery_source_missing");
+    const mode = ["official", "apify", "force", "manual"].includes(input.mode) ? input.mode : "official";
+    if (mode === "force" && !input.riskAck)
+      throw Object.assign(new Error("discovery_risk_ack_required"), {
+        plainMessage:
+          "Force butuh persetujuan risiko: dapat melanggar ToS, akun atau IP bisa diblokir, tanggung jawab penuh user.",
+      });
+    if (mode === "apify" && !input.riskAck)
+      throw Object.assign(new Error("discovery_risk_ack_required"), {
+        plainMessage:
+          "Apify memakai actor dan token milik user. Setujui risiko ToS dan blokir platform, tanggung jawab penuh user.",
+      });
+    const estimate = this.discoveryEstimate({ ...input, sources }, entitlement);
+    if (!estimate.withinQuota)
+      throw Object.assign(new Error("discovery_quota_exceeded"), {
+        plainMessage: `Kredit discovery tidak cukup. Butuh ${estimate.credits}, sisa ${estimate.creditsRemaining}. Turunkan volume.`,
+      });
+    const job = {
+      id: randomUUID(),
+      sources,
+      mode,
+      query: {
+        keyword: input.keyword ?? "",
+        location: input.location ?? "",
+        niche: input.niche ?? "",
+        followersMin: input.followersMin ?? null,
+        followersMax: input.followersMax ?? null,
+        engagementMin: input.engagementMin ?? null,
+        hasWebsite: Boolean(input.hasWebsite),
+        hasPhone: Boolean(input.hasPhone),
+        hasEmail: Boolean(input.hasEmail),
+      },
+      estimate,
+      state: "running",
+      reasons: [],
+      raw: 0,
+      kept: 0,
+      duplicates: 0,
+      suppressed: 0,
+      creditsUsed: 0,
+      createdAt: this.#now(),
+      riskAck:
+        mode === "force" || mode === "apify"
+          ? { at: this.#now(), mode, textVersion: "discovery-risk-v1", responsibility: "user" }
+          : null,
+    };
+    let candidates = [];
+    for (const source of sources) {
+      try {
+        const result = await this.#discoveryAdapter(source, { ...input, mode });
+        if (result.reason) job.reasons.push({ source, reason: result.reason });
+        job.raw += result.rows.length;
+        job.creditsUsed += result.rows.length * DISCOVERY_SOURCES[source].creditPerProfile;
+        candidates.push(...result.rows.map((row) => normalizeCandidate(row, source, job.query)));
+      } catch (error) {
+        job.reasons.push({ source, reason: error.plainMessage ?? error.message });
+      }
+    }
+    if (input.enrichWebsite) {
+      let enriched = 0;
+      for (const candidate of candidates) {
+        if (
+          enriched >= 20 ||
+          !candidate.website ||
+          /(instagram|facebook|threads|linkedin|tiktok|x|twitter)\.com/i.test(candidate.website)
+        )
+          continue;
+        try {
+          const page = await this.#fetchPublic(candidate.website, { force: mode === "force" });
+          const found = extractPublicContacts(page.html, page.url);
+          candidate.email ||= found.emails[0] ?? "";
+          candidate.phone ||= found.phones[0] ?? "";
+          candidate.socials = { ...found.socials, ...candidate.socials };
+          candidate.provenance = {
+            ...candidate.provenance,
+            enrichment: "website_public_contact",
+            enrichedAt: this.#now(),
+          };
+          enriched += 1;
+        } catch {}
+      }
+      job.enriched = enriched;
+    }
+    candidates = applyDiscoveryFilters(candidates, job.query);
+    const existingKeys = new Set(this.data.leads.flatMap((lead) => candidateKeys({ ...lead, source: lead.source })));
+    const optoutPhones = new Set(
+      this.data.optouts.map((o) => {
+        const d = String(o.phone ?? "").replace(/\D/g, "");
+        return d.startsWith("0") ? `62${d.slice(1)}` : d;
+      }),
+    );
+    const optoutEmails = new Set(this.data.optouts.map((o) => String(o.email ?? "").toLowerCase()));
+    const seen = new Set();
+    const kept = [];
+    for (const candidate of candidates) {
+      const keys = candidateKeys(candidate);
+      const rawDigits = String(candidate.phone ?? "").replace(/\D/g, "");
+      const phoneDigits = rawDigits.startsWith("0") ? `62${rawDigits.slice(1)}` : rawDigits;
+      if ((phoneDigits && optoutPhones.has(phoneDigits)) || (candidate.email && optoutEmails.has(candidate.email))) {
+        job.suppressed += 1;
+        continue;
+      }
+      if (keys.some((key) => seen.has(key) || existingKeys.has(key))) {
+        job.duplicates += 1;
+        continue;
+      }
+      for (const key of keys) seen.add(key);
+      const quality = scoreCandidate(candidate, job.query);
+      kept.push({
+        id: randomUUID(),
+        jobId: job.id,
+        ...candidate,
+        phone: candidate.phone ? normalizePhone(candidate.phone) : "",
+        score: quality.score,
+        qualityReasons: quality.reasons,
+        state: "kept",
+        createdAt: this.#now(),
+      });
+    }
+    job.kept = kept.length;
+    job.state = kept.length ? "done" : "done_empty";
+    await this.#update((data) => {
+      data.discoveryJobs ??= [];
+      data.discoveryCandidates ??= [];
+      data.discoveryJobs.push(job);
+      data.discoveryCandidates.push(...kept);
+      const usage = this.#discoveryUsage();
+      data.discoveryUsage = { month: usage.month, creditsUsed: usage.creditsUsed + job.creditsUsed };
+      this.#audit(data, "discovery_run", { sources, mode, raw: job.raw, kept: job.kept, creditsUsed: job.creditsUsed });
+    });
+    return { job, candidates: kept };
+  }
+
+  async discoveryCandidateDecision(candidateId, state) {
+    if (!["kept", "rejected"].includes(state)) throw new Error("discovery_candidate_state_invalid");
+    let found = null;
+    await this.#update((data) => {
+      found = (data.discoveryCandidates ?? []).find((c) => c.id === candidateId) ?? null;
+      if (found) found.state = state;
+    });
+    if (!found) throw new Error("discovery_candidate_not_found");
+    return found;
+  }
+
+  discoveryExportCsv(jobId = null) {
+    const rows = (this.data.discoveryCandidates ?? []).filter((c) => !jobId || c.jobId === jobId);
+    return toCsv(
+      rows.map((c) => ({
+        ...c,
+        socials: Object.entries(c.socials ?? {})
+          .map(([k, v]) => `${k}:${v}`)
+          .join(" "),
+      })),
+      [
+        "name",
+        "handle",
+        "phone",
+        "email",
+        "city",
+        "category",
+        "address",
+        "website",
+        "socials",
+        "followers",
+        "engagement",
+        "score",
+        "source",
+      ],
+    );
+  }
+
+  async discoveryCommit({
+    jobId,
+    candidateIds = null,
+    destination = "database",
+    segmentName = "",
+    campaignName = "",
+    template = "",
+    channel = "whatsapp",
+  } = {}) {
+    const candidates = (this.data.discoveryCandidates ?? []).filter(
+      (c) => c.jobId === jobId && c.state === "kept" && (!candidateIds || candidateIds.includes(c.id)),
+    );
+    if (!candidates.length) throw new Error("discovery_no_candidates");
+    if (destination === "export") return { destination, csv: this.discoveryExportCsv(jobId), count: candidates.length };
+    const beforeIds = new Set(this.data.leads.map((l) => l.id));
+    const imported = await this.importRows(candidates, `discovery_${candidates[0].source}`);
+    const leadIds = this.data.leads.filter((l) => !beforeIds.has(l.id)).map((l) => l.id);
+    await this.#update((data) => {
+      for (const candidate of data.discoveryCandidates ?? [])
+        if (candidates.some((c) => c.id === candidate.id)) candidate.state = "imported";
+      this.#audit(data, "discovery_commit", { destination, count: candidates.length, added: imported.added });
+    });
+    if (destination === "database") return { destination, imported, leadIds };
+    const segment = await this.segmentLeads({
+      name: segmentName || `Discovery ${new Date(this.#now()).toISOString().slice(0, 10)}`,
+      leadIds,
+    });
+    if (destination === "segment") return { destination, imported, leadIds, segment };
+    if (destination === "campaign") {
+      const campaign = await this.createCampaign({
+        name: campaignName || segment.name,
+        segmentId: segment.id,
+        channel,
+        template: template || "Halo {name}, kami ingin memperkenalkan layanan kami.",
+      });
+      const run = await this.runCampaign(campaign.id);
+      return {
+        destination,
+        imported,
+        leadIds,
+        segment,
+        campaign: run.campaign,
+        drafted: run.drafted,
+        approvalRequired: true,
+      };
+    }
+    throw new Error("discovery_destination_invalid");
+  }
+
   // ---- Settings ------------------------------------------------------------------
   getSettings(entitlement = null) {
     return {
@@ -1648,14 +2129,39 @@ export class CrmRuntime {
     return this.getSettings();
   }
 
-  async schedulePost({ platform, text, at }) {
+  async schedulePost({ platform, text, at, accountId = null }) {
     const post = {
       id: randomUUID(),
       platform: String(platform),
       text: String(text),
       at: Number(at),
-      state: "queued_no_runtime",
+      accountId,
+      state: "queued",
+      reason: null,
     };
+    if (["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(post.platform) && post.at <= this.#now()) {
+      if (this.data.killSwitch) {
+        post.state = "held";
+        post.reason = "Kill switch aktif.";
+      } else if (isQuietHoursWib(this.#now())) {
+        post.state = "held";
+        post.reason = "Jam tenang 21.00 sampai 08.00 WIB.";
+      } else {
+        try {
+          const result = await this.social.action(
+            post.platform,
+            accountId ?? this.#channelAccountRows(post.platform)[0].id,
+            "post",
+            { text: post.text },
+          );
+          post.state = "sent";
+          post.providerId = result.id ?? null;
+        } catch (error) {
+          post.state = "held";
+          post.reason = error.plainMessage ?? error.message;
+        }
+      }
+    }
     await this.#update((data) => data.scheduledPosts.push(post));
     return post;
   }

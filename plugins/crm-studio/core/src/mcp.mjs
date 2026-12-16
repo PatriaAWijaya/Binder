@@ -42,6 +42,39 @@ export const MCP_PLUGINS = Object.freeze({
         inputSchema: obj({}),
         run: (runtime) => ({ csv: runtime.exportCsv() }),
       },
+      discovery_sources: {
+        description:
+          "Lead discovery sources Instagram X Google Maps Places web public and social, honest route status and credit usage.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.discoverySourcesView(),
+      },
+      discovery_estimate: {
+        description: "Estimate discovery volume, calls, and internal credits before running.",
+        inputSchema: obj({ sources: { type: "array", items: str }, volumeTarget: num }),
+        run: (runtime, args) => runtime.discoveryEstimate(args),
+      },
+      discovery_run: {
+        description:
+          "Run official or manual lead discovery. Apify and force risk acknowledgement are UI-only, never accepted from MCP.",
+        inputSchema: obj({
+          sources: { type: "array", items: str },
+          keyword: str,
+          location: str,
+          niche: str,
+          volumeTarget: num,
+          mode: str,
+          url: str,
+        }),
+        run: (runtime, args) => {
+          if (["apify", "force"].includes(args.mode)) throw new Error("discovery_risk_ack_ui_only");
+          return runtime.discoveryRun({ ...args, riskAck: false });
+        },
+      },
+      discovery_commit: {
+        description: "Commit kept discovery candidates to database, segment, campaign draft approval, or export.",
+        inputSchema: obj({ jobId: str, destination: str, segmentName: str, campaignName: str }, ["jobId"]),
+        run: (runtime, args) => runtime.discoveryCommit(args),
+      },
       scrape_validate: {
         description: "Revalidate lead phone/email; invalid leads move to Tidak valid.",
         inputSchema: obj({}),
@@ -100,7 +133,7 @@ export const MCP_PLUGINS = Object.freeze({
     },
   },
   "crm-channels": {
-    description: "WhatsApp/Telegram/Messenger channels with guardrails",
+    description: "WhatsApp Telegram Google Instagram Facebook Threads LinkedIn TikTok channels with guardrails",
     tools: {
       channel_status: {
         description: "Honest channel status: connected, configured_unverified, or disconnected with reason.",
@@ -121,6 +154,18 @@ export const MCP_PLUGINS = Object.freeze({
         description: "Messenger is not supported standalone yet; returns the honest reason.",
         inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
         run: (runtime, args) => runtime.sendDirect("messenger", args.leadId, args.text),
+      },
+      social_status: {
+        description:
+          "Honest linking status and capabilities for Instagram Facebook Threads LinkedIn TikTok. No secrets.",
+        inputSchema: obj({}),
+        run: (runtime) =>
+          Object.fromEntries(
+            ["instagram", "facebook", "threads", "linkedin", "tiktok"].map((platform) => [
+              platform,
+              runtime.social.status(platform, runtime.channelAccount(platform, `${platform}-1`)?.id ?? `${platform}-1`),
+            ]),
+          ),
       },
       inbox: {
         description: "Chat inbox: funnel counts, threads, pending drafts.",

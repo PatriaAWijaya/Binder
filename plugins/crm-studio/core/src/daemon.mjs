@@ -164,8 +164,9 @@ export async function createDaemon(options) {
     now,
     secrets: channelSecrets,
     waha,
-    fetchImpl: options.googleFetch,
+    fetchImpl: options.fetchImpl ?? options.googleFetch,
     googleEndpoints: options.googleEndpoints,
+    socialEndpoints: options.socialEndpoints,
   });
   let daemonPort = Number(process.env.CRM_STUDIO_PORT ?? 38471);
   const googleRedirectUri = () => `http://127.0.0.1:${daemonPort}/v1/setting/google/callback`;
@@ -386,6 +387,18 @@ export async function createDaemon(options) {
           mcpPlugins: MCP_PLUGIN_IDS,
           mcpToolCounts: MCP_TOOL_COUNTS,
           googleRedirectUri: googleRedirectUri(),
+          socialRedirectUris: Object.fromEntries(
+            ["instagram", "facebook", "threads", "linkedin", "tiktok"].map((platform) => [
+              platform,
+              `http://127.0.0.1:${daemonPort}/v1/setting/social/${platform}/callback`,
+            ]),
+          ),
+          socialWebhookUrls: Object.fromEntries(
+            ["instagram", "facebook", "threads", "linkedin", "tiktok"].map((platform) => [
+              platform,
+              `http://127.0.0.1:${daemonPort}/v1/webhooks/${platform}`,
+            ]),
+          ),
         });
       }
       if (method === "GET" && (path === "/" || path === "/app")) {
@@ -774,6 +787,61 @@ export async function createDaemon(options) {
         );
       }
 
+      const socialCallback = path.match(
+        /^\/v1\/setting\/social\/(instagram|facebook|threads|linkedin|tiktok)\/callback$/,
+      );
+      if (method === "GET" && socialCallback) {
+        let title = "Akun terhubung";
+        let text = "Akun sudah ditautkan ke CRM Studio. Tutup tab ini dan kembali ke aplikasi.";
+        try {
+          await runtime.social.handleCallback({
+            platform: socialCallback[1],
+            code: url.searchParams.get("code"),
+            state: url.searchParams.get("state"),
+            error: url.searchParams.get("error") ?? url.searchParams.get("error_description"),
+          });
+          await persistSecrets();
+        } catch (error) {
+          title = "Penautan belum selesai";
+          text = error.plainMessage ?? "Tekan Tautkan lagi dari aplikasi CRM Studio.";
+        }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return res.end(
+          `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:system-ui;background:#101010;color:#f5f5f5;padding:48px"><h1>${title}</h1><p>${text}</p></body></html>`,
+        );
+      }
+      const socialWebhook = path.match(/^\/v1\/webhooks\/(instagram|facebook|threads|linkedin|tiktok)$/);
+      if (socialWebhook && (method === "GET" || method === "POST")) {
+        try {
+          const body = method === "POST" ? await readJson(req).catch(() => ({})) : {};
+          const result = await runtime.social.handleWebhook(socialWebhook[1], {
+            headers: req.headers,
+            body,
+            query: Object.fromEntries(url.searchParams),
+            rawBody: JSON.stringify(body),
+          });
+          await persistSecrets();
+          if (result.challenge != null) {
+            res.writeHead(200, { "content-type": "text/plain", "cache-control": "no-store" });
+            return res.end(String(result.challenge));
+          }
+          return json(res, 200, result);
+        } catch (error) {
+          return json(res, 403, { error: error.message, message: error.plainMessage ?? null });
+        }
+      }
+      const extensionEvent = path.match(/^\/v1\/extension\/(instagram|facebook|threads|linkedin|tiktok)\/event$/);
+      if (method === "POST" && extensionEvent) {
+        try {
+          const body = await readJson(req);
+          const result = runtime.social.recordExtensionEvent(extensionEvent[1], String(body.accountId ?? ""), body);
+          await persistSecrets();
+          return json(res, 200, result);
+        } catch (error) {
+          return json(res, 403, { error: error.message, message: error.plainMessage ?? null });
+        }
+      }
+
       // Gated menu surfaces with real runtime data. Daemon enforces.
       const menuMatch = path.match(/^\/v1\/(dashboard|database|campaign|chat|setting)(\/.*)?$/);
       if (menuMatch) {
@@ -809,6 +877,7 @@ export async function createDaemon(options) {
                 deletedSegments: runtime.listSegments(true).filter((seg) => seg.deletedAt),
                 identity: runtime.identity(),
                 jobs: runtime.scrapeStatus().jobs,
+                discovery: runtime.discoverySourcesView(entitlement),
               });
             if (method === "GET" && rest === "/export") {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
@@ -832,6 +901,29 @@ export async function createDaemon(options) {
               } catch (error) {
                 return json(res, 400, { error: error.message ?? "file_invalid" });
               }
+            }
+            if (method === "POST" && rest === "/discovery/estimate")
+              return json(res, 200, { estimate: runtime.discoveryEstimate(await readJson(req), entitlement) });
+            if (method === "POST" && rest === "/discovery/run") {
+              try {
+                return json(res, 201, await runtime.discoveryRun(await readJson(req), entitlement));
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            const candidateDecision = rest.match(/^\/discovery\/candidates\/([0-9a-f-]+)\/(keep|reject)$/);
+            if (method === "POST" && candidateDecision)
+              return json(res, 200, {
+                candidate: await runtime.discoveryCandidateDecision(
+                  candidateDecision[1],
+                  candidateDecision[2] === "keep" ? "kept" : "rejected",
+                ),
+              });
+            if (method === "POST" && rest === "/discovery/commit")
+              return json(res, 200, await runtime.discoveryCommit(await readJson(req)));
+            if (method === "GET" && rest === "/discovery/export") {
+              res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
+              return res.end(runtime.discoveryExportCsv(url.searchParams.get("jobId")));
             }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
@@ -923,6 +1015,18 @@ export async function createDaemon(options) {
                 mcpPlugins: MCP_PLUGIN_IDS,
                 mcpToolCounts: MCP_TOOL_COUNTS,
                 googleRedirectUri: googleRedirectUri(),
+                socialRedirectUris: Object.fromEntries(
+                  ["instagram", "facebook", "threads", "linkedin", "tiktok"].map((platform) => [
+                    platform,
+                    `http://127.0.0.1:${daemonPort}/v1/setting/social/${platform}/callback`,
+                  ]),
+                ),
+                socialWebhookUrls: Object.fromEntries(
+                  ["instagram", "facebook", "threads", "linkedin", "tiktok"].map((platform) => [
+                    platform,
+                    `http://127.0.0.1:${daemonPort}/v1/webhooks/${platform}`,
+                  ]),
+                ),
               });
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
@@ -1031,6 +1135,52 @@ export async function createDaemon(options) {
                     200,
                     await runtime.google.placesTest(channelSecrets.googleApiKey || channelSecrets.mapsApiKey),
                   );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            const socialRoute = rest.match(
+              /^\/social\/(instagram|facebook|threads|linkedin|tiktok)\/(credentials|link\/start|unlink|test|action|manual|session|session\/disable|session\/delete|pairing|kill)$/,
+            );
+            if (method === "POST" && socialRoute) {
+              const platform = socialRoute[1];
+              const action = socialRoute[2];
+              const body = await readJson(req).catch(() => ({}));
+              const accountId = String(body.accountId ?? `${platform}-1`);
+              try {
+                let result;
+                if (action === "credentials") result = runtime.social.saveCredentials(platform, accountId, body);
+                else if (action === "link/start")
+                  result = runtime.social.startLink(platform, accountId, { redirectUri: body.redirectUri });
+                else if (action === "unlink") result = await runtime.social.unlink(platform, accountId);
+                else if (action === "test") result = await runtime.social.test(platform, accountId);
+                else if (action === "action" && body.action === "session")
+                  result = runtime.social.sessionAction(platform, accountId, {
+                    ...(body.params ?? {}),
+                    quietHours: runtime.dashboard().quietHours,
+                    killSwitch: runtime.data.killSwitch,
+                  });
+                else if (action === "action")
+                  result = await runtime.social.action(
+                    platform,
+                    accountId,
+                    String(body.action ?? ""),
+                    body.params ?? {},
+                  );
+                else if (action === "manual") result = runtime.social.manualPrepare(platform, accountId, body);
+                else if (action === "session") result = runtime.social.acceptSessionRisk(platform, accountId, body);
+                else if (action === "session/disable")
+                  result = runtime.social.disableSession(platform, accountId, body);
+                else if (action === "session/delete") result = runtime.social.deleteSession(platform, accountId);
+                else if (action === "pairing") result = runtime.social.createPairing(platform, accountId);
+                else if (action === "kill")
+                  result = runtime.social.disableSession(platform, accountId, { deleteCookie: false, kill: true });
+                await persistSecrets();
+                return json(res, 200, {
+                  ok: true,
+                  result,
+                  channelAccounts: await runtime.channelAccountsView(entitlement),
+                });
               } catch (error) {
                 return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
               }

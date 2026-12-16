@@ -290,6 +290,90 @@ for (let round = 1; round <= 3; round += 1) {
     });
     R("Hapus database permanen konfirmasi nama", permSeg.body.deleted === "permanent");
 
+    // Lead discovery wizard
+    R(
+      "Wizard Pencarian leads sumber estimasi filter di UI",
+      [
+        "Pencarian leads",
+        "Perkirakan volume dan kredit",
+        "Follower minimum",
+        "Engagement minimum",
+        "tanggung jawab penuh saya",
+      ].every((t) => html.includes(t)),
+    );
+    const estimate = await api("/v1/database/discovery/estimate", {
+      method: "POST",
+      token: owner,
+      body: { sources: ["instagram", "x", "google_maps", "web_public"], volumeTarget: 100 },
+    });
+    R(
+      "Discovery estimasi volume kredit kuota",
+      estimate.body.estimate.credits === 500 && estimate.body.estimate.withinQuota === true,
+    );
+    const discNoAck = await api("/v1/database/discovery/run", {
+      method: "POST",
+      token: owner,
+      body: { sources: ["instagram"], mode: "apify", keyword: "restoran" },
+    });
+    R(
+      "Discovery Apify force tanpa ack ditahan",
+      discNoAck.status === 400 && discNoAck.body.error === "discovery_risk_ack_required",
+    );
+    const disc = await api("/v1/database/discovery/run", {
+      method: "POST",
+      token: owner,
+      body: {
+        sources: ["instagram"],
+        mode: "manual",
+        keyword: "restoran",
+        location: "Surabaya",
+        niche: "kuliner",
+        followersMin: 1000,
+        volumeTarget: 10,
+        manualCsv:
+          "name,phone,email,city,category,website,handle,followers,engagement\nResto Discovery,081299999999,halo@discovery.id,Surabaya,kuliner,https://discovery.id,restodiscovery,5000,4.5\nResto Dup,081299999999,halo@discovery.id,Surabaya,kuliner,https://discovery.id,restodiscovery,5000,4.5",
+      },
+    });
+    R(
+      "Discovery manual filter dedup skor kandidat",
+      disc.status === 201 &&
+        disc.body.candidates.length === 1 &&
+        disc.body.job.duplicates === 1 &&
+        disc.body.candidates[0].score >= 80,
+    );
+    const discReject = await api(`/v1/database/discovery/candidates/${disc.body.candidates[0].id}/reject`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    const discKeep = await api(`/v1/database/discovery/candidates/${disc.body.candidates[0].id}/keep`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R(
+      "Discovery kandidat tolak simpan",
+      discReject.body.candidate.state === "rejected" && discKeep.body.candidate.state === "kept",
+    );
+    const discCommit = await api("/v1/database/discovery/commit", {
+      method: "POST",
+      token: owner,
+      body: {
+        jobId: disc.body.job.id,
+        destination: "campaign",
+        segmentName: "Discovery Audit",
+        campaignName: "Campaign Discovery Audit",
+      },
+    });
+    R(
+      "Discovery commit Database segmen campaign approval",
+      discCommit.body.imported.added === 1 &&
+        discCommit.body.approvalRequired === true &&
+        discCommit.body.drafted === 1,
+    );
+    const discExport = await api(`/v1/database/discovery/export?jobId=${disc.body.job.id}`, { token: owner });
+    R("Discovery ekspor CSV kandidat", discExport.status === 200 && discExport.text.includes("Resto Discovery"));
+
     // Chat
     const chat = await api("/v1/chat", { token: owner });
     R("Chat inbox + funnel", chat.status === 200 && chat.body.funnel.cold >= 1);
@@ -375,6 +459,87 @@ for (let round = 1; round <= 3; round += 1) {
       body: { accountId: "whatsapp-1" },
     });
     R("Putuskan tautan WhatsApp", waUnlink.status === 200);
+    for (const platform of ["instagram", "facebook", "threads", "linkedin", "tiktok"]) {
+      const cred = await api(`/v1/setting/social/${platform}/credentials`, {
+        method: "POST",
+        token: owner,
+        body: {
+          accountId: `${platform}-1`,
+          appId: "app-synthetic",
+          appSecret: "secret-synthetic",
+          redirectUri: `https://relay.example.id/callback/${platform}`,
+          relayUrl: "https://relay.example.id",
+          reviewState: "development",
+          pageId: "123",
+          igUserId: "123",
+          organizationId: "123",
+        },
+      });
+      const link = await api(`/v1/setting/social/${platform}/link/start`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1`, redirectUri: `https://relay.example.id/callback/${platform}` },
+      });
+      R(
+        `Penautan resmi ${platform} form tersegel OAuth panduan`,
+        cred.status === 200 &&
+          Boolean(link.body.result?.authUrl) &&
+          !JSON.stringify(cred.body).includes("secret-synthetic"),
+      );
+      const manual = await api(`/v1/setting/social/${platform}/manual`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1`, action: "post", text: "Halo" },
+      });
+      R(
+        `Jalur manual aman ${platform}`,
+        manual.status === 200 && Boolean(manual.body.result?.url || manual.body.result?.checklist),
+      );
+      const sessionNoAck = await api(`/v1/setting/social/${platform}/session`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1`, ack: false },
+      });
+      const session = await api(`/v1/setting/social/${platform}/session`, {
+        method: "POST",
+        token: owner,
+        body: {
+          accountId: `${platform}-1`,
+          ack: true,
+          cookie: "session=synthetic",
+          ttlDays: 30,
+          ratePerHour: 10,
+          ratePerDay: 50,
+        },
+      });
+      R(`Jalur sesi ${platform} risiko tercatat maks 30 hari`, sessionNoAck.status === 400 && session.status === 200);
+      const pairing = await api(`/v1/setting/social/${platform}/pairing`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1` },
+      });
+      R(
+        `Pairing extension ${platform}`,
+        pairing.status === 200 && Boolean(pairing.body.result?.pairingToken || pairing.body.result?.code),
+      );
+      const killSocial = await api(`/v1/setting/social/${platform}/kill`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1` },
+      });
+      const deleteSession = await api(`/v1/setting/social/${platform}/session/delete`, {
+        method: "POST",
+        token: owner,
+        body: { accountId: `${platform}-1` },
+      });
+      R(`Kill switch hapus sesi ${platform}`, killSocial.status === 200 && deleteSession.status === 200);
+    }
+    const tiktokDm = await api("/v1/setting/social/tiktok/action", {
+      method: "POST",
+      token: owner,
+      body: { accountId: "tiktok-1", action: "dm", params: { text: "Halo", recipientId: "x" } },
+    });
+    R("TikTok DM unsupported plain bukan palsu", tiktokDm.status === 400);
     const saveScrape = await api("/v1/setting", {
       method: "PUT",
       token: owner,
@@ -418,10 +583,10 @@ for (let round = 1; round <= 3; round += 1) {
     R("Manager suspend user", suspend.body.entitlement.state === "suspended");
     const health = await api("/health", { token: owner });
     R(
-      "Health owner runtime + enam MCP 30 tools",
+      "Health owner runtime + enam MCP 35 tools",
       health.body.entitlement === "owner" &&
         health.body.runtime === "running" &&
-        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 30,
+        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 35,
     );
     R(
       "Tidak ada error mentah/status palsu di UI",

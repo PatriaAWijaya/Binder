@@ -107,3 +107,26 @@ Google Scrape terpisah di Setting Scrape: kunci API tersegel, Places API
 (New) untuk pencarian bisnis Maps, tes koneksi, panduan billing. Custom
 Search ditutup untuk pelanggan baru dan berakhir 1 Januari 2027, jadi
 tidak dipakai sebagai fondasi.
+
+## Lead discovery dan penautan sosial
+
+Database punya wizard Pencarian leads: sumber Instagram, X, Google Maps,
+Google Places, web publik, Facebook, Threads, LinkedIn manual, TikTok.
+Estimasi volume, panggilan, dan kredit internal tampil sebelum jalan.
+Jalur resmi API atau akun tertaut dipakai dulu. Apify memakai token dan
+actor milik user. Force URL publik dan Apify wajib persetujuan risiko ToS
+dan blokir, tanggung jawab penuh user. Filter kata kunci, lokasi, niche,
+follower, engagement, website, telepon, email diterapkan sejauh sumber
+menyediakannya. Enrichment hanya dari website publik lead. Kandidat
+dideduplikasi terhadap Database dan opt-out, diberi skor transparan, lalu
+masuk Database, segmen, campaign draf approval batch pertama, atau ekspor.
+
+Setting Channel Instagram, Facebook, Threads, LinkedIn, TikTok punya tiga
+jalur per kartu akun sesuai batas Basic 1, Business 5, Premium dan Owner 10:
+resmi OAuth dengan App ID dan Secret tersegel, panduan developer, review,
+redirect dan webhook relay HTTPS milik user; manual aman membuka platform
+resmi dan user menekan kirim sendiri; sesi cookie atau extension mati
+default, layar risiko per akun, persetujuan tercatat maksimal 30 hari,
+batas laju, jam tenang, kill switch, berhenti captcha atau checkpoint,
+hapus sesi. Posting, komentar, DM, inbox, analitik hanya diklaim live
+sesudah kredensial, review, dan uji platform nyata berhasil.

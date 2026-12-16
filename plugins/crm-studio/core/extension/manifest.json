@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "CRM Studio Session Bridge",
+  "version": "0.1.0",
+  "description": "Pairing bridge for CRM Studio session mode. Reports heartbeat and captcha or checkpoint so automation stops.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://*.instagram.com/*",
+    "https://*.facebook.com/*",
+    "https://*.threads.net/*",
+    "https://*.linkedin.com/*",
+    "https://*.tiktok.com/*"
+  ],
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.instagram.com/*",
+        "https://*.facebook.com/*",
+        "https://*.threads.net/*",
+        "https://*.linkedin.com/*",
+        "https://*.tiktok.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
