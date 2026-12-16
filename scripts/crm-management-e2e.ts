@@ -11,7 +11,11 @@ import { Effect } from "effect";
 import { createCrm } from "../src/backend/crm/crm";
 import type { CrmStudioCoreState } from "../src/backend/crm/crm-studio-projection";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { crmManagementAllowed, crmManagementAllowedFresh, crmManagementMemberAllowed } from "../src/main/crm-management";
+import {
+  crmManagementAllowed,
+  crmManagementAllowedFresh,
+  crmManagementMemberAllowed,
+} from "../src/main/crm-management";
 import { CrmStudioConnection } from "../src/main/crm-studio-connection";
 
 let passed = 0;
@@ -52,14 +56,18 @@ try {
       verifyFresh: async () => ({ email: "wijaya.patria@gmail.com", emailVerified: false }),
     })),
   );
+  // Missing claim on a fresh validated session: sign-in only happens
+  // through a code sent to that email, so control is proved. Explicit
+  // false above still refuses.
   check(
-    "fresh missing claim refused",
-    !(await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => ({ email: "wijaya.patria@gmail.com" }) })),
+    "fresh missing claim allowed",
+    await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => ({ email: "wijaya.patria@gmail.com" }) }),
   );
   check(
-    "fresh failure refused",
-    !(await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => null })),
+    "cached missing claim menu visible",
+    crmManagementAllowed({ email: () => "wijaya.patria@gmail.com", emailVerified: () => undefined }),
   );
+  check("fresh failure refused", !(await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => null })));
   check(
     "no fresh proof refused",
     !(await crmManagementAllowedFresh({ email: () => "wijaya.patria@gmail.com", emailVerified: () => true })),
@@ -72,7 +80,10 @@ try {
     })),
   );
   // Team member: no verified flag on the record, host fresh proof required.
-  check("team member owner + host fresh allowed", await crmManagementMemberAllowed("wijaya.patria@gmail.com", freshOwner));
+  check(
+    "team member owner + host fresh allowed",
+    await crmManagementMemberAllowed("wijaya.patria@gmail.com", freshOwner),
+  );
   check("team member owner without host proof refused", !(await crmManagementMemberAllowed("wijaya.patria@gmail.com")));
   check("team member non-owner refused", !(await crmManagementMemberAllowed("admin@example.com", freshOwner)));
   check("team member no email refused", !(await crmManagementMemberAllowed(null, freshOwner)));

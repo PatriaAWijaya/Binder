@@ -89,7 +89,42 @@ if (!app.requestSingleInstanceLock()) {
       return { action: "deny" };
     });
     try {
-      await window.loadURL(await daemonUrl());
+      const url = await daemonUrl();
+      await window.loadURL(url);
+      // Owner full access without registration or payment: when owner
+      // entitlement is live (asserted by BINDER or a previous owner
+      // sign-in), exchange the local admin token for a normal UI
+      // session and hand only that session to the page. Poll briefly
+      // because BINDER may activate the owner just after this app
+      // opens. The admin token never reaches the renderer or a log.
+      const injectOwnerSession = async () => {
+        try {
+          const adminToken = readFileSync(join(dataDir(), "admin-token"), "utf8").trim();
+          const res = await fetch(`${url}/v1/admin/owner-session`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-admin-token": adminToken },
+            body: "{}",
+          });
+          if (!res.ok) return false;
+          const body = await res.json();
+          if (!body.token) return false;
+          const changed = await window.webContents.executeJavaScript(
+            `(() => { const next = ${JSON.stringify(body.token)}; if (localStorage.getItem("crmToken") === next) return false; localStorage.setItem("crmToken", next); return true; })()`,
+          );
+          if (changed) await window.loadURL(url);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (!(await injectOwnerSession())) {
+        let attempts = 0;
+        const timer = setInterval(async () => {
+          attempts += 1;
+          if ((await injectOwnerSession()) || attempts >= 40 || window.isDestroyed()) clearInterval(timer);
+        }, 3000);
+        timer.unref?.();
+      }
     } catch (error) {
       dialog.showErrorBox("CRM Studio", `Daemon tidak bisa dimulai. ${String(error?.message ?? error)}`);
     }

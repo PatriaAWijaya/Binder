@@ -29,6 +29,20 @@ async function fixture() {
     authorityKeyFile: keyFile,
     publicKeyHex: publicHex,
     deviceId: "device-1",
+    authFetch: async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (url.endsWith("/v1/auth/email/start")) {
+        return { ok: true, json: async () => ({ challengeId: "chal-1", expiresAt: clock + 600_000 }) };
+      }
+      if (url.endsWith("/v1/auth/email/verify")) {
+        if (body.code !== "123456") return { ok: false, json: async () => ({ error: "bad_code" }) };
+        return {
+          ok: true,
+          json: async () => ({ user: { email: "wijaya.patria@gmail.com" } }), // claim omitted on purpose
+        };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
     startRuntime: async () => {
       runtimeStarts += 1;
       return {};
@@ -209,4 +223,123 @@ test("unique nominal and refund eligibility units", () => {
   assert.equal(refundEligible({ id: "1", state: "verified" }, []).eligible, true);
   assert.equal(refundEligible({ id: "1", state: "verified" }, [{ orderId: "1", result: "success" }]).eligible, false);
   assert.equal(refundEligible({ id: "1", state: "verified" }, [{ orderId: "1", result: "failed" }]).eligible, true);
+});
+
+test("owner activates from BINDER assertion without registration or payment", async () => {
+  const f = await fixture();
+  try {
+    // No admin token: refused. Non-owner email: refused. Stale proof: refused.
+    let res = await f.api("/v1/admin/owner-activate", {
+      method: "POST",
+      body: { email: "wijaya.patria@gmail.com", verifiedAt: 1_800_000_000_000 },
+    });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/admin/owner-activate", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "buyer@example.com", verifiedAt: 1_800_000_000_000 },
+    });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/admin/owner-activate", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "wijaya.patria@gmail.com", verifiedAt: 1_800_000_000_000 - 11 * 60 * 1000 },
+    });
+    assert.equal(res.status, 400);
+    // Owner session before activation: refused.
+    res = await f.api("/v1/admin/owner-session", { method: "POST", admin: f.adminToken, body: {} });
+    assert.equal(res.status, 403);
+
+    res = await f.api("/v1/admin/owner-activate", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "wijaya.patria@gmail.com", verifiedAt: 1_800_000_000_000 },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.entitlement.state, "owner");
+    assert.equal(res.body.runtime, "running");
+    assert.equal(f.runtime().starts, 1);
+
+    const health = await f.api("/health");
+    assert.equal(health.body.entitlement, "owner");
+    assert.equal(health.body.runtime, "running");
+
+    // Shell exchange mints a UI session; menus open with it.
+    res = await f.api("/v1/admin/owner-session", { method: "POST", admin: f.adminToken, body: {} });
+    assert.equal(res.status, 200);
+    const token = res.body.token;
+    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+      const menuRes = await f.api(`/v1/${menu}`, { token });
+      assert.equal(menuRes.status, 200, menu);
+    }
+    // Six MCP plugins answer tools/list under owner entitlement.
+    const mcpToken = (await readFile(join(f.dataDir, "mcp-token"), "utf8")).trim();
+    let totalTools = 0;
+    for (const id of ["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"]) {
+      const mcpRes = await fetch(`${f.daemon.url}/mcp/${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${mcpToken}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      });
+      assert.equal(mcpRes.status, 200, id);
+      const mcpBody = await mcpRes.json();
+      totalTools += mcpBody.result.tools.length;
+    }
+    assert.equal(totalTools, 30);
+    // No order was created for the owner.
+    const orders = await f.api("/v1/orders", { token });
+    assert.equal(orders.body.orders.length, 0);
+  } finally {
+    await f.daemon.close();
+  }
+});
+
+test("standalone owner sign-in activates owner, non-owner refused", async () => {
+  const f = await fixture();
+  try {
+    let res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "buyer@example.com" } });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    assert.equal(res.status, 200);
+    res = await f.api("/v1/auth/owner-login/verify", {
+      method: "POST",
+      body: { challengeId: res.body.challengeId, code: "000000" },
+    });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/auth/owner-login/verify", {
+      method: "POST",
+      body: { challengeId: "chal-1", code: "123456" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.entitlement.state, "owner");
+    assert.ok(res.body.token);
+    const dash = await f.api("/v1/dashboard", { token: res.body.token });
+    assert.equal(dash.status, 200);
+  } finally {
+    await f.daemon.close();
+  }
+});
+
+test("tampered owner lease does not grant owner after restart", async () => {
+  const f = await fixture();
+  const dataDir = f.dataDir;
+  await f.api("/v1/admin/owner-activate", {
+    method: "POST",
+    admin: f.adminToken,
+    body: { email: "wijaya.patria@gmail.com", verifiedAt: 1_800_000_000_000 },
+  });
+  await f.daemon.close();
+  const statePath = join(dataDir, "core-state.json");
+  const state = JSON.parse(await readFile(statePath, "utf8"));
+  state.ownerLease.claims.expiresAt += 365 * 24 * 60 * 60 * 1000; // forged extension
+  state.accounts = {}; // and no verified account to fall back on
+  await writeFile(statePath, JSON.stringify(state));
+  const daemon = await createDaemon({ dataDir, now: () => 1_800_000_000_000 });
+  try {
+    const health = await (await fetch(`${daemon.url}/health`)).json();
+    assert.notEqual(health.entitlement, "owner");
+    assert.equal(health.runtime, "stopped");
+  } finally {
+    await daemon.close();
+  }
 });

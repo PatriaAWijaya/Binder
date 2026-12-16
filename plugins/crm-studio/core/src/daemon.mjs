@@ -11,7 +11,7 @@
 // present locally; without it, verification stops at "verified" and token
 // issuance is reported pending instead of being faked.
 
-import { createHmac, createPrivateKey, randomBytes, randomUUID, sign } from "node:crypto";
+import { createHmac, createPrivateKey, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -28,6 +28,8 @@ import {
   MENUS,
   normalizeEmail,
   ORDER_TTL_MS,
+  OWNER_EMAIL,
+  OWNER_LEASE_MS,
   orderExpired,
   refundEligible,
   safeEqualHex,
@@ -78,6 +80,11 @@ export async function createDaemon(options) {
     authorityKeyFile = process.env.CRM_AUTHORITY_KEY_FILE ?? null,
     publicKeyHex = undefined,
     deviceId = null,
+    // Account service for the standalone owner sign-in. The owner proves
+    // control of the owner email there; no CRM registration code, outbox
+    // file, payment, or licence code is involved. Injectable for tests.
+    authApiUrl = process.env.CRM_AUTH_API_URL ?? "https://api.openbot.run",
+    authFetch = (...args) => fetch(...args),
   } = options;
   await ensureDir(dataDir);
   await ensureDir(join(dataDir, "proofs"));
@@ -93,6 +100,7 @@ export async function createDaemon(options) {
     activations: [],
     deviceMoves: [],
     token: null, // signed entitlement token for this installation
+    ownerLease: null, // signed owner lease { claims, signature } or null
     lastSyncAt: 0,
     audit: [],
   });
@@ -119,6 +127,30 @@ export async function createDaemon(options) {
     mcpToken = randomBytes(24).toString("base64url");
     await writeFile(join(dataDir, "mcp-token"), mcpToken, { mode: 0o600 });
   }
+  // Installation keypair signs the owner lease. The private key stays in
+  // this data folder (0600) and never enters a bundle; the lease in
+  // core-state.json is therefore tamper-evident against casual state
+  // edits. The trust boundary remains the local user account: whoever
+  // can read this folder can already read the admin and MCP tokens.
+  let ownerLeaseKey;
+  let ownerLeasePublicHex;
+  try {
+    const pem = await readFile(join(dataDir, "owner-lease-key.pem"), "utf8");
+    ownerLeaseKey = createPrivateKey(pem);
+    const { createPublicKey } = await import("node:crypto");
+    ownerLeasePublicHex = createPublicKey(ownerLeaseKey)
+      .export({ format: "der", type: "spki" })
+      .subarray(-32)
+      .toString("hex");
+  } catch {
+    const pair = generateKeyPairSync("ed25519");
+    ownerLeaseKey = pair.privateKey;
+    ownerLeasePublicHex = pair.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex");
+    await writeFile(join(dataDir, "owner-lease-key.pem"), ownerLeaseKey.export({ format: "pem", type: "pkcs8" }), {
+      mode: 0o600,
+    });
+  }
+
   // Channel secrets: 0600 file outside runtime-state.json, env override.
   let channelSecrets = {};
   try {
@@ -147,6 +179,10 @@ export async function createDaemon(options) {
       if (data.audit.length > 1000) data.audit.splice(0, data.audit.length - 1000);
     });
 
+  function ownerLeaseClaims() {
+    return store.data.ownerLease ? verifyEntitlementToken(store.data.ownerLease, ownerLeasePublicHex) : null;
+  }
+
   function entitlementFor(email) {
     const claims = store.data.token ? verifyEntitlementToken(store.data.token, publicKeyHex) : null;
     return evaluateEntitlement({
@@ -155,12 +191,64 @@ export async function createDaemon(options) {
       deviceId: deviceId ?? store.data.deviceId ?? null,
       now: now(),
       lastSyncAt: store.data.lastSyncAt,
+      ownerLease: ownerLeaseClaims(),
     });
+  }
+
+  /**
+   * Owner activation from a verified identity proof. Callers must have
+   * proved control of the owner email first: BINDER through its fresh
+   * account-service session (admin-token route below), or the standalone
+   * owner sign-in through the account service email code. Issues a
+   * signed 30-day lease, marks the owner account verified, starts the
+   * runtime. No registration, payment, or licence code for the owner.
+   */
+  async function activateOwner(proofSource) {
+    const issuedAt = now();
+    const claims = {
+      kind: "owner",
+      email: OWNER_EMAIL,
+      proofSource,
+      deviceId: deviceId ?? store.data.deviceId ?? null,
+      issuedAt,
+      expiresAt: issuedAt + OWNER_LEASE_MS,
+      jti: randomUUID(),
+    };
+    const signature = sign(null, canonicalTokenPayload(claims), ownerLeaseKey).toString("base64url");
+    await store.update((data) => {
+      data.ownerLease = { claims, signature };
+      data.accounts[OWNER_EMAIL] ??= { email: OWNER_EMAIL, verifiedAt: null, createdAt: issuedAt };
+      data.accounts[OWNER_EMAIL].verifiedAt = issuedAt;
+      data.deviceId ??= deviceId ?? randomUUID();
+    });
+    await audit("owner_activated", { proofSource });
+    const entitlement = await syncRuntime(OWNER_EMAIL);
+    return { entitlement, runtime: runtimeState, leaseExpiresAt: claims.expiresAt };
+  }
+
+  /** Mints a UI session for the owner while owner entitlement is live. */
+  async function mintOwnerSession() {
+    // Lease or a locally verified owner account only. entitlementFor
+    // treats its argument as an already verified email, so passing the
+    // owner address here would mint a session from nothing.
+    const leaseLive = entitlementFor(null).state === "owner";
+    const accountVerified = Boolean(store.data.accounts[OWNER_EMAIL]?.verifiedAt);
+    if (!leaseLive && !accountVerified) return null;
+    const token = randomBytes(32).toString("base64url");
+    await store.update((data) => {
+      for (const [hash, session] of Object.entries(data.sessions)) {
+        if (session.email === OWNER_EMAIL && session.via === "owner_shell") delete data.sessions[hash];
+      }
+      data.sessions[hashSecret(token)] = { email: OWNER_EMAIL, createdAt: now(), via: "owner_shell" };
+    });
+    return token;
   }
 
   /** Installation-level entitlement for MCP/worker: any verified account
    * whose entitlement allows runtime (owner, or token holder). */
   function installationEntitlement() {
+    const leaseEntitlement = entitlementFor(null);
+    if (leaseEntitlement.runtime) return leaseEntitlement;
     for (const account of Object.values(store.data.accounts)) {
       if (!account.verifiedAt) continue;
       const entitlement = entitlementFor(account.email);
@@ -191,6 +279,13 @@ export async function createDaemon(options) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) return null;
     return store.data.sessions[hashSecret(token)]?.email ?? null;
+  }
+
+  /** Admin token header only, never a session: owner activation and the
+   * owner UI session exchange are local-machine operations. */
+  function hasAdminToken(req) {
+    const presented = req.headers["x-admin-token"];
+    return typeof presented === "string" && safeEqualHex(hashSecret(presented), hashSecret(adminToken));
   }
 
   function isAdmin(req) {
@@ -270,6 +365,7 @@ export async function createDaemon(options) {
         return json(res, 200, {
           ok: true,
           runtime: runtimeState,
+          entitlement: installationEntitlement().state,
           taxMode: TAX_MODE,
           mcpPlugins: MCP_PLUGIN_IDS,
           mcpToolCounts: MCP_TOOL_COUNTS,
@@ -292,6 +388,71 @@ export async function createDaemon(options) {
           taxNote: "PPN belum divonis: harga belum diputuskan termasuk pajak atau belum.",
           menus: MENUS,
         });
+      }
+
+      // Owner activation asserted by BINDER after it validated its own
+      // signed-in session fresh against the account service. The BINDER
+      // session token itself is never sent here; the local admin token
+      // (0600 file in the shared data folder) authenticates the call.
+      if (method === "POST" && path === "/v1/admin/owner-activate") {
+        if (!hasAdminToken(req)) return json(res, 403, { error: "admin_token_only" });
+        const body = await readJson(req);
+        if (!isOwnerEmail(body.email)) return json(res, 403, { error: "not_owner" });
+        const verifiedAt = Number(body.verifiedAt);
+        if (!Number.isFinite(verifiedAt) || Math.abs(now() - verifiedAt) > 10 * 60 * 1000)
+          return json(res, 400, { error: "stale_proof" });
+        const result = await activateOwner("binder_session");
+        return json(res, 200, { ok: true, ...result });
+      }
+      // Standalone shell exchanges the local admin token for a normal UI
+      // session while owner entitlement is live, so the owner never sees
+      // a registration form. Renderer never sees the admin token.
+      if (method === "POST" && path === "/v1/admin/owner-session") {
+        if (!hasAdminToken(req)) return json(res, 403, { error: "admin_token_only" });
+        const token = await mintOwnerSession();
+        if (!token) return json(res, 403, { error: "owner_not_active" });
+        return json(res, 200, { ok: true, token, email: OWNER_EMAIL });
+      }
+
+      // Standalone owner sign-in: the account service emails a code to
+      // the owner address and verifies it. Only the owner email may use
+      // this path; everyone else registers and pays by bank transfer.
+      if (method === "POST" && path === "/v1/auth/owner-login/start") {
+        const { email: rawEmail } = await readJson(req);
+        if (!isOwnerEmail(rawEmail)) return json(res, 403, { error: "owner_only_use_registration" });
+        try {
+          const upstream = await authFetch(`${authApiUrl}/v1/auth/email/start`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
+            body: JSON.stringify({ email: OWNER_EMAIL }),
+          });
+          const body = await upstream.json().catch(() => ({}));
+          if (!upstream.ok || !body.challengeId) return json(res, 502, { error: "owner_login_unavailable" });
+          return json(res, 200, { ok: true, challengeId: body.challengeId, expiresAt: body.expiresAt ?? null });
+        } catch {
+          return json(res, 502, { error: "owner_login_unavailable" });
+        }
+      }
+      if (method === "POST" && path === "/v1/auth/owner-login/verify") {
+        const { challengeId, code } = await readJson(req);
+        try {
+          const upstream = await authFetch(`${authApiUrl}/v1/auth/email/verify`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ challengeId: String(challengeId ?? ""), code: String(code ?? "") }),
+          });
+          const body = await upstream.json().catch(() => ({}));
+          const user = body.user ?? {};
+          // A code sent to the owner email proves control of it; an
+          // explicit unverified claim still refuses.
+          if (!upstream.ok || !isOwnerEmail(user.email) || user.emailVerified === false)
+            return json(res, 403, { error: "owner_login_refused" });
+        } catch {
+          return json(res, 502, { error: "owner_login_unavailable" });
+        }
+        const result = await activateOwner("standalone_login");
+        const token = await mintOwnerSession();
+        return json(res, 200, { ok: true, token, email: OWNER_EMAIL, ...result });
       }
 
       // Registration with verified email.

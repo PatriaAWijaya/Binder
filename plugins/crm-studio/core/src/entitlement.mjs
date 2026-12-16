@@ -24,6 +24,11 @@ export const TERM_MS = 365 * 24 * 60 * 60 * 1000;
 export const GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const LEASE_MS = 30 * 24 * 60 * 60 * 1000;
+/** Owner lease: issued locally after a verified owner identity proof
+ * (BINDER session or standalone owner sign-in), renewed on each proof.
+ * Seven days of grace after expiry so a short offline stretch or a
+ * closed BINDER does not lock the owner out mid-work. */
+export const OWNER_LEASE_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_DEVICE_MOVES_PER_YEAR = 2;
 export const MENUS = Object.freeze(["dashboard", "database", "campaign", "chat", "setting"]);
 // PPN (VAT) treatment is not decided yet. The UI and admin must show this
@@ -141,7 +146,7 @@ export function verifyEntitlementToken(token, publicKeyHex = LICENCE_PUBLIC_KEY_
  * Input claims come from a verified token (or null). `verifiedEmail` is the
  * locally verified registration email; the owner path needs it to match.
  */
-export function evaluateEntitlement({ claims, verifiedEmail, deviceId, now, lastSyncAt }) {
+export function evaluateEntitlement({ claims, verifiedEmail, deviceId, now, lastSyncAt, ownerLease = null }) {
   const locked = (state, reason) => ({
     state,
     reason,
@@ -152,7 +157,17 @@ export function evaluateEntitlement({ claims, verifiedEmail, deviceId, now, last
     validUntil: null,
   });
 
-  if (isOwnerEmail(verifiedEmail)) {
+  // Owner: a locally verified owner account, or a signed owner lease
+  // (signature checked by the caller) while no other account is signed
+  // in. A lease never upgrades a different signed-in user to owner.
+  const leaseValid =
+    ownerLease &&
+    ownerLease.kind === "owner" &&
+    isOwnerEmail(ownerLease.email) &&
+    Number.isFinite(Number(ownerLease.expiresAt)) &&
+    now <= Number(ownerLease.expiresAt) + GRACE_MS &&
+    (!ownerLease.deviceId || !deviceId || ownerLease.deviceId === deviceId);
+  if (isOwnerEmail(verifiedEmail) || (leaseValid && !verifiedEmail)) {
     return {
       state: "owner",
       reason: null,

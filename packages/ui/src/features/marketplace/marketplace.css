@@ -162,15 +162,24 @@ body[data-skills-marketplace] :is(.integration-dialog-backdrop, .integration-wiz
   margin-inline: auto;
 }
 
-.skills-marketplace-error {
+/* Notice and error stack in one sticky column; two sticky siblings
+   would pin to the same bottom offset and overlap. */
+.skills-marketplace-toasts {
   position: sticky;
   bottom: var(--openbot-space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--openbot-space-2);
+}
+
+.skills-marketplace-error {
   display: flex;
   align-items: center;
   gap: var(--openbot-space-2);
   width: fit-content;
   max-width: calc(100% - 32px);
-  margin: 0 auto var(--openbot-space-4);
+  margin: 0 auto;
   padding-block: var(--openbot-space-1);
   padding-inline: var(--openbot-space-3) var(--openbot-space-1);
   border: 1px solid var(--openbot-danger);
