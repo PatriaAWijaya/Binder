@@ -53,6 +53,16 @@ export function AppAction(props: {
     if (refused()) return t("provider.account.signInAgain");
     return attention() ? t("marketplace.app.reconnect") : t("marketplace.app.connect");
   };
+  const onOwnPage = () => {
+    const view = props.scope.nav.state.stack.at(-1);
+    return view?.kind === "app" && view.id === props.app.id;
+  };
+  const connectorDeadHere = () => {
+    const app = props.app;
+    if (app.kind !== "connector" || !onOwnPage()) return false;
+    const connector = model().connector(app.connector);
+    return !(app.status === "idle" && connector?.ready() && connector.connect);
+  };
   const connect = () => {
     const app = props.app;
     /* A connector's page owns its dialogs: the GitHub device code, a password manager's setup. A
@@ -92,7 +102,7 @@ export function AppAction(props: {
           the app page shows Connect as busy; a list leaves it out. */}
       <Show
         when={
-          props.app.kind === "connector" ||
+          (props.app.kind === "connector" && !connectorDeadHere()) ||
           (props.app.kind === "plugin" &&
             !pluginNeedsMac(model(), props.app.plugin) &&
             (model().canConnectApps() || (!list() && checking())))

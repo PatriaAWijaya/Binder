@@ -86,5 +86,5 @@ export function claimedByPlugin(config: McpServerConfig, plugin: MobilePlugin): 
 }
 
 export function pluginInstalled(plugin: MobilePlugin, servers: readonly McpServerConfig[]): boolean {
-  return plugin.apps.every((app) => servers.some((config) => isPluginAppConfig(config, app)));
+  return plugin.apps.every((app) => servers.some((config) => config.enabled && isPluginAppConfig(config, app)));
 }

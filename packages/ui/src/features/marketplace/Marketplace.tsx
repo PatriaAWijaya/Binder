@@ -237,6 +237,13 @@ function MarketplaceWindow(props: MarketplaceProps) {
             )}
           </Show>
         </div>
+        <Show when={props.model.notice()}>
+          {(message) => (
+            <div class="skills-marketplace-error" role="status">
+              <span>{message()}</span>
+            </div>
+          )}
+        </Show>
         <Show when={props.model.error()}>
           {(message) => (
             <div class="skills-marketplace-error">

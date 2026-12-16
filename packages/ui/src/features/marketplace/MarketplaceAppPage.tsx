@@ -269,7 +269,7 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
         />
       }
       danger={
-        <Show when={props.app.status !== "idle" && model().canConnectApps()}>
+        <Show when={props.app.id !== "crm-studio" && props.app.status !== "idle" && model().canConnectApps()}>
           <DangerZone
             title={t("marketplace.app.disconnect.title", { name: props.app.name })}
             description={t("marketplace.app.disconnect.description", { name: props.app.name })}

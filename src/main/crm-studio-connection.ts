@@ -166,7 +166,12 @@ export class CrmStudioConnection {
   /** Opens the standalone app. Absent app: returns status for install guidance. */
   async openStandalone(openPath: (path: string) => Promise<string>): Promise<CrmStudioStatus> {
     const path = await crmStudioStandalonePath();
-    if (path) await openPath(path);
+    if (path) {
+      // Electron shell.openPath resolves with an error string, empty on
+      // success. Surface it: a Connect click must never fail silently.
+      const failure = await openPath(path);
+      if (failure) throw new Error(failure);
+    }
     return this.snapshot();
   }
 

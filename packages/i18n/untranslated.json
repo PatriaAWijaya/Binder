@@ -5629,6 +5629,22 @@
     "tr",
     "zh"
   ],
+  "plugin.crmStudio.downloadStandalone": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
   "plugin.crmStudio.entitlementActive": [
     "ar",
     "de",
@@ -5762,6 +5778,22 @@
     "zh"
   ],
   "plugin.crmStudio.openStandalone": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
+  "plugin.crmStudio.openedStandalone": [
     "ar",
     "de",
     "es",

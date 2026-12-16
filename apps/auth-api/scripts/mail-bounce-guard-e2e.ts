@@ -9,7 +9,7 @@ import { pruneExpiredAuthData } from "../src/server/auth-data-retention";
 import { AuthService, AuthServiceError } from "../src/server/auth-service";
 import { D1AuthRepository } from "../src/server/d1-auth-repository";
 import { EmailDeliveryError } from "../src/server/email-delivery";
-import { createD1MailGuard, mailAddressHasher } from "../src/server/mail-guard";
+import { mailAddressHasherFor, mailGuardFor } from "../src/server/mail-guard";
 import { checkMailReputation } from "../src/server/mail-reputation-alert";
 import { handleResendWebhook, ResendWebhookError } from "../src/server/resend-webhook";
 
@@ -105,8 +105,10 @@ const proxy = await getPlatformProxy<{ DB: D1Database }>({
 
 try {
   const database = proxy.env.DB;
-  const addressHash = mailAddressHasher("mail-bounce-guard-e2e-secret");
-  const mailGuard = createD1MailGuard(database, addressHash);
+  const bindings = { DB: database, SITE_REPORT_HASH_SECRET: "mail-bounce-guard-e2e-secret" };
+  const addressHash = mailAddressHasherFor(bindings);
+  if (!addressHash) throw new Error("mail address hasher unavailable");
+  const mailGuard = mailGuardFor(bindings);
   const webhookSecret = randomSecret();
   let clock = START;
   const sent: string[] = [];

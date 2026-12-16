@@ -2,6 +2,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AddedAgent,
   ClientAgentSummary,
+  CrmStudioStatus,
   GithubSkillSource,
   InstalledSkill,
   LocalToolId,
@@ -84,6 +85,12 @@ import type { ConnectorRegistry } from "../connectors/connector-registry";
 import type { McpServerSignIn, McpServerTools } from "../servers/mcp-server-tools";
 import { mcpSignInRecord } from "../servers/mcp-servers";
 import { desktopMarketplaceCalls, type MarketplaceCalls, type MarketplaceSignInRelay } from "./marketplace-calls";
+import {
+  CRM_STUDIO_DOWNLOAD_URL,
+  crmConnectOutcome,
+  crmPluginStatus,
+  isLegacyCrmStudioMcpRow,
+} from "./marketplace-crm-connect";
 import { createPluginAppConfig } from "./marketplace-plugin-catalog";
 import { localizedPlugin } from "./marketplace-plugin-text";
 import { agentHomeCache, marketplaceErrorMessage, skillHomeCache } from "./marketplace-shared";
@@ -641,7 +648,10 @@ export function createMarketplaceController(
   ): Promise<McpServerConfig | null> {
     const tool = localToolOf(plugin);
     const install = calls().localTools?.install;
-    if (!tool || !install) return null;
+    if (!tool || !install) {
+      setError(t("marketplace.error.actionFailed"));
+      return null;
+    }
     if (confirmLicense && tool === "remotion" && !(await confirmRemotionLicense(plugin.name))) return null;
     const installed = await run(() => install({ tool }));
     if (!installed) return null;
@@ -1007,6 +1017,40 @@ export function createMarketplaceController(
     heldApp(app) ? undefined : servers().find((row) => row.name === app.server.name);
   /** Which held http rows have a sign-in, by row id. Read with the rows. */
   const [signIns, setSignIns] = createSignal<Readonly<Record<string, McpSignInState>>>({});
+  /* CRM Studio status comes from its standalone daemon, never from a saved
+     MCP row: the list, the Connect button and the connection panel all read
+     the same plain state. */
+  const [crmStudioStatus, setCrmStudioStatus] = createSignal<CrmStudioStatus | null>(null);
+  async function refreshCrmStudioStatus(): Promise<CrmStudioStatus | null> {
+    const status =
+      (await calls()
+        .checkCrmStudio?.()
+        .catch(() => null)) ?? null;
+    setCrmStudioStatus(status);
+    return status;
+  }
+  /**
+   * Profile migration: the pre-standalone catalog saved a custom MCP row
+   * `crm-studio` running `~/.crm-studio/bin/crm-studio-mcp`. That binary is
+   * gone and the row only ever showed a false Enabled. Remove exactly that
+   * row through the host, leaving every other row and profile data alone.
+   */
+  async function migrateLegacyCrmStudioRows(
+    serverId: string,
+    configs: readonly McpServerConfig[],
+  ): Promise<readonly McpServerConfig[]> {
+    if (!props.crmLocalSurface || !calls().crmConnection) return configs;
+    let current = configs;
+    for (const row of configs.filter(isLegacyCrmStudioMcpRow)) {
+      try {
+        current = await calls().mcp.removeMcpServer({ mcpServerId: row.id }, serverId);
+      } catch (cause) {
+        setError(marketplaceErrorMessage(cause), cause);
+        current = current.filter((held) => held.id !== row.id);
+      }
+    }
+    return current;
+  }
   /**
    * An app on a fixed address that signs in with a browser can have more than one account, when the
    * host keeps a separate sign-in for each one. An app whose address the user types has one.
@@ -1048,9 +1092,10 @@ export function createMarketplaceController(
    * attention, and so does an app whose server refused its sign-in.
    */
   function pluginStatus(plugin: MarketplacePluginDetail): MarketplaceAppStatus {
+    if (plugin.slug === "crm-studio") return crmPluginStatus(crmStudioStatus());
     if (plugin.apps.some((app) => appConnection(app).signInNeeded)) return "attention";
     const parts = [
-      ...plugin.apps.map((app) => Boolean(heldApp(app))),
+      ...plugin.apps.map((app) => heldApp(app)?.enabled === true),
       ...plugin.skills.map((skill) => pluginSkillHeld(skill.id)),
     ];
     if (parts.length > 0 && parts.every(Boolean)) return "connected";
@@ -1098,7 +1143,11 @@ export function createMarketplaceController(
       ),
       // A row that no catalog app claims is a server the user added, a token plugin's row among them.
       ...servers()
-        .filter((server) => !plugins.some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app))))
+        .filter(
+          (server) =>
+            !isLegacyCrmStudioMcpRow(server) &&
+            !plugins.some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app))),
+        )
         .map(
           (server): MarketplaceApp => ({
             kind: "custom",
@@ -1126,7 +1175,8 @@ export function createMarketplaceController(
       listSignIns(serverId),
     ]);
     if (!configs || request !== serversRead) return;
-    setServers(configs);
+    setServers(await migrateLegacyCrmStudioRows(serverId, configs));
+    void refreshCrmStudioStatus();
     if (signInRequest === signInsRead) setSignIns(states);
     setServersReadFor(serverId);
   }
@@ -1257,6 +1307,7 @@ export function createMarketplaceController(
     const saved = savedKeyFlow(here, row);
     const [first, ...rest] = saved ? [saved, ...here.filter((flow) => flow !== saved)] : here;
     if (!first) return Promise.resolve(config);
+    untrack(connecting)?.settle(null);
     return new Promise((resolve) => {
       setConnecting({
         subject: { name: app.name, iconUrl: app.iconUrl, config },
@@ -1653,6 +1704,71 @@ export function createMarketplaceController(
   }
 
   /**
+   * Connect for CRM Studio, the exact click in the Marketplace list and on
+   * its page. CRM Studio is standalone with its own UI; BINDER only
+   * connects to its daemon and registers the six MCP tools while it runs
+   * and the licence is active, so Connect never saves a catalog server row.
+   * Every click does something visible: absent opens the download guide,
+   * installed opens the standalone app and starts its daemon, then the
+   * plain daemon, licence and MCP state is reported. Registration,
+   * payment and the owner account finish inside the standalone app.
+   */
+  async function connectCrmStudio(plugin: MarketplacePluginDetail): Promise<boolean> {
+    const key = `app:${plugin.slug}`;
+    if (busy[key]) {
+      setNotice(t("plugin.crmStudio.checking"));
+      return false;
+    }
+    mark(key, true);
+    setError(null);
+    try {
+      const serverId = props.pluginServerId;
+      if (serverId) setServers(await migrateLegacyCrmStudioRows(serverId, servers()));
+      let status = await refreshCrmStudioStatus();
+      let outcome = crmConnectOutcome(status);
+      if (outcome.kind === "absent" || !calls().openCrmStudio) {
+        await run(() => calls().openUrl(CRM_STUDIO_DOWNLOAD_URL));
+        setError(t("plugin.crmStudio.installGuide"));
+        return false;
+      }
+      if (outcome.connected) {
+        setNotice(t("marketplace.notice.appConnected", { name: plugin.name }));
+        return true;
+      }
+      status = (await calls().openCrmStudio?.()) ?? status;
+      setCrmStudioStatus(status);
+      // The standalone app starts its daemon after opening; poll the same
+      // status the panel reads until the MCP tools register or time runs out.
+      for (let attempt = 0; attempt < 12 && !crmConnectOutcome(status).connected; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        status = (await refreshCrmStudioStatus()) ?? status;
+      }
+      outcome = crmConnectOutcome(status);
+      if (outcome.connected) {
+        setNotice(t("marketplace.notice.appConnected", { name: plugin.name }));
+        return true;
+      }
+      if (outcome.kind === "absent") {
+        await run(() => calls().openUrl(CRM_STUDIO_DOWNLOAD_URL));
+        setError(t("plugin.crmStudio.installGuide"));
+        return false;
+      }
+      if (outcome.kind === "setup" || outcome.kind === "expired") {
+        setNotice(t("plugin.crmStudio.openedStandalone"));
+        setError(t(outcome.messageKey));
+        return false;
+      }
+      setError(t(outcome.messageKey));
+      return false;
+    } catch (cause) {
+      setError(marketplaceErrorMessage(cause), cause);
+      return false;
+    } finally {
+      mark(key, false);
+    }
+  }
+
+  /**
    * One install, both halves: the plugin's skills go to the agent, and its apps become MCP servers
    * on the host. The skills go first, so a failure never leaves a server standing that nothing
    * knows how to drive. If a later step fails, the skills this attempt installed are removed again.
@@ -1664,14 +1780,7 @@ export function createMarketplaceController(
     // is active, so Connect never saves a catalog server row (the old stdio
     // row pointed at a binary that does not exist). The connection panel on
     // the app page shows daemon, licence and MCP status plus install steps.
-    if (plugin.slug === "crm-studio") {
-      const status = await calls().checkCrmStudio?.().catch(() => null);
-      if (status?.connection?.mcpConnected) {
-        setNotice(t("marketplace.notice.appConnected", { name: plugin.name }));
-        return true;
-      }
-      return false;
-    }
+    if (plugin.slug === "crm-studio") return connectCrmStudio(plugin);
     const serverId = props.pluginServerId;
     if (!serverId) {
       setError(t("marketplace.error.installNoServer"));
@@ -1724,7 +1833,10 @@ export function createMarketplaceController(
           const sharesSignIn = replaced !== undefined && sameSignInAddress(replaced.url, connected.url);
           if (replaced && !sharesSignIn)
             setServers(await calls().mcp.removeMcpServer({ mcpServerId: replaced.id }, serverId));
-          const saved = replaced && sharesSignIn ? { ...connected, id: replaced.id } : connected;
+          const saved = {
+            ...(replaced && sharesSignIn ? { ...connected, id: replaced.id } : connected),
+            enabled: true,
+          };
           setServers(await calls().mcp.saveMcpServer({ config: saved }, serverId));
         }
       } catch (cause) {
@@ -1809,6 +1921,7 @@ export function createMarketplaceController(
     appId: string,
     accountId?: string | undefined,
   ): Promise<boolean> {
+    if (plugin.slug === "crm-studio") return connectCrmStudio(plugin);
     const serverId = props.pluginServerId;
     if (!serverId) {
       setError(t("marketplace.error.connectNoServer"));
@@ -1819,7 +1932,11 @@ export function createMarketplaceController(
     // With no account named, the account whose sign-in the server refused, as the page warns about it.
     const refused = rows.find((candidate) => signIns()[candidate.id]?.needsSignIn) ?? rows[0];
     const row = accountId === undefined ? refused : rows.find((candidate) => candidate.id === accountId);
-    if (!app || !row || !canConnectHere(plugin, [app])) return false;
+    if (!app || !row) {
+      setError(t("marketplace.error.actionFailed"));
+      return false;
+    }
+    if (!canConnectHere(plugin, [app])) return false;
     const key = `app:${plugin.slug}`;
     if (busy[key]) return false;
     mark(key, true);
@@ -1832,7 +1949,7 @@ export function createMarketplaceController(
         ? await connectLocalTool(plugin, currentPluginAppConfig(row, app), false)
         : await connectStep(app, currentPluginAppConfig(row, app), row);
       if (!connected) return false;
-      setServers(await calls().mcp.saveMcpServer({ config: connected }, serverId));
+      setServers(await calls().mcp.saveMcpServer({ config: { ...connected, enabled: true } }, serverId));
       return true;
     });
     if (saved !== false) {
@@ -1860,7 +1977,11 @@ export function createMarketplaceController(
       setError(t("marketplace.error.connectNoServer"));
       return false;
     }
-    if (!heldApp(app) || !accountsOffered(app) || !canConnectHere(plugin, [app])) return false;
+    if (!heldApp(app) || !accountsOffered(app)) {
+      setError(t("marketplace.error.actionFailed"));
+      return false;
+    }
+    if (!canConnectHere(plugin, [app])) return false;
     const key = `app:${plugin.slug}`;
     if (busy[key]) return false;
     mark(key, true);
@@ -1872,7 +1993,7 @@ export function createMarketplaceController(
       const local = localToolOf(plugin);
       const connected = local ? await connectLocalTool(plugin, config, false) : await connectStep(app, config);
       if (!connected) return false;
-      setServers(await calls().mcp.saveMcpServer({ config: connected }, serverId));
+      setServers(await calls().mcp.saveMcpServer({ config: { ...connected, enabled: true } }, serverId));
       return true;
     });
     if (saved) await readSignIns(serverId);
@@ -1892,7 +2013,10 @@ export function createMarketplaceController(
     const row = heldApps(app).find((candidate) => candidate.id === accountId);
     const next = name.trim();
     // Another name would take a row with no account address out of the app; see `isPluginAppConfig`.
-    if (!serverId || !row || mcpAccountFragment(row.url) === null) return false;
+    if (!serverId || !row || mcpAccountFragment(row.url) === null) {
+      setError(t("marketplace.error.actionFailed"));
+      return false;
+    }
     if (next === row.name) return true;
     const key = `app:${plugin.slug}`;
     if (busy[key]) return false;
@@ -1911,7 +2035,10 @@ export function createMarketplaceController(
   ): Promise<boolean> {
     const serverId = props.pluginServerId;
     const rows = heldApps(app);
-    if (!serverId || rows.length < 2 || !rows.some((row) => row.id === accountId)) return false;
+    if (!serverId || rows.length < 2 || !rows.some((row) => row.id === accountId)) {
+      setError(t("marketplace.error.actionFailed"));
+      return false;
+    }
     const key = `app:${plugin.slug}`;
     if (busy[key]) return false;
     mark(key, true);
@@ -2134,15 +2261,27 @@ export function createMarketplaceController(
     reconnectApp: (app, appId, accountId) => reconnectPluginApp(app.plugin, appId, accountId),
     addAccount: (app, appId) => {
       const entry = app.plugin.apps.find((candidate) => candidate.id === appId);
-      return entry ? addPluginAccount(app.plugin, entry) : Promise.resolve(false);
+      if (!entry) {
+        setError(t("marketplace.error.actionFailed"));
+        return Promise.resolve(false);
+      }
+      return addPluginAccount(app.plugin, entry);
     },
     renameAccount: (app, accountId, name) => {
       const entry = app.plugin.apps.find((candidate) => heldApps(candidate).some((row) => row.id === accountId));
-      return entry ? renamePluginAccount(app.plugin, entry, accountId, name) : Promise.resolve(false);
+      if (!entry) {
+        setError(t("marketplace.error.actionFailed"));
+        return Promise.resolve(false);
+      }
+      return renamePluginAccount(app.plugin, entry, accountId, name);
     },
     removeAccount: (app, accountId) => {
       const entry = app.plugin.apps.find((candidate) => heldApps(candidate).some((row) => row.id === accountId));
-      return entry ? removePluginAccount(app.plugin, entry, accountId) : Promise.resolve(false);
+      if (!entry) {
+        setError(t("marketplace.error.actionFailed"));
+        return Promise.resolve(false);
+      }
+      return removePluginAccount(app.plugin, entry, accountId);
     },
     get appHostName() {
       return props.pluginHostName;
