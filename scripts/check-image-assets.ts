@@ -21,6 +21,12 @@ const ALLOWED_DIRECTORIES = [
   "scripts/hosting/desktop/",
   // The skill icons of the bundled v8 skill catalog (resources/skill-catalog).
   "resources/skill-catalog/icons/",
+  // Guide background photos the account Worker composites into content art.
+  "apps/auth-api/content-backgrounds/",
+  // Wear OS launcher icons.
+  "apps/mobile/wear/src/main/res/",
+  // Leaflet marker images bundled with the CRM Studio plugin map.
+  "plugins/crm-studio/code/static/leaflet/images/",
 ] as const;
 
 const IMAGE_FILE = /\.(avif|bmp|gif|heic|icns|ico|jpe?g|mov|mp4|png|svg|tiff?|webm|webp)$/i;
