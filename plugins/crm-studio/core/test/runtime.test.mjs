@@ -280,7 +280,7 @@ test("channel account cards: tier limits, downgrade kept, unavailable honest", a
   for (const id of Object.keys(view.channels)) assert.equal(view.channels[id].accounts.length, 1);
   assert.equal(view.channels.google.accounts[0].connected, false);
   assert.match(view.channels.google.accounts[0].nextStep, /Google Cloud/);
-  assert.match(view.channels.tiktok.accounts[0].nextStep, /TikTok for Developers/);
+  assert.match(view.channels.tiktok.accounts[0].nextStep, /App ID dan App Secret TikTok/);
   for (let i = 0; i < 9; i += 1) await runtime.addChannelAccount("whatsapp", owner);
   view = await runtime.channelAccountsView(owner);
   assert.equal(view.channels.whatsapp.accounts.length, 10);
