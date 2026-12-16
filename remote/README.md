@@ -257,7 +257,7 @@ Signal port of the machine).
 
 The configurations in `nginx/signal.openbot.run.conf` and `nginx/hooks.openbot.run.conf` use the certificate
 from the ACME volume. `hooks.openbot.run` needs its name in `ACME_EXTRA_DOMAINS` (see
-[Hooks name](../docs/remote-session-deployment.md#hooks-name)). Install
+[Hooks name](../docs/remote-session-deployment.md)). Install
 `openbot-remote-nginx-reload.path` and `openbot-remote-nginx-reload.service` into `/etc/systemd/system/` as
 well. The unit reloads Nginx after the certificate is renewed:
 
