@@ -3,6 +3,7 @@ import { CRM_CAPABILITY, CRM_ROUTES } from "@openbot/contracts/team-protocol/crm
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { CrmError } from "../../backend/crm/crm-handle";
+import { crmManagementMemberAllowed } from "../crm-management";
 import {
   parseCrmActivityPage,
   parseCrmChange,
@@ -81,7 +82,7 @@ function fitted<A>(value: A): A {
 }
 
 /**
- * The CRM of a server for its owners and admins. A member gets 403 on every route; frozen by
+ * CRM Studio Management of a server, for the owner account only. Anyone else gets 403 on every route; frozen by
  * `crm-v1`. A change names the member who made it, so the activity of a customer says who changed it.
  * Only the dispatcher answers 404 for a path that no route knows.
  */
@@ -91,6 +92,9 @@ export async function routeCrm(context: TeamApiRequestContext, crm: TeamApiCrm |
   if (method !== "POST" || !CRM_PATHS.has(path)) return "unmatched";
   if (!crm || !capabilities.has(CRM_CAPABILITY)) throw new HttpError(400, sourceText("error.crm.serverTooOld"));
   requireAdmin(member);
+  // CRM Studio Management is owner-only: a server admin on another account
+  // gets 403 on every route and no data, even on the owner's host.
+  if (!crmManagementMemberAllowed(member.email)) throw new HttpError(403, sourceText("error.crm.managementOwnerOnly"));
   // `readJson` has already run the body through the `crm-v1` wire codec.
   const body = await readJson(request);
   const actor: CrmActor = {

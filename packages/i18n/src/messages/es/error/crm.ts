@@ -2,8 +2,10 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
-  "error.crm.serverTooOld": "Este servidor no admite el CRM. Actualiza BINDER en el ordenador que lo ejecuta.",
-  "error.crm.tooLargeToSend": "Esta página del CRM es demasiado grande para enviarla a esta aplicación.",
+  "error.crm.serverTooOld":
+    "Este servidor no admite el CRM Studio Management. Actualiza BINDER en el ordenador que lo ejecuta.",
+  "error.crm.tooLargeToSend":
+    "Esta página del CRM Studio Management es demasiado grande para enviarla a esta aplicación.",
   "error.crm.customerMissing": "Este cliente ya no existe.",
   "error.crm.planMissing": "Este plan ya no existe.",
   "error.crm.paymentMissing": "Este pago ya no existe.",
@@ -13,8 +15,9 @@ export const messages = {
   "error.crm.tagExists": "Ya existe una etiqueta con este nombre.",
   "error.crm.statusExists": "Ya existe un estado con este nombre.",
   "error.crm.builtinStatus": "No puedes renombrar ni eliminar un estado predefinido.",
-  "error.crm.tooManyStatuses": "El CRM tiene el número máximo de estados. Elimina primero un estado.",
-  "error.crm.tooManyTags": "El CRM tiene el número máximo de etiquetas. Elimina primero una etiqueta.",
+  "error.crm.tooManyStatuses": "El CRM Studio Management tiene el número máximo de estados. Elimina primero un estado.",
+  "error.crm.tooManyTags":
+    "El CRM Studio Management tiene el número máximo de etiquetas. Elimina primero una etiqueta.",
   "error.crm.tooManyPlans": "Este cliente tiene el número máximo de planes. Elimina primero un plan.",
   "error.crm.paymentPaid": "Este pago está pagado. Márcalo primero como no pagado.",
   "error.crm.splitTotal": "Las partes deben sumar el importe del pago.",
@@ -23,15 +26,15 @@ export const messages = {
   "error.crm.badCursor": "Esta página ya no es válida. Vuelve a cargar la lista.",
   "error.crm.invalidChange": "Este cambio no es válido.",
   "error.crm.agentNotAllowed":
-    "Este agente no puede usar el CRM. Un propietario o administrador puede darle acceso: abre la página del CRM, haz clic en Sugerencias, haz clic en el botón con el número de agentes y activa este agente.",
+    "Este agente no puede usar el CRM Studio Management. Un propietario o administrador puede darle acceso: abre la página del CRM Studio Management, haz clic en Sugerencias, haz clic en el botón con el número de agentes y activa este agente.",
   "error.crm.tooManyProposals":
     "Hay demasiadas sugerencias pendientes de decisión. Espera a que una persona las decida.",
   "error.crm.amountInvalid": "Escribe el importe como un número, por ejemplo 129.00.",
   "error.crm.amountDecimals": "El importe tiene demasiados decimales para {currency}.",
   "error.crm.fieldPrivate": "Este campo es privado. Los agentes no pueden leerlo ni filtrar por él.",
   "error.crm.sourceOwned":
-    "Stripe gestiona esta fila. Cámbiala en Stripe; el CRM recibirá el cambio en la próxima sincronización.",
-  "error.crm.sourceConnected": "Stripe ya está conectado a este CRM.",
+    "Stripe gestiona esta fila. Cámbiala en Stripe; el CRM Studio Management recibirá el cambio en la próxima sincronización.",
+  "error.crm.sourceConnected": "Stripe ya está conectado a este CRM Studio Management.",
   "error.crm.sourceMissing": "Esta conexión de Stripe ya no existe.",
   "error.crm.sourceSecretKey":
     "Esta es una clave secreta, que puede modificar tu cuenta de Stripe. Crea una clave restringida solo con acceso de lectura.",
@@ -43,6 +46,6 @@ export const messages = {
   "error.crm.sourceFailed": "Stripe envió una respuesta que BINDER no puede leer. Inténtalo de nuevo más tarde.",
   "error.crm.sourceKeySaveFailed": "BINDER no puede guardar la clave de Stripe en este equipo.",
   "error.crm.off":
-    "El CRM está desactivado. Un propietario o administrador puede activarlo en Ajustes del servidor > Experimental.",
-  "error.crm.settingsSaveFailed": "BINDER no puede guardar el ajuste del CRM en este servidor.",
+    "El CRM Studio Management está desactivado. Un propietario o administrador puede activarlo en Ajustes del servidor > Experimental.",
+  "error.crm.settingsSaveFailed": "BINDER no puede guardar el ajuste del CRM Studio Management en este servidor.",
 } as const satisfies PartialTranslation<typeof source>;

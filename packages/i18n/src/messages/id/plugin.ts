@@ -7,7 +7,6 @@ export const messages = {
   "plugin.link.privacyPolicy": "Kebijakan Privasi",
   "plugin.link.terms": "Ketentuan Layanan",
   "plugin.copyLink": "Salin tautan",
-  "plugin.launchCrmStudio": "Luncurkan CRM Studio",
   "plugin.crmStudio.active": "CRM Studio berjalan",
   "plugin.crmStudio.inactive": "CRM Studio tidak berjalan",
   "plugin.crmStudio.failed": "CRM Studio tidak menjawab",
@@ -17,6 +16,22 @@ export const messages = {
   "plugin.crmStudio.failedDescription":
     "Ada aplikasi lain yang menjawab di port Studio, tetapi itu bukan CRM Studio. Tutup aplikasi itu atau nyalakan ulang CRM Studio, lalu periksa lagi.",
   "plugin.crmStudio.retry": "Periksa lagi",
+  "plugin.crmStudio.connectionTitle": "Koneksi CRM Studio",
+  "plugin.crmStudio.connectionBody":
+    "CRM Studio punya aplikasi standalone sendiri. BINDER hanya terhubung: status daemon dan lisensi, serta enam MCP tools untuk agen. Dashboard, Database, Campaign, Chat, dan Setting ada di aplikasi standalone.",
+  "plugin.crmStudio.daemonRunning": "Daemon: berjalan",
+  "plugin.crmStudio.daemonStopped": "Daemon: belum berjalan. Buka aplikasi CRM Studio untuk menjalankannya.",
+  "plugin.crmStudio.entitlementOwner": "Lisensi: akun owner, akses penuh",
+  "plugin.crmStudio.entitlementActive": "Lisensi: aktif",
+  "plugin.crmStudio.entitlementGrace": "Lisensi: masa tenggang",
+  "plugin.crmStudio.entitlementExpired":
+    "Lisensi: kedaluwarsa. Database tetap bisa dibaca dan diekspor di aplikasi standalone.",
+  "plugin.crmStudio.entitlementNone": "Lisensi: belum aktif. Registrasi dan bayar di aplikasi standalone.",
+  "plugin.crmStudio.mcpConnected": "MCP tools untuk agen: terhubung (6 plugin)",
+  "plugin.crmStudio.mcpDisconnected": "MCP tools untuk agen: belum terhubung",
+  "plugin.crmStudio.openStandalone": "Buka aplikasi CRM Studio",
+  "plugin.crmStudio.installGuide":
+    "Aplikasi CRM Studio belum terpasang di komputer ini. Pasang aplikasi standalone CRM Studio, lalu kembali ke sini. Registrasi dan pembayaran selesai di aplikasi itu sebelum menunya terbuka.",
   "plugin.askPrompt": "Tanya {name}: {prompt}",
   "plugin.section.skills": "Skill",
   "plugin.section.information": "Informasi",

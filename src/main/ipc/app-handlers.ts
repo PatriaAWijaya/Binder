@@ -30,8 +30,7 @@ import type { AppBehaviorService } from "../app-behavior-service";
 import type { AppearanceService } from "../appearance-service";
 import type { ApprovalAutomation } from "../approval-automation-store";
 import type { BusyMessageModePreferenceStore } from "../busy-message-mode-preference-store";
-import type { CrmStudioRuntime } from "../crm-studio-runtime";
-import { checkCrmStudio } from "../crm-studio-status";
+import type { CrmStudioConnection } from "../crm-studio-connection";
 import type { ExternalLinkOpener, ExternalLinkPreferenceStore } from "../external-link-opener";
 import { feedbackFacts } from "../feedback";
 import { listInstalledFonts } from "../installed-fonts";
@@ -56,23 +55,6 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
-  parseCrmBatchActionInput,
-  parseCrmCancelJobInput,
-  parseCrmKillSwitchInput,
-  parseCrmPlanBatchesInput,
-  parseCrmPostingIdInput,
-  parseCrmPostingInput,
-  parseCrmPostingUpdateInput,
-  parseCrmScrapeCredentialInput,
-  parseCrmScrapeCredentialSourceInput,
-  parseCrmScrapeSettingsInput,
-  parseCrmSendGateInput,
-  parseCrmStudioDraftInput,
-  parseCrmStudioLeadInput,
-  parseCrmStudioLeadSegmentInput,
-  parseCrmStudioLeadsInput,
-  parseCrmStudioReason,
-  parseCrmStudioSetStageInput,
   parseExternalDestination,
   parseExternalLinkPreference,
   parseRemoteNetworkRoutePreference,
@@ -183,8 +165,8 @@ export interface AppIpcDependencies {
   resources: ResourceMonitor;
   /** Null for a local server child, which reports no start. */
   startup: StartupTiming | null;
-  /** The local CRM Studio runtime. Local only, never a joined server. */
-  crmStudio: CrmStudioRuntime;
+  /** Connection to standalone CRM Studio. BINDER hosts no CRM Studio UI or runtime. */
+  crmStudio: CrmStudioConnection;
 }
 
 export function appIpcHandlers({
@@ -336,112 +318,14 @@ export function appIpcHandlers({
       }),
       getSentMessageStats: handler(() => service.readSentMessageStats()),
       openUrl: payloadHandler(stringPayload("URL", INPUT_LIMITS.browserUrl), (url) => openHttpLink(url, openLink)),
-      checkCrmStudio: handler(() => checkCrmStudio()),
-      // Local only: the bundled CRM services run on this computer. A joined
-      // server keeps its own CRM surface and never answers these.
-      getCrmActivation: handler(() => crmStudio.snapshot()),
-      activateCrm: handler(() => crmStudio.activate()),
-      retryCrmActivation: handler(() => crmStudio.retry()),
-      recoverCrmActivation: payloadHandler(parseCrmStudioReason, (reason) => crmStudio.recover(reason)),
+      // CRM Studio runs standalone. BINDER only connects: status, open the
+      // standalone app, and the six MCP plugins for agents.
+      checkCrmStudio: handler(() => crmStudio.snapshot()),
       openCrmStudio: handler(async () => {
-        const url = crmStudio.studioUrl();
-        if (url) await openLink(url);
-        return crmStudio.snapshot();
+        const { shell } = await import("electron");
+        return crmStudio.openStandalone((path) => shell.openPath(path));
       }),
-      // Local only: the WhatsApp gateway and its session store run on this
-      // computer. A joined server keeps its own CRM surface and never
-      // answers these. Payloads carry state, a reason code, and the QR text
-      // while waiting for a scan. No key, token, or path crosses.
-      getCrmWhatsappLink: handler(() => crmStudio.whatsappLinkStatus()),
-      startCrmWhatsappLink: handler(() => crmStudio.startWhatsappLink()),
-      getCrmWhatsappQr: handler(() => crmStudio.whatsappLinkQr()),
-      disconnectCrmWhatsappLink: handler(() => crmStudio.disconnectWhatsappLink()),
-      // The licence screen. Local only. The status never carries the code.
-      // The typed code is bounded here and checked in full in the runtime
-      // before it is sealed. A wrong code changes nothing.
-      getCrmLicence: handler(() => crmStudio.licenceStatus()),
-      saveCrmLicence: payloadHandler(stringPayload("licence code", 1024), (code) => crmStudio.saveLicence(code)),
-      // The Studio surface inside the app. Local only. The renderer names a
-      // stage filter, a campaign id, or a lead id, checked before dispatch.
-      // SQL is fixed in the main process and reads through the gateway.
-      getCrmStudioOverview: handler(() => crmStudio.studioOverview()),
-      getCrmStudioLeads: payloadHandler(parseCrmStudioLeadsInput, (input) => crmStudio.studioLeads(input)),
-      getCrmStudioLead: payloadHandler(parseCrmStudioLeadInput, (input) => crmStudio.studioLead(input.leadId)),
-      // Studio write actions. Local only. Ids and fixed choices, checked
-      // before dispatch. Approving a draft queues it and sends nothing.
-      setCrmStudioLeadStage: payloadHandler(parseCrmStudioSetStageInput, (input) => crmStudio.studioSetStage(input)),
-      addCrmStudioLeadSegment: payloadHandler(parseCrmStudioLeadSegmentInput, (input) =>
-        crmStudio.studioAddSegment(input),
-      ),
-      removeCrmStudioLeadSegment: payloadHandler(parseCrmStudioLeadSegmentInput, (input) =>
-        crmStudio.studioRemoveSegment(input),
-      ),
-      approveCrmStudioDraft: payloadHandler(parseCrmStudioDraftInput, (input) => crmStudio.studioApproveDraft(input)),
-      rejectCrmStudioDraft: payloadHandler(parseCrmStudioDraftInput, (input) => crmStudio.studioRejectDraft(input)),
-      // The six CRM MCP plugins. Local only. State and tool counts only.
       getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
-      // The job queue. Local only. States, reasons, and counts only.
-      getCrmJobs: handler(() => crmStudio.jobsStatus()),
-      // Scrape all and cancel. Local only. Counts and a plain reason only.
-      scrapeAllCrmJobs: handler(() => crmStudio.scrapeAllJobs()),
-      cancelCrmJob: payloadHandler(parseCrmCancelJobInput, (input) => crmStudio.cancelJob(input)),
-      // Group scrape reset. Local only. Counts and a plain reason only.
-      getCrmScrapeReset: handler(() => crmStudio.scrapeResetStatus()),
-      resetCrmScrape: handler(() => crmStudio.resetScrape()),
-      // Force scrape settings. Local only. State, time, and interval.
-      getCrmScrapeSettings: handler(() => crmStudio.scrapeSettings()),
-      setCrmScrapeSettings: payloadHandler(parseCrmScrapeSettingsInput, (input) => crmStudio.setScrapeSettings(input)),
-      // Official API and Apify credentials. Local only, typed in the form,
-      // sealed in the main process like the licence. Status, save, delete,
-      // and test results never carry the secret back.
-      getCrmScrapeCredentials: handler(() => crmStudio.scrapeCredentials()),
-      saveCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialInput, (input) =>
-        crmStudio.saveScrapeCredential(input),
-      ),
-      deleteCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialSourceInput, (input) =>
-        crmStudio.deleteScrapeCredential(input.source),
-      ),
-      testCrmScrapeCredential: payloadHandler(parseCrmScrapeCredentialSourceInput, (input) =>
-        crmStudio.testScrapeCredential(input.source),
-      ),
-      // Campaign batches. Local only. Batch rows, honest states, counts.
-      getCrmBatches: handler(() => crmStudio.batchesStatus()),
-      planCrmBatches: payloadHandler(parseCrmPlanBatchesInput, (input) => crmStudio.planBatches(input)),
-      approveCrmBatches: payloadHandler(parseCrmBatchActionInput, (input) => crmStudio.approveBatches(input)),
-      setCrmKillSwitch: payloadHandler(parseCrmKillSwitchInput, (input) => crmStudio.setKillSwitch(input)),
-      // Scheduled posting. Local only. No platform token crosses.
-      getCrmPosting: handler(() => crmStudio.postingStatus()),
-      createCrmPosting: payloadHandler(parseCrmPostingInput, (input) => crmStudio.createPosting(input)),
-      updateCrmPosting: payloadHandler(parseCrmPostingUpdateInput, (input) => crmStudio.updatePosting(input)),
-      approveCrmPosting: payloadHandler(parseCrmPostingIdInput, (input) => crmStudio.approvePosting(input)),
-      cancelCrmPosting: payloadHandler(parseCrmPostingIdInput, (input) => crmStudio.cancelPosting(input)),
-      publishNowCrmPosting: payloadHandler(parseCrmPostingIdInput, (input) => crmStudio.publishNowPosting(input)),
-      setCrmSendGate: payloadHandler(parseCrmSendGateInput, (input) => crmStudio.setSendGate(input)),
-      // The 14 day Tunda sweep. Local only. Counts and last state only.
-      getCrmTundaSweep: handler(() => crmStudio.tundaSweepStatus()),
-      runCrmTundaSweep: handler(() => crmStudio.runTundaSweep()),
-      // Payment applications. Local only. The runtime runs the full
-      // owner gate on every call. No owner email crosses.
-      getCrmPaymentApplications: handler(() => crmStudio.paymentApplications()),
-      // Moving old lead data. Local only. The main process picks the dump
-      // file with its own dialog. The renderer sends no path and the status
-      // payload carries no path, so a cancel returns the current status.
-      getCrmMigration: handler(() => crmStudio.migrationStatus()),
-      importCrmMigration: handler(async () => {
-        const mainWindow = getMainWindow();
-        const options: OpenDialogOptions = {
-          title: language.translate("crm.migration.dialogTitle"),
-          properties: ["openFile"],
-          filters: [{ name: language.translate("crm.migration.dialogFilter"), extensions: ["sql", "txt"] }],
-        };
-        const result = mainWindow
-          ? await dialog.showOpenDialog(mainWindow, options)
-          : await dialog.showOpenDialog(options);
-        const path = result.canceled ? undefined : result.filePaths[0];
-        if (!path) return crmStudio.migrationStatus();
-        return crmStudio.importMigration(path);
-      }),
-      restoreCrmMigration: handler(() => crmStudio.restoreMigration()),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

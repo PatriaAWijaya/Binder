@@ -308,9 +308,9 @@ export const messages = {
   "server.settings.experimentalTitle": "تجريبي",
   "server.settings.experimentalDescription": "شغّل ميزات لم تكتمل بعد.",
   "server.settings.experimentalFeatures": "الميزات",
-  "server.settings.experimentalCrm": "CRM",
+  "server.settings.experimentalCrm": "CRM Studio Management",
   "server.settings.experimentalCrmDescription":
-    "اعرض صفحة CRM للمالكين والمسؤولين، واسمح للوكلاء بقراءة CRM، وزامن Stripe. عند إيقافه تبقى البيانات.",
+    "اعرض صفحة CRM Studio Management للمالكين والمسؤولين، واسمح للوكلاء بقراءة CRM Studio Management، وزامن Stripe. عند إيقافه تبقى البيانات.",
   "server.settings.agentDefaultsTitle": "الإعدادات الافتراضية للوكلاء",
   "server.settings.threadsCard": "السلاسل والمنطقة الزمنية",
   "server.settings.memoryTitle": "الذاكرة",

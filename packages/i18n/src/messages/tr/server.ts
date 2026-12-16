@@ -285,9 +285,9 @@ export const messages = {
   "server.settings.experimentalTitle": "Deneysel",
   "server.settings.experimentalDescription": "Henüz tamamlanmamış özellikleri açın.",
   "server.settings.experimentalFeatures": "Özellikler",
-  "server.settings.experimentalCrm": "CRM",
+  "server.settings.experimentalCrm": "CRM Studio Management",
   "server.settings.experimentalCrmDescription":
-    "CRM sayfasını sahiplere ve yöneticilere gösterin, ajanların CRM'i okumasına izin verin ve Stripe'ı eşitleyin. Kapattığınızda veriler kalır.",
+    "CRM Studio Management sayfasını sahiplere ve yöneticilere gösterin, ajanların CRM Studio Management'i okumasına izin verin ve Stripe'ı eşitleyin. Kapattığınızda veriler kalır.",
   "server.settings.agentDefaultsTitle": "Ajan varsayılanları",
   "server.settings.threadsCard": "Mesaj dizileri ve saat dilimi",
   "server.settings.memoryTitle": "Bellek",

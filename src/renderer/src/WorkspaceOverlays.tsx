@@ -1,6 +1,7 @@
 import { INSTALL_SERVER_SCRIPT_URL } from "@openbot/contracts/hosted-servers";
 import {
   type CentralAuthUser,
+  CRM_MANAGEMENT_OWNER_EMAIL,
   LOCAL_SERVER_ID,
   LOCAL_SERVER_LIMIT,
   type RoutineFields,
@@ -556,6 +557,7 @@ function RestartServer() {
  * active one - hence the target held by the domain instead of `activeServer()`.
  */
 function ServerSettings() {
+  const auth = useAuth();
   const windowPage = useWindowPage();
   const usageRows = usePlanLimitRows();
   const platform = usePlatform();
@@ -1108,7 +1110,12 @@ function ServerSettings() {
               : undefined
           }
           vault={vault()}
-          crm={desktopCrmHost(server().id)}
+          crm={
+            auth.signedInAccount()?.email?.toLowerCase() === CRM_MANAGEMENT_OWNER_EMAIL &&
+            auth.signedInAccount()?.emailVerified !== false
+              ? desktopCrmHost(server().id)
+              : undefined
+          }
         />
       )}
     </Show>

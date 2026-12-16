@@ -306,8 +306,8 @@ export function createMarketplaceController(
   props: MarketplaceControllerProps,
   /** Draws the custom MCP server form and card with the tools the controller builds. */
   serverSlots?: (tools: McpServerTools) => MarketplaceServerSlots,
-  /** Draws the local CRM Studio activation panel. Local surface only. */
-  crmActivationPanel?: () => JSX.Element,
+  /** Draws the local CRM Studio connection panel. Local surface only. */
+  crmConnectionPanel?: () => JSX.Element,
 ) {
   const { t, format } = useText();
   const calls = () => props.calls ?? desktopMarketplaceCalls();
@@ -2158,21 +2158,11 @@ export function createMarketplaceController(
     openUrl: openPluginUrl,
     checkCrmStudio: () =>
       calls().checkCrmStudio?.() ?? Promise.resolve({ state: "inactive", reason: "unreachable" } as const),
-    // Local only: the bundled CRM services run on this computer. The local
-    // server still names itself in pluginServerId, so locality is its own
-    // mark: a joined server keeps the current CRM surface and gets no
-    // activation panel, this computer always gets the panel.
-    get crmActivationPanel() {
-      return props.crmLocalSurface && calls().crmActivation ? crmActivationPanel : undefined;
+    // Local only: CRM Studio runs standalone, BINDER only connects.
+    get crmConnectionPanel() {
+      return props.crmLocalSurface && calls().crmConnection ? crmConnectionPanel : undefined;
     },
-    // The header dot and label read the same activation state as the panel,
     // so they never claim connected while Studio is not running.
-    get crmActivationStatus() {
-      return props.crmLocalSurface && calls().crmActivation ? calls().getCrmActivation : undefined;
-    },
-    get onCrmActivationStatus() {
-      return props.crmLocalSurface && calls().crmActivation ? calls().onCrmActivationStatus : undefined;
-    },
     connector,
 
     error,
