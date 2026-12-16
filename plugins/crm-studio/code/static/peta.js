@@ -36,7 +36,7 @@
       return r.json();
     })
     .then((gj) => {
-      var feats = (gj && gj.features) || [];
+      var feats = gj?.features || [];
       if (!feats.length) {
         return;
       } // tanpa data -> fallback SVG (sudah berisi pesan)
@@ -69,7 +69,7 @@
       function warnaCluster(cluster) {
         var hitung = { cold: 0, warm: 0, hot: 0, blokir: 0 };
         cluster.getAllChildMarkers().forEach((m) => {
-          var k = (m.options && m.options.kategori) || "cold";
+          var k = m.options?.kategori || "cold";
           if (hitung[k] === undefined) {
             hitung[k] = 0;
           }
@@ -110,7 +110,7 @@
       var bounds = [];
       feats.forEach((f) => {
         var p = f.properties || {};
-        var c = (f.geometry || {}).coordinates || [];
+        var c = f.geometry?.coordinates || [];
         if (c.length < 2) {
           return;
         }
@@ -123,7 +123,7 @@
           fillOpacity: 0.9,
           kategori: p.kategori,
         });
-        var ket = esc(p.nama || "Lead") + " — " + esc(p.kota || "") + " (" + esc(p.kategori || "") + ")";
+        var ket = `${esc(p.nama || "Lead")} — ${esc(p.kota || "")} (${esc(p.kategori || "")})`;
         m.bindPopup(
           "<strong>" +
             esc(p.nama || "Lead") +
