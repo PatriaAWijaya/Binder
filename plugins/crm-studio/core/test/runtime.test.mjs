@@ -254,8 +254,8 @@ test("quiet hours hold sends even for owner", async () => {
 test("channel account cards: tier limits, downgrade kept, unavailable honest", async () => {
   assert.equal(channelAccountLimit({ state: "active", tier: "basic" }), 1);
   assert.equal(channelAccountLimit({ state: "active", tier: "business" }), 5);
-  assert.equal(channelAccountLimit({ state: "active", tier: "premium" }), 5);
-  assert.equal(channelAccountLimit({ state: "owner", tier: "premium" }), 5);
+  assert.equal(channelAccountLimit({ state: "active", tier: "premium" }), 10);
+  assert.equal(channelAccountLimit({ state: "owner", tier: "premium" }), 10);
   const dir = await mkdtemp(join(tmpdir(), "crm-channel-"));
   const runtime = await CrmRuntime.load(dir, {});
   const owner = { state: "owner", tier: "premium" };
@@ -274,9 +274,9 @@ test("channel account cards: tier limits, downgrade kept, unavailable honest", a
   assert.equal(view.channels.google.accounts[0].connected, false);
   assert.match(view.channels.google.accounts[0].nextStep, /Google Cloud/);
   assert.match(view.channels.tiktok.accounts[0].nextStep, /TikTok for Developers/);
-  for (let i = 0; i < 4; i += 1) await runtime.addChannelAccount("whatsapp", owner);
+  for (let i = 0; i < 9; i += 1) await runtime.addChannelAccount("whatsapp", owner);
   view = await runtime.channelAccountsView(owner);
-  assert.equal(view.channels.whatsapp.accounts.length, 5);
+  assert.equal(view.channels.whatsapp.accounts.length, 10);
   assert.equal(view.channels.whatsapp.canAdd, false);
   await assert.rejects(() => runtime.addChannelAccount("whatsapp", owner), /channel_account_limit/);
   await assert.rejects(
@@ -285,11 +285,11 @@ test("channel account cards: tier limits, downgrade kept, unavailable honest", a
   );
   // Downgrade: excess accounts stay, flagged plain, never silently deleted.
   view = await runtime.channelAccountsView({ state: "active", tier: "basic" });
-  assert.equal(view.channels.whatsapp.accounts.length, 5);
-  assert.equal(view.channels.whatsapp.accounts.filter((a) => a.overLimit).length, 4);
+  assert.equal(view.channels.whatsapp.accounts.length, 10);
+  assert.equal(view.channels.whatsapp.accounts.filter((a) => a.overLimit).length, 9);
   assert.match(view.channels.whatsapp.accounts[1].nextStep, /tidak dihapus/);
-  const extra = view.channels.whatsapp.accounts[4];
+  const extra = view.channels.whatsapp.accounts[9];
   await runtime.removeChannelAccount("whatsapp", extra.id, owner);
   view = await runtime.channelAccountsView(owner);
-  assert.equal(view.channels.whatsapp.accounts.length, 4);
+  assert.equal(view.channels.whatsapp.accounts.length, 9);
 });

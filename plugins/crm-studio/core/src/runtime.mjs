@@ -85,15 +85,13 @@ export const CHANNEL_DEFS = Object.freeze([
       "TikTok butuh aplikasi developer TikTok dan audit aplikasi. Daftarkan aplikasi di TikTok for Developers dulu.",
   },
 ]);
-/** Account cards per channel tab. Patria 17 Des 2026: Basic 1, Business,
- * Premium and Owner up to 5 total per tab. Note the recorded conflict:
- * TIERS.premium.accountsPerChannel is still 10 in entitlement.mjs and the
- * Premium price is unchanged; this cap follows Patria's batch verdict and
- * the price/quota decision stays open. */
+/** Account cards per channel tab. Patria 17 Des 2026 00:45 WIB: Basic 1,
+ * Business 5, Premium 10, Owner equal to Premium 10. This matches
+ * TIERS accountsPerChannel in entitlement.mjs; prices unchanged. */
 export function channelAccountLimit(entitlement) {
   if (!entitlement) return 1;
-  if (entitlement.state === "owner") return 5;
-  if (entitlement.tier === "business" || entitlement.tier === "premium") return 5;
+  if (entitlement.state === "owner" || entitlement.tier === "premium") return 10;
+  if (entitlement.tier === "business") return 5;
   return 1;
 }
 const OPT_OUT_WORDS = ["stop", "berhenti", "unsubscribe", "batal", "jangan hubungi"];

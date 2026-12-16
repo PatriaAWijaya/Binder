@@ -475,7 +475,7 @@ async function renderSetting(){
     }).join("")+"</div>"+
     (ca.limit>1
       ? '<div class="add-row"><button class="plain" id="addAcct"'+(chan.canAdd?"":" disabled title=\\"Batas "+chan.limit+" akun per tab tercapai\\"")+'>Tambah akun '+esc(chan.name)+" ("+chan.accounts.length+"/"+chan.limit+")</button></div>"
-      : '<p class="muted">Paket Basic: 1 akun per channel. Business, Premium, dan Owner bisa sampai 5 akun per tab.</p>')+
+      : '<p class="muted">Paket Basic: 1 akun per channel. Business sampai 5 akun, Premium dan Owner sampai 10 akun per tab.</p>')+
     '<p id="chanMsg"></p>';
   }else if(settingTab==="data"){
     body='<h2>Data</h2><p>Data tersimpan lokal di folder data CRM Studio pada perangkat ini. Satu daemon pemilik data, aplikasi standalone dan plugin BINDER membaca lewat daemon yang sama.</p><a href="/v1/database/export"><button class="plain" type="button">Ekspor CSV lead</button></a>';
