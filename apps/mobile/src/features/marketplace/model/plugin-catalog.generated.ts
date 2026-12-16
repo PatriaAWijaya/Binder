@@ -9002,12 +9002,12 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
   {
     slug: "crm-studio",
     name: "CRM Studio",
-    tagline: "WhatsApp, Telegram and Messenger follow-up, Threads posting",
+    tagline: "Standalone or BINDER plugin: WhatsApp, Telegram and Messenger follow-up",
     description:
-      "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. CRM Studio runs as a service on this computer. When it is not running, BINDER says so plainly instead of opening an empty page. Requires an annual licence (Basic Rp600.000/yr for 1 operator account per channel, Business Rp1.000.000/yr for up to 5 per channel, Premium Rp1.500.000/yr for up to 10 per channel). The BINDER owner account is exempt.",
+      "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. Download CRM Studio standalone from this listing; BINDER connects to its daemon for the six agent MCP tools (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) only while it runs and the licence is active. CRM Studio also runs standalone on Mac and Windows without BINDER; both shells share one core daemon and one data folder, so a licence works in either. Registration with a verified email and a verified bank-transfer payment open the Dashboard, Database, Campaign, Chat, and Setting menus; the WhatsApp, worker, and agent tools stay off until then. Annual licence per channel: Basic Rp600.000 (1 operator account), Business Rp1.000.000 (5), Premium Rp1.500.000 (10). The owner account is exempt. Test build: not yet sold commercially.",
     category: "productivity",
     creatorName: "BINDER",
-    version: "0.7.1",
+    version: "0.7.2",
     prompts: [
       { id: "prompt-find-leads", text: "Find 10 new business leads in my city and add them as leads." },
       { id: "prompt-segment", text: "Group the new leads by interest and city." },
@@ -9022,8 +9022,25 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
         id: "app-crm-studio-mcp",
         name: "CRM Studio",
         description:
-          "Scrape, segment, draft, send, inbox, and campaign tools over the local CRM Studio MCP server. CRM Studio must be running on this computer for the tools to answer.",
-        server: { name: "crm-studio", transport: "stdio", command: "~/.crm-studio/bin/crm-studio-mcp", args: [] },
+          "Six MCP plugins (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) served by the CRM Studio standalone daemon on this computer. BINDER registers them for agents only while the daemon runs and the licence is active; no dead server row is installed.",
+        server: {
+          name: "crm-studio",
+          transport: "http",
+          url: "http://127.0.0.1:38471/mcp/crm-dashboard",
+          auth: [
+            {
+              id: "crm-studio-standalone",
+              label: "CRM Studio standalone app",
+              kind: "local",
+              steps: [
+                "Install and open CRM Studio standalone (Mac or Windows). It has its own Dashboard, Database, Campaign, Chat and Setting UI.",
+                "Register with a verified email and complete the bank-transfer licence, or sign in with the owner account. Menus and runtime stay locked before that.",
+                "Keep CRM Studio running. BINDER then connects to its daemon and registers the six MCP tools for agents automatically.",
+              ],
+              note: "BINDER holds no CRM Studio UI or runtime. The connection panel on this page shows daemon, licence and MCP status.",
+            },
+          ],
+        },
       },
     ],
   },

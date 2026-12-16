@@ -103,6 +103,12 @@ export class CrmStudioConnection {
     this.#dataDir = options.dataDir ?? crmCoreDataDir();
     this.#ownerAllowed = options.ownerAllowed;
     this.#accountEmail = options.accountEmail ?? (() => null);
+    // Keep the agent MCP configs current without waiting for the panel:
+    // the daemon may start or stop after BINDER. Poll is loopback + file
+    // reads only, and failures leave the last honest state in place.
+    const timer = setInterval(() => void this.status().catch(() => {}), 15_000);
+    timer.unref?.();
+    void this.status().catch(() => {});
   }
 
   /** Six MCP configs for agents, only while the daemon serves them. */
@@ -168,12 +174,12 @@ export class CrmStudioConnection {
   async mcpPluginsStatus(): Promise<CrmMcpPluginsStatus> {
     const connection = await this.status();
     const toolCounts: Record<string, number> = {
-      "crm-scrape": 23,
-      "crm-segment": 3,
-      "crm-followup": 3,
-      "crm-channels": 4,
-      "crm-memory": 2,
-      "crm-dashboard": 4,
+      "crm-scrape": 6,
+      "crm-segment": 4,
+      "crm-followup": 4,
+      "crm-channels": 5,
+      "crm-memory": 4,
+      "crm-dashboard": 7,
     };
     const plugins = MCP_PLUGIN_IDS.map((id) => ({
       id,

@@ -491,7 +491,8 @@ async function startHost(): Promise<Host> {
       database,
       // Server Settings > Experimental has the CRM on, so the agents read it and the sync runs.
       settings: { get: () => ({ enabled: true }), set: (settings) => Effect.succeed(settings) },
-      managementAllowed: () => true,
+      managementAllowed: async () => true,
+      managementVisible: () => true,
       changed: () => {
         agents.notifyCrmChanged();
         const waiting = changeWaiters;
@@ -521,6 +522,11 @@ async function startHost(): Promise<Host> {
     hiddenAgents: agents,
     agentAccess: access,
     crm,
+    crmManagementAccount: {
+      email: () => "wijaya.patria@gmail.com",
+      emailVerified: () => true,
+      verifyFresh: async () => ({ email: "wijaya.patria@gmail.com", emailVerified: true }),
+    },
   });
   const port = await Effect.runPromise(server.start());
   return { database, agents, crm, server, port };

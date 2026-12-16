@@ -253,7 +253,8 @@ async function startHost(): Promise<Host> {
       settings: crmSettingsStore(preference),
       changed: () => agents.notifyCrmChanged(),
       // The e2e host runs as the owner account; Management refuses others.
-      managementAllowed: () => true,
+      managementAllowed: async () => true,
+      managementVisible: () => true,
     }),
   );
   const server = new TeamApiServer({
@@ -266,6 +267,12 @@ async function startHost(): Promise<Host> {
     hiddenAgents: agents,
     agentAccess: access,
     crm,
+    // Host fresh /v1/me proof stand-in: verified owner account.
+    crmManagementAccount: {
+      email: () => "wijaya.patria@gmail.com",
+      emailVerified: () => true,
+      verifyFresh: async () => ({ email: "wijaya.patria@gmail.com", emailVerified: true }),
+    },
   });
   const port = await Effect.runPromise(server.start());
   return { database, agents, crm, server, team, port };

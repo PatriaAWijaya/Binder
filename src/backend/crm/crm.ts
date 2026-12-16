@@ -22,7 +22,10 @@ export interface CrmDependencies {
    * account is the verified owner. Without it every operation refuses, so a
    * wiring mistake fails closed instead of opening the feature.
    */
-  managementAllowed?: () => boolean;
+  /** Fresh owner proof per sensitive operation. Without it, refuse. */
+  managementAllowed?: () => Promise<boolean>;
+  /** Cached visibility for the settings switch read only. */
+  managementVisible?: () => boolean;
   /** CRM Studio core state, the single truth projected into Customers/Payments. */
   studioCoreState?: () => Promise<CrmStudioCoreState | null>;
 }
@@ -56,13 +59,14 @@ class Crm extends Context.Service<Crm, CrmShape>()("openbot/backend/Crm") {
         const now = () => (dependencies.now ?? (() => new Date()))();
         const store = new CrmStore({ database: dependencies.database, now });
         const settings = dependencies.settings ?? NO_SETTINGS;
-        const managementAllowed = () => dependencies.managementAllowed?.() === true;
+        const managementAllowed = async () => (await dependencies.managementAllowed?.().catch(() => false)) === true;
+        const managementVisible = () => dependencies.managementVisible?.() === true;
         const sources = yield* makeCrmSources({
           store,
           dependencies: dependencies.sources ?? { adapters: [], keys: NO_KEYS },
           changed: dependencies.changed,
           now,
-          enabled: () => managementAllowed() && settings.get().enabled,
+          enabled: () => managementVisible() && settings.get().enabled,
         });
         const ownerRefusal = () =>
           Effect.fail(new CrmError({ code: "refused", message: sourceText("error.crm.managementOwnerOnly") }));
@@ -72,20 +76,37 @@ class Crm extends Context.Service<Crm, CrmShape>()("openbot/backend/Crm") {
           if (state) syncCrmStudioProjection(dependencies.database, state, now());
         };
         const peopleAttempt = <A>(work: () => A) =>
-          managementAllowed() ? Effect.promise(project).pipe(Effect.flatMap(() => attempt(work))) : ownerRefusal();
+          Effect.promise(managementAllowed).pipe(
+            Effect.flatMap((allowed) =>
+              allowed ? Effect.promise(project).pipe(Effect.flatMap(() => attempt(work))) : ownerRefusal(),
+            ),
+          );
         /** An agent reads and proposes only while Management is on for the owner. */
         const agentAttempt = <A>(work: () => A) =>
-          !managementAllowed()
-            ? ownerRefusal()
-            : settings.get().enabled
-              ? Effect.promise(project).pipe(Effect.flatMap(() => attempt(work)))
-              : Effect.fail(new CrmError({ code: "refused", message: sourceText("error.crm.off") }));
+          Effect.promise(managementAllowed).pipe(
+            Effect.flatMap((allowed) =>
+              !allowed
+                ? ownerRefusal()
+                : settings.get().enabled
+                  ? Effect.promise(project).pipe(Effect.flatMap(() => attempt(work)))
+                  : Effect.fail(new CrmError({ code: "refused", message: sourceText("error.crm.off") })),
+            ),
+          );
         const view = new CrmAgentView(store);
         return Crm.of({
           ...sources,
-          sourceConnect: (input) => (managementAllowed() ? sources.sourceConnect(input) : ownerRefusal()),
-          sourceDisconnect: (input) => (managementAllowed() ? sources.sourceDisconnect(input) : ownerRefusal()),
-          sourceSync: (input) => (managementAllowed() ? sources.sourceSync(input) : ownerRefusal()),
+          sourceConnect: (input) =>
+            Effect.promise(managementAllowed).pipe(
+              Effect.flatMap((allowed) => (allowed ? sources.sourceConnect(input) : ownerRefusal())),
+            ),
+          sourceDisconnect: (input) =>
+            Effect.promise(managementAllowed).pipe(
+              Effect.flatMap((allowed) => (allowed ? sources.sourceDisconnect(input) : ownerRefusal())),
+            ),
+          sourceSync: (input) =>
+            Effect.promise(managementAllowed).pipe(
+              Effect.flatMap((allowed) => (allowed ? sources.sourceSync(input) : ownerRefusal())),
+            ),
           overview: Effect.fn("Crm.overview")(function* () {
             return yield* peopleAttempt(() => store.overview());
           }),
@@ -98,9 +119,9 @@ class Crm extends Context.Service<Crm, CrmShape>()("openbot/backend/Crm") {
           activity: Effect.fn("Crm.activity")(function* (input) {
             return yield* peopleAttempt(() => store.activity(input));
           }),
-          settings: () => Effect.sync(() => ({ enabled: managementAllowed() && settings.get().enabled })),
+          settings: () => Effect.sync(() => ({ enabled: managementVisible() && settings.get().enabled })),
           setSettings: Effect.fn("Crm.setSettings")(function* (input) {
-            if (!managementAllowed()) return yield* ownerRefusal();
+            if (!(yield* Effect.promise(managementAllowed))) return yield* ownerRefusal();
             const before = settings.get().enabled;
             const next = yield* settings.set(input);
             // Every client of an owner or admin reads the switch again, and shows or hides the CRM.
@@ -108,7 +129,7 @@ class Crm extends Context.Service<Crm, CrmShape>()("openbot/backend/Crm") {
             return next;
           }),
           apply: Effect.fn("Crm.apply")(function* (change, actor) {
-            if (!managementAllowed()) return yield* ownerRefusal();
+            if (!(yield* Effect.promise(managementAllowed))) return yield* ownerRefusal();
             const result = yield* attempt(() => store.apply(change, actor));
             // A revision conflict wrote nothing.
             if (result.ok) yield* Effect.sync(dependencies.changed);

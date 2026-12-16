@@ -156,6 +156,7 @@ interface HostServiceOptions {
   workflows?: ForwardedApiOptions["workflows"];
   workflowBuilder?: ForwardedApiOptions["workflowBuilder"];
   crm?: ForwardedApiOptions["crm"];
+  crmManagementAccount?: ForwardedApiOptions["crmManagementAccount"];
   company?: ForwardedApiOptions["company"];
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
@@ -535,6 +536,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.workflows === undefined ? {} : { workflows: options.workflows }),
       ...(options.workflowBuilder === undefined ? {} : { workflowBuilder: options.workflowBuilder }),
       ...(options.crm === undefined ? {} : { crm: options.crm }),
+      ...(options.crmManagementAccount === undefined ? {} : { crmManagementAccount: options.crmManagementAccount }),
       ...(options.company === undefined ? {} : { company: options.company }),
       ...(options.hiddenAgents === undefined ? {} : { hiddenAgents: options.hiddenAgents }),
       ...(options.routineRunPlaces === undefined ? {} : { routineRunPlaces: options.routineRunPlaces }),

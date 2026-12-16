@@ -1,0 +1,243 @@
+// Six CRM Studio MCP plugins served by the standalone daemon over loopback
+// HTTP JSON-RPC: POST /mcp/{crm-scrape,crm-segment,crm-followup,
+// crm-channels,crm-memory,crm-dashboard}. BINDER registers these for its
+// agents only while the daemon answers and entitlement allows runtime.
+// Every tool acts on the real runtime store. Approval of the first campaign
+// batch and draft approval are UI-only and have no MCP tool. Kill switch can
+// be turned on here, never off.
+
+const str = { type: "string" };
+const num = { type: "number" };
+const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: true });
+
+export const MCP_PLUGINS = Object.freeze({
+  "crm-scrape": {
+    description: "Scrape jobs, CSV import, lead database",
+    tools: {
+      scrape_start: {
+        description: "Create a Maps/social scrape job. Without a configured provider the job is provider_not_configured; no fake results.",
+        inputSchema: obj({ kind: str, query: str, city: str }),
+        run: (runtime, args) => runtime.scrapeStart(args),
+      },
+      scrape_status: {
+        description: "Scrape job status, one job or recent jobs.",
+        inputSchema: obj({ jobId: str }),
+        run: (runtime, args) => runtime.scrapeStatus(args.jobId ?? null),
+      },
+      import_csv: {
+        description: "Import leads from CSV text (name,phone,email,city,category,address,website). Dedupes, invalid rows become Tidak valid.",
+        inputSchema: obj({ csv: str }, ["csv"]),
+        run: (runtime, args) => runtime.importCsv(String(args.csv ?? "")),
+      },
+      list_leads: {
+        description: "List leads with R22 filters: stage (cold/warm/hot/tunda/blokir/tidak_valid), campaignId (handling campaign), search. Max 500.",
+        inputSchema: obj({ stage: str, campaignId: str, search: str, limit: num }),
+        run: (runtime, args) => runtime.listLeads(args),
+      },
+      export_leads: {
+        description: "Export all leads as CSV text.",
+        inputSchema: obj({}),
+        run: (runtime) => ({ csv: runtime.exportCsv() }),
+      },
+      scrape_validate: {
+        description: "Revalidate lead phone/email; invalid leads move to Tidak valid.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.scrapeValidate(),
+      },
+    },
+  },
+  "crm-segment": {
+    description: "Segmentation, tags, scoring",
+    tools: {
+      segment_leads: {
+        description: "Create a segment by rule: stage, city, category, minScore.",
+        inputSchema: obj({ name: str, stage: str, city: str, category: str, minScore: num }, ["name"]),
+        run: (runtime, args) => runtime.segmentLeads(args),
+      },
+      list_segments: {
+        description: "List segments with member lead ids.",
+        inputSchema: obj({}),
+        run: (runtime) => ({ segments: runtime.listSegments() }),
+      },
+      tag_lead: {
+        description: "Add a tag to a lead.",
+        inputSchema: obj({ leadId: str, tag: str }, ["leadId", "tag"]),
+        run: (runtime, args) => runtime.tagLead(args.leadId, args.tag),
+      },
+      score_lead: {
+        description: "Score a lead from contact completeness (phone/email/website/city/category).",
+        inputSchema: obj({ leadId: str }, ["leadId"]),
+        run: (runtime, args) => runtime.scoreLead(args.leadId),
+      },
+    },
+  },
+  "crm-followup": {
+    description: "Follow-up drafts and funnel stages",
+    tools: {
+      draft_followup: {
+        description: "Create a follow-up draft for a lead. Drafts need human approval in the UI before sending.",
+        inputSchema: obj({ leadId: str, text: str }, ["leadId"]),
+        run: (runtime, args) => runtime.draftFollowup(args.leadId, args.text ?? null),
+      },
+      list_drafts: {
+        description: "List drafts, optionally by state (pending_approval/approved/discarded).",
+        inputSchema: obj({ state: str }),
+        run: (runtime, args) => ({ drafts: runtime.listDrafts(args.state ?? null) }),
+      },
+      advance_stage: {
+        description: "Move a lead to a funnel stage: cold/warm/hot/tunda/blokir/tidak_valid.",
+        inputSchema: obj({ leadId: str, stage: str }, ["leadId", "stage"]),
+        run: (runtime, args) => runtime.advanceStage(args.leadId, args.stage),
+      },
+      summarize_thread: {
+        description: "Summarize a lead conversation: counts, last inbound/outbound.",
+        inputSchema: obj({ leadId: str }, ["leadId"]),
+        run: (runtime, args) => runtime.summarizeThread(args.leadId),
+      },
+    },
+  },
+  "crm-channels": {
+    description: "WhatsApp/Telegram/Messenger channels with guardrails",
+    tools: {
+      channel_status: {
+        description: "Honest channel status: connected, configured_unverified, or disconnected with reason.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.channelStatus(),
+      },
+      send_whatsapp: {
+        description: "Send WhatsApp via configured WAHA. Guardrails apply; fails honestly when WAHA is not configured.",
+        inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
+        run: (runtime, args) => runtime.sendDirect("whatsapp", args.leadId, args.text),
+      },
+      send_telegram: {
+        description: "Send Telegram via configured bot token. Guardrails apply.",
+        inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
+        run: (runtime, args) => runtime.sendDirect("telegram", args.leadId, args.text),
+      },
+      send_messenger: {
+        description: "Messenger is not supported standalone yet; returns the honest reason.",
+        inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
+        run: (runtime, args) => runtime.sendDirect("messenger", args.leadId, args.text),
+      },
+      inbox: {
+        description: "Chat inbox: funnel counts, threads, pending drafts.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.inbox(),
+      },
+    },
+  },
+  "crm-memory": {
+    description: "Lead memory and reply log",
+    tools: {
+      log_reply: {
+        description: "Log an inbound reply: thread update, Cold to Warm, opt-out words block the lead.",
+        inputSchema: obj({ leadId: str, text: str, channel: str }, ["leadId", "text"]),
+        run: (runtime, args) => runtime.logReply(args.leadId, args.text, args.channel ?? "whatsapp"),
+      },
+      get_lead_history: {
+        description: "Full lead history: threads, memory, drafts, outbox.",
+        inputSchema: obj({ leadId: str }, ["leadId"]),
+        run: (runtime, args) => runtime.getLeadHistory(args.leadId),
+      },
+      remember: {
+        description: "Store a memory note, optionally for a lead.",
+        inputSchema: obj({ text: str, leadId: str }, ["text"]),
+        run: (runtime, args) => runtime.remember(args.text, args.leadId ?? null),
+      },
+      recall: {
+        description: "Recall memory notes by query and/or lead.",
+        inputSchema: obj({ query: str, leadId: str }),
+        run: (runtime, args) => ({ memory: runtime.recall(args.query ?? "", args.leadId ?? null) }),
+      },
+    },
+  },
+  "crm-dashboard": {
+    description: "Dashboard, campaign control, kill switch",
+    tools: {
+      dashboard_stats: {
+        description: "Funnel, totals, campaigns, kill switch, quiet hours, channels. Real data only.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.dashboard(),
+      },
+      create_campaign: {
+        description: "Create a campaign from a segment or lead ids. First batch needs human UI approval before any send.",
+        inputSchema: obj({ name: str, segmentId: str, channel: str, template: str }, ["name"]),
+        run: (runtime, args) => runtime.createCampaign(args),
+      },
+      start_campaign: {
+        description: "Run a campaign: first batch becomes approval drafts; after UI approval the rest queues through guardrails.",
+        inputSchema: obj({ campaignId: str }, ["campaignId"]),
+        run: (runtime, args) => runtime.runCampaign(args.campaignId),
+      },
+      pause_campaign: {
+        description: "Pause a campaign. Queued messages hold.",
+        inputSchema: obj({ campaignId: str }, ["campaignId"]),
+        run: (runtime, args) => runtime.setCampaignState(args.campaignId, "paused"),
+      },
+      stop_campaign: {
+        description: "Stop a campaign and hold its queued messages.",
+        inputSchema: obj({ campaignId: str }, ["campaignId"]),
+        run: (runtime, args) => runtime.setCampaignState(args.campaignId, "stopped"),
+      },
+      campaign_stats: {
+        description: "Campaign recipient/draft/queue/sent/failed/held counts.",
+        inputSchema: obj({ campaignId: str }, ["campaignId"]),
+        run: (runtime, args) => runtime.campaignStats(args.campaignId),
+      },
+      kill_switch_on: {
+        description: "Turn the kill switch on: all sends hold, running campaigns pause. Turning it off is UI-only.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.setKillSwitch(true, { viaUi: false }),
+      },
+    },
+  },
+});
+
+export const MCP_PLUGIN_IDS = Object.freeze(Object.keys(MCP_PLUGINS));
+export const MCP_TOOL_COUNTS = Object.freeze(
+  Object.fromEntries(Object.entries(MCP_PLUGINS).map(([id, plugin]) => [id, Object.keys(plugin.tools).length])),
+);
+
+/**
+ * Handle one MCP JSON-RPC message for a plugin. Returns { status, body }
+ * where body null means 202 Accepted (notification).
+ */
+export async function handleMcp(pluginId, message, runtime) {
+  const plugin = MCP_PLUGINS[pluginId];
+  if (!plugin) return { status: 404, body: { jsonrpc: "2.0", id: message?.id ?? null, error: { code: -32601, message: `unknown_plugin:${pluginId}` } } };
+  const { id = null, method, params = {} } = message ?? {};
+  const reply = (result) => ({ status: 200, body: { jsonrpc: "2.0", id, result } });
+  const fail = (code, text) => ({ status: 200, body: { jsonrpc: "2.0", id, error: { code, message: text } } });
+  if (method === "notifications/initialized" || method === "notifications/cancelled") return { status: 202, body: null };
+  if (method === "initialize") {
+    return reply({
+      protocolVersion: params.protocolVersion ?? "2025-03-26",
+      capabilities: { tools: {} },
+      serverInfo: { name: pluginId, version: "0.2.0" },
+    });
+  }
+  if (method === "ping") return reply({});
+  if (method === "tools/list") {
+    return reply({
+      tools: Object.entries(plugin.tools).map(([name, tool]) => ({
+        name,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+      })),
+    });
+  }
+  if (method === "tools/call") {
+    const tool = plugin.tools[params.name];
+    if (!tool) return fail(-32602, `unknown_tool:${params.name}`);
+    try {
+      const result = await tool.run(runtime, params.arguments ?? {});
+      return reply({ content: [{ type: "text", text: JSON.stringify(result) }], isError: false });
+    } catch (error) {
+      return reply({
+        content: [{ type: "text", text: String(error?.message ?? error) }],
+        isError: true,
+      });
+    }
+  }
+  return fail(-32601, `unknown_method:${method}`);
+}

@@ -39,6 +39,8 @@ import {
 } from "./entitlement.mjs";
 import { acquireDaemonLock, clearDaemonInfo, ensureDir, JsonStore, writeDaemonInfo } from "./store.mjs";
 import { adminHtml, appHtml } from "./ui.mjs";
+import { handleMcp, MCP_PLUGIN_IDS, MCP_TOOL_COUNTS } from "./mcp.mjs";
+import { CrmRuntime } from "./runtime.mjs";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -110,6 +112,22 @@ export async function createDaemon(options) {
     await writeFile(join(dataDir, "admin-token"), adminToken, { mode: 0o600 });
   }
 
+  let mcpToken;
+  try {
+    mcpToken = (await readFile(join(dataDir, "mcp-token"), "utf8")).trim();
+  } catch {
+    mcpToken = randomBytes(24).toString("base64url");
+    await writeFile(join(dataDir, "mcp-token"), mcpToken, { mode: 0o600 });
+  }
+  // Channel secrets: 0600 file outside runtime-state.json, env override.
+  let channelSecrets = {};
+  try {
+    channelSecrets = JSON.parse(await readFile(join(dataDir, "channel-secrets.json"), "utf8"));
+  } catch {}
+  if (process.env.CRM_TELEGRAM_BOT_TOKEN) channelSecrets.telegramBotToken = process.env.CRM_TELEGRAM_BOT_TOKEN;
+  if (process.env.CRM_WAHA_API_KEY) channelSecrets.wahaApiKey = process.env.CRM_WAHA_API_KEY;
+  const runtime = await CrmRuntime.load(dataDir, { now, secrets: channelSecrets });
+
   let authorityKey = null;
   if (authorityKeyFile) {
     try {
@@ -140,13 +158,26 @@ export async function createDaemon(options) {
     });
   }
 
+  /** Installation-level entitlement for MCP/worker: any verified account
+   * whose entitlement allows runtime (owner, or token holder). */
+  function installationEntitlement() {
+    for (const account of Object.values(store.data.accounts)) {
+      if (!account.verifiedAt) continue;
+      const entitlement = entitlementFor(account.email);
+      if (entitlement.runtime) return entitlement;
+    }
+    return entitlementFor(null);
+  }
+
   async function syncRuntime(email) {
     const entitlement = entitlementFor(email);
-    if (entitlement.runtime && runtimeState === "stopped" && startRuntime) {
-      runtimeHandle = await startRuntime({ dataDir, entitlement });
+    if (entitlement.runtime && runtimeState === "stopped") {
+      runtime.startWorker();
+      if (startRuntime) runtimeHandle = await startRuntime({ dataDir, entitlement });
       runtimeState = "running";
       await audit("runtime_started", { state: entitlement.state });
     } else if (!entitlement.runtime && runtimeState === "running") {
+      runtime.stopWorker();
       if (stopRuntime) await stopRuntime(runtimeHandle);
       runtimeHandle = null;
       runtimeState = "stopped";
@@ -236,7 +267,7 @@ export async function createDaemon(options) {
       if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return json(res, 403, { error: "bad_host" });
 
       if (method === "GET" && path === "/health") {
-        return json(res, 200, { ok: true, runtime: runtimeState, taxMode: TAX_MODE });
+        return json(res, 200, { ok: true, runtime: runtimeState, taxMode: TAX_MODE, mcpPlugins: MCP_PLUGIN_IDS, mcpToolCounts: MCP_TOOL_COUNTS });
       }
       if (method === "GET" && (path === "/" || path === "/app")) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -487,26 +518,133 @@ export async function createDaemon(options) {
         return json(res, 200, { ok: true, ...deviceMoveAllowed(store.data.deviceMoves, now()) });
       }
 
-      // Gated menu surfaces. The daemon enforces, the UI only reflects.
+      // Six MCP plugins for BINDER agents. Bearer mcp-token (0600 file,
+      // shared only through daemon.json) plus installation entitlement.
+      // Before entitlement every tool call is refused; initialize/list too.
+      const mcpMatch = path.match(/^\/mcp\/([a-z-]+)$/);
+      if (mcpMatch && method === "POST") {
+        const presented = String(req.headers.authorization ?? "").replace(/^Bearer /, "");
+        if (!safeEqualHex(hashSecret(presented), hashSecret(mcpToken)))
+          return json(res, 401, { error: "mcp_unauthorized" });
+        const entitlement = installationEntitlement();
+        if (!entitlement.runtime)
+          return json(res, 403, { error: "entitlement_locked", state: entitlement.state });
+        if (runtimeState === "stopped") {
+          runtime.startWorker();
+          runtimeState = "running";
+        }
+        const message = await readJson(req);
+        const result = await handleMcp(mcpMatch[1], message, runtime);
+        if (result.body === null) {
+          res.writeHead(202, { "cache-control": "no-store" });
+          return res.end();
+        }
+        return json(res, result.status, result.body);
+      }
+
+      // Gated menu surfaces with real runtime data. Daemon enforces.
       const menuMatch = path.match(/^\/v1\/(dashboard|database|campaign|chat|setting)(\/.*)?$/);
       if (menuMatch) {
         if (!email) return json(res, 401, { error: "not_signed_in" });
         const entitlement = await syncRuntime(email);
         const menu = menuMatch[1];
+        const rest = menuMatch[2] ?? "";
         const isExport = path === "/v1/database/export";
-        if (!entitlement.menus[menu] && !isExport) {
+        const readOnlyDatabase = entitlement.database === "read_export" && menu === "database" && method === "GET";
+        if (!entitlement.menus[menu] && !isExport && !readOnlyDatabase) {
           return json(res, 403, { error: "entitlement_locked", state: entitlement.state, menu });
         }
         if (isExport && entitlement.database === "none") {
           return json(res, 403, { error: "entitlement_locked", state: entitlement.state, menu });
         }
-        return json(res, 200, {
-          menu,
-          state: entitlement.state,
-          database: entitlement.database,
-          runtime: runtimeState,
-          note: "Permukaan data CRM dilayani runtime CRM Studio; gerbang entitlement lolos.",
-        });
+        try {
+          if (menu === "dashboard" && method === "GET" && rest === "")
+            return json(res, 200, { menu, state: entitlement.state, runtime: runtimeState, ...runtime.dashboard() });
+          if (menu === "database") {
+            if (method === "GET" && rest === "")
+              return json(res, 200, {
+                menu,
+                state: entitlement.state,
+                database: entitlement.database,
+                ...runtime.listLeads({
+                  stage: url.searchParams.get("stage"),
+                  campaignId: url.searchParams.get("campaignId"),
+                  search: url.searchParams.get("search") ?? "",
+                }),
+                campaigns: runtime.listCampaigns(),
+                segments: runtime.listSegments(),
+                jobs: runtime.scrapeStatus().jobs,
+              });
+            if (method === "GET" && rest === "/export") {
+              res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
+              return res.end(runtime.exportCsv());
+            }
+            if (method === "POST" && rest === "/leads") return json(res, 201, { lead: await runtime.addLead(await readJson(req)) });
+            if (method === "POST" && rest === "/import") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), body.source ?? "csv"));
+            }
+            if (method === "POST" && rest === "/scrape") return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
+            if (method === "POST" && rest === "/segment") return json(res, 201, { segment: await runtime.segmentLeads(await readJson(req)) });
+            const leadMatch = rest.match(/^\/leads\/([0-9a-f-]+)\/(stage|tag|score)$/);
+            if (method === "POST" && leadMatch) {
+              const body = await readJson(req);
+              if (leadMatch[2] === "stage") return json(res, 200, { lead: await runtime.advanceStage(leadMatch[1], body.stage) });
+              if (leadMatch[2] === "tag") return json(res, 200, { lead: await runtime.tagLead(leadMatch[1], body.tag) });
+              return json(res, 200, await runtime.scoreLead(leadMatch[1]));
+            }
+          }
+          if (menu === "campaign") {
+            if (method === "GET" && rest === "")
+              return json(res, 200, { menu, campaigns: runtime.listCampaigns(), segments: runtime.listSegments(), killSwitch: runtime.data.killSwitch, quietHours: runtime.dashboard().quietHours, channels: runtime.channelStatus() });
+            if (method === "POST" && rest === "") return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+            if (method === "POST" && rest === "/kill-switch") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.setKillSwitch(Boolean(body.on), { viaUi: true }));
+            }
+            const campaignMatch = rest.match(/^\/([0-9a-f-]+)\/(run|pause|stop|approve-first-batch)$/);
+            if (method === "POST" && campaignMatch) {
+              const [, id, action] = campaignMatch;
+              if (action === "run") return json(res, 200, await runtime.runCampaign(id));
+              if (action === "approve-first-batch") return json(res, 200, await runtime.approveFirstBatch(id, { viaUi: true }));
+              return json(res, 200, { campaign: await runtime.setCampaignState(id, action === "pause" ? "paused" : "stopped") });
+            }
+          }
+          if (menu === "chat") {
+            if (method === "GET" && rest === "") return json(res, 200, { menu, ...runtime.inbox() });
+            if (method === "POST" && rest === "/draft") {
+              const body = await readJson(req);
+              return json(res, 201, { draft: await runtime.draftFollowup(body.leadId, body.text ?? null) });
+            }
+            if (method === "POST" && rest === "/reply-log") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.logReply(body.leadId, body.text, body.channel ?? "whatsapp"));
+            }
+            if (method === "POST" && rest === "/send") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.sendDirect(body.channel ?? "whatsapp", body.leadId, body.text));
+            }
+            const draftMatch = rest.match(/^\/drafts\/([0-9a-f-]+)\/(approve|discard)$/);
+            if (method === "POST" && draftMatch)
+              return json(res, 200, { draft: await runtime.decideDraft(draftMatch[1], draftMatch[2] === "approve", { viaUi: true }) });
+          }
+          if (menu === "setting") {
+            if (method === "GET" && rest === "")
+              return json(res, 200, { menu, ...runtime.getSettings(), entitlement, email, taxMode: TAX_MODE, mcpPlugins: MCP_PLUGIN_IDS, mcpToolCounts: MCP_TOOL_COUNTS });
+            if (method === "PUT" && rest === "") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.setSetting(body.tab, body.values ?? {}));
+            }
+            if (method === "POST" && rest === "/scheduled") return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
+            if (method === "POST" && rest === "/migration-import") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), "old_migration"));
+            }
+          }
+        } catch (error) {
+          return json(res, 400, { error: String(error?.message ?? error) });
+        }
+        return json(res, 404, { error: "not_found", menu, path });
       }
       if (method === "POST" && path === "/v1/runtime/start") {
         if (!email) return json(res, 401, { error: "not_signed_in" });
@@ -579,9 +717,20 @@ export async function createDaemon(options) {
     }
   });
 
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  // Fixed loopback port so the Marketplace local listing names a real
+  // address; fall back to ephemeral when taken (daemon.json is the truth
+  // BINDER reads either way).
+  const preferredPort = Number(process.env.CRM_STUDIO_PORT ?? 38471);
+  await new Promise((resolve) => {
+    server.once("error", () => server.listen(0, "127.0.0.1", resolve));
+    server.listen(preferredPort, "127.0.0.1", resolve);
+  });
   const port = server.address().port;
-  await writeDaemonInfo(dataDir, { port, pid: process.pid, startedAt: now() });
+  await writeDaemonInfo(dataDir, { port, pid: process.pid, startedAt: now(), mcpPort: port, mcpToken });
+  if (installationEntitlement().runtime) {
+    runtime.startWorker();
+    runtimeState = "running";
+  }
 
   return {
     alreadyRunning: false,
@@ -589,7 +738,10 @@ export async function createDaemon(options) {
     port,
     url: `http://127.0.0.1:${port}`,
     runtimeState: () => runtimeState,
+    runtime,
+    mcpToken,
     async close() {
+      runtime.stopWorker();
       if (runtimeState === "running" && stopRuntime) await stopRuntime(runtimeHandle);
       runtimeState = "stopped";
       await new Promise((resolve) => server.close(resolve));

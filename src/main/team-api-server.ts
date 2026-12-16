@@ -1615,7 +1615,7 @@ export class TeamApiServer {
         return;
       if ((await routeWorkflows(context, this.#options.workflows, this.#options.agents, hidden)) === "handled") return;
       if ((await routeWorkflowBuilder(context, this.#options.workflowBuilder)) === "handled") return;
-      if ((await routeCrm(context, this.#options.crm)) === "handled") return;
+      if ((await routeCrm(context, this.#options.crm, this.#options.crmManagementAccount)) === "handled") return;
       if ((await this.#routeEvents(context)) === "handled") return;
       if ((await routeAgentImport(context, this.#options.agentImport, newAgentHidden)) === "handled") return;
       if ((await routeInstanceTransfer(context, this.#options.instanceTransfer, newAgentHidden)) === "handled") return;
