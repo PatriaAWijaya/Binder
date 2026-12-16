@@ -2,15 +2,17 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/crm";
 
 export const messages = {
-  "crm.page.title": "CRM Studio Management",
-  "crm.page.failed": "Kan het CRM Studio Management niet bijwerken.",
-  "crm.page.conflict":
-    "Iemand anders heeft deze klant gewijzigd. Het CRM Studio Management toont nu de nieuwste versie.",
-  "crm.page.loadFailed": "Kan het CRM Studio Management niet laden.",
-  "crm.tabs.label": "CRM Studio Management-weergaven",
+  "crm.page.title": "CRM Studio Manager",
+  "crm.page.failed": "Kan het CRM Studio Manager niet bijwerken.",
+  "crm.page.conflict": "Iemand anders heeft deze klant gewijzigd. Het CRM Studio Manager toont nu de nieuwste versie.",
+  "crm.page.loadFailed": "Kan het CRM Studio Manager niet laden.",
+  "crm.tabs.label": "CRM Studio Manager-weergaven",
   "crm.tab.customers": "Klanten",
   "crm.tab.payments": "Betalingen",
-  "crm.search": "Zoeken in CRM Studio Management",
+  "crm.search": "Zoeken in CRM Studio Manager",
+  "crm.manager.suspend": "Account schorsen",
+  "crm.manager.unsuspend": "Schorsing opheffen",
+  "crm.manager.suspendFailed": "De schorsingswijziging is mislukt. Open CRM Studio en probeer opnieuw.",
   "crm.new.button": "Nieuw",
   "crm.new.customer": "Klant",
   "crm.new.payment": "Betaling",
@@ -294,7 +296,7 @@ export const messages = {
   "crm.review.approve": "Goedkeuren",
   "crm.review.suggests": "{agent} stelt voor: {change}",
   "crm.access.button": { one: "{count} agent", other: "{count} agents" },
-  "crm.access.title": "Agents die het CRM Studio Management kunnen lezen en wijzigingen kunnen voorstellen",
+  "crm.access.title": "Agents die het CRM Studio Manager kunnen lezen en wijzigingen kunnen voorstellen",
   "crm.access.find": "Agent zoeken",
   "crm.access.none": "Geen agents",
 
@@ -361,7 +363,7 @@ export const messages = {
   "crm.source.skipped": "Niet geïmporteerd",
   "crm.source.skippedCurrency": "Andere valuta: {rows}",
   "crm.source.skippedInterval": "Ander factureringsinterval: {rows}",
-  "crm.source.skippedLimit": "Boven een CRM Studio Management-limiet: {rows}",
+  "crm.source.skippedLimit": "Boven een CRM Studio Manager-limiet: {rows}",
   "crm.source.syncNow": "Nu synchroniseren",
   "crm.connectors.title": "Connectors",
   "crm.connectors.search": "Connectors zoeken",

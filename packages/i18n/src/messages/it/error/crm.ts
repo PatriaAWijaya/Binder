@@ -3,9 +3,8 @@ import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
   "error.crm.serverTooOld":
-    "Questo server non supporta il CRM Studio Management. Aggiorna BINDER sul computer che lo esegue.",
-  "error.crm.tooLargeToSend":
-    "Questa pagina del CRM Studio Management è troppo grande per essere inviata a questa app.",
+    "Questo server non supporta il CRM Studio Manager. Aggiorna BINDER sul computer che lo esegue.",
+  "error.crm.tooLargeToSend": "Questa pagina del CRM Studio Manager è troppo grande per essere inviata a questa app.",
   "error.crm.customerMissing": "Questo cliente non esiste più.",
   "error.crm.planMissing": "Questo piano non esiste più.",
   "error.crm.paymentMissing": "Questo pagamento non esiste più.",
@@ -15,8 +14,8 @@ export const messages = {
   "error.crm.tagExists": "Esiste già un tag con questo nome.",
   "error.crm.statusExists": "Esiste già uno stato con questo nome.",
   "error.crm.builtinStatus": "Non puoi rinominare o eliminare uno stato predefinito.",
-  "error.crm.tooManyStatuses": "Il CRM Studio Management ha già il numero massimo di stati. Elimina prima uno stato.",
-  "error.crm.tooManyTags": "Il CRM Studio Management ha già il numero massimo di tag. Elimina prima un tag.",
+  "error.crm.tooManyStatuses": "Il CRM Studio Manager ha già il numero massimo di stati. Elimina prima uno stato.",
+  "error.crm.tooManyTags": "Il CRM Studio Manager ha già il numero massimo di tag. Elimina prima un tag.",
   "error.crm.tooManyPlans": "Questo cliente ha già il numero massimo di piani. Elimina prima un piano.",
   "error.crm.paymentPaid": "Questo pagamento risulta pagato. Contrassegnalo prima come non pagato.",
   "error.crm.splitTotal": "La somma delle parti deve essere uguale all'importo del pagamento.",
@@ -25,14 +24,14 @@ export const messages = {
   "error.crm.badCursor": "Questa pagina non è più valida. Ricarica l'elenco.",
   "error.crm.invalidChange": "Questa modifica non è valida.",
   "error.crm.agentNotAllowed":
-    "Questo agente non può usare il CRM Studio Management. Un proprietario o un amministratore può dargli l'accesso: apri la pagina del CRM Studio Management, fai clic su Suggerimenti, fai clic sul pulsante con il numero di agenti e attiva questo agente.",
+    "Questo agente non può usare il CRM Studio Manager. Un proprietario o un amministratore può dargli l'accesso: apri la pagina del CRM Studio Manager, fai clic su Suggerimenti, fai clic sul pulsante con il numero di agenti e attiva questo agente.",
   "error.crm.tooManyProposals": "Troppi suggerimenti attendono una decisione. Attendi che una persona li valuti.",
   "error.crm.amountInvalid": "Scrivi l'importo come numero, ad esempio 129.00.",
   "error.crm.amountDecimals": "L'importo ha troppe cifre decimali per {currency}.",
   "error.crm.fieldPrivate": "Questo campo è privato. Gli agenti non possono leggerlo né filtrare in base a esso.",
   "error.crm.sourceOwned":
-    "Stripe gestisce questa riga. Modificala in Stripe; il CRM Studio Management riceve la modifica alla prossima sincronizzazione.",
-  "error.crm.sourceConnected": "Stripe è già collegato a questo CRM Studio Management.",
+    "Stripe gestisce questa riga. Modificala in Stripe; il CRM Studio Manager riceve la modifica alla prossima sincronizzazione.",
+  "error.crm.sourceConnected": "Stripe è già collegato a questo CRM Studio Manager.",
   "error.crm.sourceMissing": "Questa connessione Stripe non esiste più.",
   "error.crm.sourceSecretKey":
     "Questa è una chiave segreta, che può modificare il tuo account Stripe. Crea una chiave limitata con solo accesso in lettura.",
@@ -44,6 +43,6 @@ export const messages = {
   "error.crm.sourceFailed": "Stripe ha inviato una risposta che BINDER non riesce a leggere. Riprova più tardi.",
   "error.crm.sourceKeySaveFailed": "BINDER non riesce a salvare la chiave di Stripe su questo computer.",
   "error.crm.off":
-    "Il CRM Studio Management è disattivato. Un proprietario o un amministratore può attivarlo in Impostazioni server > Sperimentale.",
-  "error.crm.settingsSaveFailed": "BINDER non può salvare l’impostazione del CRM Studio Management su questo server.",
+    "Il CRM Studio Manager è disattivato. Un proprietario o un amministratore può attivarlo in Impostazioni server > Sperimentale.",
+  "error.crm.settingsSaveFailed": "BINDER non può salvare l’impostazione del CRM Studio Manager su questo server.",
 } as const satisfies PartialTranslation<typeof source>;

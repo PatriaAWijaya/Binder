@@ -3,8 +3,8 @@ import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
   "error.crm.serverTooOld":
-    "Deze server ondersteunt het CRM Studio Management niet. Werk BINDER bij op de computer waarop de server draait.",
-  "error.crm.tooLargeToSend": "Deze CRM Studio Management-pagina is te groot om naar deze client te sturen.",
+    "Deze server ondersteunt het CRM Studio Manager niet. Werk BINDER bij op de computer waarop de server draait.",
+  "error.crm.tooLargeToSend": "Deze CRM Studio Manager-pagina is te groot om naar deze client te sturen.",
   "error.crm.customerMissing": "Deze klant bestaat niet meer.",
   "error.crm.planMissing": "Dit abonnement bestaat niet meer.",
   "error.crm.paymentMissing": "Deze betaling bestaat niet meer.",
@@ -15,8 +15,8 @@ export const messages = {
   "error.crm.statusExists": "Er bestaat al een status met deze naam.",
   "error.crm.builtinStatus": "Je kunt een ingebouwde status niet hernoemen of verwijderen.",
   "error.crm.tooManyStatuses":
-    "Het CRM Studio Management heeft het maximale aantal statussen. Verwijder eerst een status.",
-  "error.crm.tooManyTags": "Het CRM Studio Management heeft het maximale aantal tags. Verwijder eerst een tag.",
+    "Het CRM Studio Manager heeft het maximale aantal statussen. Verwijder eerst een status.",
+  "error.crm.tooManyTags": "Het CRM Studio Manager heeft het maximale aantal tags. Verwijder eerst een tag.",
   "error.crm.tooManyPlans": "Deze klant heeft het maximale aantal abonnementen. Verwijder eerst een abonnement.",
   "error.crm.paymentPaid": "Deze betaling is betaald. Markeer deze eerst als niet betaald.",
   "error.crm.splitTotal": "De delen moeten samen het bedrag van de betaling vormen.",
@@ -25,14 +25,14 @@ export const messages = {
   "error.crm.badCursor": "Deze pagina is niet meer geldig. Laad de lijst opnieuw.",
   "error.crm.invalidChange": "Deze wijziging is niet geldig.",
   "error.crm.agentNotAllowed":
-    "Deze agent kan het CRM Studio Management niet gebruiken. Een eigenaar of beheerder kan toegang geven: open de CRM Studio Management-pagina, klik op Suggesties, klik op de knop met het aantal agents en zet deze agent aan.",
+    "Deze agent kan het CRM Studio Manager niet gebruiken. Een eigenaar of beheerder kan toegang geven: open de CRM Studio Manager-pagina, klik op Suggesties, klik op de knop met het aantal agents en zet deze agent aan.",
   "error.crm.tooManyProposals": "Er wachten te veel voorstellen op een beslissing. Wacht tot iemand erover beslist.",
   "error.crm.amountInvalid": "Schrijf het bedrag als getal, zoals 129.00.",
   "error.crm.amountDecimals": "Het bedrag heeft te veel decimalen voor {currency}.",
   "error.crm.fieldPrivate": "Dit veld is privé. Agents kunnen het niet lezen en er niet op filteren.",
   "error.crm.sourceOwned":
-    "Stripe beheert deze rij. Wijzig hem in Stripe; de CRM Studio Management krijgt de wijziging bij de volgende synchronisatie.",
-  "error.crm.sourceConnected": "Stripe is al verbonden met deze CRM Studio Management.",
+    "Stripe beheert deze rij. Wijzig hem in Stripe; de CRM Studio Manager krijgt de wijziging bij de volgende synchronisatie.",
+  "error.crm.sourceConnected": "Stripe is al verbonden met deze CRM Studio Manager.",
   "error.crm.sourceMissing": "Deze Stripe-verbinding bestaat niet meer.",
   "error.crm.sourceSecretKey":
     "Dit is een geheime sleutel, waarmee je je Stripe-account kunt wijzigen. Maak een beperkte sleutel met alleen leestoegang.",
@@ -44,6 +44,6 @@ export const messages = {
   "error.crm.sourceFailed": "Stripe stuurde een antwoord dat BINDER niet kan lezen. Probeer het later opnieuw.",
   "error.crm.sourceKeySaveFailed": "BINDER kan de Stripe-sleutel niet op deze computer opslaan.",
   "error.crm.off":
-    "Het CRM Studio Management staat uit. Een eigenaar of beheerder kan het aanzetten in Serverinstellingen > Experimenteel.",
-  "error.crm.settingsSaveFailed": "BINDER kan de CRM Studio Management-instelling op deze server niet opslaan.",
+    "Het CRM Studio Manager staat uit. Een eigenaar of beheerder kan het aanzetten in Serverinstellingen > Experimenteel.",
+  "error.crm.settingsSaveFailed": "BINDER kan de CRM Studio Manager-instelling op deze server niet opslaan.",
 } as const satisfies PartialTranslation<typeof source>;

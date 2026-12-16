@@ -3,8 +3,8 @@ import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
   "error.crm.serverTooOld":
-    "Dieser Server unterstützt das CRM Studio Management nicht. Aktualisiere BINDER auf dem Computer, auf dem er läuft.",
-  "error.crm.tooLargeToSend": "Diese CRM Studio Management-Seite ist zu groß, um sie an diesen Client zu senden.",
+    "Dieser Server unterstützt das CRM Studio Manager nicht. Aktualisiere BINDER auf dem Computer, auf dem er läuft.",
+  "error.crm.tooLargeToSend": "Diese CRM Studio Manager-Seite ist zu groß, um sie an diesen Client zu senden.",
   "error.crm.customerMissing": "Diesen Kunden gibt es nicht mehr.",
   "error.crm.planMissing": "Diesen Tarif gibt es nicht mehr.",
   "error.crm.paymentMissing": "Diese Zahlung gibt es nicht mehr.",
@@ -14,9 +14,8 @@ export const messages = {
   "error.crm.tagExists": "Es gibt bereits ein Tag mit diesem Namen.",
   "error.crm.statusExists": "Es gibt bereits einen Status mit diesem Namen.",
   "error.crm.builtinStatus": "Einen integrierten Status kannst du nicht umbenennen oder löschen.",
-  "error.crm.tooManyStatuses":
-    "Das CRM Studio Management hat die maximale Anzahl an Status. Lösche zuerst einen Status.",
-  "error.crm.tooManyTags": "Das CRM Studio Management hat die maximale Anzahl an Tags. Lösche zuerst ein Tag.",
+  "error.crm.tooManyStatuses": "Das CRM Studio Manager hat die maximale Anzahl an Status. Lösche zuerst einen Status.",
+  "error.crm.tooManyTags": "Das CRM Studio Manager hat die maximale Anzahl an Tags. Lösche zuerst ein Tag.",
   "error.crm.tooManyPlans": "Dieser Kunde hat die maximale Anzahl an Tarifen. Lösche zuerst einen Tarif.",
   "error.crm.paymentPaid": "Diese Zahlung ist bezahlt. Markiere sie zuerst als nicht bezahlt.",
   "error.crm.splitTotal": "Die Teile müssen zusammen den Betrag der Zahlung ergeben.",
@@ -25,15 +24,15 @@ export const messages = {
   "error.crm.badCursor": "Diese Seite ist nicht mehr gültig. Lade die Liste neu.",
   "error.crm.invalidChange": "Diese Änderung ist nicht gültig.",
   "error.crm.agentNotAllowed":
-    "Dieser Agent kann das CRM Studio Management nicht nutzen. Ein Eigentümer oder Administrator kann ihn zulassen: CRM Studio Management-Seite öffnen, auf Vorschläge klicken, auf die Schaltfläche mit der Anzahl der Agenten klicken und diesen Agenten einschalten.",
+    "Dieser Agent kann das CRM Studio Manager nicht nutzen. Ein Eigentümer oder Administrator kann ihn zulassen: CRM Studio Manager-Seite öffnen, auf Vorschläge klicken, auf die Schaltfläche mit der Anzahl der Agenten klicken und diesen Agenten einschalten.",
   "error.crm.tooManyProposals":
     "Zu viele Vorschläge warten auf eine Entscheidung. Warte, bis eine Person darüber entscheidet.",
   "error.crm.amountInvalid": "Gib den Betrag als Zahl ein, zum Beispiel 129.00.",
   "error.crm.amountDecimals": "Der Betrag hat zu viele Nachkommastellen für {currency}.",
   "error.crm.fieldPrivate": "Dieses Feld ist privat. Agenten können es nicht lesen und nicht danach filtern.",
   "error.crm.sourceOwned":
-    "Stripe verwaltet diese Zeile. Ändere sie in Stripe; das CRM Studio Management übernimmt die Änderung bei der nächsten Synchronisierung.",
-  "error.crm.sourceConnected": "Stripe ist bereits mit diesem CRM Studio Management verbunden.",
+    "Stripe verwaltet diese Zeile. Ändere sie in Stripe; das CRM Studio Manager übernimmt die Änderung bei der nächsten Synchronisierung.",
+  "error.crm.sourceConnected": "Stripe ist bereits mit diesem CRM Studio Manager verbunden.",
   "error.crm.sourceMissing": "Diese Stripe-Verbindung existiert nicht mehr.",
   "error.crm.sourceSecretKey":
     "Das ist ein geheimer Schlüssel, der dein Stripe-Konto ändern kann. Erstelle einen eingeschränkten Schlüssel nur mit Lesezugriff.",
@@ -47,7 +46,6 @@ export const messages = {
     "Stripe hat eine Antwort gesendet, die BINDER nicht lesen kann. Versuche es später noch einmal.",
   "error.crm.sourceKeySaveFailed": "BINDER kann den Stripe-Schlüssel nicht auf diesem Computer speichern.",
   "error.crm.off":
-    "Das CRM Studio Management ist aus. Ein Eigentümer oder Admin kann es unter Servereinstellungen > Experimentell einschalten.",
-  "error.crm.settingsSaveFailed":
-    "BINDER kann die CRM Studio Management-Einstellung auf diesem Server nicht speichern.",
+    "Das CRM Studio Manager ist aus. Ein Eigentümer oder Admin kann es unter Servereinstellungen > Experimentell einschalten.",
+  "error.crm.settingsSaveFailed": "BINDER kann die CRM Studio Manager-Einstellung auf diesem Server nicht speichern.",
 } as const satisfies PartialTranslation<typeof source>;

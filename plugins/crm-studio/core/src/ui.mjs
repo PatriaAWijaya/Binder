@@ -76,6 +76,31 @@ th{color:var(--muted);font-weight:600}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted)}
 .guard{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card);font-size:14px}
+.auth{height:100%;overflow-y:auto;padding-right:4px}
+.auth-head{max-width:1180px;margin:0 auto 20px}
+.auth-head h2{font-size:32px;margin:0 0 8px}
+.auth-head p{color:var(--muted);margin:0;font-size:16px}
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:1180px;margin:0 auto;align-items:stretch}
+.plan-card{background:var(--pane);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-height:500px}
+.plan-card.featured{border-color:#7fb8e8}
+.plan-top{background:linear-gradient(135deg,#174a8b,#101d33);padding:22px 24px;border-bottom:1px solid var(--line)}
+.plan-top h3{font-size:22px;margin:0 0 6px}
+.plan-top p{color:#c7d8ee;margin:0;font-size:14px}
+.plan-body{padding:22px 24px;display:flex;flex-direction:column;flex:1}
+.plan-price{font-size:36px;font-weight:800;letter-spacing:-.02em}
+.plan-price span{font-size:14px;font-weight:600;color:var(--muted)}
+.plan-accounts{font-size:17px;font-weight:700;margin:14px 0 4px}
+.plan-card ul{list-style:none;padding:0;margin:14px 0 22px;color:var(--muted);line-height:1.45}
+.plan-card li{padding:5px 0 5px 24px;position:relative}
+.plan-card li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
+.plan-card button.primary{margin-top:auto}
+.existing-card{max-width:1180px;margin:16px auto 0;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
+.existing-card h3{font-size:17px;margin:0 0 4px}
+.existing-row{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,.8fr) auto;gap:12px;align-items:end}
+.existing-row label{margin-top:8px}
+.existing-row button{margin:0;white-space:nowrap}
+.existing-row button.primary{width:auto;margin-top:0}
+@media(max-width:980px){.plan-grid{grid-template-columns:1fr}.plan-card{min-height:0}.existing-row{grid-template-columns:1fr}}
 `;
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -99,11 +124,11 @@ var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fi
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
-var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
+var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",owner_only_use_registration:"jalur ini khusus owner, gunakan registrasi",owner_login_unavailable:"kode masuk owner belum bisa dikirim",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini"};
+  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung, tautkan dulu di Setting";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang 21.00 sampai 08.00 WIB, pengiriman ditahan";
@@ -144,51 +169,65 @@ function renderRail(){
 async function refresh(){
   renderRail();
   try{
-    if(!token){ent=null;renderRail();$("status").textContent="Belum masuk. Registrasi dulu.";renderAuth();return}
+    if(!token){ent=null;renderRail();$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth();return}
     var r=await api("/v1/entitlement");
     if(r._status===401){expireSession();return}
     if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
     ent=r.entitlement;renderRail();
-    var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":"Lisensi belum aktif";
+    var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
     $("status").textContent="Masuk sebagai "+r.email+". "+stateLabel+".";
     if(ent.menus.dashboard)renderPage();else renderOrder();
   }catch(e){showRetry("CRM Studio belum bisa memuat status. Coba lagi.")}
   finally{markReady()}
 }
+var plans=[
+  {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel",note:"Untuk mulai satu akun tiap channel."},
+  {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",note:"Untuk tim yang mengelola beberapa akun.",featured:true},
+  {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel",note:"Untuk operasi channel paling besar."}
+];
+var planBenefits=["Dashboard, Database, Campaign, Chat, dan Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, dan TikTok","Plugin MCP untuk agen BINDER","Guardrail approval batch pertama, kill switch, jam tenang, dan opt-out"];
+function authHandlers(prefix){
+  $(prefix+"Send").onclick=async function(){
+    var r=await api("/v1/auth/start",{method:"POST",body:{email:$(prefix+"Email").value}});
+    $(prefix+"Msg").textContent=r.error?("Gagal: "+plainError(r.error)+"."):(r.delivered?"Kode masuk terkirim ke email.":"Kode dibuat. Pengiriman email belum dikonfigurasi di perangkat ini, hubungi admin.");
+    $(prefix+"Msg").className=r.error?"err":"ok";
+  };
+  $(prefix+"Verify").onclick=async function(){
+    var r=await api("/v1/auth/verify",{method:"POST",body:{email:$(prefix+"Email").value,code:$(prefix+"Code").value}});
+    if(r.error||!r.token){$(prefix+"Msg").textContent="Gagal: "+plainError(r.error||"")+".";$(prefix+"Msg").className="err";return}
+    token=r.token;localStorage.setItem("crmToken",token);refresh();
+  };
+}
 function renderAuth(){
-  $("page").innerHTML='<div class="split"><section class="pane"><h2>Registrasi</h2>'+
-  '<label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="nama@email.com">'+
-  '<button class="plain" id="sendCode">Kirim kode verifikasi</button>'+
-  '<label for="code">Kode verifikasi dari email</label><input id="code" inputmode="numeric" autocomplete="one-time-code">'+
-  '<button class="primary" id="verify">Verifikasi dan masuk</button><p id="authMsg"></p></section>'+
-  '<section class="pane"><h2>Masuk sebagai owner</h2><p class="muted">Khusus akun owner: akses penuh tanpa registrasi, pembayaran, atau kode lisensi. Bila BINDER sudah masuk sebagai owner, CRM Studio aktif otomatis.</p>'+
-  '<label for="ownerEmail">Email owner</label><input id="ownerEmail" type="email" autocomplete="email" placeholder="email owner">'+
-  '<button class="plain" id="ownerSend">Kirim kode masuk owner</button>'+
-  '<label for="ownerCode">Kode masuk dari email</label><input id="ownerCode" inputmode="numeric" autocomplete="one-time-code">'+
-  '<button class="primary" id="ownerVerify">Masuk sebagai owner</button><p id="ownerMsg"></p></section></div>';
-  var ownerChallenge=null;
-  $("ownerSend").onclick=async function(){
-    var r=await api("/v1/auth/owner-login/start",{method:"POST",body:{email:$("ownerEmail").value}});
-    ownerChallenge=r.challengeId||null;
-    $("ownerMsg").textContent=r.error?("Gagal: "+plainError(r.error)):"Kode masuk terkirim ke email owner.";
-    $("ownerMsg").className=r.error?"err":"ok";
-  };
-  $("ownerVerify").onclick=async function(){
-    if(!ownerChallenge){$("ownerMsg").textContent="Kirim kode masuk dulu.";$("ownerMsg").className="err";return}
-    var r=await api("/v1/auth/owner-login/verify",{method:"POST",body:{challengeId:ownerChallenge,code:$("ownerCode").value}});
-    if(r.error||!r.token){$("ownerMsg").textContent="Gagal: "+(r.error?plainError(r.error):"sesi tidak dibuat");$("ownerMsg").className="err";return}
-    token=r.token;localStorage.setItem("crmToken",token);refresh();
-  };
-  $("sendCode").onclick=async function(){
-    var r=await api("/v1/auth/register",{method:"POST",body:{email:$("email").value}});
-    $("authMsg").textContent=r.error?("Gagal: "+plainError(r.error)):(r.delivered?"Kode terkirim ke email.":"Kode dibuat. Pengiriman email belum dikonfigurasi di perangkat ini, hubungi admin.");
-    $("authMsg").className=r.error?"err":"ok";
-  };
-  $("verify").onclick=async function(){
-    var r=await api("/v1/auth/verify",{method:"POST",body:{email:$("email").value,code:$("code").value}});
-    if(r.error){$("authMsg").textContent="Gagal: "+plainError(r.error);$("authMsg").className="err";return}
-    token=r.token;localStorage.setItem("crmToken",token);refresh();
-  };
+  var cards=plans.map(function(plan){
+    return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+'</h3><p>'+plan.note+'</p></div>'+
+    '<div class="plan-body"><div class="plan-price">'+plan.price+' <span>/ tahun / channel</span></div>'+
+    '<p class="plan-accounts">'+plan.accounts+'</p><ul>'+planBenefits.map(function(b){return "<li>"+b+"</li>"}).join("")+'</ul>'+
+    '<button class="primary" data-plan="'+plan.id+'" type="button">Pilih '+plan.name+'</button></div></article>';
+  }).join("");
+  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2><p>Harga per tahun per channel. PPN belum diputuskan termasuk pajak atau belum.</p></div>'+
+  '<div class="plan-grid">'+cards+'</div>'+
+  '<section class="existing-card"><h3>Sudah punya akun</h3><p class="muted">Masuk dengan email dan kode verifikasi.</p>'+
+  '<div class="existing-row"><div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>'+
+  '<button class="plain" id="loginSend" type="button">Kirim kode</button>'+
+  '<div><label for="loginCode">Kode verifikasi</label><input id="loginCode" inputmode="numeric" autocomplete="one-time-code"></div>'+
+  '<button class="primary" id="loginVerify" type="button">Masuk</button></div><p id="loginMsg" style="margin:8px 0 0"></p></section></div>';
+  document.querySelectorAll("[data-plan]").forEach(function(b){b.onclick=function(){selectedTier=b.dataset.plan;renderRegister()}});
+  authHandlers("login");
+}
+function renderRegister(){
+  var plan=plans.filter(function(p){return p.id===selectedTier})[0]||plans[1];
+  $("status").textContent="Paket "+plan.name+" dipilih. Verifikasi email untuk lanjut ke pembayaran.";
+  $("page").innerHTML='<div class="split"><section class="pane"><h2>Registrasi paket '+plan.name+'</h2>'+
+  '<p class="muted">'+plan.price+' per tahun per channel, '+plan.accounts+'. Sesudah email terverifikasi, buat order transfer bank. Menu terbuka sesudah pembayaran diverifikasi.</p>'+
+  '<label for="regEmail">Email</label><input id="regEmail" type="email" autocomplete="email" placeholder="nama@email.com">'+
+  '<button class="plain" id="regSend" type="button">Kirim kode verifikasi</button>'+
+  '<label for="regCode">Kode verifikasi dari email</label><input id="regCode" inputmode="numeric" autocomplete="one-time-code">'+
+  '<button class="primary" id="regVerify" type="button">Verifikasi dan lanjut pembayaran</button><p id="regMsg"></p></section>'+
+  '<section class="pane"><h2>Benefit '+plan.name+'</h2><ul>'+planBenefits.map(function(b){return "<li>"+b+"</li>"}).join("")+'</ul>'+
+  '<button class="plain" id="backPlans" type="button">Kembali ke pilihan paket</button></section></div>';
+  $("backPlans").onclick=function(){$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth()};
+  authHandlers("reg");
 }
 function renderOrder(){
   $("page").innerHTML='<div class="split"><section class="pane"><h2>Pilih paket lisensi</h2>'+
@@ -199,6 +238,13 @@ function renderOrder(){
   '<section class="pane"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Buat order dulu, lalu transfer tepat sebesar nominal unik yang tampil di sini.</p></div>'+
   '<label for="proof">Bukti transfer (gambar atau PDF)</label><input id="proof" type="file" accept="image/*,.pdf">'+
   '<button class="plain" id="sendProof">Kirim bukti transfer</button> <button class="plain" id="activate">Aktivasi lisensi</button><p id="orderMsg"></p></section></div>';
+  $("tier").value=selectedTier;
+  api("/v1/orders").then(function(r){
+    if(r.error||!r.orders||!r.orders.length)return;
+    var latest=r.orders[r.orders.length-1];orderId=latest.id;$("tier").value=latest.tier;
+    var labels={pending_payment:"menunggu transfer",proof_submitted:"bukti terkirim, menunggu verifikasi admin",verified:"pembayaran terverifikasi, siap aktivasi",activated:"aktif",expired:"order kedaluwarsa, buat order baru",cancelled:"order dibatalkan",rejected:"pembayaran ditolak admin",refund_pending:"refund menunggu proses",refunded:"sudah direfund"};
+    $("orderView").innerHTML="<p>Status pembayaran terakhir: <b>"+esc(labels[latest.state]||"belum aktif")+"</b>. Paket "+esc(latest.tier)+", channel "+esc(latest.channel)+". Menu tetap terkunci sampai lisensi aktif.</p>";
+  });
   $("createOrder").onclick=async function(){
     var r=await api("/v1/orders",{method:"POST",body:{tier:$("tier").value,channel:$("channel").value,idempotencyKey:crypto.randomUUID()}});
     if(r.error){$("orderMsg").textContent="Gagal: "+plainError(r.error);$("orderMsg").className="err";return}

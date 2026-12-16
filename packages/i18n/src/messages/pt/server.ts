@@ -280,9 +280,9 @@ export const messages = {
   "server.settings.experimentalTitle": "Experimental",
   "server.settings.experimentalDescription": "Ative recursos que ainda não estão prontos.",
   "server.settings.experimentalFeatures": "Recursos",
-  "server.settings.experimentalCrm": "CRM Studio Management",
+  "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "Mostra a página do CRM Studio Management a proprietários e administradores, permite que os agentes leiam o CRM Studio Management e sincroniza o Stripe. Ao desativar, os dados ficam.",
+    "Mostra a página do CRM Studio Manager a proprietários e administradores, permite que os agentes leiam o CRM Studio Manager e sincroniza o Stripe. Ao desativar, os dados ficam.",
   "server.settings.agentDefaultsTitle": "Padrões dos agentes",
   "server.settings.threadsCard": "Tópicos e fuso horário",
   "server.settings.memoryTitle": "Memória",

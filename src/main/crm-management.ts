@@ -1,4 +1,4 @@
-// CRM Studio Management owner gate and core-state reader (main process).
+// CRM Studio Manager owner gate and core-state reader (main process).
 //
 // Management (the built-in Customers/Payments feature) is active only for
 // the owner account with a verified email. The check reads the signed-in
@@ -84,6 +84,7 @@ const CoreAccount = Schema.Struct({
   email: Schema.optionalKey(Schema.String),
   verifiedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   createdAt: Schema.optionalKey(Schema.Number),
+  suspendedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
 });
 const CoreOrder = Schema.Struct({
   id: Schema.optionalKey(Schema.String),
@@ -163,6 +164,7 @@ export async function readCrmStudioCoreState(
         email: account.email ?? key,
         verifiedAt: account.verifiedAt ?? null,
         createdAt: account.createdAt ?? 0,
+        suspendedAt: account.suspendedAt ?? null,
       };
     }
     const orders: CrmStudioCoreState["orders"] = {};
@@ -196,9 +198,29 @@ export async function readCrmStudioCoreState(
         to: entry.to ?? "",
       })),
       deviceId: state.deviceId ?? null,
+      channelAccounts: await readChannelAccountCounts(coreDataDir),
       token: state.token ? { claims: state.token.claims ?? {}, signature: state.token.signature } : null,
     };
   } catch {
     return null;
+  }
+}
+
+/** Counts only, never credentials: runtime-state channel account rows. */
+const RuntimeChannelAccounts = Schema.Struct({
+  channelAccounts: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.Unknown))),
+});
+const decodeRuntimeChannelAccounts = Schema.decodeUnknownOption(RuntimeChannelAccounts);
+async function readChannelAccountCounts(coreDataDir: string): Promise<Record<string, number>> {
+  try {
+    const decoded = decodeRuntimeChannelAccounts(
+      JSON.parse(await readFile(join(coreDataDir, "runtime-state.json"), "utf8")),
+    );
+    if (Option.isNone(decoded)) return {};
+    const counts: Record<string, number> = {};
+    for (const [channel, rows] of Object.entries(decoded.value.channelAccounts ?? {})) counts[channel] = rows.length;
+    return counts;
+  } catch {
+    return {};
   }
 }

@@ -57,7 +57,7 @@ export const messages = {
   "app.rail.usage": "Kullanım",
   "app.rail.library": "Kitaplık",
   "app.rail.providers": "Sağlayıcılar",
-  "app.rail.crm": "CRM Studio Management",
+  "app.rail.crm": "CRM Studio Manager",
   "app.rail.marketplace": "Pazar yeri",
   "app.rail.settings": "Ayarlar",
   "app.rail.settingsNotice": "Ayarlar. {notice}",

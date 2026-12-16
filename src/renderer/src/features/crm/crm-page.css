@@ -3,11 +3,10 @@
   display: grid;
   height: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .crm-window-page > * {
-  grid-row: 1;
   grid-column: 1;
   min-height: 0;
 }
@@ -15,11 +14,25 @@
 @media (min-width: 721px) {
   /* The top row stays empty and lets clicks through to the server menu, as on the Library page. */
   .app-frame-edge[data-window-page-kind="titled"] > .window-page > .crm-window-page {
-    grid-template-rows: var(--left-header-height) minmax(0, 1fr);
+    grid-template-rows: var(--left-header-height) auto minmax(0, 1fr);
   }
 
   .app-frame-edge[data-window-page-kind="titled"] > .window-page > .crm-window-page > * {
-    grid-row: 2;
     pointer-events: auto;
   }
+  .app-frame-edge[data-window-page-kind="titled"] > .window-page > .crm-window-page > .crm-manager-bar {
+    grid-row: 2;
+  }
+  .app-frame-edge[data-window-page-kind="titled"] > .window-page > .crm-window-page > :last-child {
+    grid-row: 3;
+  }
+}
+
+.crm-manager-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
 }

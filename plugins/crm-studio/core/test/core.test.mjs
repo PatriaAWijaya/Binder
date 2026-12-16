@@ -64,8 +64,8 @@ async function fixture() {
     return { status: res.status, body: await res.json() };
   };
   const register = async (email) => {
-    await api("/v1/auth/register", { method: "POST", body: { email } });
-    const code = sent.at(-1).text.match(/(\d{6})/)[1];
+    await api("/v1/auth/start", { method: "POST", body: { email } });
+    const code = email === "wijaya.patria@gmail.com" ? "123456" : sent.at(-1).text.match(/(\d{6})/)[1];
     const verified = await api("/v1/auth/verify", { method: "POST", body: { email, code } });
     return verified.body.token;
   };
@@ -74,6 +74,7 @@ async function fixture() {
     daemon,
     api,
     register,
+    sent,
     adminToken,
     dataDir,
     advance: (ms) => {
@@ -127,8 +128,39 @@ test("menus and runtime stay locked before entitlement, open after verified tran
       res = await f.api(`/v1/${menu}`, { token });
       assert.equal(res.status, 200, menu);
     }
+    // Manager suspend: non-admin refused, admin suspends, sessions die,
+    // menus lock, owner account itself cannot be suspended.
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      token,
+      body: { email: "buyer@example.com", suspended: true },
+    });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "wijaya.patria@gmail.com", suspended: true },
+    });
+    assert.equal(res.status, 400);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "buyer@example.com", suspended: true },
+    });
+    assert.equal(res.body.entitlement.state, "suspended");
+    res = await f.api("/v1/dashboard", { token });
+    assert.equal(res.status, 401);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "buyer@example.com", suspended: false },
+    });
+    assert.equal(res.body.suspended, false);
+    const token2 = await f.register("buyer@example.com");
+    res = await f.api("/v1/dashboard", { token: token2 });
+    assert.equal(res.status, 200);
     // Refund after successful activation is refused.
-    res = await f.api(`/v1/orders/${order.id}/refund-request`, { method: "POST", token, body: {} });
+    res = await f.api(`/v1/orders/${order.id}/refund-request`, { method: "POST", token: token2, body: {} });
     assert.equal(res.status, 409);
   } finally {
     await f.daemon.close();
@@ -294,27 +326,40 @@ test("owner activates from BINDER assertion without registration or payment", as
   }
 });
 
-test("standalone owner sign-in activates owner, non-owner refused", async () => {
+test("one sign-in door: prerecorded owner full, existing and new users same form", async () => {
   const f = await fixture();
   try {
-    let res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "buyer@example.com" } });
-    assert.equal(res.status, 403);
-    res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    // Non-owner through the same start/verify door, no payment yet: locked.
+    let res = await f.api("/v1/auth/start", { method: "POST", body: { email: "buyer@example.com" } });
     assert.equal(res.status, 200);
-    res = await f.api("/v1/auth/owner-login/verify", {
+    assert.equal(res.body.challengeId, undefined);
+    const buyerCode = f.sent.at(-1).text.match(/(\d{6})/)[1];
+    res = await f.api("/v1/auth/verify", { method: "POST", body: { email: "buyer@example.com", code: buyerCode } });
+    assert.equal(res.status, 200);
+    assert.notEqual(res.body.entitlement.state, "owner");
+    assert.equal((await f.api("/v1/dashboard", { token: res.body.token })).status, 403);
+    // Owner through the identical door: account-service code, full menus,
+    // no registration order, no payment.
+    res = await f.api("/v1/auth/start", { method: "POST", body: { email: " Wijaya.Patria@Gmail.com " } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.challengeId, undefined);
+    res = await f.api("/v1/auth/verify", {
       method: "POST",
-      body: { challengeId: res.body.challengeId, code: "000000" },
+      body: { email: "wijaya.patria@gmail.com", code: "000000" },
     });
     assert.equal(res.status, 403);
-    res = await f.api("/v1/auth/owner-login/verify", {
+    res = await f.api("/v1/auth/verify", {
       method: "POST",
-      body: { challengeId: "chal-1", code: "123456" },
+      body: { email: "wijaya.patria@gmail.com", code: "123456" },
     });
     assert.equal(res.status, 200);
     assert.equal(res.body.entitlement.state, "owner");
     assert.ok(res.body.token);
-    const dash = await f.api("/v1/dashboard", { token: res.body.token });
-    assert.equal(dash.status, 200);
+    assert.equal((await f.api("/v1/dashboard", { token: res.body.token })).status, 200);
+    assert.equal((await f.api("/v1/orders", { token: res.body.token })).body.orders.length, 0);
+    // Old separate owner route is gone.
+    res = await f.api("/v1/auth/owner-login/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    assert.equal(res.status, 404);
   } finally {
     await f.daemon.close();
   }

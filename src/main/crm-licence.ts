@@ -30,7 +30,7 @@ function ownerEmailHash(email: string): Buffer {
 }
 
 /**
- * The owner account check for CRM Studio Management: exact owner email
+ * The owner account check for CRM Studio Manager: exact owner email
  * (embedded hash) and not stated unverified.
  */
 export function isCrmOwnerAccount(email: string | null, emailVerified: boolean): boolean {

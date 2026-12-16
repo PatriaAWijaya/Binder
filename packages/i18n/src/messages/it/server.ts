@@ -278,9 +278,9 @@ export const messages = {
   "server.settings.experimentalTitle": "Sperimentale",
   "server.settings.experimentalDescription": "Attiva funzioni non ancora complete.",
   "server.settings.experimentalFeatures": "Funzioni",
-  "server.settings.experimentalCrm": "CRM Studio Management",
+  "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "Mostra la pagina CRM Studio Management a proprietari e amministratori, consente agli agenti di leggere il CRM Studio Management e sincronizza Stripe. Se lo disattivi, i dati restano.",
+    "Mostra la pagina CRM Studio Manager a proprietari e amministratori, consente agli agenti di leggere il CRM Studio Manager e sincronizza Stripe. Se lo disattivi, i dati restano.",
   "server.settings.agentDefaultsTitle": "Predefiniti degli agenti",
   "server.settings.threadsCard": "Thread e fuso orario",
   "server.settings.memoryTitle": "Memoria",

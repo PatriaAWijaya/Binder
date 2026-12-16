@@ -1,4 +1,4 @@
-// CRM Studio Management projection: CRM Studio core state is the single
+// CRM Studio Manager projection: CRM Studio core state is the single
 // source of truth for registrants, orders, invoices and entitlement. This
 // module mirrors that state into the built-in CRM tables (Customers and
 // Payments) as read-only rows tagged `crm-studio:*` in `source_ref`. The
@@ -19,6 +19,7 @@ interface CrmStudioCoreAccount {
   email: string;
   verifiedAt: number | null;
   createdAt: number;
+  suspendedAt?: number | null;
 }
 
 interface CrmStudioCoreOrder {
@@ -42,6 +43,7 @@ export interface CrmStudioCoreState {
   activations: readonly { orderId: string; result: string; at: number }[];
   deviceMoves: readonly { at: number; from: string | null; to: string }[];
   deviceId?: string | null;
+  channelAccounts?: Record<string, number>;
   token?: {
     claims?: {
       email?: string;
@@ -88,7 +90,9 @@ const ORDER_STATE_LABEL: Record<string, string> = {
   refunded: "refund selesai",
 };
 
+const TIER_ACCOUNT_LIMIT: Record<string, number> = { basic: 1, business: 5, premium: 10 };
 function entitlementLine(state: CrmStudioCoreState, email: string, nowMs: number): string {
+  if (state.accounts[email]?.suspendedAt) return "Lisensi: ditangguhkan admin (suspend), menu dan runtime berhenti";
   const claims = state.token?.claims;
   if (!claims || String(claims.email ?? "").toLowerCase() !== email) return "Lisensi: belum aktif";
   const validUntil = Number(claims.validUntil);
@@ -177,6 +181,14 @@ export function syncCrmStudioProjection(
         "Pendaftar CRM Studio (proyeksi baca dari core CRM Studio).",
         account.verifiedAt ? `Email terverifikasi ${dateOf(account.verifiedAt)}.` : "Email belum terverifikasi.",
         entitlementLine(state, account.email, nowMs),
+        account.suspendedAt
+          ? `Status akun: suspend sejak ${dateOf(account.suspendedAt)}.`
+          : "Status akun: tidak ditangguhkan.",
+        `Batas akun channel: Basic 1, Business 5, Premium 10 per tab. Terdaftar sekarang: ${
+          Object.entries(state.channelAccounts ?? {})
+            .map(([channel, count]) => `${channel} ${count}`)
+            .join(", ") || "belum ada"
+        }.`,
         `Perangkat: ${state.deviceId ?? "-"}; pindah perangkat tercatat ${state.deviceMoves.length}x.`,
         ...orders.map(
           (order) =>
@@ -236,7 +248,11 @@ export function syncCrmStudioProjection(
         const planId = projectedId(planRef);
         const startsOn = dateOf(order.verifiedAt ?? order.createdAt);
         const endsOn = order.state === "activated" && order.verifiedAt ? dateOf(order.verifiedAt + TERM_MS) : null;
-        const planName = `CRM Studio ${order.tier} (${order.channel})`.slice(0, 80);
+        const planName =
+          `CRM Studio ${order.tier} (${order.channel}, maks ${TIER_ACCOUNT_LIMIT[order.tier] ?? "-"} akun/tab)`.slice(
+            0,
+            80,
+          );
         const existingPlan = databaseRow(db.prepare("SELECT plan_id FROM crm_plans WHERE source_ref = ?").get(planRef));
         if (existingPlan) {
           db.prepare(

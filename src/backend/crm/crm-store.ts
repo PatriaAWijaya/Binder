@@ -787,7 +787,7 @@ export class CrmWrite {
   }
 
   apply(change: CrmChange | CrmProposedChange): CrmApplyResult {
-    // CRM Studio Management projection rows mirror the CRM Studio core, the
+    // CRM Studio Manager projection rows mirror the CRM Studio core, the
     // single source of truth. People and agents cannot edit them here; the
     // next projection rebuild would overwrite the edit anyway.
     const projected = (table: string, idColumn: string, id: string) =>

@@ -58,7 +58,7 @@ export const messages = {
   "app.rail.usage": "Penggunaan",
   "app.rail.library": "Pustaka",
   "app.rail.providers": "Penyedia",
-  "app.rail.crm": "CRM Studio Management",
+  "app.rail.crm": "CRM Studio Manager",
   "app.rail.marketplace": "Marketplace",
   "app.rail.settings": "Pengaturan",
   "app.rail.settingsNotice": "Pengaturan. {notice}",

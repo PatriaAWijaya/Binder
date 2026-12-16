@@ -3,8 +3,8 @@ import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
   "error.crm.serverTooOld":
-    "Bu sunucu CRM Studio Management'i desteklemiyor. BINDER'u sunucuyu çalıştıran bilgisayarda güncelleyin.",
-  "error.crm.tooLargeToSend": "Bu CRM Studio Management sayfası bu istemciye gönderilemeyecek kadar büyük.",
+    "Bu sunucu CRM Studio Manager'i desteklemiyor. BINDER'u sunucuyu çalıştıran bilgisayarda güncelleyin.",
+  "error.crm.tooLargeToSend": "Bu CRM Studio Manager sayfası bu istemciye gönderilemeyecek kadar büyük.",
   "error.crm.customerMissing": "Bu müşteri artık yok.",
   "error.crm.planMissing": "Bu plan artık yok.",
   "error.crm.paymentMissing": "Bu ödeme artık yok.",
@@ -14,8 +14,8 @@ export const messages = {
   "error.crm.tagExists": "Bu adla bir etiket zaten var.",
   "error.crm.statusExists": "Bu adla bir durum zaten var.",
   "error.crm.builtinStatus": "Yerleşik bir durumu yeniden adlandıramaz veya silemezsiniz.",
-  "error.crm.tooManyStatuses": "CRM Studio Management'deki durum sayısı sınıra ulaştı. Önce bir durumu silin.",
-  "error.crm.tooManyTags": "CRM Studio Management'deki etiket sayısı sınıra ulaştı. Önce bir etiketi silin.",
+  "error.crm.tooManyStatuses": "CRM Studio Manager'deki durum sayısı sınıra ulaştı. Önce bir durumu silin.",
+  "error.crm.tooManyTags": "CRM Studio Manager'deki etiket sayısı sınıra ulaştı. Önce bir etiketi silin.",
   "error.crm.tooManyPlans": "Bu müşterinin plan sayısı sınıra ulaştı. Önce bir planı silin.",
   "error.crm.paymentPaid": "Bu ödeme ödendi olarak işaretli. Önce ödenmedi olarak işaretleyin.",
   "error.crm.splitTotal": "Parçaların toplamı ödeme tutarına eşit olmalı.",
@@ -24,14 +24,14 @@ export const messages = {
   "error.crm.badCursor": "Bu sayfa artık geçerli değil. Listeyi yeniden yükleyin.",
   "error.crm.invalidChange": "Bu değişiklik geçerli değil.",
   "error.crm.agentNotAllowed":
-    "Bu ajan CRM Studio Management'i kullanamaz. Bir sahip veya yönetici ona izin verebilir: CRM Studio Management sayfasını açın, Öneriler'e tıklayın, ajan sayısını gösteren düğmeye tıklayın ve bu ajanı açın.",
+    "Bu ajan CRM Studio Manager'i kullanamaz. Bir sahip veya yönetici ona izin verebilir: CRM Studio Manager sayfasını açın, Öneriler'e tıklayın, ajan sayısını gösteren düğmeye tıklayın ve bu ajanı açın.",
   "error.crm.tooManyProposals": "Karar bekleyen çok fazla öneri var. Bir kişi karar verene kadar bekleyin.",
   "error.crm.amountInvalid": "Tutarı 129.00 gibi bir sayı olarak yazın.",
   "error.crm.amountDecimals": "Tutar {currency} için çok fazla ondalık basamak içeriyor.",
   "error.crm.fieldPrivate": "Bu alan gizli. Ajanlar bu alanı okuyamaz ve bu alana göre filtreleyemez.",
   "error.crm.sourceOwned":
-    "Stripe bu satırı yönetir. Satırı Stripe içinde değiştirin; CRM Studio Management değişikliği sonraki senkronizasyonda alır.",
-  "error.crm.sourceConnected": "Stripe bu CRM Studio Management'ye zaten bağlı.",
+    "Stripe bu satırı yönetir. Satırı Stripe içinde değiştirin; CRM Studio Manager değişikliği sonraki senkronizasyonda alır.",
+  "error.crm.sourceConnected": "Stripe bu CRM Studio Manager'ye zaten bağlı.",
   "error.crm.sourceMissing": "Bu Stripe bağlantısı artık yok.",
   "error.crm.sourceSecretKey":
     "Bu, Stripe hesabınızı değiştirebilen gizli bir anahtar. Yalnızca okuma erişimi olan kısıtlı bir anahtar oluşturun.",
@@ -43,6 +43,6 @@ export const messages = {
   "error.crm.sourceFailed": "Stripe BINDER'un okuyamadığı bir yanıt gönderdi. Daha sonra yeniden deneyin.",
   "error.crm.sourceKeySaveFailed": "BINDER Stripe anahtarını bu bilgisayara kaydedemiyor.",
   "error.crm.off":
-    "CRM Studio Management kapalı. Bir sahip veya yönetici bunu Sunucu Ayarları > Deneysel bölümünden açabilir.",
-  "error.crm.settingsSaveFailed": "BINDER bu sunucuda CRM Studio Management ayarını kaydedemiyor.",
+    "CRM Studio Manager kapalı. Bir sahip veya yönetici bunu Sunucu Ayarları > Deneysel bölümünden açabilir.",
+  "error.crm.settingsSaveFailed": "BINDER bu sunucuda CRM Studio Manager ayarını kaydedemiyor.",
 } as const satisfies PartialTranslation<typeof source>;

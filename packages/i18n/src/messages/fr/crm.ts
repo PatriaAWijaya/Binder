@@ -2,15 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/crm";
 
 export const messages = {
-  "crm.page.title": "CRM Studio Management",
-  "crm.page.failed": "Impossible de mettre à jour le CRM Studio Management.",
+  "crm.page.title": "CRM Studio Manager",
+  "crm.page.failed": "Impossible de mettre à jour le CRM Studio Manager.",
   "crm.page.conflict":
-    "Quelqu’un d’autre a modifié ce client. Le CRM Studio Management affiche maintenant la dernière version.",
-  "crm.page.loadFailed": "Impossible de charger le CRM Studio Management.",
-  "crm.tabs.label": "Vues du CRM Studio Management",
+    "Quelqu’un d’autre a modifié ce client. Le CRM Studio Manager affiche maintenant la dernière version.",
+  "crm.page.loadFailed": "Impossible de charger le CRM Studio Manager.",
+  "crm.tabs.label": "Vues du CRM Studio Manager",
   "crm.tab.customers": "Clients",
   "crm.tab.payments": "Paiements",
-  "crm.search": "Rechercher dans le CRM Studio Management",
+  "crm.search": "Rechercher dans le CRM Studio Manager",
+  "crm.manager.suspend": "Suspendre le compte",
+  "crm.manager.unsuspend": "Lever la suspension",
+  "crm.manager.suspendFailed": "Le changement de suspension a échoué. Ouvrez CRM Studio puis réessayez.",
   "crm.new.button": "Nouveau",
   "crm.new.customer": "Client",
   "crm.new.payment": "Paiement",
@@ -294,7 +297,7 @@ export const messages = {
   "crm.review.approve": "Approuver",
   "crm.review.suggests": "{agent} suggère : {change}",
   "crm.access.button": { one: "{count} agent", other: "{count} agents" },
-  "crm.access.title": "Agents qui peuvent lire le CRM Studio Management et suggérer des modifications",
+  "crm.access.title": "Agents qui peuvent lire le CRM Studio Manager et suggérer des modifications",
   "crm.access.find": "Rechercher un agent",
   "crm.access.none": "Aucun agent",
 
@@ -360,7 +363,7 @@ export const messages = {
   "crm.source.skipped": "Non importé",
   "crm.source.skippedCurrency": "Autre devise : {rows}",
   "crm.source.skippedInterval": "Autre intervalle de facturation : {rows}",
-  "crm.source.skippedLimit": "Au-delà d'une limite du CRM Studio Management : {rows}",
+  "crm.source.skippedLimit": "Au-delà d'une limite du CRM Studio Manager : {rows}",
   "crm.source.syncNow": "Synchroniser",
   "crm.connectors.title": "Connecteurs",
   "crm.connectors.search": "Rechercher des connecteurs",
