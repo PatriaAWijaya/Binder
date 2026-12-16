@@ -229,6 +229,18 @@ for (let round = 1; round <= 3; round += 1) {
     const token2 = (await api("/v1/auth/verify", { method: "POST", body: { email: email2, code: code2 } })).body.token;
     let ui = runUi(appServed, { token: token2, fetchImpl: realFetch });
     check("rail renders before async status", ui.railAtBoot.includes("Dashboard") && ui.railAtBoot.includes("Setting"));
+    check(
+      "icon rail: svg icons, hover/focus tooltip, aria-label, 64px rail, 48px targets",
+      (ui.railAtBoot.match(/<svg/g) || []).length >= 5 &&
+        ui.railAtBoot.includes('class="tip"') &&
+        ui.railAtBoot.includes('aria-label="Dashboard') &&
+        ui.railAtBoot.includes('aria-label="Setting') &&
+        appServed.includes("grid-template-columns:64px") &&
+        appServed.includes("nav button:hover .tip") &&
+        appServed.includes("nav button:focus-visible .tip") &&
+        appServed.includes("width:48px;height:48px") &&
+        appServed.includes("pointer-events:none"),
+    );
     await waitFor(() => ui.els.page.innerHTML.includes("Pilih paket"));
     check(
       "nonowner cold start: locked rail + transfer order",

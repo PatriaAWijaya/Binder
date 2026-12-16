@@ -6,21 +6,29 @@
 const style = `
 :root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#454545;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1}
 *{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh}
-header{grid-area:head;display:flex;align-items:center;gap:20px;padding:10px 28px;border-bottom:1px solid var(--line)}
+body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:72px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh}
+header{grid-area:head;display:flex;align-items:center;gap:16px;padding:8px 24px;border-bottom:1px solid var(--line)}
 header h1{font-size:32px;margin:0;font-weight:700}
 #status{color:var(--muted);margin:0}
-nav{grid-area:rail;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:16px 8px;background:#0d0d0d}
-nav button{min-height:56px;border-radius:14px;border:1px solid transparent;background:none;color:var(--text);font-size:12px;cursor:pointer;padding:8px 2px}
-nav button.active{background:var(--card);border-color:var(--line);font-weight:700}
+nav{grid-area:rail;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:#0d0d0d;position:relative;z-index:20}
+nav button{position:relative;width:48px;height:48px;min-width:48px;min-height:48px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+nav button svg{width:24px;height:24px;flex:none}
+nav button:hover{background:#1c1c1c;color:var(--text)}
+nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--text)}
+nav button.active{background:var(--card);border-color:var(--line);color:var(--accent)}
+nav button.active::before{content:"";position:absolute;left:-9px;top:12px;width:3px;height:24px;border-radius:2px;background:var(--accent)}
 nav button.locked{opacity:.45}
+nav .lock{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#0d0d0d;display:flex;align-items:center;justify-content:center}
+nav .lock svg{width:10px;height:10px}
+nav .tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+nav button:hover .tip,nav button:focus-visible .tip{opacity:1;transform:translateY(-50%) translateX(0)}
 nav .spacer{flex:1}
-main{grid-area:main;overflow:hidden;padding:20px 28px 28px}
+main{grid-area:main;overflow:hidden;padding:24px}
 #page{height:100%}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;height:100%}
-.pane{background:var(--pane);border:1px solid var(--line);border-radius:20px;padding:22px;overflow-y:auto;min-height:0;display:flex;flex-direction:column}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:100%}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:24px;overflow-y:auto;min-height:0;display:flex;flex-direction:column}
 .pane h2{font-size:20px;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .card h3{font-size:16px;margin:0 0 10px}
 label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
 input,select,textarea{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--line);background:#171717;color:var(--text);min-height:44px}
@@ -35,7 +43,7 @@ button.danger{border-color:#e8a0a0;color:#ffb3c1}
 table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .num{text-align:right}
-.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:20px;height:100%}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;height:100%}
 .dash .wide{grid-column:1/3}
 .dash .pane{overflow-y:auto}
 .ringwrap{display:flex;gap:18px;align-items:center}
@@ -61,7 +69,7 @@ th{color:var(--muted);font-weight:600}
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>CRM Studio</title><style>${style}</style></head><body>
-<nav id="rail" aria-label="Menu CRM Studio"><button data-menu="dashboard">Dashboard</button><button data-menu="database">Database</button><button data-menu="campaign">Campaign</button><button data-menu="chat">Chat</button><div class="spacer"></div><button data-menu="setting">Setting</button></nav>
+<nav id="rail" aria-label="Menu CRM Studio"><button data-menu="dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span class="tip" aria-hidden="true">Dashboard</span></button><button data-menu="database" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="tip" aria-hidden="true">Database</span></button><button data-menu="campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg><span class="tip" aria-hidden="true">Campaign</span></button><button data-menu="chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="tip" aria-hidden="true">Chat</span></button><div class="spacer"></div><button data-menu="setting" aria-label="Setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="tip" aria-hidden="true">Setting</span></button></nav>
 <header><h1>CRM Studio</h1><p id="status">Memuat status…</p></header>
 <main><div id="page"></div></main>
 <script>
@@ -75,6 +83,8 @@ window.__crmBootTimer=setTimeout(function(){
 },12000);
 </script>
 <script>
+var railIcons={dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',database:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>',campaign:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg>',chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>',setting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>'};
+var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
@@ -115,7 +125,7 @@ function renderRail(){
   menus.forEach(function(m,i){
     var open=ent&&ent.menus[m[0]];
     if(i===4)html+='<div class="spacer"></div>';
-    html+='<button data-menu="'+m[0]+'" class="'+(page===m[0]?"active":"")+(open?"":" locked")+'">'+m[1]+(open?"":"<br>terkunci")+"</button>";
+    html+='<button data-menu="'+m[0]+'" class="'+(page===m[0]?"active":"")+(open?"":" locked")+'" aria-label="'+m[1]+(open?"":", terkunci")+'" aria-current="'+(page===m[0]?"page":"false")+'">'+railIcons[m[0]]+(open?"":lockBadge)+'<span class="tip" aria-hidden="true">'+m[1]+(open?"":" · terkunci")+"</span></button>";
   });
   $("rail").innerHTML=html;
   document.querySelectorAll("#rail button").forEach(function(b){b.onclick=function(){page=b.dataset.menu;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderRail();renderPage()}});
