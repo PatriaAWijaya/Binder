@@ -83,7 +83,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
     // A connector's page, which is open now, shows its dialogs, such as GitHub's device code.
     if (app.kind === "connector") {
       if (app.status === "idle") model.connector(app.connector)?.connect?.();
-    } else if (app.kind === "plugin" && model.canConnectApps()) void model.connectApp(app);
+    } else if (app.kind === "plugin") void model.connectApp(app);
   };
 
   createEffect(

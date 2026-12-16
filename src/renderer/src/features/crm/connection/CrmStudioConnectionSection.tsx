@@ -8,8 +8,9 @@
 import type { CrmStudioStatus } from "@openbot/contracts/ipc";
 import { Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
-import { createSignal, onSettled, Show } from "solid-js";
+import { createSignal, onCleanup, onSettled, Show } from "solid-js";
 import { appPort } from "../../../app-port";
+import { CRM_STUDIO_DOWNLOAD_URL } from "../../settings/marketplace-crm-connect";
 
 const ENTITLEMENT_KEY = {
   owner: "plugin.crmStudio.entitlementOwner",
@@ -31,9 +32,30 @@ export function CrmStudioConnectionSection() {
       setStatus({ state: "failed", reason: "unknown" });
     }
   };
-  onSettled(() => void refresh());
+  onSettled(() => {
+    void refresh();
+    // Registration and payment finish in the standalone app; coming back
+    // here must show the new licence and MCP state without another click.
+    const timer = setInterval(() => void refresh(), 5000);
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    onCleanup(() => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    });
+  });
 
   const connection = () => status()?.connection;
+  const downloadStandalone = async () => {
+    setBusy(true);
+    try {
+      await appPort().openUrl(CRM_STUDIO_DOWNLOAD_URL);
+    } catch {
+      setStatus({ state: "failed", reason: "unknown" });
+    } finally {
+      setBusy(false);
+    }
+  };
   const openStandalone = async () => {
     setBusy(true);
     try {
@@ -49,7 +71,20 @@ export function CrmStudioConnectionSection() {
     <section aria-label={t("plugin.crmStudio.connectionTitle")}>
       <h3>{t("plugin.crmStudio.connectionTitle")}</h3>
       <p>{t("plugin.crmStudio.connectionBody")}</p>
-      <Show when={connection()} fallback={<p>{t("plugin.crmStudio.checking")}</p>}>
+      <Show
+        when={connection()}
+        fallback={
+          <>
+            <p>{status()?.state === "failed" ? t("plugin.crmStudio.installGuide") : t("plugin.crmStudio.checking")}</p>
+            <Button type="button" variant="default" disabled={busy()} onClick={() => void downloadStandalone()}>
+              {t("plugin.crmStudio.downloadStandalone")}
+            </Button>
+            <Button type="button" variant="outline" disabled={busy()} onClick={() => void refresh()}>
+              {t("plugin.crmStudio.retry")}
+            </Button>
+          </>
+        }
+      >
         {(conn) => (
           <>
             <p>{conn().daemonRunning ? t("plugin.crmStudio.daemonRunning") : t("plugin.crmStudio.daemonStopped")}</p>
@@ -58,7 +93,17 @@ export function CrmStudioConnectionSection() {
               {conn().mcpConnected ? t("plugin.crmStudio.mcpConnected") : t("plugin.crmStudio.mcpDisconnected")}
               {conn().mcpPluginIds.length > 0 ? ` (${conn().mcpPluginIds.join(", ")})` : ""}
             </p>
-            <Show when={conn().installed} fallback={<p>{t("plugin.crmStudio.installGuide")}</p>}>
+            <Show
+              when={conn().installed}
+              fallback={
+                <>
+                  <p>{t("plugin.crmStudio.installGuide")}</p>
+                  <Button type="button" variant="default" disabled={busy()} onClick={() => void downloadStandalone()}>
+                    {t("plugin.crmStudio.downloadStandalone")}
+                  </Button>
+                </>
+              }
+            >
               <Button type="button" variant="default" disabled={busy()} onClick={() => void openStandalone()}>
                 {t("plugin.crmStudio.openStandalone")}
               </Button>

@@ -29,6 +29,9 @@ export const messages = defineMessages("plugin", {
   "plugin.crmStudio.mcpConnected": "MCP tools for agents: connected (6 plugins)",
   "plugin.crmStudio.mcpDisconnected": "MCP tools for agents: not connected yet",
   "plugin.crmStudio.openStandalone": "Open CRM Studio app",
+  "plugin.crmStudio.downloadStandalone": "Download CRM Studio app",
+  "plugin.crmStudio.openedStandalone":
+    "CRM Studio app opened. Finish registration and payment there; the six MCP tools connect here once the licence is active.",
   "plugin.crmStudio.installGuide":
     "CRM Studio app is not installed on this computer yet. Install the standalone CRM Studio app, then come back here. Registration and payment finish inside that app before its menu opens.",
   "plugin.askPrompt": "Ask {name}: {prompt}",

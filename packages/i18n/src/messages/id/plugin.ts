@@ -30,6 +30,9 @@ export const messages = {
   "plugin.crmStudio.mcpConnected": "MCP tools untuk agen: terhubung (6 plugin)",
   "plugin.crmStudio.mcpDisconnected": "MCP tools untuk agen: belum terhubung",
   "plugin.crmStudio.openStandalone": "Buka aplikasi CRM Studio",
+  "plugin.crmStudio.downloadStandalone": "Unduh aplikasi CRM Studio",
+  "plugin.crmStudio.openedStandalone":
+    "Aplikasi CRM Studio dibuka. Selesaikan registrasi dan pembayaran di sana; enam MCP tools terhubung di sini sesudah lisensi aktif.",
   "plugin.crmStudio.installGuide":
     "Aplikasi CRM Studio belum terpasang di komputer ini. Pasang aplikasi standalone CRM Studio, lalu kembali ke sini. Registrasi dan pembayaran selesai di aplikasi itu sebelum menunya terbuka.",
   "plugin.askPrompt": "Tanya {name}: {prompt}",

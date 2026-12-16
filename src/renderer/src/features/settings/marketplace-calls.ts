@@ -38,6 +38,8 @@ export interface MarketplaceCalls {
   openUrl: (url: string) => Promise<void>;
   /** Reads whether CRM Studio answers on this computer. Absent: this client cannot ask main. */
   checkCrmStudio?: (() => Promise<import("@openbot/contracts/ipc").CrmStudioStatus>) | undefined;
+  /** Opens the CRM Studio standalone app on this computer. Absent: this client cannot ask main. */
+  openCrmStudio?: (() => Promise<import("@openbot/contracts/ipc").CrmStudioStatus>) | undefined;
   /** True when this client can show the CRM Studio connection panel. */
   crmConnection?: boolean | undefined;
   /** A sign-in that a joined server relays to this computer's browser. Absent: this client cannot take one. */
@@ -89,6 +91,7 @@ export function desktopMarketplaceCalls(): MarketplaceCalls {
       serverId ? port.agent.addMarketplaceAgent(input, serverId) : (await port.marketplaceAgents.install(input)).agent,
     openUrl: (url) => appPort().openUrl(url),
     checkCrmStudio: () => appPort().checkCrmStudio(),
+    openCrmStudio: () => appPort().openCrmStudio(),
     crmConnection: true,
     signInRelay: {
       page: (url, serverId) => port.agent.mcpSignInRelay({ url }, serverId),
