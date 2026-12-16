@@ -26,7 +26,7 @@ function createCrmStudioPort(): StudioPort {
   };
 }
 
-export function CrmStudioSection(): JSX.Element {
+export function CrmStudioSection(props: { view?: "full" | "database" | "campaigns" } = {}): JSX.Element {
   const { t, format } = useText();
   const channelLabel = (value: string): string => {
     switch (value) {
@@ -239,6 +239,7 @@ export function CrmStudioSection(): JSX.Element {
   };
   return (
     <CrmStudioPanel
+      view={props.view}
       port={createCrmStudioPort()}
       text={text}
       formatDateTime={(iso) => format.date(new Date(iso), { dateStyle: "medium", timeStyle: "short" })}

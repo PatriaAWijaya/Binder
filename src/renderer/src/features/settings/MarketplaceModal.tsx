@@ -1,5 +1,5 @@
 import type { MarketplaceListingLink } from "@openbot/contracts/marketplace-links";
-import { Button, ConfirmDialog } from "@openbot/ui";
+import { ConfirmDialog } from "@openbot/ui";
 import { AgentUpdateDialog } from "@openbot/ui/features/marketplace/AgentUpdateDialog";
 import { Marketplace } from "@openbot/ui/features/marketplace/Marketplace";
 import type { MarketplaceApp } from "@openbot/ui/features/marketplace/marketplace-model";
@@ -9,19 +9,8 @@ import { McpSignInPageDialog, McpSignInRelayDialog } from "@openbot/ui/features/
 import { PluginUninstallDialog } from "@openbot/ui/features/settings/PluginUninstallDialog";
 import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { useText } from "@openbot/ui/text";
-import { createEffect, createSignal, For, Show, untrack } from "solid-js";
-import { CrmActivationSection } from "../crm/activation/CrmActivationSection";
-import { CrmBatchesSection } from "../crm/batches/CrmBatchesSection";
-import { CrmJobsSection } from "../crm/jobs/CrmJobsSection";
-import { CrmLicenceSection } from "../crm/licence/CrmLicenceSection";
-import { CrmMcpPluginsSection } from "../crm/mcp-plugins/CrmMcpPluginsSection";
-import { CrmMigrationSection } from "../crm/migration/CrmMigrationSection";
-import { CrmPaymentSection } from "../crm/payment/CrmPaymentSection";
-import { CrmPostingSection } from "../crm/posting/CrmPostingSection";
-import { CrmScrapeSection } from "../crm/scrape/CrmScrapeSection";
-import { CrmStudioSection } from "../crm/studio/CrmStudioSection";
-import { CrmTundaSweepSection } from "../crm/tunda-sweep/CrmTundaSweepSection";
-import { CrmWhatsappSection } from "../crm/whatsapp/CrmWhatsappSection";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
+import { CrmStudioShellSection } from "../crm/shell/CrmStudioShellSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
 import {
@@ -71,68 +60,7 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
     // licence screen, WhatsApp linking, and the Studio surface control or
     // read services on this computer. A joined server and the web client
     // keep the previous CRM surface.
-    () => {
-      // Activation and the main status stay on top. Everything else sits
-      // behind one clear tab, so the page is not one giant scroll and
-      // only the chosen section renders.
-      const tabs = [
-        { id: "whatsapp", label: t("crm.localTabs.whatsapp") },
-        { id: "data", label: t("crm.localTabs.data") },
-        { id: "scrape", label: t("crm.localTabs.scrape") },
-        { id: "queue", label: t("crm.localTabs.queue") },
-        { id: "posting", label: t("crm.localTabs.posting") },
-        { id: "licence", label: t("crm.localTabs.licence") },
-        { id: "plugins", label: t("crm.localTabs.plugins") },
-        { id: "migration", label: t("crm.localTabs.migration") },
-      ] as const;
-      const [tab, setTab] = createSignal<(typeof tabs)[number]["id"]>("whatsapp");
-      return (
-        <div class="crm-local-panels">
-          <CrmActivationSection />
-          <nav class="crm-local-tabs" aria-label={t("crm.localTabs.label")}>
-            <For each={tabs}>
-              {(item) => (
-                <Button
-                  size="lg"
-                  variant={tab() === item.id ? "default" : "outline"}
-                  aria-pressed={tab() === item.id ? "true" : "false"}
-                  onClick={() => setTab(item.id)}
-                >
-                  {item.label}
-                </Button>
-              )}
-            </For>
-          </nav>
-          <Show when={tab() === "whatsapp"}>
-            <CrmWhatsappSection />
-          </Show>
-          <Show when={tab() === "data"}>
-            <CrmStudioSection />
-          </Show>
-          <Show when={tab() === "scrape"}>
-            <CrmScrapeSection />
-          </Show>
-          <Show when={tab() === "queue"}>
-            <CrmJobsSection />
-            <CrmBatchesSection />
-            <CrmTundaSweepSection />
-          </Show>
-          <Show when={tab() === "posting"}>
-            <CrmPostingSection />
-          </Show>
-          <Show when={tab() === "licence"}>
-            <CrmLicenceSection />
-            <CrmPaymentSection />
-          </Show>
-          <Show when={tab() === "plugins"}>
-            <CrmMcpPluginsSection />
-          </Show>
-          <Show when={tab() === "migration"}>
-            <CrmMigrationSection />
-          </Show>
-        </div>
-      );
-    },
+    () => <CrmStudioShellSection />,
   );
   const skillConfirmTitle = (confirm: PendingSkillConfirm) =>
     t(confirm.kind === "replace" ? "skill.confirm.replaceTitle" : "skill.confirm.removeTitle");

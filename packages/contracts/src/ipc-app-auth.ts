@@ -744,6 +744,10 @@ export interface CrmStudioCampaignRow {
   segmentName: string | null;
   /** Leads this campaign handles, from `lead_stages.campaign_id`. */
   leadCount: number;
+  /** Handled leads in each funnel stage, from the same `lead_stages` rows. */
+  cold: number;
+  warm: number;
+  hot: number;
 }
 
 export interface CrmStudioDraftRow {

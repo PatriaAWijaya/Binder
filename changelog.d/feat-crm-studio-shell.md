@@ -1,0 +1,3 @@
+### Added
+
+- CRM Studio now opens as a shell with a left rail: Dashboard, Database, Campaign, Chat, and Setting at the bottom of the rail. Dashboard leads with pastel charts from real data: a connected account ring, inbox bars per funnel, stacked Cold Warm Hot bars per project, and database bars per project, each with its real number beside it. Database keeps the full lead table with the stage and campaign filters beside the scrape panel. Campaign shows the campaign list, batch results, first batch approval, and the kill switch. Chat shows the inbox per funnel and the selected lead conversation with approval drafts. Setting keeps the eight existing tabs, and activation and owner status stay visible. Empty data stays empty with the next action. No dummy data is seeded.

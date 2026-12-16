@@ -1309,7 +1309,11 @@ export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
   });
   const campaigns = boundedList(overview.campaigns, 200, "CRM Studio campaigns", (entry) => {
     const campaign = decodeRecord(entry, "CRM Studio campaign");
-    exactKeys(campaign, ["id", "name", "channel", "status", "segmentName", "leadCount"], "CRM Studio campaign");
+    exactKeys(
+      campaign,
+      ["id", "name", "channel", "status", "segmentName", "leadCount", "cold", "warm", "hot"],
+      "CRM Studio campaign",
+    );
     return {
       id: boundedText(campaign.id, 64, "CRM Studio campaign id"),
       name: boundedText(campaign.name, 300, "CRM Studio campaign name"),
@@ -1317,6 +1321,9 @@ export function decodeCrmStudioOverview(value: unknown): CrmStudioOverview {
       status: boundedText(campaign.status, 60, "CRM Studio campaign status"),
       segmentName: nullableBoundedText(campaign.segmentName, 300, "CRM Studio campaign segment"),
       leadCount: countValue(campaign.leadCount, "CRM Studio campaign lead count"),
+      cold: countValue(campaign.cold, "CRM Studio campaign cold count"),
+      warm: countValue(campaign.warm, "CRM Studio campaign warm count"),
+      hot: countValue(campaign.hot, "CRM Studio campaign hot count"),
     };
   });
   const drafts = boundedList(overview.drafts, 100, "CRM Studio drafts", (entry) => {

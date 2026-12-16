@@ -1045,7 +1045,17 @@ describe("CRM Studio data decoding", () => {
     funnel: { cold: 1, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 1 },
     segments: [{ id: "seg-1", name: "Segmen", leadCount: 1 }],
     campaigns: [
-      { id: "camp-1", name: "Campaign", channel: "whatsapp", status: "berjalan", segmentName: "Segmen", leadCount: 1 },
+      {
+        id: "camp-1",
+        name: "Campaign",
+        channel: "whatsapp",
+        status: "berjalan",
+        segmentName: "Segmen",
+        leadCount: 1,
+        cold: 1,
+        warm: 0,
+        hot: 0,
+      },
     ],
     drafts: [
       {

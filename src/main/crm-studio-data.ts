@@ -110,7 +110,10 @@ const SQL_CAMPAIGNS = `
     c.channel AS channel,
     c.status AS status,
     sg.nama AS segment_name,
-    COUNT(st.lead_id)::int AS lead_count
+    COUNT(st.lead_id)::int AS lead_count,
+    COUNT(st.lead_id) FILTER (WHERE st.kategori = 'cold')::int AS cold,
+    COUNT(st.lead_id) FILTER (WHERE st.kategori = 'warm')::int AS warm,
+    COUNT(st.lead_id) FILTER (WHERE st.kategori = 'hot')::int AS hot
   FROM campaigns c
   LEFT JOIN segments sg ON sg.id = c.segment_id
   LEFT JOIN lead_stages st ON st.campaign_id = c.id
@@ -290,6 +293,9 @@ function mapCampaignRow(row: Row): CrmStudioCampaignRow {
     status: text(row.status, MAX_STATUS),
     segmentName: nullableText(row.segment_name, MAX_SEGMENT_NAME),
     leadCount: count(row.lead_count),
+    cold: count(row.cold),
+    warm: count(row.warm),
+    hot: count(row.hot),
   };
 }
 
