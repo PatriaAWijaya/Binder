@@ -43,6 +43,7 @@ import { handleMcp, MCP_PLUGIN_IDS, MCP_TOOL_COUNTS } from "./mcp.mjs";
 import { CrmRuntime } from "./runtime.mjs";
 import { acquireDaemonLock, clearDaemonInfo, ensureDir, JsonStore, writeDaemonInfo } from "./store.mjs";
 import { adminHtml, appHtml } from "./ui.mjs";
+import { WahaManager } from "./waha.mjs";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -158,7 +159,8 @@ export async function createDaemon(options) {
   } catch {}
   if (process.env.CRM_TELEGRAM_BOT_TOKEN) channelSecrets.telegramBotToken = process.env.CRM_TELEGRAM_BOT_TOKEN;
   if (process.env.CRM_WAHA_API_KEY) channelSecrets.wahaApiKey = process.env.CRM_WAHA_API_KEY;
-  const runtime = await CrmRuntime.load(dataDir, { now, secrets: channelSecrets });
+  const waha = options.waha ?? new WahaManager({ dataDir });
+  const runtime = await CrmRuntime.load(dataDir, { now, secrets: channelSecrets, waha });
 
   let authorityKey = null;
   if (authorityKeyFile) {
@@ -724,6 +726,7 @@ export async function createDaemon(options) {
           return json(res, 403, { error: "entitlement_locked", state: entitlement.state, menu });
         }
         try {
+          await runtime.refreshWahaStatus();
           if (menu === "dashboard" && method === "GET" && rest === "")
             return json(res, 200, { menu, state: entitlement.state, runtime: runtimeState, ...runtime.dashboard() });
           if (menu === "database") {
@@ -739,6 +742,7 @@ export async function createDaemon(options) {
                 }),
                 campaigns: runtime.listCampaigns(),
                 segments: runtime.listSegments(),
+                identity: runtime.identity(),
                 jobs: runtime.scrapeStatus().jobs,
               });
             if (method === "GET" && rest === "/export") {
@@ -771,6 +775,8 @@ export async function createDaemon(options) {
                 menu,
                 campaigns: runtime.listCampaigns(),
                 segments: runtime.listSegments(),
+                identity: runtime.identity(),
+                draftsPending: runtime.inbox().draftsPending,
                 killSwitch: runtime.data.killSwitch,
                 quietHours: runtime.dashboard().quietHours,
                 channels: runtime.channelStatus(),
@@ -793,7 +799,8 @@ export async function createDaemon(options) {
             }
           }
           if (menu === "chat") {
-            if (method === "GET" && rest === "") return json(res, 200, { menu, ...runtime.inbox() });
+            if (method === "GET" && rest === "")
+              return json(res, 200, { menu, identity: runtime.identity(), ...runtime.inbox() });
             if (method === "POST" && rest === "/draft") {
               const body = await readJson(req);
               return json(res, 201, { draft: await runtime.draftFollowup(body.leadId, body.text ?? null) });
@@ -825,7 +832,49 @@ export async function createDaemon(options) {
               });
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
-              return json(res, 200, await runtime.setSetting(body.tab, body.values ?? {}));
+              const result = await runtime.setSetting(body.tab, body.values ?? {});
+              const { telegramBotToken, messengerPageToken } = channelSecrets;
+              await writeFile(
+                join(dataDir, "channel-secrets.json"),
+                JSON.stringify({ telegramBotToken, messengerPageToken }),
+                { mode: 0o600 },
+              ).catch(() => {});
+              return json(res, 200, result);
+            }
+            if (method === "POST" && rest === "/whatsapp/link") return json(res, 200, await waha.link());
+            if (method === "GET" && rest === "/whatsapp/qr") return json(res, 200, await waha.qr());
+            if (method === "POST" && rest === "/whatsapp/unlink") return json(res, 200, await waha.unlink());
+            if (method === "POST" && rest === "/telegram/test") {
+              const token = channelSecrets.telegramBotToken;
+              if (!token)
+                return json(res, 200, {
+                  ok: false,
+                  label: "Telegram belum ditautkan",
+                  nextStep: "Tempel token bot dari BotFather lalu simpan.",
+                });
+              try {
+                const r = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
+                  signal: AbortSignal.timeout(10000),
+                });
+                const body = await r.json().catch(() => ({}));
+                return json(
+                  res,
+                  200,
+                  body.ok
+                    ? { ok: true, label: `Telegram terhubung sebagai @${body.result?.username ?? "bot"}` }
+                    : {
+                        ok: false,
+                        label: "Token Telegram ditolak",
+                        nextStep: "Periksa token dari BotFather lalu simpan ulang.",
+                      },
+                );
+              } catch {
+                return json(res, 200, {
+                  ok: false,
+                  label: "Telegram belum bisa dihubungi",
+                  nextStep: "Periksa koneksi internet lalu coba lagi.",
+                });
+              }
             }
             if (method === "POST" && rest === "/scheduled")
               return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
@@ -934,6 +983,7 @@ export async function createDaemon(options) {
     runtime,
     mcpToken,
     async close() {
+      waha.stop();
       runtime.stopWorker();
       if (runtimeState === "running" && stopRuntime) await stopRuntime(runtimeHandle);
       runtimeState = "stopped";

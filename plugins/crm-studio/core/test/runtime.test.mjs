@@ -129,7 +129,7 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
       token,
       body: { kind: "maps", query: "restoran", city: "Surabaya" },
     });
-    assert.equal(scrape.body.job.state, "provider_not_configured");
+    assert.equal(scrape.body.job.state, "waiting_provider");
 
     // Six MCP plugins: initialize + tools/list counts + real calls.
     assert.deepEqual(MCP_PLUGIN_IDS, [
@@ -181,8 +181,10 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
 
     // Channels honest + direct send refused without WAHA.
     const channels = (await call("crm-channels", "channel_status")).data;
-    assert.equal(channels.whatsapp.state, "disconnected");
-    assert.equal(channels.messenger.state, "disconnected");
+    assert.equal(channels.whatsapp.connected, false);
+    assert.ok(channels.whatsapp.label.length > 0);
+    assert.equal(channels.messenger.connected, false);
+    assert.ok(!JSON.stringify(channels).includes("not_configured"));
     const send = (await call("crm-channels", "send_whatsapp", { leadId: leads[0].id, text: "Halo" })).data;
     assert.equal(send.ok, false);
 

@@ -183,6 +183,20 @@ for (let round = 1; round <= 3; round += 1) {
     check("six MCP plugins tools/list", mcpOk === 6);
     const dashboard = await api("/v1/dashboard", { token });
     check("dashboard real totals", dashboard.body.totals.leads === 1);
+    check(
+      "dashboard sketch arrays",
+      Array.isArray(dashboard.body.accounts) &&
+        Array.isArray(dashboard.body.projects) &&
+        Array.isArray(dashboard.body.databasesByProject) &&
+        Boolean(dashboard.body.inboxByFunnel),
+    );
+    const setting = await api("/v1/setting", { token });
+    check(
+      "channel status plain, no raw codes",
+      !JSON.stringify(setting.body.channels).includes("not_configured") &&
+        setting.body.channels.whatsapp.label.length > 0 &&
+        setting.body.channels.messenger.nextStep.includes("Meta"),
+    );
 
     // --- Standalone UI cold start, exact served page ---
     const appServed = await (await fetch(`${daemon.url}/`)).text();
@@ -195,6 +209,17 @@ for (let round = 1; round <= 3; round += 1) {
     }
     check("served app+admin scripts parse", parseOk && scriptsOf(appServed).length === 2);
     check("no admin/mcp token in served app", !appServed.includes(admin) && !appServed.includes(info.mcpToken));
+    check(
+      "sketch layout markers, no manual WAHA URL, no raw codes",
+      appServed.includes("grid-template-columns:minmax(0,1fr) minmax(0,2fr)") &&
+        appServed.includes("List Connected Account") &&
+        appServed.includes("Scrape Data") &&
+        appServed.includes("Run Campaign") &&
+        appServed.includes("Tautkan WhatsApp") &&
+        !appServed.includes("URL WAHA") &&
+        !appServed.includes("not_configured") &&
+        !appServed.includes("provider_not_configured"),
+    );
     const realFetch = (path, opts) => fetch(`${daemon.url}${path}`, opts);
 
     // Nonowner: registration done, no payment yet -> locked rail, transfer order.
@@ -207,7 +232,7 @@ for (let round = 1; round <= 3; round += 1) {
     await waitFor(() => ui.els.page.innerHTML.includes("Pilih paket"));
     check(
       "nonowner cold start: locked rail + transfer order",
-      ui.els.rail.innerHTML.includes("(terkunci)") &&
+      ui.els.rail.innerHTML.includes("terkunci") &&
         ui.els.page.innerHTML.includes("transfer bank") &&
         ui.els.status.textContent.includes(email2) &&
         ui.window.__crmReady === true,
@@ -221,12 +246,12 @@ for (let round = 1; round <= 3; round += 1) {
     });
     const ownerToken = (await api("/v1/admin/owner-session", { method: "POST", admin, body: {} })).body.token;
     ui = runUi(appServed, { token: ownerToken, fetchImpl: realFetch });
-    await waitFor(() => ui.els.page.innerHTML.includes("Funnel lead"));
+    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
     check(
       "owner cold start: Dashboard/Database/Campaign/Chat/Setting open",
       ["Dashboard", "Database", "Campaign", "Chat", "Setting"].every((m) => ui.els.rail.innerHTML.includes(m)) &&
-        !ui.els.rail.innerHTML.includes("(terkunci)") &&
-        ui.els.status.textContent.includes("owner") &&
+        !ui.els.rail.innerHTML.includes("terkunci") &&
+        ui.els.status.textContent.includes("Owner") &&
         ui.window.__crmReady === true,
     );
 
@@ -253,10 +278,10 @@ for (let round = 1; round <= 3; round += 1) {
     );
     dead = false;
     ui.els.retryLoad.onclick();
-    await waitFor(() => ui.els.page.innerHTML.includes("Funnel lead"));
+    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
     check(
       "retry after daemon back opens owner menus",
-      !ui.els.rail.innerHTML.includes("(terkunci)") && ui.els.status.textContent.includes("owner"),
+      !ui.els.rail.innerHTML.includes("terkunci") && ui.els.status.textContent.includes("Owner"),
     );
 
     // Hanging daemon: watchdog fires first with a reload retry, then the
