@@ -3,7 +3,7 @@ import type { McpServerConfig } from "@openbot/contracts/ipc";
 import type { CrmWorkerRuntime } from "./crm-worker";
 
 // The six MCP plugins hosted by the CRM sidecar, in registration order.
-export const CRM_MCP_PLUGIN_IDS = [
+const CRM_MCP_PLUGIN_IDS = [
   "crm-scrape",
   "crm-segment",
   "crm-followup",
@@ -12,9 +12,9 @@ export const CRM_MCP_PLUGIN_IDS = [
   "crm-dashboard",
 ] as const;
 
-export type CrmMcpPluginId = (typeof CRM_MCP_PLUGIN_IDS)[number];
+type CrmMcpPluginId = (typeof CRM_MCP_PLUGIN_IDS)[number];
 
-export const CRM_MCP_PLUGINS: readonly { id: CrmMcpPluginId; toolCount: number }[] = [
+const CRM_MCP_PLUGINS: readonly { id: CrmMcpPluginId; toolCount: number }[] = [
   { id: "crm-scrape", toolCount: 23 },
   { id: "crm-segment", toolCount: 3 },
   { id: "crm-followup", toolCount: 3 },
@@ -23,7 +23,7 @@ export const CRM_MCP_PLUGINS: readonly { id: CrmMcpPluginId; toolCount: number }
   { id: "crm-dashboard", toolCount: 4 },
 ];
 
-export const CRM_MCP_TOOLS_TOTAL = 39;
+const CRM_MCP_TOOLS_TOTAL = 39;
 
 const HEALTH_TIMEOUT_MS = 2000;
 

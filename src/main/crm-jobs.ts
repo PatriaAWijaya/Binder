@@ -27,7 +27,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 export type CrmJobQuery = (sql: string, params: readonly unknown[]) => Promise<readonly DynamicRecord[]>;
 export type CrmJobExecute = CrmJobQuery;
 
-export const CRM_JOB_KINDS: readonly CrmJobKind[] = [
+const CRM_JOB_KINDS: readonly CrmJobKind[] = [
   "segment",
   "score-tag",
   "draft-followup",
@@ -103,7 +103,7 @@ const JOB_STATE_MAP: ReadonlyMap<string, CrmJobState> = new Map(JOB_STATES.map((
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 
 /** Scrape sources scrape all can queue. A fixed list, never renderer input. */
-export const CRM_SCRAPE_SOURCES: readonly CrmScrapeSource[] = [
+const CRM_SCRAPE_SOURCES: readonly CrmScrapeSource[] = [
   "maps",
   "wa_group",
   "fb_group",
@@ -119,7 +119,7 @@ const SCRAPE_SOURCE_MAP: ReadonlyMap<string, CrmScrapeSource> = new Map(
 );
 
 /** New jobs one scrape all press can queue. The runner stays sequential. */
-export const CRM_SCRAPE_ALL_CAP = 20;
+const CRM_SCRAPE_ALL_CAP = 20;
 
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -494,10 +494,10 @@ export function emptyCrmScrapeSettingsStatus(state: "inactive" | "failed"): CrmS
 }
 
 /** Polite manual interval bounds. Random mode uses 2000 to 8000. */
-export const CRM_SCRAPE_INTERVAL_MIN_MS = 2000;
-export const CRM_SCRAPE_INTERVAL_MAX_MS = 60000;
+const CRM_SCRAPE_INTERVAL_MIN_MS = 2000;
+const CRM_SCRAPE_INTERVAL_MAX_MS = 60000;
 
-export function isValidCrmScrapeInterval(value: unknown): value is number | null {
+function isValidCrmScrapeInterval(value: unknown): value is number | null {
   return (
     value === null ||
     (typeof value === "number" &&

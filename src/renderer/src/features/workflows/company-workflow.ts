@@ -54,13 +54,13 @@ import { buildOrgForest } from "../servers/server-org-chart";
 /** The id of the node of one agent. Stable across syncs, so a move survives. */
 export const companyAgentNodeId = (agentId: string) => `company-agent-${agentId}`;
 /** The id of the node of one division. Stable across syncs, so a move survives. */
-export const companyDivisionNodeId = (divisionId: string) => `company-division-${divisionId}`;
+const companyDivisionNodeId = (divisionId: string) => `company-division-${divisionId}`;
 /** The id of the edge of one reporting line. */
-export const companyEdgeId = (fromAgentId: string, toAgentId: string) => `company-edge-${fromAgentId}-${toAgentId}`;
+const companyEdgeId = (fromAgentId: string, toAgentId: string) => `company-edge-${fromAgentId}-${toAgentId}`;
 /** The id of the node of one task. Stable across syncs, so a move survives. */
 export const companyTaskNodeId = (taskId: string) => `company-task-${taskId}`;
 /** The id of the edge from an agent to one of its tasks. */
-export const companyTaskEdgeId = (agentId: string, taskId: string) => `company-task-edge-${agentId}-${taskId}`;
+const companyTaskEdgeId = (agentId: string, taskId: string) => `company-task-edge-${agentId}-${taskId}`;
 
 /**
  * The blocked thresholds of the node status (R4, K3). W4 reads them here.
@@ -277,7 +277,7 @@ function layoutCompanyAgents(
 }
 
 /** Builds the whole company graph from the org, from scratch. Division nodes come first, so they sit behind the agent nodes on the canvas. */
-export function buildCompanyWorkflowGraph(
+function buildCompanyWorkflowGraph(
   org: CompanyOrg,
   divisions: readonly CompanyDivisionRow[] = [],
   tasksByAgent: ReadonlyMap<string, readonly AgentTask[]> = new Map(),
@@ -384,7 +384,7 @@ function expectedCompanyEdges(org: CompanyOrg): WorkflowEdge[] {
  * (id prefix `company-task-edge-`) are rewritten with the reporting edges; the person
  * added by hand is left alone.
  */
-export function syncCompanyWorkflowGraph(
+function syncCompanyWorkflowGraph(
   graph: WorkflowGraph,
   org: CompanyOrg,
   divisions: readonly CompanyDivisionRow[],
@@ -615,7 +615,7 @@ export function syncCompanyWorkflowGraph(
 }
 
 /** The workflow of the library whose title is the company workflow title. */
-export function findCompanyWorkflowId(summaries: readonly WorkflowSummary[], title: string): string | undefined {
+function findCompanyWorkflowId(summaries: readonly WorkflowSummary[], title: string): string | undefined {
   return summaries.find((summary) => summary.title === title)?.id;
 }
 
@@ -627,7 +627,7 @@ export function findCompanyWorkflowId(summaries: readonly WorkflowSummary[], tit
  * then makes a fresh one instead of touching it. Division nodes (W2) do not
  * affect this check: they carry no edge and are not agent nodes.
  */
-export function isCompanyWorkflowGraph(graph: WorkflowGraph, org: CompanyOrg): boolean {
+function isCompanyWorkflowGraph(graph: WorkflowGraph, org: CompanyOrg): boolean {
   const agents = workflowAgents(org);
   const ids = new Set(agents.map((agent) => agent.agentId));
   const companyNodes = graph.nodes.filter((node) => node.id.startsWith("company-agent-"));

@@ -31,7 +31,7 @@ interface ServerUsageClient {
 
 type ServerUsageClients = Partial<Record<TeamClientUseKind, ServerUsageClient>>;
 
-export interface ServerUsageDay {
+interface ServerUsageDay {
   day: string;
   aiTasks: number;
   activeMembers: number;

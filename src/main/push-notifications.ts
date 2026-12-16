@@ -5,7 +5,6 @@ import {
   type ConversationMessage,
   latestTurnAnswer,
   type ServerNotificationLevel,
-  type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
 import {
@@ -89,13 +88,6 @@ type PushNotice = AgentEvent;
 type UsageLimitReachedEvent = Extract<AgentEvent, { type: "usage-limit-reached" }>;
 
 const USAGE_LIMIT_PUSH_KIND: PushNotificationKind = "failed";
-
-export type WorkflowPushNeed = "view" | "chat";
-
-export interface WorkflowPushDetail {
-  graph: WorkflowGraph;
-  title: string;
-}
 
 interface PushNotificationOptions {
   agents: PushNotificationAgents;

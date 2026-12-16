@@ -4,7 +4,7 @@
 
 import type { CrmJobState, CrmRunTundaSweepResult, CrmTundaSweepStatus } from "@openbot/contracts/ipc";
 
-export type { CrmJobState, CrmRunTundaSweepResult, CrmTundaSweepStatus };
+export type { CrmTundaSweepStatus };
 
 export interface TundaSweepPort {
   getSweep(): Promise<CrmTundaSweepStatus>;

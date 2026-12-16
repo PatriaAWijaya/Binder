@@ -21,9 +21,9 @@ import type {
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import type { CrmJobExecute, CrmJobQuery } from "./crm-jobs";
 
-export const CRM_BATCH_MAX_SIZE = 100;
-export const CRM_BATCH_MAX_BATCHES = 100;
-export const CRM_BATCH_DEFAULT_SIZE = 20;
+const CRM_BATCH_MAX_SIZE = 100;
+const CRM_BATCH_MAX_BATCHES = 100;
+const CRM_BATCH_DEFAULT_SIZE = 20;
 
 const CAMPAIGN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -75,7 +75,7 @@ function batchSizeOf(aturan: DynamicRecord): number {
 }
 
 /** The recorded rule identity. Approval binds to this hash. */
-export function crmBatchRuleHash(segmentId: string, channel: string, batchSize: number): string {
+function crmBatchRuleHash(segmentId: string, channel: string, batchSize: number): string {
   return createHash("sha256").update(`${segmentId}|${channel}|${batchSize}`).digest("hex");
 }
 

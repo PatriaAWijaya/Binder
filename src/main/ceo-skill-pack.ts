@@ -126,7 +126,7 @@ export function ceoSkillPackSkillId(slug: string): string {
 }
 
 /** One failed skill install, with the reason. */
-export interface CeoSkillPackFailure {
+interface CeoSkillPackFailure {
   slug: string;
   reason: string;
 }

@@ -14,16 +14,7 @@ import type {
   CrmSendGateInput,
 } from "@openbot/contracts/ipc";
 
-export type {
-  CrmPostingChannel,
-  CrmPostingInput,
-  CrmPostingResult,
-  CrmPostingState,
-  CrmPostingStatus,
-  CrmPostingUnavailableChannel,
-  CrmPostingUpdateInput,
-  CrmSendGateInput,
-};
+export type { CrmPostingChannel, CrmPostingResult, CrmPostingStatus };
 
 export interface PostingPort {
   getPosting(): Promise<CrmPostingStatus>;

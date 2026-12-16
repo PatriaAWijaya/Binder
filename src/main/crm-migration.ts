@@ -19,7 +19,7 @@ export interface DumpTable {
   rows: Array<SqlRow>;
 }
 
-export class CrmMigrationError extends Error {
+class CrmMigrationError extends Error {
   readonly reason: CrmMigrationReason;
   constructor(reason: CrmMigrationReason, message: string) {
     super(message);

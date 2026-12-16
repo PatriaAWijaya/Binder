@@ -44,10 +44,6 @@ export interface GoogleSignIn {
   usage: GoogleMcpUsage;
 }
 
-export function isGoogleSignInApp(resource: string, app: { clientSecret?: string | undefined }): boolean {
-  return Object.hasOwn(GOOGLE_MCP_SCOPES, resource) && app.clientSecret === undefined;
-}
-
 /** Whether `resource` is one of Google's six Workspace MCP servers. */
 export function isGoogleMcpResource(resource: string): boolean {
   return Object.hasOwn(GOOGLE_MCP_SCOPES, resource);

@@ -34,10 +34,6 @@ function decodeComputerUseCursorPoint(value: unknown): ComputerUseCursorPoint | 
   return { x: value.x, y: value.y };
 }
 
-export function decodeComputerUseHighlightPlacement(value: unknown): ComputerUseHighlightPlacement {
-  return decodeComputerUseHighlightPlacementValue(value);
-}
-
 export function decodeComputerUseHighlightPlacements(value: unknown): readonly ComputerUseHighlightPlacement[] {
   if (!Array.isArray(value)) throw new Error("Invalid Computer Use highlight placement.");
   return value.map(decodeComputerUseHighlightPlacementValue);

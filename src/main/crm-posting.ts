@@ -55,13 +55,13 @@ export function emptyCrmPostingStatus(state: "inactive" | "failed"): CrmPostingS
 }
 
 /** WIB wall clock parts for an instant. WIB is UTC+7, no daylight saving. */
-export function wibParts(epochMs: number): { date: string; hour: number } {
+function wibParts(epochMs: number): { date: string; hour: number } {
   const wib = new Date(epochMs + 7 * 3600_000);
   return { date: wib.toISOString().slice(0, 10), hour: wib.getUTCHours() };
 }
 
 /** The posting window, 09.00 to 20.00 WIB. */
-export function inPostingWindow(epochMs: number): boolean {
+function inPostingWindow(epochMs: number): boolean {
   const { hour } = wibParts(epochMs);
   return hour >= 9 && hour < 20;
 }

@@ -15,13 +15,7 @@ import type {
   CrmScrapeSource,
 } from "@openbot/contracts/ipc";
 
-export type {
-  CrmScrapeCredentialSource,
-  CrmScrapeCredentialsStatus,
-  CrmScrapeCredentialTestReason,
-  CrmScrapeSettingsStatus,
-  CrmScrapeSource,
-};
+export type { CrmScrapeCredentialSource, CrmScrapeCredentialsStatus, CrmScrapeSettingsStatus, CrmScrapeSource };
 
 export interface ScrapePort {
   getSettings(): Promise<CrmScrapeSettingsStatus>;

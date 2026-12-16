@@ -3,7 +3,7 @@
 
 import type { CrmWhatsappLinkReason, CrmWhatsappLinkState, CrmWhatsappLinkStatus } from "@openbot/contracts/ipc";
 
-export type { CrmWhatsappLinkReason, CrmWhatsappLinkState, CrmWhatsappLinkStatus };
+export type { CrmWhatsappLinkReason, CrmWhatsappLinkStatus };
 
 export interface WhatsappLinkPort {
   /** Read the real link state from the gateway. Never a stored flag. */
@@ -21,7 +21,7 @@ export interface WhatsappLinkPort {
   subscribe(listener: (status: CrmWhatsappLinkStatus) => void): () => void;
 }
 
-export interface CrmWhatsappReasonText {
+interface CrmWhatsappReasonText {
   message: string;
   recoveryLabel: string;
 }

@@ -12,14 +12,7 @@ import type {
   CrmStudioStatus,
 } from "@openbot/contracts/ipc";
 
-export type {
-  CrmLicenceInvalidReason,
-  CrmLicenceSaveRefusal,
-  CrmLicenceSaveResult,
-  CrmLicenceState,
-  CrmLicenceStatus,
-  CrmLicenceTierName,
-};
+export type { CrmLicenceSaveRefusal, CrmLicenceSaveResult, CrmLicenceStatus };
 
 export interface LicencePort {
   /** Read the real licence state from the main process. Never a stored flag. */

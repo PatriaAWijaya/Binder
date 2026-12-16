@@ -95,7 +95,7 @@ export const scrapeFixtureText: CrmScrapeText = {
   },
 };
 
-export const SCRAPE_SETTINGS: CrmScrapeSettingsStatus = {
+const SCRAPE_SETTINGS: CrmScrapeSettingsStatus = {
   state: "active",
   forceEnabled: false,
   forceConfirmed: false,
@@ -103,7 +103,7 @@ export const SCRAPE_SETTINGS: CrmScrapeSettingsStatus = {
   intervalMs: null,
 };
 
-export const SCRAPE_CREDENTIALS: CrmScrapeCredentialsStatus = {
+const SCRAPE_CREDENTIALS: CrmScrapeCredentialsStatus = {
   sources: [
     { source: "maps", hasOfficialApi: true, connected: false, updatedAt: null },
     { source: "wa_group", hasOfficialApi: false, connected: false, updatedAt: null },

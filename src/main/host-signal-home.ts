@@ -1,7 +1,7 @@
 import { type HostSignalHomeSettings, isSignalHomeId } from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect, Schema } from "effect";
-import { PreferenceStore, readPreferenceFile } from "./preference-file";
+import { PreferenceStore } from "./preference-file";
 import { signalHttpOrigin } from "./telegram-files";
 
 export const SIGNAL_HOME_PREFERENCE_FILE = "openbot-signal-home-v1.json";
@@ -15,7 +15,7 @@ class HostSignalHomeError extends Schema.TaggedError<HostSignalHomeError>()("Hos
   cause: Schema.Defect(),
 }) {}
 
-export class SignalHomeUnknownError extends Schema.TaggedError<SignalHomeUnknownError>()("SignalHomeUnknownError", {
+class SignalHomeUnknownError extends Schema.TaggedError<SignalHomeUnknownError>()("SignalHomeUnknownError", {
   cause: Schema.Defect(),
 }) {}
 
@@ -142,11 +142,4 @@ export class HostSignalHomeService {
     yield* this.#options.followHome();
     return yield* this.snapshot();
   }).bind(this);
-}
-
-export function readSignalHomeChoice(path: string): Effect.Effect<string | null> {
-  return readPreferenceFile(path, decodeSignalHomePreference).pipe(
-    Effect.map((preference) => preference?.home ?? null),
-    Effect.orElseSucceed(() => null),
-  );
 }

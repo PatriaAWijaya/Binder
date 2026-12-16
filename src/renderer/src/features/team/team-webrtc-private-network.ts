@@ -29,7 +29,7 @@ export function privateNetworkSdp(sdp: string): string {
  * name resolves only on the local link. Link-local and loopback addresses do not count: a phone
  * cannot use them.
  */
-export function isPrivateNetworkAddress(address: string): boolean {
+function isPrivateNetworkAddress(address: string): boolean {
   const name = address.toLowerCase();
   if (name.endsWith(".local")) return true;
   if (name.includes(":")) return /^f[cd][0-9a-f]{2}:/u.test(name);

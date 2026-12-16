@@ -5,7 +5,7 @@
 // all is the browser host's decision, made the same way for a local caller.
 
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { type BrowserControlState, type BrowserTab, canAdministerServer, type TeamRole } from "@openbot/contracts/ipc";
+import { type BrowserTab, canAdministerServer, type TeamRole } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import {
@@ -94,15 +94,6 @@ export function hiddenTabTest(
     const owner = tabOwners.get(tabId);
     return typeof owner === "string" && blocked.has(owner);
   };
-}
-
-export function visibleControlState(
-  state: BrowserControlState,
-  hidden: (tabId: string) => boolean,
-): BrowserControlState {
-  return state.sessions.some((session) => session.tabId !== null && hidden(session.tabId))
-    ? { sessions: state.sessions.filter((session) => session.tabId === null || !hidden(session.tabId)) }
-    : state;
 }
 
 export async function routeBrowser(

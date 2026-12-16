@@ -257,7 +257,7 @@ const OPENCODE_NEWER_DATABASE = /\bDatabase is not empty and has no session tabl
  */
 const CODEX_STATE_BUSY = /\btimed out waiting for state db backfill\b/u;
 /** An ACP provider CLI that the system stopped, not one that ended by itself. */
-export const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
+const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
 const KILLED_BY_SYSTEM = /\(signal SIGKILL\)/u;
 const KILLED = /\bsignal SIGKILL\b/u;
 /** A CLI that a processor stopped; `PROCESSOR_FEATURE_MISSING` tells whether a missing feature is the cause. */

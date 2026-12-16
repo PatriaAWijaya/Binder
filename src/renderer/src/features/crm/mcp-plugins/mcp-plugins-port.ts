@@ -5,12 +5,11 @@
 import type {
   CrmMcpPluginId,
   CrmMcpPluginReason,
-  CrmMcpPluginRow,
   CrmMcpPluginState,
   CrmMcpPluginsStatus,
 } from "@openbot/contracts/ipc";
 
-export type { CrmMcpPluginId, CrmMcpPluginReason, CrmMcpPluginRow, CrmMcpPluginState, CrmMcpPluginsStatus };
+export type { CrmMcpPluginId, CrmMcpPluginReason, CrmMcpPluginState, CrmMcpPluginsStatus };
 
 export interface McpPluginsPort {
   /** The six plugins with state, plain reason, and tool counts. */

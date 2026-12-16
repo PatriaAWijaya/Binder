@@ -33,7 +33,7 @@ export function isCodexServiceUnreachable(cause: unknown): boolean {
   return cause instanceof AppServerError && CODEX_SERVICE_UNREACHABLE.has(cause.message);
 }
 
-export function codexServiceUnreachableError(cause: unknown): Error {
+function codexServiceUnreachableError(cause: unknown): Error {
   return new Error(sourceText("error.provider.serviceUnreachableTryAgain", { provider: "ChatGPT" }), { cause });
 }
 

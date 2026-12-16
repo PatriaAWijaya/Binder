@@ -5,7 +5,7 @@
 
 import type { CrmPaymentApplicationStatus, CrmPaymentApplications, CrmPaymentGateReason } from "@openbot/contracts/ipc";
 
-export type { CrmPaymentApplicationStatus, CrmPaymentApplications, CrmPaymentGateReason };
+export type { CrmPaymentApplications, CrmPaymentGateReason };
 
 export interface PaymentPort {
   getApplications(): Promise<CrmPaymentApplications>;

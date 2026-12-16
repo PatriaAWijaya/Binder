@@ -1,6 +1,6 @@
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 
-export const HOST_REGISTRATION_LIFETIME_MS = 12 * 60 * 60 * 1000;
+const HOST_REGISTRATION_LIFETIME_MS = 12 * 60 * 60 * 1000;
 const FIRST_RETRY_MS = 15_000;
 const LAST_RETRY_MS = 15 * 60 * 1000;
 const GONE_REFERENCES = new Set(["http/404", "http/410"]);

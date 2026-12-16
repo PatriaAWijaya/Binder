@@ -5,7 +5,7 @@ import type {
   CrmMigrationStatus,
 } from "@openbot/contracts/ipc";
 
-export type { CrmMigrationCounts, CrmMigrationReason, CrmMigrationState, CrmMigrationStatus };
+export type { CrmMigrationCounts, CrmMigrationStatus };
 
 export interface MigrationPort {
   // Reads the current migration status.

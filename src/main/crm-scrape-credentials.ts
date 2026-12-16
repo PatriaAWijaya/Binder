@@ -23,7 +23,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 import type { CrmLicenceCipher } from "./crm-licence";
 
 /** Every scrape source, in the fixed order the status lists them. */
-export const CRM_SCRAPE_ALL_SOURCES: readonly CrmScrapeSource[] = [
+const CRM_SCRAPE_ALL_SOURCES: readonly CrmScrapeSource[] = [
   "maps",
   "wa_group",
   "fb_group",
@@ -54,11 +54,7 @@ const OFFICIAL_ENTRY: Record<CrmScrapeSource, CrmScrapeCredentialSource | null> 
   facebook: "facebook",
 };
 
-export function crmScrapeHasOfficialApi(source: CrmScrapeSource): boolean {
-  return OFFICIAL_ENTRY[source] !== null;
-}
-
-export interface CrmScrapeCredentialEntry {
+interface CrmScrapeCredentialEntry {
   secret: string;
   accountId: string | null;
   actors: Partial<Record<CrmScrapeSource, string>> | null;
@@ -75,7 +71,7 @@ export interface CrmScrapeApiBases {
   apify?: string;
 }
 
-export const CRM_SCRAPE_API_BASES: Required<CrmScrapeApiBases> = {
+const CRM_SCRAPE_API_BASES: Required<CrmScrapeApiBases> = {
   maps: "https://places.googleapis.com",
   telegram: "https://api.telegram.org",
   graph: "https://graph.facebook.com/v21.0",
@@ -185,7 +181,7 @@ export function emptyCrmScrapeCredentialsStatus(): CrmScrapeCredentialsStatus {
 }
 
 /** Validates one form save. Returns the entry or null when invalid. */
-export function validateCrmScrapeCredentialInput(input: CrmScrapeCredentialInput): CrmScrapeCredentialEntry | null {
+function validateCrmScrapeCredentialInput(input: CrmScrapeCredentialInput): CrmScrapeCredentialEntry | null {
   if (!CREDENTIAL_SOURCES.includes(input.source)) return null;
   const secret = typeof input.secret === "string" ? input.secret.trim() : "";
   const accountId = input.accountId === null ? null : typeof input.accountId === "string" ? input.accountId.trim() : "";

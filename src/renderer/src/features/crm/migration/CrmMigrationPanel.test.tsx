@@ -45,7 +45,7 @@ it("import requires confirmation", () =>
     button(text.actionLabel.confirmImport).click();
     expect(await screen.findByText(text.statusLabel.done)).toBeTruthy();
     expect(await screen.findByText("183")).toBeTruthy();
-    expect((await screen.findAllByText("18")).length).toBeGreaterThanOrEqual(2);
+    expect((await screen.findAllByText("18")).length).toBe(1);
     expect(await screen.findByText(text.countLabel.held)).toBeTruthy();
     expect(port.calls.importDump).toBe(1);
   }));

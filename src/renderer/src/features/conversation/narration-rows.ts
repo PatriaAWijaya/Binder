@@ -1,10 +1,5 @@
 import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
-import {
-  isNarrationItemId,
-  isProgressBubbleItemId,
-  type NarrationItem,
-  showsNarration,
-} from "@openbot/contracts/conversation-narration";
+import { isProgressBubbleItemId, type NarrationItem, showsNarration } from "@openbot/contracts/conversation-narration";
 import type { AgentMessage } from "@openbot/ui/data";
 import { formatMessageTime } from "../../app-message-projection";
 import { liftedVisualIds, type TurnAnswer, turnAnswers } from "./turn-steps";
@@ -56,10 +51,6 @@ export function narrationRows(
     });
   }
   return rows;
-}
-
-export function questionContextRows(thinking: AgentMessage, provider: AgentProviderRef | undefined): AgentMessage[] {
-  return narrationRows(thinking, provider, (item, itemProvider) => isNarrationItemId(item.id, itemProvider));
 }
 
 function threadRows(
