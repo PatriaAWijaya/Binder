@@ -19,6 +19,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import { GoogleWorkspace } from "./google.mjs";
 import { JsonStore } from "./store.mjs";
 
 export const STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir", "tidak_valid"]);
@@ -43,13 +44,7 @@ export const SETTING_TABS = Object.freeze([
 export const CHANNEL_DEFS = Object.freeze([
   { id: "whatsapp", name: "WhatsApp", available: true },
   { id: "telegram", name: "Telegram", available: true },
-  {
-    id: "google",
-    name: "Google",
-    available: false,
-    nextStep:
-      "Google butuh proyek Google Cloud dan OAuth client milikmu. Buat OAuth client tipe Desktop di Google Cloud Console, lalu tautkan dari sini setelah konektor Google tersedia.",
-  },
+  { id: "google", name: "Google", available: true },
   {
     id: "instagram",
     name: "Instagram",
@@ -287,7 +282,7 @@ export const SCRAPE_CHANNELS = Object.freeze({
   maps: {
     name: "Google Maps",
     route: "official",
-    nextStep: "Isi kunci Google Places API di Setting Scrape, atau token dan actor Apify.",
+    nextStep: "Isi kunci API Google Scrape di Setting Scrape (Places API New), atau token dan actor Apify.",
   },
   whatsapp_group: {
     name: "WhatsApp grup",
@@ -302,7 +297,8 @@ export const SCRAPE_CHANNELS = Object.freeze({
   google: {
     name: "Google",
     route: "official",
-    nextStep: "Isi kunci Google Custom Search API dan CX di Setting Scrape, atau Apify.",
+    nextStep:
+      "Google Scrape memakai Places API (New) untuk pencarian bisnis. Custom Search ditutup untuk pelanggan baru, jadi tidak dipakai. Isi kunci API di Setting Scrape, atau Apify.",
   },
   instagram: {
     name: "Instagram",
@@ -370,11 +366,12 @@ export class CrmRuntime {
   #timer = null;
   #ticking = false;
 
-  constructor(store, { now = () => Date.now(), secrets = {}, waha = null } = {}) {
+  constructor(store, { now = () => Date.now(), secrets = {}, waha = null, fetchImpl, googleEndpoints } = {}) {
     this.#store = store;
     this.#now = now;
     this.#secrets = secrets;
-    this.#waha = waha; // { wahaApiKey, telegramBotToken, messengerPageToken } from 0600 file / env
+    this.#waha = waha;
+    this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
   }
 
   static async load(dataDir, options = {}) {
@@ -529,6 +526,7 @@ export class CrmRuntime {
             tokenSet: false,
           };
     }
+    if (def.id === "google") return this.google.status(row.id);
     return {
       state: "unavailable",
       connected: false,
@@ -567,6 +565,7 @@ export class CrmRuntime {
     if (!row) throw new Error("channel_account_not_found");
     const status = this.#channelAccountStatus(def, row);
     if (status.connected) throw new Error("channel_account_connected");
+    if (channel === "google") this.google.forget(accountId);
     await this.#update((data) => {
       data.channelAccounts[channel] = rows.filter((r) => r.id !== accountId);
       this.#audit(data, "channel_account_removed", { channel, accountId });
@@ -987,34 +986,13 @@ export class CrmRuntime {
       if (channel === "maps" || channel === "google") {
         const key = this.#secrets.googleApiKey || this.#secrets.mapsApiKey;
         if (!key) return finish("waiting_provider", catalog.nextStep);
-        const endpoint =
-          channel === "maps"
-            ? `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(job.query)}&key=${key}`
-            : `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(job.query)}&cx=${encodeURIComponent(settings.googleCx ?? "")}&key=${key}`;
-        const response = await fetch(endpoint, { signal: AbortSignal.timeout(20000) });
-        if (!response.ok) return finish("failed", `Google menjawab ${response.status}. Periksa kunci API dan kuota.`);
-        const body = await response.json();
-        const rows =
-          channel === "maps"
-            ? (body.results ?? []).map((place) => ({
-                name: place.name ?? "",
-                phone: "",
-                email: "",
-                city: job.city,
-                category: (place.types ?? []).join(", "),
-                address: place.formatted_address ?? "",
-                website: "",
-              }))
-            : (body.items ?? []).map((item) => ({
-                name: item.title ?? "",
-                phone: "",
-                email: "",
-                city: job.city,
-                category: "google",
-                address: item.snippet ?? "",
-                website: item.link ?? "",
-              }));
-        return finish("done", rows.length ? null : "Google selesai, tidak ada hasil.", rows);
+        try {
+          const found = await this.google.placesSearch(key, [job.query, job.city].filter(Boolean).join(" "));
+          const rows = found.map((row) => ({ ...row, city: job.city }));
+          return finish("done", rows.length ? null : "Google Places selesai, tidak ada hasil.", rows);
+        } catch (error) {
+          return finish("failed", error.plainMessage ?? "Google Places gagal. Periksa kunci API dan billing.");
+        }
       }
       if (channel === "telegram") {
         const token = this.#secrets.telegramBotToken;
@@ -1493,6 +1471,7 @@ export class CrmRuntime {
             label: "Telegram belum ditautkan",
             nextStep: "Buat bot lewat BotFather di Telegram, lalu tempel tokennya di Setting.",
           },
+      google: this.google.status("google-1"),
       messenger: {
         state: "unavailable",
         connected: false,

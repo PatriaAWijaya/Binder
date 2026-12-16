@@ -84,3 +84,26 @@ Signing Mac dan Windows belum ada kredensialnya: installer unsigned.
 Mailer produksi, vonis PPN, lisensi Synthetify, QR nomor uji, dan R14
 manusia menunggu Patria. Linux dan gateway pembayaran otomatis fase
 berikutnya.
+
+
+## Google Workspace dan Google Scrape
+
+Setting Channel tab Google adalah Google Workspace OAuth per kartu akun
+(Basic 1, Business 5, Premium dan Owner 10). User membuat proyek Google
+Cloud sendiri, mengaktifkan Gmail, Drive, Docs, Sheets, dan Calendar API,
+membuat OAuth client Desktop (disarankan) atau Web dengan redirect URI
+loopback yang ditampilkan aplikasi, lalu mengisi Client ID dan Secret di
+form kartu. Secret dan token tersegel di channel-secrets.json mode 0600 di
+perangkat, tidak masuk UI, log, atau runtime-state.json. Tautkan membuka
+consent resmi Google dengan PKCE, callback loopback, refresh, revoke, dan
+putuskan tautan. Scope diminta bertahap per layanan yang dicentang.
+Fungsi: Gmail daftar, kirim, draf; Drive daftar, unggah, unduh; Docs baca,
+buat; Sheets baca, tulis; Calendar daftar, buat acara. Mode Testing di
+Google Cloud membuat refresh token kedaluwarsa sekitar 7 hari; Publish
+consent screen untuk pemakaian tetap. Belum terbukti live sampai Patria
+mengisi OAuth client miliknya dan menyetujui consent.
+
+Google Scrape terpisah di Setting Scrape: kunci API tersegel, Places API
+(New) untuk pencarian bisnis Maps, tes koneksi, panduan billing. Custom
+Search ditutup untuk pelanggan baru dan berakhir 1 Januari 2027, jadi
+tidak dipakai sebagai fondasi.

@@ -160,7 +160,19 @@ export async function createDaemon(options) {
   if (process.env.CRM_TELEGRAM_BOT_TOKEN) channelSecrets.telegramBotToken = process.env.CRM_TELEGRAM_BOT_TOKEN;
   if (process.env.CRM_WAHA_API_KEY) channelSecrets.wahaApiKey = process.env.CRM_WAHA_API_KEY;
   const waha = options.waha ?? new WahaManager({ dataDir });
-  const runtime = await CrmRuntime.load(dataDir, { now, secrets: channelSecrets, waha });
+  const runtime = await CrmRuntime.load(dataDir, {
+    now,
+    secrets: channelSecrets,
+    waha,
+    fetchImpl: options.googleFetch,
+    googleEndpoints: options.googleEndpoints,
+  });
+  let daemonPort = Number(process.env.CRM_STUDIO_PORT ?? 38471);
+  const googleRedirectUri = () => `http://127.0.0.1:${daemonPort}/v1/setting/google/callback`;
+  const persistSecrets = async () => {
+    const { wahaApiKey: _omit, ...rest } = channelSecrets;
+    await writeFile(join(dataDir, "channel-secrets.json"), JSON.stringify(rest), { mode: 0o600 }).catch(() => {});
+  };
 
   let authorityKey = null;
   if (authorityKeyFile) {
@@ -373,6 +385,7 @@ export async function createDaemon(options) {
           taxMode: TAX_MODE,
           mcpPlugins: MCP_PLUGIN_IDS,
           mcpToolCounts: MCP_TOOL_COUNTS,
+          googleRedirectUri: googleRedirectUri(),
         });
       }
       if (method === "GET" && (path === "/" || path === "/app")) {
@@ -739,6 +752,28 @@ export async function createDaemon(options) {
         return json(res, result.status, result.body);
       }
 
+      // Google OAuth callback: browser arrives without a CRM session; the
+      // one-time state + PKCE verifier inside runtime.google authenticate it.
+      if (method === "GET" && path === "/v1/setting/google/callback") {
+        let title = "Google terhubung";
+        let text = "Akun Google sudah ditautkan ke CRM Studio. Tutup tab ini dan kembali ke aplikasi.";
+        try {
+          await runtime.google.handleCallback({
+            code: url.searchParams.get("code"),
+            state: url.searchParams.get("state"),
+            error: url.searchParams.get("error"),
+          });
+          await persistSecrets();
+        } catch (error) {
+          title = "Penautan Google belum selesai";
+          text = error.plainMessage ?? "Tekan Tautkan Google lagi dari aplikasi CRM Studio.";
+        }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return res.end(
+          `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:system-ui;background:#101010;color:#f5f5f5;padding:48px"><h1>${title}</h1><p>${text}</p></body></html>`,
+        );
+      }
+
       // Gated menu surfaces with real runtime data. Daemon enforces.
       const menuMatch = path.match(/^\/v1\/(dashboard|database|campaign|chat|setting)(\/.*)?$/);
       if (menuMatch) {
@@ -887,14 +922,12 @@ export async function createDaemon(options) {
                 taxMode: TAX_MODE,
                 mcpPlugins: MCP_PLUGIN_IDS,
                 mcpToolCounts: MCP_TOOL_COUNTS,
+                googleRedirectUri: googleRedirectUri(),
               });
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
               const result = await runtime.setSetting(body.tab, body.values ?? {});
-              const { wahaApiKey: _omit, ...persistSecrets } = channelSecrets;
-              await writeFile(join(dataDir, "channel-secrets.json"), JSON.stringify(persistSecrets), {
-                mode: 0o600,
-              }).catch(() => {});
+              await persistSecrets();
               return json(res, 200, result);
             }
             const channelAdd = rest.match(/^\/channel\/([a-z]+)\/accounts$/);
@@ -905,6 +938,7 @@ export async function createDaemon(options) {
             const channelRemove = rest.match(/^\/channel\/([a-z]+)\/accounts\/([A-Za-z0-9-]+)\/remove$/);
             if (method === "POST" && channelRemove) {
               await runtime.removeChannelAccount(channelRemove[1], channelRemove[2], entitlement);
+              await persistSecrets();
               return json(res, 200, { channelAccounts: await runtime.channelAccountsView(entitlement) });
             }
             const waSession = (accountId) =>
@@ -951,6 +985,54 @@ export async function createDaemon(options) {
                   label: "Telegram belum bisa dihubungi",
                   nextStep: "Periksa koneksi internet lalu coba lagi.",
                 });
+              }
+            }
+            if (method === "POST" && rest.startsWith("/google")) {
+              const body = await readJson(req).catch(() => ({}));
+              const accountId = String(body.accountId ?? "google-1");
+              try {
+                if (rest === "/google/credentials") {
+                  const status = runtime.google.saveCredentials(accountId, body);
+                  await persistSecrets();
+                  return json(res, 200, {
+                    ok: true,
+                    status,
+                    channelAccounts: await runtime.channelAccountsView(entitlement),
+                  });
+                }
+                if (rest === "/google/link/start")
+                  return json(
+                    res,
+                    200,
+                    runtime.google.startLink(accountId, { redirectUri: googleRedirectUri(), services: body.services }),
+                  );
+                if (rest === "/google/unlink") {
+                  const status = await runtime.google.unlink(accountId);
+                  await persistSecrets();
+                  return json(res, 200, {
+                    ok: true,
+                    status,
+                    channelAccounts: await runtime.channelAccountsView(entitlement),
+                  });
+                }
+                if (rest === "/google/test") {
+                  const result = await runtime.google.test(accountId);
+                  await persistSecrets();
+                  return json(res, 200, result);
+                }
+                if (rest === "/google/action") {
+                  const result = await runtime.google.action(accountId, String(body.action ?? ""), body.params ?? {});
+                  await persistSecrets();
+                  return json(res, 200, { ok: true, result });
+                }
+                if (rest === "/google-scrape/test")
+                  return json(
+                    res,
+                    200,
+                    await runtime.google.placesTest(channelSecrets.googleApiKey || channelSecrets.mapsApiKey),
+                  );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
               }
             }
             if (method === "POST" && rest === "/scheduled")
@@ -1045,6 +1127,7 @@ export async function createDaemon(options) {
     server.listen(preferredPort, "127.0.0.1", resolve);
   });
   const port = server.address().port;
+  daemonPort = port;
   await writeDaemonInfo(dataDir, { port, pid: process.pid, startedAt: now(), mcpPort: port, mcpToken });
   if (installationEntitlement().runtime) {
     runtime.startWorker();
