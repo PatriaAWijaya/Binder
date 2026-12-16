@@ -78,7 +78,7 @@ if (treeStatus !== "") {
 }
 
 // No tester or personal content ships: the bundle content gate must pass before a version moves.
-execFileSync("bun", ["scripts/check-bundle-content.ts"], { stdio: "inherit" });
+execFileSync("bun", [new URL("./check-bundle-content.ts", import.meta.url).pathname], { stdio: "inherit" });
 
 const versionSources = await Promise.all(target.versionFiles.map((path) => readFile(path, "utf8")));
 const versions = versionSources.map((source, index) => fileVersion(source, target.versionFiles[index] ?? ""));
