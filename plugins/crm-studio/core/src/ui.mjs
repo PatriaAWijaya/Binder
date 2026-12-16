@@ -129,7 +129,7 @@ var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTie
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama"};
+  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung, tautkan dulu di Setting";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang 21.00 sampai 08.00 WIB, pengiriman ditahan";
@@ -608,6 +608,23 @@ async function renderSetting(){
       if(a.overLimit)actions='<p class="err">'+esc(a.nextStep)+"</p>";
       else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button><button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>';
       else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
+      else if(channelTab==="google")actions=
+        '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
+        '<label for="gType-'+a.id+'">Tipe OAuth client</label><select id="gType-'+a.id+'"><option value="desktop"'+(a.clientType!=="web"?" selected":"")+'>Desktop app (disarankan)</option><option value="web"'+(a.clientType==="web"?" selected":"")+'>Web application</option></select>'+
+        '<label for="gId-'+a.id+'">Client ID Google</label><input id="gId-'+a.id+'" autocomplete="off" placeholder="'+(a.clientIdSet?"Client ID tersimpan, isi untuk mengganti":"Tempel Client ID")+'">'+
+        '<label for="gSecret-'+a.id+'">Client Secret Google</label><input id="gSecret-'+a.id+'" type="password" autocomplete="off" placeholder="Tempel Client Secret, tidak ditampilkan lagi">'+
+        '<fieldset><legend>Layanan yang diminta izinnya</legend>'+[["gmail","Gmail"],["drive","Drive"],["docs","Docs"],["sheets","Sheets"],["calendar","Calendar"]].map(function(sv){return '<label><input type="checkbox" class="gSvc-'+a.id+'" value="'+sv[0]+'" style="width:auto;min-height:auto"'+(!a.services||a.services.indexOf(sv[0])>=0?" checked":"")+'> '+sv[1]+"</label>"}).join("")+"</fieldset>"+
+        '<button class="plain" data-save-google="'+a.id+'">Simpan kredensial Google</button>'+
+        '<button class="plain" data-link-google="'+a.id+'">Tautkan Google</button>'+
+        '<button class="plain" data-test-google="'+a.id+'">Tes koneksi Google</button>'+
+        (a.connected?'<button class="plain danger" data-unlink-google="'+a.id+'">Putuskan tautan Google</button>':"")+
+        '<label for="gAction-'+a.id+'">Fungsi Google Workspace</label><select id="gAction-'+a.id+'">'+[["gmail.list","Gmail: daftar email"],["gmail.send","Gmail: kirim email"],["gmail.draft","Gmail: buat draf"],["drive.list","Drive: daftar file"],["drive.upload","Drive: unggah teks"],["drive.download","Drive: unduh file"],["docs.read","Docs: baca dokumen"],["docs.create","Docs: buat dokumen"],["sheets.read","Sheets: baca"],["sheets.write","Sheets: tulis"],["calendar.list","Calendar: daftar acara"],["calendar.create","Calendar: buat acara"]].map(function(o){return '<option value="'+o[0]+'">'+o[1]+"</option>"}).join("")+"</select>"+
+        '<label for="gTo-'+a.id+'">Tujuan email / judul dokumen / judul acara / nama file</label><input id="gTo-'+a.id+'">'+
+        '<label for="gSubject-'+a.id+'">Subjek email / ID file, dokumen, spreadsheet / rentang Sheets</label><input id="gSubject-'+a.id+'">'+
+        '<label for="gBody-'+a.id+'">Isi email, draf, dokumen, file, nilai Sheets, atau deskripsi acara</label><textarea id="gBody-'+a.id+'"></textarea>'+
+        '<label for="gStart-'+a.id+'">Mulai acara</label><input id="gStart-'+a.id+'" type="datetime-local">'+
+        '<label for="gEnd-'+a.id+'">Selesai acara</label><input id="gEnd-'+a.id+'" type="datetime-local">'+
+        '<button class="plain" data-run-google="'+a.id+'">Jalankan fungsi Google</button><p id="gMsg-'+a.id+'"></p><pre id="gOut-'+a.id+'" style="white-space:pre-wrap;word-break:break-word"></pre>';
       else actions='<button class="plain" disabled title="'+esc(a.nextStep||"")+'">Tautkan '+esc(chan.name)+"</button>";
       var remove=chan.accounts.length>1&&!a.connected?'<button class="plain danger" data-remove-acct="'+a.id+'">Hapus akun kosong</button>':"";
       return '<div class="acct-card"><h3>'+esc(chan.name)+" · "+esc(a.name)+'</h3><p class="status">'+esc(a.label)+"</p>"+
@@ -620,9 +637,10 @@ async function renderSetting(){
   }else if(settingTab==="data"){
     body='<h2>Data</h2><p>Data tersimpan lokal di folder data CRM Studio pada perangkat ini. Satu daemon pemilik data, aplikasi standalone dan plugin BINDER membaca lewat daemon yang sama.</p><button class="plain" type="button" id="exportCsv">Ekspor CSV lead</button>';
   }else if(settingTab==="scrape"){
-    body='<h2>Scrape</h2><label for="scrapeProvider">Jalur scrape</label><select id="scrapeProvider"><option value="">API resmi</option><option value="apify"'+(r.settings.scrape.provider==="apify"?" selected":"")+'>Apify</option></select>'+
-    '<label for="googleApiKey">Kunci Google Places / Custom Search API</label><input id="googleApiKey" type="password" placeholder="'+(r.settings.scrape.googleApiKeySet?"Tersimpan, isi untuk mengganti":"Tempel kunci API Google")+'">'+
-    '<label for="googleCx">Google Custom Search CX</label><input id="googleCx" value="'+esc(r.settings.scrape.googleCx||"")+'">'+
+    body='<h2>Scrape</h2><div class="card"><h3>Google Scrape</h3><p class="muted">Terpisah dari Google Workspace. Memakai Places API (New) untuk pencarian bisnis Google Maps. Custom Search ditutup untuk pelanggan baru dan berakhir 1 Januari 2027, jadi tidak dipakai. Panduan: Google Cloud Console, aktifkan Places API (New), aktifkan billing, buat API key, batasi key hanya Places API (New), tempel di sini. Kunci tersegel di perangkat.</p>'+
+    '<label for="googleApiKey">Kunci API Google Scrape</label><input id="googleApiKey" type="password" placeholder="'+(r.settings.scrape.googleApiKeySet?"Tersimpan, isi untuk mengganti":"Tempel kunci API Google")+'">'+
+    '<button class="plain" id="testGoogleScrape" type="button">Tes koneksi Google Scrape</button><p id="gScrapeMsg"></p></div>'+
+    '<label for="scrapeProvider">Jalur scrape</label><select id="scrapeProvider"><option value="">API resmi</option><option value="apify"'+(r.settings.scrape.provider==="apify"?" selected":"")+'>Apify</option></select>'+
     '<label for="apifyToken">Token Apify</label><input id="apifyToken" type="password" placeholder="'+(r.settings.scrape.apifyTokenSet?"Tersimpan, isi untuk mengganti":"Tempel token Apify")+'">'+
     '<label for="scrapeActor">Nama actor Apify</label><input id="scrapeActor" value="'+esc(r.settings.scrape.actor||"")+'" placeholder="username/actor">'+
     '<p class="muted">Maps dan Google memakai API resmi. Instagram, Facebook, Threads, TikTok butuh aplikasi developer dan review, atau Apify. LinkedIn manual bookmarklet, server tidak meminta linkedin.com. Kosong berarti Scrape berhenti dengan langkah nyata, tidak ada hasil palsu.</p><button class="plain" id="saveSetting">Simpan</button>';
@@ -698,10 +716,54 @@ async function renderSetting(){
     $("tgMsg-"+accountId).textContent=res.label+(res.nextStep?" "+res.nextStep:"");
     $("tgMsg-"+accountId).className=res.ok?"ok":"err";
   }});
+  document.querySelectorAll("button[data-save-google]").forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.saveGoogle;
+    var res=await api("/v1/setting/google/credentials",{method:"POST",body:{accountId:id,clientId:$("gId-"+id).value,clientSecret:$("gSecret-"+id).value,clientType:$("gType-"+id).value}});
+    $("gMsg-"+id).textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):"Kredensial Google tersimpan tersegel di perangkat ini.";
+    $("gMsg-"+id).className=res.error?"err":"ok";if(!res.error)setTimeout(renderSetting,600);
+  }});
+  document.querySelectorAll("button[data-link-google]").forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.linkGoogle;
+    var services=Array.from(document.querySelectorAll(".gSvc-"+id+":checked")).map(function(x){return x.value});
+    $("gMsg-"+id).textContent="Membuka halaman persetujuan resmi Google…";
+    var res=await api("/v1/setting/google/link/start",{method:"POST",body:{accountId:id,services:services}});
+    if(res.error){$("gMsg-"+id).textContent="Gagal: "+(res.message||plainError(res.error));$("gMsg-"+id).className="err";return}
+    window.open(res.authUrl,"_blank");
+    $("gMsg-"+id).textContent="Setujui di tab Google yang terbuka, lalu kembali ke sini. Status diperiksa otomatis.";
+    var tries=0;var timer=setInterval(async function(){tries++;var s=await api("/v1/setting");var acct=s.channelAccounts&&s.channelAccounts.channels.google.accounts.filter(function(a){return a.id===id})[0];
+      if(acct&&acct.connected){clearInterval(timer);renderSetting()}
+      if(tries>40)clearInterval(timer)},3000);
+  }});
+  document.querySelectorAll("button[data-test-google]").forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.testGoogle;var res=await api("/v1/setting/google/test",{method:"POST",body:{accountId:id}});
+    $("gMsg-"+id).textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):res.label;$("gMsg-"+id).className=res.error?"err":"ok";
+  }});
+  document.querySelectorAll("button[data-unlink-google]").forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.unlinkGoogle;var res=await api("/v1/setting/google/unlink",{method:"POST",body:{accountId:id}});
+    if(res.error){$("gMsg-"+id).textContent="Gagal: "+(res.message||plainError(res.error));return}renderSetting();
+  }});
+  document.querySelectorAll("button[data-run-google]").forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.runGoogle,action=$("gAction-"+id).value;
+    var to=$("gTo-"+id).value,sub=$("gSubject-"+id).value,bodyText=$("gBody-"+id).value;
+    var params={to:to,subject:sub,body:bodyText,title:to,summary:to,name:to,content:bodyText,description:bodyText,
+      fileId:sub,documentId:sub,spreadsheetId:sub,range:sub||"A1:Z100",value:bodyText,query:sub,start:$("gStart-"+id).value,end:$("gEnd-"+id).value};
+    $("gMsg-"+id).textContent="Menjalankan "+action+"…";
+    var res=await api("/v1/setting/google/action",{method:"POST",body:{accountId:id,action:action,params:params},timeout:60000});
+    if(res.error){$("gMsg-"+id).textContent="Gagal: "+(res.message||plainError(res.error));$("gMsg-"+id).className="err";return}
+    $("gMsg-"+id).textContent=(res.result&&res.result.label)||"Selesai.";$("gMsg-"+id).className="ok";
+    $("gOut-"+id).textContent=JSON.stringify(res.result,null,2).slice(0,6000);
+  }});
+  var testGs=$("testGoogleScrape");
+  if(testGs)testGs.onclick=async function(){
+    if($("googleApiKey").value){await api("/v1/setting",{method:"PUT",body:{tab:"scrape",values:{googleApiKey:$("googleApiKey").value}}})}
+    var res=await api("/v1/setting/google-scrape/test",{method:"POST",body:{}});
+    $("gScrapeMsg").textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):res.label;
+    $("gScrapeMsg").className=res.error?"err":"ok";
+  };
   var save=$("saveSetting");
   if(save)save.onclick=async function(){
     var values={};
-    if(settingTab==="scrape")values={provider:$("scrapeProvider").value,googleApiKey:$("googleApiKey").value,googleCx:$("googleCx").value,apifyToken:$("apifyToken").value,actor:$("scrapeActor").value};
+    if(settingTab==="scrape")values={provider:$("scrapeProvider").value,googleApiKey:$("googleApiKey").value,apifyToken:$("apifyToken").value,actor:$("scrapeActor").value};
     if(settingTab==="queue")values={batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
     var res=await api("/v1/setting",{method:"PUT",body:{tab:settingTab,values:values}});
     $("setMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Tersimpan.";
