@@ -22,7 +22,7 @@ jobs:
           node-version: 24
       - name: Core tests
         working-directory: plugins/crm-studio/core
-        run: node --test test/core.test.mjs
+        run: node --test test/core.test.mjs test/runtime.test.mjs
       - name: Loop 3x gate proof
         working-directory: plugins/crm-studio/core
         run: node test/loop3.mjs

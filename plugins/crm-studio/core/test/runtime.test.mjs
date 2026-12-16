@@ -1,0 +1,221 @@
+// Runtime + MCP proof: synthetic isolated data only. Owner full access,
+// non-owner locked, MCP six plugins real tools, guardrails (first-batch
+// approval UI-only, kill switch, quiet hours, opt-out), honest channels.
+import assert from "node:assert/strict";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { createDaemon } from "../src/daemon.mjs";
+import { MCP_PLUGIN_IDS, MCP_TOOL_COUNTS } from "../src/mcp.mjs";
+import { isQuietHoursWib } from "../src/runtime.mjs";
+
+// 2027-01-15T03:00:00Z = 10:00 WIB, outside quiet hours.
+const DAYTIME = Date.UTC(2027, 0, 15, 3, 0, 0);
+// 2027-01-15T15:00:00Z = 22:00 WIB, inside quiet hours.
+const NIGHT = Date.UTC(2027, 0, 15, 15, 0, 0);
+
+async function fixture(now = DAYTIME) {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-runtime-"));
+  let clock = now;
+  const sent = [];
+  const daemon = await createDaemon({
+    dataDir,
+    now: () => clock,
+    mailer: async (mail) => sent.push(mail),
+    deviceId: "runtime-device",
+  });
+  const api = async (path, { method = "GET", token, body, headers = {} } = {}) => {
+    const res = await fetch(`${daemon.url}${path}`, {
+      method,
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = { text };
+    }
+    return { status: res.status, body: parsed };
+  };
+  const signIn = async (email) => {
+    await api("/v1/auth/register", { method: "POST", body: { email } });
+    const code = sent.at(-1).text.match(/(\d{6})/)[1];
+    const verified = await api("/v1/auth/verify", { method: "POST", body: { email, code } });
+    return verified.body.token;
+  };
+  const mcp = async (plugin, method, params = {}) => {
+    const info = JSON.parse(await readFile(join(dataDir, "daemon.json"), "utf8"));
+    return api(`/mcp/${plugin}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${info.mcpToken}` },
+      body: { jsonrpc: "2.0", id: 1, method, params },
+    });
+  };
+  const call = async (plugin, name, args = {}) => {
+    const res = await mcp(plugin, "tools/call", { name, arguments: args });
+    assert.equal(res.status, 200, `${plugin}/${name} http`);
+    const result = res.body.result;
+    let data;
+    try {
+      data = JSON.parse(result.content[0].text);
+    } catch {
+      data = { error: result.content[0].text };
+    }
+    return { isError: result.isError, data };
+  };
+  return { daemon, api, signIn, mcp, call, setClock: (value) => (clock = value), dataDir };
+}
+
+test("quiet hours WIB boundaries", () => {
+  assert.equal(isQuietHoursWib(DAYTIME), false);
+  assert.equal(isQuietHoursWib(NIGHT), true);
+  assert.equal(isQuietHoursWib(Date.UTC(2027, 0, 15, 14, 0, 0)), true); // 21:00 WIB
+  assert.equal(isQuietHoursWib(Date.UTC(2027, 0, 15, 1, 0, 0)), false); // 08:00 WIB
+});
+
+test("non-owner locked everywhere, MCP refused before entitlement", async () => {
+  const { daemon, api, signIn, mcp } = await fixture();
+  try {
+    assert.equal((await api("/v1/dashboard")).status, 401);
+    const token = await signIn("buyer@example.com");
+    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+      assert.equal((await api(`/v1/${menu}`, { token })).status, 403, menu);
+    }
+    const refused = await mcp("crm-dashboard", "tools/list");
+    assert.equal(refused.status, 403);
+  } finally {
+    await daemon.close();
+  }
+});
+
+test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP six plugins", async () => {
+  const { daemon, api, signIn, mcp, call } = await fixture();
+  try {
+    const token = await signIn("wijaya.patria@gmail.com");
+    const empty = await api("/v1/dashboard", { token });
+    assert.equal(empty.body.totals.leads, 0);
+    assert.equal(empty.body.funnel.cold, 0);
+
+    const csv = [
+      "name,phone,email,city,category,website",
+      "Warung Sintetis A,081200000001,a@example.com,Surabaya,restoran,https://a.example",
+      "Warung Sintetis B,081200000002,b@example.com,Surabaya,restoran,",
+      "Warung Sintetis C,081200000003,c@example.com,Malang,kafe,",
+      "Duplikat A,081200000001,a@example.com,Surabaya,restoran,",
+      "Rusak,123,,Surabaya,restoran,",
+    ].join("\n");
+    const imported = await api("/v1/database/import", { method: "POST", token, body: { csv } });
+    assert.deepEqual(
+      { added: imported.body.added, duplicates: imported.body.duplicates, invalid: imported.body.invalid },
+      { added: 4, duplicates: 1, invalid: 1 },
+    );
+    const database = await api("/v1/database?stage=cold", { token });
+    assert.equal(database.body.total, 3);
+    const invalid = await api("/v1/database?stage=tidak_valid", { token });
+    assert.equal(invalid.body.total, 1);
+    const exported = await fetch(`${daemon.url}/v1/database/export`, { headers: { authorization: `Bearer ${token}` } });
+    assert.match(await exported.text(), /Warung Sintetis A/);
+
+    // Scrape without provider: honest job state, no fake leads.
+    const scrape = await api("/v1/database/scrape", { method: "POST", token, body: { kind: "maps", query: "restoran", city: "Surabaya" } });
+    assert.equal(scrape.body.job.state, "provider_not_configured");
+
+    // Six MCP plugins: initialize + tools/list counts + real calls.
+    assert.deepEqual(MCP_PLUGIN_IDS, ["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"]);
+    for (const plugin of MCP_PLUGIN_IDS) {
+      const init = await mcp(plugin, "initialize", { protocolVersion: "2025-03-26" });
+      assert.equal(init.body.result.serverInfo.name, plugin);
+      const list = await mcp(plugin, "tools/list");
+      assert.equal(list.body.result.tools.length, MCP_TOOL_COUNTS[plugin], plugin);
+    }
+    const leads = (await call("crm-scrape", "list_leads", { stage: "cold" })).data.leads;
+    assert.equal(leads.length, 3);
+    const scored = (await call("crm-segment", "score_lead", { leadId: leads[0].id })).data;
+    assert.ok(scored.score >= 40);
+    const segment = (await call("crm-segment", "segment_leads", { name: "Resto Surabaya sintetis", city: "Surabaya", stage: "cold" })).data;
+    assert.equal(segment.leadIds.length, 2);
+
+    const campaign = (await call("crm-dashboard", "create_campaign", {
+      name: "Campaign sintetis",
+      segmentId: segment.id,
+      channel: "whatsapp",
+      template: "Halo {name}",
+    })).data;
+    const run = (await call("crm-dashboard", "start_campaign", { campaignId: campaign.id })).data;
+    assert.equal(run.drafted, 2);
+    assert.equal(run.campaign.state, "awaiting_approval");
+    // MCP cannot approve the first batch: no such tool exists.
+    const noTool = await mcp("crm-dashboard", "tools/call", { name: "approve_first_batch", arguments: {} });
+    assert.equal(noTool.body.error.code, -32602);
+    // Human UI approval queues; worker holds honestly (WAHA not configured).
+    const approved = await api(`/v1/campaign/${campaign.id}/approve-first-batch`, { method: "POST", token, body: {} });
+    assert.equal(approved.body.approved, 2);
+    const tick = await daemon.runtime.tick();
+    assert.equal(tick.sent, 0);
+    assert.ok(tick.held >= 2);
+    const stats = (await call("crm-dashboard", "campaign_stats", { campaignId: campaign.id })).data;
+    assert.equal(stats.queued, 2);
+    assert.equal(stats.sent, 0);
+
+    // Channels honest + direct send refused without WAHA.
+    const channels = (await call("crm-channels", "channel_status")).data;
+    assert.equal(channels.whatsapp.state, "disconnected");
+    assert.equal(channels.messenger.state, "disconnected");
+    const send = (await call("crm-channels", "send_whatsapp", { leadId: leads[0].id, text: "Halo" })).data;
+    assert.equal(send.ok, false);
+
+    // Chat: reply moves Cold to Warm; opt-out blocks and holds queue.
+    const reply = (await call("crm-memory", "log_reply", { leadId: leads[0].id, text: "Menarik, info harga?" })).data;
+    assert.equal(reply.optedOut, false);
+    const history = (await call("crm-memory", "get_lead_history", { leadId: leads[0].id })).data;
+    assert.equal(history.lead.stage, "warm");
+    const optout = (await call("crm-memory", "log_reply", { leadId: leads[1].id, text: "STOP" })).data;
+    assert.equal(optout.optedOut, true);
+    const blocked = (await call("crm-memory", "get_lead_history", { leadId: leads[1].id })).data;
+    assert.equal(blocked.lead.stage, "blokir");
+    assert.ok(blocked.outbox.every((item) => item.state !== "queued"));
+
+    // Draft approval UI-only.
+    const draft = (await call("crm-followup", "draft_followup", { leadId: leads[0].id, text: "Follow-up sintetis" })).data;
+    const decided = await api(`/v1/chat/drafts/${draft.id}/approve`, { method: "POST", token, body: {} });
+    assert.equal(decided.body.draft.state, "approved");
+
+    // Kill switch: MCP can turn on, only UI can turn off.
+    assert.equal((await call("crm-dashboard", "kill_switch_on")).data.killSwitch, true);
+    const runKilled = await call("crm-dashboard", "start_campaign", { campaignId: campaign.id });
+    assert.equal(runKilled.isError, true);
+    const off = await api("/v1/campaign/kill-switch", { method: "POST", token, body: { on: false } });
+    assert.equal(off.body.killSwitch, false);
+
+    // Setting eight tabs.
+    const setting = await api("/v1/setting", { token });
+    assert.deepEqual(setting.body.tabs, ["whatsapp", "data", "scrape", "queue", "scheduled", "licence", "mcp", "migration"]);
+    const saved = await api("/v1/setting", { method: "PUT", token, body: { tab: "queue", values: { batchSize: 5 } } });
+    assert.equal(saved.body.settings.queue.batchSize, 5);
+  } finally {
+    await daemon.close();
+  }
+});
+
+test("quiet hours hold sends even for owner", async () => {
+  const { daemon, api, signIn, call } = await fixture(NIGHT);
+  try {
+    const token = await signIn("wijaya.patria@gmail.com");
+    await api("/v1/database/import", {
+      method: "POST",
+      token,
+      body: { csv: "name,phone,city\nMalam Sintetis,081200000009,Surabaya" },
+    });
+    const lead = (await call("crm-scrape", "list_leads", {})).data.leads[0];
+    const send = (await call("crm-channels", "send_telegram", { leadId: lead.id, text: "Halo" })).data;
+    assert.equal(send.ok, false);
+    assert.equal(send.reason, "quiet_hours_21_08_wib");
+    const dashboard = await api("/v1/dashboard", { token });
+    assert.equal(dashboard.body.quietHours, true);
+  } finally {
+    await daemon.close();
+  }
+});

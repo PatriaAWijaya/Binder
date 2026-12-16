@@ -1,21 +1,33 @@
 {
   "apps": [
     {
-      "description": "Scrape, segment, draft, send, inbox, and campaign tools over the local CRM Studio MCP server. CRM Studio must be running on this computer for the tools to answer.",
-      "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
       "id": "app-crm-studio-mcp",
       "name": "CRM Studio",
+      "description": "Six MCP plugins (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) served by the CRM Studio standalone daemon on this computer. BINDER registers them for agents only while the daemon runs and the licence is active; no dead server row is installed.",
+      "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
       "server": {
-        "args": [],
-        "command": "~/.crm-studio/bin/crm-studio-mcp",
         "name": "crm-studio",
-        "transport": "stdio"
+        "transport": "http",
+        "url": "http://127.0.0.1:38471/mcp/crm-dashboard",
+        "auth": [
+          {
+            "id": "crm-studio-standalone",
+            "kind": "local",
+            "label": "CRM Studio standalone app",
+            "steps": [
+              "Install and open CRM Studio standalone (Mac or Windows). It has its own Dashboard, Database, Campaign, Chat and Setting UI.",
+              "Register with a verified email and complete the bank-transfer licence, or sign in with the owner account. Menus and runtime stay locked before that.",
+              "Keep CRM Studio running. BINDER then connects to its daemon and registers the six MCP tools for agents automatically."
+            ],
+            "note": "BINDER holds no CRM Studio UI or runtime. The connection panel on this page shows daemon, licence and MCP status."
+          }
+        ]
       }
     }
   ],
   "category": "productivity",
   "creatorName": "BINDER",
-  "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. CRM Studio also runs standalone on Mac and Windows without BINDER; both shells share one core daemon and one data folder, so a licence works in either. Registration with a verified email and a verified bank-transfer payment open the Dashboard, Database, Campaign, Chat, and Setting menus; the WhatsApp, worker, and agent tools stay off until then. Annual licence per channel: Basic Rp600.000 (1 operator account), Business Rp1.000.000 (5), Premium Rp1.500.000 (10). The owner account is exempt. Test build: not yet sold commercially.",
+  "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. Download CRM Studio standalone from this listing; BINDER connects to its daemon for the six agent MCP tools (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) only while it runs and the licence is active. CRM Studio also runs standalone on Mac and Windows without BINDER; both shells share one core daemon and one data folder, so a licence works in either. Registration with a verified email and a verified bank-transfer payment open the Dashboard, Database, Campaign, Chat, and Setting menus; the WhatsApp, worker, and agent tools stay off until then. Annual licence per channel: Basic Rp600.000 (1 operator account), Business Rp1.000.000 (5), Premium Rp1.500.000 (10). The owner account is exempt. Test build: not yet sold commercially.",
   "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
   "name": "CRM Studio",
   "privacyPolicyUrl": null,
@@ -37,6 +49,6 @@
   "slug": "crm-studio",
   "tagline": "Standalone or BINDER plugin: WhatsApp, Telegram and Messenger follow-up",
   "termsUrl": null,
-  "version": "0.7.1",
+  "version": "0.7.2",
   "websiteUrl": null
 }

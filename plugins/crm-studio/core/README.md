@@ -47,17 +47,40 @@ Windows `%APPDATA%\CRM Studio`, atau `CRM_STUDIO_DATA`):
 
 ```bash
 node bin/crm-studio-daemon.mjs   # daemon + UI di 127.0.0.1
-node --test test/core.test.mjs   # tes gerbang
+node --test test/core.test.mjs test/runtime.test.mjs   # tes gerbang + runtime/MCP
 node test/loop3.mjs              # loop 3x perjalanan penuh
 ```
 
 ## Status jujur
 
-Build uji. Lisensi komersil Synthetify untuk kode turunan OpenBot belum ada,
-jadi CRM Studio belum boleh dijual atau diklaim komersil. Core ini kode baru
-yang terisolasi (lihat `AUDIT-ISOLASI.md`), tetapi permukaan data CRM
-(WAHA, worker, MCP, Studio UI) masih runtime plugin BINDER yang ada.
-Standalone saat ini membuktikan cangkang, daemon, gerbang, order, dan
-entitlement; pembundelan runtime CRM penuh ke standalone adalah tahap
-berikutnya. Signing Mac dan Windows belum ada kredensialnya: installer
-unsigned. Linux dan gateway pembayaran otomatis fase berikutnya.
+Build uji. Lisensi komersil Synthetify belum ada, jadi CRM Studio belum
+boleh dijual atau diklaim komersil.
+
+Daemon standalone kini melayani runtime CRM penuh di prosesnya sendiri:
+database lead (impor/ekspor CSV nyata, filter Tahapan dan Campaign penangan,
+maks 500 baris), segmen, job scrape (Maps/sosial berhenti jujur
+`provider_not_configured` tanpa provider), campaign dengan guardrail
+(approval batch pertama hanya UI, kill switch, jam tenang 21:00-08:00 WIB,
+opt-out blokir), chat inbox dan draf approval, worker antrean, channel
+WhatsApp lewat WAHA terkonfigurasi (QR hanya Patria), Telegram lewat token
+bot, Messenger belum didukung standalone (butuh Meta app dan webhook
+publik). UI standalone: rail Dashboard, Database, Campaign, Chat, Setting
+delapan tab, data nyata, kosong jujur tanpa dummy.
+
+Enam plugin MCP dilayani daemon di `POST /mcp/{crm-scrape,crm-segment,
+crm-followup,crm-channels,crm-memory,crm-dashboard}` (30 tool) dengan Bearer
+token dari `daemon.json`, hanya saat entitlement mengizinkan runtime.
+BINDER hanya koneksi: panel status, registrasi enam MCP untuk agen selama
+daemon hidup, tombol buka standalone, panduan instal. Tidak ada UI atau
+runtime CRM Studio di BINDER.
+
+Penyimpanan runtime: JSON atomik zero-dependency dengan antarmuka
+repository. PGlite belum dipakai (tidak ada di lockfile, beban packaging
+WASM Postgres di shell unsigned); seam penggantian ada di `runtime.mjs`.
+Batas jujur: satu proses, query in-memory, belum terbukti di atas kisaran
+100 ribu lead, rahasia channel di berkas 0600 tanpa enkripsi at-rest.
+
+Signing Mac dan Windows belum ada kredensialnya: installer unsigned.
+Mailer produksi, vonis PPN, lisensi Synthetify, QR nomor uji, dan R14
+manusia menunggu Patria. Linux dan gateway pembayaran otomatis fase
+berikutnya.

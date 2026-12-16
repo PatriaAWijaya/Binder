@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { createCrm } from "../src/backend/crm/crm";
 import type { CrmStudioCoreState } from "../src/backend/crm/crm-studio-projection";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { crmManagementAllowed, crmManagementMemberAllowed } from "../src/main/crm-management";
+import { crmManagementAllowed, crmManagementAllowedFresh, crmManagementMemberAllowed } from "../src/main/crm-management";
 import { CrmStudioConnection } from "../src/main/crm-studio-connection";
 
 let passed = 0;
@@ -38,9 +38,44 @@ try {
     "plus-tag owner refused",
     !crmManagementAllowed({ email: () => "wijaya.patria+test@gmail.com", emailVerified: () => true }),
   );
-  check("team member owner allowed", crmManagementMemberAllowed("wijaya.patria@gmail.com"));
-  check("team member non-owner refused", !crmManagementMemberAllowed("admin@example.com"));
-  check("team member no email refused", !crmManagementMemberAllowed(null));
+  // Fresh /v1/me gate: explicit verified claim in the fresh answer only.
+  const freshOwner = {
+    email: () => "wijaya.patria@gmail.com",
+    emailVerified: () => true,
+    verifyFresh: async () => ({ email: "wijaya.patria@gmail.com", emailVerified: true }),
+  };
+  check("fresh owner verified allowed", await crmManagementAllowedFresh(freshOwner));
+  check(
+    "fresh owner unverified refused",
+    !(await crmManagementAllowedFresh({
+      ...freshOwner,
+      verifyFresh: async () => ({ email: "wijaya.patria@gmail.com", emailVerified: false }),
+    })),
+  );
+  check(
+    "fresh missing claim refused",
+    !(await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => ({ email: "wijaya.patria@gmail.com" }) })),
+  );
+  check(
+    "fresh failure refused",
+    !(await crmManagementAllowedFresh({ ...freshOwner, verifyFresh: async () => null })),
+  );
+  check(
+    "no fresh proof refused",
+    !(await crmManagementAllowedFresh({ email: () => "wijaya.patria@gmail.com", emailVerified: () => true })),
+  );
+  check(
+    "fresh non-owner refused",
+    !(await crmManagementAllowedFresh({
+      ...freshOwner,
+      verifyFresh: async () => ({ email: "other@example.com", emailVerified: true }),
+    })),
+  );
+  // Team member: no verified flag on the record, host fresh proof required.
+  check("team member owner + host fresh allowed", await crmManagementMemberAllowed("wijaya.patria@gmail.com", freshOwner));
+  check("team member owner without host proof refused", !(await crmManagementMemberAllowed("wijaya.patria@gmail.com")));
+  check("team member non-owner refused", !(await crmManagementMemberAllowed("admin@example.com", freshOwner)));
+  check("team member no email refused", !(await crmManagementMemberAllowed(null, freshOwner)));
 
   const now = Date.now();
   let state: CrmStudioCoreState = {
@@ -76,7 +111,8 @@ try {
       database,
       changed: () => undefined,
       settings: { get: () => ({ enabled: true }), set: (settings) => Effect.succeed(settings) },
-      managementAllowed: () => allowed,
+      managementAllowed: async () => allowed,
+      managementVisible: () => allowed,
       studioCoreState: async () => state,
     }),
   );

@@ -1659,6 +1659,19 @@ export function createMarketplaceController(
    * False when nothing was installed, also when the user closed the connect step.
    */
   async function installPlugin(plugin: MarketplacePluginDetail): Promise<boolean> {
+    // CRM Studio is standalone with its own UI. BINDER only connects to its
+    // daemon and registers the six MCP tools while it runs and the licence
+    // is active, so Connect never saves a catalog server row (the old stdio
+    // row pointed at a binary that does not exist). The connection panel on
+    // the app page shows daemon, licence and MCP status plus install steps.
+    if (plugin.slug === "crm-studio") {
+      const status = await calls().checkCrmStudio?.().catch(() => null);
+      if (status?.connection?.mcpConnected) {
+        setNotice(t("marketplace.notice.appConnected", { name: plugin.name }));
+        return true;
+      }
+      return false;
+    }
     const serverId = props.pluginServerId;
     if (!serverId) {
       setError(t("marketplace.error.installNoServer"));

@@ -1582,9 +1582,9 @@
     },
     {
       "slug": "crm-studio",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "featured": false,
-      "detailSha256": "297c77be54dd88c60aa9b55ba617c67bea91e7ce5117b8d422ad75d63ad52d98"
+      "detailSha256": "a469195a74bc81169f61a4b60cc90d2c6c9c57bc75e90065ddfd1f14edffc732"
     }
   ]
 }

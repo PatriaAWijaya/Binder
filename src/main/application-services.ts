@@ -68,7 +68,7 @@ import {
   contextCompactionSizesControl,
   createContextCompactionSizesPreferenceStore,
 } from "./context-compaction-sizes-preference-store";
-import { crmManagementAllowed, readCrmStudioCoreState } from "./crm-management";
+import { crmManagementAllowed, crmManagementAllowedFresh, readCrmStudioCoreState } from "./crm-management";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
 import { CrmStudioConnection } from "./crm-studio-connection";
 import { feedbackFacts, feedbackSender } from "./feedback";
@@ -1495,22 +1495,26 @@ export async function createApplicationServices({
   // daemon and entitlement status, the six MCP tools for agents while the
   // daemon serves them, and opening the standalone app. No CRM Studio UI
   // or runtime is constructed here.
+  // Owner account facts for CRM Studio surfaces. Menu/connection reads use
+  // cached facts with an explicit verified claim; sensitive Management
+  // operations validate the session fresh against /v1/me every call.
+  const crmManagementAccount = {
+    email: () => {
+      const state = centralAuth.getState();
+      return state.status === "signed_in" ? state.user.email : null;
+    },
+    emailVerified: () => {
+      const state = centralAuth.getState();
+      return state.status === "signed_in" && state.user.emailVerified === true;
+    },
+    verifyFresh: () => centralAuth.verifyFreshAccount(),
+  };
   const crmStudio = new CrmStudioConnection({
     accountEmail: () => {
       const state = centralAuth.getState();
       return state.status === "signed_in" ? state.user.email : null;
     },
-    ownerAllowed: () =>
-      crmManagementAllowed({
-        email: () => {
-          const state = centralAuth.getState();
-          return state.status === "signed_in" ? state.user.email : null;
-        },
-        emailVerified: () => {
-          const state = centralAuth.getState();
-          return state.status === "signed_in" && state.user.emailVerified !== false;
-        },
-      }),
+    ownerAllowed: () => crmManagementAllowed(crmManagementAccount),
   });
   const hostedServers = new HostedServerDesktopService(
     withHostingDeveloperKey(centralAuth, hostingDeveloperKey),
@@ -3021,17 +3025,8 @@ export async function createApplicationServices({
       // auth state on every call; other accounts get no menu and every
       // backend operation refuses. Registrants and orders project from the
       // CRM Studio core state, the single source of truth.
-      managementAllowed: () =>
-        crmManagementAllowed({
-          email: () => {
-            const state = centralAuth.getState();
-            return state.status === "signed_in" ? state.user.email : null;
-          },
-          emailVerified: () => {
-            const state = centralAuth.getState();
-            return state.status === "signed_in" && state.user.emailVerified !== false;
-          },
-        }),
+      managementAllowed: () => crmManagementAllowedFresh(crmManagementAccount),
+      managementVisible: () => crmManagementAllowed(crmManagementAccount),
       studioCoreState: () => readCrmStudioCoreState(),
       sources: {
         keys: {
@@ -3978,6 +3973,7 @@ export async function createApplicationServices({
     },
     // Present, so the host advertises `crm-v1`. Only owners and admins.
     crm,
+    crmManagementAccount,
     // Present, so the host advertises `agent-hidden-v1`. Any member can hide or restore an agent that they can see.
     hiddenAgents: service,
     // Present, so the host advertises `routine-run-place-v1` and `routine-pause-reasons-v1`. Any member reads

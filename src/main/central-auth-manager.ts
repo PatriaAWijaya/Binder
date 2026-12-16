@@ -342,7 +342,8 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
         resolved.email === state.user.email &&
         resolved.avatarUrl === state.user.avatarUrl &&
         resolved.analyticsEnabled === state.user.analyticsEnabled &&
-        resolved.chatColor === state.user.chatColor
+        resolved.chatColor === state.user.chatColor &&
+        resolved.emailVerified === state.user.emailVerified
       )
         return this.getState();
       return this.#setState({ status: "signed_in", user: resolved });
@@ -355,6 +356,34 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
       ),
     );
   });
+
+  /**
+   * Fresh session proof for owner-only surfaces: asks the account service
+   * `/v1/me` now, requires the same account id, refreshes local state
+   * (including `emailVerified`), and answers the fresh user. Any failure,
+   * mismatch, or signed-out state answers null. Callers must fail closed;
+   * a cached profile is never proof for a sensitive access.
+   */
+  async verifyFreshAccount(): Promise<CentralAuthUser | null> {
+    const state = this.#state;
+    if (state.status !== "signed_in" || !this.#sessionToken) return null;
+    try {
+      const user = await Effect.runPromise(
+        this.requestAuthorized("/v1/me", { method: "GET" }, decodeCentralAuthUser),
+      );
+      if (user.id !== state.user.id) return null;
+      if (this.#state.status === "signed_in" && this.#state.user.id === user.id) {
+        // Keep the locally resolved avatar; only account facts refresh here.
+        this.#setState({
+          status: "signed_in",
+          user: { ...structuredClone(user), avatarUrl: this.#state.user.avatarUrl },
+        });
+      }
+      return structuredClone(user);
+    } catch {
+      return null;
+    }
+  }
 
   getSignedInUser(): CentralAuthUser {
     if (this.#state.status !== "signed_in") {

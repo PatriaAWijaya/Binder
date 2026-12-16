@@ -13,12 +13,12 @@ const CRM_MCP_PLUGIN_IDS = [
 type CrmMcpPluginId = (typeof CRM_MCP_PLUGIN_IDS)[number];
 
 const CRM_MCP_PLUGINS: readonly { id: CrmMcpPluginId; toolCount: number }[] = [
-  { id: "crm-scrape", toolCount: 23 },
-  { id: "crm-segment", toolCount: 3 },
-  { id: "crm-followup", toolCount: 3 },
-  { id: "crm-channels", toolCount: 4 },
-  { id: "crm-memory", toolCount: 2 },
-  { id: "crm-dashboard", toolCount: 4 },
+  { id: "crm-scrape", toolCount: 6 },
+  { id: "crm-segment", toolCount: 4 },
+  { id: "crm-followup", toolCount: 4 },
+  { id: "crm-channels", toolCount: 5 },
+  { id: "crm-memory", toolCount: 4 },
+  { id: "crm-dashboard", toolCount: 7 },
 ];
 
 // Registration is derived: same ids and names on every activation.

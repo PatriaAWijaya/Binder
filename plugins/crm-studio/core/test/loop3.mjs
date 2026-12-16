@@ -76,6 +76,28 @@ for (let round = 1; round <= 3; round += 1) {
     for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
       check(`menu ${menu} open`, (await api(`/v1/${menu}`, { token })).status === 200);
     }
+    // Runtime + MCP proof each round: synthetic import, six plugins list.
+    const imported = await api("/v1/database/import", {
+      method: "POST",
+      token,
+      body: { csv: "name,phone,city\nLoop Sintetis,081200000010,Surabaya" },
+    });
+    check("csv import synthetic", imported.body.added === 1);
+    const info = JSON.parse(await readFile(join(dataDir, "daemon.json"), "utf8"));
+    check("daemon.json mcp", Boolean(info.mcpPort && info.mcpToken));
+    let mcpOk = 0;
+    for (const plugin of ["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"]) {
+      const res = await fetch(`${daemon.url}/mcp/${plugin}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${info.mcpToken}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      });
+      const body = await res.json();
+      if (res.status === 200 && body.result.tools.length > 0) mcpOk += 1;
+    }
+    check("six MCP plugins tools/list", mcpOk === 6);
+    const dashboard = await api("/v1/dashboard", { token });
+    check("dashboard real totals", dashboard.body.totals.leads === 1);
     const second = await createDaemon({ dataDir });
     check("second daemon refused", second.alreadyRunning === true);
   } finally {

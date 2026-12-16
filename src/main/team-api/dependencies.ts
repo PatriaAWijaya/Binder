@@ -685,6 +685,8 @@ export interface TeamApiOptions {
   workflows?: TeamApiWorkflows;
   workflowBuilder?: TeamApiWorkflowBuilder;
   crm?: TeamApiCrm;
+  /** Host owner account for the CRM Studio Management fresh gate. */
+  crmManagementAccount?: import("../crm-management").CrmManagementAccount;
   /** `company-v1`, `division-v1`, `team-v1`: the organisation of this server. */
   company?: CompanyServiceHandle;
   hiddenAgents?: TeamApiHiddenAgents;

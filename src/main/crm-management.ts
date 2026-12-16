@@ -15,22 +15,59 @@ import { crmCoreDataDir, isCrmOwnerAccount } from "./crm-licence";
 
 export interface CrmManagementAccount {
   email: () => string | null;
-  /** False only when the account service states the email is unverified. */
+  /** True only when the account service explicitly states verified. */
   emailVerified: () => boolean;
+  /**
+   * Fresh `/v1/me` proof for one sensitive access. Answers the fresh
+   * account facts, or null on any failure. Without it the gate refuses:
+   * a cached profile is not proof.
+   */
+  verifyFresh?: () => Promise<{ email: string; emailVerified?: boolean } | null>;
 }
 
-/** True only for the verified owner account. Fail closed on any doubt. */
+/**
+ * Menu visibility only: cached account facts, explicit verified claim
+ * required (missing claim refuses). Sensitive operations must use
+ * `crmManagementAllowedFresh`.
+ */
 export function crmManagementAllowed(account: CrmManagementAccount): boolean {
   try {
-    return isCrmOwnerAccount(account.email(), account.emailVerified());
+    return isCrmOwnerAccount(account.email(), account.emailVerified() === true);
   } catch {
     return false;
   }
 }
 
-/** The owner email check for a Team API member record (email or null). */
-export function crmManagementMemberAllowed(email: string | null): boolean {
-  return isCrmOwnerAccount(email, true);
+/**
+ * Sensitive-access gate: validates the session fresh against `/v1/me`
+ * on every call and requires the owner email with `emailVerified`
+ * explicitly true in the fresh answer. Fail closed on any doubt,
+ * including a missing fresh-proof function or a network failure.
+ */
+export async function crmManagementAllowedFresh(account: CrmManagementAccount): Promise<boolean> {
+  try {
+    if (!account.verifyFresh) return false;
+    const fresh = await account.verifyFresh();
+    if (!fresh) return false;
+    return isCrmOwnerAccount(fresh.email, fresh.emailVerified === true);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Team API member gate. A member record carries no verified-email claim,
+ * so the only provable path is: member email is the owner email AND the
+ * host's own fresh `/v1/me` proof confirms the verified owner account.
+ * Anything else refuses; an unverifiable flag is never assumed true.
+ */
+export async function crmManagementMemberAllowed(
+  email: string | null,
+  hostAccount?: CrmManagementAccount,
+): Promise<boolean> {
+  if (!isCrmOwnerAccount(email, true)) return false;
+  if (!hostAccount) return false;
+  return crmManagementAllowedFresh(hostAccount);
 }
 
 const CoreAccount = Schema.Struct({
