@@ -484,13 +484,6 @@ export const messages = {
     "Este agente tiene {count} tareas abiertas. Cierra una tarea y después inicia o abre otra.",
   "error.backend.taskRemoteUnsupported": "Las tareas solo están disponibles para los agentes de este equipo.",
   "error.backend.taskStartFailed": "BINDER no pudo iniciar la tarea. Haz el trabajo en este turno.",
-  "error.backend.dashboardCardLimit": "El Panel solo puede tener {limit} tarjetas.",
-  "error.backend.dashboardCardGone": "La tarjeta no existe o ya se quitó.",
-  "error.backend.dashboardCardSize": "La tarjeta no puede tener este tamaño.",
-  "error.backend.dashboardChart": "El gráfico de la tarjeta no es válido.",
-  "error.backend.dashboardContent": "El título o el contenido de la tarjeta está vacío o es demasiado largo.",
-  "error.backend.dashboardRefresh":
-    "La actualización automática necesita un comando y un intervalo de 10 segundos a 1 día.",
   "error.backend.googleSignInUnavailable":
     "BINDER no pudo completar el inicio de sesión con Google. Inténtalo de nuevo más tarde.",
 } as const satisfies PartialTranslation<typeof source>;

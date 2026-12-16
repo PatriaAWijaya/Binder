@@ -488,12 +488,5 @@ export const messages = {
     "Deze agent heeft {count} open taken. Sluit een taak en start of open dan een andere.",
   "error.backend.taskRemoteUnsupported": "Taken zijn alleen beschikbaar voor agents op deze computer.",
   "error.backend.taskStartFailed": "BINDER kon de taak niet starten. Doe het werk in plaats daarvan in deze beurt.",
-  "error.backend.dashboardCardLimit": "Het Dashboard kan maar {limit} kaarten bevatten.",
-  "error.backend.dashboardCardGone": "De kaart bestaat niet of is al verwijderd.",
-  "error.backend.dashboardCardSize": "De kaart kan deze grootte niet hebben.",
-  "error.backend.dashboardChart": "De grafiek op de kaart is ongeldig.",
-  "error.backend.dashboardContent": "De titel of inhoud van de kaart is leeg of te lang.",
-  "error.backend.dashboardRefresh":
-    "De automatische update heeft een opdracht en een interval van 10 seconden tot 1 dag nodig.",
   "error.backend.googleSignInUnavailable": "BINDER kon de Google-aanmelding niet voltooien. Probeer het later opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;

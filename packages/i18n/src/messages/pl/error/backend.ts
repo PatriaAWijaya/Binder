@@ -469,11 +469,5 @@ export const messages = {
     "Liczba otwartych zadań tego agenta: {count}. Zamknij zadanie, a potem rozpocznij lub otwórz inne.",
   "error.backend.taskRemoteUnsupported": "Zadania są dostępne tylko dla agentów na tym komputerze.",
   "error.backend.taskStartFailed": "BINDER nie może rozpocząć zadania. Zamiast tego wykonaj pracę w tej turze.",
-  "error.backend.dashboardCardLimit": "Pulpit może mieć tylko {limit} kart.",
-  "error.backend.dashboardCardGone": "Karta nie istnieje lub została już usunięta.",
-  "error.backend.dashboardCardSize": "Karta nie może mieć tego rozmiaru.",
-  "error.backend.dashboardChart": "Wykres na karcie jest nieprawidłowy.",
-  "error.backend.dashboardContent": "Tytuł lub treść karty jest pusta albo za długa.",
-  "error.backend.dashboardRefresh": "Automatyczna aktualizacja wymaga polecenia i odstępu od 10 sekund do 1 dnia.",
   "error.backend.googleSignInUnavailable": "BINDER nie mógł dokończyć logowania do Google. Spróbuj ponownie później.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -501,13 +501,6 @@ export const messages = {
   "error.backend.taskRemoteUnsupported": "Aufgaben sind nur für Agenten auf diesem Computer verfügbar.",
   "error.backend.taskStartFailed":
     "BINDER konnte die Aufgabe nicht starten. Erledige die Arbeit stattdessen in diesem Durchlauf.",
-  "error.backend.dashboardCardLimit": "Das Dashboard kann nur {limit} Karten enthalten.",
-  "error.backend.dashboardCardGone": "Die Karte existiert nicht oder wurde bereits entfernt.",
-  "error.backend.dashboardCardSize": "Die Karte kann diese Größe nicht haben.",
-  "error.backend.dashboardChart": "Das Diagramm auf der Karte ist ungültig.",
-  "error.backend.dashboardContent": "Titel oder Inhalt der Karte ist leer oder zu lang.",
-  "error.backend.dashboardRefresh":
-    "Die automatische Aktualisierung braucht einen Befehl und ein Intervall von 10 Sekunden bis 1 Tag.",
   "error.backend.googleSignInUnavailable":
     "BINDER konnte die Google-Anmeldung nicht abschließen. Versuche es später erneut.",
 } as const satisfies PartialTranslation<typeof source>;

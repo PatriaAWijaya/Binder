@@ -482,12 +482,6 @@ export const messages = {
     "このエージェントには {count} 件の開いているタスクがあります。タスクを閉じてから、別のタスクを開始するか開いてください。",
   "error.backend.taskRemoteUnsupported": "タスクは、このコンピューター上のエージェントでのみ利用できます。",
   "error.backend.taskStartFailed": "BINDER はタスクを開始できませんでした。代わりにこのターンで作業してください。",
-  "error.backend.dashboardCardLimit": "ダッシュボードに置けるカードは {limit} 枚までです。",
-  "error.backend.dashboardCardGone": "カードが存在しないか、すでに削除されています。",
-  "error.backend.dashboardCardSize": "カードをこのサイズにすることはできません。",
-  "error.backend.dashboardChart": "カードのグラフが無効です。",
-  "error.backend.dashboardContent": "カードのタイトルまたは内容が空か、長すぎます。",
-  "error.backend.dashboardRefresh": "自動更新には、コマンドと 10 秒から 1 日までの間隔が必要です。",
   "error.backend.googleSignInUnavailable":
     "BINDER は Google へのサインインを完了できませんでした。後でもう一度お試しください。",
 } as const satisfies PartialTranslation<typeof source>;
