@@ -228,7 +228,8 @@ const DEFAULT_TEXT: Record<string, string> = {
   goCampaign: "Open Campaign",
   goChat: "Open Chat",
   localNote: "This local page reads real data. Actions that send or scrape run in the app with approval.",
-  guardrailNote: "Kill switch, first batch approval, quiet hours 21:00-08:00 WIB, and opt-out guard every send in the app.",
+  guardrailNote:
+    "Kill switch, first batch approval, quiet hours 21:00-08:00 WIB, and opt-out guard every send in the app.",
   settingWhatsapp: "WhatsApp",
   settingData: "Data",
   settingScrape: "Scrape",
@@ -505,7 +506,15 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
             )
             .join("")}</ul>`;
 
-    const maxFunnel = Math.max(1, funnelValue("cold"), funnelValue("warm"), funnelValue("hot"), funnelValue("tunda"), funnelValue("blokir"), funnelValue("invalid"));
+    const maxFunnel = Math.max(
+      1,
+      funnelValue("cold"),
+      funnelValue("warm"),
+      funnelValue("hot"),
+      funnelValue("tunda"),
+      funnelValue("blokir"),
+      funnelValue("invalid"),
+    );
     const bar = (label: string, value: number, stageKey: string): string =>
       `<div class="bar-row"><span class="bar-label"><span class="dot" data-stage="${stageKey}" aria-hidden="true"></span>${label}</span>` +
       `<span class="bar-track" role="img" aria-label="${label}: ${value}"><span class="bar-fill" data-stage="${stageKey}" style="width:${Math.round((value / maxFunnel) * 100)}%"></span></span><strong>${value}</strong></div>`;
@@ -538,9 +547,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     const databaseChart =
       segmentRows.length === 0
         ? `<div class="empty" role="status"><p><strong>${t("emptyDatabases")}</strong></p><p><a class="button secondary" href="/?page=database">${t("goDatabase")}</a></p></div>`
-        : segmentRows
-            .map((row) => bar(escapeHtml(cellText(row.name)), Number(row.lead_count ?? 0), "cold"))
-            .join("");
+        : segmentRows.map((row) => bar(escapeHtml(cellText(row.name)), Number(row.lead_count ?? 0), "cold")).join("");
     const accountCard =
       `<div class="card"><h3>${t("connectedAccounts")}</h3>` +
       `<p class="meta">${gatewayConnected ? t("gatewayConnected") : t("gatewayWaiting")}</p>` +
@@ -621,7 +628,9 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     ] as const;
     const settingHtml =
       `<p class="meta">${t("settingNote")}</p><div class="grid">` +
-      settingKeys.map((key) => `<div class="card"><h3>${t(key)}</h3><p class="empty-text">${t("localNote")}</p></div>`).join("") +
+      settingKeys
+        .map((key) => `<div class="card"><h3>${t(key)}</h3><p class="empty-text">${t("localNote")}</p></div>`)
+        .join("") +
       `</div>`;
     body =
       page === "database"
