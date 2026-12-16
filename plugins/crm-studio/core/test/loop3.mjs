@@ -239,7 +239,11 @@ for (let round = 1; round <= 3; round += 1) {
         appServed.includes("nav button:hover .tip") &&
         appServed.includes("nav button:focus-visible .tip") &&
         appServed.includes("width:48px;height:48px") &&
-        appServed.includes("pointer-events:none"),
+        appServed.includes("pointer-events:none") &&
+        appServed.includes('viewBox="0 0 160 160"') &&
+        appServed.includes("aspect-ratio:1/1") &&
+        appServed.includes(".ring{width:160px;height:160px") &&
+        appServed.includes("flex:none"),
     );
     await waitFor(() => ui.els.page.innerHTML.includes("Pilih paket"));
     check(

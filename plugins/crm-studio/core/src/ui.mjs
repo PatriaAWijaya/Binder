@@ -46,11 +46,14 @@ th{color:var(--muted);font-weight:600}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;height:100%}
 .dash .wide{grid-column:1/3}
 .dash .pane{overflow-y:auto}
-.ringwrap{display:flex;gap:18px;align-items:center}
+.ringwrap{display:flex;gap:16px;align-items:center}
+.ring{width:160px;height:160px;aspect-ratio:1/1;flex:none;display:block}
+.legend{flex:1;min-width:0}
+.legend .acct{color:var(--muted);font-size:13px;margin-top:4px}
 .legend div{margin:6px 0}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
 .stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#171717;margin:6px 0 14px}
-.stack div{min-width:0}
+.stack div{min-width:0;flex:none}
 .bar-row{display:grid;grid-template-columns:170px minmax(0,1fr) 48px;gap:12px;align-items:center;margin:10px 0}
 .bar-track{height:22px;background:#171717;border-radius:8px;overflow:hidden}
 .bar-fill{height:100%;border-radius:8px}
@@ -244,11 +247,21 @@ function ringChart(accounts){
   var waiting=accounts.filter(function(a){return !a.connected&&a.state!=="unavailable"}).length;
   var unavailable=accounts.length-connected-waiting;
   var total=Math.max(1,accounts.length);
-  var c1=connected/total*100,c2=c1+waiting/total*100;
-  var bg=accounts.length?"conic-gradient(#a8e6cf 0 "+c1+"%, #f2c48d "+c1+"% "+c2+"%, #9a9a9a "+c2+"% 100%)":"#454545";
-  return '<div class="ringwrap"><div style="width:150px;height:150px;border-radius:50%;background:'+bg+';display:grid;place-items:center"><div style="width:96px;height:96px;border-radius:50%;background:var(--pane);display:grid;place-items:center;text-align:center"><b style="font-size:28px">'+connected+"/"+accounts.length+'</b></div></div>'+
+  var R=64,C=2*Math.PI*R,offset=0;
+  var segs=[[connected,"#a8e6cf"],[waiting,"#f2c48d"],[unavailable,"#9a9a9a"]];
+  var circles='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="#2b2b2b" stroke-width="18"/>';
+  segs.forEach(function(seg){
+    if(!seg[0])return;
+    var len=seg[0]/total*C;
+    var draw=Math.max(0,len-2);
+    circles+='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="'+seg[1]+'" stroke-width="18" stroke-dasharray="'+draw.toFixed(2)+" "+(C-draw).toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" transform="rotate(-90 80 80)"/>';
+    offset+=len;
+  });
+  var svg='<svg class="ring" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Akun terhubung '+connected+" dari "+accounts.length+'">'+circles+
+  '<text x="80" y="80" text-anchor="middle" dominant-baseline="central" fill="#f5f5f7" font-size="28" font-weight="700">'+connected+"/"+accounts.length+"</text></svg>";
+  return '<div class="ringwrap">'+svg+
   '<div class="legend"><div><span class="dot" style="background:#a8e6cf"></span>Terhubung: <b>'+connected+'</b></div><div><span class="dot" style="background:#f2c48d"></span>Perlu ditautkan: <b>'+waiting+'</b></div><div><span class="dot" style="background:#9a9a9a"></span>Belum tersedia: <b>'+unavailable+"</b></div>"+
-  accounts.map(function(a){return '<div>'+esc(a.name)+": "+esc(a.label)+"</div>"}).join("")+"</div></div>";
+  accounts.map(function(a){return '<div class="acct">'+esc(a.name)+": "+esc(a.label)+"</div>"}).join("")+"</div></div>";
 }
 async function renderDashboard(){
   var r=await api("/v1/dashboard");
