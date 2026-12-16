@@ -107,6 +107,9 @@ const config: KnipConfig = {
         // The vendored Baileys in `@openbot/whatsapp` imports these at runtime. The main bundle keeps
         // them external, so electron-builder packs them only from these root entries.
         "@cacheable/node-cache",
+        // The CRM Studio plugin foundation database imports these; knip does not scan plugins/.
+        "@electric-sql/pglite",
+        "@electric-sql/pglite-pgvector",
         "@noble/curves",
         "async-mutex",
         "long",
