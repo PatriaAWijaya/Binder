@@ -18,6 +18,7 @@
 
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { inflateRawSync } from "node:zlib";
 import { JsonStore } from "./store.mjs";
 
 export const STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir", "tidak_valid"]);
@@ -147,6 +148,133 @@ export function parseCsv(text) {
   return rows.slice(1).map((cells) => Object.fromEntries(headers.map((h, i) => [h, (cells[i] ?? "").trim()])));
 }
 
+export const IMPORT_KNOWN_COLUMNS = [
+  "name",
+  "nama",
+  "business",
+  "usaha",
+  "phone",
+  "telepon",
+  "hp",
+  "whatsapp",
+  "email",
+  "city",
+  "kota",
+  "category",
+  "kategori",
+  "address",
+  "alamat",
+  "website",
+];
+export function csvHeaders(text) {
+  const first =
+    String(text ?? "")
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)[0] ?? "";
+  return first
+    .split(",")
+    .map((h) => h.trim().replace(/^"|"$/g, "").toLowerCase())
+    .filter(Boolean);
+}
+function xmlText(value) {
+  return String(value ?? "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&amp;/g, "&");
+}
+/** Zero-dependency XLSX reader: first sheet only, values only, no macros,
+ * no extraction to disk, zip-bomb limits. Throws plain error codes. */
+export function parseXlsx(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0 || buffer.length > 5 * 1024 * 1024)
+    throw new Error("file_too_large");
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i -= 1) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("xlsx_invalid");
+  const count = buffer.readUInt16LE(eocd + 10);
+  if (count > 200) throw new Error("xlsx_invalid");
+  let offset = buffer.readUInt32LE(eocd + 16);
+  const entries = new Map();
+  for (let n = 0; n < count; n += 1) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error("xlsx_invalid");
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressed = buffer.readUInt32LE(offset + 20);
+    const uncompressed = buffer.readUInt32LE(offset + 24);
+    const nameLen = buffer.readUInt16LE(offset + 28);
+    const extraLen = buffer.readUInt16LE(offset + 30);
+    const commentLen = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLen);
+    if (uncompressed > 20 * 1024 * 1024) throw new Error("file_too_large");
+    entries.set(name, { method, compressed, localOffset });
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  const readEntry = (name) => {
+    const entry = entries.get(name);
+    if (!entry) return null;
+    const local = entry.localOffset;
+    if (buffer.readUInt32LE(local) !== 0x04034b50) throw new Error("xlsx_invalid");
+    const nameLen = buffer.readUInt16LE(local + 26);
+    const extraLen = buffer.readUInt16LE(local + 28);
+    const start = local + 30 + nameLen + extraLen;
+    const data = buffer.subarray(start, start + entry.compressed);
+    const out =
+      entry.method === 0
+        ? Buffer.from(data)
+        : entry.method === 8
+          ? inflateRawSync(data, { maxOutputLength: 20 * 1024 * 1024 })
+          : null;
+    if (!out) throw new Error("xlsx_invalid");
+    return out.toString("utf8");
+  };
+  const sharedXml = readEntry("xl/sharedStrings.xml") ?? "";
+  const shared = [...sharedXml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
+    [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => xmlText(t[1])).join(""),
+  );
+  const sheetName = [...entries.keys()].find((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name));
+  const sheetXml = sheetName ? readEntry(sheetName) : null;
+  if (!sheetXml || /<!DOCTYPE|<!ENTITY/i.test(sheetXml)) throw new Error("xlsx_invalid");
+  const grid = [];
+  for (const rowMatch of sheetXml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells = [];
+    for (const cell of rowMatch[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>|<c\s+([^>]*)\/>/g)) {
+      const attrs = cell[1] ?? cell[3] ?? "";
+      const ref = /r="([A-Z]+)\d+"/.exec(attrs)?.[1] ?? "";
+      let col = 0;
+      for (const ch of ref) col = col * 26 + (ch.charCodeAt(0) - 64);
+      col = Math.max(0, col - 1);
+      if (col > 99) throw new Error("file_too_large");
+      const type = /t="([^"]+)"/.exec(attrs)?.[1] ?? "";
+      const inner = cell[2] ?? "";
+      let value = "";
+      if (type === "inlineStr")
+        value = [...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => xmlText(t[1])).join("");
+      else {
+        const raw = /<v>([\s\S]*?)<\/v>/.exec(inner)?.[1] ?? "";
+        value = type === "s" ? (shared[Number(raw)] ?? "") : xmlText(raw);
+      }
+      cells[col] = String(value).slice(0, 32768).trim();
+    }
+    if (cells.some((c) => c)) grid.push(cells);
+    if (grid.length > 20001) throw new Error("file_too_large");
+  }
+  if (grid.length === 0) return { headers: [], rows: [] };
+  const headers = grid[0].map((h) =>
+    String(h ?? "")
+      .trim()
+      .toLowerCase(),
+  );
+  const rows = grid.slice(1).map((cells) => Object.fromEntries(headers.map((h, i) => [h, cells[i] ?? ""])));
+  return { headers: headers.filter(Boolean), rows };
+}
+
 export function toCsv(rows, columns) {
   const esc = (value) => {
     const text = String(value ?? "");
@@ -154,6 +282,56 @@ export function toCsv(rows, columns) {
   };
   return [columns.join(","), ...rows.map((row) => columns.map((c) => esc(row[c])).join(","))].join("\n");
 }
+
+export const SCRAPE_CHANNELS = Object.freeze({
+  maps: {
+    name: "Google Maps",
+    route: "official",
+    nextStep: "Isi kunci Google Places API di Setting Scrape, atau token dan actor Apify.",
+  },
+  whatsapp_group: {
+    name: "WhatsApp grup",
+    route: "waha",
+    nextStep: "Tautkan WhatsApp di Setting Channel, lalu isi nama grup. Hanya grup sendiri dengan dasar izin.",
+  },
+  telegram: {
+    name: "Telegram",
+    route: "official",
+    nextStep: "Buat bot lewat BotFather, tempel token di Setting Channel, tambahkan bot ke grup/channel.",
+  },
+  google: {
+    name: "Google",
+    route: "official",
+    nextStep: "Isi kunci Google Custom Search API dan CX di Setting Scrape, atau Apify.",
+  },
+  instagram: {
+    name: "Instagram",
+    route: "official",
+    nextStep:
+      "Butuh aplikasi Meta, akun bisnis, token Graph API, dan review Meta. Alternatif Apify dengan token dan actor.",
+  },
+  facebook: {
+    name: "Facebook",
+    route: "official",
+    nextStep: "Butuh aplikasi Meta, Page token Graph API, dan review Meta. Alternatif Apify dengan token dan actor.",
+  },
+  threads: {
+    name: "Threads",
+    route: "official",
+    nextStep: "Butuh aplikasi Meta dan token Threads API. Alternatif Apify dengan token dan actor.",
+  },
+  linkedin: {
+    name: "LinkedIn",
+    route: "manual",
+    nextStep:
+      "Server tidak pernah meminta linkedin.com. Buka LinkedIn di browser sendiri, jalankan bookmarklet, lalu tempel hasilnya di Impor CSV.",
+  },
+  tiktok: {
+    name: "TikTok",
+    route: "official",
+    nextStep: "Butuh aplikasi TikTok Developer dan audit API. Alternatif Apify dengan token dan actor.",
+  },
+});
 
 const INITIAL = {
   leads: [],
@@ -171,7 +349,7 @@ const INITIAL = {
     channel: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     whatsapp: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     data: {},
-    scrape: { mapsProvider: "", socialProvider: "" },
+    scrape: { mapsProvider: "", socialProvider: "", provider: "", actor: "", googleCx: "" },
     queue: { batchSize: 20, dailyCapPerChannel: 100 },
     scheduled: {},
     licence: {},
@@ -486,9 +664,64 @@ export class CrmRuntime {
     return lead;
   }
 
+  previewImport(rows, headers, fileName = "") {
+    const seen = new Set(this.data.leads.flatMap((l) => [l.phone, l.email].filter(Boolean)));
+    let valid = 0;
+    let invalid = 0;
+    let duplicates = 0;
+    for (const row of rows) {
+      const phone = normalizePhone(row.phone ?? row.telepon ?? row.hp ?? row.whatsapp ?? "");
+      const email = String(row.email ?? "")
+        .trim()
+        .toLowerCase();
+      const key = phone || email;
+      if (key && seen.has(key)) {
+        duplicates += 1;
+        continue;
+      }
+      if (key) seen.add(key);
+      if (validPhone(phone) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) valid += 1;
+      else invalid += 1;
+    }
+    const known = headers.filter((h) => IMPORT_KNOWN_COLUMNS.includes(h));
+    return {
+      fileName: String(fileName).slice(0, 200),
+      rows: rows.length,
+      columns: headers,
+      columnCount: headers.length,
+      knownColumns: known,
+      valid,
+      invalid,
+      duplicates,
+      empty: rows.length === 0,
+      wrongColumns: known.length === 0,
+    };
+  }
+
+  async importFile(body, source = "csv") {
+    const parsed = body?.xlsxBase64
+      ? parseXlsx(Buffer.from(String(body.xlsxBase64), "base64"))
+      : { headers: csvHeaders(body?.csv ?? ""), rows: parseCsv(body?.csv ?? "") };
+    const preview = this.previewImport(parsed.rows, parsed.headers, body?.fileName ?? "");
+    if (preview.empty) return { ...preview, added: 0, error: "file_empty" };
+    if (preview.wrongColumns) return { ...preview, added: 0, error: "wrong_columns" };
+    const result = await this.importRows(parsed.rows, source);
+    return { ...preview, ...result };
+  }
+
+  previewFile(body) {
+    const parsed = body?.xlsxBase64
+      ? parseXlsx(Buffer.from(String(body.xlsxBase64), "base64"))
+      : { headers: csvHeaders(body?.csv ?? ""), rows: parseCsv(body?.csv ?? "") };
+    return this.previewImport(parsed.rows, parsed.headers, body?.fileName ?? "");
+  }
+
   /** Real CSV import: dedupe by phone/email, invalid rows kept as Tidak valid. */
   async importCsv(csvText, source = "csv") {
-    const rows = parseCsv(csvText);
+    return this.importRows(parseCsv(csvText), source);
+  }
+
+  async importRows(rows, source = "csv") {
     let added = 0;
     let duplicates = 0;
     let invalid = 0;
@@ -609,8 +842,42 @@ export class CrmRuntime {
     return segment;
   }
 
-  listSegments() {
-    return this.data.segments;
+  listSegments(includeDeleted = false) {
+    return this.data.segments.filter((seg) => includeDeleted || !seg.deletedAt);
+  }
+
+  async deleteSegment(segmentId, { permanent = false, confirmName = "" } = {}) {
+    const segment = this.data.segments.find((seg) => seg.id === segmentId);
+    if (!segment) throw new Error("segment_not_found");
+    const impact = {
+      leads: segment.leadIds.length,
+      campaigns: this.data.campaigns.filter((c) => c.segmentId === segmentId && !c.deletedAt).length,
+    };
+    if (permanent) {
+      if (!segment.deletedAt) throw new Error("soft_delete_first");
+      if (confirmName !== segment.name) throw new Error("confirm_name_mismatch");
+      await this.#update((data) => {
+        data.segments = data.segments.filter((seg) => seg.id !== segmentId);
+        this.#audit(data, "segment_deleted_permanent", impact);
+      });
+      return { deleted: "permanent", impact };
+    }
+    await this.#update((data) => {
+      const stored = data.segments.find((seg) => seg.id === segmentId);
+      stored.deletedAt = this.#now();
+      this.#audit(data, "segment_deleted_soft", impact);
+    });
+    return { deleted: "soft", impact, restore: true };
+  }
+
+  async restoreSegment(segmentId) {
+    const segment = this.data.segments.find((seg) => seg.id === segmentId);
+    if (!segment) throw new Error("segment_not_found");
+    await this.#update((data) => {
+      data.segments.find((seg) => seg.id === segmentId).deletedAt = null;
+      this.#audit(data, "segment_restored", {});
+    });
+    return { restored: true };
   }
 
   // ---- Scrape jobs -------------------------------------------------------
@@ -621,29 +888,176 @@ export class CrmRuntime {
     sourceChannel = "",
     groupChannel = "",
     description = "",
+    force = false,
+    riskAck = false,
+    url = "",
   } = {}) {
-    const provider =
-      kind === "maps" ? this.data.settings.scrape.mapsProvider : this.data.settings.scrape.socialProvider;
+    const channel = SCRAPE_CHANNELS[sourceChannel] ? sourceChannel : kind === "maps" ? "maps" : "google";
+    const catalog = SCRAPE_CHANNELS[channel];
+    const settings = this.data.settings.scrape ?? {};
+    const provider = settings.provider || (channel === "maps" ? settings.mapsProvider : settings.socialProvider) || "";
     const job = {
       id: randomUUID(),
       kind,
       query: String(query || description),
       city: String(city),
-      sourceChannel: String(sourceChannel),
+      sourceChannel: channel,
       groupChannel: String(groupChannel),
       description: String(description || query),
-      state: provider ? "queued" : "waiting_provider",
-      reason: provider
-        ? null
-        : "Penyedia scrape belum diisi. Buka Setting lalu tab Scrape, isi penyedia dan kunci API, lalu jalankan lagi. Belum ada hasil yang dibuat.",
+      state: "waiting_provider",
+      reason: catalog.nextStep,
       found: 0,
+      added: 0,
+      duplicates: 0,
+      invalid: 0,
       createdAt: this.#now(),
     };
-    await this.#update((data) => {
-      data.jobs.push(job);
-      this.#audit(data, "scrape_job_created", { kind, state: job.state });
-    });
-    return job;
+    const finish = async (state, reason, rows = []) => {
+      let imported = { added: 0, duplicates: 0, invalid: 0 };
+      if (rows.length) imported = await this.importRows(rows, `scrape_${channel}`);
+      job.state = state;
+      job.reason = reason;
+      job.found = rows.length;
+      job.added = imported.added;
+      job.duplicates = imported.duplicates;
+      job.invalid = imported.invalid;
+      await this.#update((data) => {
+        data.jobs.push(job);
+        this.#audit(data, "scrape_job_finished", { channel, state, found: job.found, force: Boolean(force) });
+      });
+      return job;
+    };
+    try {
+      if (channel === "linkedin") {
+        return finish("waiting_manual", catalog.nextStep);
+      }
+      if (force) {
+        if (!riskAck)
+          return finish(
+            "waiting_risk_ack",
+            "Force scrape butuh centang peringatan risiko dulu: akun bisa diblokir dan melanggar ketentuan platform.",
+          );
+        const target = String(url || query || description).trim();
+        if (!/^https?:\/\//i.test(target) || /linkedin\.com/i.test(target))
+          return finish(
+            "waiting_provider",
+            "Force scrape butuh URL publik yang jelas. LinkedIn tidak pernah diminta server.",
+          );
+        const response = await fetch(target, {
+          signal: AbortSignal.timeout(15000),
+          headers: { "user-agent": "CRM-Studio/0.1" },
+        });
+        if (!response.ok)
+          return finish("failed", `Situs menjawab ${response.status}. Coba jalur API resmi atau Apify.`);
+        const text = (await response.text()).slice(0, 500000);
+        const emails = [...new Set(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [])];
+        const phones = [...new Set(text.match(/(?:\+62|62|0)8\d{7,12}/g) ?? [])];
+        const rows = emails.map((email) => ({ name: "", email, phone: phones.shift() ?? "" }));
+        for (const phone of phones) rows.push({ name: "", phone, email: "" });
+        return finish("done", rows.length ? null : "Halaman terbaca, tidak ada telepon atau email publik.", rows);
+      }
+      if (provider === "apify" || this.#secrets.apifyToken) {
+        const token = this.#secrets.apifyToken;
+        const actor = settings.actor;
+        if (!token || !actor)
+          return finish("waiting_provider", "Isi token Apify dan nama actor di Setting Scrape, lalu jalankan lagi.");
+        const response = await fetch(
+          `https://api.apify.com/v2/acts/${encodeURIComponent(actor)}/run-sync-get-dataset-items?timeout=120`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+            body: JSON.stringify({ query: job.query, city: job.city, channel, group: job.groupChannel, maxItems: 100 }),
+            signal: AbortSignal.timeout(130000),
+          },
+        );
+        if (!response.ok)
+          return finish("failed", `Apify menjawab ${response.status}. Periksa token, actor, dan kuota.`);
+        const items = await response.json();
+        const rows = (Array.isArray(items) ? items : []).slice(0, 500).map((item) => ({
+          name: item.name ?? item.title ?? item.username ?? "",
+          phone: item.phone ?? item.phoneNumber ?? item.whatsapp ?? "",
+          email: item.email ?? "",
+          city: item.city ?? job.city,
+          category: item.category ?? channel,
+          address: item.address ?? "",
+          website: item.website ?? item.url ?? item.profileUrl ?? "",
+        }));
+        return finish("done", rows.length ? null : "Apify selesai, tidak ada hasil.", rows);
+      }
+      if (channel === "maps" || channel === "google") {
+        const key = this.#secrets.googleApiKey || this.#secrets.mapsApiKey;
+        if (!key) return finish("waiting_provider", catalog.nextStep);
+        const endpoint =
+          channel === "maps"
+            ? `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(job.query)}&key=${key}`
+            : `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(job.query)}&cx=${encodeURIComponent(settings.googleCx ?? "")}&key=${key}`;
+        const response = await fetch(endpoint, { signal: AbortSignal.timeout(20000) });
+        if (!response.ok) return finish("failed", `Google menjawab ${response.status}. Periksa kunci API dan kuota.`);
+        const body = await response.json();
+        const rows =
+          channel === "maps"
+            ? (body.results ?? []).map((place) => ({
+                name: place.name ?? "",
+                phone: "",
+                email: "",
+                city: job.city,
+                category: (place.types ?? []).join(", "),
+                address: place.formatted_address ?? "",
+                website: "",
+              }))
+            : (body.items ?? []).map((item) => ({
+                name: item.title ?? "",
+                phone: "",
+                email: "",
+                city: job.city,
+                category: "google",
+                address: item.snippet ?? "",
+                website: item.link ?? "",
+              }));
+        return finish("done", rows.length ? null : "Google selesai, tidak ada hasil.", rows);
+      }
+      if (channel === "telegram") {
+        const token = this.#secrets.telegramBotToken;
+        if (!token) return finish("waiting_provider", catalog.nextStep);
+        const response = await fetch(`https://api.telegram.org/bot${token}/getUpdates`, {
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) return finish("failed", `Telegram menjawab ${response.status}. Periksa token bot.`);
+        const body = await response.json();
+        const seen = new Set();
+        const rows = [];
+        for (const update of body.result ?? []) {
+          const from = update.message?.from ?? update.channel_post?.from;
+          if (!from || seen.has(from.id)) continue;
+          seen.add(from.id);
+          rows.push({
+            name: [from.first_name, from.last_name].filter(Boolean).join(" "),
+            phone: "",
+            email: "",
+            category: "telegram",
+          });
+        }
+        return finish(
+          "done",
+          rows.length
+            ? null
+            : "Bot Telegram terhubung, belum ada pengirim yang terlihat. Tambahkan bot ke grup lalu kirim pesan.",
+          rows,
+        );
+      }
+      if (channel === "whatsapp_group") {
+        if (!this.#waha?.bundled) return finish("waiting_provider", catalog.nextStep);
+        const status = await this.refreshWahaStatus().catch(() => null);
+        if (!status?.connected) return finish("waiting_provider", catalog.nextStep);
+        return finish(
+          "waiting_provider",
+          "WhatsApp terhubung. Daftar anggota grup hanya dari grup sendiri: ekspor anggota lewat WhatsApp lalu impor file di Database.",
+        );
+      }
+      return finish("waiting_provider", catalog.nextStep);
+    } catch (error) {
+      return finish("failed", `Scrape gagal: ${String(error?.message ?? error).slice(0, 160)}`);
+    }
   }
 
   scrapeStatus(jobId = null) {
@@ -684,8 +1098,51 @@ export class CrmRuntime {
     };
   }
 
-  listCampaigns() {
-    return this.data.campaigns.map((c) => this.#campaignView(c));
+  listCampaigns(includeDeleted = false) {
+    return this.data.campaigns.filter((c) => includeDeleted || !c.deletedAt).map((c) => this.#campaignView(c));
+  }
+
+  async deleteCampaign(campaignId, { permanent = false, confirmName = "" } = {}) {
+    const campaign = this.data.campaigns.find((c) => c.id === campaignId);
+    if (!campaign) throw new Error("campaign_not_found");
+    const impact = {
+      leads: campaign.leadIds.length,
+      drafts: this.data.drafts.filter((d) => d.campaignId === campaignId).length,
+      history: this.data.outbox.filter((o) => o.campaignId === campaignId).length,
+    };
+    if (permanent) {
+      if (!campaign.deletedAt) throw new Error("soft_delete_first");
+      if (confirmName !== campaign.name) throw new Error("confirm_name_mismatch");
+      await this.#update((data) => {
+        data.campaigns = data.campaigns.filter((c) => c.id !== campaignId);
+        data.drafts = data.drafts.filter((d) => d.campaignId !== campaignId);
+        data.outbox = data.outbox.filter((o) => o.campaignId !== campaignId);
+        for (const lead of data.leads) if (lead.campaignId === campaignId) lead.campaignId = null;
+        this.#audit(data, "campaign_deleted_permanent", impact);
+      });
+      return { deleted: "permanent", impact };
+    }
+    await this.#update((data) => {
+      const stored = data.campaigns.find((c) => c.id === campaignId);
+      stored.deletedAt = this.#now();
+      stored.state = "paused";
+      for (const item of data.outbox.filter((o) => o.campaignId === campaignId && o.state === "queued"))
+        item.state = "held";
+      this.#audit(data, "campaign_deleted_soft", impact);
+    });
+    return { deleted: "soft", impact, restore: true };
+  }
+
+  async restoreCampaign(campaignId) {
+    const campaign = this.data.campaigns.find((c) => c.id === campaignId);
+    if (!campaign) throw new Error("campaign_not_found");
+    await this.#update((data) => {
+      const stored = data.campaigns.find((c) => c.id === campaignId);
+      stored.deletedAt = null;
+      stored.state = "paused";
+      this.#audit(data, "campaign_restored", {});
+    });
+    return { restored: true };
   }
 
   async createCampaign({

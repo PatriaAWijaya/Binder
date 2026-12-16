@@ -268,7 +268,7 @@ export async function createDaemon(options) {
       if (startRuntime) runtimeHandle = await startRuntime({ dataDir, entitlement });
       runtimeState = "running";
       await audit("runtime_started", { state: entitlement.state });
-    } else if (!entitlement.runtime && runtimeState === "running") {
+    } else if (!entitlement.runtime && runtimeState === "running" && !installationEntitlement().runtime) {
       runtime.stopWorker();
       if (stopRuntime) await stopRuntime(runtimeHandle);
       runtimeHandle = null;
@@ -771,6 +771,7 @@ export async function createDaemon(options) {
                 }),
                 campaigns: runtime.listCampaigns(),
                 segments: runtime.listSegments(),
+                deletedSegments: runtime.listSegments(true).filter((seg) => seg.deletedAt),
                 identity: runtime.identity(),
                 jobs: runtime.scrapeStatus().jobs,
               });
@@ -780,14 +781,38 @@ export async function createDaemon(options) {
             }
             if (method === "POST" && rest === "/leads")
               return json(res, 201, { lead: await runtime.addLead(await readJson(req)) });
+            if (method === "POST" && rest === "/import-preview") {
+              const body = await readJson(req);
+              try {
+                return json(res, 200, runtime.previewFile(body));
+              } catch (error) {
+                return json(res, 400, { error: error.message ?? "file_invalid" });
+              }
+            }
             if (method === "POST" && rest === "/import") {
               const body = await readJson(req);
-              return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), body.source ?? "csv"));
+              try {
+                const result = await runtime.importFile(body, body.source ?? "csv");
+                return json(res, result.error ? 400 : 200, result);
+              } catch (error) {
+                return json(res, 400, { error: error.message ?? "file_invalid" });
+              }
             }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
             if (method === "POST" && rest === "/segment")
               return json(res, 201, { segment: await runtime.segmentLeads(await readJson(req)) });
+            const segmentDelete = rest.match(/^\/segment\/([0-9a-f-]+)\/(delete|restore)$/);
+            if (method === "POST" && segmentDelete) {
+              const body = await readJson(req);
+              return json(
+                res,
+                200,
+                segmentDelete[2] === "restore"
+                  ? await runtime.restoreSegment(segmentDelete[1])
+                  : await runtime.deleteSegment(segmentDelete[1], body),
+              );
+            }
             const leadMatch = rest.match(/^\/leads\/([0-9a-f-]+)\/(stage|tag|score)$/);
             if (method === "POST" && leadMatch) {
               const body = await readJson(req);
@@ -803,6 +828,7 @@ export async function createDaemon(options) {
               return json(res, 200, {
                 menu,
                 campaigns: runtime.listCampaigns(),
+                deletedCampaigns: runtime.listCampaigns(true).filter((c) => c.deletedAt),
                 segments: runtime.listSegments(),
                 identity: runtime.identity(),
                 draftsPending: runtime.inbox().draftsPending,
@@ -816,9 +842,11 @@ export async function createDaemon(options) {
               const body = await readJson(req);
               return json(res, 200, await runtime.setKillSwitch(Boolean(body.on), { viaUi: true }));
             }
-            const campaignMatch = rest.match(/^\/([0-9a-f-]+)\/(run|pause|stop|approve-first-batch)$/);
+            const campaignMatch = rest.match(/^\/([0-9a-f-]+)\/(run|pause|stop|approve-first-batch|delete|restore)$/);
             if (method === "POST" && campaignMatch) {
               const [, id, action] = campaignMatch;
+              if (action === "delete") return json(res, 200, await runtime.deleteCampaign(id, await readJson(req)));
+              if (action === "restore") return json(res, 200, await runtime.restoreCampaign(id));
               if (action === "run") return json(res, 200, await runtime.runCampaign(id));
               if (action === "approve-first-batch")
                 return json(res, 200, await runtime.approveFirstBatch(id, { viaUi: true }));
