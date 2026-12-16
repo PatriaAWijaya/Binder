@@ -4,6 +4,7 @@
 // Data folder: CRM_STUDIO_DATA or the OS app-data default below.
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createDaemon } from "../src/daemon.mjs";
 import { readDaemonInfo } from "../src/store.mjs";
 
@@ -18,7 +19,9 @@ export function defaultDataDir() {
   return join(homedir(), ".local", "share", "crm-studio");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: the installed app path contains a space ("CRM Studio.app"),
+// so a hand-built file:// string never matches and the daemon never starts.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dataDir = defaultDataDir();
   const daemon = await createDaemon({ dataDir });
   if (daemon.alreadyRunning) {
