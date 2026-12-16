@@ -205,7 +205,9 @@ export class CrmRuntime {
       id: randomUUID(),
       name: String(input.name ?? "").trim(),
       phone,
-      email: String(input.email ?? "").trim().toLowerCase(),
+      email: String(input.email ?? "")
+        .trim()
+        .toLowerCase(),
       city: String(input.city ?? "").trim(),
       category: String(input.category ?? "").trim(),
       address: String(input.address ?? "").trim(),
@@ -235,7 +237,9 @@ export class CrmRuntime {
       const seen = new Set(data.leads.flatMap((l) => [l.phone, l.email].filter(Boolean)));
       for (const row of rows) {
         const phone = normalizePhone(row.phone ?? row.telepon ?? row.hp ?? row.whatsapp ?? "");
-        const email = String(row.email ?? "").trim().toLowerCase();
+        const email = String(row.email ?? "")
+          .trim()
+          .toLowerCase();
         const key = phone || email;
         if (key && seen.has(key)) {
           duplicates += 1;
@@ -269,7 +273,17 @@ export class CrmRuntime {
   }
 
   exportCsv() {
-    return toCsv(this.data.leads, ["name", "phone", "email", "city", "category", "address", "website", "stage", "source"]);
+    return toCsv(this.data.leads, [
+      "name",
+      "phone",
+      "email",
+      "city",
+      "category",
+      "address",
+      "website",
+      "stage",
+      "source",
+    ]);
   }
 
   async advanceStage(leadId, stage) {
@@ -697,8 +711,14 @@ export class CrmRuntime {
     const whatsapp = this.data.settings.whatsapp;
     return {
       whatsapp: whatsapp.wahaBaseUrl
-        ? { state: "configured_unverified", reason: "WAHA terkonfigurasi; status sesi dicek saat kirim/poll. QR hanya Patria." }
-        : { state: "disconnected", reason: "not_configured: isi WAHA di Setting > WhatsApp, scan QR nomor uji oleh Patria." },
+        ? {
+            state: "configured_unverified",
+            reason: "WAHA terkonfigurasi; status sesi dicek saat kirim/poll. QR hanya Patria.",
+          }
+        : {
+            state: "disconnected",
+            reason: "not_configured: isi WAHA di Setting > WhatsApp, scan QR nomor uji oleh Patria.",
+          },
       telegram: this.#secrets.telegramBotToken
         ? { state: "connected", reason: null }
         : { state: "disconnected", reason: "not_configured: token bot Telegram belum diisi." },
@@ -722,7 +742,9 @@ export class CrmRuntime {
         signal: AbortSignal.timeout(10_000),
       });
       const body = await response.json().catch(() => ({}));
-      return body.ok ? { ok: true, providerId: String(body.result?.message_id ?? "") } : { ok: false, reason: `telegram_${response.status}` };
+      return body.ok
+        ? { ok: true, providerId: String(body.result?.message_id ?? "") }
+        : { ok: false, reason: `telegram_${response.status}` };
     }
     if (channel === "whatsapp") {
       const { wahaBaseUrl, wahaSession } = this.data.settings.whatsapp;
@@ -733,7 +755,11 @@ export class CrmRuntime {
           "content-type": "application/json",
           ...(this.#secrets.wahaApiKey ? { "x-api-key": this.#secrets.wahaApiKey } : {}),
         },
-        body: JSON.stringify({ session: wahaSession || "default", chatId: `${lead.phone.replace("+", "")}@c.us`, text }),
+        body: JSON.stringify({
+          session: wahaSession || "default",
+          chatId: `${lead.phone.replace("+", "")}@c.us`,
+          text,
+        }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) return { ok: false, reason: `waha_${response.status}` };
@@ -811,7 +837,13 @@ export class CrmRuntime {
           if (result.ok) {
             let thread = data.threads.find((t) => t.leadId === item.leadId && t.channel === item.channel);
             if (!thread) {
-              thread = { id: randomUUID(), leadId: item.leadId, channel: item.channel, messages: [], updatedAt: this.#now() };
+              thread = {
+                id: randomUUID(),
+                leadId: item.leadId,
+                channel: item.channel,
+                messages: [],
+                updatedAt: this.#now(),
+              };
               data.threads.push(thread);
             }
             thread.messages.push({ direction: "out", text: item.text, at: this.#now() });
@@ -869,7 +901,13 @@ export class CrmRuntime {
   }
 
   async schedulePost({ platform, text, at }) {
-    const post = { id: randomUUID(), platform: String(platform), text: String(text), at: Number(at), state: "queued_no_runtime" };
+    const post = {
+      id: randomUUID(),
+      platform: String(platform),
+      text: String(text),
+      at: Number(at),
+      state: "queued_no_runtime",
+    };
     await this.#update((data) => data.scheduledPosts.push(post));
     return post;
   }

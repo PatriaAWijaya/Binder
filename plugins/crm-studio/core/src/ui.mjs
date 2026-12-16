@@ -168,7 +168,7 @@ async function renderDatabase(){
   (jobs?"<table><tr><th>Jenis</th><th>Kata kunci</th><th>Kota</th><th>Status</th><th>Keterangan</th></tr>"+jobs+"</table>":'<p class="muted">Belum ada job scrape.</p>')+
   '<label for="csvText">Impor CSV (name,phone,email,city,category,address,website)</label><textarea id="csvText" placeholder="name,phone,city,category"></textarea>'+
   '<button class="primary" id="importCsv">Impor CSV</button> <a href="/v1/database/export"><button class="plain" type="button">Ekspor CSV</button></a><p id="importMsg"></p></section>'+
-  '<section class="card"><h2>Database lead ('+r.total+" tampil maks 500)</h2><div class=\"row\">"+
+  '<section class="card"><h2>Database lead ('+r.total+" tampil maks 500)</h2><div class="row">"+
   '<div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+"</select></div>"+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+"</select></div>"+
   '<div><label for="fSearch">Cari</label><input id="fSearch" value="'+esc(search)+'"></div></div>'+
