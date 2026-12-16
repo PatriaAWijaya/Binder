@@ -30,7 +30,7 @@ export function decodeRemoteDesktopSetupRequest(path: string, value: unknown): T
 }
 
 function checkState(value: unknown) {
-  return isOneOf(["not-checked", "checking", "allowed", "blocked", "unavailable", "failed"] as const, value);
+  return isOneOf(["not-checked", "not-asked", "checking", "allowed", "blocked", "unavailable", "failed"] as const, value);
 }
 
 export function decodeRemoteDesktopSetupResponse(path: string, value: unknown): TeamProtocolV4BaseJsonObject {

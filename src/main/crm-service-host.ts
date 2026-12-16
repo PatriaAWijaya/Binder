@@ -189,6 +189,57 @@ const DEFAULT_TEXT: Record<string, string> = {
   messagesHeading: "Recent messages",
   noMessages: "No messages with this lead yet.",
   refresh: "Read Data Again",
+  railDashboard: "Dashboard",
+  railDatabase: "Database",
+  railCampaign: "Campaign",
+  railChat: "Chat",
+  railSetting: "Setting",
+  connectedAccounts: "List Connected Account",
+  projectsHeading: "Project",
+  databaseByProject: "List Database by Project",
+  inboxList: "List Inbox",
+  accountName: "Account name",
+  projectName: "Project name",
+  databaseName: "Database name",
+  databaseSource: "Database source",
+  scrapeData: "Scrape Data",
+  sourceChannel: "Source Channel",
+  groupChannel: "Group Channel",
+  scrapeCommand: "Scrape command and description",
+  scrapeButton: "Scrape",
+  campaignName: "Campaign name",
+  channelName: "Channel name",
+  campaignCommand: "Campaign command and goal",
+  attachMedia: "Attach Media",
+  linkLabel: "Link",
+  runCampaign: "Run Campaign",
+  inboxTab: "Inbox",
+  funnelStatus: "Funnel status",
+  inboxPerFunnel: "Inbox per funnel",
+  allProjects: "All projects",
+  allDatabases: "All databases",
+  allSources: "All sources",
+  noAccount: "No account connected yet.",
+  connectWhatsapp: "Connect WhatsApp in Setting in the app.",
+  emptyProjects: "No projects yet. A project appears when a campaign handles leads.",
+  emptyDatabases: "No databases yet.",
+  emptyInbox: "No inbox yet.",
+  goDatabase: "Open Database",
+  goCampaign: "Open Campaign",
+  goChat: "Open Chat",
+  localNote: "This local page reads real data. Actions that send or scrape run in the app with approval.",
+  guardrailNote: "Kill switch, first batch approval, quiet hours 21:00-08:00 WIB, and opt-out guard every send in the app.",
+  settingWhatsapp: "WhatsApp",
+  settingData: "Data",
+  settingScrape: "Scrape",
+  settingQueue: "Queue and campaigns",
+  settingPosting: "Scheduled posting",
+  settingLicence: "Licence and payment",
+  settingPlugins: "MCP plugins",
+  settingMigration: "Old data migration",
+  settingNote: "Open Setting in the app to change these. This page shows the real status only.",
+  gatewayConnected: "Database connected",
+  gatewayWaiting: "Database waiting",
 };
 
 const STAGE_KEYS = ["cold", "warm", "hot", "tunda", "blokir"] as const;
@@ -257,6 +308,12 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
   const requestedCampaign = url.searchParams.get("campaign") ?? "";
   const campaign = UUID_PATTERN.test(requestedCampaign) ? requestedCampaign : "";
   const leadId = url.searchParams.get("lead") ?? "";
+  const requestedPage = url.searchParams.get("page") ?? "dashboard";
+  const page = ["dashboard", "database", "campaign", "chat", "setting"].includes(requestedPage)
+    ? requestedPage
+    : leadId
+      ? "database"
+      : "dashboard";
 
   let body: string;
   try {
@@ -273,7 +330,10 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
       ),
       queryRows(
         "SELECT c.id::text AS id, c.nama AS name, c.channel AS channel, c.status AS status, " +
-          "sg.nama AS segment_name, COUNT(st.lead_id)::int AS lead_count FROM campaigns c " +
+          "sg.nama AS segment_name, COUNT(st.lead_id)::int AS lead_count, " +
+          "COUNT(st.lead_id) FILTER (WHERE st.kategori = 'cold')::int AS cold, " +
+          "COUNT(st.lead_id) FILTER (WHERE st.kategori = 'warm')::int AS warm, " +
+          "COUNT(st.lead_id) FILTER (WHERE st.kategori = 'hot')::int AS hot FROM campaigns c " +
           "LEFT JOIN segments sg ON sg.id = c.segment_id LEFT JOIN lead_stages st ON st.campaign_id = c.id " +
           "GROUP BY c.id, c.nama, c.channel, c.status, c.created_at, sg.nama ORDER BY c.created_at ASC, c.id ASC LIMIT 200",
       ),
@@ -319,12 +379,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     const phoneCell = (row: JsonRecord): string =>
       `${val(row.phone)} <span class="valid" data-valid="${row.valid_phone === true ? "yes" : "no"}">${row.valid_phone === true ? t("validPhone") : t("invalidPhone")}</span>`;
 
-    const funnelHtml = [...STAGE_KEYS, "invalid", "total"]
-      .map(
-        (key) =>
-          `<li><span class="dot" data-stage="${key}" aria-hidden="true"></span><span>${key === "total" ? t("totalLeads") : stageLabel(key)}</span><strong>${funnel[key] ?? 0}</strong></li>`,
-      )
-      .join("");
+    const funnelValue = (key: string): number => funnel[key] ?? 0;
     const stageOptions = ["all", ...STAGE_KEYS, "invalid"]
       .map((option) => `<option value="${option}"${option === stage ? " selected" : ""}>${stageLabel(option)}</option>`)
       .join("");
@@ -341,7 +396,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     );
     const leadsHtml =
       leadRows.length === 0
-        ? funnel.total === 0
+        ? funnelValue("total") === 0
           ? `<div class="empty" role="status"><p><strong>${t("emptyAllLeads")}</strong></p><p>${t("emptyAllLeadsAction")}</p></div>`
           : `<p class="empty">${t("emptyLeads")}</p>`
         : `<div class="table-wrap"><table><thead><tr><th>${t("colName")}</th><th>${t("colStage")}</th><th>${t("colCampaign")}</th><th class="num">${t("colScore")}</th><th>${t("colPhone")}</th><th>${t("colOtherPhone")}</th><th>${t("colEmail")}</th><th>${t("colWebsite")}</th><th>${t("colSocial")}</th><th>${t("colAddress")}</th><th>${t("colCity")}</th><th>${t("colCategory")}</th><th>${t("colSource")}</th><th>${t("colAction")}</th></tr></thead><tbody>` +
@@ -352,7 +407,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
                 `<td class="num">${Number(row.score ?? 0)}</td><td>${phoneCell(row)}</td><td>${val(row.other_phone)}</td>` +
                 `<td>${val(row.email)}</td><td>${val(row.website)}</td><td>${val(socialText(row.social))}</td>` +
                 `<td>${val(row.address)}</td><td>${val(row.city)}</td><td>${val(row.category)}</td><td>${escapeHtml(cellText(row.source))}</td>` +
-                `<td><a class="button secondary" href="/?lead=${encodeURIComponent(cellText(row.id))}">${t("viewDetail")}</a></td></tr>`,
+                `<td><a class="button secondary" href="/?page=database&lead=${encodeURIComponent(cellText(row.id))}">${t("viewDetail")}</a></td></tr>`,
             )
             .join("") +
           `</tbody></table></div>`;
@@ -366,7 +421,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
       );
       const lead = detailRows[0];
       if (!lead) {
-        detailHtml = `<section><h2>${t("detailHeading")}</h2><p class="empty">${t("detailMissing")}</p><a class="button secondary" href="/">${t("backToLeads")}</a></section>`;
+        detailHtml = `<section><h2>${t("detailHeading")}</h2><p class="empty">${t("detailMissing")}</p><a class="button secondary" href="/?page=database">${t("backToLeads")}</a></section>`;
       } else {
         const [leadSegments, leadMessages] = await Promise.all([
           queryRows(
@@ -414,7 +469,7 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
                     `<li><p class="meta">${escapeHtml(cellText(row.direction))} · ${escapeHtml(cellText(row.channel))} · ${escapeHtml(cellText(row.status))} · ${escapeHtml(cellText(row.at))}</p><p>${escapeHtml(cellText(row.body))}</p></li>`,
                 )
                 .join("")}</ul>`) +
-          `<a class="button secondary" href="/">${t("backToLeads")}</a></section>`;
+          `<a class="button secondary" href="/?page=database">${t("backToLeads")}</a></section>`;
       }
     }
 
@@ -450,58 +505,207 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
             )
             .join("")}</ul>`;
 
-    body =
-      `<section><h2>${t("funnelHeading")}</h2><ul class="funnel">${funnelHtml}</ul></section>` +
-      `<section><h2>${t("leadsHeading")}</h2>` +
-      `<form class="filters" method="get" action="/">` +
+    const maxFunnel = Math.max(1, funnelValue("cold"), funnelValue("warm"), funnelValue("hot"), funnelValue("tunda"), funnelValue("blokir"), funnelValue("invalid"));
+    const bar = (label: string, value: number, stageKey: string): string =>
+      `<div class="bar-row"><span class="bar-label"><span class="dot" data-stage="${stageKey}" aria-hidden="true"></span>${label}</span>` +
+      `<span class="bar-track" role="img" aria-label="${label}: ${value}"><span class="bar-fill" data-stage="${stageKey}" style="width:${Math.round((value / maxFunnel) * 100)}%"></span></span><strong>${value}</strong></div>`;
+    const funnelChart =
+      bar(stageLabel("cold"), funnelValue("cold"), "cold") +
+      bar(stageLabel("warm"), funnelValue("warm"), "warm") +
+      bar(stageLabel("hot"), funnelValue("hot"), "hot") +
+      bar(stageLabel("tunda"), funnelValue("tunda"), "tunda") +
+      bar(stageLabel("blokir"), funnelValue("blokir"), "blokir") +
+      bar(stageLabel("invalid"), funnelValue("invalid"), "invalid");
+    const projectChart =
+      campaignRows.length === 0
+        ? `<div class="empty" role="status"><p><strong>${t("emptyProjects")}</strong></p><p><a class="button secondary" href="/?page=campaign">${t("goCampaign")}</a></p></div>`
+        : campaignRows
+            .map((row) => {
+              const cold = Number(row.cold ?? 0);
+              const warm = Number(row.warm ?? 0);
+              const hot = Number(row.hot ?? 0);
+              const total = Math.max(1, cold + warm + hot);
+              return (
+                `<div class="bar-row"><span class="bar-label">${escapeHtml(cellText(row.name))}</span>` +
+                `<span class="bar-track stacked" role="img" aria-label="${escapeHtml(cellText(row.name))}: ${cold} / ${warm} / ${hot}">` +
+                `<span class="bar-fill" data-stage="cold" style="width:${Math.round((cold / total) * 100)}%"></span>` +
+                `<span class="bar-fill" data-stage="warm" style="width:${Math.round((warm / total) * 100)}%"></span>` +
+                `<span class="bar-fill" data-stage="hot" style="width:${Math.round((hot / total) * 100)}%"></span></span>` +
+                `<strong>${cold} / ${warm} / ${hot}</strong></div>`
+              );
+            })
+            .join("");
+    const databaseChart =
+      segmentRows.length === 0
+        ? `<div class="empty" role="status"><p><strong>${t("emptyDatabases")}</strong></p><p><a class="button secondary" href="/?page=database">${t("goDatabase")}</a></p></div>`
+        : segmentRows
+            .map((row) => bar(escapeHtml(cellText(row.name)), Number(row.lead_count ?? 0), "cold"))
+            .join("");
+    const accountCard =
+      `<div class="card"><h3>${t("connectedAccounts")}</h3>` +
+      `<p class="meta">${gatewayConnected ? t("gatewayConnected") : t("gatewayWaiting")}</p>` +
+      `<ul class="funnel"><li><span>${t("leads")}</span><strong>${funnelValue("total")}</strong></li>` +
+      `<li><span>${t("campaigns")}</span><strong>${campaignRows.length}</strong></li>` +
+      `<li><span>${t("waiting")}</span><strong>${draftRows.length}</strong></li></ul>` +
+      (funnelValue("total") === 0 ? `<p class="empty-text">${t("noAccount")} ${t("connectWhatsapp")}</p>` : "") +
+      `</div>`;
+    const inboxList =
+      draftRows.length === 0
+        ? `<div class="empty" role="status"><p><strong>${t("emptyInbox")}</strong></p><p><a class="button secondary" href="/?page=chat">${t("goChat")}</a></p></div>`
+        : draftsHtml;
+    const dashboardHtml =
+      `<div class="grid">${accountCard}` +
+      `<div class="card"><h3>${t("funnelHeading")}</h3>${funnelChart}</div>` +
+      `<div class="card"><h3>${t("projectsHeading")}</h3>${projectChart}</div>` +
+      `<div class="card"><h3>${t("databaseByProject")}</h3>${databaseChart}</div>` +
+      `<div class="card"><h3>${t("inboxList")}</h3>${inboxList}</div></div>`;
+    const nameList = (rows: JsonRecord[], emptyKey: string): string =>
+      rows.length === 0
+        ? `<p class="empty-text">${t(emptyKey)}</p>`
+        : `<ul class="plain">${rows.map((row) => `<li>${escapeHtml(cellText(row.name))}</li>`).join("")}</ul>`;
+    const leftPanel = (extra: string): string =>
+      `<aside class="panel">` +
+      `<div class="field"><span class="field-label">${t("accountName")}</span><p class="empty-text">${gatewayConnected ? t("gatewayConnected") : t("noAccount")}</p></div>` +
+      `<div class="field"><span class="field-label">${t("projectName")}</span>${nameList(campaignRows, "emptyProjects")}</div>` +
+      `<div class="field"><span class="field-label">${t("databaseName")}</span>${nameList(segmentRows, "emptyDatabases")}</div>` +
+      `<div class="field"><span class="field-label">${t("databaseSource")}</span><p class="empty-text">${t("allSources")}</p></div>` +
+      extra +
+      `<p class="meta">${t("localNote")}</p></aside>`;
+    const databaseHtml =
+      `<div class="split">` +
+      leftPanel(
+        `<div class="field"><span class="field-label">${t("scrapeData")}</span>` +
+          `<label for="source-channel">${t("sourceChannel")}</label><input id="source-channel" disabled value="">` +
+          `<label for="group-channel">${t("groupChannel")}</label><input id="group-channel" disabled value="">` +
+          `<label for="scrape-command">${t("scrapeCommand")}</label><textarea id="scrape-command" disabled rows="3"></textarea>` +
+          `<button type="button" disabled title="${t("localNote")}">${t("scrapeButton")}</button></div>`,
+      ) +
+      `<div class="main-col"><section><h2>${t("leadsHeading")}</h2>` +
+      `<form class="filters" method="get" action="/"><input type="hidden" name="page" value="database">` +
       `<div class="field"><label for="stage">${t("stageFilter")}</label><select id="stage" name="stage">${stageOptions}</select></div>` +
       `<div class="field"><label for="campaign">${t("campaignFilter")}</label><select id="campaign" name="campaign">${campaignOptions}</select></div>` +
       `<button type="submit">${t("applyFilters")}</button></form>` +
-      `<p class="meta">${leadCountText}</p>${leadsHtml}</section>` +
-      detailHtml +
-      `<section><h2>${t("segmentsHeading")}</h2>${segmentsHtml}</section>` +
-      `<section><h2>${t("campaignsHeading")}</h2>${campaignsHtml}</section>` +
-      `<section><h2>${t("draftsHeading")}</h2>${draftsHtml}</section>`;
+      `<p class="meta">${leadCountText}</p>${leadsHtml}</section>${detailHtml}` +
+      `<section><h2>${t("segmentsHeading")}</h2>${segmentsHtml}</section></div></div>`;
+    const campaignHtml =
+      `<div class="split">` +
+      leftPanel(
+        `<div class="field"><span class="field-label">${t("railCampaign")}</span>` +
+          `<label for="campaign-name">${t("campaignName")}</label><input id="campaign-name" disabled value="">` +
+          `<label for="channel-name">${t("channelName")}</label><input id="channel-name" disabled value="">` +
+          `<label for="campaign-command">${t("campaignCommand")}</label><textarea id="campaign-command" disabled rows="3"></textarea>` +
+          `<button type="button" disabled title="${t("localNote")}">${t("attachMedia")}</button>` +
+          `<label for="campaign-link">${t("linkLabel")}</label><input id="campaign-link" disabled value="">` +
+          `<button type="button" disabled title="${t("guardrailNote")}">${t("runCampaign")}</button></div>`,
+      ) +
+      `<div class="main-col"><section><h2>${t("campaignsHeading")}</h2>${campaignsHtml}</section>` +
+      `<section><h2>${t("projectsHeading")}</h2>${projectChart}</section></div></div>`;
+    const chatHtml =
+      `<div class="split">` +
+      leftPanel(
+        `<div class="field"><span class="field-label">${t("inboxTab")}</span>` +
+          `<span class="field-label">${t("campaignName")}</span>${nameList(campaignRows, "emptyProjects")}` +
+          `<span class="field-label">${t("funnelStatus")}</span>${funnelChart}` +
+          `<span class="field-label">${t("inboxPerFunnel")}</span><p class="empty-text">${draftRows.length}</p></div>`,
+      ) +
+      `<div class="main-col"><section><h2>${t("draftsHeading")}</h2><p class="meta">${t("guardrailNote")}</p>${draftsHtml}</section></div></div>`;
+    const settingKeys = [
+      "settingWhatsapp",
+      "settingData",
+      "settingScrape",
+      "settingQueue",
+      "settingPosting",
+      "settingLicence",
+      "settingPlugins",
+      "settingMigration",
+    ] as const;
+    const settingHtml =
+      `<p class="meta">${t("settingNote")}</p><div class="grid">` +
+      settingKeys.map((key) => `<div class="card"><h3>${t(key)}</h3><p class="empty-text">${t("localNote")}</p></div>`).join("") +
+      `</div>`;
+    body =
+      page === "database"
+        ? databaseHtml
+        : page === "campaign"
+          ? campaignHtml
+          : page === "chat"
+            ? chatHtml
+            : page === "setting"
+              ? settingHtml
+              : dashboardHtml;
   } catch {
     gatewayConnected = false;
     body = `<p class="empty" role="alert">${t("empty")}</p>`;
   }
+  const railLink = (key: string, labelKey: string): string =>
+    `<a class="rail-link${page === key ? " active" : ""}" href="/?page=${key}"${page === key ? ' aria-current="page"' : ""}>${t(labelKey)}</a>`;
   const html =
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="color-scheme" content="light dark">` +
     `<title>${t("title")}</title><style>` +
-    `*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;color:#1c1c1e;background:#fff;font-size:16px;line-height:1.5}` +
-    `main{max-width:1200px;margin:0 auto;padding:32px 24px 64px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}` +
-    `h2{font-size:24px;margin:40px 0 16px}h3{font-size:18px;margin:24px 0 12px}.description{color:#444;margin:0}` +
+    `*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;color:#141414;background:#f5f5f7;font-size:16px;line-height:1.5}` +
+    `header{padding:20px 24px 8px}h1{font-size:32px;line-height:1.2;margin:0}.description{color:#3a3a3c;margin:4px 0 0;font-weight:500}` +
+    `.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;max-width:1400px;margin:0 auto;padding:16px 24px 64px;align-items:start}` +
+    `.rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:16px;min-height:420px}` +
+    `.rail-link{display:flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:12px;color:#141414;text-decoration:none;font-weight:600;border:1px solid transparent}` +
+    `.rail-link.active{background:#fff;border-color:rgba(20,20,20,0.18)}.rail-spacer{flex:1}` +
+    `h2{font-size:24px;margin:24px 0 16px}h3{font-size:18px;margin:0 0 12px}` +
+    `.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}` +
+    `.card,.panel{background:#fff;border:1px solid rgba(20,20,20,0.14);border-radius:16px;padding:20px}` +
+    `.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}` +
+    `.panel{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}` +
     `.funnel{list-style:none;display:flex;flex-wrap:wrap;gap:12px;padding:0;margin:0}` +
-    `.funnel li{display:flex;align-items:center;gap:8px;border:1px solid #ddd;border-radius:12px;padding:12px 16px;min-height:44px}` +
-    `.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#999;margin-right:8px}` +
+    `.funnel li{display:flex;align-items:center;gap:8px;border:1px solid rgba(20,20,20,0.14);border-radius:12px;padding:12px 16px;min-height:44px}` +
+    `.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#6e6e6e;margin-right:8px;flex:none}` +
     `.dot[data-stage="cold"]{background:#4a739e}.dot[data-stage="warm"]{background:#8f7046}` +
     `.dot[data-stage="hot"]{background:#a65555}.dot[data-stage="blokir"]{background:#6e6e6e}` +
+    `.bar-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 64px;gap:12px;align-items:center;margin:10px 0}` +
+    `.bar-label{font-weight:600;color:#141414}.bar-track{display:flex;height:18px;border-radius:9px;background:rgba(20,20,20,0.10);overflow:hidden}` +
+    `.bar-fill{display:block;height:100%;min-width:0}.bar-fill[data-stage="cold"]{background:#4a739e}` +
+    `.bar-fill[data-stage="warm"]{background:#8f7046}.bar-fill[data-stage="hot"]{background:#a65555}` +
+    `.bar-fill[data-stage="tunda"]{background:#6b6b70}.bar-fill[data-stage="blokir"]{background:#6e6e6e}.bar-fill[data-stage="invalid"]{background:#b00020}` +
     `.filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin:16px 0}` +
-    `.field{display:flex;flex-direction:column;gap:6px}.field label{font-weight:600}` +
-    `select{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid #bbb;border-radius:10px;background:#fff}` +
-    `button,.button{min-height:44px;display:inline-flex;align-items:center;padding:10px 20px;font-size:16px;font-weight:600;` +
-    `border-radius:10px;border:1px solid #1c1c1e;background:#1c1c1e;color:#fff;cursor:pointer;text-decoration:none}` +
-    `.button.secondary{background:#fff;color:#1c1c1e;border-color:#bbb}` +
+    `.field{display:flex;flex-direction:column;gap:6px}.field label,.field-label{font-weight:700;color:#141414}` +
+    `select,input,textarea{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid rgba(20,20,20,0.35);border-radius:10px;background:#fff;color:#141414}` +
+    `button,.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;font-size:16px;font-weight:700;` +
+    `border-radius:10px;border:1px solid #141414;background:#141414;color:#fff;cursor:pointer;text-decoration:none}` +
+    `button:disabled{opacity:0.55;cursor:not-allowed}.button.secondary{background:#fff;color:#141414;border-color:rgba(20,20,20,0.35)}` +
     `.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}` +
-    `th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top;white-space:nowrap}` +
-    `td:first-child{white-space:normal;font-weight:600}.num{text-align:right}.meta{color:#555}` +
-    `.empty{border:1px solid #ddd;border-radius:12px;padding:20px;color:#333}` +
+    `th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(20,20,20,0.14);vertical-align:top;white-space:nowrap}` +
+    `td:first-child{white-space:normal;font-weight:600}.num{text-align:right}.meta{color:#3a3a3c;font-weight:500}` +
+    `.empty{border:1px solid rgba(20,20,20,0.18);border-radius:12px;padding:20px;color:#141414;background:#fff;font-weight:500}` +
+    `.empty p{margin:0 0 12px}.empty-text{color:#3a3a3c;font-weight:600;margin:0}` +
+    `.plain{list-style:none;padding:0;margin:0}.plain li{padding:6px 0;font-weight:600}` +
     `.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}` +
-    `.detail dt{color:#555;font-weight:600}.detail dd{margin:4px 0 0}` +
-    `.list{list-style:none;padding:0}.list li{border:1px solid #e5e5e5;border-radius:12px;padding:16px;margin:0 0 12px}` +
-    `.valid{font-size:13px;color:#555;margin-left:6px}.valid[data-valid="no"]{color:#b00020;font-weight:600}` +
+    `.detail dt{color:#3a3a3c;font-weight:700}.detail dd{margin:4px 0 0}` +
+    `.list{list-style:none;padding:0}.list li{border:1px solid rgba(20,20,20,0.14);border-radius:12px;padding:16px;margin:0 0 12px}` +
+    `.valid{font-size:13px;color:#3a3a3c;margin-left:6px;font-weight:600}.valid[data-valid="no"]{color:#b00020;font-weight:700}` +
+    `@media (max-width:820px){.shell,.split{grid-template-columns:1fr}.rail{flex-direction:row;flex-wrap:wrap;min-height:0;position:static}.rail-spacer{display:none}.panel{position:static;max-height:none}}` +
     `@media (prefers-color-scheme:dark){:root{color-scheme:dark}` +
-    `body{color:#fff;background:#101010}.description,.meta,.detail dt,.valid{color:#b0b0b0}.dot[data-stage="cold"]{background:#8fb8e8}.dot[data-stage="warm"]{background:#f2c48d}.dot[data-stage="hot"]{background:#e8a0a0}.dot[data-stage="blokir"]{background:#9a9a9a}` +
-    `.funnel li,.empty,.list li{background:#2b2b2b;border-color:rgba(255,255,255,0.125)}` +
-    `select{background:#353535;color:#fff;border-color:rgba(255,255,255,0.18)}` +
+    `body{color:#fff;background:#101010}.description,.meta,.detail dt,.valid,.empty-text{color:#dcdcdc}` +
+    `.rail-link{color:#fff}.rail-link.active{background:#353535;border-color:rgba(255,255,255,0.22)}` +
+    `.card,.panel,.empty,.list li,.funnel li{background:#2b2b2b;border-color:rgba(255,255,255,0.125);color:#fff}` +
+    `.field label,.field-label,.bar-label{color:#fff}.bar-track{background:rgba(255,255,255,0.16)}` +
+    `.dot[data-stage="cold"],.bar-fill[data-stage="cold"]{background:#8fb8e8}` +
+    `.dot[data-stage="warm"],.bar-fill[data-stage="warm"]{background:#f2c48d}` +
+    `.dot[data-stage="hot"],.bar-fill[data-stage="hot"]{background:#e8a0a0}` +
+    `.dot[data-stage="blokir"],.bar-fill[data-stage="blokir"]{background:#9a9a9a}` +
+    `.bar-fill[data-stage="tunda"]{background:#c8c8c8}.bar-fill[data-stage="invalid"]{background:#f5b3b8}` +
+    `select,input,textarea{background:#353535;color:#fff;border-color:rgba(255,255,255,0.28)}` +
     `button,.button{background:#fff;border-color:#fff;color:#101010}` +
-    `.button.secondary{background:#2b2b2b;color:#fff;border-color:rgba(255,255,255,0.18)}` +
+    `.button.secondary{background:#353535;color:#fff;border-color:rgba(255,255,255,0.28)}` +
     `th,td{border-bottom-color:rgba(255,255,255,0.125)}` +
     `.valid[data-valid="no"]{color:#f5b3b8}}` +
-    `</style></head><body><main><h1>${t("title")}</h1><p class="description">${t("description")}</p>${body}</main></body></html>`;
+    `</style></head><body><header><h1>${t("title")}</h1><p class="description">${t("description")}</p></header>` +
+    `<div class="shell"><nav class="rail" aria-label="${t("title")}">` +
+    railLink("dashboard", "railDashboard") +
+    railLink("database", "railDatabase") +
+    railLink("campaign", "railCampaign") +
+    railLink("chat", "railChat") +
+    `<span class="rail-spacer"></span>` +
+    railLink("setting", "railSetting") +
+    `</nav><main>${body}</main></div></body></html>`;
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",

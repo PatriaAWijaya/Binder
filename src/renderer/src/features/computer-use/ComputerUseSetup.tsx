@@ -107,11 +107,16 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
     if (showPermissions()) void loadState();
   };
   window.addEventListener("focus", recheckOnReturn);
+  const recheckOnVisible = () => {
+    if (document.visibilityState === "visible") recheckOnReturn();
+  };
+  document.addEventListener("visibilitychange", recheckOnVisible);
 
   onSettled(() => void loadState());
   onCleanup(() => {
     disposed = true;
     window.removeEventListener("focus", recheckOnReturn);
+    document.removeEventListener("visibilitychange", recheckOnVisible);
   });
 
   const showPermissions = () => {

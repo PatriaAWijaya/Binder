@@ -38,6 +38,7 @@ const CHECKS = [
 ] as const satisfies readonly (readonly [string, AppTextKey])[];
 const LABELS = {
   "not-checked": "remoteDesktop.setup.state.notChecked",
+  "not-asked": "remoteDesktop.setup.state.notAsked",
   checking: "remoteDesktop.setup.state.checking",
   allowed: "remoteDesktop.setup.state.allowed",
   blocked: "remoteDesktop.setup.state.blocked",
@@ -76,7 +77,6 @@ export function RemoteDesktopSetup(props: { server: ServerSummary; platform: "da
   const supported = () => local() || serverSupportsCapability(props.server, REMOTE_DESKTOP_SETUP_CAPABILITY);
   const shown = () => !local() || props.platform === "darwin";
   let disposed = false;
-  let returnFromSettings = false;
   let polling = false;
   let testMount: HTMLDivElement | undefined;
   let ownedSession: RemoteDesktopSession | null = null;
@@ -117,7 +117,6 @@ export function RemoteDesktopSetup(props: { server: ServerSummary; platform: "da
       Object.assign(draft, { busy: true, error: null });
     });
     try {
-      returnFromSettings = action !== "reveal";
       await serversPort().remoteDesktop.openSetup(action);
     } catch (error) {
       setState((draft) => {
@@ -245,17 +244,21 @@ export function RemoteDesktopSetup(props: { server: ServerSummary; platform: "da
 
   onSettled(() => {
     if (shown()) void check();
+    // Permission truth lives in macOS, never in this panel: re-read on every
+    // return to the window, not only after Grant, so no stale Blocked survives.
     const focus = () => {
-      if (returnFromSettings) {
-        returnFromSettings = false;
-        void check();
-      }
+      void check();
+    };
+    const visibility = () => {
+      if (document.visibilityState === "visible") void check();
     };
     window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", visibility);
     const interval = window.setInterval(() => void poll(), 1000);
     return () => {
       disposed = true;
       window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", visibility);
       window.clearInterval(interval);
       const session = ownedSession;
       ownedSession = null;
