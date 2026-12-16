@@ -1505,7 +1505,7 @@ export async function createApplicationServices({
     },
     emailVerified: () => {
       const state = centralAuth.getState();
-      return state.status === "signed_in" && state.user.emailVerified === true;
+      return state.status === "signed_in" ? state.user.emailVerified : undefined;
     },
     verifyFresh: () => centralAuth.verifyFreshAccount(),
   };
@@ -1515,6 +1515,14 @@ export async function createApplicationServices({
       return state.status === "signed_in" ? state.user.email : null;
     },
     ownerAllowed: () => crmManagementAllowed(crmManagementAccount),
+    // Fresh owner proof for automatic CRM Studio owner activation: the
+    // session is validated against /v1/me now; the session token itself
+    // never leaves BINDER.
+    ownerProof: async () => {
+      if (!(await crmManagementAllowedFresh(crmManagementAccount))) return null;
+      const state = centralAuth.getState();
+      return state.status === "signed_in" ? { email: state.user.email } : null;
+    },
   });
   const hostedServers = new HostedServerDesktopService(
     withHostingDeveloperKey(centralAuth, hostingDeveloperKey),

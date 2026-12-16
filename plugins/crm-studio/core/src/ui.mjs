@@ -81,7 +81,25 @@ function renderAuth(){
   '<button class="primary" id="sendCode">Kirim kode verifikasi</button>'+
   '<label for="code">Kode verifikasi (6 digit, dari email)</label><input id="code" inputmode="numeric" autocomplete="one-time-code">'+
   '<button class="primary" id="verify">Verifikasi dan masuk</button><p id="authMsg"></p></section>'+
-  '<p class="muted">Menu Dashboard, Database, Campaign, Chat, dan Setting terbuka sesudah registrasi email terverifikasi dan pembayaran transfer terverifikasi admin. Runtime WhatsApp, worker, dan tools agen tidak menyala sebelum lisensi aktif.</p>';
+  '<p class="muted">Menu Dashboard, Database, Campaign, Chat, dan Setting terbuka sesudah registrasi email terverifikasi dan pembayaran transfer terverifikasi admin. Runtime WhatsApp, worker, dan tools agen tidak menyala sebelum lisensi aktif.</p>'+
+  '<section class="card"><h2>Masuk sebagai owner</h2><p class="muted">Khusus akun owner: akses penuh tanpa registrasi, pembayaran, atau kode lisensi. Kode masuk dikirim layanan akun ke email owner. Bila BINDER sudah masuk sebagai owner, CRM Studio aktif otomatis tanpa langkah ini.</p>'+
+  '<label for="ownerEmail">Email owner</label><input id="ownerEmail" type="email" autocomplete="email" placeholder="email owner">'+
+  '<button class="primary" id="ownerSend">Kirim kode masuk owner</button>'+
+  '<label for="ownerCode">Kode masuk (dari email)</label><input id="ownerCode" inputmode="numeric" autocomplete="one-time-code">'+
+  '<button class="primary" id="ownerVerify">Masuk sebagai owner</button><p id="ownerMsg"></p></section>';
+  var ownerChallenge=null;
+  $("ownerSend").onclick=async function(){
+    var r=await api("/v1/auth/owner-login/start",{method:"POST",body:{email:$("ownerEmail").value}});
+    ownerChallenge=r.challengeId||null;
+    $("ownerMsg").textContent=r.error?("Gagal: "+r.error):"Kode masuk terkirim ke email owner.";
+    $("ownerMsg").className=r.error?"err":"ok";
+  };
+  $("ownerVerify").onclick=async function(){
+    if(!ownerChallenge){$("ownerMsg").textContent="Kirim kode masuk dulu.";$("ownerMsg").className="err";return}
+    var r=await api("/v1/auth/owner-login/verify",{method:"POST",body:{challengeId:ownerChallenge,code:$("ownerCode").value}});
+    if(r.error||!r.token){$("ownerMsg").textContent="Gagal: "+(r.error||"sesi tidak dibuat");$("ownerMsg").className="err";return}
+    token=r.token;localStorage.setItem("crmToken",token);refresh();
+  };
   $("sendCode").onclick=async function(){
     var r=await api("/v1/auth/register",{method:"POST",body:{email:$("email").value}});
     $("authMsg").textContent=r.error?("Gagal: "+r.error):(r.delivered?"Kode terkirim ke email.":"Kode dibuat. Pengiriman email belum dikonfigurasi di perangkat ini, hubungi admin.");

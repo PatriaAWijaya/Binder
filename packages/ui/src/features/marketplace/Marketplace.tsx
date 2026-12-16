@@ -237,26 +237,28 @@ function MarketplaceWindow(props: MarketplaceProps) {
             )}
           </Show>
         </div>
-        <Show when={props.model.notice()}>
-          {(message) => (
-            <div class="skills-marketplace-error" role="status">
-              <span>{message()}</span>
-            </div>
-          )}
-        </Show>
-        <Show when={props.model.error()}>
-          {(message) => (
-            <div class="skills-marketplace-error">
-              <span>
-                {message()}
-                <ErrorReference reference={props.model.errorReference?.()} />
-              </span>
-              <IconButton label={t("common.close")} variant="ghost" size="icon-sm" onClick={props.model.clearError}>
-                <X />
-              </IconButton>
-            </div>
-          )}
-        </Show>
+        <div class="skills-marketplace-toasts">
+          <Show when={props.model.notice()}>
+            {(message) => (
+              <div class="skills-marketplace-error" role="status">
+                <span>{message()}</span>
+              </div>
+            )}
+          </Show>
+          <Show when={props.model.error()}>
+            {(message) => (
+              <div class="skills-marketplace-error">
+                <span>
+                  {message()}
+                  <ErrorReference reference={props.model.errorReference?.()} />
+                </span>
+                <IconButton label={t("common.close")} variant="ghost" size="icon-sm" onClick={props.model.clearError}>
+                  <X />
+                </IconButton>
+              </div>
+            )}
+          </Show>
+        </div>
       </div>
       {/*
         The agents dialog of a skill hides the rest of the window from screen readers while it is

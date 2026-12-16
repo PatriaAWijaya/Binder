@@ -1721,6 +1721,7 @@ export function createMarketplaceController(
     }
     mark(key, true);
     setError(null);
+    setNotice("");
     try {
       const serverId = props.pluginServerId;
       if (serverId) setServers(await migrateLegacyCrmStudioRows(serverId, servers()));
@@ -1754,8 +1755,9 @@ export function createMarketplaceController(
         return false;
       }
       if (outcome.kind === "setup" || outcome.kind === "expired") {
-        setNotice(t("plugin.crmStudio.openedStandalone"));
-        setError(t(outcome.messageKey));
+        // One combined message: notice and error render in the same
+        // sticky slot and would overlap as two separate toasts.
+        setError(`${t("plugin.crmStudio.openedStandalone")} ${t(outcome.messageKey)}`);
         return false;
       }
       setError(t(outcome.messageKey));

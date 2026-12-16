@@ -15,8 +15,14 @@ import { crmCoreDataDir, isCrmOwnerAccount } from "./crm-licence";
 
 export interface CrmManagementAccount {
   email: () => string | null;
-  /** True only when the account service explicitly states verified. */
-  emailVerified: () => boolean;
+  /**
+   * The account service claim as stated: true, false, or undefined when
+   * the service omits it. Sign-in only happens through a code sent to
+   * that email (or a company provider refusing unverified email), so a
+   * missing claim on a validated session still proves control of the
+   * email; an explicit false always refuses.
+   */
+  emailVerified: () => boolean | undefined;
   /**
    * Fresh `/v1/me` proof for one sensitive access. Answers the fresh
    * account facts, or null on any failure. Without it the gate refuses:
@@ -26,13 +32,14 @@ export interface CrmManagementAccount {
 }
 
 /**
- * Menu visibility only: cached account facts, explicit verified claim
- * required (missing claim refuses). Sensitive operations must use
- * `crmManagementAllowedFresh`.
+ * Menu visibility only: cached account facts. Owner email and not
+ * stated unverified; a missing claim does not hide the menu because
+ * the session itself was issued through the email code. Sensitive
+ * operations must use `crmManagementAllowedFresh`.
  */
 export function crmManagementAllowed(account: CrmManagementAccount): boolean {
   try {
-    return isCrmOwnerAccount(account.email(), account.emailVerified() === true);
+    return isCrmOwnerAccount(account.email(), account.emailVerified() !== false);
   } catch {
     return false;
   }
@@ -40,16 +47,19 @@ export function crmManagementAllowed(account: CrmManagementAccount): boolean {
 
 /**
  * Sensitive-access gate: validates the session fresh against `/v1/me`
- * on every call and requires the owner email with `emailVerified`
- * explicitly true in the fresh answer. Fail closed on any doubt,
- * including a missing fresh-proof function or a network failure.
+ * on every call and requires the owner email in the fresh answer. A
+ * missing `emailVerified` claim in the fresh answer is accepted: the
+ * fresh validated session proves control of the email because sign-in
+ * only happens through a code sent to it. An explicit false refuses.
+ * Fail closed on any other doubt, including a missing fresh-proof
+ * function or a network failure.
  */
 export async function crmManagementAllowedFresh(account: CrmManagementAccount): Promise<boolean> {
   try {
     if (!account.verifyFresh) return false;
     const fresh = await account.verifyFresh();
     if (!fresh) return false;
-    return isCrmOwnerAccount(fresh.email, fresh.emailVerified === true);
+    return isCrmOwnerAccount(fresh.email, fresh.emailVerified !== false);
   } catch {
     return false;
   }
