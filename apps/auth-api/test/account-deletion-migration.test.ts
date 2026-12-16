@@ -60,9 +60,9 @@ function seed(database: DatabaseSync) {
       VALUES ('sub-open', 'payer', 'cus-payer', 'pro', 'month', 'usd', 'active', 20),
              ('sub-ended', 'owner', 'cus-owner', 'pro', 'month', 'usd', 'canceled', 20);
     INSERT INTO billing_analytics_events(source_key, profile_id, event_name, properties_json, event_timestamp, status, next_attempt_at, created_at, updated_at)
-      VALUES ('member-pending', 'member', 'billing_history', '{}', 30, 'pending', 0, 30, 30),
-             ('member-sent', 'member', 'billing_history', '{}', 31, 'sent', 0, 31, 31),
-             ('owner-pending', 'owner', 'billing_history', '{}', 32, 'pending', 0, 32, 32);
+      VALUES ('member-pending', 'member', 'billing_action', '{}', 30, 'pending', 0, 30, 30),
+             ('member-sent', 'member', 'billing_action', '{}', 31, 'sent', 0, 31, 31),
+             ('owner-pending', 'owner', 'billing_action', '{}', 32, 'pending', 0, 32, 32);
   `);
 }
 
