@@ -171,15 +171,15 @@ export class WahaManager {
   }
 
   /** Plain status for the UI. Never returns raw WAHA codes to callers. */
-  async status() {
+  async status(session = WAHA_SESSION) {
     if (!this.bundled) {
       return { state: "unavailable", label: "Gateway WhatsApp belum terbundle di instalasi ini", connected: false };
     }
     if (!this.running) {
       return { state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
     }
-    const session = await this.#request(`/api/sessions/${WAHA_SESSION}`).catch(() => null);
-    const raw = session?.status ?? "";
+    const sessionInfo = await this.#request(`/api/sessions/${session}`).catch(() => null);
+    const raw = sessionInfo?.status ?? "";
     if (raw === "WORKING") return { state: "connected", label: "WhatsApp terhubung", connected: true };
     if (raw === "SCAN_QR_CODE") return { state: "waiting_qr", label: "Menunggu scan QR dari ponsel", connected: false };
     if (raw === "STARTING") return { state: "starting", label: "WhatsApp sedang menyiapkan sesi", connected: false };
@@ -188,42 +188,42 @@ export class WahaManager {
   }
 
   /** Button action: start gateway, create session, return QR payload. */
-  async link() {
+  async link(session = WAHA_SESSION) {
     const started = await this.ensureStarted();
     if (!started.ok) return { ok: false, reason: started.reason };
-    const existing = await this.#request(`/api/sessions/${WAHA_SESSION}`).catch(() => null);
+    const existing = await this.#request(`/api/sessions/${session}`).catch(() => null);
     if (!existing || existing.httpStatus === 404) {
       await this.#request("/api/sessions", {
         method: "POST",
-        body: JSON.stringify({ name: WAHA_SESSION, start: true }),
+        body: JSON.stringify({ name: session, start: true }),
       }).catch(() => null);
     } else if (existing.status === "STOPPED" || existing.status === "FAILED") {
-      await this.#request(`/api/sessions/${WAHA_SESSION}/start`, { method: "POST", body: "{}" }).catch(() => null);
+      await this.#request(`/api/sessions/${session}/start`, { method: "POST", body: "{}" }).catch(() => null);
     }
     for (let attempt = 0; attempt < 20; attempt += 1) {
-      const status = await this.status();
+      const status = await this.status(session);
       if (status.connected) return { ok: true, ...status, qr: null };
       if (status.state === "waiting_qr") {
-        const qr = await this.#qrImage();
+        const qr = await this.#qrImage(session);
         if (qr) return { ok: true, ...status, qr };
       }
       await new Promise((r) => setTimeout(r, 700));
     }
-    const status = await this.status();
+    const status = await this.status(session);
     return { ok: status.state !== "failed", ...status, qr: null };
   }
 
-  async qr() {
+  async qr(session = WAHA_SESSION) {
     if (!this.running) return { ok: false, reason: "WhatsApp belum ditautkan" };
-    const status = await this.status();
+    const status = await this.status(session);
     if (status.connected) return { ok: true, ...status, qr: null };
-    const qr = await this.#qrImage();
+    const qr = await this.#qrImage(session);
     return { ok: Boolean(qr), ...status, qr };
   }
 
-  async #qrImage() {
+  async #qrImage(session = WAHA_SESSION) {
     try {
-      const res = await this.#fetch(`${this.baseUrl}/api/${WAHA_SESSION}/auth/qr?format=image`, {
+      const res = await this.#fetch(`${this.baseUrl}/api/${session}/auth/qr?format=image`, {
         headers: { "x-api-key": this.#apiKey },
       });
       if (!res.ok) return null;
@@ -235,30 +235,30 @@ export class WahaManager {
     }
   }
 
-  async unlink() {
+  async unlink(session = WAHA_SESSION) {
     if (this.running) {
-      await this.#request(`/api/sessions/${WAHA_SESSION}/logout`, { method: "POST", body: "{}" }).catch(() => null);
-      await this.#request(`/api/sessions/${WAHA_SESSION}/stop`, { method: "POST", body: "{}" }).catch(() => null);
+      await this.#request(`/api/sessions/${session}/logout`, { method: "POST", body: "{}" }).catch(() => null);
+      await this.#request(`/api/sessions/${session}/stop`, { method: "POST", body: "{}" }).catch(() => null);
     }
     return { ok: true, state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
   }
 
-  async sendText(phoneDigits, text) {
+  async sendText(phoneDigits, text, session = WAHA_SESSION) {
     if (!this.running) return { ok: false, reason: "WhatsApp belum ditautkan" };
     const res = await this.#request("/api/sendText", {
       method: "POST",
-      body: JSON.stringify({ session: WAHA_SESSION, chatId: `${phoneDigits}@c.us`, text }),
+      body: JSON.stringify({ session, chatId: `${phoneDigits}@c.us`, text }),
     }).catch(() => null);
     if (res && !res.httpStatus) return { ok: true, id: res.id ?? null };
     return { ok: false, reason: "WhatsApp menolak pengiriman, periksa tautan lalu coba lagi" };
   }
 
-  async sendImage(phoneDigits, caption, file) {
+  async sendImage(phoneDigits, caption, file, session = WAHA_SESSION) {
     if (!this.running) return { ok: false, reason: "WhatsApp belum ditautkan" };
     const res = await this.#request("/api/sendImage", {
       method: "POST",
       body: JSON.stringify({
-        session: WAHA_SESSION,
+        session,
         chatId: `${phoneDigits}@c.us`,
         caption,
         file: { mimetype: file.mimetype, filename: file.filename, data: file.dataBase64 },

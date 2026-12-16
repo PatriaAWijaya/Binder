@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { createDaemon } from "../src/daemon.mjs";
 import { MCP_PLUGIN_IDS, MCP_TOOL_COUNTS } from "../src/mcp.mjs";
-import { isQuietHoursWib } from "../src/runtime.mjs";
+import { CrmRuntime, channelAccountLimit, isQuietHoursWib } from "../src/runtime.mjs";
 
 // 2027-01-15T03:00:00Z = 10:00 WIB, outside quiet hours.
 const DAYTIME = Date.UTC(2027, 0, 15, 3, 0, 0);
@@ -215,7 +215,7 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     // Setting eight tabs.
     const setting = await api("/v1/setting", { token });
     assert.deepEqual(setting.body.tabs, [
-      "whatsapp",
+      "channel",
       "data",
       "scrape",
       "queue",
@@ -249,4 +249,47 @@ test("quiet hours hold sends even for owner", async () => {
   } finally {
     await daemon.close();
   }
+});
+
+test("channel account cards: tier limits, downgrade kept, unavailable honest", async () => {
+  assert.equal(channelAccountLimit({ state: "active", tier: "basic" }), 1);
+  assert.equal(channelAccountLimit({ state: "active", tier: "business" }), 5);
+  assert.equal(channelAccountLimit({ state: "active", tier: "premium" }), 5);
+  assert.equal(channelAccountLimit({ state: "owner", tier: "premium" }), 5);
+  const dir = await mkdtemp(join(tmpdir(), "crm-channel-"));
+  const runtime = await CrmRuntime.load(dir, {});
+  const owner = { state: "owner", tier: "premium" };
+  let view = await runtime.channelAccountsView(owner);
+  assert.deepEqual(Object.keys(view.channels), [
+    "whatsapp",
+    "telegram",
+    "google",
+    "instagram",
+    "facebook",
+    "threads",
+    "linkedin",
+    "tiktok",
+  ]);
+  for (const id of Object.keys(view.channels)) assert.equal(view.channels[id].accounts.length, 1);
+  assert.equal(view.channels.google.accounts[0].connected, false);
+  assert.match(view.channels.google.accounts[0].nextStep, /Google Cloud/);
+  assert.match(view.channels.tiktok.accounts[0].nextStep, /TikTok for Developers/);
+  for (let i = 0; i < 4; i += 1) await runtime.addChannelAccount("whatsapp", owner);
+  view = await runtime.channelAccountsView(owner);
+  assert.equal(view.channels.whatsapp.accounts.length, 5);
+  assert.equal(view.channels.whatsapp.canAdd, false);
+  await assert.rejects(() => runtime.addChannelAccount("whatsapp", owner), /channel_account_limit/);
+  await assert.rejects(
+    () => runtime.addChannelAccount("telegram", { state: "active", tier: "basic" }),
+    /channel_account_limit/,
+  );
+  // Downgrade: excess accounts stay, flagged plain, never silently deleted.
+  view = await runtime.channelAccountsView({ state: "active", tier: "basic" });
+  assert.equal(view.channels.whatsapp.accounts.length, 5);
+  assert.equal(view.channels.whatsapp.accounts.filter((a) => a.overLimit).length, 4);
+  assert.match(view.channels.whatsapp.accounts[1].nextStep, /tidak dihapus/);
+  const extra = view.channels.whatsapp.accounts[4];
+  await runtime.removeChannelAccount("whatsapp", extra.id, owner);
+  view = await runtime.channelAccountsView(owner);
+  assert.equal(view.channels.whatsapp.accounts.length, 4);
 });

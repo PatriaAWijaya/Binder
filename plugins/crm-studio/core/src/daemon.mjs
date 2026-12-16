@@ -823,7 +823,8 @@ export async function createDaemon(options) {
             if (method === "GET" && rest === "")
               return json(res, 200, {
                 menu,
-                ...runtime.getSettings(),
+                ...runtime.getSettings(entitlement),
+                channelAccounts: await runtime.channelAccountsView(entitlement),
                 entitlement,
                 email,
                 taxMode: TAX_MODE,
@@ -833,19 +834,38 @@ export async function createDaemon(options) {
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
               const result = await runtime.setSetting(body.tab, body.values ?? {});
-              const { telegramBotToken, messengerPageToken } = channelSecrets;
-              await writeFile(
-                join(dataDir, "channel-secrets.json"),
-                JSON.stringify({ telegramBotToken, messengerPageToken }),
-                { mode: 0o600 },
-              ).catch(() => {});
+              const { wahaApiKey: _omit, ...persistSecrets } = channelSecrets;
+              await writeFile(join(dataDir, "channel-secrets.json"), JSON.stringify(persistSecrets), {
+                mode: 0o600,
+              }).catch(() => {});
               return json(res, 200, result);
             }
-            if (method === "POST" && rest === "/whatsapp/link") return json(res, 200, await waha.link());
-            if (method === "GET" && rest === "/whatsapp/qr") return json(res, 200, await waha.qr());
-            if (method === "POST" && rest === "/whatsapp/unlink") return json(res, 200, await waha.unlink());
+            const channelAdd = rest.match(/^\/channel\/([a-z]+)\/accounts$/);
+            if (method === "POST" && channelAdd) {
+              const account = await runtime.addChannelAccount(channelAdd[1], entitlement);
+              return json(res, 201, { account, channelAccounts: await runtime.channelAccountsView(entitlement) });
+            }
+            const channelRemove = rest.match(/^\/channel\/([a-z]+)\/accounts\/([A-Za-z0-9-]+)\/remove$/);
+            if (method === "POST" && channelRemove) {
+              await runtime.removeChannelAccount(channelRemove[1], channelRemove[2], entitlement);
+              return json(res, 200, { channelAccounts: await runtime.channelAccountsView(entitlement) });
+            }
+            const waSession = (accountId) =>
+              runtime.channelAccount("whatsapp", accountId ?? "whatsapp-1")?.session ?? "crm-studio";
+            if (method === "POST" && rest === "/whatsapp/link") {
+              const body = await readJson(req).catch(() => ({}));
+              return json(res, 200, await waha.link(waSession(body.accountId)));
+            }
+            if (method === "GET" && rest === "/whatsapp/qr")
+              return json(res, 200, await waha.qr(waSession(url.searchParams.get("accountId"))));
+            if (method === "POST" && rest === "/whatsapp/unlink") {
+              const body = await readJson(req).catch(() => ({}));
+              return json(res, 200, await waha.unlink(waSession(body.accountId)));
+            }
             if (method === "POST" && rest === "/telegram/test") {
-              const token = channelSecrets.telegramBotToken;
+              const body = await readJson(req).catch(() => ({}));
+              const token =
+                channelSecrets[`telegramBotToken:${body.accountId ?? "telegram-1"}`] ?? channelSecrets.telegramBotToken;
               if (!token)
                 return json(res, 200, {
                   ok: false,

@@ -61,6 +61,14 @@ th{color:var(--muted);font-weight:600}
 .tabs{display:flex;flex-direction:column;gap:6px}
 .tabs button{min-height:48px;text-align:left;padding:12px 16px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:15px;cursor:pointer}
 .tabs button.active{background:var(--card);border-color:var(--line);font-weight:700}
+.chan-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chan-tabs button{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
+.chan-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}
+.acct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.acct-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.acct-card h3{margin:0 0 8px;font-size:16px}
+.acct-card .status{font-weight:700}
+.add-row{display:flex;justify-content:flex-start;margin-top:16px}
 .funnel-row{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}
 .msg{max-width:78%;padding:12px 16px;border-radius:16px;margin:8px 0;background:var(--card)}
 .msg.out{margin-left:auto;background:#33506e}
@@ -91,11 +99,11 @@ var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fi
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
-var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,page="dashboard",settingTab="whatsapp",chatLeadId=null,qrTimer=null;
+var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",owner_only_use_registration:"jalur ini khusus owner, gunakan registrasi",owner_login_unavailable:"kode masuk owner belum bisa dikirim",entitlement_locked:"menu terkunci sampai lisensi aktif",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini"};
+  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",owner_only_use_registration:"jalur ini khusus owner, gunakan registrasi",owner_login_unavailable:"kode masuk owner belum bisa dikirim",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung, tautkan dulu di Setting";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang 21.00 sampai 08.00 WIB, pengiriman ditahan";
@@ -291,7 +299,7 @@ async function renderDashboard(){
   '<section class="pane"><h2>List Inbox</h2>'+inboxBars+"</section>"+
   '<section class="pane"><h2>List Inbox</h2>'+inboxList+
   '<p class="muted">Kill switch '+(r.killSwitch?"aktif":"mati")+" · "+(r.quietHours?"sekarang jam tenang 21.00 sampai 08.00 WIB":"di luar jam tenang")+"</p></section></div>";
-  $("goSetting").onclick=function(){page="setting";settingTab="whatsapp";renderRail();renderPage()};
+  $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
 }
 async function renderDatabase(){
   var stage=$("fStage")?$("fStage").value:"",camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
@@ -446,16 +454,29 @@ async function renderChat(){
 async function renderSetting(){
   var r=await api("/v1/setting");
   if(r.error){pageError("Setting",r);return}
-  var tabs=[["whatsapp","WhatsApp"],["data","Data"],["scrape","Scrape"],["queue","Antrean dan campaign"],["scheduled","Posting terjadwal"],["licence","Lisensi dan pembayaran"],["mcp","Plugin MCP"],["migration","Migrasi data lama"]];
+  var tabs=[["channel","Channel"],["data","Data"],["scrape","Scrape"],["queue","Antrean dan campaign"],["scheduled","Posting terjadwal"],["licence","Lisensi dan pembayaran"],["mcp","Plugin MCP"],["migration","Migrasi data lama"]];
   var body="";
-  if(settingTab==="whatsapp"){
-    body='<h2>WhatsApp</h2><p><b>'+esc(r.channels.whatsapp.label)+"</b></p>"+(r.channels.whatsapp.nextStep?'<p class="muted">'+esc(r.channels.whatsapp.nextStep)+"</p>":"")+
-    '<div id="qrBox"></div><button class="plain" id="linkWa">Tautkan WhatsApp</button><button class="plain danger" id="unlinkWa">Putuskan tautan</button><p id="waMsg"></p>'+
-    '<div class="card"><h3>Telegram</h3><p><b>'+esc(r.channels.telegram.label)+"</b></p>"+(r.channels.telegram.nextStep?'<p class="muted">'+esc(r.channels.telegram.nextStep)+"</p>":"")+
-    '<label for="telegramToken">Token bot Telegram</label><input id="telegramToken" type="password" placeholder="'+(r.settings.whatsapp.telegramBotTokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'">'+
-    '<button class="plain" id="saveTelegram">Simpan token Telegram</button><button class="plain" id="testTelegram">Tes koneksi Telegram</button><p id="tgMsg"></p></div>'+
-    '<div class="card"><h3>Messenger</h3><p><b>'+esc(r.channels.messenger.label)+"</b></p><p class=muted>"+esc(r.channels.messenger.nextStep)+"</p>"+
-    '<button class="plain" disabled title="Selesaikan aplikasi Meta, webhook publik, dan review Meta dulu">Tautkan Messenger</button></div>';
+  if(settingTab==="channel"){
+    var ca=r.channelAccounts||{limit:1,channels:{}};
+    var chanOrder=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];
+    var chan=ca.channels[channelTab]||{name:channelTab,accounts:[],canAdd:false,limit:ca.limit};
+    body='<h2>Channel</h2><div class="chan-tabs" role="tablist">'+
+    chanOrder.map(function(id){var c=ca.channels[id];return '<button role="tab" data-chan="'+id+'" class="'+(channelTab===id?"active":"")+'" aria-selected="'+(channelTab===id)+'">'+esc(c?c.name:id)+"</button>"}).join("")+"</div>"+
+    '<div class="acct-grid">'+
+    chan.accounts.map(function(a){
+      var actions="";
+      if(a.overLimit)actions='<p class="err">'+esc(a.nextStep)+"</p>";
+      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button><button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>';
+      else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
+      else actions='<button class="plain" disabled title="'+esc(a.nextStep||"")+'">Tautkan '+esc(chan.name)+"</button>";
+      var remove=chan.accounts.length>1&&!a.connected?'<button class="plain danger" data-remove-acct="'+a.id+'">Hapus akun kosong</button>':"";
+      return '<div class="acct-card"><h3>'+esc(chan.name)+" · "+esc(a.name)+'</h3><p class="status">'+esc(a.label)+"</p>"+
+      (a.nextStep&&!a.overLimit?'<p class="muted">'+esc(a.nextStep)+"</p>":"")+actions+remove+"</div>";
+    }).join("")+"</div>"+
+    (ca.limit>1
+      ? '<div class="add-row"><button class="plain" id="addAcct"'+(chan.canAdd?"":" disabled title=\\"Batas "+chan.limit+" akun per tab tercapai\\"")+'>Tambah akun '+esc(chan.name)+" ("+chan.accounts.length+"/"+chan.limit+")</button></div>"
+      : '<p class="muted">Paket Basic: 1 akun per channel. Business, Premium, dan Owner bisa sampai 5 akun per tab.</p>')+
+    '<p id="chanMsg"></p>';
   }else if(settingTab==="data"){
     body='<h2>Data</h2><p>Data tersimpan lokal di folder data CRM Studio pada perangkat ini. Satu daemon pemilik data, aplikasi standalone dan plugin BINDER membaca lewat daemon yang sama.</p><a href="/v1/database/export"><button class="plain" type="button">Ekspor CSV lead</button></a>';
   }else if(settingTab==="scrape"){
@@ -484,37 +505,53 @@ async function renderSetting(){
   tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(settingTab===t[0]?"active":"")+'">'+t[1]+"</button>"}).join("")+
   '</div></section><section class="pane">'+body+'<p id="setMsg"></p></section></div>';
   document.querySelectorAll("button[data-tab]").forEach(function(b){b.onclick=function(){settingTab=b.dataset.tab;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
-  var link=$("linkWa");
-  if(link)link.onclick=async function(){
-    $("waMsg").textContent="Menyiapkan WhatsApp…";
-    var res=await api("/v1/setting/whatsapp/link",{method:"POST",body:{},timeout:90000});
-    if(res.error||res.ok===false){$("waMsg").textContent="Gagal: "+(res.reason||plainError(res.error||""));$("waMsg").className="err";return}
-    showQr(res);
+  document.querySelectorAll("button[data-chan]").forEach(function(b){b.onclick=function(){channelTab=b.dataset.chan;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
+  var addAcct=$("addAcct");
+  if(addAcct)addAcct.onclick=async function(){
+    var res=await api("/v1/setting/channel/"+channelTab+"/accounts",{method:"POST",body:{}});
+    if(res.error){$("chanMsg").textContent="Gagal: "+plainError(res.error);$("chanMsg").className="err";return}
+    renderSetting();
+  };
+  document.querySelectorAll("button[data-remove-acct]").forEach(function(b){b.onclick=async function(){
+    var res=await api("/v1/setting/channel/"+channelTab+"/accounts/"+b.dataset.removeAcct+"/remove",{method:"POST",body:{}});
+    if(res.error){$("chanMsg").textContent="Gagal: "+plainError(res.error);$("chanMsg").className="err";return}
+    renderSetting();
+  }});
+  function showQr(accountId,res){
+    var box=$("qrBox-"+accountId),msg=$("waMsg-"+accountId);
+    if(!box)return;
+    if(res.connected){box.innerHTML='<p class="ok">WhatsApp terhubung.</p>';return}
+    if(res.qr)box.innerHTML='<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat.</p><img class="qr" alt="Kode QR tautan WhatsApp" src="'+res.qr+'">';
+    if(msg)msg.textContent=res.label||"Menunggu scan QR dari ponsel.";
+  }
+  document.querySelectorAll("button[data-link-wa]").forEach(function(b){b.onclick=async function(){
+    var accountId=b.dataset.linkWa;
+    $("waMsg-"+accountId).textContent="Menyiapkan WhatsApp…";
+    var res=await api("/v1/setting/whatsapp/link",{method:"POST",body:{accountId:accountId},timeout:90000});
+    if(res.error||res.ok===false){$("waMsg-"+accountId).textContent="Gagal: "+(res.reason||plainError(res.error||""));$("waMsg-"+accountId).className="err";return}
+    showQr(accountId,res);
     if(qrTimer)clearInterval(qrTimer);
     qrTimer=setInterval(async function(){
-      var q=await api("/v1/setting/whatsapp/qr");
+      var q=await api("/v1/setting/whatsapp/qr?accountId="+encodeURIComponent(accountId));
       if(q.connected){clearInterval(qrTimer);qrTimer=null;renderSetting();return}
-      if(q.qr)showQr(q);
+      if(q.qr)showQr(accountId,q);
     },3000);
-  };
-  function showQr(res){
-    if(res.connected){$("qrBox").innerHTML='<p class="ok">WhatsApp terhubung.</p>';return}
-    if(res.qr)$("qrBox").innerHTML='<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat.</p><img class="qr" alt="Kode QR tautan WhatsApp" src="'+res.qr+'">';
-    $("waMsg").textContent=res.label||"Menunggu scan QR dari ponsel.";
-  }
-  var unlink=$("unlinkWa");
-  if(unlink)unlink.onclick=async function(){await api("/v1/setting/whatsapp/unlink",{method:"POST",body:{}});renderSetting()};
-  var saveTg=$("saveTelegram");
-  if(saveTg)saveTg.onclick=async function(){
-    var res=await api("/v1/setting",{method:"PUT",body:{tab:"whatsapp",values:{telegramBotToken:$("telegramToken").value}}});
-    $("tgMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Token Telegram tersimpan di perangkat ini.";
-  };
-  var testTg=$("testTelegram");
-  if(testTg)testTg.onclick=async function(){
-    var res=await api("/v1/setting/telegram/test",{method:"POST",body:{}});
-    $("tgMsg").textContent=res.label+(res.nextStep?" "+res.nextStep:"");
-    $("tgMsg").className=res.ok?"ok":"err";
-  };
+  }});
+  document.querySelectorAll("button[data-unlink-wa]").forEach(function(b){b.onclick=async function(){
+    await api("/v1/setting/whatsapp/unlink",{method:"POST",body:{accountId:b.dataset.unlinkWa}});renderSetting();
+  }});
+  document.querySelectorAll("button[data-save-tg]").forEach(function(b){b.onclick=async function(){
+    var accountId=b.dataset.saveTg,values={};
+    values["telegramBotToken:"+accountId]=$("tgToken-"+accountId).value;
+    var res=await api("/v1/setting",{method:"PUT",body:{tab:"channel",values:values}});
+    $("tgMsg-"+accountId).textContent=res.error?("Gagal: "+plainError(res.error)):"Token Telegram tersimpan di perangkat ini.";
+  }});
+  document.querySelectorAll("button[data-test-tg]").forEach(function(b){b.onclick=async function(){
+    var accountId=b.dataset.testTg;
+    var res=await api("/v1/setting/telegram/test",{method:"POST",body:{accountId:accountId}});
+    $("tgMsg-"+accountId).textContent=res.label+(res.nextStep?" "+res.nextStep:"");
+    $("tgMsg-"+accountId).className=res.ok?"ok":"err";
+  }});
   var save=$("saveSetting");
   if(save)save.onclick=async function(){
     var values={};
