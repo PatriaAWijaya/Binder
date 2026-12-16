@@ -545,7 +545,8 @@ const SPEECH_SPEED_CYCLE: readonly SpeechSpeed[] = [
 
 /** The speed after `speed` on a speed button: 1×, 1.25×, 1.5×, 2×, 0.75×, then 1× again. */
 export function nextSpeechSpeed(speed: number): SpeechSpeed {
-  const index = SPEECH_SPEED_CYCLE.indexOf(speed as SpeechSpeed);
+  // biome-ignore lint/complexity/useIndexOf: speed is a plain number, the cycle holds SpeechSpeed.
+  const index = SPEECH_SPEED_CYCLE.findIndex((step) => step === speed);
   return SPEECH_SPEED_CYCLE[(index + 1) % SPEECH_SPEED_CYCLE.length] ?? 1;
 }
 
