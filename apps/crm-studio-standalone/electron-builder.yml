@@ -16,6 +16,7 @@ extraResources:
     filter:
       - "src/**/*"
       - "bin/**/*"
+      - "extension/**/*"
       - "package.json"
       - "!test/**/*"
   # Bundled WAHA NOWEB sidecar. node_modules needs its own entry:
