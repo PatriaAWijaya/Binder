@@ -213,6 +213,9 @@ export const ACTIVE_OVERVIEW: CrmStudioOverview = {
       status: "berjalan",
       segmentName: "Segmen Sintetis",
       leadCount: 1,
+      cold: 1,
+      warm: 0,
+      hot: 0,
     },
   ],
   drafts: [
