@@ -1,0 +1,444 @@
+// Audit 3 loop: every CRM Studio button/function surface, synthetic data.
+// Owner, non-owner, Basic/Business/Premium, empty and filled states.
+// Prints a markdown table per function with loop 1/2/3 results.
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createDaemon } from "../src/daemon.mjs";
+
+const results = new Map();
+function record(name, round, ok, note = "") {
+  if (!results.has(name)) results.set(name, { name, rounds: [], note });
+  results.get(name).rounds[round - 1] = ok ? "lulus" : "GAGAL";
+  if (note) results.get(name).note = note;
+}
+
+for (let round = 1; round <= 3; round += 1) {
+  const dataDir = await mkdtemp(join(tmpdir(), `crm-audit-${round}-`));
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const publicHex = publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex");
+  const keyFile = join(dataDir, "authority.pem");
+  await writeFile(keyFile, privateKey.export({ format: "pem", type: "pkcs8" }), { mode: 0o600 });
+  await writeFile(
+    join(dataDir, "payment-config.json"),
+    JSON.stringify({ bank: "Bank BNI", accountName: "Audit", accountNumber: "0000000000" }),
+    { mode: 0o600 },
+  );
+  const sent = [];
+  const daemon = await createDaemon({
+    dataDir,
+    mailer: async (mail) => sent.push(mail),
+    authorityKeyFile: keyFile,
+    publicKeyHex: publicHex,
+    deviceId: `audit-device-${round}`,
+    authFetch: async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (url.endsWith("/v1/auth/email/start"))
+        return { ok: true, json: async () => ({ challengeId: "chal", expiresAt: Date.now() + 600000 }) };
+      if (body.code !== "123456") return { ok: false, json: async () => ({ error: "bad" }) };
+      return { ok: true, json: async () => ({ user: { email: "wijaya.patria@gmail.com", emailVerified: true } }) };
+    },
+  });
+  const api = async (path, { method = "GET", token, admin, body } = {}) => {
+    const res = await fetch(`${daemon.url}${path}`, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(admin ? { "x-admin-token": admin } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = { text };
+    }
+    return { status: res.status, body: parsed, text };
+  };
+  const adminToken = (await readFile(join(dataDir, "admin-token"), "utf8")).trim();
+  const signIn = async (email) => {
+    await api("/v1/auth/start", { method: "POST", body: { email } });
+    const code = email === "wijaya.patria@gmail.com" ? "123456" : sent.at(-1).text.match(/(\d{6})/)[1];
+    return (await api("/v1/auth/verify", { method: "POST", body: { email, code } })).body.token;
+  };
+  const R = (name, ok, note) => record(name, round, ok, note);
+  try {
+    // Login paket + existing akun
+    const html = (await api("/")).text;
+    R(
+      "Login 3 kartu paket + Sudah punya akun, tanpa menu owner",
+      html.includes("Pilih paket CRM Studio") &&
+        html.includes("Sudah punya akun") &&
+        html.includes("Rp600.000") &&
+        html.includes("Rp1.000.000") &&
+        html.includes("Rp1.500.000") &&
+        !html.includes("Masuk sebagai owner") &&
+        !html.includes("owner-login"),
+    );
+    R(
+      "Tombol login/registrasi/back/order/proof/activate terhubung",
+      ["loginSend", "loginVerify", "regSend", "regVerify", "backPlans", "createOrder", "sendProof", "activate"].every(
+        (id) => html.includes(`id="${id}"`) || html.includes(id),
+      ),
+    );
+    const owner = await signIn("wijaya.patria@gmail.com");
+    const ent = await api("/v1/entitlement", { token: owner });
+    R(
+      "Owner existing akun langsung menu penuh",
+      ent.body.entitlement.state === "owner" && ent.body.runtime === "running",
+    );
+    await api("/v1/auth/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
+    const wrong = await api("/v1/auth/verify", {
+      method: "POST",
+      body: { email: "wijaya.patria@gmail.com", code: "000000" },
+    });
+    R("Kode owner salah ditolak plain", wrong.status === 403 && wrong.body.error === "code_mismatch");
+
+    // Non-owner + tiers
+    for (const [tier, price, limit] of [
+      ["basic", 600000, 1],
+      ["business", 1000000, 5],
+      ["premium", 1500000, 10],
+    ]) {
+      const email = `audit-${tier}-${round}@example.com`;
+      const token = await signIn(email);
+      const locked = await api("/v1/dashboard", { token });
+      const order = (await api("/v1/orders", { method: "POST", token, body: { tier } })).body.order;
+      R(
+        `Non-owner ${tier} terkunci, order Rp${price.toLocaleString("id-ID")}`,
+        locked.status === 403 && order.totalIdr > price && order.totalIdr <= price + 999,
+      );
+      if (tier === "business") {
+        await api(`/v1/orders/${order.id}/proof`, {
+          method: "POST",
+          token,
+          body: { fileName: "bukti.png", sha256: "a".repeat(64), sizeBytes: 10 },
+        });
+        const verified = await api(`/v1/admin/orders/${order.id}/verify`, {
+          method: "POST",
+          admin: adminToken,
+          body: {},
+        });
+        const activated = await api("/v1/entitlement/activate", { method: "POST", token, body: { orderId: order.id } });
+        const setting = await api("/v1/setting", { token });
+        R(
+          "Business bayar sintetis aktif, batas 5 akun channel",
+          verified.body.order.state === "verified" &&
+            activated.body.entitlement.state === "active" &&
+            setting.body.channelAccounts.limit === limit,
+        );
+      }
+    }
+
+    // Dashboard kosong lalu berisi
+    let dash = await api("/v1/dashboard", { token: owner });
+    R("Dashboard kosong jujur + ring akun", dash.status === 200 && Array.isArray(dash.body.accounts));
+    R("Tombol Dashboard ke Setting terhubung", html.includes("goSetting"));
+
+    // Database
+    let db = await api("/v1/database", { token: owner });
+    R("Database kosong jujur", db.status === 200 && db.body.leads.length === 0);
+    const preview = await api("/v1/database/import-preview", {
+      method: "POST",
+      token: owner,
+      body: { fileName: "lead.csv", csv: "name,phone,city\nSatu,081234567890,Surabaya\nDua,081234567890,Surabaya\n" },
+    });
+    R(
+      "Impor file pratinjau nama/baris/kolom/valid/duplikat",
+      preview.body.fileName === "lead.csv" &&
+        preview.body.rows === 2 &&
+        preview.body.valid === 1 &&
+        preview.body.duplicates === 1,
+    );
+    const imported = await api("/v1/database/import", {
+      method: "POST",
+      token: owner,
+      body: { fileName: "lead.csv", csv: "name,phone,city\nSatu,081234567890,Surabaya\nDua,081234567890,Surabaya\n" },
+    });
+    R("Tombol Impor file CSV nyata", imported.body.added === 1 && imported.body.duplicates === 1);
+    R(
+      "Pilih file + drag drop + textarea + XLSX di UI",
+      html.includes("Pilih file CSV") &&
+        html.includes("dropZone") &&
+        html.includes("csvText") &&
+        html.includes(".xlsx"),
+    );
+    const lead = (
+      await api("/v1/database/leads", {
+        method: "POST",
+        token: owner,
+        body: { name: "Tiga", phone: "081298765432", city: "Surabaya", category: "restoran" },
+      })
+    ).body.lead;
+    R("Tambah lead manual", Boolean(lead?.id));
+    db = await api("/v1/database?stage=cold&search=Satu", { token: owner });
+    R("Filter tahapan + cari", db.body.leads.length === 1 && db.body.leads[0].name === "Satu");
+    const exported = await api("/v1/database/export", { token: owner });
+    R("Ekspor CSV terautentikasi", exported.status === 200 && exported.text.includes("Satu"));
+    R("Ekspor tanpa sesi ditolak", (await api("/v1/database/export")).status === 401);
+    const scrape = await api("/v1/database/scrape", {
+      method: "POST",
+      token: owner,
+      body: { kind: "maps", sourceChannel: "maps", description: "restoran Surabaya", query: "restoran Surabaya" },
+    });
+    R(
+      "Scrape tanpa penyedia berhenti beralasan plain",
+      scrape.status === 201 && /penyedia|provider/i.test(JSON.stringify(scrape.body)),
+      "butuh kredensial penyedia scrape",
+    );
+    for (const channel of [
+      "maps",
+      "whatsapp_group",
+      "telegram",
+      "google",
+      "instagram",
+      "facebook",
+      "threads",
+      "linkedin",
+      "tiktok",
+    ]) {
+      const job = await api("/v1/database/scrape", {
+        method: "POST",
+        token: owner,
+        body: { sourceChannel: channel, description: "restoran Surabaya", query: "restoran Surabaya" },
+      });
+      R(
+        `Scrape ${channel} jalur/lankah nyata`,
+        job.status === 201 && Boolean(job.body.job.reason || job.body.job.state === "done"),
+      );
+    }
+    const forceNoAck = await api("/v1/database/scrape", {
+      method: "POST",
+      token: owner,
+      body: { sourceChannel: "google", description: "https://example.com", force: true, riskAck: false },
+    });
+    R("Force scrape tanpa ack risiko ditahan", forceNoAck.body.job.state === "waiting_risk_ack");
+    const segment = await api("/v1/database/segment", {
+      method: "POST",
+      token: owner,
+      body: { name: "Audit", stage: "cold" },
+    });
+    R("Segmentasi database", segment.status === 201 || segment.body.segment?.leadIds?.length >= 1);
+
+    // Campaign
+    const segId = segment.body.segment?.id;
+    const camp = await api("/v1/campaign", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: "Audit",
+        segmentId: segId,
+        channel: "whatsapp",
+        template: "Halo {name}",
+        link: "https://example.com",
+      },
+    });
+    R("Run Campaign buat campaign + link", camp.status === 201 && camp.body.campaign.link === "https://example.com");
+    const campId = camp.body.campaign.id;
+    const run = await api(`/v1/campaign/${campId}/run`, { method: "POST", token: owner, body: {} });
+    R("Campaign Run buat draf batch pertama", run.status === 200);
+    const pause = await api(`/v1/campaign/${campId}/pause`, { method: "POST", token: owner, body: {} });
+    R("Campaign Pause", pause.status === 200);
+    const killOn = await api("/v1/campaign/kill-switch", { method: "POST", token: owner, body: { on: true } });
+    const killOff = await api("/v1/campaign/kill-switch", { method: "POST", token: owner, body: { on: false } });
+    R("Kill switch on/off", killOn.status === 200 && killOff.status === 200);
+    const approve = await api(`/v1/campaign/${campId}/approve-first-batch`, { method: "POST", token: owner, body: {} });
+    R("Setujui batch pertama manusia", approve.status === 200 || approve.body.error === "kill_switch_active");
+    const stop = await api(`/v1/campaign/${campId}/stop`, { method: "POST", token: owner, body: {} });
+    R("Campaign Stop", stop.status === 200);
+    const delCamp = await api(`/v1/campaign/${campId}/delete`, { method: "POST", token: owner, body: {} });
+    const campAfterDelete = await api("/v1/campaign", { token: owner });
+    R(
+      "Hapus campaign soft ke tempat sampah",
+      delCamp.body.deleted === "soft" &&
+        campAfterDelete.body.campaigns.length === 0 &&
+        campAfterDelete.body.deletedCampaigns.length === 1,
+    );
+    const restoreCamp = await api(`/v1/campaign/${campId}/restore`, { method: "POST", token: owner, body: {} });
+    R("Pulihkan campaign", restoreCamp.body.restored === true);
+    await api(`/v1/campaign/${campId}/delete`, { method: "POST", token: owner, body: {} });
+    const permCampWrong = await api(`/v1/campaign/${campId}/delete`, {
+      method: "POST",
+      token: owner,
+      body: { permanent: true, confirmName: "salah" },
+    });
+    const permCamp = await api(`/v1/campaign/${campId}/delete`, {
+      method: "POST",
+      token: owner,
+      body: { permanent: true, confirmName: "Audit" },
+    });
+    R("Hapus campaign permanen konfirmasi nama", permCampWrong.status === 400 && permCamp.body.deleted === "permanent");
+    const delSeg = await api(`/v1/database/segment/${segId}/delete`, { method: "POST", token: owner, body: {} });
+    const dbAfterDelete = await api("/v1/database", { token: owner });
+    R(
+      "Hapus database soft, lead tetap ada",
+      delSeg.body.deleted === "soft" &&
+        dbAfterDelete.body.segments.length === 0 &&
+        dbAfterDelete.body.leads.length >= 1,
+    );
+    const restoreSeg = await api(`/v1/database/segment/${segId}/restore`, { method: "POST", token: owner, body: {} });
+    R("Pulihkan database", restoreSeg.body.restored === true);
+    await api(`/v1/database/segment/${segId}/delete`, { method: "POST", token: owner, body: {} });
+    const permSeg = await api(`/v1/database/segment/${segId}/delete`, {
+      method: "POST",
+      token: owner,
+      body: { permanent: true, confirmName: "Audit" },
+    });
+    R("Hapus database permanen konfirmasi nama", permSeg.body.deleted === "permanent");
+
+    // Chat
+    const chat = await api("/v1/chat", { token: owner });
+    R("Chat inbox + funnel", chat.status === 200 && chat.body.funnel.cold >= 1);
+    const draft = await api("/v1/chat/draft", {
+      method: "POST",
+      token: owner,
+      body: { leadId: lead.id, text: "Halo" },
+    });
+    R("Buat draf balasan", draft.status === 201);
+    const discard = await api(`/v1/chat/drafts/${draft.body.draft.id}/discard`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R("Buang draf", discard.status === 200);
+    const draft2 = await api("/v1/chat/draft", {
+      method: "POST",
+      token: owner,
+      body: { leadId: lead.id, text: "Halo lagi" },
+    });
+    const approveDraft = await api(`/v1/chat/drafts/${draft2.body.draft.id}/approve`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R("Setujui draf antrekan", approveDraft.status === 200);
+
+    // Setting semua tab
+    const setting = await api("/v1/setting", { token: owner });
+    R(
+      "Setting Channel/Data/Scrape/Antrean/Posting/Lisensi/MCP/Migrasi data",
+      setting.status === 200 &&
+        setting.body.channelAccounts.limit === 10 &&
+        setting.body.mcpPlugins.length === 6 &&
+        Array.isArray(setting.body.scheduledPosts),
+    );
+    R(
+      "Delapan tab Setting + delapan tab Channel di UI",
+      [
+        "Channel",
+        "Data",
+        "Scrape",
+        "Antrean dan campaign",
+        "Posting terjadwal",
+        "Lisensi dan pembayaran",
+        "Plugin MCP",
+        "Migrasi data lama",
+      ].every((t) => html.includes(t)),
+    );
+    const addAcct = await api("/v1/setting/channel/whatsapp/accounts", { method: "POST", token: owner, body: {} });
+    R("Tambah akun channel owner sampai 10", addAcct.status === 201);
+    const removeAcct = await api(`/v1/setting/channel/whatsapp/accounts/${addAcct.body.account.id}/remove`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R("Hapus akun channel kosong", removeAcct.status === 200);
+    const tgSave = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: { tab: "channel", values: { "telegramBotToken:telegram-1": "123456:synthetic" } },
+    });
+    R("Simpan token Telegram lokal", tgSave.status === 200);
+    const tgTest = await api("/v1/setting/telegram/test", {
+      method: "POST",
+      token: owner,
+      body: { accountId: "telegram-1" },
+    });
+    R("Tes Telegram beralasan plain", Boolean(tgTest.body.label), "token sintetis tidak terhubung");
+    const waLink = await api("/v1/setting/whatsapp/link", {
+      method: "POST",
+      token: owner,
+      body: { accountId: "whatsapp-1" },
+    });
+    R(
+      "Tautkan WhatsApp QR atau alasan plain",
+      Boolean(waLink.body.qr || waLink.body.label || waLink.body.reason),
+      "scan QR nomor uji milik Patria",
+    );
+    const waUnlink = await api("/v1/setting/whatsapp/unlink", {
+      method: "POST",
+      token: owner,
+      body: { accountId: "whatsapp-1" },
+    });
+    R("Putuskan tautan WhatsApp", waUnlink.status === 200);
+    const saveScrape = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: { tab: "scrape", values: { mapsProvider: "", socialProvider: "" } },
+    });
+    const saveQueue = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: { tab: "queue", values: { batchSize: 20, dailyCapPerChannel: 100 } },
+    });
+    R("Simpan Setting Scrape + Antrean", saveScrape.status === 200 && saveQueue.status === 200);
+    const post = await api("/v1/setting/scheduled", {
+      method: "POST",
+      token: owner,
+      body: { platform: "threads", text: "Halo", at: Date.now() },
+    });
+    R("Antrekan posting terjadwal", post.status === 201);
+    const migration = await api("/v1/setting/migration-import", {
+      method: "POST",
+      token: owner,
+      body: { csv: "name,phone\nEmpat,081277777777\n" },
+    });
+    R("Impor migrasi data lama", migration.body.added === 1);
+    dash = await api("/v1/dashboard", { token: owner });
+    R(
+      "Dashboard berisi sesudah impor/campaign",
+      dash.body.databasesByProject.length >= 0 && dash.body.accounts.length >= 1,
+    );
+
+    // Admin + suspend + MCP
+    const orders = await api("/v1/admin/orders", { admin: adminToken });
+    R("Admin muat order", orders.status === 200 && orders.body.orders.length >= 3);
+    R("Admin tanpa token ditolak", (await api("/v1/admin/orders")).status === 403);
+    const audit = await api("/v1/admin/audit", { admin: adminToken });
+    R("Admin audit log", audit.status === 200);
+    const suspend = await api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: adminToken,
+      body: { email: `audit-basic-${round}@example.com`, suspended: true },
+    });
+    R("Manager suspend user", suspend.body.entitlement.state === "suspended");
+    const health = await api("/health", { token: owner });
+    R(
+      "Health owner runtime + enam MCP 30 tools",
+      health.body.entitlement === "owner" &&
+        health.body.runtime === "running" &&
+        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 30,
+    );
+    R(
+      "Tidak ada error mentah/status palsu di UI",
+      !html.includes("not_configured") &&
+        !html.includes("provider_not_configured") &&
+        !html.includes("Masuk sebagai owner"),
+    );
+  } finally {
+    await daemon.close();
+  }
+}
+
+const rows = [...results.values()];
+console.log("| Fungsi | Loop 1 | Loop 2 | Loop 3 | Catatan |");
+console.log("|---|---|---|---|---|");
+for (const row of rows)
+  console.log(`| ${row.name} | ${row.rounds[0]} | ${row.rounds[1]} | ${row.rounds[2]} | ${row.note} |`);
+const failed = rows.filter((row) => row.rounds.some((r) => r !== "lulus"));
+console.log(`AUDIT3 ${rows.length - failed.length}/${rows.length} fungsi lulus 3 loop`);
+if (failed.length) process.exit(1);

@@ -300,3 +300,120 @@ test("channel account cards: tier limits, downgrade kept, unavailable honest", a
   view = await runtime.channelAccountsView(owner);
   assert.equal(view.channels.whatsapp.accounts.length, 9);
 });
+
+function storedZip(files) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc32 = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nameBuf = Buffer.from(name);
+    const data = Buffer.from(text);
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    locals.push(local, nameBuf, data);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(central, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const centralSize = centrals.reduce((sum, b) => sum + b.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(Object.keys(files).length, 8);
+  eocd.writeUInt16LE(Object.keys(files).length, 10);
+  eocd.writeUInt32LE(centralSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, ...centrals, eocd]);
+}
+
+test("local file import preview: csv, xlsx, empty, wrong columns, duplicates", async () => {
+  const f = await fixture();
+  try {
+    const token = await f.signIn("wijaya.patria@gmail.com");
+    const csv =
+      "name,phone,email,city\nSatu,081234567890,satu@example.com,Surabaya\nDua,081234567890,dua@example.com,Surabaya\nRusak,123,bukan-email,Surabaya\n";
+    let res = await f.api("/v1/database/import-preview", {
+      method: "POST",
+      token,
+      body: { fileName: "lead.csv", csv },
+    });
+    assert.equal(res.body.fileName, "lead.csv");
+    assert.equal(res.body.rows, 3);
+    assert.equal(res.body.columnCount, 4);
+    assert.equal(res.body.valid, 1);
+    assert.equal(res.body.invalid, 1);
+    assert.equal(res.body.duplicates, 1);
+
+    res = await f.api("/v1/database/import-preview", {
+      method: "POST",
+      token,
+      body: { fileName: "kosong.csv", csv: "" },
+    });
+    assert.equal(res.body.empty, true);
+    res = await f.api("/v1/database/import", { method: "POST", token, body: { fileName: "kosong.csv", csv: "" } });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "file_empty");
+
+    res = await f.api("/v1/database/import-preview", {
+      method: "POST",
+      token,
+      body: { fileName: "salah.csv", csv: "foo,bar\n1,2\n" },
+    });
+    assert.equal(res.body.wrongColumns, true);
+    res = await f.api("/v1/database/import", {
+      method: "POST",
+      token,
+      body: { fileName: "salah.csv", csv: "foo,bar\n1,2\n" },
+    });
+    assert.equal(res.body.error, "wrong_columns");
+
+    const xlsx = storedZip({
+      "xl/sharedStrings.xml":
+        "<sst><si><t>name</t></si><si><t>phone</t></si><si><t>Tiga</t></si><si><t>081298765432</t></si></sst>",
+      "xl/worksheets/sheet1.xml":
+        '<worksheet><sheetData><row><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c></row></sheetData></worksheet>',
+    });
+    res = await f.api("/v1/database/import-preview", {
+      method: "POST",
+      token,
+      body: { fileName: "lead.xlsx", xlsxBase64: xlsx.toString("base64") },
+    });
+    assert.equal(res.body.rows, 1);
+    assert.equal(res.body.valid, 1);
+    res = await f.api("/v1/database/import", {
+      method: "POST",
+      token,
+      body: { fileName: "lead.xlsx", xlsxBase64: xlsx.toString("base64") },
+    });
+    assert.equal(res.body.added, 1);
+    res = await f.api("/v1/database/import", { method: "POST", token, body: { fileName: "lead.csv", csv } });
+    assert.equal(res.body.added, 2);
+    assert.equal(res.body.duplicates, 1);
+    assert.equal(res.body.invalid, 1);
+  } finally {
+    await f.daemon.close();
+  }
+});
