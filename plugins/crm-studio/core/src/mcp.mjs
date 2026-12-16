@@ -15,7 +15,8 @@ export const MCP_PLUGINS = Object.freeze({
     description: "Scrape jobs, CSV import, lead database",
     tools: {
       scrape_start: {
-        description: "Create a Maps/social scrape job. Without a configured provider the job is provider_not_configured; no fake results.",
+        description:
+          "Create a Maps/social scrape job. Without a configured provider the job is provider_not_configured; no fake results.",
         inputSchema: obj({ kind: str, query: str, city: str }),
         run: (runtime, args) => runtime.scrapeStart(args),
       },
@@ -25,12 +26,14 @@ export const MCP_PLUGINS = Object.freeze({
         run: (runtime, args) => runtime.scrapeStatus(args.jobId ?? null),
       },
       import_csv: {
-        description: "Import leads from CSV text (name,phone,email,city,category,address,website). Dedupes, invalid rows become Tidak valid.",
+        description:
+          "Import leads from CSV text (name,phone,email,city,category,address,website). Dedupes, invalid rows become Tidak valid.",
         inputSchema: obj({ csv: str }, ["csv"]),
         run: (runtime, args) => runtime.importCsv(String(args.csv ?? "")),
       },
       list_leads: {
-        description: "List leads with R22 filters: stage (cold/warm/hot/tunda/blokir/tidak_valid), campaignId (handling campaign), search. Max 500.",
+        description:
+          "List leads with R22 filters: stage (cold/warm/hot/tunda/blokir/tidak_valid), campaignId (handling campaign), search. Max 500.",
         inputSchema: obj({ stage: str, campaignId: str, search: str, limit: num }),
         run: (runtime, args) => runtime.listLeads(args),
       },
@@ -160,12 +163,14 @@ export const MCP_PLUGINS = Object.freeze({
         run: (runtime) => runtime.dashboard(),
       },
       create_campaign: {
-        description: "Create a campaign from a segment or lead ids. First batch needs human UI approval before any send.",
+        description:
+          "Create a campaign from a segment or lead ids. First batch needs human UI approval before any send.",
         inputSchema: obj({ name: str, segmentId: str, channel: str, template: str }, ["name"]),
         run: (runtime, args) => runtime.createCampaign(args),
       },
       start_campaign: {
-        description: "Run a campaign: first batch becomes approval drafts; after UI approval the rest queues through guardrails.",
+        description:
+          "Run a campaign: first batch becomes approval drafts; after UI approval the rest queues through guardrails.",
         inputSchema: obj({ campaignId: str }, ["campaignId"]),
         run: (runtime, args) => runtime.runCampaign(args.campaignId),
       },
@@ -204,11 +209,16 @@ export const MCP_TOOL_COUNTS = Object.freeze(
  */
 export async function handleMcp(pluginId, message, runtime) {
   const plugin = MCP_PLUGINS[pluginId];
-  if (!plugin) return { status: 404, body: { jsonrpc: "2.0", id: message?.id ?? null, error: { code: -32601, message: `unknown_plugin:${pluginId}` } } };
+  if (!plugin)
+    return {
+      status: 404,
+      body: { jsonrpc: "2.0", id: message?.id ?? null, error: { code: -32601, message: `unknown_plugin:${pluginId}` } },
+    };
   const { id = null, method, params = {} } = message ?? {};
   const reply = (result) => ({ status: 200, body: { jsonrpc: "2.0", id, result } });
   const fail = (code, text) => ({ status: 200, body: { jsonrpc: "2.0", id, error: { code, message: text } } });
-  if (method === "notifications/initialized" || method === "notifications/cancelled") return { status: 202, body: null };
+  if (method === "notifications/initialized" || method === "notifications/cancelled")
+    return { status: 202, body: null };
   if (method === "initialize") {
     return reply({
       protocolVersion: params.protocolVersion ?? "2025-03-26",

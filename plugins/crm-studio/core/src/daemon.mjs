@@ -37,10 +37,10 @@ import {
   uniqueNominal,
   verifyEntitlementToken,
 } from "./entitlement.mjs";
-import { acquireDaemonLock, clearDaemonInfo, ensureDir, JsonStore, writeDaemonInfo } from "./store.mjs";
-import { adminHtml, appHtml } from "./ui.mjs";
 import { handleMcp, MCP_PLUGIN_IDS, MCP_TOOL_COUNTS } from "./mcp.mjs";
 import { CrmRuntime } from "./runtime.mjs";
+import { acquireDaemonLock, clearDaemonInfo, ensureDir, JsonStore, writeDaemonInfo } from "./store.mjs";
+import { adminHtml, appHtml } from "./ui.mjs";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -267,7 +267,13 @@ export async function createDaemon(options) {
       if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return json(res, 403, { error: "bad_host" });
 
       if (method === "GET" && path === "/health") {
-        return json(res, 200, { ok: true, runtime: runtimeState, taxMode: TAX_MODE, mcpPlugins: MCP_PLUGIN_IDS, mcpToolCounts: MCP_TOOL_COUNTS });
+        return json(res, 200, {
+          ok: true,
+          runtime: runtimeState,
+          taxMode: TAX_MODE,
+          mcpPlugins: MCP_PLUGIN_IDS,
+          mcpToolCounts: MCP_TOOL_COUNTS,
+        });
       }
       if (method === "GET" && (path === "/" || path === "/app")) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -527,8 +533,7 @@ export async function createDaemon(options) {
         if (!safeEqualHex(hashSecret(presented), hashSecret(mcpToken)))
           return json(res, 401, { error: "mcp_unauthorized" });
         const entitlement = installationEntitlement();
-        if (!entitlement.runtime)
-          return json(res, 403, { error: "entitlement_locked", state: entitlement.state });
+        if (!entitlement.runtime) return json(res, 403, { error: "entitlement_locked", state: entitlement.state });
         if (runtimeState === "stopped") {
           runtime.startWorker();
           runtimeState = "running";
@@ -579,25 +584,38 @@ export async function createDaemon(options) {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
               return res.end(runtime.exportCsv());
             }
-            if (method === "POST" && rest === "/leads") return json(res, 201, { lead: await runtime.addLead(await readJson(req)) });
+            if (method === "POST" && rest === "/leads")
+              return json(res, 201, { lead: await runtime.addLead(await readJson(req)) });
             if (method === "POST" && rest === "/import") {
               const body = await readJson(req);
               return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), body.source ?? "csv"));
             }
-            if (method === "POST" && rest === "/scrape") return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
-            if (method === "POST" && rest === "/segment") return json(res, 201, { segment: await runtime.segmentLeads(await readJson(req)) });
+            if (method === "POST" && rest === "/scrape")
+              return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
+            if (method === "POST" && rest === "/segment")
+              return json(res, 201, { segment: await runtime.segmentLeads(await readJson(req)) });
             const leadMatch = rest.match(/^\/leads\/([0-9a-f-]+)\/(stage|tag|score)$/);
             if (method === "POST" && leadMatch) {
               const body = await readJson(req);
-              if (leadMatch[2] === "stage") return json(res, 200, { lead: await runtime.advanceStage(leadMatch[1], body.stage) });
-              if (leadMatch[2] === "tag") return json(res, 200, { lead: await runtime.tagLead(leadMatch[1], body.tag) });
+              if (leadMatch[2] === "stage")
+                return json(res, 200, { lead: await runtime.advanceStage(leadMatch[1], body.stage) });
+              if (leadMatch[2] === "tag")
+                return json(res, 200, { lead: await runtime.tagLead(leadMatch[1], body.tag) });
               return json(res, 200, await runtime.scoreLead(leadMatch[1]));
             }
           }
           if (menu === "campaign") {
             if (method === "GET" && rest === "")
-              return json(res, 200, { menu, campaigns: runtime.listCampaigns(), segments: runtime.listSegments(), killSwitch: runtime.data.killSwitch, quietHours: runtime.dashboard().quietHours, channels: runtime.channelStatus() });
-            if (method === "POST" && rest === "") return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+              return json(res, 200, {
+                menu,
+                campaigns: runtime.listCampaigns(),
+                segments: runtime.listSegments(),
+                killSwitch: runtime.data.killSwitch,
+                quietHours: runtime.dashboard().quietHours,
+                channels: runtime.channelStatus(),
+              });
+            if (method === "POST" && rest === "")
+              return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
             if (method === "POST" && rest === "/kill-switch") {
               const body = await readJson(req);
               return json(res, 200, await runtime.setKillSwitch(Boolean(body.on), { viaUi: true }));
@@ -606,8 +624,11 @@ export async function createDaemon(options) {
             if (method === "POST" && campaignMatch) {
               const [, id, action] = campaignMatch;
               if (action === "run") return json(res, 200, await runtime.runCampaign(id));
-              if (action === "approve-first-batch") return json(res, 200, await runtime.approveFirstBatch(id, { viaUi: true }));
-              return json(res, 200, { campaign: await runtime.setCampaignState(id, action === "pause" ? "paused" : "stopped") });
+              if (action === "approve-first-batch")
+                return json(res, 200, await runtime.approveFirstBatch(id, { viaUi: true }));
+              return json(res, 200, {
+                campaign: await runtime.setCampaignState(id, action === "pause" ? "paused" : "stopped"),
+              });
             }
           }
           if (menu === "chat") {
@@ -626,16 +647,27 @@ export async function createDaemon(options) {
             }
             const draftMatch = rest.match(/^\/drafts\/([0-9a-f-]+)\/(approve|discard)$/);
             if (method === "POST" && draftMatch)
-              return json(res, 200, { draft: await runtime.decideDraft(draftMatch[1], draftMatch[2] === "approve", { viaUi: true }) });
+              return json(res, 200, {
+                draft: await runtime.decideDraft(draftMatch[1], draftMatch[2] === "approve", { viaUi: true }),
+              });
           }
           if (menu === "setting") {
             if (method === "GET" && rest === "")
-              return json(res, 200, { menu, ...runtime.getSettings(), entitlement, email, taxMode: TAX_MODE, mcpPlugins: MCP_PLUGIN_IDS, mcpToolCounts: MCP_TOOL_COUNTS });
+              return json(res, 200, {
+                menu,
+                ...runtime.getSettings(),
+                entitlement,
+                email,
+                taxMode: TAX_MODE,
+                mcpPlugins: MCP_PLUGIN_IDS,
+                mcpToolCounts: MCP_TOOL_COUNTS,
+              });
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
               return json(res, 200, await runtime.setSetting(body.tab, body.values ?? {}));
             }
-            if (method === "POST" && rest === "/scheduled") return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
+            if (method === "POST" && rest === "/scheduled")
+              return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
             if (method === "POST" && rest === "/migration-import") {
               const body = await readJson(req);
               return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), "old_migration"));

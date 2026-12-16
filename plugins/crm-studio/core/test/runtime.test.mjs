@@ -28,7 +28,11 @@ async function fixture(now = DAYTIME) {
   const api = async (path, { method = "GET", token, body, headers = {} } = {}) => {
     const res = await fetch(`${daemon.url}${path}`, {
       method,
-      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
@@ -120,11 +124,22 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     assert.match(await exported.text(), /Warung Sintetis A/);
 
     // Scrape without provider: honest job state, no fake leads.
-    const scrape = await api("/v1/database/scrape", { method: "POST", token, body: { kind: "maps", query: "restoran", city: "Surabaya" } });
+    const scrape = await api("/v1/database/scrape", {
+      method: "POST",
+      token,
+      body: { kind: "maps", query: "restoran", city: "Surabaya" },
+    });
     assert.equal(scrape.body.job.state, "provider_not_configured");
 
     // Six MCP plugins: initialize + tools/list counts + real calls.
-    assert.deepEqual(MCP_PLUGIN_IDS, ["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"]);
+    assert.deepEqual(MCP_PLUGIN_IDS, [
+      "crm-scrape",
+      "crm-segment",
+      "crm-followup",
+      "crm-channels",
+      "crm-memory",
+      "crm-dashboard",
+    ]);
     for (const plugin of MCP_PLUGIN_IDS) {
       const init = await mcp(plugin, "initialize", { protocolVersion: "2025-03-26" });
       assert.equal(init.body.result.serverInfo.name, plugin);
@@ -135,15 +150,19 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     assert.equal(leads.length, 3);
     const scored = (await call("crm-segment", "score_lead", { leadId: leads[0].id })).data;
     assert.ok(scored.score >= 40);
-    const segment = (await call("crm-segment", "segment_leads", { name: "Resto Surabaya sintetis", city: "Surabaya", stage: "cold" })).data;
+    const segment = (
+      await call("crm-segment", "segment_leads", { name: "Resto Surabaya sintetis", city: "Surabaya", stage: "cold" })
+    ).data;
     assert.equal(segment.leadIds.length, 2);
 
-    const campaign = (await call("crm-dashboard", "create_campaign", {
-      name: "Campaign sintetis",
-      segmentId: segment.id,
-      channel: "whatsapp",
-      template: "Halo {name}",
-    })).data;
+    const campaign = (
+      await call("crm-dashboard", "create_campaign", {
+        name: "Campaign sintetis",
+        segmentId: segment.id,
+        channel: "whatsapp",
+        template: "Halo {name}",
+      })
+    ).data;
     const run = (await call("crm-dashboard", "start_campaign", { campaignId: campaign.id })).data;
     assert.equal(run.drafted, 2);
     assert.equal(run.campaign.state, "awaiting_approval");
@@ -179,7 +198,8 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     assert.ok(blocked.outbox.every((item) => item.state !== "queued"));
 
     // Draft approval UI-only.
-    const draft = (await call("crm-followup", "draft_followup", { leadId: leads[0].id, text: "Follow-up sintetis" })).data;
+    const draft = (await call("crm-followup", "draft_followup", { leadId: leads[0].id, text: "Follow-up sintetis" }))
+      .data;
     const decided = await api(`/v1/chat/drafts/${draft.id}/approve`, { method: "POST", token, body: {} });
     assert.equal(decided.body.draft.state, "approved");
 
@@ -192,7 +212,16 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
 
     // Setting eight tabs.
     const setting = await api("/v1/setting", { token });
-    assert.deepEqual(setting.body.tabs, ["whatsapp", "data", "scrape", "queue", "scheduled", "licence", "mcp", "migration"]);
+    assert.deepEqual(setting.body.tabs, [
+      "whatsapp",
+      "data",
+      "scrape",
+      "queue",
+      "scheduled",
+      "licence",
+      "mcp",
+      "migration",
+    ]);
     const saved = await api("/v1/setting", { method: "PUT", token, body: { tab: "queue", values: { batchSize: 5 } } });
     assert.equal(saved.body.settings.queue.batchSize, 5);
   } finally {
