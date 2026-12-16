@@ -26,6 +26,7 @@
   font-size: var(--openbot-text-display);
   font-weight: var(--openbot-weight-bold);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .crm-posting-description {
   color: var(--openbot-text-secondary);

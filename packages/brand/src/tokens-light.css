@@ -78,71 +78,75 @@
 
   /* The same hue 210 as the dark accent. The fill keeps its value, so a button looks the same
      in both themes; text and hover go darker for contrast (accent-text 5.3:1 on the canvas). */
-  --openbot-accent-hover: #006ad4;
-  --openbot-accent-text: #0064c8;
-  --openbot-accent-soft: rgba(0, 124, 247, 0.12);
-  --openbot-accent-strong: rgba(0, 124, 247, 0.26);
+  --openbot-accent: #4a739e;
+  --openbot-accent-hover: #466e96;
+  --openbot-accent-text: #3f6fa8;
+  --openbot-accent-soft: rgba(74, 115, 158, 0.12);
+  --openbot-accent-strong: rgba(74, 115, 158, 0.26);
+  --openbot-button-primary: #4a739e;
+  --openbot-button-primary-hover: #466e96;
+  --openbot-text-on-accent: #ffffff;
 
   /* Chart series: darker steps of the dark-palette hues, so each series reads on white.
      Not yet checked with the dataviz palette validator in light mode. */
-  --openbot-chart-series-codex: #8e4fc0;
-  --openbot-chart-series-grok: #16849b;
-  --openbot-chart-storage-workspaces: #2f74c9;
-  --openbot-chart-storage-files: #c64d1d;
-  --openbot-chart-storage-chats: #148a61;
-  --openbot-chart-storage-downloads: #6f62d6;
-  --openbot-chart-storage-runtimes: #a86f00;
+  --openbot-chart-series-codex: #9a7ab8;
+  --openbot-chart-series-grok: #4a8a9a;
+  --openbot-chart-storage-workspaces: #5b8ec4;
+  --openbot-chart-storage-files: #c47a5b;
+  --openbot-chart-storage-chats: #5da87c;
+  --openbot-chart-storage-downloads: #8a82c4;
+  --openbot-chart-storage-runtimes: #b08a4a;
 
   /* Status fills keep their hue. Status text is darker, for AA on white. */
-  --openbot-success: #1fa85a;
-  --openbot-success-text: #187a41;
-  --openbot-success-soft: rgba(31, 168, 90, 0.12);
-  --openbot-success-wash: rgba(31, 168, 90, 0.06);
-  --openbot-warning: #f08a00;
-  --openbot-warning-text: #9c5200;
-  --openbot-warning-soft: rgba(240, 138, 0, 0.14);
-  /* CRM Studio funnel stage colours. Same values as the dark theme. */
-  --openbot-crm-stage-cold: #007cf7;
-  --openbot-crm-stage-warm: #ff9412;
-  --openbot-crm-stage-hot: #800000;
-  --openbot-crm-stage-blokir: #444444;
-  --openbot-approval-badge-soft: rgba(240, 138, 0, 0.18);
-  --openbot-danger: #e8222d;
-  --openbot-danger-hover: #f04a53;
-  --openbot-danger-text: #c0141d;
-  --openbot-danger-soft: rgba(232, 34, 45, 0.12);
-  --openbot-danger-soft-hover: rgba(232, 34, 45, 0.2);
-  --openbot-danger-focus: rgba(232, 34, 45, 0.36);
-  --openbot-danger-border: rgba(232, 34, 45, 0.45);
+  --openbot-success: #4c7a52;
+  --openbot-success-text: #3d7a56;
+  --openbot-success-soft: rgba(76, 122, 82, 0.12);
+  --openbot-success-wash: rgba(76, 122, 82, 0.06);
+  --openbot-warning: #8f7046;
+  --openbot-warning-text: #8a5f28;
+  --openbot-warning-soft: rgba(143, 112, 70, 0.14);
+  /* CRM funnel pastel stage colours, light steps of the dark hues. */
+  --openbot-crm-stage-cold: #4a739e;
+  --openbot-crm-stage-warm: #8f7046;
+  --openbot-crm-stage-hot: #a65555;
+  --openbot-crm-stage-blokir: #6e6e6e;
+  --openbot-approval-badge-soft: rgba(143, 112, 70, 0.18);
+  --openbot-danger: #a84a52;
+  --openbot-danger-hover: #9c424c;
+  --openbot-danger-text: #96404a;
+  --openbot-danger-soft: rgba(168, 74, 82, 0.12);
+  --openbot-danger-soft-hover: rgba(168, 74, 82, 0.2);
+  --openbot-danger-focus: rgba(168, 74, 82, 0.36);
+  --openbot-danger-border: rgba(168, 74, 82, 0.45);
 
-  --openbot-question-option: #16849b;
-  --openbot-question-option-soft: rgba(22, 132, 155, 0.12);
-  --openbot-question-option-hover: rgba(22, 132, 155, 0.18);
-  --openbot-question-option-pressed: rgba(22, 132, 155, 0.24);
-  --openbot-question-badge-text: #0f6a7d;
-  --openbot-question-badge-soft: rgba(22, 132, 155, 0.14);
-  --openbot-message-badge-text: #0a5fb8;
-  --openbot-message-badge-soft: rgba(0, 124, 247, 0.12);
-  --openbot-badge-new: #e0004a;
-  --openbot-badge-new-soft: rgba(224, 0, 74, 0.12);
+  --openbot-question-option: #4a8a9a;
+  --openbot-question-option-soft: rgba(74, 138, 154, 0.12);
+  --openbot-question-option-hover: rgba(74, 138, 154, 0.18);
+  --openbot-question-option-pressed: rgba(74, 138, 154, 0.24);
+  --openbot-question-badge-text: #3d7a8a;
+  --openbot-question-badge-soft: rgba(74, 138, 154, 0.14);
+  --openbot-message-badge-text: #3f6fa8;
+  --openbot-message-badge-soft: rgba(74, 115, 158, 0.12);
+  --openbot-badge-new: #b85c7a;
+  --openbot-badge-new-soft: rgba(184, 92, 122, 0.12);
 
   /* File references: the hues of the dark palette, darker so the name reads on white. */
-  --openbot-file-blue: #1a66c4;
-  --openbot-file-blue-soft: rgba(31, 111, 209, 0.12);
-  --openbot-file-yellow: #9c5200;
-  --openbot-file-yellow-soft: rgba(240, 138, 0, 0.14);
-  --openbot-file-orange: #a8521a;
-  --openbot-file-orange-soft: rgba(181, 90, 31, 0.12);
-  --openbot-file-teal: #127589;
-  --openbot-file-teal-soft: rgba(22, 132, 155, 0.12);
-  --openbot-file-green: #187a41;
-  --openbot-file-green-soft: rgba(31, 168, 90, 0.12);
-  --openbot-file-red: #c0141d;
-  --openbot-file-red-soft: rgba(232, 34, 45, 0.12);
-  --openbot-file-pink: #a3478f;
-  --openbot-file-pink-soft: rgba(163, 71, 143, 0.12);
-  --openbot-file-default: #0064c8;
-  --openbot-file-default-soft: rgba(0, 124, 247, 0.12);
+  --openbot-file-blue: #4a739e;
+  --openbot-file-blue-soft: rgba(74, 115, 158, 0.12);
+  --openbot-file-yellow: #8a5f28;
+  --openbot-file-yellow-soft: rgba(143, 112, 70, 0.14);
+  --openbot-file-orange: #a86a4a;
+  --openbot-file-orange-soft: rgba(168, 106, 74, 0.12);
+  --openbot-file-teal: #3d7a8a;
+  --openbot-file-teal-soft: rgba(74, 138, 154, 0.12);
+  --openbot-file-green: #3d7a56;
+  --openbot-file-green-soft: rgba(76, 122, 82, 0.12);
+  --openbot-file-red: #96404a;
+  --openbot-file-red-soft: rgba(168, 74, 82, 0.12);
+  --openbot-file-pink: #9a6a8e;
+  --openbot-file-pink-soft: rgba(154, 106, 142, 0.12);
+  --openbot-file-default: #3f6fa8;
+  --openbot-file-default-soft: rgba(74, 115, 158, 0.12);
 
   --openbot-data-table-border: #e3e3e6;
   --openbot-data-table-header-text: #6b6b70;

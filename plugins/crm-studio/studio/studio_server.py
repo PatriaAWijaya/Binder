@@ -116,21 +116,21 @@ ONBOARDING_PATH = Path(os.environ.get(
 
 CSS = """
 :root{
---openbot-bg-canvas:#141414;--openbot-bg-frame:#0d0d0d;
---openbot-bg-sidebar:#111111;--openbot-bg-surface:#262626;
---openbot-bg-surface-raised:#2f2f2f;--openbot-bg-control:#2f2f2f;
---openbot-bg-control-hover:#353535;--openbot-bg-control-active:#3b3b3b;
+--openbot-bg-canvas:#101010;--openbot-bg-frame:#0a0a0a;
+--openbot-bg-sidebar:#0d0d0d;--openbot-bg-surface:#2b2b2b;
+--openbot-bg-surface-raised:#353535;--openbot-bg-control:#353535;
+--openbot-bg-control-hover:#3b3b3b;--openbot-bg-control-active:#404040;
 --openbot-text-primary:#ffffff;--openbot-text-secondary:#dcdcdc;
---openbot-text-muted:#9d9d9d;
---openbot-accent:#007cf7;--openbot-accent-hover:#1f8fff;
---openbot-accent-text:#42a0ff;--openbot-accent-soft:rgba(0,124,247,0.16);
---openbot-success:#31cf76;--openbot-success-soft:rgba(49,207,118,0.12);
---openbot-warning:#ff9412;--openbot-warning-soft:rgba(255,148,18,0.12);
---openbot-danger:#fd2f3b;--openbot-danger-text:#ff6069;
---openbot-border:rgba(255,255,255,0.09);
---openbot-border-strong:rgba(255,255,255,0.13);
---openbot-bg-sheet:#2b2b2b;--openbot-bg-grouped:#282828;
---openbot-border-grouped:#3d3d3f;--openbot-radius-grouped:16px}
+--openbot-text-muted:#b0b0b0;
+--openbot-accent:#7fb3e8;--openbot-accent-hover:#93c0ec;
+--openbot-accent-text:#9cc4ee;--openbot-accent-soft:rgba(127,179,232,0.16);
+--openbot-success:#8fd0a8;--openbot-success-soft:rgba(143,208,168,0.14);
+--openbot-warning:#f2c48d;--openbot-warning-soft:rgba(242,196,141,0.14);
+--openbot-danger:#f0a3ab;--openbot-danger-text:#f5b3b8;
+--openbot-border:rgba(255,255,255,0.125);
+--openbot-border-strong:rgba(255,255,255,0.18);
+--openbot-bg-sheet:#313131;--openbot-bg-grouped:#2e2e2e;
+--openbot-border-grouped:#4a4a4c;--openbot-radius-grouped:16px}
 :root[data-openbot-color-scheme="light"]{color-scheme:light;
 --openbot-bg-canvas:#f5f5f6;--openbot-bg-frame:#e8e8eb;
 --openbot-bg-sidebar:#f5f5f6;--openbot-bg-surface:#ffffff;
@@ -138,11 +138,11 @@ CSS = """
 --openbot-bg-control-hover:#f0f0f2;--openbot-bg-control-active:#e8e8eb;
 --openbot-text-primary:#141414;--openbot-text-secondary:#3a3a3c;
 --openbot-text-muted:#6b6b70;
---openbot-accent:#007cf7;--openbot-accent-hover:#006ad4;
---openbot-accent-text:#0064c8;--openbot-accent-soft:rgba(0,124,247,0.12);
---openbot-success:#1fa85a;--openbot-success-soft:rgba(31,168,90,0.12);
---openbot-warning:#f08a00;--openbot-warning-soft:rgba(240,138,0,0.14);
---openbot-danger:#e8222d;--openbot-danger-text:#c0141d;
+--openbot-accent:#4a739e;--openbot-accent-hover:#466e96;
+--openbot-accent-text:#3f6fa8;--openbot-accent-soft:rgba(74,115,158,0.12);
+--openbot-success:#4c7a52;--openbot-success-soft:rgba(76,122,82,0.12);
+--openbot-warning:#8f7046;--openbot-warning-soft:rgba(143,112,70,0.14);
+--openbot-danger:#a84a52;--openbot-danger-text:#96404a;
 --openbot-border:rgba(20,20,20,0.07);
 --openbot-border-strong:rgba(20,20,20,0.1);
 --openbot-bg-sheet:#ffffff;--openbot-bg-grouped:#ffffff;
@@ -339,16 +339,16 @@ form.filter-database .filter-actions{grid-column:1 / -1}
 .paket-card p{margin:0}
 .paket-card .harga{font-weight:700}
 .paket-dipilih{border:2px solid var(--openbot-accent);box-shadow:0 0 0 3px var(--openbot-accent-soft)}
-.lencana-best{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--openbot-accent);color:#fff;font-weight:700;font-size:14px;padding:4px 14px;border-radius:999px;white-space:nowrap}
+.lencana-best{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--openbot-accent);color:var(--openbot-text-on-accent,#16222e);font-weight:700;font-size:14px;padding:4px 14px;border-radius:999px;white-space:nowrap}
 .paket-tombol{display:inline-block;margin-top:12px;padding:8px 18px;border:1px solid var(--openbot-border-strong);border-radius:8px;background:var(--openbot-bg-control);color:var(--openbot-text-primary);font-weight:600}
-.paket-dipilih .paket-tombol{background:var(--openbot-accent);border-color:var(--openbot-accent);color:#fff}
-.btn-wa{display:inline-block;width:100%;min-height:44px;line-height:44px;text-align:center;font-weight:700;font-size:16px;color:#fff;border-radius:10px;background:linear-gradient(90deg,#1faa59,#007cf7);text-decoration:none}
+.paket-dipilih .paket-tombol{background:var(--openbot-accent);border-color:var(--openbot-accent);color:var(--openbot-text-on-accent,#16222e)}
+.btn-wa{display:inline-block;width:100%;min-height:44px;line-height:44px;text-align:center;font-weight:700;font-size:16px;color:#fff;border-radius:10px;background:linear-gradient(90deg,#8fd0a8,#7fb3e8);color:#16222e;text-decoration:none}
 .btn-wa:hover{text-decoration:none;filter:brightness(1.08)}
 .ref-besar{font-size:24px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere}
 .badge-status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
 .badge-menunggu{background:var(--openbot-warning-soft);color:var(--openbot-warning)}
 .badge-terverifikasi{background:var(--openbot-success-soft);color:var(--openbot-success)}
-.badge-ditolak{background:rgba(253,47,59,.12);color:var(--openbot-danger-text)}
+.badge-ditolak{background:rgba(240,163,171,.14);color:var(--openbot-danger-text)}
 .kode-lisensi{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
 .tema-pilihan{display:flex;flex-direction:column;gap:4px}
 .tema-pilihan label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
@@ -378,10 +378,10 @@ background:var(--openbot-bg-control);color:var(--openbot-text-secondary)}
 color:var(--openbot-accent-text)}
 .stage-warm{background:var(--openbot-warning-soft);
 color:var(--openbot-warning)}
-.stage-hot{background:#800000;
-color:#fff}
-.stage-blokir{background:#444444;
-color:#fff}
+.stage-hot{background:rgba(232,160,160,.18);
+color:var(--openbot-crm-stage-hot,#e8a0a0)}
+.stage-blokir{background:rgba(154,154,154,.18);
+color:var(--openbot-crm-stage-blokir,#9a9a9a)}
 .stage-tunda{background:var(--openbot-bg-control);
 color:var(--openbot-text-secondary)}
 .chat{background:var(--openbot-bg-surface-raised);border-radius:12px;padding:14px}
@@ -725,10 +725,10 @@ def grafik_dashboard() -> str:
     tidak_valid = int(db.query_scalar(
         "SELECT count(*) FROM leads WHERE telepon IS NULL OR telepon = '' "
         "OR telepon !~ '^62[0-9]{8,13}$'"))
-    status_rows = [("Cold", f["cold"], "#007cf7"), ("Warm", f["warm"], "#ff9412"),
-                   ("Hot", f["hot"], "#800000"),
+    status_rows = [("Cold", f["cold"], "var(--openbot-crm-stage-cold,#8fb8e8)"), ("Warm", f["warm"], "var(--openbot-crm-stage-warm,#f2c48d)"),
+                   ("Hot", f["hot"], "var(--openbot-crm-stage-hot,#e8a0a0)"),
                    ("Tunda", f["tunda"], "var(--openbot-text-muted)"),
-                   ("Blokir", f["blokir"], "#444444"),
+                   ("Blokir", f["blokir"], "var(--openbot-crm-stage-blokir,#9a9a9a)"),
                    ("Tidak valid", tidak_valid, "var(--openbot-danger)")]
     maks_s = max(f["total"], 1)
     bar_status = "".join(_baris_grafik(lbl, n, maks_s, warna)
@@ -3254,10 +3254,10 @@ def hal_funnel() -> str:
     tidak_valid = int(db.query_scalar(
         "SELECT count(*) FROM leads WHERE telepon IS NULL OR telepon = '' "
         "OR telepon !~ '^62[0-9]{8,13}$'"))
-    status_rows = [("Cold", f["cold"], "#007cf7"), ("Warm", f["warm"], "#ff9412"),
-                   ("Hot", f["hot"], "#800000"),
+    status_rows = [("Cold", f["cold"], "var(--openbot-crm-stage-cold,#8fb8e8)"), ("Warm", f["warm"], "var(--openbot-crm-stage-warm,#f2c48d)"),
+                   ("Hot", f["hot"], "var(--openbot-crm-stage-hot,#e8a0a0)"),
                    ("Tunda", f["tunda"], "var(--openbot-text-muted)"),
-                   ("Blokir", f["blokir"], "#444444"),
+                   ("Blokir", f["blokir"], "var(--openbot-crm-stage-blokir,#9a9a9a)"),
                    ("Tidak valid", tidak_valid, "var(--openbot-danger)")]
     maks_s = max(f["total"], 1)
     bar_funnel = "".join(_baris_grafik(lbl, n, maks_s, warna)
@@ -4063,13 +4063,13 @@ def hal_peta() -> str:
     # Maroon/dark-grey dipakai sebagai WARNA ISI (fill) — teks murni
     # #800000/#444444 tidak terbaca di permukaan gelap, jadi lencana
     # .stage-hot/.stage-blokir di bawah memakai fill + teks putih.
-    WARNA = {"cold": "#007cf7", "warm": "#ff9412", "hot": "#800000",
-             "blokir": "#444444"}
+    WARNA = {"cold": "#8fb8e8", "warm": "#f2c48d", "hot": "#e8a0a0",
+             "blokir": "#9a9a9a"}
     titik = []
     for r in rows:
         x = (float(r["longitude"]) - lng_min) / (lng_max - lng_min) * W
         y = H - (float(r["latitude"]) - lat_min) / (lat_max - lat_min) * H
-        warna = WARNA.get(r["kategori"], "#444444")
+        warna = WARNA.get(r["kategori"], "#9a9a9a")
         titik.append(
             f'<a href="/leads/{r["id"]}"><circle cx="{x:.0f}" cy="{y:.0f}" '
             f'r="7" fill="{warna}"><title>{esc(r["nama"])} — '
@@ -4089,10 +4089,10 @@ def hal_peta() -> str:
            f"(tanpa koordinat: {tanpa} — tidak tampil di peta). "
            f"Rentang: lat {lat_min:.4f}–{lat_max:.4f}, "
            f"lng {lng_min:.4f}–{lng_max:.4f}.</p>"
-           "<p><span style='color:#007cf7'>●</span> Cold "
-           "<span style='color:#ff9412'>●</span> Warm "
-           "<span style='color:#800000'>●</span> Hot "
-           "<span style='color:#444444'>●</span> Blokir "
+           "<p><span style='color:#8fb8e8'>●</span> Cold "
+           "<span style='color:#f2c48d'>●</span> Warm "
+           "<span style='color:#e8a0a0'>●</span> Hot "
+           "<span style='color:#9a9a9a'>●</span> Blokir "
            "(klik titik untuk membuka lead)</p>"
            "<link rel='stylesheet' href='/static/leaflet/leaflet.css'>"
            "<link rel='stylesheet' href='/static/markercluster/MarkerCluster.css'>"

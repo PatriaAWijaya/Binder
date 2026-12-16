@@ -477,8 +477,8 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     `.funnel{list-style:none;display:flex;flex-wrap:wrap;gap:12px;padding:0;margin:0}` +
     `.funnel li{display:flex;align-items:center;gap:8px;border:1px solid #ddd;border-radius:12px;padding:12px 16px;min-height:44px}` +
     `.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#999;margin-right:8px}` +
-    `.dot[data-stage="cold"]{background:#007cf7}.dot[data-stage="warm"]{background:#ff9412}` +
-    `.dot[data-stage="hot"]{background:#800000}.dot[data-stage="blokir"]{background:#444}` +
+    `.dot[data-stage="cold"]{background:#4a739e}.dot[data-stage="warm"]{background:#8f7046}` +
+    `.dot[data-stage="hot"]{background:#a65555}.dot[data-stage="blokir"]{background:#6e6e6e}` +
     `.filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin:16px 0}` +
     `.field{display:flex;flex-direction:column;gap:6px}.field label{font-weight:600}` +
     `select{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid #bbb;border-radius:10px;background:#fff}` +
@@ -494,13 +494,13 @@ async function studioPage(response: ServerResponse, url: URL): Promise<void> {
     `.list{list-style:none;padding:0}.list li{border:1px solid #e5e5e5;border-radius:12px;padding:16px;margin:0 0 12px}` +
     `.valid{font-size:13px;color:#555;margin-left:6px}.valid[data-valid="no"]{color:#b00020;font-weight:600}` +
     `@media (prefers-color-scheme:dark){:root{color-scheme:dark}` +
-    `body{color:#fff;background:#141414}.description,.meta,.detail dt,.valid{color:#9d9d9d}` +
-    `.funnel li,.empty,.list li{background:#262626;border-color:rgba(255,255,255,0.09)}` +
-    `select{background:#2f2f2f;color:#fff;border-color:rgba(255,255,255,0.13)}` +
-    `button,.button{background:#fff;border-color:#fff;color:#141414}` +
-    `.button.secondary{background:#262626;color:#fff;border-color:rgba(255,255,255,0.13)}` +
-    `th,td{border-bottom-color:rgba(255,255,255,0.09)}` +
-    `.valid[data-valid="no"]{color:#ff6069}}` +
+    `body{color:#fff;background:#101010}.description,.meta,.detail dt,.valid{color:#b0b0b0}.dot[data-stage="cold"]{background:#8fb8e8}.dot[data-stage="warm"]{background:#f2c48d}.dot[data-stage="hot"]{background:#e8a0a0}.dot[data-stage="blokir"]{background:#9a9a9a}` +
+    `.funnel li,.empty,.list li{background:#2b2b2b;border-color:rgba(255,255,255,0.125)}` +
+    `select{background:#353535;color:#fff;border-color:rgba(255,255,255,0.18)}` +
+    `button,.button{background:#fff;border-color:#fff;color:#101010}` +
+    `.button.secondary{background:#2b2b2b;color:#fff;border-color:rgba(255,255,255,0.18)}` +
+    `th,td{border-bottom-color:rgba(255,255,255,0.125)}` +
+    `.valid[data-valid="no"]{color:#f5b3b8}}` +
     `</style></head><body><main><h1>${t("title")}</h1><p class="description">${t("description")}</p>${body}</main></body></html>`;
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",

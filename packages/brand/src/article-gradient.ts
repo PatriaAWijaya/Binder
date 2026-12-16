@@ -11,23 +11,23 @@
 /** `--openbot-logo-production` */
 const LOGO_PRODUCTION = "#0c78f2";
 /** `--openbot-warning` */
-const LOGO_DEV = "#ff9412";
+const LOGO_DEV = "#f2c48d";
 /** `--openbot-success` */
-const LOGO_PREVIEW = "#31cf76";
+const LOGO_PREVIEW = "#8fd0a8";
 /** `--openbot-accent` */
-const ACCENT = "#007cf7";
+const ACCENT = "#7fb3e8";
 /** `--openbot-unread-surface` */
-const UNREAD = "#74b9ff";
+const UNREAD = "#a8c8f0";
 /** `--openbot-onboarding-desktop-indigo` */
 const INDIGO = "#6f7de8";
 /** `--openbot-chart-series-grok` */
-const CYAN = "#6bc7d9";
+const CYAN = "#9fd0dc";
 /** `--openbot-provider-claude` */
-const TERRACOTTA = "#d97757";
+const TERRACOTTA = "#e8b09a";
 /** `--openbot-danger-text` */
-const CORAL = "#ff6069";
+const CORAL = "#f5b3b8";
 /** `--openbot-badge-new` */
-const MAGENTA = "#ff1e5e";
+const MAGENTA = "#f29bb8";
 /** `--openbot-text-dim` */
 const DIM = "#6a6a6a";
 /** `--openbot-bg-canvas`, the page behind the card */

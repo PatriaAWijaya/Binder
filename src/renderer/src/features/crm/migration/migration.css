@@ -19,6 +19,7 @@
   font-size: var(--openbot-text-display);
   font-weight: bold;
   line-height: 1.2;
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
