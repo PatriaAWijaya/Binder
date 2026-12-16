@@ -6,7 +6,92 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import vm from "node:vm";
 import { createDaemon } from "../src/daemon.mjs";
+import { OWNER_EMAIL } from "../src/entitlement.mjs";
+
+// Cold-start UI simulation: run the exact scripts the daemon serves, in
+// a vm with a minimal DOM, fake timers the test fires by hand, and a
+// fetch the scenario controls (real daemon, dead, or hanging). This is
+// the regression net for the "Memuat status…" hang: a renderer syntax
+// error once killed the whole script before the rail ever rendered.
+const scriptsOf = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+
+async function waitFor(fn) {
+  for (let i = 0; i < 200; i += 1) {
+    if (fn()) return true;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return fn();
+}
+
+function runUi(html, { token, fetchImpl }) {
+  const els = {};
+  const el = (id) =>
+    (els[id] ??= {
+      id,
+      innerHTML: "",
+      textContent: "",
+      className: "",
+      value: "",
+      dataset: {},
+      onclick: null,
+      files: [],
+    });
+  el("rail");
+  el("status").textContent = "Memuat status…";
+  el("page");
+  const store = new Map(token ? [["crmToken", token]] : []);
+  const storage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const timers = [];
+  let nextId = 1;
+  let reloads = 0;
+  const window = {};
+  const sandbox = {
+    window,
+    document: { getElementById: el, querySelectorAll: () => [] },
+    localStorage: storage,
+    fetch: fetchImpl,
+    setTimeout: (cb, ms) => {
+      const t = { id: nextId++, cb, ms, cleared: false };
+      timers.push(t);
+      return t.id;
+    },
+    clearTimeout: (id) => {
+      const t = timers.find((x) => x.id === id);
+      if (t) t.cleared = true;
+    },
+    location: {
+      reload: () => {
+        reloads += 1;
+      },
+    },
+    AbortController,
+    console,
+  };
+  vm.createContext(sandbox);
+  for (const code of scriptsOf(html)) new vm.Script(code).runInContext(sandbox);
+  return {
+    els,
+    storage,
+    window,
+    railAtBoot: els.rail.innerHTML,
+    get reloads() {
+      return reloads;
+    },
+    fireTimer(ms) {
+      const t = timers.find((x) => !x.cleared && x.ms === ms);
+      if (!t) return false;
+      t.cleared = true;
+      t.cb();
+      return true;
+    },
+  };
+}
 
 const rounds = [];
 for (let round = 1; round <= 3; round += 1) {
@@ -98,6 +183,110 @@ for (let round = 1; round <= 3; round += 1) {
     check("six MCP plugins tools/list", mcpOk === 6);
     const dashboard = await api("/v1/dashboard", { token });
     check("dashboard real totals", dashboard.body.totals.leads === 1);
+
+    // --- Standalone UI cold start, exact served page ---
+    const appServed = await (await fetch(`${daemon.url}/`)).text();
+    const adminServed = await (await fetch(`${daemon.url}/admin`)).text();
+    let parseOk = true;
+    try {
+      for (const code of [...scriptsOf(appServed), ...scriptsOf(adminServed)]) new vm.Script(code);
+    } catch {
+      parseOk = false;
+    }
+    check("served app+admin scripts parse", parseOk && scriptsOf(appServed).length === 2);
+    check("no admin/mcp token in served app", !appServed.includes(admin) && !appServed.includes(info.mcpToken));
+    const realFetch = (path, opts) => fetch(`${daemon.url}${path}`, opts);
+
+    // Nonowner: registration done, no payment yet -> locked rail, transfer order.
+    const email2 = `loop${round}-nonowner@example.com`;
+    await api("/v1/auth/register", { method: "POST", body: { email: email2 } });
+    const code2 = sent.at(-1).text.match(/(\d{6})/)[1];
+    const token2 = (await api("/v1/auth/verify", { method: "POST", body: { email: email2, code: code2 } })).body.token;
+    let ui = runUi(appServed, { token: token2, fetchImpl: realFetch });
+    check("rail renders before async status", ui.railAtBoot.includes("Dashboard") && ui.railAtBoot.includes("Setting"));
+    await waitFor(() => ui.els.page.innerHTML.includes("Pilih paket"));
+    check(
+      "nonowner cold start: locked rail + transfer order",
+      ui.els.rail.innerHTML.includes("(terkunci)") &&
+        ui.els.page.innerHTML.includes("transfer bank") &&
+        ui.els.status.textContent.includes(email2) &&
+        ui.window.__crmReady === true,
+    );
+
+    // Owner: BINDER-asserted activation + shell session -> all menus open.
+    await api("/v1/admin/owner-activate", {
+      method: "POST",
+      admin,
+      body: { email: OWNER_EMAIL, verifiedAt: Date.now() },
+    });
+    const ownerToken = (await api("/v1/admin/owner-session", { method: "POST", admin, body: {} })).body.token;
+    ui = runUi(appServed, { token: ownerToken, fetchImpl: realFetch });
+    await waitFor(() => ui.els.page.innerHTML.includes("Funnel lead"));
+    check(
+      "owner cold start: Dashboard/Database/Campaign/Chat/Setting open",
+      ["Dashboard", "Database", "Campaign", "Chat", "Setting"].every((m) => ui.els.rail.innerHTML.includes(m)) &&
+        !ui.els.rail.innerHTML.includes("(terkunci)") &&
+        ui.els.status.textContent.includes("owner") &&
+        ui.window.__crmReady === true,
+    );
+
+    // Expired/unknown session -> sign-in, stale token cleared, no hang.
+    ui = runUi(appServed, { token: "sesi-kedaluwarsa", fetchImpl: realFetch });
+    await waitFor(() => ui.els.page.innerHTML.includes("Registrasi"));
+    check(
+      "expired session goes to auth, token cleared",
+      ui.storage.getItem("crmToken") === null && ui.els.status.textContent.includes("Sesi tidak berlaku"),
+    );
+
+    // Daemon dead at cold start -> plain retry, and retry recovers.
+    let dead = true;
+    ui = runUi(appServed, {
+      token: ownerToken,
+      fetchImpl: (path, opts) => (dead ? Promise.reject(new TypeError("fetch failed")) : realFetch(path, opts)),
+    });
+    await waitFor(() => typeof ui.els.retryLoad?.onclick === "function");
+    check(
+      "daemon dead: retry shown, rail already up",
+      ui.railAtBoot.includes("Setting") &&
+        ui.els.page.innerHTML.includes("Coba lagi") &&
+        ui.els.status.textContent.includes("belum bisa terhubung"),
+    );
+    dead = false;
+    ui.els.retryLoad.onclick();
+    await waitFor(() => ui.els.page.innerHTML.includes("Funnel lead"));
+    check(
+      "retry after daemon back opens owner menus",
+      !ui.els.rail.innerHTML.includes("(terkunci)") && ui.els.status.textContent.includes("owner"),
+    );
+
+    // Hanging daemon: watchdog fires first with a reload retry, then the
+    // api AbortController timeout settles the load into the retry view.
+    ui = runUi(appServed, {
+      token: ownerToken,
+      fetchImpl: (_path, opts) =>
+        new Promise((_, reject) => {
+          opts.signal?.addEventListener("abort", () => {
+            const err = new Error("aborted");
+            err.name = "AbortError";
+            reject(err);
+          });
+        }),
+    });
+    const watchdogFired = ui.fireTimer(12000);
+    check(
+      "watchdog: plain message + Coba lagi, no silent hang",
+      watchdogFired &&
+        ui.els.status.textContent.includes("belum bisa memuat status") &&
+        typeof ui.els.retryBoot?.onclick === "function",
+    );
+    ui.els.retryBoot.onclick();
+    const timeoutFired = ui.fireTimer(8000);
+    await waitFor(() => typeof ui.els.retryLoad?.onclick === "function");
+    check(
+      "api timeout settles to retry view",
+      ui.reloads === 1 && timeoutFired && ui.els.status.textContent.includes("belum bisa terhubung"),
+    );
+
     const second = await createDaemon({ dataDir });
     check("second daemon refused", second.alreadyRunning === true);
   } finally {
