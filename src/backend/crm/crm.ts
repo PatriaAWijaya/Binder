@@ -18,7 +18,7 @@ export interface CrmDependencies {
   /** The CRM switch. Without it the switch stays off and cannot change. */
   settings?: CrmSettingsStore;
   /**
-   * CRM Studio Management is owner-only: true only while the signed-in
+   * CRM Studio Manager is owner-only: true only while the signed-in
    * account is the verified owner. Without it every operation refuses, so a
    * wiring mistake fails closed instead of opening the feature.
    */

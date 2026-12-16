@@ -82,7 +82,7 @@ function fitted<A>(value: A): A {
 }
 
 /**
- * CRM Studio Management of a server, for the owner account only. Anyone else gets 403 on every route; frozen by
+ * CRM Studio Manager of a server, for the owner account only. Anyone else gets 403 on every route; frozen by
  * `crm-v1`. A change names the member who made it, so the activity of a customer says who changed it.
  * Only the dispatcher answers 404 for a path that no route knows.
  */
@@ -96,7 +96,7 @@ export async function routeCrm(
   if (method !== "POST" || !CRM_PATHS.has(path)) return "unmatched";
   if (!crm || !capabilities.has(CRM_CAPABILITY)) throw new HttpError(400, sourceText("error.crm.serverTooOld"));
   requireAdmin(member);
-  // CRM Studio Management is owner-only: a server admin on another account
+  // CRM Studio Manager is owner-only: a server admin on another account
   // gets 403 on every route and no data, even on the owner's host.
   if (!(await crmManagementMemberAllowed(member.email, hostAccount)))
     throw new HttpError(403, sourceText("error.crm.managementOwnerOnly"));

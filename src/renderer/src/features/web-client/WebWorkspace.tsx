@@ -1421,7 +1421,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       if (id) void openServerSettings(id, button, "providers");
     };
   }
-  /** CRM Studio Management is owner-only; the host refuses everyone else too. */
+  /** CRM Studio Manager is owner-only; the host refuses everyone else too. */
   const crmAllowed = () =>
     props.accountEmail?.toLowerCase() === CRM_MANAGEMENT_OWNER_EMAIL &&
     canAdministerServer(workspace.state.host?.role) &&

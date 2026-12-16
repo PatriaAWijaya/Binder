@@ -2,15 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/crm";
 
 export const messages = {
-  "crm.page.title": "CRM Studio Management",
-  "crm.page.failed": "Das CRM Studio Management konnte nicht aktualisiert werden.",
+  "crm.page.title": "CRM Studio Manager",
+  "crm.page.failed": "Das CRM Studio Manager konnte nicht aktualisiert werden.",
   "crm.page.conflict":
-    "Jemand anderes hat diesen Kunden geändert. Das CRM Studio Management zeigt jetzt die neueste Version.",
-  "crm.page.loadFailed": "Das CRM Studio Management konnte nicht geladen werden.",
-  "crm.tabs.label": "CRM Studio Management-Ansichten",
+    "Jemand anderes hat diesen Kunden geändert. Das CRM Studio Manager zeigt jetzt die neueste Version.",
+  "crm.page.loadFailed": "Das CRM Studio Manager konnte nicht geladen werden.",
+  "crm.tabs.label": "CRM Studio Manager-Ansichten",
   "crm.tab.customers": "Kunden",
   "crm.tab.payments": "Zahlungen",
-  "crm.search": "CRM Studio Management durchsuchen",
+  "crm.search": "CRM Studio Manager durchsuchen",
+  "crm.manager.suspend": "Konto sperren",
+  "crm.manager.unsuspend": "Sperre aufheben",
+  "crm.manager.suspendFailed": "Die Sperränderung ist fehlgeschlagen. Öffne CRM Studio und versuche es erneut.",
   "crm.new.button": "Neu",
   "crm.new.customer": "Kunde",
   "crm.new.payment": "Zahlung",
@@ -294,7 +297,7 @@ export const messages = {
   "crm.review.approve": "Genehmigen",
   "crm.review.suggests": "{agent} schlägt vor: {change}",
   "crm.access.button": { one: "{count} Agent", other: "{count} Agenten" },
-  "crm.access.title": "Agenten, die das CRM Studio Management lesen und Änderungen vorschlagen können",
+  "crm.access.title": "Agenten, die das CRM Studio Manager lesen und Änderungen vorschlagen können",
   "crm.access.find": "Agenten suchen",
   "crm.access.none": "Keine Agenten",
 
@@ -362,7 +365,7 @@ export const messages = {
   "crm.source.skipped": "Nicht importiert",
   "crm.source.skippedCurrency": "Andere Währung: {rows}",
   "crm.source.skippedInterval": "Anderes Abrechnungsintervall: {rows}",
-  "crm.source.skippedLimit": "Über einem CRM Studio Management-Limit: {rows}",
+  "crm.source.skippedLimit": "Über einem CRM Studio Manager-Limit: {rows}",
   "crm.source.syncNow": "Jetzt synchronisieren",
   "crm.connectors.title": "Connectors",
   "crm.connectors.search": "Connectors suchen",

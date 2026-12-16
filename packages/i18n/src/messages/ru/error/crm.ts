@@ -3,8 +3,8 @@ import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
   "error.crm.serverTooOld":
-    "Этот сервер не поддерживает CRM Studio Management. Обновите BINDER на компьютере, на котором он работает.",
-  "error.crm.tooLargeToSend": "Эта страница CRM Studio Management слишком велика для отправки в это приложение.",
+    "Этот сервер не поддерживает CRM Studio Manager. Обновите BINDER на компьютере, на котором он работает.",
+  "error.crm.tooLargeToSend": "Эта страница CRM Studio Manager слишком велика для отправки в это приложение.",
   "error.crm.customerMissing": "Этого клиента больше нет.",
   "error.crm.planMissing": "Этого тарифа больше нет.",
   "error.crm.paymentMissing": "Этого платежа больше нет.",
@@ -14,8 +14,8 @@ export const messages = {
   "error.crm.tagExists": "Тег с таким названием уже существует.",
   "error.crm.statusExists": "Статус с таким названием уже существует.",
   "error.crm.builtinStatus": "Встроенный статус нельзя переименовать или удалить.",
-  "error.crm.tooManyStatuses": "В CRM Studio Management уже максимальное число статусов. Сначала удалите статус.",
-  "error.crm.tooManyTags": "В CRM Studio Management уже максимальное число тегов. Сначала удалите тег.",
+  "error.crm.tooManyStatuses": "В CRM Studio Manager уже максимальное число статусов. Сначала удалите статус.",
+  "error.crm.tooManyTags": "В CRM Studio Manager уже максимальное число тегов. Сначала удалите тег.",
   "error.crm.tooManyPlans": "У этого клиента уже максимальное число тарифов. Сначала удалите тариф.",
   "error.crm.paymentPaid": "Этот платёж отмечен как оплаченный. Сначала отметьте его как неоплаченный.",
   "error.crm.splitTotal": "Сумма частей должна быть равна сумме платежа.",
@@ -24,14 +24,14 @@ export const messages = {
   "error.crm.badCursor": "Эта страница больше не действительна. Загрузите список заново.",
   "error.crm.invalidChange": "Это изменение недопустимо.",
   "error.crm.agentNotAllowed":
-    "Этот агент не может работать с CRM Studio Management. Владелец или администратор может дать ему доступ: откройте страницу CRM Studio Management, нажмите «Предложения», нажмите кнопку с числом агентов и включите этого агента.",
+    "Этот агент не может работать с CRM Studio Manager. Владелец или администратор может дать ему доступ: откройте страницу CRM Studio Manager, нажмите «Предложения», нажмите кнопку с числом агентов и включите этого агента.",
   "error.crm.tooManyProposals": "Слишком много предложений ждут решения. Подождите, пока человек их рассмотрит.",
   "error.crm.amountInvalid": "Введите сумму числом, например 129.00.",
   "error.crm.amountDecimals": "В сумме слишком много знаков после запятой для {currency}.",
   "error.crm.fieldPrivate": "Это поле скрыто. Агенты не могут читать его или фильтровать по нему.",
   "error.crm.sourceOwned":
-    "Stripe управляет этой строкой. Измените её в Stripe; CRM Studio Management получит изменение при следующей синхронизации.",
-  "error.crm.sourceConnected": "Stripe уже подключён к этой CRM Studio Management.",
+    "Stripe управляет этой строкой. Измените её в Stripe; CRM Studio Manager получит изменение при следующей синхронизации.",
+  "error.crm.sourceConnected": "Stripe уже подключён к этой CRM Studio Manager.",
   "error.crm.sourceMissing": "Этого подключения к Stripe больше нет.",
   "error.crm.sourceSecretKey":
     "Это секретный ключ, он может изменять ваш аккаунт Stripe. Создайте ограниченный ключ только с доступом на чтение.",
@@ -43,6 +43,6 @@ export const messages = {
   "error.crm.sourceFailed": "Stripe прислал ответ, который BINDER не может прочитать. Повторите попытку позже.",
   "error.crm.sourceKeySaveFailed": "BINDER не может сохранить ключ Stripe на этом компьютере.",
   "error.crm.off":
-    "CRM Studio Management выключена. Владелец или администратор может включить её в разделе «Настройки сервера > Экспериментальные».",
-  "error.crm.settingsSaveFailed": "BINDER не может сохранить настройку CRM Studio Management на этом сервере.",
+    "CRM Studio Manager выключена. Владелец или администратор может включить её в разделе «Настройки сервера > Экспериментальные».",
+  "error.crm.settingsSaveFailed": "BINDER не может сохранить настройку CRM Studio Manager на этом сервере.",
 } as const satisfies PartialTranslation<typeof source>;

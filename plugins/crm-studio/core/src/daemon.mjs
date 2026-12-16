@@ -195,6 +195,7 @@ export async function createDaemon(options) {
       now: now(),
       lastSyncAt: store.data.lastSyncAt,
       ownerLease: ownerLeaseClaims(),
+      suspended: Boolean(email && store.data.accounts[email]?.suspendedAt),
     });
   }
 
@@ -391,6 +392,29 @@ export async function createDaemon(options) {
           taxNote: "PPN belum divonis: harga belum diputuskan termasuk pajak atau belum.",
           menus: MENUS,
         });
+      }
+
+      // Manager suspend: core is the single truth. Admin token (BINDER
+      // Manager after its fresh owner gate) or the owner session only.
+      // The owner account itself can never be suspended.
+      if (method === "POST" && path === "/v1/admin/accounts/suspend") {
+        const email = sessionEmail(req);
+        if (!hasAdminToken(req) && !isOwnerEmail(email)) return json(res, 403, { error: "owner_only" });
+        const body = await readJson(req);
+        const target = normalizeEmail(body.email);
+        if (!isEmailShaped(target) || isOwnerEmail(target)) return json(res, 400, { error: "invalid_account" });
+        if (!store.data.accounts[target]) return json(res, 404, { error: "account_not_found" });
+        const suspended = body.suspended === true;
+        await store.update((data) => {
+          data.accounts[target].suspendedAt = suspended ? now() : null;
+          if (suspended) {
+            for (const [hash, session] of Object.entries(data.sessions))
+              if (session.email === target) delete data.sessions[hash];
+          }
+        });
+        await audit(suspended ? "account_suspended" : "account_unsuspended", {});
+        const entitlement = await syncRuntime(target);
+        return json(res, 200, { ok: true, email: target, suspended, entitlement, runtime: runtimeState });
       }
 
       // Owner activation asserted by BINDER after it validated its own

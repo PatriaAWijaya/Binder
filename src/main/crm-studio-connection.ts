@@ -263,6 +263,28 @@ export class CrmStudioConnection {
     return snapshot;
   }
 
+  /**
+   * CRM Studio Manager suspend. Fresh owner proof first; the daemon core
+   * stays the single truth and refuses the owner account itself.
+   */
+  async setSuspend(email: string, suspended: boolean): Promise<{ email: string; suspended: boolean }> {
+    if (!this.#ownerAllowed() || !this.#ownerProof)
+      throw new Error("CRM Studio Manager is only for the owner account.");
+    const proof = await this.#ownerProof();
+    if (!proof) throw new Error("CRM Studio Manager is only for the owner account.");
+    const info = await readDaemonInfo(this.#dataDir);
+    if (!info) throw new Error("CRM Studio is not running. Open CRM Studio first.");
+    const adminToken = (await readFile(join(this.#dataDir, "admin-token"), "utf8")).trim();
+    const response = await fetch(`http://127.0.0.1:${info.port}/v1/admin/accounts/suspend`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-token": adminToken },
+      body: JSON.stringify({ email, suspended }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error("CRM Studio refused the suspend change.");
+    return { email: email.trim().toLowerCase(), suspended };
+  }
+
   /** Six MCP plugins: active only while the daemon serves them. */
   async mcpPluginsStatus(): Promise<CrmMcpPluginsStatus> {
     const connection = await this.status();

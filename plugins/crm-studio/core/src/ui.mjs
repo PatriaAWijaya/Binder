@@ -174,7 +174,7 @@ async function refresh(){
     if(r._status===401){expireSession();return}
     if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
     ent=r.entitlement;renderRail();
-    var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":"Lisensi belum aktif";
+    var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
     $("status").textContent="Masuk sebagai "+r.email+". "+stateLabel+".";
     if(ent.menus.dashboard)renderPage();else renderOrder();
   }catch(e){showRetry("CRM Studio belum bisa memuat status. Coba lagi.")}

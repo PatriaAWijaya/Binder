@@ -17,6 +17,7 @@ import type {
   BusyMessageModePreference,
   ChatBackgroundColor,
   ChatWindowTarget,
+  CrmStudioSuspendInput,
   DeleteHostedSiteInput,
   DynamicIslandAction,
   DynamicIslandPreference,
@@ -185,6 +186,12 @@ export function parseChatWindowTarget(input: unknown): ChatWindowTarget {
 export function parseServerWindowTarget(input: unknown): { serverId: string } {
   if (!isDynamicRecord(input)) throw new Error("A server is required.");
   return { serverId: requireString(input.serverId, "Server") };
+}
+
+export function parseCrmStudioSuspend(input: unknown): CrmStudioSuspendInput {
+  if (!isDynamicRecord(input) || typeof input.suspended !== "boolean")
+    throw new Error("The suspend setting is required.");
+  return { email: requireString(input.email, "Email", 320), suspended: input.suspended };
 }
 
 export function parseExternalLinkPreference(input: unknown): ExternalLinkPreference {

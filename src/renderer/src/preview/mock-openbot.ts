@@ -1783,6 +1783,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     providerRuntimes: mockProviderRuntimes.providerRuntimes,
     openUrl: async () => undefined,
     checkCrmStudio: async () => ({ state: "inactive", reason: "unreachable" }),
+    setCrmStudioSuspend: async (input: { email: string; suspended: boolean }) => input,
     openCrmStudio: async () => ({ state: "inactive" as const, reason: "unreachable" as const }),
     getCrmMcpPlugins: async () => ({
       plugins: [

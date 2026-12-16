@@ -1,4 +1,4 @@
-// CRM Studio Management proof: owner-only gate, core projection into
+// CRM Studio Manager proof: owner-only gate, core projection into
 // Customers and Payments, idempotent sync, status following the core, and
 // the standalone connection status. Synthetic data only.
 // Run: `bun scripts/crm-management-e2e.ts` (loop it 3x before bundling).
@@ -91,7 +91,12 @@ try {
   const now = Date.now();
   let state: CrmStudioCoreState = {
     accounts: {
-      "buyer@example.com": { email: "buyer@example.com", verifiedAt: now - 1000, createdAt: now - 2000 },
+      "buyer@example.com": {
+        email: "buyer@example.com",
+        verifiedAt: now - 1000,
+        createdAt: now - 2000,
+        suspendedAt: now - 500,
+      },
       "lead@example.com": { email: "lead@example.com", verifiedAt: null, createdAt: now - 3000 },
     },
     orders: {
@@ -111,6 +116,7 @@ try {
     activations: [],
     deviceMoves: [],
     deviceId: "device-1",
+    channelAccounts: { whatsapp: 3, telegram: 1 },
     token: null,
   };
 
@@ -137,6 +143,11 @@ try {
   check("owner sees projected customers", customers.customers.length === 2);
   const buyer = customers.customers.find((row) => row.contactEmail === "buyer@example.com");
   check("buyer notes carry proof state", !!buyer && buyer.notes.includes("bukti terkirim"));
+  check("buyer notes carry suspend", !!buyer && buyer.notes.includes("Status akun: suspend sejak"));
+  check(
+    "buyer notes carry channel limits",
+    !!buyer && buyer.notes.includes("Premium 10 per tab") && buyer.notes.includes("whatsapp 3"),
+  );
   check("buyer currency IDR transfer", buyer?.currency === "IDR" && buyer?.method === "transfer");
   const payments = await run(crm.payments({ state: "open" }));
   check(
@@ -181,7 +192,7 @@ try {
   check("status syncs to customer", buyerAfter?.statusId === "customer");
   check(
     "notes carry invoice and licence",
-    !!buyerAfter && buyerAfter.notes.includes("INV-2026-0001") && buyerAfter.notes.includes("Lisensi: aktif"),
+    !!buyerAfter && buyerAfter.notes.includes("INV-2026-0001") && buyerAfter.notes.includes("Lisensi: ditangguhkan"),
   );
   const paidAfter = await run(crm.payments({ state: "paid" }));
   check(

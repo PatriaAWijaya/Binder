@@ -2,8 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
-  "error.crm.serverTooOld": "该服务器不支持 CRM Studio Management，请更新运行它的电脑上的 BINDER。",
-  "error.crm.tooLargeToSend": "该 CRM Studio Management 页面过大，无法发送到此客户端。",
+  "error.crm.serverTooOld": "该服务器不支持 CRM Studio Manager，请更新运行它的电脑上的 BINDER。",
+  "error.crm.tooLargeToSend": "该 CRM Studio Manager 页面过大，无法发送到此客户端。",
   "error.crm.customerMissing": "该客户已不存在。",
   "error.crm.planMissing": "该套餐已不存在。",
   "error.crm.paymentMissing": "该付款已不存在。",
@@ -13,8 +13,8 @@ export const messages = {
   "error.crm.tagExists": "已存在同名标签。",
   "error.crm.statusExists": "已存在同名状态。",
   "error.crm.builtinStatus": "无法重命名或删除内置状态。",
-  "error.crm.tooManyStatuses": "CRM Studio Management 中的状态数量已达上限，请先删除一个状态。",
-  "error.crm.tooManyTags": "CRM Studio Management 中的标签数量已达上限，请先删除一个标签。",
+  "error.crm.tooManyStatuses": "CRM Studio Manager 中的状态数量已达上限，请先删除一个状态。",
+  "error.crm.tooManyTags": "CRM Studio Manager 中的标签数量已达上限，请先删除一个标签。",
   "error.crm.tooManyPlans": "该客户的套餐数量已达上限，请先删除一个套餐。",
   "error.crm.paymentPaid": "该付款已标记为已付，请先将其标记为未付。",
   "error.crm.splitTotal": "各部分之和必须等于付款金额。",
@@ -23,13 +23,13 @@ export const messages = {
   "error.crm.badCursor": "此页已失效，请重新加载列表。",
   "error.crm.invalidChange": "此更改无效。",
   "error.crm.agentNotAllowed":
-    "该助手无法使用 CRM Studio Management。所有者或管理员可以允许它使用：打开 CRM Studio Management 页面，点击“建议”，点击显示助手数量的按钮，然后打开此助手的开关。",
+    "该助手无法使用 CRM Studio Manager。所有者或管理员可以允许它使用：打开 CRM Studio Manager 页面，点击“建议”，点击显示助手数量的按钮，然后打开此助手的开关。",
   "error.crm.tooManyProposals": "等待决定的建议过多，请等有人处理后再试。",
   "error.crm.amountInvalid": "请以数字形式输入金额，例如 129.00。",
   "error.crm.amountDecimals": "金额的小数位数超出 {currency} 允许的范围。",
   "error.crm.fieldPrivate": "此字段为私密字段。智能体无法读取它，也无法按它筛选。",
-  "error.crm.sourceOwned": "该行由 Stripe 管理。请在 Stripe 中更改；CRM Studio Management 会在下次同步时获取更改。",
-  "error.crm.sourceConnected": "Stripe 已连接到该 CRM Studio Management。",
+  "error.crm.sourceOwned": "该行由 Stripe 管理。请在 Stripe 中更改；CRM Studio Manager 会在下次同步时获取更改。",
+  "error.crm.sourceConnected": "Stripe 已连接到该 CRM Studio Manager。",
   "error.crm.sourceMissing": "该 Stripe 连接已不存在。",
   "error.crm.sourceSecretKey": "这是可更改你的 Stripe 账户的私密密钥。请创建仅具有读取权限的受限密钥。",
   "error.crm.sourceInvalidKey": "Stripe 不接受该密钥。请重新复制受限密钥。",
@@ -38,6 +38,6 @@ export const messages = {
   "error.crm.sourceNetwork": "BINDER 无法连接到 Stripe。请检查网络连接。",
   "error.crm.sourceFailed": "Stripe 返回了 BINDER 无法读取的响应。请稍后重试。",
   "error.crm.sourceKeySaveFailed": "BINDER 无法在这台电脑上保存 Stripe 密钥。",
-  "error.crm.off": "CRM Studio Management 已关闭。所有者或管理员可以在“服务器设置 > 实验性”中开启它。",
-  "error.crm.settingsSaveFailed": "BINDER 无法在此服务器上保存 CRM Studio Management 设置。",
+  "error.crm.off": "CRM Studio Manager 已关闭。所有者或管理员可以在“服务器设置 > 实验性”中开启它。",
+  "error.crm.settingsSaveFailed": "BINDER 无法在此服务器上保存 CRM Studio Manager 设置。",
 } as const satisfies PartialTranslation<typeof source>;

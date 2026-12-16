@@ -55,6 +55,7 @@ import {
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseChatWindowTarget,
+  parseCrmStudioSuspend,
   parseExternalDestination,
   parseExternalLinkPreference,
   parseRemoteNetworkRoutePreference,
@@ -326,6 +327,9 @@ export function appIpcHandlers({
         return crmStudio.openStandalone((path) => shell.openPath(path));
       }),
       getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
+      setCrmStudioSuspend: payloadHandler(parseCrmStudioSuspend, (parsed) =>
+        crmStudio.setSuspend(parsed.email, parsed.suspended),
+      ),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>
         runCauseEffect(externalLinkPreference.set(parsed)),

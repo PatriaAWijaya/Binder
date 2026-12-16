@@ -329,9 +329,9 @@ export const messages = {
   "server.settings.experimentalTitle": "Eksperimental",
   "server.settings.experimentalDescription": "Nyalakan fitur yang belum selesai.",
   "server.settings.experimentalFeatures": "Fitur",
-  "server.settings.experimentalCrm": "CRM Studio Management",
+  "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "Tampilkan CRM Studio Management hanya untuk akun owner, biarkan agen membacanya, dan sinkronkan Stripe. Saat dimatikan, data tetap ada.",
+    "Tampilkan CRM Studio Manager hanya untuk akun owner, biarkan agen membacanya, dan sinkronkan Stripe. Saat dimatikan, data tetap ada.",
   "server.settings.agentDefaultsTitle": "Default agen",
   "server.settings.threadsCard": "Utas dan zona waktu",
   "server.settings.memoryTitle": "Memori",

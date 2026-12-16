@@ -1031,6 +1031,13 @@ const CRM_STUDIO_REASONS = [
   "unknown",
 ] as const;
 
+export function decodeCrmStudioSuspendResult(value: unknown): { email: string; suspended: boolean } {
+  const result = decodeRecord(value, "CRM Studio suspend result");
+  if (!isString(result.email) || result.email.length > 320 || typeof result.suspended !== "boolean")
+    throw new Error("Invalid CRM Studio suspend result.");
+  return { email: result.email, suspended: result.suspended };
+}
+
 export function decodeCrmStudioStatus(value: unknown): CrmStudioStatus {
   const status = decodeRecord(value, "CRM Studio status");
   const { state, reason, services, connection } = status;

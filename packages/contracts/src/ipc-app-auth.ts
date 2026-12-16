@@ -610,7 +610,7 @@ export interface SentMessageStats {
  * CRM Studio has its own UI; BINDER only connects to it and opens the standalone app.
  */
 /**
- * CRM Studio Management is owner-only. This names the owner account for UI
+ * CRM Studio Manager is owner-only. This names the owner account for UI
  * reflection only; the main process and backend re-check the signed-in
  * account on every operation and refuse everyone else.
  */
@@ -635,6 +635,16 @@ export interface CrmStudioServiceStatus {
   state: CrmStudioState;
   /** A stable failure code for this service, or null. Never a message, path, or secret. */
   reason: string | null;
+}
+
+/** CRM Studio Manager suspend action. Owner only, fresh session checked in main. */
+export interface CrmStudioSuspendInput {
+  email: string;
+  suspended: boolean;
+}
+export interface CrmStudioSuspendResult {
+  email: string;
+  suspended: boolean;
 }
 
 export interface CrmStudioStatus {

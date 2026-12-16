@@ -128,8 +128,39 @@ test("menus and runtime stay locked before entitlement, open after verified tran
       res = await f.api(`/v1/${menu}`, { token });
       assert.equal(res.status, 200, menu);
     }
+    // Manager suspend: non-admin refused, admin suspends, sessions die,
+    // menus lock, owner account itself cannot be suspended.
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      token,
+      body: { email: "buyer@example.com", suspended: true },
+    });
+    assert.equal(res.status, 403);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "wijaya.patria@gmail.com", suspended: true },
+    });
+    assert.equal(res.status, 400);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "buyer@example.com", suspended: true },
+    });
+    assert.equal(res.body.entitlement.state, "suspended");
+    res = await f.api("/v1/dashboard", { token });
+    assert.equal(res.status, 401);
+    res = await f.api("/v1/admin/accounts/suspend", {
+      method: "POST",
+      admin: f.adminToken,
+      body: { email: "buyer@example.com", suspended: false },
+    });
+    assert.equal(res.body.suspended, false);
+    const token2 = await f.register("buyer@example.com");
+    res = await f.api("/v1/dashboard", { token: token2 });
+    assert.equal(res.status, 200);
     // Refund after successful activation is refused.
-    res = await f.api(`/v1/orders/${order.id}/refund-request`, { method: "POST", token, body: {} });
+    res = await f.api(`/v1/orders/${order.id}/refund-request`, { method: "POST", token: token2, body: {} });
     assert.equal(res.status, 409);
   } finally {
     await f.daemon.close();

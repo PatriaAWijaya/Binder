@@ -3029,7 +3029,7 @@ export async function createApplicationServices({
       database: store.database,
       changed: () => service.notifyCrmChanged(),
       settings: crmSettingsStore(crmPreference),
-      // CRM Studio Management is owner-only. The account is read from main
+      // CRM Studio Manager is owner-only. The account is read from main
       // auth state on every call; other accounts get no menu and every
       // backend operation refuses. Registrants and orders project from the
       // CRM Studio core state, the single source of truth.

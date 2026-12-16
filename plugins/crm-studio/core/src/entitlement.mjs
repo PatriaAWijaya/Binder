@@ -146,7 +146,15 @@ export function verifyEntitlementToken(token, publicKeyHex = LICENCE_PUBLIC_KEY_
  * Input claims come from a verified token (or null). `verifiedEmail` is the
  * locally verified registration email; the owner path needs it to match.
  */
-export function evaluateEntitlement({ claims, verifiedEmail, deviceId, now, lastSyncAt, ownerLease = null }) {
+export function evaluateEntitlement({
+  claims,
+  verifiedEmail,
+  deviceId,
+  now,
+  lastSyncAt,
+  ownerLease = null,
+  suspended = false,
+}) {
   const locked = (state, reason) => ({
     state,
     reason,
@@ -167,6 +175,7 @@ export function evaluateEntitlement({ claims, verifiedEmail, deviceId, now, last
     Number.isFinite(Number(ownerLease.expiresAt)) &&
     now <= Number(ownerLease.expiresAt) + GRACE_MS &&
     (!ownerLease.deviceId || !deviceId || ownerLease.deviceId === deviceId);
+  if (suspended && !isOwnerEmail(verifiedEmail)) return locked("suspended", "account_suspended");
   if (isOwnerEmail(verifiedEmail) || (leaseValid && !verifiedEmail)) {
     return {
       state: "owner",

@@ -222,6 +222,8 @@ import type {
   ComputerUseState,
   CrmMcpPluginsStatus,
   CrmStudioStatus,
+  CrmStudioSuspendInput,
+  CrmStudioSuspendResult,
   EmailWindowTarget,
   ExportResult,
   ExternalDestination,
@@ -1082,6 +1084,7 @@ export const IPC_ENDPOINTS = {
     checkCrmStudio: request<undefined, CrmStudioStatus>()("app:check-crm-studio"),
     openCrmStudio: request<undefined, CrmStudioStatus>()("app:open-crm-studio"),
     getCrmMcpPlugins: request<undefined, CrmMcpPluginsStatus>()("app:get-crm-mcp-plugins"),
+    setCrmStudioSuspend: request<CrmStudioSuspendInput, CrmStudioSuspendResult>()("app:set-crm-studio-suspend"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

@@ -291,9 +291,9 @@ export const messages = {
   "server.settings.experimentalTitle": "实验性",
   "server.settings.experimentalDescription": "开启尚未完成的功能。",
   "server.settings.experimentalFeatures": "功能",
-  "server.settings.experimentalCrm": "CRM Studio Management",
+  "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "向所有者和管理员显示 CRM Studio Management 页面，允许智能体读取 CRM Studio Management，并同步 Stripe。关闭后数据仍会保留。",
+    "向所有者和管理员显示 CRM Studio Manager 页面，允许智能体读取 CRM Studio Manager，并同步 Stripe。关闭后数据仍会保留。",
   "server.settings.agentDefaultsTitle": "助手默认值",
   "server.settings.threadsCard": "话题与时区",
   "server.settings.memoryTitle": "记忆",

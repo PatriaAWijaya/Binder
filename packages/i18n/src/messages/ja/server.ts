@@ -274,9 +274,9 @@ export const messages = {
   "server.settings.experimentalTitle": "試験運用",
   "server.settings.experimentalDescription": "まだ完成していない機能をオンにします。",
   "server.settings.experimentalFeatures": "機能",
-  "server.settings.experimentalCrm": "CRM Studio Management",
+  "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "オーナーと管理者に CRM Studio Management ページを表示し、エージェントが CRM Studio Management を読めるようにして、Stripe と同期します。オフにしてもデータは残ります。",
+    "オーナーと管理者に CRM Studio Manager ページを表示し、エージェントが CRM Studio Manager を読めるようにして、Stripe と同期します。オフにしてもデータは残ります。",
   "server.settings.agentDefaultsTitle": "エージェントのデフォルト",
   "server.settings.threadsCard": "スレッドとタイムゾーン",
   "server.settings.memoryTitle": "メモリー",

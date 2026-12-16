@@ -283,7 +283,7 @@ export interface ServerSettingsModalProps {
   /** The Vault section: this computer, or a joined server that serves `vault-v1` to an owner or admin. */
   vault?: ServerVaultOptions | undefined;
   /**
-   * CRM Studio Management of this server, for its switch in Experimental.
+   * CRM Studio Manager of this server, for its switch in Experimental.
    * Callers pass it only for the verified owner account; the backend refuses
    * everyone else regardless.
    */
