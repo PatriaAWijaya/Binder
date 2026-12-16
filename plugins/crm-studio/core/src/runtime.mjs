@@ -30,7 +30,7 @@ export const STAGE_LABELS = Object.freeze({
   tidak_valid: "Tidak valid",
 });
 export const SETTING_TABS = Object.freeze([
-  "whatsapp",
+  "channel",
   "data",
   "scrape",
   "queue",
@@ -39,6 +39,61 @@ export const SETTING_TABS = Object.freeze([
   "mcp",
   "migration",
 ]);
+export const CHANNEL_DEFS = Object.freeze([
+  { id: "whatsapp", name: "WhatsApp", available: true },
+  { id: "telegram", name: "Telegram", available: true },
+  {
+    id: "google",
+    name: "Google",
+    available: false,
+    nextStep:
+      "Google butuh proyek Google Cloud dan OAuth client milikmu. Buat OAuth client tipe Desktop di Google Cloud Console, lalu tautkan dari sini setelah konektor Google tersedia.",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    available: false,
+    nextStep:
+      "Instagram butuh aplikasi Meta, akun bisnis atau kreator, dan review Meta. Selesaikan itu dulu di Meta for Developers.",
+  },
+  {
+    id: "facebook",
+    name: "Facebook",
+    available: false,
+    nextStep:
+      "Facebook dan Messenger butuh aplikasi Meta, token Page, webhook publik, dan review Meta. Selesaikan itu dulu di Meta for Developers.",
+  },
+  {
+    id: "threads",
+    name: "Threads",
+    available: false,
+    nextStep:
+      "Threads butuh aplikasi Meta dengan Threads API dan review Meta. Selesaikan itu dulu di Meta for Developers.",
+  },
+  {
+    id: "linkedin",
+    name: "LinkedIn",
+    available: false,
+    nextStep:
+      "LinkedIn butuh aplikasi developer LinkedIn dan persetujuan produk API. Daftarkan aplikasi di LinkedIn Developer Portal dulu.",
+  },
+  {
+    id: "tiktok",
+    name: "TikTok",
+    available: false,
+    nextStep:
+      "TikTok butuh aplikasi developer TikTok dan audit aplikasi. Daftarkan aplikasi di TikTok for Developers dulu.",
+  },
+]);
+/** Account cards per channel tab. Patria 17 Des 2026 00:45 WIB: Basic 1,
+ * Business 5, Premium 10, Owner equal to Premium 10. This matches
+ * TIERS accountsPerChannel in entitlement.mjs; prices unchanged. */
+export function channelAccountLimit(entitlement) {
+  if (!entitlement) return 1;
+  if (entitlement.state === "owner" || entitlement.tier === "premium") return 10;
+  if (entitlement.tier === "business") return 5;
+  return 1;
+}
 const OPT_OUT_WORDS = ["stop", "berhenti", "unsubscribe", "batal", "jangan hubungi"];
 
 /** WIB is fixed UTC+7. Quiet hours 21:00-08:00 WIB, from the injected clock. */
@@ -110,8 +165,10 @@ const INITIAL = {
   jobs: [],
   memory: [],
   scheduledPosts: [],
+  channelAccounts: {},
   optouts: [],
   settings: {
+    channel: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     whatsapp: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     data: {},
     scrape: { mapsProvider: "", socialProvider: "" },
@@ -131,6 +188,7 @@ export class CrmRuntime {
   #secrets;
   #waha;
   #wahaStatus = null;
+  #wahaStatuses = {};
   #timer = null;
   #ticking = false;
 
@@ -167,12 +225,18 @@ export class CrmRuntime {
 
   /** Connected accounts from real channel state, plain labels only. */
   accounts() {
-    const channels = this.channelStatus();
-    return [
-      { id: "whatsapp", name: "WhatsApp", ...channels.whatsapp },
-      { id: "telegram", name: "Telegram", ...channels.telegram },
-      { id: "messenger", name: "Messenger", ...channels.messenger },
-    ];
+    const out = [];
+    for (const def of CHANNEL_DEFS) {
+      const rows = this.#channelAccountRows(def.id);
+      rows.forEach((row, index) => {
+        out.push({
+          id: row.id,
+          name: rows.length > 1 ? `${def.name} ${index + 1}` : def.name,
+          ...this.#channelAccountStatus(def, row),
+        });
+      });
+    }
+    return out;
   }
 
   /** Left panel identity arrays: account, project, database, source. */
@@ -187,8 +251,153 @@ export class CrmRuntime {
   }
 
   async refreshWahaStatus() {
-    if (this.#waha) this.#wahaStatus = await this.#waha.status().catch(() => null);
+    if (this.#waha) {
+      this.#wahaStatus = await this.#waha.status().catch(() => null);
+      this.#wahaStatuses = {};
+      for (const account of this.#channelAccountRows("whatsapp")) {
+        this.#wahaStatuses[account.id] = await this.#waha.status(account.session).catch(() => null);
+      }
+    }
     return this.#wahaStatus;
+  }
+
+  #channelAccountRows(channel) {
+    const rows = this.data.channelAccounts?.[channel];
+    if (Array.isArray(rows) && rows.length) return rows;
+    return [{ id: `${channel}-1`, session: channel === "whatsapp" ? "crm-studio" : null, createdAt: null }];
+  }
+
+  async #ensureChannelAccounts() {
+    if (!this.data.channelAccounts) {
+      await this.#update((data) => {
+        data.channelAccounts = {};
+        for (const def of CHANNEL_DEFS)
+          data.channelAccounts[def.id] = [
+            { id: `${def.id}-1`, session: def.id === "whatsapp" ? "crm-studio" : null, createdAt: this.#now() },
+          ];
+      });
+    }
+  }
+
+  /** Account cards for every channel tab, limit enforced by entitlement. */
+  async channelAccountsView(entitlement) {
+    await this.#ensureChannelAccounts();
+    const limit = channelAccountLimit(entitlement);
+    const channels = {};
+    for (const def of CHANNEL_DEFS) {
+      const rows = this.#channelAccountRows(def.id);
+      channels[def.id] = {
+        id: def.id,
+        name: def.name,
+        available: def.available,
+        limit,
+        canAdd: rows.length < limit,
+        accounts: rows.map((row, index) => ({
+          ...this.#channelAccountStatus(def, row),
+          id: row.id,
+          session: row.session ?? null,
+          name: `Akun ${index + 1}`,
+          overLimit: index >= limit,
+          ...(index >= limit
+            ? {
+                label: "Melebihi batas paket saat ini",
+                nextStep:
+                  "Akun ini tidak dihapus. Naikkan paket untuk mengaktifkannya lagi, atau hapus akun kosong ini.",
+                connected: false,
+              }
+            : {}),
+        })),
+      };
+    }
+    return { limit, tier: entitlement?.tier ?? null, state: entitlement?.state ?? null, channels };
+  }
+
+  #channelAccountStatus(def, row) {
+    if (def.id === "whatsapp") {
+      const wa = this.#wahaStatuses[row.id] ?? (row.session === "crm-studio" ? this.#wahaStatus : null);
+      if (!this.#waha || !this.#waha.bundled)
+        return {
+          state: "unavailable",
+          connected: false,
+          label: "Gateway WhatsApp belum terbundle di instalasi ini",
+          nextStep: "Pasang ulang CRM Studio dari installer terbaru.",
+        };
+      if (wa?.connected) return { state: "connected", connected: true, label: "WhatsApp terhubung", nextStep: null };
+      if (wa?.state === "waiting_qr")
+        return {
+          state: "waiting_qr",
+          connected: false,
+          label: "Menunggu scan QR dari ponsel",
+          nextStep: "Buka WhatsApp di ponsel, pilih Perangkat tertaut, lalu scan QR di aplikasi ini.",
+        };
+      return {
+        state: "stopped",
+        connected: false,
+        label: "WhatsApp belum ditautkan",
+        nextStep: "Tekan Tautkan WhatsApp pada kartu ini, lalu scan QR dengan nomor uji.",
+      };
+    }
+    if (def.id === "telegram") {
+      const token =
+        this.#secrets[`telegramBotToken:${row.id}`] ??
+        (row.id === "telegram-1" ? this.#secrets.telegramBotToken : null);
+      return token
+        ? { state: "connected", connected: true, label: "Telegram terhubung", nextStep: null, tokenSet: true }
+        : {
+            state: "stopped",
+            connected: false,
+            label: "Telegram belum ditautkan",
+            nextStep: "Buat bot lewat BotFather di Telegram, lalu tempel tokennya pada kartu ini.",
+            tokenSet: false,
+          };
+    }
+    return {
+      state: "unavailable",
+      connected: false,
+      label: `${def.name} belum bisa ditautkan dari aplikasi ini`,
+      nextStep: def.nextStep,
+    };
+  }
+
+  async addChannelAccount(channel, entitlement) {
+    const def = CHANNEL_DEFS.find((d) => d.id === channel);
+    if (!def) throw new Error("unknown_channel");
+    await this.#ensureChannelAccounts();
+    const limit = channelAccountLimit(entitlement);
+    const rows = this.#channelAccountRows(channel);
+    if (rows.length >= limit) throw new Error("channel_account_limit");
+    const n = rows.length + 1;
+    const account = {
+      id: `${channel}-${randomUUID().slice(0, 8)}`,
+      session: channel === "whatsapp" ? `crm-studio-${n}` : null,
+      createdAt: this.#now(),
+    };
+    await this.#update((data) => {
+      data.channelAccounts[channel] = [...rows, account];
+      this.#audit(data, "channel_account_added", { channel, accountId: account.id });
+    });
+    return account;
+  }
+
+  async removeChannelAccount(channel, accountId, entitlement) {
+    const def = CHANNEL_DEFS.find((d) => d.id === channel);
+    if (!def) throw new Error("unknown_channel");
+    await this.#ensureChannelAccounts();
+    const rows = this.#channelAccountRows(channel);
+    if (rows.length <= 1) throw new Error("channel_account_last");
+    const row = rows.find((r) => r.id === accountId);
+    if (!row) throw new Error("channel_account_not_found");
+    const status = this.#channelAccountStatus(def, row);
+    if (status.connected) throw new Error("channel_account_connected");
+    await this.#update((data) => {
+      data.channelAccounts[channel] = rows.filter((r) => r.id !== accountId);
+      this.#audit(data, "channel_account_removed", { channel, accountId });
+    });
+    return { removed: accountId };
+  }
+
+  channelAccount(channel, accountId) {
+    return this.#channelAccountRows(channel).find((r) => r.id === accountId) ?? null;
   }
   get waha() {
     return this.#waha;
@@ -971,12 +1180,13 @@ export class CrmRuntime {
   }
 
   // ---- Settings ------------------------------------------------------------------
-  getSettings() {
+  getSettings(entitlement = null) {
     return {
       tabs: SETTING_TABS,
       settings: this.data.settings,
       killSwitch: this.data.killSwitch,
       channels: this.channelStatus(),
+      channelLimit: channelAccountLimit(entitlement),
       scheduledPosts: this.data.scheduledPosts,
       identity: this.identity(),
       note: "Scheduled posting: antrean tersimpan, runtime posting sosial belum tersedia (butuh kredensial platform).",
@@ -984,6 +1194,7 @@ export class CrmRuntime {
   }
 
   async setSetting(tab, values) {
+    if (tab === "whatsapp") tab = "channel";
     if (!SETTING_TABS.includes(tab)) throw new Error(`unknown_setting_tab:${tab}`);
     const clean = { ...(values ?? {}) };
     // Secrets never land in runtime-state.json; presence flags only.
