@@ -3,6 +3,7 @@ import { isDynamicRecord, isOneOf } from "./runtime-values";
 export const REMOTE_DESKTOP_SETUP_CAPABILITY = "remote-desktop-setup";
 export const REMOTE_DESKTOP_CHECK_STATES = [
   "not-checked",
+  "not-asked",
   "checking",
   "allowed",
   "blocked",

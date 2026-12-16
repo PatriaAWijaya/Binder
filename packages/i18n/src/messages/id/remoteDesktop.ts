@@ -25,6 +25,7 @@ export const messages = {
   "remoteDesktop.setup.check.service": "Layanan Sunshine",
   "remoteDesktop.setup.check.displays": "Ketersediaan tampilan",
   "remoteDesktop.setup.check.guiSession": "Sesi pengguna macOS",
+  "remoteDesktop.setup.state.notAsked": "Belum diminta",
   "remoteDesktop.setup.state.notChecked": "Belum diperiksa",
   "remoteDesktop.setup.state.checking": "Memeriksa…",
   "remoteDesktop.setup.state.allowed": "Diizinkan",

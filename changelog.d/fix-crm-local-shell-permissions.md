@@ -1,0 +1,1 @@
+The local CRM Studio page now opens on the rail shell with Dashboard, Database, Campaign, Chat and Setting, readable empty states, and permission status re-reads on every return to the window with Granted, Blocked and Not asked labels.

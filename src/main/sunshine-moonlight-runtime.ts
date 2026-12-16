@@ -288,8 +288,8 @@ const moonlightPairMessageSchema = Schema.Union([
 const sunshineSetupSchema = Schema.Struct({
   hostName: Schema.String.check(Schema.isMaxLength(255)),
   username: Schema.String.check(Schema.isMaxLength(255)),
-  screenRecording: Schema.Literals(["allowed", "blocked"]),
-  accessibility: Schema.Literals(["allowed", "blocked"]),
+  screenRecording: Schema.Literals(["allowed", "blocked", "not-asked"]),
+  accessibility: Schema.Literals(["allowed", "blocked", "not-asked"]),
   guiSession: Schema.Literals(["allowed", "blocked"]),
   displays: Schema.Literals(["allowed", "unavailable", "failed"]),
   restartRequired: Schema.Boolean,

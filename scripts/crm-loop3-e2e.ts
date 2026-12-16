@@ -54,17 +54,27 @@ const emptyActive = await runtime.activate();
 checks.check("clean: owner activates on empty database", emptyActive.state === "active", emptyActive.state);
 const emptyUrl = runtime.studioUrl();
 const emptyPage = emptyUrl ? await (await fetch(emptyUrl)).text().catch(() => "") : "";
-checks.check(
-  "clean: Studio page shows funnel and honest empty state",
-  emptyPage.includes("Lead stages") &&
-    emptyPage.includes("Cold") &&
-    emptyPage.includes("Invalid number") &&
-    emptyPage.includes("No leads yet. This database is empty.") &&
-    emptyPage.includes("Scrape tab") &&
-    emptyPage.includes("No segments yet.") &&
-    emptyPage.includes("No campaigns yet.") &&
-    emptyPage.includes("No follow up drafts yet."),
+const railOrder = ["Dashboard", "Database", "Campaign", "Chat", "Setting"].map((label) =>
+  emptyPage.indexOf(`>${label}</a>`),
 );
+checks.check(
+  "clean: Open CRM Studio lands on rail shell dashboard with honest empty state",
+  railOrder.every((index, i) => index >= 0 && (i === 0 || index > (railOrder[i - 1] ?? -1))) &&
+    emptyPage.includes("List Connected Account") &&
+    emptyPage.includes("List Database by Project") &&
+    emptyPage.includes("List Inbox") &&
+    emptyPage.includes("No projects yet") &&
+    !emptyPage.includes("<h2>Lead stages</h2>"),
+);
+for (const [pageName, marker] of [
+  ["database", "Scrape Data"],
+  ["campaign", "Run Campaign"],
+  ["chat", "Inbox per funnel"],
+  ["setting", "MCP plugins"],
+] as const) {
+  const pageHtml = emptyUrl ? await (await fetch(`${emptyUrl}?page=${pageName}`)).text().catch(() => "") : "";
+  checks.check(`clean: rail page ${pageName} renders`, pageHtml.includes(marker) && pageHtml.includes('class="rail"'));
+}
 const emptyWaReady = await waitFor(
   "clean whatsapp event",
   async () => waEvents.some((event) => event.state === "unlinked" && event.reason === null),
@@ -108,32 +118,26 @@ for (let round = 1; round <= 3; round += 1) {
   );
   const studioUrl = runtime.studioUrl();
   const page = studioUrl ? await (await fetch(studioUrl)).text().catch(() => "") : "";
+  const databasePage = studioUrl ? await (await fetch(`${studioUrl}?page=database`)).text().catch(() => "") : "";
   checks.check(
-    `${tag}: Studio page full surface funnel table filters`,
-    page.includes("Lead stages") &&
+    `${tag}: Open lands dashboard, Database page has table filters`,
+    page.includes("List Connected Account") &&
       page.includes("Cold") &&
-      page.includes("Warm") &&
-      page.includes("Hot") &&
-      page.includes("Paused") &&
-      page.includes("Blocked") &&
-      page.includes("Invalid number") &&
-      page.includes("Resto Sintetis Satu") &&
-      page.includes('for="stage"') &&
-      page.includes('for="campaign"') &&
-      page.includes("Apply Filters") &&
-      page.includes("Segments") &&
-      page.includes("Campaigns") &&
-      page.includes("Follow up drafts"),
+      databasePage.includes("Resto Sintetis Satu") &&
+      databasePage.includes('for="stage"') &&
+      databasePage.includes('for="campaign"') &&
+      databasePage.includes("Apply Filters") &&
+      databasePage.includes("Segments"),
   );
-  const coldPage = studioUrl ? await (await fetch(`${studioUrl}?stage=cold`)).text().catch(() => "") : "";
-  const warmPage = studioUrl ? await (await fetch(`${studioUrl}?stage=warm`)).text().catch(() => "") : "";
+  const coldPage = studioUrl ? await (await fetch(`${studioUrl}?page=database&stage=cold`)).text().catch(() => "") : "";
+  const warmPage = studioUrl ? await (await fetch(`${studioUrl}?page=database&stage=warm`)).text().catch(() => "") : "";
   checks.check(
     `${tag}: Studio stage filter cold keeps lead warm excludes`,
     coldPage.includes("Resto Sintetis Satu") &&
       !warmPage.includes("Resto Sintetis Satu") &&
       warmPage.includes("No leads match this filter."),
   );
-  const detailPage = studioUrl ? await (await fetch(`${studioUrl}?lead=${leadId}`)).text().catch(() => "") : "";
+  const detailPage = studioUrl ? await (await fetch(`${studioUrl}?page=database&lead=${leadId}`)).text().catch(() => "") : "";
   checks.check(
     `${tag}: Studio lead detail readable`,
     detailPage.includes("Lead detail") &&

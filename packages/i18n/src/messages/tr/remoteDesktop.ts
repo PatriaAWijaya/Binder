@@ -25,6 +25,7 @@ export const messages = {
   "remoteDesktop.setup.check.service": "Sunshine hizmeti",
   "remoteDesktop.setup.check.displays": "Ekran kullanılabilirliği",
   "remoteDesktop.setup.check.guiSession": "macOS kullanıcı oturumu",
+  "remoteDesktop.setup.state.notAsked": "Sorulmadı",
   "remoteDesktop.setup.state.notChecked": "Denetlenmedi",
   "remoteDesktop.setup.state.checking": "Denetleniyor…",
   "remoteDesktop.setup.state.allowed": "İzin verildi",
