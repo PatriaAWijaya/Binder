@@ -38,12 +38,30 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>CRM Studio</title><style>${style}</style></head><body>
-<nav id="rail" aria-label="Menu CRM Studio"></nav>
+<nav id="rail" aria-label="Menu CRM Studio"><div class="brand">CRM Studio</div><button data-menu="dashboard">Dashboard</button><button data-menu="database">Database</button><button data-menu="campaign">Campaign</button><button data-menu="chat">Chat</button><div class="spacer"></div><button data-menu="setting">Setting</button></nav>
 <main>
 <h1>CRM Studio</h1>
 <p class="muted" id="status">Memuat status…</p>
 <div id="page"></div>
 </main>
+<script>
+// Boot watchdog in its own script block: if the main script below fails
+// to parse or the status load never settles, the user still gets a plain
+// message and a retry button instead of a silent "Memuat status…" hang.
+// The static rail above is replaced by renderRail() as soon as the main
+// script runs, before any async status load.
+window.__crmReady=false;
+window.__crmBootTimer=setTimeout(function(){
+  if(window.__crmReady)return;
+  var s=document.getElementById("status"),p=document.getElementById("page");
+  if(s)s.textContent="CRM Studio belum bisa memuat status.";
+  if(p){
+    p.innerHTML='<section class="card"><h2>Belum bisa memuat</h2><p>CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.</p><button class="primary" id="retryBoot" type="button">Coba lagi</button></section>';
+    var b=document.getElementById("retryBoot");
+    if(b)b.onclick=function(){location.reload()};
+  }
+},12000);
+</script>
 <script>
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
@@ -51,11 +69,50 @@ var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blo
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,page="dashboard",settingTab="whatsapp";
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function plainError(code){
+  var map={
+    daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",
+    timeout:"layanan lokal CRM Studio tidak menjawab",
+    not_signed_in:"sesi tidak berlaku",
+    email_not_verified:"email belum terverifikasi",
+    bad_response:"jawaban layanan lokal tidak terbaca",
+    owner_only_use_registration:"jalur ini khusus owner, gunakan registrasi",
+    owner_login_unavailable:"kode masuk owner belum bisa dikirim"
+  };
+  return map[code]||("terjadi kesalahan ("+code+")");
+}
+function markReady(){
+  window.__crmReady=true;
+  if(window.__crmBootTimer)clearTimeout(window.__crmBootTimer);
+}
+function showRetry(message){
+  $("status").textContent=message;
+  $("page").innerHTML='<section class="card"><h2>Belum bisa memuat</h2><p>'+esc(message)+'</p><button class="primary" id="retryLoad" type="button">Coba lagi</button></section>';
+  $("retryLoad").onclick=function(){$("status").textContent="Memuat status…";refresh()};
+  markReady();
+}
+function expireSession(){
+  token="";localStorage.removeItem("crmToken");ent=null;renderRail();
+  $("status").textContent="Sesi tidak berlaku, masuk lagi.";
+  renderAuth();markReady();
+}
+// Every call settles: an 8s AbortController timeout plus a catch that
+// turns a dead daemon into an error body, so no caller can hang or die
+// on an unhandled rejection. _status 0 means unreachable/timeout,
+// 401 means the session is gone.
 async function api(path,opts){
   opts=opts||{};
-  var r=await fetch(path,{method:opts.method||"GET",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:opts.body?JSON.stringify(opts.body):undefined});
-  var body=await r.json().catch(function(){return {error:"bad_response"}});
-  body._status=r.status;return body;
+  var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},8000):null;
+  try{
+    var r=await fetch(path,{method:opts.method||"GET",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:opts.body?JSON.stringify(opts.body):undefined,signal:ctrl?ctrl.signal:undefined});
+    var body=await r.json().catch(function(){return {error:"bad_response"}});
+    body._status=r.status;return body;
+  }catch(e){
+    return {error:(e&&e.name==="AbortError")?"timeout":"daemon_unreachable",_status:0};
+  }finally{
+    if(timer)clearTimeout(timer);
+  }
 }
 function renderRail(){
   var html='<div class="brand">CRM Studio</div>';
@@ -68,12 +125,26 @@ function renderRail(){
   document.querySelectorAll("#rail button").forEach(function(b){b.onclick=function(){page=b.dataset.menu;renderRail();renderPage()}});
 }
 async function refresh(){
-  if(!token){ent=null;renderRail();$("status").textContent="Belum masuk. Registrasi dulu.";renderAuth();return}
-  var r=await api("/v1/entitlement");
-  if(r.error){ent=null;renderRail();$("status").textContent="Sesi tidak berlaku, masuk lagi.";renderAuth();return}
-  ent=r.entitlement;renderRail();
-  $("status").textContent="Masuk sebagai "+r.email+". Status lisensi: "+ent.state+". Runtime: "+r.runtime+".";
-  if(ent.state==="owner"||ent.menus.dashboard)renderPage();else renderOrder();
+  renderRail();
+  try{
+    if(!token){ent=null;renderRail();$("status").textContent="Belum masuk. Registrasi dulu.";renderAuth();return}
+    var r=await api("/v1/entitlement");
+    if(r._status===401){expireSession();return}
+    if(r.error){
+      ent=null;renderRail();
+      showRetry(r._status===0
+        ?"CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi."
+        :"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");
+      return;
+    }
+    ent=r.entitlement;renderRail();
+    $("status").textContent="Masuk sebagai "+r.email+". Status lisensi: "+ent.state+". Runtime: "+r.runtime+".";
+    if(ent.state==="owner"||ent.menus.dashboard)renderPage();else renderOrder();
+  }catch(e){
+    showRetry("CRM Studio belum bisa memuat status. Coba lagi.");
+  }finally{
+    markReady();
+  }
 }
 function renderAuth(){
   $("page").innerHTML='<section class="card"><h2>Registrasi</h2>'+
@@ -91,23 +162,23 @@ function renderAuth(){
   $("ownerSend").onclick=async function(){
     var r=await api("/v1/auth/owner-login/start",{method:"POST",body:{email:$("ownerEmail").value}});
     ownerChallenge=r.challengeId||null;
-    $("ownerMsg").textContent=r.error?("Gagal: "+r.error):"Kode masuk terkirim ke email owner.";
+    $("ownerMsg").textContent=r.error?("Gagal: "+plainError(r.error)):"Kode masuk terkirim ke email owner.";
     $("ownerMsg").className=r.error?"err":"ok";
   };
   $("ownerVerify").onclick=async function(){
     if(!ownerChallenge){$("ownerMsg").textContent="Kirim kode masuk dulu.";$("ownerMsg").className="err";return}
     var r=await api("/v1/auth/owner-login/verify",{method:"POST",body:{challengeId:ownerChallenge,code:$("ownerCode").value}});
-    if(r.error||!r.token){$("ownerMsg").textContent="Gagal: "+(r.error||"sesi tidak dibuat");$("ownerMsg").className="err";return}
+    if(r.error||!r.token){$("ownerMsg").textContent="Gagal: "+(r.error?plainError(r.error):"sesi tidak dibuat");$("ownerMsg").className="err";return}
     token=r.token;localStorage.setItem("crmToken",token);refresh();
   };
   $("sendCode").onclick=async function(){
     var r=await api("/v1/auth/register",{method:"POST",body:{email:$("email").value}});
-    $("authMsg").textContent=r.error?("Gagal: "+r.error):(r.delivered?"Kode terkirim ke email.":"Kode dibuat. Pengiriman email belum dikonfigurasi di perangkat ini, hubungi admin.");
+    $("authMsg").textContent=r.error?("Gagal: "+plainError(r.error)):(r.delivered?"Kode terkirim ke email.":"Kode dibuat. Pengiriman email belum dikonfigurasi di perangkat ini, hubungi admin.");
     $("authMsg").className=r.error?"err":"ok";
   };
   $("verify").onclick=async function(){
     var r=await api("/v1/auth/verify",{method:"POST",body:{email:$("email").value,code:$("code").value}});
-    if(r.error){$("authMsg").textContent="Gagal: "+r.error;$("authMsg").className="err";return}
+    if(r.error){$("authMsg").textContent="Gagal: "+plainError(r.error);$("authMsg").className="err";return}
     token=r.token;localStorage.setItem("crmToken",token);refresh();
   };
 }
@@ -121,7 +192,7 @@ function renderOrder(){
   '<button class="primary" id="sendProof">Kirim bukti transfer</button> <button class="primary" id="activate">Aktivasi lisensi</button><p id="orderMsg"></p></section>';
   $("createOrder").onclick=async function(){
     var r=await api("/v1/orders",{method:"POST",body:{tier:$("tier").value,channel:$("channel").value,idempotencyKey:crypto.randomUUID()}});
-    if(r.error){$("orderMsg").textContent="Gagal: "+r.error;$("orderMsg").className="err";return}
+    if(r.error){$("orderMsg").textContent="Gagal: "+plainError(r.error);$("orderMsg").className="err";return}
     orderId=r.order.id;var p=r.order.payment;
     $("orderView").innerHTML="<p>Order <b>"+esc(orderId.slice(0,8))+"</b> berlaku 24 jam. Transfer ke <b>"+esc(p.bank)+"</b>"+
       (p.accountNumber?(" nomor <b>"+esc(p.accountNumber)+"</b> a.n. "+esc(p.accountName||"")):" (rekening belum dikonfigurasi admin)")+
@@ -134,28 +205,40 @@ function renderOrder(){
     var digest=await crypto.subtle.digest("SHA-256",buf);
     var sha=Array.from(new Uint8Array(digest)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
     var r=await api("/v1/orders/"+orderId+"/proof",{method:"POST",body:{fileName:f.name,sha256:sha,sizeBytes:f.size}});
-    $("orderMsg").textContent=r.error?("Gagal: "+r.error):"Bukti terkirim. Admin memverifikasi mutasi, lalu aktivasi bisa jalan.";
+    $("orderMsg").textContent=r.error?("Gagal: "+plainError(r.error)):"Bukti terkirim. Admin memverifikasi mutasi, lalu aktivasi bisa jalan.";
     $("orderMsg").className=r.error?"err":"ok";
   };
   $("activate").onclick=async function(){
     if(!orderId){$("orderMsg").textContent="Belum ada order.";return}
     var r=await api("/v1/entitlement/activate",{method:"POST",body:{orderId:orderId}});
-    $("orderMsg").textContent=r.error?("Aktivasi belum bisa: "+r.error):"Lisensi aktif. Semua menu terbuka.";
+    $("orderMsg").textContent=r.error?("Aktivasi belum bisa: "+plainError(r.error)):"Lisensi aktif. Semua menu terbuka.";
     $("orderMsg").className=r.error?"err":"ok";refresh();
   };
 }
-function lockedNote(menu,r){return '<section class="card"><h2>'+esc(menu)+'</h2><p class="err">Terkunci: '+esc(r.error||"")+" ("+esc(r.state||"")+")</p></section>"}
+function lockedNote(menu,r){return '<section class="card"><h2>'+esc(menu)+'</h2><p class="err">Terkunci: '+esc(plainError(r.error||""))+(r.state?" ("+esc(r.state)+")":"")+"</p></section>"}
+// A page load failure is never a silent hang: an expired session goes
+// back to sign-in, a dead daemon gets a retry, anything else keeps the
+// locked note the daemon asked for.
+function pageError(menu,r){
+  if(r._status===401){expireSession();return true}
+  if(r._status===0){showRetry("CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.");return true}
+  $("page").innerHTML=lockedNote(menu,r);return true;
+}
 async function renderPage(){
-  if(!ent||!ent.menus[page]){if(ent&&ent.database!=="none"&&page==="database"){}else{renderOrder();return}}
-  if(page==="dashboard")return renderDashboard();
-  if(page==="database")return renderDatabase();
-  if(page==="campaign")return renderCampaign();
-  if(page==="chat")return renderChat();
-  if(page==="setting")return renderSetting();
+  try{
+    if(!ent||!ent.menus[page]){if(ent&&ent.database!=="none"&&page==="database"){}else{renderOrder();return}}
+    if(page==="dashboard")await renderDashboard();
+    else if(page==="database")await renderDatabase();
+    else if(page==="campaign")await renderCampaign();
+    else if(page==="chat")await renderChat();
+    else if(page==="setting")await renderSetting();
+  }catch(e){
+    showRetry("Halaman belum bisa dimuat. Coba lagi.");
+  }
 }
 async function renderDashboard(){
   var r=await api("/v1/dashboard");
-  if(r.error){$("page").innerHTML=lockedNote("Dashboard",r);return}
+  if(r.error){pageError("Dashboard",r);return}
   var max=Math.max(1,...Object.values(r.funnel));
   var bars=Object.keys(stageLabels).map(function(s){
     return '<div>'+stageLabels[s]+": <b>"+r.funnel[s]+'</b><div class="bar" style="background:'+stageColors[s]+";width:"+Math.round(r.funnel[s]/max*100)+'%"></div></div>';
@@ -172,7 +255,7 @@ async function renderDatabase(){
   var stage=$("fStage")?$("fStage").value:"",camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
   var q="?"+(stage?"stage="+encodeURIComponent(stage)+"&":"")+(camp?"campaignId="+encodeURIComponent(camp)+"&":"")+(search?"search="+encodeURIComponent(search):"");
   var r=await api("/v1/database"+q);
-  if(r.error){$("page").innerHTML=lockedNote("Database",r);return}
+  if(r.error){pageError("Database",r);return}
   var stageOpts='<option value="">Semua tahapan</option>'+Object.keys(stageLabels).map(function(s){return '<option value="'+s+'"'+(s===stage?" selected":"")+">"+stageLabels[s]+"</option>"}).join("");
   var campOpts='<option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===camp?" selected":"")+">"+esc(c.name)+"</option>"}).join("");
   var rows=r.leads.map(function(l){
@@ -186,7 +269,7 @@ async function renderDatabase(){
   (jobs?"<table><tr><th>Jenis</th><th>Kata kunci</th><th>Kota</th><th>Status</th><th>Keterangan</th></tr>"+jobs+"</table>":'<p class="muted">Belum ada job scrape.</p>')+
   '<label for="csvText">Impor CSV (name,phone,email,city,category,address,website)</label><textarea id="csvText" placeholder="name,phone,city,category"></textarea>'+
   '<button class="primary" id="importCsv">Impor CSV</button> <a href="/v1/database/export"><button class="plain" type="button">Ekspor CSV</button></a><p id="importMsg"></p></section>'+
-  '<section class="card"><h2>Database lead ('+r.total+" tampil maks 500)</h2><div class="row">"+
+  '<section class="card"><h2>Database lead ('+r.total+' tampil maks 500)</h2><div class="row">'+
   '<div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+"</select></div>"+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+"</select></div>"+
   '<div><label for="fSearch">Cari</label><input id="fSearch" value="'+esc(search)+'"></div></div>'+
@@ -195,20 +278,20 @@ async function renderDatabase(){
   $("applyFilter").onclick=renderDatabase;
   async function scrape(kind){
     var res=await api("/v1/database/scrape",{method:"POST",body:{kind:kind,query:$("scrapeQuery").value,city:$("scrapeCity").value}});
-    $("scrapeMsg").textContent=res.error?("Gagal: "+res.error):("Job "+res.job.state+(res.job.reason?": "+res.job.reason:""));
+    $("scrapeMsg").textContent=res.error?("Gagal: "+plainError(res.error)):("Job "+res.job.state+(res.job.reason?": "+res.job.reason:""));
     setTimeout(renderDatabase,800);
   }
   $("scrapeMaps").onclick=function(){scrape("maps")};
   $("scrapeSocial").onclick=function(){scrape("social")};
   $("importCsv").onclick=async function(){
     var res=await api("/v1/database/import",{method:"POST",body:{csv:$("csvText").value}});
-    $("importMsg").textContent=res.error?("Gagal: "+res.error):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
+    $("importMsg").textContent=res.error?("Gagal: "+plainError(res.error)):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
     setTimeout(renderDatabase,800);
   };
 }
 async function renderCampaign(){
   var r=await api("/v1/campaign");
-  if(r.error){$("page").innerHTML=lockedNote("Campaign",r);return}
+  if(r.error){pageError("Campaign",r);return}
   var segOpts=r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+s.leadIds.length+" lead)</option>"}).join("");
   var rows=r.campaigns.map(function(c){
     return '<div class="card"><h2>'+esc(c.name)+"</h2><p>Status <b>"+esc(c.state)+"</b> · channel "+esc(c.channel)+" · penerima "+c.stats.recipients+
@@ -229,18 +312,18 @@ async function renderCampaign(){
   (rows||'<section class="card"><p class="muted">Belum ada campaign.</p></section>');
   $("createCampaign").onclick=async function(){
     var res=await api("/v1/campaign",{method:"POST",body:{name:$("campName").value,segmentId:$("campSegment").value||null,channel:$("campChannel").value,template:$("campTemplate").value}});
-    $("campMsg").textContent=res.error?("Gagal: "+res.error):"Campaign dibuat.";setTimeout(renderCampaign,600);
+    $("campMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Campaign dibuat.";setTimeout(renderCampaign,600);
   };
   $("killOn").onclick=async function(){await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});renderCampaign()};
   $("killOff").onclick=async function(){await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});renderCampaign()};
   document.querySelectorAll("button[data-act]").forEach(function(b){b.onclick=async function(){
     var res=await api("/v1/campaign/"+b.dataset.id+"/"+b.dataset.act,{method:"POST",body:{}});
-    $("campMsg").textContent=res.error?("Gagal: "+res.error):"Berhasil.";setTimeout(renderCampaign,600);
+    $("campMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Berhasil.";setTimeout(renderCampaign,600);
   }});
 }
 async function renderChat(){
   var r=await api("/v1/chat");
-  if(r.error){$("page").innerHTML=lockedNote("Chat",r);return}
+  if(r.error){pageError("Chat",r);return}
   var funnel=Object.keys(stageLabels).map(function(s){return stageLabels[s]+": <b>"+r.funnel[s]+"</b>"}).join(" · ");
   var threads=r.threads.map(function(t){
     var msgs=t.messages.map(function(m){return "<p>"+(m.direction==="in"?"Masuk":"Keluar")+": "+esc(m.text)+"</p>"}).join("");
@@ -258,7 +341,7 @@ async function renderChat(){
 }
 async function renderSetting(){
   var r=await api("/v1/setting");
-  if(r.error){$("page").innerHTML=lockedNote("Setting",r);return}
+  if(r.error){pageError("Setting",r);return}
   var tabs=[["whatsapp","WhatsApp"],["data","Data"],["scrape","Scrape"],["queue","Queue/campaigns"],["scheduled","Scheduled posting"],["licence","Licence/payment"],["mcp","MCP plugins"],["migration","Old migration"]];
   var tabHtml=tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(settingTab===t[0]?"active":"")+'">'+t[1]+"</button>"}).join("");
   var body="";
@@ -300,7 +383,7 @@ async function renderSetting(){
     if(settingTab==="scrape")values={mapsProvider:$("mapsProvider").value,socialProvider:$("socialProvider").value};
     if(settingTab==="queue")values={batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
     var res=await api("/v1/setting",{method:"PUT",body:{tab:settingTab,values:values}});
-    $("setMsg").textContent=res.error?("Gagal: "+res.error):"Tersimpan.";
+    $("setMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Tersimpan.";
   };
   var addPost=$("addPost");
   if(addPost)addPost.onclick=async function(){
@@ -309,9 +392,11 @@ async function renderSetting(){
   var mig=$("migImport");
   if(mig)mig.onclick=async function(){
     var res=await api("/v1/setting/migration-import",{method:"POST",body:{csv:$("migCsv").value}});
-    $("migMsg").textContent=res.error?("Gagal: "+res.error):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
+    $("migMsg").textContent=res.error?("Gagal: "+plainError(res.error)):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
   };
 }
+// Rail first, synchronously, before any async status load.
+renderRail();
 refresh();
 </script></body></html>`;
 }
