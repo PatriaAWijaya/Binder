@@ -72,7 +72,7 @@ function platformMatches(name, platform, arch) {
 
 async function readPackageJson(dir) {
   try {
-    return packageJsonSchema.parse(JSON.parse(await readFile(join(dir, "package.json"), "utf8")));
+    return JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
   } catch {
     return null;
   }
