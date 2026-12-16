@@ -47,7 +47,6 @@ import { CATEGORY_LABELS } from "./marketplace-listing";
 import {
   appSetup,
   CRM_STUDIO_PLUGIN_SLUG,
-  CRM_STUDIO_URL,
   customServerStatus,
   type MarketplaceApp,
   type MarketplaceAppAccount,
@@ -116,30 +115,19 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
   };
 
   /**
-   * The local activation panel replaces the old launch check on this computer.
-   * A joined server has no panel and keeps the current CRM surface.
+   * CRM Studio runs standalone. On this computer the connection panel shows
+   * daemon and licence status, MCP tools, and opens the standalone app. A
+   * joined server has no panel and only the connection check.
    */
-  const crmPanel = () => (plugin().slug === CRM_STUDIO_PLUGIN_SLUG ? model().crmActivationPanel : undefined);
-  /** Only CRM Studio while connected, and only when the host offers the main process check. */
-  const canCheck = () =>
-    !crmPanel() &&
-    props.app.status === "connected" &&
-    plugin().slug === CRM_STUDIO_PLUGIN_SLUG &&
-    !!model().checkCrmStudio;
-  /**
-   * The header follows the real Studio state. With the activation panel that
-   * state is the bundled activation state behind the panel, never the plugin
-   * connection alone, so the dot is green only while Studio really runs.
-   * Without the panel it is the main process check, as before.
-   */
-  const tracksCrmState = () =>
-    plugin().slug === CRM_STUDIO_PLUGIN_SLUG && (crmPanel() ? !!model().crmActivationStatus : canCheck());
+  const crmPanel = () => (plugin().slug === CRM_STUDIO_PLUGIN_SLUG ? model().crmConnectionPanel : undefined);
+  const canCheck = () => plugin().slug === CRM_STUDIO_PLUGIN_SLUG && !!model().checkCrmStudio;
+  const tracksCrmState = () => canCheck();
   /** Null means the first check has not answered yet. */
   const [crmState, setCrmState] = createSignal<CrmStudioState | null>(null);
   const [checking, setChecking] = createSignal(false);
   let latestCheck = 0;
   const runCheck = async () => {
-    const pending = crmPanel() ? model().crmActivationStatus?.() : model().checkCrmStudio?.();
+    const pending = model().checkCrmStudio?.();
     if (!pending) return;
     const id = ++latestCheck;
     setChecking(true);
@@ -155,16 +143,7 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
   };
   onSettled(() => {
     if (!tracksCrmState()) return;
-    // Activation changes behind the panel move the header with it.
-    const unsubscribe = crmPanel()
-      ? model().onCrmActivationStatus?.((status) => {
-          latestCheck++;
-          setChecking(false);
-          setCrmState(status.state);
-        })
-      : undefined;
     void runCheck();
-    return unsubscribe;
   });
 
   const statusLabel = () => {
@@ -178,10 +157,6 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
     if (!canCheck()) return undefined;
     const state = crmState();
     return state === "inactive" || state === "failed" ? state : undefined;
-  };
-  /** Launch opens the Studio page only while Studio answers. It never starts anything. */
-  const launch = () => {
-    if (!canCheck() || crmState() === "active") model().openUrl(CRM_STUDIO_URL);
   };
   /** The status dot tells the same truth as its label: green only while Studio runs. */
   const headerStatus = () => {
@@ -203,18 +178,6 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
       subtitle={props.app.tagline}
       actions={
         <>
-          <Show when={!crmPanel() && props.app.status === "connected" && plugin().slug === CRM_STUDIO_PLUGIN_SLUG}>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              disabled={canCheck() && crmState() !== "active"}
-              onClick={launch}
-            >
-              <ExternalLink aria-hidden="true" />
-              {t("plugin.launchCrmStudio")}
-            </Button>
-          </Show>
           <Button type="button" variant="outline" size="sm" onClick={() => model().copyLink(plugin().slug)}>
             <Link2 aria-hidden="true" />
             {t("plugin.copyLink")}

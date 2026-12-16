@@ -2,8 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/crm";
 
 export const messages = {
-  "error.crm.serverTooOld": "لا يدعم هذا الخادم CRM. حدّث BINDER على الحاسوب الذي يشغّله.",
-  "error.crm.tooLargeToSend": "صفحة CRM هذه كبيرة جدًا لإرسالها إلى هذا التطبيق.",
+  "error.crm.serverTooOld": "لا يدعم هذا الخادم CRM Studio Management. حدّث BINDER على الحاسوب الذي يشغّله.",
+  "error.crm.tooLargeToSend": "صفحة CRM Studio Management هذه كبيرة جدًا لإرسالها إلى هذا التطبيق.",
   "error.crm.customerMissing": "لم يعد هذا العميل موجودًا.",
   "error.crm.planMissing": "لم تعد هذه الخطة موجودة.",
   "error.crm.paymentMissing": "لم تعد هذه الدفعة موجودة.",
@@ -13,8 +13,8 @@ export const messages = {
   "error.crm.tagExists": "يوجد وسم بهذا الاسم بالفعل.",
   "error.crm.statusExists": "توجد حالة بهذا الاسم بالفعل.",
   "error.crm.builtinStatus": "لا يمكنك إعادة تسمية حالة مدمجة أو حذفها.",
-  "error.crm.tooManyStatuses": "وصل CRM إلى الحد الأقصى لعدد الحالات. احذف حالة أولًا.",
-  "error.crm.tooManyTags": "وصل CRM إلى الحد الأقصى لعدد الوسوم. احذف وسمًا أولًا.",
+  "error.crm.tooManyStatuses": "وصل CRM Studio Management إلى الحد الأقصى لعدد الحالات. احذف حالة أولًا.",
+  "error.crm.tooManyTags": "وصل CRM Studio Management إلى الحد الأقصى لعدد الوسوم. احذف وسمًا أولًا.",
   "error.crm.tooManyPlans": "وصل هذا العميل إلى الحد الأقصى لعدد الخطط. احذف خطة أولًا.",
   "error.crm.paymentPaid": "هذه الدفعة مدفوعة. ضع عليها علامة غير مدفوعة أولًا.",
   "error.crm.splitTotal": "يجب أن يساوي مجموع الأجزاء مبلغ الدفعة.",
@@ -23,13 +23,14 @@ export const messages = {
   "error.crm.badCursor": "لم تعد هذه الصفحة صالحة. حمّل القائمة مرة أخرى.",
   "error.crm.invalidChange": "هذا التغيير غير صالح.",
   "error.crm.agentNotAllowed":
-    "لا يمكن لهذا الوكيل استخدام CRM. يمكن للمالك أو المسؤول السماح له: افتح صفحة CRM، وانقر على اقتراحات، ثم انقر على الزر الذي يعرض عدد الوكلاء، وفعّل هذا الوكيل.",
+    "لا يمكن لهذا الوكيل استخدام CRM Studio Management. يمكن للمالك أو المسؤول السماح له: افتح صفحة CRM Studio Management، وانقر على اقتراحات، ثم انقر على الزر الذي يعرض عدد الوكلاء، وفعّل هذا الوكيل.",
   "error.crm.tooManyProposals": "هناك اقتراحات كثيرة جدًا تنتظر قرارًا. انتظر حتى يبت فيها شخص.",
   "error.crm.amountInvalid": "اكتب المبلغ كرقم، مثل 129.00.",
   "error.crm.amountDecimals": "يحتوي المبلغ على منازل عشرية أكثر من اللازم لعملة {currency}.",
   "error.crm.fieldPrivate": "هذا الحقل خاص. لا يمكن للوكلاء قراءته أو التصفية حسبه.",
-  "error.crm.sourceOwned": "يدير Stripe هذا الصف. غيّره في Stripe؛ سيحصل CRM على التغيير في المزامنة التالية.",
-  "error.crm.sourceConnected": "Stripe مرتبط بهذا CRM بالفعل.",
+  "error.crm.sourceOwned":
+    "يدير Stripe هذا الصف. غيّره في Stripe؛ سيحصل CRM Studio Management على التغيير في المزامنة التالية.",
+  "error.crm.sourceConnected": "Stripe مرتبط بهذا CRM Studio Management بالفعل.",
   "error.crm.sourceMissing": "ربط Stripe هذا لم يعد موجودًا.",
   "error.crm.sourceSecretKey": "هذا مفتاح سري يمكنه تغيير حسابك في Stripe. أنشئ مفتاحًا مقيّدًا بصلاحية القراءة فقط.",
   "error.crm.sourceInvalidKey": "لا يقبل Stripe هذا المفتاح. انسخ المفتاح المقيّد مرة أخرى.",
@@ -39,6 +40,6 @@ export const messages = {
   "error.crm.sourceNetwork": "لا يستطيع BINDER الاتصال بـ Stripe. تحقق من اتصال الإنترنت.",
   "error.crm.sourceFailed": "أرسل Stripe ردًا لا يستطيع BINDER قراءته. حاول مرة أخرى لاحقًا.",
   "error.crm.sourceKeySaveFailed": "لا يستطيع BINDER حفظ مفتاح Stripe على هذا الكمبيوتر.",
-  "error.crm.off": "CRM متوقف. يمكن للمالك أو المسؤول تشغيله من إعدادات الخادم > تجريبي.",
-  "error.crm.settingsSaveFailed": "لا يستطيع BINDER حفظ إعداد CRM على هذا الخادم.",
+  "error.crm.off": "CRM Studio Management متوقف. يمكن للمالك أو المسؤول تشغيله من إعدادات الخادم > تجريبي.",
+  "error.crm.settingsSaveFailed": "لا يستطيع BINDER حفظ إعداد CRM Studio Management على هذا الخادم.",
 } as const satisfies PartialTranslation<typeof source>;

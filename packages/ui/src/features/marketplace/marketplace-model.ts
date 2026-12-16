@@ -58,15 +58,8 @@ export type MarketplaceAppStatus = "connected" | "attention" | "connecting" | "i
  */
 export type MarketplaceAppsBlock = { reason: "checking" } | { reason: "update" | "member"; host: string };
 
-/** The catalog slug of the CRM Studio plugin, the one plugin with a Studio web UI to launch. */
+/** The catalog slug of the CRM Studio plugin, standalone app, BINDER only connects. */
 export const CRM_STUDIO_PLUGIN_SLUG = "crm-studio";
-
-/**
- * The Studio web UI of the CRM Studio plugin, as this computer reaches it: the SSH tunnel from
- * the VM forwards the Studio port to this computer's localhost. The plugin's MCP server is
- * stdio, so no catalog address names the Studio; this is the one address for the launch button.
- */
-export const CRM_STUDIO_URL = "http://localhost:3300";
 
 interface AppBase {
   id: string;
@@ -357,19 +350,8 @@ export interface MarketplaceModel {
    * client that cannot ask, such as the web client on a joined server.
    */
   checkCrmStudio?: (() => Promise<CrmStudioStatus>) | undefined;
-  /**
-   * The local CRM Studio activation panel. Present only on this computer,
-   * because the bundled services run here. Absent for a joined server and in
-   * the web client, which keep the current CRM surface.
-   */
-  crmActivationPanel?: (() => JSX.Element) | undefined;
-  /**
-   * Reads the bundled CRM activation state behind `crmActivationPanel`, so the
-   * page header tells the same truth as the panel. Present only with the panel.
-   */
-  crmActivationStatus?: (() => Promise<CrmStudioStatus>) | undefined;
-  /** Follows that activation state as it changes. Returns the unsubscribe. */
-  onCrmActivationStatus?: ((listener: (status: CrmStudioStatus) => void) => () => void) | undefined;
+  /** The local CRM Studio connection panel. Present only on this computer. */
+  crmConnectionPanel?: (() => JSX.Element) | undefined;
   /** The connector of a `connector` app. */
   connector: (id: ConnectorId) => MarketplaceConnector | undefined;
 

@@ -1,0 +1,157 @@
+// CRM Studio Management owner gate and core-state reader (main process).
+//
+// Management (the built-in Customers/Payments feature) is active only for
+// the owner account with a verified email. The check reads the signed-in
+// account from main-process auth state on every call; the renderer never
+// supplies the email. The same module reads the CRM Studio core state file
+// from the shared data folder so the backend can project registrants and
+// orders into Customers and Payments. Core state stays the single truth.
+
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Option, Schema } from "effect";
+import type { CrmStudioCoreState } from "../backend/crm/crm-studio-projection";
+import { crmCoreDataDir, isCrmOwnerAccount } from "./crm-licence";
+
+export interface CrmManagementAccount {
+  email: () => string | null;
+  /** False only when the account service states the email is unverified. */
+  emailVerified: () => boolean;
+}
+
+/** True only for the verified owner account. Fail closed on any doubt. */
+export function crmManagementAllowed(account: CrmManagementAccount): boolean {
+  try {
+    return isCrmOwnerAccount(account.email(), account.emailVerified());
+  } catch {
+    return false;
+  }
+}
+
+/** The owner email check for a Team API member record (email or null). */
+export function crmManagementMemberAllowed(email: string | null): boolean {
+  return isCrmOwnerAccount(email, true);
+}
+
+const CoreAccount = Schema.Struct({
+  email: Schema.optionalKey(Schema.String),
+  verifiedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  createdAt: Schema.optionalKey(Schema.Number),
+});
+const CoreOrder = Schema.Struct({
+  id: Schema.optionalKey(Schema.String),
+  email: Schema.optionalKey(Schema.String),
+  tier: Schema.optionalKey(Schema.String),
+  channel: Schema.optionalKey(Schema.String),
+  baseIdr: Schema.optionalKey(Schema.Number),
+  totalIdr: Schema.optionalKey(Schema.Number),
+  state: Schema.optionalKey(Schema.String),
+  createdAt: Schema.optionalKey(Schema.Number),
+  expiresAt: Schema.optionalKey(Schema.Number),
+  verifiedAt: Schema.optionalKey(Schema.Number),
+  deviceId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  invoice: Schema.optionalKey(Schema.NullOr(Schema.Struct({ invoiceId: Schema.String, issuedAt: Schema.Number }))),
+});
+const CoreState = Schema.Struct({
+  accounts: Schema.optionalKey(Schema.Record(Schema.String, CoreAccount)),
+  orders: Schema.optionalKey(Schema.Record(Schema.String, CoreOrder)),
+  activations: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        orderId: Schema.optionalKey(Schema.String),
+        result: Schema.optionalKey(Schema.String),
+        at: Schema.optionalKey(Schema.Number),
+      }),
+    ),
+  ),
+  deviceMoves: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        at: Schema.optionalKey(Schema.Number),
+        from: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        to: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  ),
+  deviceId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  token: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        claims: Schema.optionalKey(
+          Schema.Struct({
+            email: Schema.optionalKey(Schema.String),
+            licenceId: Schema.optionalKey(Schema.String),
+            tier: Schema.optionalKey(Schema.String),
+            channel: Schema.optionalKey(Schema.String),
+            deviceId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+            validUntil: Schema.optionalKey(Schema.Number),
+            kind: Schema.optionalKey(Schema.String),
+            leaseUntil: Schema.optionalKey(Schema.Number),
+            iat: Schema.optionalKey(Schema.Number),
+            jti: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        signature: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  ),
+});
+const decodeCoreState = Schema.decodeUnknownOption(CoreState);
+
+/**
+ * Reads `core-state.json` from the shared CRM Studio data folder. Returns
+ * null when the standalone core has never run here; the projection then
+ * keeps whatever rows it already has instead of inventing data.
+ */
+export async function readCrmStudioCoreState(
+  coreDataDir: string = crmCoreDataDir(),
+): Promise<CrmStudioCoreState | null> {
+  try {
+    const decoded = decodeCoreState(JSON.parse(await readFile(join(coreDataDir, "core-state.json"), "utf8")));
+    if (Option.isNone(decoded)) return null;
+    const state = decoded.value;
+    const accounts: CrmStudioCoreState["accounts"] = {};
+    for (const [key, account] of Object.entries(state.accounts ?? {})) {
+      accounts[key] = {
+        email: account.email ?? key,
+        verifiedAt: account.verifiedAt ?? null,
+        createdAt: account.createdAt ?? 0,
+      };
+    }
+    const orders: CrmStudioCoreState["orders"] = {};
+    for (const [key, order] of Object.entries(state.orders ?? {})) {
+      orders[key] = {
+        id: order.id ?? key,
+        email: order.email ?? "",
+        tier: order.tier ?? "",
+        channel: order.channel ?? "",
+        baseIdr: order.baseIdr ?? 0,
+        totalIdr: order.totalIdr ?? 0,
+        state: order.state ?? "",
+        createdAt: order.createdAt ?? 0,
+        expiresAt: order.expiresAt ?? 0,
+        verifiedAt: order.verifiedAt,
+        deviceId: order.deviceId ?? null,
+        invoice: order.invoice ?? null,
+      };
+    }
+    return {
+      accounts,
+      orders,
+      activations: (state.activations ?? []).map((entry) => ({
+        orderId: entry.orderId ?? "",
+        result: entry.result ?? "",
+        at: entry.at ?? 0,
+      })),
+      deviceMoves: (state.deviceMoves ?? []).map((entry) => ({
+        at: entry.at ?? 0,
+        from: entry.from ?? null,
+        to: entry.to ?? "",
+      })),
+      deviceId: state.deviceId ?? null,
+      token: state.token ? { claims: state.token.claims ?? {}, signature: state.token.signature } : null,
+    };
+  } catch {
+    return null;
+  }
+}

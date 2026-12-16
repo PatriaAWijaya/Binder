@@ -10,7 +10,7 @@ import { PluginUninstallDialog } from "@openbot/ui/features/settings/PluginUnins
 import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
-import { CrmStudioShellSection } from "../crm/shell/CrmStudioShellSection";
+import { CrmStudioConnectionSection } from "../crm/connection/CrmStudioConnectionSection";
 import { McpServerControls } from "../servers/McpServerControls";
 import { McpServerForm } from "../servers/McpServerForm";
 import {
@@ -56,11 +56,10 @@ export function MarketplaceModal(props: MarketplaceModalProps) {
       form: (form) => <McpServerForm tools={tools} id={form.id} onClose={form.onClose} />,
       controls: (controls) => <McpServerControls tools={tools} id={controls.id} />,
     }),
-    // Local surface only, gated in the marketplace model: activation, the
-    // licence screen, WhatsApp linking, and the Studio surface control or
-    // read services on this computer. A joined server and the web client
-    // keep the previous CRM surface.
-    () => <CrmStudioShellSection />,
+    // Local surface only: CRM Studio runs standalone, so BINDER shows only
+    // the connection panel (daemon and licence status, MCP tools, open the
+    // standalone app, install guidance). No CRM Studio UI runs in BINDER.
+    () => <CrmStudioConnectionSection />,
   );
   const skillConfirmTitle = (confirm: PendingSkillConfirm) =>
     t(confirm.kind === "replace" ? "skill.confirm.replaceTitle" : "skill.confirm.removeTitle");

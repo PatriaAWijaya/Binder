@@ -475,12 +475,23 @@ async function startHost(): Promise<Host> {
   await runCauseEffect(team.initialize());
   assert.equal(await runCauseEffect(access.load()), true, "The roles file did not load.");
   if (!team.getIdentity()) await runCauseEffect(team.configure("E2E Host", OWNER.username, OWNER.password));
+  await runCauseEffect(
+    team.activateAccount({
+      id: "e2e-owner-account",
+      email: "wijaya.patria@gmail.com",
+      emailVerified: true,
+      name: "Owner",
+      avatarUrl: null,
+      chatColor: null,
+    }),
+  );
   const agents = new AgentService({ store: agentStore, mailbox, browser: agentBrowser, sidebarLayout: sidebar });
   const crm = await Effect.runPromise(
     createCrm({
       database,
       // Server Settings > Experimental has the CRM on, so the agents read it and the sync runs.
       settings: { get: () => ({ enabled: true }), set: (settings) => Effect.succeed(settings) },
+      managementAllowed: () => true,
       changed: () => {
         agents.notifyCrmChanged();
         const waiting = changeWaiters;
@@ -588,7 +599,9 @@ async function applied(token: string, change: CrmChange): Promise<string | null>
 }
 
 async function login(): Promise<string> {
-  const response = await call("POST", TEAM_API_ROUTES.auth.login, { body: OWNER });
+  const response = await call("POST", TEAM_API_ROUTES.auth.login, {
+    body: { username: "wijaya.patria@gmail.com", password: OWNER.password },
+  });
   assert.equal(response.status, 200, `Sign-in returned ${response.status}.`);
   const body = response.body;
   assert.ok(typeof body === "object" && body !== null && "sessionToken" in body);

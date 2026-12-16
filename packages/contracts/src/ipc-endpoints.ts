@@ -220,51 +220,8 @@ import type {
   ComputerUseHighlightPlacement,
   ComputerUsePermissionApp,
   ComputerUseState,
-  CrmBatchActionInput,
-  CrmBatchActionResult,
-  CrmBatchesStatus,
-  CrmCancelJobInput,
-  CrmCancelJobResult,
-  CrmJobsStatus,
-  CrmKillSwitchInput,
-  CrmLicenceSaveResult,
-  CrmLicenceStatus,
   CrmMcpPluginsStatus,
-  CrmMigrationStatus,
-  CrmPaymentApplications,
-  CrmPlanBatchesInput,
-  CrmPlanBatchesResult,
-  CrmPostingIdInput,
-  CrmPostingInput,
-  CrmPostingResult,
-  CrmPostingStatus,
-  CrmPostingUpdateInput,
-  CrmResetScrapeResult,
-  CrmRunTundaSweepResult,
-  CrmScrapeAllResult,
-  CrmScrapeCredentialDeleteInput,
-  CrmScrapeCredentialDeleteResult,
-  CrmScrapeCredentialInput,
-  CrmScrapeCredentialSaveResult,
-  CrmScrapeCredentialsStatus,
-  CrmScrapeCredentialTestResult,
-  CrmScrapeResetStatus,
-  CrmScrapeSettingsInput,
-  CrmScrapeSettingsStatus,
-  CrmSendGateInput,
-  CrmStudioActionResult,
-  CrmStudioDraftInput,
-  CrmStudioLeadDetail,
-  CrmStudioLeadInput,
-  CrmStudioLeadSegmentInput,
-  CrmStudioLeads,
-  CrmStudioLeadsInput,
-  CrmStudioOverview,
-  CrmStudioReason,
-  CrmStudioSetStageInput,
   CrmStudioStatus,
-  CrmTundaSweepStatus,
-  CrmWhatsappLinkStatus,
   EmailWindowTarget,
   ExportResult,
   ExternalDestination,
@@ -1119,116 +1076,12 @@ export const IPC_ENDPOINTS = {
     // Read only. The social toast asks for it to know how long and how much the user used BINDER.
     getSentMessageStats: request<undefined, SentMessageStats>()("app:get-sent-message-stats"),
     openUrl: request<string, void>()("app:open-url"),
-    // The CRM Studio launch check. Main reads the Studio health endpoint on this computer.
+    // CRM Studio runs standalone; BINDER only connects. Status, open the
+    // standalone app, and the six MCP plugins for agents. No CRM Studio UI
+    // or runtime endpoint exists in BINDER.
     checkCrmStudio: request<undefined, CrmStudioStatus>()("app:check-crm-studio"),
-    // Local CRM Studio activation. The bundled services run on this computer, so these
-    // endpoints are local only and a joined server never answers them.
-    getCrmActivation: request<undefined, CrmStudioStatus>()("app:get-crm-activation"),
-    activateCrm: request<undefined, CrmStudioStatus>()("app:activate-crm"),
-    retryCrmActivation: request<undefined, CrmStudioStatus>()("app:retry-crm-activation"),
-    recoverCrmActivation: request<CrmStudioReason, CrmStudioStatus>()("app:recover-crm-activation"),
     openCrmStudio: request<undefined, CrmStudioStatus>()("app:open-crm-studio"),
-    crmActivationStatus: event<CrmStudioStatus>()("app:crm-activation-status"),
-    // Local WhatsApp linking for CRM Studio. The gateway and its session store run on
-    // this computer, so these endpoints are local only and a joined server never
-    // answers them. The payload carries state, a reason code, and the QR text to draw
-    // while waiting for a scan. The event never carries the QR.
-    getCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:get-crm-whatsapp-link"),
-    startCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:start-crm-whatsapp-link"),
-    getCrmWhatsappQr: request<undefined, CrmWhatsappLinkStatus>()("app:get-crm-whatsapp-qr"),
-    disconnectCrmWhatsappLink: request<undefined, CrmWhatsappLinkStatus>()("app:disconnect-crm-whatsapp-link"),
-    crmWhatsappLinkStatus: event<CrmWhatsappLinkStatus>()("app:crm-whatsapp-link-status"),
-    // The CRM Studio licence screen. Local only, like activation. The status
-    // payload never carries the licence code. The save payload is the code the
-    // person typed, checked in the main process before it is sealed.
-    getCrmLicence: request<undefined, CrmLicenceStatus>()("app:get-crm-licence"),
-    saveCrmLicence: request<string, CrmLicenceSaveResult>()("app:save-crm-licence"),
-    // The CRM Studio surface inside the app. Local only. The renderer names a
-    // stage filter, a campaign id, or a lead id. SQL never crosses IPC.
-    getCrmStudioOverview: request<undefined, CrmStudioOverview>()("app:get-crm-studio-overview"),
-    getCrmStudioLeads: request<CrmStudioLeadsInput, CrmStudioLeads>()("app:get-crm-studio-leads"),
-    getCrmStudioLead: request<CrmStudioLeadInput, CrmStudioLeadDetail>()("app:get-crm-studio-lead"),
-    // Studio write actions. Ids and fixed choices only. Approving a draft
-    // queues it. Nothing here sends a message.
-    setCrmStudioLeadStage: request<CrmStudioSetStageInput, CrmStudioActionResult>()("app:set-crm-studio-lead-stage"),
-    addCrmStudioLeadSegment: request<CrmStudioLeadSegmentInput, CrmStudioActionResult>()(
-      "app:add-crm-studio-lead-segment",
-    ),
-    removeCrmStudioLeadSegment: request<CrmStudioLeadSegmentInput, CrmStudioActionResult>()(
-      "app:remove-crm-studio-lead-segment",
-    ),
-    approveCrmStudioDraft: request<CrmStudioDraftInput, CrmStudioActionResult>()("app:approve-crm-studio-draft"),
-    rejectCrmStudioDraft: request<CrmStudioDraftInput, CrmStudioActionResult>()("app:reject-crm-studio-draft"),
-    // The six CRM MCP plugins on this computer. State and tool counts only.
     getCrmMcpPlugins: request<undefined, CrmMcpPluginsStatus>()("app:get-crm-mcp-plugins"),
-    // The CRM job queue. Local only. Latest jobs, states, reasons, counts.
-    // The payload, token, path, and loopback address never cross.
-    getCrmJobs: request<undefined, CrmJobsStatus>()("app:get-crm-jobs"),
-    // Scrape all queues one job per registered source or group. The renderer
-    // sends nothing. Counts only come back. No network call is made.
-    scrapeAllCrmJobs: request<undefined, CrmScrapeAllResult>()("app:scrape-all-crm-jobs"),
-    // Cancel one queued job. A job id only.
-    cancelCrmJob: request<CrmCancelJobInput, CrmCancelJobResult>()("app:cancel-crm-job"),
-    // The group scrape state for the reset confirmation. Counts only.
-    getCrmScrapeReset: request<undefined, CrmScrapeResetStatus>()("app:get-crm-scrape-reset"),
-    // Reset the group scrape state. The renderer sends nothing. Queued and
-    // paused scrape jobs cancel. Leads, drafts, and the WhatsApp session
-    // stay untouched. Nothing is sent and no network call is made.
-    resetCrmScrape: request<undefined, CrmResetScrapeResult>()("app:reset-crm-scrape"),
-    // The recorded force scrape choice and interval. Local only. State,
-    // time, and interval only. No token crosses.
-    getCrmScrapeSettings: request<undefined, CrmScrapeSettingsStatus>()("app:get-crm-scrape-settings"),
-    // Turn force scrape on or off and set the manual interval. Turning
-    // it off parks later direct jobs again. Nothing is sent.
-    setCrmScrapeSettings: request<CrmScrapeSettingsInput, CrmScrapeSettingsStatus>()("app:set-crm-scrape-settings"),
-    // Official API and Apify credential status. Source names, connected
-    // flags, and change times only. The secret never crosses back.
-    getCrmScrapeCredentials: request<undefined, CrmScrapeCredentialsStatus>()("app:get-crm-scrape-credentials"),
-    // Save one credential typed in the local form. It is sealed in the
-    // main process like the licence. Only the status comes back.
-    saveCrmScrapeCredential: request<CrmScrapeCredentialInput, CrmScrapeCredentialSaveResult>()(
-      "app:save-crm-scrape-credential",
-    ),
-    // Delete one stored credential. Only the status comes back.
-    deleteCrmScrapeCredential: request<CrmScrapeCredentialDeleteInput, CrmScrapeCredentialDeleteResult>()(
-      "app:delete-crm-scrape-credential",
-    ),
-    // Test one stored credential against its official endpoint. A plain
-    // ok flag and reason code come back. Nothing is sent to anyone.
-    testCrmScrapeCredential: request<CrmScrapeCredentialDeleteInput, CrmScrapeCredentialTestResult>()(
-      "app:test-crm-scrape-credential",
-    ),
-    // Campaign batches. Local only. Batch rows, honest states, counts.
-    getCrmBatches: request<undefined, CrmBatchesStatus>()("app:get-crm-batches"),
-    // Plan sequential batches with the recorded batch size. Nothing is sent.
-    planCrmBatches: request<CrmPlanBatchesInput, CrmPlanBatchesResult>()("app:plan-crm-batches"),
-    // Approve the first batch for the recorded rule.
-    approveCrmBatches: request<CrmBatchActionInput, CrmBatchActionResult>()("app:approve-crm-batches"),
-    // Kill switch. On holds the next batches. Off releases held batches.
-    setCrmKillSwitch: request<CrmKillSwitchInput, CrmBatchActionResult>()("app:set-crm-kill-switch"),
-    // Scheduled posting. Local only. Schedules, channel state, cap used
-    // today, and the shared send gate. No platform token crosses.
-    getCrmPosting: request<undefined, CrmPostingStatus>()("app:get-crm-posting"),
-    createCrmPosting: request<CrmPostingInput, CrmPostingResult>()("app:create-crm-posting"),
-    updateCrmPosting: request<CrmPostingUpdateInput, CrmPostingResult>()("app:update-crm-posting"),
-    approveCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:approve-crm-posting"),
-    cancelCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:cancel-crm-posting"),
-    publishNowCrmPosting: request<CrmPostingIdInput, CrmPostingResult>()("app:publish-now-crm-posting"),
-    setCrmSendGate: request<CrmSendGateInput, CrmPostingStatus>()("app:set-crm-send-gate"),
-    // The 14 day Tunda sweep. Local only. Counts and last state only.
-    getCrmTundaSweep: request<undefined, CrmTundaSweepStatus>()("app:get-crm-tunda-sweep"),
-    // Run the sweep now. The renderer sends nothing. Nothing is sent.
-    runCrmTundaSweep: request<undefined, CrmRunTundaSweepResult>()("app:run-crm-tunda-sweep"),
-    // Payment applications. Local only. The main process runs the full
-    // owner gate on every call before any row is read. A denied result
-    // carries no list and no count, and the owner email never crosses.
-    getCrmPaymentApplications: request<undefined, CrmPaymentApplications>()("app:get-crm-payment-applications"),
-    // Moving old lead data into the bundled database. Local only. The main
-    // process picks the dump file with its own dialog, so the renderer
-    // sends no path and the status payload carries no path.
-    getCrmMigration: request<undefined, CrmMigrationStatus>()("app:get-crm-migration"),
-    importCrmMigration: request<undefined, CrmMigrationStatus>()("app:import-crm-migration"),
-    restoreCrmMigration: request<undefined, CrmMigrationStatus>()("app:restore-crm-migration"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

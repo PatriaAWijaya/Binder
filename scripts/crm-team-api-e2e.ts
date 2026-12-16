@@ -232,12 +232,29 @@ async function startHost(): Promise<Host> {
   await runCauseEffect(team.initialize());
   assert.equal(await runCauseEffect(access.load()), true, "The roles file did not load.");
   if (!team.getIdentity()) await runCauseEffect(team.configure("E2E Host", OWNER.username, OWNER.password));
+  // Bind the host owner to the Management owner account, as sign-in does.
+  await runCauseEffect(
+    team.activateAccount({
+      id: "e2e-owner-account",
+      email: "wijaya.patria@gmail.com",
+      emailVerified: true,
+      name: "Owner",
+      avatarUrl: null,
+      chatColor: null,
+    }),
+  );
   const agents = new AgentService({ store: agentStore, mailbox, browser: agentBrowser, sidebarLayout: sidebar });
   // As the app does: an agent event, so the sockets of owners and admins hear it.
   const preference = createCrmPreferenceStore(crmPreferencePath);
   await Effect.runPromise(preference.load());
   const crm = await Effect.runPromise(
-    createCrm({ database, settings: crmSettingsStore(preference), changed: () => agents.notifyCrmChanged() }),
+    createCrm({
+      database,
+      settings: crmSettingsStore(preference),
+      changed: () => agents.notifyCrmChanged(),
+      // The e2e host runs as the owner account; Management refuses others.
+      managementAllowed: () => true,
+    }),
   );
   const server = new TeamApiServer({
     store: team,
@@ -388,7 +405,7 @@ function nextMessage<T>(socket: WebSocket, pick: (value: unknown) => T | null): 
 
 try {
   host = await startHost();
-  const ownerToken = await login(OWNER);
+  const ownerToken = await login({ username: "wijaya.patria@gmail.com", password: OWNER.password });
 
   const memberToken = await step(
     "setup: an owner and a member",

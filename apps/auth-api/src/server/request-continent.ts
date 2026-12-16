@@ -12,7 +12,3 @@ function continentOf(request: Request): string | null {
 export function withRequestContinent<A>(request: Request, handle: () => Promise<A>): Promise<A> {
   return requestContinents.run(continentOf(request), handle);
 }
-
-function _currentRequestContinent(): string | null {
-  return requestContinents.getStore() ?? null;
-}

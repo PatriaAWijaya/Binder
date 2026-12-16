@@ -59,7 +59,7 @@ export const messages = defineMessages("app", {
   "app.rail.usage": "Usage",
   "app.rail.library": "Library",
   "app.rail.providers": "Providers",
-  "app.rail.crm": "CRM",
+  "app.rail.crm": "CRM Studio Management",
   "app.rail.marketplace": "Marketplace",
   "app.rail.settings": "Settings",
   "app.rail.settingsNotice": "Settings. {notice}",

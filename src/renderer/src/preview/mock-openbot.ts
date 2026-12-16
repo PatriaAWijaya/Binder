@@ -271,34 +271,6 @@ import { createMockVault } from "./mock-vault";
 import { createMockVoice, type MockVoiceOptions } from "./mock-voice";
 import { type MockWorkflowSeed, mockWorkflows } from "./mock-workflows";
 
-/** The preview CRM activation snapshot. Inactive until a mock action activates it. */
-let mockCrmActivationState: "inactive" | "active" = "inactive";
-function mockCrmActivation(next?: "inactive" | "active") {
-  if (next) mockCrmActivationState = next;
-  const state = mockCrmActivationState;
-  return {
-    state,
-    reason: null,
-    services: ["crm-database", "crm-worker", "crm-gateway", "crm-studio-ui", "crm-mcp"].map((id) => ({
-      id,
-      state,
-      reason: null,
-    })),
-  } as const;
-}
-
-/** The preview WhatsApp link snapshot. Waiting carries a sample QR text. */
-let mockCrmWhatsappLinkState: "unlinked" | "waiting-scan" = "unlinked";
-function mockCrmWhatsappLink(next?: "unlinked" | "waiting-scan") {
-  if (next) mockCrmWhatsappLinkState = next;
-  const state = mockCrmWhatsappLinkState;
-  return {
-    state,
-    reason: null,
-    qr: state === "waiting-scan" ? "BINDER-PREVIEW-QR" : null,
-  } as const;
-}
-
 export interface MockOpenBotOptions
   extends MockProviderRuntimeOptions,
     MockVoiceOptions,
@@ -357,23 +329,6 @@ export interface MockOpenBotOptions
   /** The sidebar sections and assignments when the preview starts. */
   sidebarLayout?: SidebarLayoutSnapshot;
   googleAppsUsage?: GoogleAppsUsage;
-}
-
-async function mockCrmScrapeCredentials() {
-  return {
-    sources: [
-      { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-      { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-      { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-      { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-      { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-      { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-      { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-      { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-      { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-    ],
-    apify: { connected: false, actorSources: [], updatedAt: null },
-  };
 }
 
 export function previewGoogleAppsUsage(changes: Partial<GoogleAppsUsage> = {}): GoogleAppsUsage {
@@ -1828,43 +1783,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     providerRuntimes: mockProviderRuntimes.providerRuntimes,
     openUrl: async () => undefined,
     checkCrmStudio: async () => ({ state: "inactive", reason: "unreachable" }),
-    getCrmActivation: async () => mockCrmActivation(),
-    activateCrm: async () => mockCrmActivation("active"),
-    retryCrmActivation: async () => mockCrmActivation("active"),
-    recoverCrmActivation: async () => mockCrmActivation("active"),
-    openCrmStudio: async () => mockCrmActivation(),
-    onCrmActivationStatus: () => () => undefined,
-    getCrmWhatsappLink: async () => mockCrmWhatsappLink(),
-    startCrmWhatsappLink: async () => mockCrmWhatsappLink("waiting-scan"),
-    getCrmWhatsappQr: async () => mockCrmWhatsappLink(),
-    disconnectCrmWhatsappLink: async () => mockCrmWhatsappLink("unlinked"),
-    onCrmWhatsappLinkStatus: () => () => undefined,
-    getCrmLicence: async () => ({
-      state: "none" as const,
-      tier: null,
-      accounts: null,
-      expiresAt: null,
-      reason: null,
-    }),
-    saveCrmLicence: async () => ({
-      saved: false,
-      refusal: "format" as const,
-      status: { state: "none" as const, tier: null, accounts: null, expiresAt: null, reason: null },
-    }),
-    getCrmStudioOverview: async () => ({
-      state: "inactive" as const,
-      funnel: { cold: 0, warm: 0, hot: 0, tunda: 0, blokir: 0, invalid: 0, total: 0 },
-      segments: [],
-      campaigns: [],
-      drafts: [],
-    }),
-    getCrmStudioLeads: async () => ({ state: "inactive" as const, total: 0, leads: [] }),
-    getCrmStudioLead: async () => ({ state: "inactive" as const, lead: null }),
-    setCrmStudioLeadStage: async () => ({ done: false, reason: "inactive" as const }),
-    addCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
-    removeCrmStudioLeadSegment: async () => ({ done: false, reason: "inactive" as const }),
-    approveCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
-    rejectCrmStudioDraft: async () => ({ done: false, reason: "inactive" as const }),
+    openCrmStudio: async () => ({ state: "inactive" as const, reason: "unreachable" as const }),
     getCrmMcpPlugins: async () => ({
       plugins: [
         { id: "crm-scrape" as const, state: "inactive" as const, reason: null, toolCount: 23 },
@@ -1875,129 +1794,6 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         { id: "crm-dashboard" as const, state: "inactive" as const, reason: null, toolCount: 4 },
       ],
       totalTools: 0,
-    }),
-    getCrmJobs: async () => ({
-      state: "inactive" as const,
-      jobs: [],
-      counts: { antre: 0, berjalan: 0, jeda: 0, selesai: 0, gagal: 0, dibatalkan: 0, total: 0 },
-      runner: { health: "unknown", pollFailures: 0, backoffMs: 0 },
-    }),
-    scrapeAllCrmJobs: async () => ({
-      done: false,
-      reason: "inactive" as const,
-      targets: 0,
-      queued: 0,
-      duplicates: 0,
-      overLimit: 0,
-    }),
-    cancelCrmJob: async () => ({ done: false, reason: "inactive" as const }),
-    getCrmScrapeReset: async () => ({
-      state: "inactive" as const,
-      queued: 0,
-      paused: 0,
-      running: 0,
-      history: 0,
-    }),
-    resetCrmScrape: async () => ({
-      done: false,
-      reason: "inactive" as const,
-      cancelledQueued: 0,
-      cancelledPaused: 0,
-      running: 0,
-      history: 0,
-    }),
-    getCrmScrapeSettings: async () => ({
-      state: "inactive" as const,
-      forceEnabled: false,
-      forceConfirmed: false,
-      forceChangedAt: null,
-      intervalMs: null,
-    }),
-    setCrmScrapeSettings: async () => ({
-      state: "inactive" as const,
-      forceEnabled: false,
-      forceConfirmed: false,
-      forceChangedAt: null,
-      intervalMs: null,
-    }),
-    getCrmScrapeCredentials: async () => ({
-      sources: [
-        { source: "maps" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-        { source: "wa_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-        { source: "fb_group" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-        { source: "tg_group" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-        { source: "telegram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-        { source: "instagram" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-        { source: "threads" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-        { source: "tiktok" as const, hasOfficialApi: false, connected: false, updatedAt: null },
-        { source: "facebook" as const, hasOfficialApi: true, connected: false, updatedAt: null },
-      ],
-      apify: { connected: false, actorSources: [], updatedAt: null },
-    }),
-    saveCrmScrapeCredential: async () => ({
-      saved: false,
-      reason: "storage" as const,
-      status: await mockCrmScrapeCredentials(),
-    }),
-    deleteCrmScrapeCredential: async () => ({ deleted: false, status: await mockCrmScrapeCredentials() }),
-    testCrmScrapeCredential: async () => ({ ok: false, reason: "not_connected" as const }),
-    getCrmBatches: async () => ({ state: "inactive" as const, campaigns: [], batches: [] }),
-    planCrmBatches: async () => ({
-      done: false,
-      reason: "inactive" as const,
-      batches: 0,
-      eligible: 0,
-      refusedHeld: 0,
-      refusedBlocked: 0,
-      refusedOptout: 0,
-    }),
-    approveCrmBatches: async () => ({ done: false, reason: "inactive" as const }),
-    setCrmKillSwitch: async () => ({ done: false, reason: "inactive" as const }),
-    getCrmPosting: async () => ({
-      state: "inactive" as const,
-      channels: [
-        { channel: "threads" as const, available: true, connected: false, capUsedToday: 0 },
-        { channel: "telegram" as const, available: true, connected: false, capUsedToday: 0 },
-        { channel: "whatsapp" as const, available: true, connected: false, capUsedToday: 0 },
-        { channel: "facebook" as const, available: false, connected: false, capUsedToday: 0 },
-        { channel: "instagram" as const, available: false, connected: false, capUsedToday: 0 },
-        { channel: "linkedin" as const, available: false, connected: false, capUsedToday: 0 },
-        { channel: "tiktok" as const, available: false, connected: false, capUsedToday: 0 },
-      ],
-      schedules: [],
-      gate: { killSwitch: false, capHarian: 100 },
-    }),
-    createCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
-    updateCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
-    approveCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
-    cancelCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
-    publishNowCrmPosting: async () => ({ done: false, reason: "inactive" as const, id: null }),
-    setCrmSendGate: async () => ({
-      state: "inactive" as const,
-      channels: [],
-      schedules: [],
-      gate: { killSwitch: false, capHarian: 100 },
-    }),
-    getCrmTundaSweep: async () => ({
-      state: "inactive" as const,
-      notDue: 0,
-      due: 0,
-      drafted: 0,
-      skippedHeld: 0,
-      skippedBlocked: 0,
-      skippedOptout: 0,
-      sent: 0,
-      lastState: null,
-    }),
-    runCrmTundaSweep: async () => ({ done: false, reason: "inactive" as const }),
-    getCrmPaymentApplications: async () => ({ state: "inactive" as const, reason: null, applications: [] }),
-    getCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
-    importCrmMigration: async () => ({ state: "idle" as const, hasBackup: false, counts: null, reason: null }),
-    restoreCrmMigration: async () => ({
-      state: "failed" as const,
-      hasBackup: false,
-      counts: null,
-      reason: "no-backup" as const,
     }),
     voice: mockVoice.voice,
     workflows: (() => {

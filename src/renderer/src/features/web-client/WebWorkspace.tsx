@@ -15,6 +15,7 @@ import {
   CHANNEL_TASK_CANCEL_CAPABILITY,
   type ChannelSummary,
   type ClientAgentModelOption,
+  CRM_MANAGEMENT_OWNER_EMAIL,
   canAdministerServer,
   decodeAgentBackupModelSettings,
   decodeAgentDefaultsOverview,
@@ -1420,9 +1421,11 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       if (id) void openServerSettings(id, button, "providers");
     };
   }
-  /** Only an owner or admin reads the CRM, on a host with `crm-v1`. */
+  /** CRM Studio Management is owner-only; the host refuses everyone else too. */
   const crmAllowed = () =>
-    canAdministerServer(workspace.state.host?.role) && workspace.state.capabilities.includes(CRM_CAPABILITY);
+    props.accountEmail?.toLowerCase() === CRM_MANAGEMENT_OWNER_EMAIL &&
+    canAdministerServer(workspace.state.host?.role) &&
+    workspace.state.capabilities.includes(CRM_CAPABILITY);
   const crmHost = webCrmHost({ request: () => hostRequest(), onHostEvent: workspace.onHostEvent });
   const crmServerId = createMemo(() => (crmAllowed() ? server()?.id : undefined));
   /** The Server Settings > Experimental switch. A new host object for each server, so a switch reads it again. */
@@ -3725,7 +3728,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         }}
                         browserProfiles={browserProfileSettings()}
                         vault={vaultSettings()}
-                        crm={crmHost}
+                        crm={crmAllowed() ? crmHost : undefined}
                         // The providers of the host are its own, so there is no sign-in here.
                         instanceTransfer={instanceTransferSettings()}
                         // Any member imports into a host with `agent-import-v1`.

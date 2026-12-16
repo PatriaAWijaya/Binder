@@ -68,11 +68,9 @@ import {
   contextCompactionSizesControl,
   createContextCompactionSizesPreferenceStore,
 } from "./context-compaction-sizes-preference-store";
-import { createElectronChildSpawner } from "./crm-child-spawn";
-import { decodeCrmPaymentSession } from "./crm-payment-gate";
+import { crmManagementAllowed, readCrmStudioCoreState } from "./crm-management";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
-import { CrmStudioRuntime } from "./crm-studio-runtime";
-import { resolveCrmWorkerRuntime } from "./crm-worker";
+import { CrmStudioConnection } from "./crm-studio-connection";
 import { feedbackFacts, feedbackSender } from "./feedback";
 import { HostReleaseService, readInstallationMode } from "./host-release-service";
 import {
@@ -870,7 +868,7 @@ export interface ApplicationServices {
   billing: BillingDesktopService;
   license: LicenseDesktopService;
   /** The local CRM Studio runtime. Inactive until the user activates it. */
-  crmStudio: CrmStudioRuntime;
+  crmStudio: CrmStudioConnection;
   hostedServers: HostedServerDesktopService;
   routineFeed: RoutineFeedServer;
   events: HostEventsService;
@@ -1493,186 +1491,27 @@ export async function createApplicationServices({
   });
   const billing = new BillingDesktopService(centralAuth, openLink);
   const license = new LicenseDesktopService(centralAuth, openLink);
-  // Local only: the bundled CRM services run on this computer. Construction
-  // starts nothing. The licence gate runs at activation, before any service.
-  // The agent service is built later; this late reference lets CRM activation
-  // refresh agent sessions so the six CRM MCP servers appear and disappear.
-  let crmAgentService: AgentService | null = null;
-  const crmStudio = new CrmStudioRuntime({
-    rootDir: join(app.getPath("userData"), "crm-studio"),
+  // CRM Studio runs standalone with its own UI. BINDER only connects:
+  // daemon and entitlement status, the six MCP tools for agents while the
+  // daemon serves them, and opening the standalone app. No CRM Studio UI
+  // or runtime is constructed here.
+  const crmStudio = new CrmStudioConnection({
     accountEmail: () => {
       const state = centralAuth.getState();
       return state.status === "signed_in" ? state.user.email : null;
     },
-    accountEmailVerified: () => {
-      const state = centralAuth.getState();
-      return state.status === "signed_in" && state.user.emailVerified !== false;
-    },
-    spawnChild: createElectronChildSpawner(),
-    studioText: () => ({
-      title: language.translate("crm.activation.studio.title"),
-      description: language.translate("crm.activation.studio.description"),
-      leads: language.translate("crm.activation.studio.leads"),
-      campaigns: language.translate("crm.activation.studio.campaigns"),
-      waiting: language.translate("crm.activation.studio.waiting"),
-      empty: language.translate("crm.activation.studio.empty"),
-      funnelHeading: language.translate("crm.studio.funnelHeading"),
-      totalLeads: language.translate("crm.studio.totalLeads"),
-      stageAll: language.translate("crm.studio.stage.all"),
-      stageCold: language.translate("crm.studio.stage.cold"),
-      stageWarm: language.translate("crm.studio.stage.warm"),
-      stageHot: language.translate("crm.studio.stage.hot"),
-      stageTunda: language.translate("crm.studio.stage.tunda"),
-      stageBlokir: language.translate("crm.studio.stage.blokir"),
-      stageInvalid: language.translate("crm.studio.stage.invalid"),
-      stageNone: language.translate("crm.studio.stage.none"),
-      leadsHeading: language.translate("crm.studio.leadsHeading"),
-      stageFilter: language.translate("crm.studio.stageFilterLabel"),
-      campaignFilter: language.translate("crm.studio.campaignFilterLabel"),
-      allCampaigns: language.translate("crm.studio.allCampaigns"),
-      applyFilters: language.translate("crm.studio.applyFilters"),
-      leadCount: language.translate("crm.studio.leadCount", { shown: "{shown}", total: "{total}" }),
-      colName: language.translate("crm.studio.column.name"),
-      colStage: language.translate("crm.studio.column.stage"),
-      colCampaign: language.translate("crm.studio.column.campaign"),
-      colScore: language.translate("crm.studio.column.score"),
-      colPhone: language.translate("crm.studio.column.phone"),
-      colOtherPhone: language.translate("crm.studio.column.otherPhone"),
-      colEmail: language.translate("crm.studio.column.email"),
-      colWebsite: language.translate("crm.studio.column.website"),
-      colSocial: language.translate("crm.studio.column.social"),
-      colAddress: language.translate("crm.studio.column.address"),
-      colCity: language.translate("crm.studio.column.city"),
-      colCategory: language.translate("crm.studio.column.category"),
-      colSource: language.translate("crm.studio.column.source"),
-      colAction: language.translate("crm.studio.column.action"),
-      viewDetail: language.translate("crm.studio.viewDetail"),
-      detailHeading: language.translate("crm.studio.detailHeading"),
-      backToLeads: language.translate("crm.studio.backToLeads"),
-      detailMissing: language.translate("crm.studio.detailMissing"),
-      emptyLeads: language.translate("crm.studio.emptyLeads"),
-      emptyAllLeads: language.translate("crm.studio.emptyAllLeads"),
-      emptyAllLeadsAction: language.translate("crm.studio.emptyAllLeadsAction"),
-      segmentsHeading: language.translate("crm.studio.segmentsHeading"),
-      segmentName: language.translate("crm.studio.segmentColumn.name"),
-      emptySegments: language.translate("crm.studio.emptySegments"),
-      campaignsHeading: language.translate("crm.studio.campaignsHeading"),
-      campaignChannel: language.translate("crm.studio.campaignColumn.channel"),
-      campaignStatus: language.translate("crm.studio.campaignColumn.status"),
-      campaignSegment: language.translate("crm.studio.campaignColumn.segment"),
-      campaignLeads: language.translate("crm.studio.campaignColumn.leads"),
-      emptyCampaigns: language.translate("crm.studio.emptyCampaigns"),
-      draftsHeading: language.translate("crm.studio.draftsHeading"),
-      emptyDrafts: language.translate("crm.studio.emptyDrafts"),
-      draftFor: language.translate("crm.studio.draftFor", { name: "{name}" }),
-      noValue: language.translate("crm.studio.noValue"),
-      validPhone: language.translate("crm.studio.validPhone"),
-      invalidPhone: language.translate("crm.studio.invalidPhone"),
-      fieldReason: language.translate("crm.studio.field.reason"),
-      fieldCta: language.translate("crm.studio.field.cta"),
-      fieldConversationStep: language.translate("crm.studio.field.conversationStep"),
-      fieldSegments: language.translate("crm.studio.field.segments"),
-      fieldUpdatedAt: language.translate("crm.studio.field.updatedAt"),
-      messagesHeading: language.translate("crm.studio.messagesHeading"),
-      noMessages: language.translate("crm.studio.noMessages"),
-      refresh: language.translate("crm.studio.refresh"),
-      railDashboard: language.translate("crm.shell.dashboard"),
-      railDatabase: language.translate("crm.shell.database"),
-      railCampaign: language.translate("crm.shell.campaign"),
-      railChat: language.translate("crm.shell.chat"),
-      railSetting: language.translate("crm.shell.setting"),
-      connectedAccounts: language.translate("crm.shell.connectedAccounts"),
-      projectsHeading: language.translate("crm.shell.projects"),
-      databaseByProject: language.translate("crm.shell.databaseByProject"),
-      inboxList: language.translate("crm.shell.inboxList"),
-      accountName: language.translate("crm.shell.accountName"),
-      projectName: language.translate("crm.shell.projectName"),
-      databaseName: language.translate("crm.shell.databaseName"),
-      databaseSource: language.translate("crm.shell.databaseSource"),
-      scrapeData: language.translate("crm.shell.scrapeData"),
-      sourceChannel: language.translate("crm.shell.sourceChannel"),
-      groupChannel: language.translate("crm.shell.groupChannel"),
-      scrapeCommand: language.translate("crm.shell.scrapeCommand"),
-      scrapeButton: language.translate("crm.shell.scrape"),
-      campaignName: language.translate("crm.shell.campaignName"),
-      channelName: language.translate("crm.shell.channelName"),
-      campaignCommand: language.translate("crm.shell.campaignCommand"),
-      attachMedia: language.translate("crm.shell.attachMedia"),
-      linkLabel: language.translate("crm.shell.link"),
-      runCampaign: language.translate("crm.shell.runCampaign"),
-      inboxTab: language.translate("crm.shell.inbox"),
-      funnelStatus: language.translate("crm.shell.funnelStatus"),
-      inboxPerFunnel: language.translate("crm.shell.inboxPerFunnel"),
-      allProjects: language.translate("crm.shell.allProjects"),
-      allDatabases: language.translate("crm.shell.allDatabases"),
-      allSources: language.translate("crm.shell.allSources"),
-      noAccount: language.translate("crm.shell.noAccount"),
-      connectWhatsapp: language.translate("crm.shell.connectWhatsapp"),
-      emptyProjects: language.translate("crm.shell.emptyProjects"),
-      emptyDatabases: language.translate("crm.shell.emptyDatabases"),
-      emptyInbox: language.translate("crm.shell.emptyInbox"),
-      goDatabase: language.translate("crm.shell.goDatabase"),
-      goCampaign: language.translate("crm.shell.goCampaign"),
-      goChat: language.translate("crm.shell.goChat"),
-      localNote: language.translate("crm.shell.localNote"),
-      guardrailNote: language.translate("crm.shell.guardrailNote"),
-      settingWhatsapp: language.translate("crm.localTabs.whatsapp"),
-      settingData: language.translate("crm.localTabs.data"),
-      settingScrape: language.translate("crm.localTabs.scrape"),
-      settingQueue: language.translate("crm.localTabs.queue"),
-      settingPosting: language.translate("crm.localTabs.posting"),
-      settingLicence: language.translate("crm.localTabs.licence"),
-      settingPlugins: language.translate("crm.localTabs.plugins"),
-      settingMigration: language.translate("crm.localTabs.migration"),
-      settingNote: language.translate("crm.shell.localNote"),
-      gatewayConnected: language.translate("crm.shell.connectedAccounts"),
-      gatewayWaiting: language.translate("crm.shell.inactive"),
-    }),
-    licenceCipher: safeStorageCipher("error.app.secretStorageUnavailable"),
-    // The WAHA bundle ships in resources once packaging lands. Until then a
-    // development entry can be named explicitly; without either, the
-    // WhatsApp service fails honestly and activation reports the failure.
-    whatsappEntryPath: (() => {
-      const packaged = join(process.resourcesPath, "waha", "dist", "main.js");
-      if (app.isPackaged && existsSync(packaged)) return packaged;
-      const development = process.env.BINDER_WAHA_ENTRY;
-      return development && existsSync(development) ? development : null;
-    })(),
-    whatsappLauncherPath: join(__dirname, "crm-whatsapp-launcher.js"),
-    // The Python worker ships in resources once packaging lands. A packaged
-    // install never falls back to a system Python. Development uses the
-    // system python3 and says so in worker health.
-    workerRuntime: resolveCrmWorkerRuntime({
-      isPackaged: app.isPackaged,
-      resourcesPath: process.resourcesPath,
-      platform: process.platform,
-      devEntryPath: resolve(__dirname, "../../plugins/crm-studio/worker/crm_worker.py"),
-      env: process.env,
-      exists: existsSync,
-    }),
-    whatsappTestNumbers: (process.env.BINDER_CRM_WHATSAPP_TEST_NUMBERS ?? "")
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean),
-    onMcpServersChanged: () => {
-      if (crmAgentService) Effect.runFork(crmAgentService.refreshAllAgentRuntimes());
-    },
-    // Payment dashboard gate: validate the account session fresh on
-    // every call. The raw decoder keeps a present verified claim as it
-    // is, so the gate can refuse it with a plain reason. Any failure is
-    // a null session. The token stays inside CentralAuthManager.
-    validatePaymentSession: async () => {
-      try {
-        return await runCauseEffect(
-          centralAuth.requestAuthorized("/v1/me", { method: "GET" }, decodeCrmPaymentSession, 5_000),
-        );
-      } catch {
-        return null;
-      }
-    },
-    log: (message) => logger.info(message),
+    ownerAllowed: () =>
+      crmManagementAllowed({
+        email: () => {
+          const state = centralAuth.getState();
+          return state.status === "signed_in" ? state.user.email : null;
+        },
+        emailVerified: () => {
+          const state = centralAuth.getState();
+          return state.status === "signed_in" && state.user.emailVerified !== false;
+        },
+      }),
   });
-  teardown.push(TEARDOWN_ORDER.crmStudio, "the local CRM Studio runtime", () => crmStudio.stop());
   const hostedServers = new HostedServerDesktopService(
     withHostingDeveloperKey(centralAuth, hostingDeveloperKey),
     openLink,
@@ -2851,8 +2690,8 @@ export async function createApplicationServices({
       mcpServer: () => githubConnector.mcpServer(),
       mcpAuthorization: () => githubConnector.mcpAuthorization().pipe(toMcpGatewayFailed),
     },
-    // The six CRM Studio MCP plugins, appended the same way while CRM Studio
-    // is active and absent while it is not. Nothing is stored.
+    // The six CRM Studio MCP plugins, appended while the standalone daemon
+    // serves them and absent while it does not. Nothing is stored.
     crmMcpServers: () => crmStudio.mcpServers(),
     passwordVault: passwordVaultRouter([
       { prefix: "", name: PASSWORD_MANAGER_BRANDS.onepassword, vault: onePasswordConnector },
@@ -2912,7 +2751,6 @@ export async function createApplicationServices({
       }),
     tables,
   });
-  crmAgentService = service;
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
   // The next turn of each agent uses the instructions of the new personality.
   serverPersonality.onChange(() => service.responseStyleChanged());
@@ -3179,6 +3017,22 @@ export async function createApplicationServices({
       database: store.database,
       changed: () => service.notifyCrmChanged(),
       settings: crmSettingsStore(crmPreference),
+      // CRM Studio Management is owner-only. The account is read from main
+      // auth state on every call; other accounts get no menu and every
+      // backend operation refuses. Registrants and orders project from the
+      // CRM Studio core state, the single source of truth.
+      managementAllowed: () =>
+        crmManagementAllowed({
+          email: () => {
+            const state = centralAuth.getState();
+            return state.status === "signed_in" ? state.user.email : null;
+          },
+          emailVerified: () => {
+            const state = centralAuth.getState();
+            return state.status === "signed_in" && state.user.emailVerified !== false;
+          },
+        }),
+      studioCoreState: () => readCrmStudioCoreState(),
       sources: {
         keys: {
           get: () => stripeCrmKey.get(),

@@ -787,6 +787,26 @@ export class CrmWrite {
   }
 
   apply(change: CrmChange | CrmProposedChange): CrmApplyResult {
+    // CRM Studio Management projection rows mirror the CRM Studio core, the
+    // single source of truth. People and agents cannot edit them here; the
+    // next projection rebuild would overwrite the edit anyway.
+    const projected = (table: string, idColumn: string, id: string) =>
+      databaseRow(this.#db.prepare(`SELECT source_ref FROM ${table} WHERE ${idColumn} = ?`).get(id))?.source_ref;
+    const targetRefs: unknown[] = [];
+    if ("customerId" in change && typeof change.customerId === "string")
+      targetRefs.push(projected("crm_customers", "customer_id", change.customerId));
+    if ("planId" in change && typeof change.planId === "string")
+      targetRefs.push(projected("crm_plans", "plan_id", change.planId));
+    if ("paymentId" in change && typeof change.paymentId === "string")
+      targetRefs.push(projected("crm_payments", "payment_id", change.paymentId));
+    if ("paymentIds" in change && Array.isArray(change.paymentIds))
+      for (const id of change.paymentIds) targetRefs.push(projected("crm_payments", "payment_id", id));
+    if (change.kind === "plan-create" || change.kind === "payment-create") {
+      const customerId = change.kind === "plan-create" ? change.plan.customerId : change.payment.customerId;
+      targetRefs.push(projected("crm_customers", "customer_id", customerId));
+    }
+    if (targetRefs.some((ref) => typeof ref === "string" && ref.startsWith("crm-studio:")))
+      throw crmRefused("error.crm.sourceOwned");
     if (change.kind === "customer-update" && "baseRevision" in change) {
       if (this.#store.customerRecord(change.customerId).revision !== change.baseRevision)
         return { ok: false, conflict: "revision" };

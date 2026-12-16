@@ -285,9 +285,9 @@ export const messages = {
   "server.settings.experimentalTitle": "Экспериментальные",
   "server.settings.experimentalDescription": "Включите функции, которые ещё не готовы.",
   "server.settings.experimentalFeatures": "Функции",
-  "server.settings.experimentalCrm": "CRM",
+  "server.settings.experimentalCrm": "CRM Studio Management",
   "server.settings.experimentalCrmDescription":
-    "Показывать страницу CRM владельцам и администраторам, разрешить агентам читать CRM и синхронизировать Stripe. При выключении данные сохраняются.",
+    "Показывать страницу CRM Studio Management владельцам и администраторам, разрешить агентам читать CRM Studio Management и синхронизировать Stripe. При выключении данные сохраняются.",
   "server.settings.agentDefaultsTitle": "Настройки агентов по умолчанию",
   "server.settings.threadsCard": "Ветки и часовой пояс",
   "server.settings.memoryTitle": "Память",

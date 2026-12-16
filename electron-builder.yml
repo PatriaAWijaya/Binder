@@ -51,42 +51,8 @@ asarUnpack:
   - node_modules/effect/**/*
   # The FFI addon that stops the Dynamic Island panel from activating the app on macOS.
   - node_modules/@koromix/koffi-*/**/*
-  # The CRM child service host is started by path as a separate process.
-  - out/main/crm-service-host.js
-  # The WhatsApp launcher is started by path and loads the WAHA bundle from resources.
-  - out/main/crm-whatsapp-launcher.js
-  # PGlite loads its WASM and data assets by path, so they stay outside the asar.
-  - node_modules/@electric-sql/pglite/**/*
-  - node_modules/@electric-sql/pglite-pgvector/**/*
 extraResources:
-  # The WAHA NOWEB sidecar. `resources/waha` is a build output, prepared per
-  # platform before compiling with `bun scripts/waha-bundle.ts --source
-  # <waha checkout> --out resources/waha`. It sits outside the asar because
-  # the launcher starts `dist/main.js` by path and native addons need real
-  # paths. The same entry serves macOS, Windows, and Linux because the
-  # bundle content is prepared for the target platform. Native addons must
-  # match the Electron ABI. That rebuild is part of the packaging stage.
-  - from: resources/waha
-    to: waha
-  # The WAHA dependencies need their own entry. electron-builder's copy
-  # filter unconditionally drops a root node_modules folder, so the entry
-  # above ships dist only (proven on the Linux v0.1.6 build, 13 Dec 2026:
-  # resources/waha in the package held 4.1 MB of the 196 MiB bundle, with
-  # no dependencies at all). Copying node_modules as the source root puts
-  # the package names at the relative root, which the filter keeps.
-  - from: resources/waha/node_modules
-    to: waha/node_modules
-    filter:
-      - "**/*"
-  # The CRM Python worker sidecar. `resources/crm-worker` is a build output,
-  # prepared per platform before compiling with `bun scripts/crm-worker-bundle.ts
-  # --python-prefix <cpython prefix> --out resources/crm-worker`. It sits
-  # outside the asar because the main process starts bin/python3 by path with
-  # PYTHONHOME at this folder. The same entry serves macOS, Windows, and
-  # Linux because the bundle content is prepared for the target platform. A
-  # packaged install never falls back to a system Python.
-  - from: resources/crm-worker
-    to: crm-worker
+  # CRM Studio runs standalone: no WAHA, CRM worker, or Studio runtime ships in BINDER.
   - from: resources/managed-skills
     to: managed-skills
   - from: resources/plugin-catalog

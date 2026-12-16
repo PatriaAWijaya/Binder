@@ -30,7 +30,7 @@ class MailGuardStoreError extends Schema.TaggedError<MailGuardStoreError>()("Mai
 
 export type MailAddressHash = (email: string) => Effect.Effect<string, MailGuardStoreError>;
 
-function mailAddressHasher(secret: string): MailAddressHash {
+export function mailAddressHasher(secret: string): MailAddressHash {
   return (email) =>
     deriveSecret(secret, ADDRESS_HASH_LABEL).pipe(
       Effect.flatMap((hashKey) => hmacSha256(hashKey, email.trim().toLowerCase())),
@@ -69,7 +69,7 @@ export function mailGuardFor(bindings: Pick<WorkerBindings, "DB" | "SITE_REPORT_
   return addressHash ? createD1MailGuard(bindings.DB, addressHash) : allowEveryRecipient;
 }
 
-function createD1MailGuard(database: D1Database, addressHash: MailAddressHash): MailGuard {
+export function createD1MailGuard(database: D1Database, addressHash: MailAddressHash): MailGuard {
   const query = <A>(operation: () => Promise<A>) =>
     Effect.tryPromise({ try: operation, catch: () => new MailGuardStoreError({}) });
 
