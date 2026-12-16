@@ -36,12 +36,12 @@ export function emptySearchPage(): ConversationSearchPage {
   return { results: [], total: 0, nextCursor: null };
 }
 
-export const SEARCH_LIVE_FUNCTION = "openbot_search_live";
+const SEARCH_LIVE_FUNCTION = "openbot_search_live";
 
 const SEARCH_LIVE_CHECK_EVERY_ROWS = 256;
 
 const CHANNEL_THREAD_EXCLUSION = "AND message.thread_id NOT IN (SELECT thread_id FROM projection_channel_contexts)";
-export const SIDE_THREAD_EXCLUSION = `${CHANNEL_THREAD_EXCLUSION}
+const SIDE_THREAD_EXCLUSION = `${CHANNEL_THREAD_EXCLUSION}
              AND message.thread_id NOT IN (SELECT thread_id FROM projection_agent_threads)`;
 const ARCHIVED_SIDE_THREAD_EXCLUSION = `${CHANNEL_THREAD_EXCLUSION}
              AND message.thread_id NOT IN (SELECT thread_id FROM projection_agent_threads WHERE archived_at IS NOT NULL)`;
@@ -52,10 +52,6 @@ export function normalizeSearchQuery(query: string): string {
 
 function longestSearchTerm(normalized: string): string {
   return normalized.split(" ").reduce((longest, term) => (term.length > longest.length ? term : longest));
-}
-
-export function searchTermCanUseIndex(normalized: string): boolean {
-  return [...longestSearchTerm(normalized)].length >= 3;
 }
 
 export function runMessageSearch(
@@ -147,7 +143,7 @@ export function runMessageSearch(
   };
 }
 
-export function encodeSearchCursor(offset: number): string {
+function encodeSearchCursor(offset: number): string {
   return Buffer.from(JSON.stringify({ version: 1, offset }), "utf8").toString("base64url");
 }
 
@@ -169,11 +165,11 @@ export function decodeSearchCursor(value: string): number {
   }
 }
 
-export function escapeLike(value: string): string {
+function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
-export function agentExclusion(excludedAgentIds: Iterable<string>): { sql: string; parameters: string[] } {
+function agentExclusion(excludedAgentIds: Iterable<string>): { sql: string; parameters: string[] } {
   const ids = [...excludedAgentIds];
   if (ids.length === 0) return { sql: "", parameters: [] };
   return {

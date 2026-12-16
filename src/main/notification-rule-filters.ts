@@ -2,36 +2,11 @@ import {
   type AgentEvent,
   MUTE_EXEMPT_NOTIFICATION_KINDS,
   NEEDS_ME_NOTIFICATION_KINDS,
-  NOTIFICATION_AWAY_SECONDS,
   NOTIFICATION_KINDS,
   type NotificationDevice,
   type NotificationKind,
   type NotificationRules,
 } from "@openbot/contracts/ipc";
-
-export const LONGEST_AWAY_MS = Math.max(...NOTIFICATION_AWAY_SECONDS) * 1_000;
-
-function notificationRulesAllowAnything(
-  rules: NotificationRules,
-  agentId: string | null,
-  device: NotificationDevice,
-  now: number,
-): boolean {
-  return NOTIFICATION_KINDS.some((kind) => notificationAllowed(rules, { kind, agentId, channelId: null }, device, now));
-}
-
-export function notificationRulesQuietAgents(
-  rules: NotificationRules,
-  agentIds: Iterable<string>,
-  device: NotificationDevice,
-  now: number,
-): Set<string> {
-  const quiet = new Set<string>();
-  for (const agentId of agentIds) {
-    if (!notificationRulesAllowAnything(rules, agentId, device, now)) quiet.add(agentId);
-  }
-  return quiet;
-}
 
 export function notificationRulesAwayAfterMs(rules: NotificationRules): number | null {
   return rules.defaults.phoneOnlyWhenAway ? rules.defaults.awayAfterSeconds * 1_000 : null;
@@ -64,16 +39,6 @@ export function notificationAllowed(
   if (exception.level === "needs-me") return NEEDS_ME_NOTIFICATION_KINDS.includes(target.kind);
   if (exception.level === "custom") return exception.kinds.includes(target.kind);
   return rules.defaults.kinds.includes(target.kind);
-}
-
-export function notificationRulesAllow(
-  rules: NotificationRules,
-  target: NotificationTarget,
-  device: NotificationDevice,
-  now: number,
-  userHidden = false,
-): boolean {
-  return notificationAllowed(rules, target, device, now, userHidden);
 }
 
 export function notificationRulesAllowMutableKind(

@@ -13,6 +13,6 @@ export function withRequestContinent<A>(request: Request, handle: () => Promise<
   return requestContinents.run(continentOf(request), handle);
 }
 
-export function currentRequestContinent(): string | null {
+function _currentRequestContinent(): string | null {
   return requestContinents.getStore() ?? null;
 }

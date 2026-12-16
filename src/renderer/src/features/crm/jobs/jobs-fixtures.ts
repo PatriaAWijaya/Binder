@@ -247,7 +247,7 @@ export const ACTIVE_JOBS: CrmJobsStatus = {
   runner: { health: "ok", pollFailures: 0, backoffMs: 0 },
 };
 
-export const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
+const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
   done: true,
   reason: null,
   targets: 3,
@@ -256,9 +256,9 @@ export const SCRAPE_ALL_RESULT: CrmScrapeAllResult = {
   overLimit: 0,
 };
 
-export const CANCEL_RESULT: CrmCancelJobResult = { done: true, reason: null };
+const CANCEL_RESULT: CrmCancelJobResult = { done: true, reason: null };
 
-export const SCRAPE_RESET_STATUS: CrmScrapeResetStatus = {
+const SCRAPE_RESET_STATUS: CrmScrapeResetStatus = {
   state: "active",
   queued: 2,
   paused: 1,
@@ -266,7 +266,7 @@ export const SCRAPE_RESET_STATUS: CrmScrapeResetStatus = {
   history: 3,
 };
 
-export const RESET_SCRAPE_RESULT: CrmResetScrapeResult = {
+const RESET_SCRAPE_RESULT: CrmResetScrapeResult = {
   done: true,
   reason: null,
   cancelledQueued: 2,

@@ -10,9 +10,6 @@ import type { CrmJobState, CrmRunTundaSweepResult, CrmTundaSweepStatus } from "@
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import type { CrmJobExecute, CrmJobQuery } from "./crm-jobs";
 
-/** Days in Tunda before a lead returns to the follow up draft queue. */
-export const CRM_TUNDA_SWEEP_DAYS = 14;
-
 const OPTOUT_SQL = "EXISTS (SELECT 1 FROM messages o WHERE o.lead_id=l.id AND o.arah='masuk' AND o.intent='berhenti')";
 
 // The pool is every Tunda lead plus blocked leads past 14 days, so the

@@ -34,18 +34,18 @@ import {
  */
 
 /** The live signal of one agent: what the control shows for it. */
-export type CompanyLiveKind = "working" | "waiting" | "blocked" | "idle";
+type CompanyLiveKind = "working" | "waiting" | "blocked" | "idle";
 /** The live signal of one task: what the control shows for it. */
-export type CompanyTaskKind = "working" | "waiting" | "completed" | "blocked" | "idle";
+type CompanyTaskKind = "working" | "waiting" | "completed" | "blocked" | "idle";
 
 /** One reason, as text: the label key plus the free text that names it. The text shows as-is. */
-export interface CompanyLiveReason {
+interface CompanyLiveReason {
   key: AppTextKey;
   detail?: string | undefined;
 }
 
 /** One blocked thing: what, who, since when, and why. The HUD lists these, and a click focuses the node. */
-export interface CompanyBlockedItem {
+interface CompanyBlockedItem {
   /** The canvas node the blocker sign sits on: a task node, or the agent node. */
   nodeId: string;
   agentId: string;
@@ -61,7 +61,7 @@ export interface CompanyBlockedItem {
 }
 
 /** The live signal of one task, with its status and its reason. */
-export interface CompanyTaskSignal {
+interface CompanyTaskSignal {
   task: AgentTask;
   status: CompanyTaskStatus;
   kind: CompanyTaskKind;
@@ -73,14 +73,14 @@ export interface CompanyTaskSignal {
 }
 
 /** One agent's wait that is not about one task: a question, an approval, a takeover, a limit, an open wait. */
-export interface CompanyAgentWait {
+interface CompanyAgentWait {
   reason: CompanyLiveReason;
   /** When the wait started, ISO text, or null when no time is known. */
   since: string | null;
 }
 
 /** The live signal of one agent: its tasks, its own waits, and its blocked items. */
-export interface CompanyAgentSignal {
+interface CompanyAgentSignal {
   agentId: string;
   name: string;
   kind: CompanyLiveKind;
@@ -109,7 +109,7 @@ export interface CompanyLiveInput {
 }
 
 /** The hold label of a queued task, or null when the task has no hold. */
-export function companyTaskHoldKey(hold: AgentTask["hold"]): AppTextKey | null {
+function companyTaskHoldKey(hold: AgentTask["hold"]): AppTextKey | null {
   switch (hold) {
     case "task-limit":
       return "workflow.task.hold.taskLimit";

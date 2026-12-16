@@ -33,7 +33,7 @@ export function splitDivisionModelKey(key: string): { provider: string; model: s
 }
 
 /** A provider id reads as its display name; an id no release knows reads as itself. */
-export function divisionModelProviderLabel(provider: string): string {
+function divisionModelProviderLabel(provider: string): string {
   return isAgentProviderRef(provider) ? providerDisplayName(provider) : provider;
 }
 

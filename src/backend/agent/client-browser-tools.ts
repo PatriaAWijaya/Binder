@@ -50,11 +50,6 @@ function sharedTab(memberId: string, chrome: string, tab: ClientTab): ClientTab 
   return { ...tab, id: `${TAB_PREFIX}${memberKey(memberId)}:${chrome}:${tab.id}` };
 }
 
-export function isClientBrowserCall(tool: string, args: unknown): boolean {
-  if (!isRecord(args)) return false;
-  return tool === "open" ? args.browser === "chrome" : isString(args.tabId) && args.tabId.startsWith(TAB_PREFIX);
-}
-
 const NOTE =
   'chromeTabs are the open tabs of the person\'s own Chrome; the first is the tab that the person looks at now. They take snapshot, screenshot, navigate, click, type, press, scroll, wait_for, run_script and close_tab; open with browser: "chrome" opens one there. open, navigate and wait_for return a snapshot; use run_script for a known sequence of steps. The person approves each new site; a denied action is final.';
 

@@ -10,7 +10,7 @@ import type {
   CrmPlanBatchesResult,
 } from "@openbot/contracts/ipc";
 
-export type { CrmBatchActionResult, CrmBatchesStatus, CrmBatchReason, CrmBatchState, CrmPlanBatchesResult };
+export type { CrmBatchesStatus };
 
 export interface BatchesPort {
   getBatches(): Promise<CrmBatchesStatus>;

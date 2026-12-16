@@ -186,7 +186,7 @@ const CLAUDE_FAST_MODE_RESET_COMMAND_ID = "agent-fast-mode:claude-reset:v1";
 
 const logger = createOpenBotLogger("agent-store");
 
-export class AgentHostLimitError extends Error {
+class AgentHostLimitError extends Error {
   constructor(limit: number) {
     super(sourceText("error.agent.hostLimit", { limit }));
     this.name = "AgentHostLimitError";

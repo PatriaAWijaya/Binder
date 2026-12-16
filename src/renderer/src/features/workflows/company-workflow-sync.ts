@@ -49,12 +49,6 @@ const setState = (serverId: string, change: Partial<ServerSyncState>) =>
 /** The sync status of one server, for the "sync pending" marker on the Workflows page. */
 export const companyWorkflowSyncStatus = (serverId: string): CompanyWorkflowSyncStatus => stateOf(serverId).status;
 
-/** True while a sync of one server waits for the user to stop editing (K8). */
-export const companyWorkflowSyncDeferred = (serverId: string): boolean => stateOf(serverId).deferred;
-
-/** The contracted CEO of one server, as the last sync read it. */
-export const companyWorkflowCeoAgentId = (serverId: string): string | undefined => stateOf(serverId).ceoAgentId;
-
 /** The node id of the contracted CEO of one server, for the starting-point mark (R1). */
 export const companyWorkflowCeoNodeId = (serverId: string): string | undefined => {
   const ceoAgentId = stateOf(serverId).ceoAgentId;
@@ -62,7 +56,7 @@ export const companyWorkflowCeoNodeId = (serverId: string): string | undefined =
 };
 
 /** The agent id of the contracted CEO of an org, or undefined while none is contracted. */
-export function contractedCeoAgentId(org: CompanyOrg): string | undefined {
+function contractedCeoAgentId(org: CompanyOrg): string | undefined {
   return org.agents.find((agent) => agent.isContractedCeo && agent.status !== "terminated")?.agentId;
 }
 

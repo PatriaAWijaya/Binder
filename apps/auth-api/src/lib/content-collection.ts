@@ -29,7 +29,7 @@ export interface CollectionArticle {
   imageHeadline?: ContentImageHeadline;
 }
 
-export interface ContentImageHeadline {
+interface ContentImageHeadline {
   topic: string;
   lines: readonly [string, string];
 }

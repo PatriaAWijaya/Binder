@@ -22,12 +22,12 @@ const WORKER_CLOSE_DEADLINE_MS = 2_000;
 const WORKER_START_RETRY_DELAYS_MS: readonly number[] = [30_000, 120_000, 600_000];
 const LAST_JOB_ID = 0x7fff_ffff;
 
-export class ConversationSearchTimedOut extends Schema.TaggedError<ConversationSearchTimedOut>()(
+class ConversationSearchTimedOut extends Schema.TaggedError<ConversationSearchTimedOut>()(
   "ConversationSearchTimedOut",
   { cause: Schema.Defect() },
 ) {}
 
-export class ConversationSearchBusy extends Schema.TaggedError<ConversationSearchBusy>()("ConversationSearchBusy", {
+class ConversationSearchBusy extends Schema.TaggedError<ConversationSearchBusy>()("ConversationSearchBusy", {
   cause: Schema.Defect(),
 }) {}
 
@@ -35,14 +35,10 @@ class ConversationSearchFailed extends Schema.TaggedError<ConversationSearchFail
   cause: Schema.Defect(),
 }) {}
 
-export type ConversationSearchError = ConversationSearchTimedOut | ConversationSearchBusy | ConversationSearchFailed;
+type ConversationSearchError = ConversationSearchTimedOut | ConversationSearchBusy | ConversationSearchFailed;
 
-export interface ConversationSearchBudget {
+interface ConversationSearchBudget {
   spentMs: number;
-}
-
-export function conversationSearchBudget(): ConversationSearchBudget {
-  return { spentMs: 0 };
 }
 
 interface ConversationSearchInput {
@@ -55,7 +51,7 @@ interface ConversationSearchInput {
   readonly budget?: ConversationSearchBudget | undefined;
 }
 
-export interface ConversationSearchDatabase {
+interface ConversationSearchDatabase {
   readonly path: string;
   readonly connection: DatabaseSync;
   prepareMessageSearch(
@@ -80,7 +76,7 @@ interface ConversationSearchShape {
   readonly messages: (input: ConversationSearchInput) => Effect.Effect<ConversationSearchPage, ConversationSearchError>;
 }
 
-export type ConversationSearchHandle = ConversationSearchShape & { readonly close: () => Effect.Effect<void> };
+type ConversationSearchHandle = ConversationSearchShape & { readonly close: () => Effect.Effect<void> };
 
 type JobOutcome =
   | Exclude<SearchWorkerReply, { readonly kind: "ready" }>
@@ -385,14 +381,3 @@ export const createConversationSearch = Effect.fn("createConversationSearch")(fu
   const service = Context.get(context, ConversationSearch);
   return { ...service, close: () => runtime.disposeEffect } satisfies ConversationSearchHandle;
 });
-
-export function mainThreadConversationSearch(database: ConversationSearchDatabase): ConversationSearchHandle {
-  return {
-    messages: Effect.fn("ConversationSearch.messagesOnMain")(function* (input: ConversationSearchInput) {
-      const plan = yield* prepare(database, input);
-      if (!plan) return emptySearchPage();
-      return yield* searchOnMain(database, plan);
-    }),
-    close: () => Effect.void,
-  };
-}

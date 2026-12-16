@@ -36,8 +36,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { join } from "node:path";
 import type { CrmLicenceCipher } from "./crm-licence";
 
-export const CRM_WHATSAPP_SESSION = "crm-studio";
-export const CRM_WHATSAPP_WEBHOOK_HEADER = "x-binder-webhook-secret";
+const CRM_WHATSAPP_SESSION = "crm-studio";
+const CRM_WHATSAPP_WEBHOOK_HEADER = "x-binder-webhook-secret";
 
 const API_KEY_MIN_LENGTH = 32;
 const WEBHOOK_BODY_LIMIT = 1024 * 1024;
@@ -108,7 +108,7 @@ export function whatsappSidecarEnv(input: WhatsappSidecarEnvInput): Record<strin
 }
 
 /** Canonical phone digits from a bare number or a WAHA chat id. */
-export function canonicalPhone(value: string): string {
+function canonicalPhone(value: string): string {
   const local = value.trim().split("@")[0] ?? "";
   return local.replace(/\D/gu, "");
 }

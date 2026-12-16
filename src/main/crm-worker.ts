@@ -5,7 +5,7 @@
 import { join } from "node:path";
 
 /** Shows where the Python runtime comes from. */
-export type CrmWorkerRuntimeLabel = "bundled" | "development";
+type CrmWorkerRuntimeLabel = "bundled" | "development";
 
 /** Describes how to start the worker. */
 export interface CrmWorkerRuntime {
@@ -34,7 +34,7 @@ export interface CrmWorkerJob {
 }
 
 /** Job output fields. Each job kind documents its own fields. */
-export interface CrmWorkerJobOutput {
+interface CrmWorkerJobOutput {
   readonly [key: string]: unknown;
 }
 

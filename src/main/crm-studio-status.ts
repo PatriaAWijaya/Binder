@@ -1,7 +1,7 @@
 import type { CrmStudioStatus } from "@openbot/contracts/ipc";
 
 /** The Studio web UI health endpoint on this computer, as the tunnel or the package serves it. */
-export const CRM_STUDIO_HEALTH_URL = "http://127.0.0.1:3300/health";
+const CRM_STUDIO_HEALTH_URL = "http://127.0.0.1:3300/health";
 
 const CHECK_TIMEOUT_MS = 1_500;
 

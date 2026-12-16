@@ -1,8 +1,5 @@
 import type { AgentApproval, AgentEvent, AgentRuntimeSnapshot } from "@openbot/contracts/ipc";
-import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 import { keepWholeApprovals, reconcilePendingRequests } from "@openbot/team-client/runtime-attention";
-import type { AgentMessage } from "@openbot/ui/data";
-import { createStoredMessage } from "../../app-stored-values";
 import { promptRequestKey } from "../conversation/conversation-keys";
 
 type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
@@ -216,40 +213,4 @@ export function reconcileAttentionApprovals(
     keepWholeApprovals(current, snapshot.pendingApprovals),
     snapshot.attentionComplete,
   );
-}
-
-/**
- * The tail of each agent's transcript, as the snapshot last saw it. A message
- * the renderer already has stays as it is: it may be further along than the
- * snapshot's copy, which is capped at `AGENT_RUNTIME_TEXT_LIMIT`.
- *
- * An appended message is only the start of the reply, so it is a stored message: the conversation
- * snapshot, delta or page that follows must be able to replace its body.
- *
- * A message older than the first loaded one is in the history that is not loaded, for example when
- * routine runs push the latest reply out of the page. It is not added, because at the end it is out
- * of order.
- */
-export function appendLatestRuntimeMessages(
-  current: Record<string, AgentMessage[]>,
-  latestMessages: AgentRuntimeSnapshot["latestMessages"],
-): Record<string, AgentMessage[]> {
-  const next = { ...current };
-  for (const message of latestMessages) {
-    const messages = next[message.agentId] ?? [];
-    if (messages.some((candidate) => candidate.id === message.id)) continue;
-    const oldestLoaded = messages.find((candidate) => candidate.createdAt)?.createdAt ?? "";
-    if (Date.parse(message.createdAt) < Date.parse(oldestLoaded)) continue;
-    next[message.agentId] = [
-      ...messages,
-      createStoredMessage({
-        id: message.id,
-        author: "agent",
-        body: cleanAgentMessageText(message.text),
-        time: message.createdAt,
-        createdAt: message.createdAt,
-      }),
-    ];
-  }
-  return next;
 }

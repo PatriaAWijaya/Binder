@@ -198,11 +198,6 @@ export interface RemoteHostTicketHome {
   readonly preferredSignalHome?: string | null;
 }
 
-export interface RemoteSignalHomeEntry {
-  readonly id: string;
-  readonly url: string;
-}
-
 function decodeAccountDeletionStatus(value: unknown): AccountDeletionStatus {
   const status = parseAccountDeletionStatus(value);
   if (!status) throw new Error(sourceText("error.auth.invalidAccountDeletion"));

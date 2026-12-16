@@ -165,7 +165,7 @@ export const studioFixtureText: CrmStudioText = {
 };
 
 export const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
-export const SEGMENT_ID = "22222222-2222-4222-8222-222222222222";
+const SEGMENT_ID = "22222222-2222-4222-8222-222222222222";
 
 export const LEAD_COLD: CrmStudioLeadRow = {
   id: "33333333-3333-4333-8333-333333333333",

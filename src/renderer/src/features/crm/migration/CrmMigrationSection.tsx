@@ -11,7 +11,7 @@ import type { CrmMigrationText } from "./CrmMigrationPanel";
 import { CrmMigrationPanel } from "./CrmMigrationPanel";
 import type { MigrationPort } from "./migration-port";
 
-export function createCrmMigrationPort(): MigrationPort {
+function createCrmMigrationPort(): MigrationPort {
   const port = appPort();
   return {
     getStatus: port.getCrmMigration,

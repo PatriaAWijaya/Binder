@@ -85,10 +85,6 @@ export function absentSentMessageIds(
   return messageIds.filter((messageId) => !pageIds.has(messageId));
 }
 
-export function pendingSendHoldsQueue(send: PendingSend): boolean {
-  return send.state !== "sent" && !send.unconfirmed;
-}
-
 export function createPendingSendStore() {
   // The sends themselves. A store write shows on the next flush, and the next send must start from
   // the queue as it is now, so the logic reads this map and the store only draws a copy of it.

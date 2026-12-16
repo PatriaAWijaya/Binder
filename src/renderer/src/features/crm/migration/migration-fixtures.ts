@@ -93,13 +93,6 @@ export const IDLE_WITH_BACKUP: CrmMigrationStatus = {
   reason: null,
 };
 
-export const RUNNING: CrmMigrationStatus = {
-  state: "running",
-  hasBackup: true,
-  counts: null,
-  reason: null,
-};
-
 export const DONE: CrmMigrationStatus = {
   state: "done",
   hasBackup: true,

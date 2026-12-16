@@ -5325,8 +5325,3 @@ function uniqueDownloadPath(root: string, name: string, reserved: Set<string>): 
     if (!reserved.has(candidate) && !existsSync(candidate)) return candidate;
   }
 }
-
-export interface AgentScriptTab {
-  tabId: string | null;
-  ownerAgentId: string | null;
-}

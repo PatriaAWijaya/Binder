@@ -41,10 +41,10 @@ type CrmLicenceTier = "A" | "B" | "C" | "UNIVERSAL";
 type CrmLicenceRefusal = "missing" | "format" | "forged" | "revoked" | "expired";
 
 /** Display tier for the licence screen. C is Basic, B is Business, A and the universal code are Premium. */
-export type CrmLicenceTierName = "basic" | "business" | "premium";
+type CrmLicenceTierName = "basic" | "business" | "premium";
 
 /** Why a stored licence cannot be used. Plain codes only, never the code itself. */
-export type CrmLicenceInvalidReason = "format" | "forged" | "revoked" | "unreadable";
+type CrmLicenceInvalidReason = "format" | "forged" | "revoked" | "unreadable";
 
 /**
  * The licence state the screen may see. It carries no code, no client name,
@@ -60,7 +60,7 @@ export interface CrmLicenceInfo {
 }
 
 /** Why a typed code was not saved. The old licence stays in place. */
-export type CrmLicenceSaveRefusal = "format" | "forged" | "revoked" | "expired" | "storage";
+type CrmLicenceSaveRefusal = "format" | "forged" | "revoked" | "expired" | "storage";
 
 export interface CrmLicenceSaveOutcome {
   saved: boolean;

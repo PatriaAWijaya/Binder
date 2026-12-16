@@ -1,9 +1,7 @@
 import {
   CONTEXT_COMPACTION_SIZE_PROVIDERS,
-  type ContextCompactionSize,
   type ContextCompactionSizeProvider,
   type ContextCompactionSizes,
-  DEFAULT_CLAUDE_COMPACT_WINDOW,
   DEFAULT_CONTEXT_COMPACTION_SIZE,
   isClaudeCompactWindowTokens,
   isContextCompactionSizeProvider,
@@ -42,10 +40,7 @@ export function createContextCompactionSizesPreferenceStore(path: string): Conte
   });
 }
 
-export function openBotContextCompactionSize(
-  store: ContextCompactionSizesPreferenceStore,
-  provider: string,
-): number | null {
+function openBotContextCompactionSize(store: ContextCompactionSizesPreferenceStore, provider: string): number | null {
   if (provider === "claude" || !isContextCompactionSizeProvider(provider)) return null;
   const saved = store.get().sizes[provider];
   return saved === undefined ? DEFAULT_CONTEXT_COMPACTION_SIZE : saved;
@@ -86,17 +81,4 @@ export function contextCompactionSizesControl(
       return get();
     }),
   };
-}
-
-export function transferredContextCompactionSizes(
-  saved: SavedSizes,
-  claudeTokens: number | null,
-): ContextCompactionSize[] {
-  const sizes = CONTEXT_COMPACTION_SIZE_PROVIDERS.flatMap((provider): ContextCompactionSize[] => {
-    const tokens = saved[provider];
-    return provider === "claude" || tokens === undefined ? [] : [{ provider, tokens }];
-  });
-  return claudeTokens === DEFAULT_CLAUDE_COMPACT_WINDOW.tokens
-    ? sizes
-    : [...sizes, { provider: "claude", tokens: claudeTokens }];
 }

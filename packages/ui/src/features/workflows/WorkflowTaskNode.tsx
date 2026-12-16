@@ -8,15 +8,7 @@ import { NodeBlockers } from "./WorkflowNodeBlocker";
 import { Field, NodeShell, NodeToolbar, oneOf, useField, useLocked, useTextField } from "./workflow-node-parts";
 
 /** The states a task node shows, as the company workflow sync writes them. */
-export const TASK_NODE_STATUSES = [
-  "running",
-  "queued",
-  "idle",
-  "completed",
-  "failed",
-  "interrupted",
-  "closed",
-] as const;
+const TASK_NODE_STATUSES = ["running", "queued", "idle", "completed", "failed", "interrupted", "closed"] as const;
 export type TaskNodeStatus = (typeof TASK_NODE_STATUSES)[number];
 
 /** The label of each task status. Failed and interrupted share one label, as on the org page. */
