@@ -44,6 +44,7 @@
   font-size: var(--openbot-text-display);
   font-weight: var(--openbot-weight-bold);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .crm-studio-description {

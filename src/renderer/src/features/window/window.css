@@ -650,25 +650,47 @@
     background: transparent;
   }
 
-  /* The header of a page (`PageHeader`) is its top row. Each top row starts 8px after the buttons of
-   * the frame, or after the end of the open sidebar, and has the centre line of those buttons. The
-   * rail is the way back, so the page gives the header the `window` frame: no Back button and no
-   * server name (`createPageHeaderFrame`). */
+  /* The 32px page title sits in its own content area below the 38px chrome row, owner order
+   * 16 Dec 2026. The chrome row holds only the window buttons, the server menu and the divider.
+   * The header grows and wraps, so a long title and the page controls never overlap the toolbar,
+   * the divider or the breadcrumb below. The rail is the way back, so the page gives the header
+   * the `window` frame: no Back button and no server name (`createPageHeaderFrame`). */
   .app-window > .app-frame-edge .page-header {
     box-sizing: border-box;
     flex: none;
-    height: var(--left-header-height);
-    flex-wrap: nowrap;
-    padding-block: var(--top-row-padding-block);
-    padding-inline: var(--top-row-padding-inline);
+    height: auto;
+    min-height: calc(var(--openbot-leading-display) + var(--openbot-space-4));
+    flex-wrap: wrap;
+    padding-block: var(--openbot-space-2);
+    padding-inline: 0;
     border-bottom: 0;
     -webkit-app-region: drag;
   }
 
+  /* Headers that own their inset keep it. The page container owns the rest. */
+  .app-window > .app-frame-edge :is(.agent-usage-header.page-header, .hosted-pricing-header) {
+    padding-inline: var(--openbot-space-6);
+  }
+
   .app-window > .app-frame-edge .page-header > * {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--openbot-space-2);
     -webkit-app-region: no-drag;
+  }
+
+  /* Page content starts below the chrome row. Each titled page container owns this offset once. */
+  .app-window
+    > .app-frame-edge
+    > .window-page
+    > :is(
+      .companies-page,
+      .company-dashboard,
+      .org-structure-page,
+      .schedule-pane,
+      .agent-usage,
+      .hosted-pricing-page
+    ) {
+    padding-top: calc(var(--left-header-height) + var(--openbot-space-4));
   }
 
   /* In a narrow window, the title gets shorter and the controls keep their size. */
@@ -687,8 +709,7 @@
     padding-inline-start: calc(var(--openbot-space-2) + 1px);
   }
 
-  /* The page title stays 32 px bold here too (HIG P1-4): the top row is 38 px, the same as
-     the line, so the title fits with no room to spare. */
+  /* The page title stays 32 px bold in its own area below the chrome row. */
   .app-window > .app-frame-edge .page-header-title {
     font-size: var(--openbot-text-display);
     font-weight: var(--openbot-weight-bold);
@@ -773,14 +794,15 @@
   .app-window > .app-frame-edge > .app-frame-panes .tasks-page {
     position: relative;
     box-sizing: border-box;
-    padding-top: var(--left-header-height);
+    padding-top: calc(var(--left-header-height) + var(--openbot-leading-display) + var(--openbot-space-8));
     background: transparent;
   }
 
-  /* The header spans the top row of the pane. */
+  /* The header sits below the chrome row of the pane. */
   .app-window > .app-frame-edge > .app-frame-panes .tasks-page-header {
     position: absolute;
-    top: 0;
+    top: var(--left-header-height);
+    padding-inline: var(--openbot-space-6);
     right: 0;
     left: 0;
   }
@@ -836,7 +858,7 @@
   }
 
   .app-frame-edge[data-window-page-kind="settings"] > .window-page > .settings-page {
-    grid-template-rows: var(--left-header-height) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .app-frame-edge[data-window-page-kind="settings"] > .window-page > .settings-page > .settings-page-nav {
@@ -861,9 +883,17 @@
    * the part of the top row that moves the window. */
   .app-frame-edge[data-window-page-kind="settings"] > .window-page > .settings-page > .settings-page-path-row {
     display: flex;
+    min-height: calc(var(--left-header-height) + var(--openbot-space-4));
     padding-block: 0;
     padding-inline-start: 0;
     -webkit-app-region: drag;
+  }
+
+  .app-frame-edge[data-window-page-kind="settings"]
+    > .window-page
+    > .settings-page
+    > .settings-page-path-row:has(.settings-page-path) {
+    padding-block: calc(var(--left-header-height) + var(--openbot-space-4)) var(--openbot-space-2);
   }
 
   .app-frame-edge[data-window-page-kind="settings"]
@@ -911,9 +941,7 @@
     display: none;
   }
 
-  .app-window > .app-frame-edge[data-window-page-kind="titled"] > .window-page .page-header {
-    margin-inline-start: var(--top-row-tabs-start, var(--left-panel-width));
-  }
+  /* The title is below the chrome row now, so it starts on the content inset of its page. */
 
   .app-frame-edge[data-window-page-kind="titled"]
     > .window-page
@@ -937,12 +965,12 @@
   /* The Marketplace page: the path of a page goes in the top row, as the usage title does. The side panel and the
    * list are below it. */
   .app-window > .app-frame-edge > .window-page > .skills-marketplace-page {
-    grid-template-rows: var(--left-header-height) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .app-window > .app-frame-edge > .window-page .skills-marketplace-topbar {
     min-height: 0;
-    padding: 0;
+    padding-block: calc(var(--left-header-height) + var(--openbot-space-4)) var(--openbot-space-2);
     border-bottom: 0;
     -webkit-app-region: drag;
   }
