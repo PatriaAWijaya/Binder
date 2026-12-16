@@ -31,7 +31,7 @@
   fetch("/api/peta.geojson", { credentials: "same-origin" })
     .then((r) => {
       if (!r.ok) {
-        throw new Error("geojson " + r.status);
+        throw new Error(`geojson ${r.status}`);
       }
       return r.json();
     })
