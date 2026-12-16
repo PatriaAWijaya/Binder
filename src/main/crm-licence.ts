@@ -13,6 +13,7 @@
 
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** The production Ed25519 public key, as embedded in `lisensi.py`. Public by design. */
@@ -103,6 +104,13 @@ export interface CrmLicenceGateOptions {
   publicKeyHex?: string;
   /** Test seam: the current time in milliseconds. */
   now?: () => number;
+  /**
+   * Shared CRM Studio core data folder (standalone shell and plugin use the
+   * same folder). A signed entitlement token there, issued after bank
+   * transfer verification, also opens the gate. Test seam; production
+   * resolves the OS app-data default.
+   */
+  coreDataDir?: string;
   /** Seals the stored code in the existing secure store. */
   cipher?: CrmLicenceCipher;
 }
@@ -320,16 +328,92 @@ export async function saveCrmLicenceCode(
   return { saved: true, refusal: null, status: await readCrmLicenceStatus(options) };
 }
 
+/** The shared core data folder: one folder for standalone and plugin. */
+export function crmCoreDataDir(): string {
+  if (process.env.CRM_STUDIO_DATA) return process.env.CRM_STUDIO_DATA;
+  if (process.platform === "darwin") {
+    return join(homedir(), "Library", "Application Support", "CRM Studio");
+  }
+  if (process.platform === "win32") {
+    return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), "CRM Studio");
+  }
+  return join(homedir(), ".local", "share", "crm-studio");
+}
+
+interface CoreEntitlementClaims {
+  kind?: string;
+  email?: string;
+  licenceId?: string;
+  tier?: string;
+  channel?: string;
+  deviceId?: string | null;
+  validUntil?: number;
+  leaseUntil?: number;
+  iat?: number;
+  jti?: string;
+}
+
+const CORE_TIER: Record<string, CrmLicenceTier> = { basic: "C", business: "B", premium: "A" };
+const CORE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
- * The gate itself. Owner first, then the stored code: format, revocation,
- * signature, expiry. It starts nothing and returns no secret.
+ * A signed entitlement token from the shared core (bank transfer verified by
+ * the admin, then issued by the authority key). The signature is checked
+ * against the same embedded public key; local state alone proves nothing.
+ * Email must match the signed in account, and the 7 day grace applies.
+ */
+async function checkCoreEntitlement(options: CrmLicenceGateOptions, now: number): Promise<CrmLicenceVerdict | null> {
+  try {
+    const raw = await readFile(join(options.coreDataDir ?? crmCoreDataDir(), "core-state.json"), "utf8");
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const state: { token?: unknown; deviceId?: unknown } = parsed;
+    if (!state.token || typeof state.token !== "object") return null;
+    const token: { claims?: unknown; signature?: unknown } = state.token;
+    if (!token.claims || typeof token.claims !== "object" || typeof token.signature !== "string") {
+      return null;
+    }
+    const claims: CoreEntitlementClaims = token.claims;
+    const signature = token.signature;
+    const ordered = Object.fromEntries(Object.entries(claims).sort(([a], [b]) => a.localeCompare(b)));
+    const der = Buffer.concat([
+      Buffer.from("302a300506032b6570032100", "hex"),
+      Buffer.from(options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX, "hex"),
+    ]);
+    const key = createPublicKey({ key: der, format: "der", type: "spki" });
+    const valid = verify(null, Buffer.from(JSON.stringify(ordered), "utf8"), key, Buffer.from(signature, "base64url"));
+    if (!valid) return { allowed: false, refusal: "forged" };
+    const email = options.accountEmail()?.normalize("NFKC").trim().toLowerCase();
+    if (!email || String(claims.email ?? "").toLowerCase() !== email) return null;
+    if (claims.deviceId && state.deviceId && claims.deviceId !== state.deviceId) return null;
+    const validUntil = Number(claims.validUntil);
+    if (!Number.isFinite(validUntil)) return null;
+    if (now > validUntil + CORE_GRACE_MS) return { allowed: false, refusal: "expired" };
+    return {
+      allowed: true,
+      via: "licence",
+      tier: CORE_TIER[String(claims.tier)] ?? "C",
+      expiresAt: validUntil,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The gate itself. Owner first, then the shared core entitlement token,
+ * then the stored code: format, revocation, signature, expiry. It starts
+ * nothing and returns no secret.
  */
 export async function checkCrmLicence(options: CrmLicenceGateOptions): Promise<CrmLicenceVerdict> {
   if (isOwner(options)) {
     return { allowed: true, via: "owner", tier: "UNIVERSAL", expiresAt: null };
   }
+  const nowMs = (options.now ?? Date.now)();
+  const core = await checkCoreEntitlement(options, nowMs);
+  if (core?.allowed) return core;
   const code = await readStoredLicenceCode(options.rootDir, options.cipher);
-  if (!code) return { allowed: false, refusal: "missing" };
+  if (!code) return core ?? { allowed: false, refusal: "missing" };
   const now = (options.now ?? Date.now)();
   const verdict = evaluateCode(code, options.publicKeyHex ?? LICENCE_PUBLIC_KEY_HEX, now);
   if (verdict.kind === "invalid") return { allowed: false, refusal: verdict.reason };

@@ -15,7 +15,7 @@
   ],
   "category": "productivity",
   "creatorName": "BINDER",
-  "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. CRM Studio runs as a service on this computer. When it is not running, BINDER says so plainly instead of opening an empty page. Requires an annual licence (Basic Rp600.000/yr for 1 operator account per channel, Business Rp1.000.000/yr for up to 5 per channel, Premium Rp1.500.000/yr for up to 10 per channel). The BINDER owner account is exempt.",
+  "description": "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. CRM Studio also runs standalone on Mac and Windows without BINDER; both shells share one core daemon and one data folder, so a licence works in either. Registration with a verified email and a verified bank-transfer payment open the Dashboard, Database, Campaign, Chat, and Setting menus; the WhatsApp, worker, and agent tools stay off until then. Annual licence per channel: Basic Rp600.000 (1 operator account), Business Rp1.000.000 (5), Premium Rp1.500.000 (10). The owner account is exempt. Test build: not yet sold commercially.",
   "iconUrl": "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
   "name": "CRM Studio",
   "privacyPolicyUrl": null,
@@ -35,7 +35,7 @@
   ],
   "skills": [],
   "slug": "crm-studio",
-  "tagline": "WhatsApp, Telegram and Messenger follow-up, Threads posting",
+  "tagline": "Standalone or BINDER plugin: WhatsApp, Telegram and Messenger follow-up",
   "termsUrl": null,
   "version": "0.7.1",
   "websiteUrl": null
