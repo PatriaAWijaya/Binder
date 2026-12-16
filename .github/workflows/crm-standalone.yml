@@ -1,0 +1,66 @@
+name: CRM Studio standalone
+
+# Core tests plus unsigned standalone installers. Mac DMG and Windows NSIS
+# are test builds: no signing credentials are configured in CI yet, so the
+# artifacts are unsigned and must be labelled that way.
+on:
+  push:
+    paths:
+      - "plugins/crm-studio/core/**"
+      - "apps/crm-studio-standalone/**"
+      - "src/main/crm-licence.ts"
+      - ".github/workflows/crm-standalone.yml"
+  workflow_dispatch:
+
+jobs:
+  core-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Core tests
+        working-directory: plugins/crm-studio/core
+        run: node --test test/core.test.mjs
+      - name: Loop 3x gate proof
+        working-directory: plugins/crm-studio/core
+        run: node test/loop3.mjs
+
+  mac-dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install shell dependencies
+        working-directory: apps/crm-studio-standalone
+        run: npm install --no-audit --no-fund
+      - name: Build unsigned DMG
+        working-directory: apps/crm-studio-standalone
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --config electron-builder.yml --mac dmg --arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-studio-mac-dmg-unsigned
+          path: apps/crm-studio-standalone/dist/*.dmg
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install shell dependencies
+        working-directory: apps/crm-studio-standalone
+        run: npm install --no-audit --no-fund
+      - name: Build unsigned NSIS installer
+        working-directory: apps/crm-studio-standalone
+        run: npx electron-builder --config electron-builder.yml --win nsis --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-studio-windows-installer-unsigned
+          path: apps/crm-studio-standalone/dist/*.exe

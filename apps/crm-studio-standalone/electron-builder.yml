@@ -1,0 +1,36 @@
+# CRM Studio standalone packaging. Unsigned test build: no Apple Developer
+# identity and no Windows certificate are configured yet, so mac.identity is
+# null and the Windows target ships unsigned. Do not claim signed or
+# notarized builds until Patria provides those credentials.
+appId: id.crmstudio.standalone
+productName: CRM Studio
+copyright: Copyright © 2026 Patria A. Wijaya
+asar: true
+artifactName: CRM-Studio-${version}-${arch}.${ext}
+files:
+  - main.cjs
+  - package.json
+extraResources:
+  - from: ../../plugins/crm-studio/core
+    to: crm-core
+    filter:
+      - "src/**/*"
+      - "bin/**/*"
+      - "package.json"
+      - "!test/**/*"
+mac:
+  category: public.app-category.business
+  identity: null
+  hardenedRuntime: false
+  target:
+    - dmg
+dmg:
+  title: CRM Studio ${version}
+win:
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+publish: null
