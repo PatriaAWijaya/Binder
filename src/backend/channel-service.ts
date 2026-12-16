@@ -437,7 +437,7 @@ export class ChannelService {
   });
 
   readonly #serialize = Effect.fn("ChannelService.serialize")(
-  // biome-ignore lint/suspicious/noConfusingVoidType: Effect<void> commands share this fiber set.
+    // biome-ignore lint/suspicious/noConfusingVoidType: Effect<void> commands share this fiber set.
     <A extends Channel | void, E extends ChannelOperationError | MessageDeleteRefused = ChannelOperationError>(
       channelId: string,
       operation: Effect.Effect<A, E>,

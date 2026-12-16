@@ -137,7 +137,9 @@ for (let round = 1; round <= 3; round += 1) {
       !warmPage.includes("Resto Sintetis Satu") &&
       warmPage.includes("No leads match this filter."),
   );
-  const detailPage = studioUrl ? await (await fetch(`${studioUrl}?page=database&lead=${leadId}`)).text().catch(() => "") : "";
+  const detailPage = studioUrl
+    ? await (await fetch(`${studioUrl}?page=database&lead=${leadId}`)).text().catch(() => "")
+    : "";
   checks.check(
     `${tag}: Studio lead detail readable`,
     detailPage.includes("Lead detail") &&
