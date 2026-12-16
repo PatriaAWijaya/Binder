@@ -18,6 +18,18 @@ extraResources:
       - "bin/**/*"
       - "package.json"
       - "!test/**/*"
+  # Bundled WAHA NOWEB sidecar. node_modules needs its own entry:
+  # electron-builder drops a root node_modules folder from extraResources
+  # (proven 13 Dec 2026), which would ship the gateway without deps.
+  - from: waha
+    to: waha
+    filter:
+      - "**/*"
+      - "!node_modules/**/*"
+  - from: waha/node_modules
+    to: waha/node_modules
+    filter:
+      - "**/*"
 mac:
   category: public.app-category.business
   identity: null

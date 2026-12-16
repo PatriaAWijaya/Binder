@@ -112,7 +112,7 @@ const INITIAL = {
   scheduledPosts: [],
   optouts: [],
   settings: {
-    whatsapp: { wahaBaseUrl: "", wahaSession: "default", telegramBotTokenSet: false, messengerPageTokenSet: false },
+    whatsapp: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     data: {},
     scrape: { mapsProvider: "", socialProvider: "" },
     queue: { batchSize: 20, dailyCapPerChannel: 100 },
@@ -129,13 +129,16 @@ export class CrmRuntime {
   #store;
   #now;
   #secrets;
+  #waha;
+  #wahaStatus = null;
   #timer = null;
   #ticking = false;
 
-  constructor(store, { now = () => Date.now(), secrets = {} } = {}) {
+  constructor(store, { now = () => Date.now(), secrets = {}, waha = null } = {}) {
     this.#store = store;
     this.#now = now;
-    this.#secrets = secrets; // { wahaApiKey, telegramBotToken, messengerPageToken } from 0600 file / env
+    this.#secrets = secrets;
+    this.#waha = waha; // { wahaApiKey, telegramBotToken, messengerPageToken } from 0600 file / env
   }
 
   static async load(dataDir, options = {}) {
@@ -162,6 +165,35 @@ export class CrmRuntime {
     if (data.audit.length > 1000) data.audit.splice(0, data.audit.length - 1000);
   }
 
+  /** Connected accounts from real channel state, plain labels only. */
+  accounts() {
+    const channels = this.channelStatus();
+    return [
+      { id: "whatsapp", name: "WhatsApp", ...channels.whatsapp },
+      { id: "telegram", name: "Telegram", ...channels.telegram },
+      { id: "messenger", name: "Messenger", ...channels.messenger },
+    ];
+  }
+
+  /** Left panel identity arrays: account, project, database, source. */
+  identity() {
+    const sources = [...new Set(this.data.leads.map((l) => l.source).filter(Boolean))];
+    return {
+      accounts: this.accounts(),
+      projects: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
+      databases: this.data.segments.map((seg) => ({ id: seg.id, name: seg.name, leadCount: seg.leadIds.length })),
+      sources,
+    };
+  }
+
+  async refreshWahaStatus() {
+    if (this.#waha) this.#wahaStatus = await this.#waha.status().catch(() => null);
+    return this.#wahaStatus;
+  }
+  get waha() {
+    return this.#waha;
+  }
+
   // ---- Dashboard -------------------------------------------------------
   dashboard() {
     const data = this.data;
@@ -180,6 +212,24 @@ export class CrmRuntime {
         jobs: data.jobs.length,
       },
       campaigns: data.campaigns.map((c) => this.#campaignView(c)),
+      accounts: this.accounts(),
+      projects: data.campaigns.map((c) => {
+        const stages = { cold: 0, warm: 0, hot: 0 };
+        for (const lead of data.leads)
+          if (lead.campaignId === c.id && stages[lead.stage] !== undefined) stages[lead.stage] += 1;
+        return { id: c.id, name: c.name, channel: c.channel, stages, total: c.leadIds.length };
+      }),
+      databasesByProject: data.segments.map((seg) => ({
+        id: seg.id,
+        name: seg.name,
+        leadCount: seg.leadIds.length,
+        projects: data.campaigns.filter((c) => c.segmentId === seg.id).map((c) => c.name),
+      })),
+      inboxByFunnel: funnel,
+      inboxRecent: data.drafts
+        .filter((d) => d.state === "pending_approval")
+        .slice(-10)
+        .map((d) => ({ ...d, lead: data.leads.find((l) => l.id === d.leadId) ?? null })),
       killSwitch: data.killSwitch,
       quietHours: isQuietHoursWib(this.#now()),
       channels: this.channelStatus(),
@@ -355,16 +405,28 @@ export class CrmRuntime {
   }
 
   // ---- Scrape jobs -------------------------------------------------------
-  async scrapeStart({ kind = "maps", query = "", city = "" } = {}) {
+  async scrapeStart({
+    kind = "maps",
+    query = "",
+    city = "",
+    sourceChannel = "",
+    groupChannel = "",
+    description = "",
+  } = {}) {
     const provider =
       kind === "maps" ? this.data.settings.scrape.mapsProvider : this.data.settings.scrape.socialProvider;
     const job = {
       id: randomUUID(),
       kind,
-      query: String(query),
+      query: String(query || description),
       city: String(city),
-      state: provider ? "queued" : "provider_not_configured",
-      reason: provider ? null : "Provider scrape belum dikonfigurasi di Setting > Scrape. Tidak ada hasil palsu.",
+      sourceChannel: String(sourceChannel),
+      groupChannel: String(groupChannel),
+      description: String(description || query),
+      state: provider ? "queued" : "waiting_provider",
+      reason: provider
+        ? null
+        : "Penyedia scrape belum diisi. Buka Setting lalu tab Scrape, isi penyedia dan kunci API, lalu jalankan lagi. Belum ada hasil yang dibuat.",
       found: 0,
       createdAt: this.#now(),
     };
@@ -401,6 +463,7 @@ export class CrmRuntime {
     const outbox = this.data.outbox.filter((o) => o.campaignId === campaign.id);
     return {
       ...campaign,
+      media: campaign.media ? { filename: campaign.media.filename, mimetype: campaign.media.mimetype } : null,
       stats: {
         recipients: campaign.leadIds.length,
         draftsPending: drafts.filter((d) => d.state === "pending_approval").length,
@@ -416,7 +479,15 @@ export class CrmRuntime {
     return this.data.campaigns.map((c) => this.#campaignView(c));
   }
 
-  async createCampaign({ name, segmentId = null, leadIds = null, channel = "whatsapp", template = "" }) {
+  async createCampaign({
+    name,
+    segmentId = null,
+    leadIds = null,
+    channel = "whatsapp",
+    template = "",
+    link = "",
+    media = null,
+  }) {
     const segment = segmentId ? this.data.segments.find((s) => s.id === segmentId) : null;
     const ids = leadIds ?? segment?.leadIds ?? [];
     const campaign = {
@@ -426,6 +497,15 @@ export class CrmRuntime {
       leadIds: [...ids],
       channel,
       template: String(template),
+      link: String(link ?? ""),
+      media:
+        media && media.dataBase64
+          ? {
+              filename: String(media.filename ?? "media"),
+              mimetype: String(media.mimetype ?? "image/jpeg"),
+              dataBase64: String(media.dataBase64).slice(0, 3_000_000),
+            }
+          : null,
       state: "draft",
       firstBatchApproved: false,
       createdAt: this.#now(),
@@ -448,9 +528,7 @@ export class CrmRuntime {
     if (campaign && !campaign.firstBatchApproved) return { ok: false, reason: "first_batch_not_approved" };
     const channel = campaign?.channel ?? "whatsapp";
     const channelState = this.channelStatus()[channel]?.state;
-    // configured_unverified (WAHA) may attempt; the provider response decides.
-    if (channelState !== "connected" && channelState !== "configured_unverified")
-      return { ok: false, reason: `channel_disconnected:${channel}` };
+    if (channelState !== "connected") return { ok: false, reason: `channel_disconnected:${channel}` };
     return { ok: true, reason: null };
   }
 
@@ -482,7 +560,7 @@ export class CrmRuntime {
             campaignId,
             leadId,
             channel: stored.channel,
-            text: this.#render(stored.template, lead),
+            text: this.#render(stored.template, lead) + (stored.link ? `\n${stored.link}` : ""),
             state: "pending_approval",
             createdAt: this.#now(),
           });
@@ -498,7 +576,7 @@ export class CrmRuntime {
             campaignId,
             leadId,
             channel: stored.channel,
-            text: this.#render(stored.template, lead),
+            text: this.#render(stored.template, lead) + (stored.link ? `\n${stored.link}` : ""),
             state: "queued",
             reason: null,
             createdAt: this.#now(),
@@ -589,7 +667,14 @@ export class CrmRuntime {
         ...thread,
         lead: this.data.leads.find((l) => l.id === thread.leadId) ?? null,
       })),
-      draftsPending: this.data.drafts.filter((d) => d.state === "pending_approval"),
+      draftsPending: this.data.drafts
+        .filter((d) => d.state === "pending_approval")
+        .map((d) => ({ ...d, lead: this.data.leads.find((l) => l.id === d.leadId) ?? null })),
+      campaigns: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
+      leads: this.data.leads.slice(0, 500),
+      killSwitch: this.data.killSwitch,
+      quietHours: isQuietHoursWib(this.#now()),
+      channels: this.channelStatus(),
     };
   }
 
@@ -708,29 +793,52 @@ export class CrmRuntime {
 
   // ---- Channels -------------------------------------------------------------
   channelStatus() {
-    const whatsapp = this.data.settings.whatsapp;
-    return {
-      whatsapp: whatsapp.wahaBaseUrl
+    const wa = this.#wahaStatus;
+    const whatsapp =
+      !this.#waha || !this.#waha.bundled
         ? {
-            state: "configured_unverified",
-            reason: "WAHA terkonfigurasi; status sesi dicek saat kirim/poll. QR hanya Patria.",
+            state: "unavailable",
+            connected: false,
+            label: "Gateway WhatsApp belum terbundle di instalasi ini",
+            nextStep: "Pasang ulang CRM Studio dari installer terbaru.",
           }
-        : {
-            state: "disconnected",
-            reason: "not_configured: isi WAHA di Setting > WhatsApp, scan QR nomor uji oleh Patria.",
-          },
+        : wa?.connected
+          ? { state: "connected", connected: true, label: "WhatsApp terhubung", nextStep: null }
+          : wa?.state === "waiting_qr"
+            ? {
+                state: "waiting_qr",
+                connected: false,
+                label: "Menunggu scan QR dari ponsel",
+                nextStep: "Buka WhatsApp di ponsel, pilih Perangkat tertaut, lalu scan QR di aplikasi ini.",
+              }
+            : {
+                state: "stopped",
+                connected: false,
+                label: "WhatsApp belum ditautkan",
+                nextStep: "Tekan Tautkan WhatsApp di Setting, lalu scan QR dengan nomor uji.",
+              };
+    return {
+      whatsapp,
       telegram: this.#secrets.telegramBotToken
-        ? { state: "connected", reason: null }
-        : { state: "disconnected", reason: "not_configured: token bot Telegram belum diisi." },
+        ? { state: "connected", connected: true, label: "Telegram terhubung", nextStep: null }
+        : {
+            state: "stopped",
+            connected: false,
+            label: "Telegram belum ditautkan",
+            nextStep: "Buat bot lewat BotFather di Telegram, lalu tempel tokennya di Setting.",
+          },
       messenger: {
-        state: "disconnected",
-        reason: "not_supported_standalone: Messenger butuh Meta app + webhook publik; daemon loopback saja.",
+        state: "unavailable",
+        connected: false,
+        label: "Messenger belum bisa ditautkan dari aplikasi ini",
+        nextStep:
+          "Messenger butuh aplikasi Meta, token Page, webhook publik, dan review Meta. Selesaikan itu dulu di Meta for Developers.",
       },
     };
   }
 
   /** Attempt one send through the real provider. Never fakes success. */
-  async sendViaChannel(channel, lead, text) {
+  async sendViaChannel(channel, lead, text, media = null) {
     if (channel === "telegram") {
       const token = this.#secrets.telegramBotToken;
       if (!token) return { ok: false, reason: "telegram_not_configured" };
@@ -747,24 +855,14 @@ export class CrmRuntime {
         : { ok: false, reason: `telegram_${response.status}` };
     }
     if (channel === "whatsapp") {
-      const { wahaBaseUrl, wahaSession } = this.data.settings.whatsapp;
-      if (!wahaBaseUrl) return { ok: false, reason: "waha_not_configured" };
-      const response = await fetch(`${String(wahaBaseUrl).replace(/\/$/, "")}/api/sendText`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(this.#secrets.wahaApiKey ? { "x-api-key": this.#secrets.wahaApiKey } : {}),
-        },
-        body: JSON.stringify({
-          session: wahaSession || "default",
-          chatId: `${lead.phone.replace("+", "")}@c.us`,
-          text,
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) return { ok: false, reason: `waha_${response.status}` };
-      const body = await response.json().catch(() => ({}));
-      return { ok: true, providerId: String(body.id ?? "") };
+      if (!this.#waha) return { ok: false, reason: "WhatsApp belum ditautkan" };
+      await this.refreshWahaStatus();
+      const digits = lead.phone.replace("+", "");
+
+      const result = media?.dataBase64
+        ? await this.#waha.sendImage(digits, text, media)
+        : await this.#waha.sendText(digits, text);
+      return result.ok ? { ok: true, providerId: String(result.id ?? "") } : { ok: false, reason: result.reason };
     }
     return { ok: false, reason: `channel_not_supported:${channel}` };
   }
@@ -823,10 +921,12 @@ export class CrmRuntime {
           const stored = data.outbox.find((o) => o.id === item.id);
           if (stored) stored.state = "sending";
         });
-        const result = await this.sendViaChannel(item.channel, lead, item.text).catch((error) => ({
-          ok: false,
-          reason: `provider_error:${String(error?.message ?? error)}`,
-        }));
+        const result = await this.sendViaChannel(item.channel, lead, item.text, campaign?.media ?? null).catch(
+          (error) => ({
+            ok: false,
+            reason: `provider_error:${String(error?.message ?? error)}`,
+          }),
+        );
         await this.#update((data) => {
           const stored = data.outbox.find((o) => o.id === item.id);
           if (!stored) return;
@@ -878,6 +978,7 @@ export class CrmRuntime {
       killSwitch: this.data.killSwitch,
       channels: this.channelStatus(),
       scheduledPosts: this.data.scheduledPosts,
+      identity: this.identity(),
       note: "Scheduled posting: antrean tersimpan, runtime posting sosial belum tersedia (butuh kredensial platform).",
     };
   }
