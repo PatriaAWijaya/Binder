@@ -461,13 +461,6 @@ async function renderDatabase(){
   [["scrape","Hasil scrape",counts.scrapeCandidates],["leads","Leads",counts.leads],["database","Database",counts.databases]].map(function(t){
     return '<button type="button" role="tab" aria-selected="'+(databaseTab===t[0])+'" class="'+(databaseTab===t[0]?"active":"")+'" data-db-tab="'+t[0]+'">'+t[1]+" ("+t[2]+")</button>";
   }).join("")+"</div>"+(databaseMsg?'<p class="muted" aria-live="polite">'+esc(databaseMsg)+"</p>":"");
-  var manualHtml='<div class="card" style="margin-top:18px"><h3>Tambah lead manual</h3>'+
-  '<label for="manualName">Nama</label><input id="manualName" autocomplete="off">'+
-  '<label for="manualPhone">Telepon</label><input id="manualPhone" inputmode="tel" autocomplete="off">'+
-  '<label for="manualEmail">Email</label><input id="manualEmail" type="email" autocomplete="off">'+
-  '<label for="manualCity">Kota</label><input id="manualCity" autocomplete="off">'+
-  '<label for="manualCategory">Kategori</label><input id="manualCategory" autocomplete="off">'+
-  '<button class="plain" id="manualAddBtn" type="button">Tambah lead</button><p id="manualMsg" aria-live="polite"></p></div>';
   var trashLeadsHtml='<div style="margin-top:18px"><button class="plain" type="button" data-trash-toggle="leads" aria-expanded="'+trashOpen.leads+'">Tempat sampah ('+(r.deletedLeads||[]).length+')</button></div>'+
   (trashOpen.leads?'<div class="card"><h3>Tempat sampah leads</h3>'+((r.deletedLeads||[]).length?r.deletedLeads.map(function(l){
     return '<div class="funnel-row"><span>'+esc(l.name)+" · "+esc(l.phone||l.email||"-")+'</span><button class="plain" type="button" data-restore-lead="'+l.id+'">Pulihkan</button></div>';
@@ -487,7 +480,7 @@ async function renderDatabase(){
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
   '<button class="plain" id="applyFilter">Terapkan filter</button><button class="plain" type="button" id="exportCsv">Export Database</button></div>'+leadsBulkHtml+
   (rows?"<table><tr><th>Pilih</th><th>Nama</th><th>Telepon</th><th>Email</th><th>Kota</th><th>Kategori</th><th>Alamat</th><th>Tahapan</th><th>Campaign</th><th>Sumber</th><th class=num>Skor</th></tr>"+rows+"</table>":
-    '<div class="empty">Belum ada lead pada filter ini.</div>')+manualHtml+trashLeadsHtml+
+    '<div class="empty">Belum ada lead pada filter ini.</div>')+trashLeadsHtml+
   '<div class="card" style="margin-top:18px"><h3>Import Database</h3>'+
   '<div class="dropzone" id="dropZone"><p>Tarik file CSV atau XLSX ke sini</p>'+
   '<input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-hidden="true" tabindex="-1">'+
@@ -624,14 +617,6 @@ async function renderDatabase(){
     databaseMsg=res.error?"Gagal: "+plainError(res.error):"Lead dipulihkan dari tempat sampah.";
     await renderDatabase();
   }});
-  if($("manualAddBtn"))$("manualAddBtn").onclick=async function(){
-    var body={name:$("manualName").value.trim(),phone:$("manualPhone").value.trim(),email:$("manualEmail").value.trim(),city:$("manualCity").value.trim(),category:$("manualCategory").value.trim(),source:"manual"};
-    if(!body.name){$("manualMsg").textContent="Isi nama lead dulu.";$("manualMsg").className="err";return}
-    var res=await api("/v1/database/leads",{method:"POST",body:body});
-    if(res.error){$("manualMsg").textContent="Gagal: "+plainError(res.error);$("manualMsg").className="err";return}
-    databaseMsg=res.lead&&res.lead.duplicate?(res.lead.inTrash?"Lead sudah ada di tempat sampah. Pulihkan lewat tombol Tempat sampah.":"Lead sudah ada, tidak ditambah dobel."):"Lead manual ditambah.";
-    await renderDatabase();
-  };
   if($("segmentDeleteBatchBtn"))$("segmentDeleteBatchBtn").onclick=async function(){
     var ids=selectedSegments();if(!ids.length)return;
     if(!confirm("Hapus Batch database: "+ids.length+" database terpilih masuk tempat sampah dan bisa dipulihkan. Lead tetap ada."))return;

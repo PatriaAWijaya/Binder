@@ -431,6 +431,14 @@ for (let round = 1; round <= 3; round += 1) {
       "panel sampah tidak dirender sebelum dipilih, Pulihkan tetap ada",
     );
     R(
+      "Form Tambah lead manual tidak tampil di Leads",
+      !html.includes("Tambah lead manual") &&
+        !html.includes("manualAddBtn") &&
+        html.includes("Simpan ke Leads") &&
+        html.includes("Import Database"),
+      "menambah lead lewat Hasil scrape dan Import Database",
+    );
+    R(
       "Lead manual dedupe dan ubah status batch",
       manualLead.status === 201 &&
         manualDup.body.lead.duplicate === true &&
