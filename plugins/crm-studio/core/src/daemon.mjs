@@ -170,6 +170,7 @@ export async function createDaemon(options) {
     socialEndpoints: options.socialEndpoints,
     localManager: options.localManager ?? null,
     localModelOptions: options.localModelOptions ?? {},
+    autoCheckProviderCatalogs: options.autoCheckProviderCatalogs ?? true,
   });
   let daemonPort = Number(process.env.CRM_STUDIO_PORT ?? 38471);
   const googleRedirectUri = () => `http://127.0.0.1:${daemonPort}/v1/setting/google/callback`;
@@ -1122,10 +1123,23 @@ export async function createDaemon(options) {
               return json(res, 200, result);
             }
             if (method === "POST" && rest === "/provider/models") {
-              await readJson(req).catch(() => ({}));
-              const result = await runtime.listProviderModels();
-              await persistSecrets();
+              const body = await readJson(req).catch(() => ({}));
+              const result = await runtime.listProviderModels(body);
               return json(res, 200, result);
+            }
+            if (method === "POST" && rest === "/provider/catalog/refresh") {
+              await readJson(req).catch(() => ({}));
+              const catalogCheck = await runtime.refreshProviderCatalogs({ force: true, reason: "manual" });
+              const providerStatus = runtime.providerStatus();
+              return json(res, 200, {
+                ok: true,
+                catalogCheck,
+                catalog: providerStatus.catalog,
+                models: providerStatus.catalog.models,
+                entries: providerStatus.catalog.entries,
+                label: catalogCheck.label,
+                providerStatus,
+              });
             }
             if (method === "POST" && rest === "/provider/test") {
               await readJson(req).catch(() => ({}));

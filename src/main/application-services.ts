@@ -1557,6 +1557,12 @@ export async function createApplicationServices({
     },
     agentAccess: crmAgentAccessStore,
     providerSync: (agents) => crmProviderSync.current?.(agents) ?? null,
+    generateCrmText: async (input) => {
+      const service = crmAgents.service;
+      if (!service) throw new Error("Agent service unavailable");
+      return Effect.runPromise(service.generateCrmText(input));
+    },
+    crmAgentModels: (agentId) => crmAgents.service?.crmAgentModels(agentId) ?? null,
     // A changed choice gives each agent a fresh provider session at once,
     // as a saved MCP access change does.
     onAgentAccessChanged: async () => {
@@ -1572,6 +1578,7 @@ export async function createApplicationServices({
       return email ? { email } : null;
     },
   });
+  teardown.push(TEARDOWN_ORDER.crmStudio, "the CRM Studio connection", () => crmStudio.stop());
   const hostedServers = new HostedServerDesktopService(
     withHostingDeveloperKey(centralAuth, hostingDeveloperKey),
     openLink,

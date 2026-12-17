@@ -1,5 +1,6 @@
 // Provider proof: sealed key, model list, test, budget, draft, segment.
 import assert from "node:assert/strict";
+import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -218,7 +219,7 @@ test("runtime provider draft segment campaign and sealed key", async () => {
 
 test("provider switch never keeps another provider model", async () => {
   const healed = normalizeProviderSettings({ provider: "anthropic", model: "gpt-4.1-mini" });
-  assert.equal(healed.model, "claude-sonnet-4-5");
+  assert.equal(healed.model, "claude-sonnet-5-5");
   assert.equal(validProviderModel("anthropic", "gpt-4.1-mini"), false);
   assert.equal(validProviderModel("openai", "claude-sonnet-4-5"), false);
   assert.equal(validProviderModel("gemini", "gemini-2.5-pro"), true);
@@ -231,11 +232,11 @@ test("provider switch never keeps another provider model", async () => {
   const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
   for (const [provider, model] of [
     ["openai", "gpt-4.1-mini"],
-    ["anthropic", "claude-sonnet-4-5"],
-    ["gemini", "gemini-2.5-flash"],
-    ["openrouter", "openai/gpt-4.1-mini"],
-    ["ollama", "llama3.1"],
-    ["opencode", "opencode/beam-free"],
+    ["anthropic", "claude-sonnet-5-5"],
+    ["gemini", "gemini-3.8-flash"],
+    ["openrouter", "openai/gpt-6-luna"],
+    ["ollama", "qwen3:4b"],
+    ["opencode", "opencode/big-pickle"],
   ]) {
     await runtime.setSetting("provider", { source: "manual", provider, model: "gpt-4.1-mini" });
     assert.equal(runtime.providerSettings().provider, provider);
@@ -244,19 +245,19 @@ test("provider switch never keeps another provider model", async () => {
   await runtime.setSetting("provider", {
     source: "manual",
     provider: "anthropic",
-    model: "claude-haiku-4-5",
+    model: "claude-haiku-5-5",
     apiKey: "anthropic-key",
   });
   await runtime.setSetting("provider", {
     source: "manual",
     provider: "openai",
-    model: "gpt-4.1",
+    model: "gpt-6.1-terra",
     apiKey: "openai-key",
   });
   assert.equal(secrets.providerApiKeys.anthropic, "anthropic-key");
   assert.equal(secrets.providerApiKeys.openai, "openai-key");
   await runtime.setSetting("provider", { source: "manual", provider: "anthropic" });
-  assert.equal(runtime.providerSettings().model, "claude-haiku-4-5", "saved profile returns");
+  assert.equal(runtime.providerSettings().model, "claude-haiku-5-5", "saved profile returns");
   assert.equal(runtime.providerStatus().keySet, true);
   await runtime.setSetting("provider", { source: "manual", provider: "anthropic", deleteApiKey: true });
   assert.equal(secrets.providerApiKeys.anthropic, undefined);
@@ -267,7 +268,7 @@ test("legacy single key migrates only to saved provider", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-legacy-"));
   const secrets = { providerApiKey: "legacy-key" };
   const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
-  await runtime.setSetting("provider", { source: "manual", provider: "anthropic", model: "claude-sonnet-4-5" });
+  await runtime.setSetting("provider", { source: "manual", provider: "anthropic", model: "claude-sonnet-5-5" });
   // Load happened while saved provider was OpenAI, so the legacy key is
   // OpenAI's and is never lent to Anthropic.
   assert.equal(secrets.providerApiKey, undefined);
@@ -275,36 +276,35 @@ test("legacy single key migrates only to saved provider", async () => {
   assert.equal(runtime.providerStatus().keySet, false);
 });
 
-test("BINDER sync sets pair and sealed key, manual save can take over", async () => {
+test("BINDER OAuth agent broker syncs model and generates without a key", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-binder-"));
+  const brokerToken = "broker-secret-synthetic";
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.includes("/v1/challenge")) {
+      const nonce = new URL(url).searchParams.get("nonce");
+      return jsonResponse({ proof: createHmac("sha256", brokerToken).update(`challenge:${nonce}`).digest("hex") });
+    }
+    const body = JSON.parse(init.body);
+    const expected = createHmac("sha256", brokerToken)
+      .update(
+        `${init.headers["x-crm-timestamp"]}.${init.headers["x-crm-nonce"]}.${createHash("sha256").update(init.body).digest("hex")}`,
+      )
+      .digest("hex");
+    assert.equal(init.headers["x-crm-signature"], expected);
+    assert.equal(body.agentId, "agent-2");
+    return jsonResponse({
+      text: body.purpose === "models" ? "OK" : "OK dari agen BINDER",
+      provider: "codex",
+      model: "gpt-5",
+      agentId: "agent-2",
+      agentName: "Agen Dua",
+    });
+  };
   const secrets = { providerApiKeys: { openai: "manual-openai" }, providerKeySources: { openai: "manual" } };
-  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets, fetchImpl });
   const synced = await runtime.syncBinderProvider({
-    state: "synced",
-    agentId: "agent-1",
-    agentName: "Agen Satu",
-    binderProvider: "claude",
-    binderModel: "claude-sonnet-4-5",
-    provider: "anthropic",
-    model: "claude-sonnet-4-5",
-    apiKey: "binder-anthropic",
-  });
-  assert.equal(synced.ok, true);
-  assert.equal(runtime.providerSettings().source, "binder");
-  assert.equal(runtime.providerSettings().provider, "anthropic");
-  assert.equal(runtime.providerSettings().model, "claude-sonnet-4-5");
-  assert.equal(secrets.providerApiKeys.anthropic, "binder-anthropic");
-  assert.equal(secrets.providerKeySources.anthropic, "binder");
-  assert.equal(secrets.providerApiKeys.openai, "manual-openai");
-  assert.ok(!JSON.stringify(runtime.providerStatus()).includes("binder-anthropic"));
-  assert.ok(!JSON.stringify(runtime.data.audit).includes("binder-anthropic"));
-
-  // A save without manual source cannot silently override BINDER sync.
-  await runtime.setSetting("provider", { provider: "openai", model: "gpt-4.1-mini", monthlyBudgetUsd: 12 });
-  assert.equal(runtime.providerSettings().provider, "anthropic");
-  assert.equal(runtime.providerSettings().monthlyBudgetUsd, 12);
-
-  const oauth = await runtime.syncBinderProvider({
     state: "oauth_only",
     agentId: "agent-2",
     agentName: "Agen Dua",
@@ -312,12 +312,46 @@ test("BINDER sync sets pair and sealed key, manual save can take over", async ()
     binderModel: "gpt-5",
     provider: "openai",
     model: "gpt-5",
-    label: "Provider BINDER memakai login akun.",
+    brokerUrl: "http://127.0.0.1:45678",
+    brokerToken,
   });
-  assert.equal(oauth.ok, false);
+  assert.equal(synced.ok, true);
+  assert.equal(runtime.providerSettings().source, "binder");
+  assert.equal(runtime.providerSettings().provider, "binder");
+  assert.equal(runtime.providerSettings().model, "gpt-5");
+  assert.equal(runtime.providerStatus().configured, true);
+  assert.equal(secrets.binderBrokerToken, brokerToken);
+  assert.equal(secrets.providerApiKeys.openai, "manual-openai");
+  assert.ok(!JSON.stringify(runtime.providerStatus()).includes(brokerToken));
+  assert.ok(!JSON.stringify(runtime.data.audit).includes(brokerToken));
+  await runtime.setSetting("provider", {
+    source: "binder",
+    provider: "openai",
+    model: "gpt-4.1-mini",
+    monthlyBudgetUsd: 12,
+    temperature: 0.4,
+  });
+  assert.equal(runtime.providerSettings().provider, "binder");
+  assert.equal(runtime.providerSettings().monthlyBudgetUsd, 12);
+  const models = await runtime.listProviderModels();
+  assert.deepEqual(models.models, ["gpt-5"]);
+  const tested = await runtime.testProvider();
+  assert.equal(tested.ok, true);
+  assert.match(tested.label, /agen BINDER/);
+  const generated = await runtime.providerGenerate("draft", "Singkat", "Halo");
+  assert.equal(generated.text, "OK dari agen BINDER");
+  assert.equal(calls.filter((call) => call.url.endsWith("/v1/generate")).length, 3);
+  const inactive = await runtime.syncBinderProvider({
+    state: "inactive",
+    agentId: "",
+    agentName: "",
+    binderProvider: "",
+    binderModel: "",
+  });
+  assert.equal(inactive.ok, false);
   assert.equal(runtime.providerStatus().configured, false);
-  assert.equal(secrets.providerApiKeys.openai, "manual-openai", "manual key survives oauth sync");
-
+  assert.equal(secrets.binderBrokerToken, undefined);
+  await assert.rejects(() => runtime.testProvider(), /provider_binder_agent_missing/);
   await runtime.setSetting("provider", { source: "manual", provider: "openai", model: "gpt-4.1-mini" });
   assert.equal(runtime.providerSettings().source, "manual");
   assert.equal(runtime.providerStatus().configured, true);
@@ -337,4 +371,158 @@ test("provider hardening rejects flag models and unsafe base urls", () => {
     baseUrl: "https://proxy.example/v1",
   });
   assert.equal(proxy.baseUrl, "https://proxy.example/v1");
+});
+
+test("model catalog live fallback pagination filters local and startup update detection", async () => {
+  const calls = [];
+  const provider = new ModelProvider(
+    { providerApiKeys: { openai: KEY, anthropic: KEY, gemini: KEY, openrouter: KEY } },
+    {
+      now: () => NOW,
+      localManager: {
+        status: async () => ({
+          ollama: { running: true, models: ["llama3.1:latest", "custom-local:latest"] },
+          opencode: { running: true, models: ["opencode/big-pickle", "lab/model-a"] },
+        }),
+      },
+      fetchImpl: async (url, init = {}) => {
+        calls.push({ url: String(url), init });
+        const href = String(url);
+        if (href.includes("api.openai.com"))
+          return jsonResponse({ data: [{ id: "gpt-6-luna" }, { id: "text-embedding-3-large" }, { id: "gpt-5" }] });
+        if (href.includes("api.anthropic.com")) {
+          return href.includes("after_id=claude-sonnet-5-5")
+            ? jsonResponse({
+                data: [{ id: "claude-haiku-5-5", display_name: "Claude Haiku 5.5" }],
+                has_more: false,
+                last_id: "claude-haiku-5-5",
+              })
+            : jsonResponse({ data: [{ id: "claude-sonnet-5-5" }], has_more: true, last_id: "claude-sonnet-5-5" });
+        }
+        if (href.includes("generativelanguage.googleapis.com")) {
+          return href.includes("pageToken=next")
+            ? jsonResponse({
+                models: [{ name: "models/gemini-4-hydrogen", supportedGenerationMethods: ["generateContent"] }],
+              })
+            : jsonResponse({
+                models: [
+                  { name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] },
+                  { name: "models/gemini-embedding", supportedGenerationMethods: ["embedContent"] },
+                ],
+                nextPageToken: "next",
+              });
+        }
+        if (href.endsWith("/models/user"))
+          return jsonResponse({
+            data: [
+              { id: "openai/gpt-6-luna", architecture: { output_modalities: ["text"] } },
+              { id: "vendor/image", architecture: { output_modalities: ["image"] } },
+            ],
+          });
+        if (href.includes("openrouter.ai"))
+          return jsonResponse({
+            data: [{ id: "anthropic/claude-sonnet-5.5", architecture: { output_modalities: ["text"] } }],
+          });
+        throw new Error("offline");
+      },
+    },
+  );
+  const openai = await provider.listModels({ provider: "openai", model: "gpt-6-luna" });
+  assert.deepEqual(openai.models, ["gpt-6-luna", "gpt-5"]);
+  assert.equal(openai.hiddenCount, 1);
+  assert.deepEqual(openai.deprecatedModels, ["gpt-5"]);
+  const anthropic = await provider.listModels({ provider: "anthropic", model: "claude-sonnet-5-5" });
+  assert.deepEqual(anthropic.models, ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+  const gemini = await provider.listModels({ provider: "gemini", model: "gemini-3.8-flash" });
+  assert.deepEqual(gemini.models, ["gemini-3.8-flash", "gemini-4-hydrogen"]);
+  assert.equal(gemini.hiddenCount, 1);
+  const openrouter = await provider.listModels({ provider: "openrouter", model: "openai/gpt-6-luna" });
+  assert.equal(openrouter.source, "live_account");
+  assert.deepEqual(openrouter.models, ["openai/gpt-6-luna"]);
+  const ollama = await provider.listModels({ provider: "ollama", model: "qwen3:4b" });
+  assert.ok(ollama.installedModels.includes("custom-local:latest"));
+  assert.ok(ollama.pullableModels.includes("qwen3:4b"));
+  assert.equal(ollama.entries.find((entry) => entry.id === "qwen3:4b").state, "needs_pull");
+  const opencode = await provider.listModels({ provider: "opencode", model: "opencode/big-pickle" });
+  assert.ok(opencode.installedModels.includes("lab/model-a"));
+  assert.ok(opencode.pullableModels.includes("opencode/deepseek-v4.1-flash-free"));
+
+  const noKey = new ModelProvider(
+    {},
+    {
+      now: () => NOW,
+      fetchImpl: async (url) => {
+        assert.ok(String(url).includes("openrouter.ai"), "only OpenRouter public catalog is fetched without a key");
+        return jsonResponse({ data: [{ id: "openai/gpt-6-luna", architecture: { output_modalities: ["text"] } }] });
+      },
+    },
+  );
+  for (const [providerId, model] of [
+    ["openai", "gpt-6-luna"],
+    ["anthropic", "claude-sonnet-5-5"],
+    ["gemini", "gemini-3.8-flash"],
+  ]) {
+    const fallback = await noKey.listModels({ provider: providerId, model });
+    assert.equal(fallback.status, "fallback_no_credentials");
+    assert.equal(fallback.verifiedAt, "2026-12-17");
+    assert.ok(fallback.models.length >= 10);
+  }
+  const publicCatalog = await noKey.listModels({ provider: "openrouter", model: "openai/gpt-6-luna" });
+  assert.equal(publicCatalog.source, "live_public");
+  const custom = await noKey.listModels({ provider: "custom", model: "my-model" });
+  assert.equal(custom.status, "unavailable");
+  assert.match(custom.label, /model kustom/);
+
+  const offline = new ModelProvider(
+    { providerApiKeys: { openai: KEY } },
+    {
+      now: () => NOW,
+      fetchImpl: async () => {
+        throw new Error("offline");
+      },
+    },
+  );
+  const offlineCatalog = await offline.listModels({ provider: "openai", model: "gpt-6-luna" });
+  assert.equal(offlineCatalog.status, "fallback_error");
+  assert.ok(offlineCatalog.models.includes("gpt-6-luna"));
+  assert.match(offlineCatalog.label, /tidak diganti/);
+  assert.ok(calls.every((call) => !call.url.includes(KEY)));
+});
+
+test("startup catalog check caches every provider and never replaces active model", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-catalog-"));
+  let openaiModels = ["gpt-6-luna", "gpt-5"];
+  const runtime = await CrmRuntime.load(dataDir, {
+    now: () => NOW,
+    secrets: { providerApiKeys: { openai: KEY } },
+    autoCheckProviderCatalogs: true,
+    localManager: {
+      status: async () => ({ ollama: { running: false, models: [] }, opencode: { running: false, models: [] } }),
+    },
+    fetchImpl: async (url) => {
+      const href = String(url);
+      if (href.includes("api.openai.com")) return jsonResponse({ data: openaiModels.map((id) => ({ id })) });
+      if (href.includes("openrouter.ai"))
+        return jsonResponse({ data: [{ id: "openai/gpt-6-luna", architecture: { output_modalities: ["text"] } }] });
+      throw new Error("offline");
+    },
+  });
+  await runtime.setSetting("provider", { source: "manual", provider: "openai", model: "gpt-5" });
+  const first = await runtime.refreshProviderCatalogs({ force: true, reason: "startup" });
+  assert.equal(first.state, "done");
+  assert.equal(first.results.length, 8);
+  assert.equal(runtime.providerSettings().model, "gpt-5", "deprecated active model is kept");
+  assert.equal(runtime.providerStatus().catalog.selectedDeprecated, true);
+  assert.equal(
+    runtime.providerStatus().providers.find((row) => row.id === "anthropic").catalog.status,
+    "fallback_no_credentials",
+  );
+  assert.equal(runtime.providerStatus().providers.find((row) => row.id === "ollama").catalog.source, "pull_catalog");
+  openaiModels = ["gpt-6-luna", "gpt-6.1-terra"];
+  const second = await runtime.listProviderModels({ provider: "openai" });
+  assert.deepEqual(second.newModels, ["gpt-6.1-terra"]);
+  assert.deepEqual(second.missingModels, ["gpt-5"]);
+  assert.equal(second.selectedMissing, true);
+  assert.equal(runtime.providerSettings().model, "gpt-5", "missing active model is kept");
+  assert.ok(!JSON.stringify(runtime.data.settings.providerCatalogs).includes(KEY));
 });
