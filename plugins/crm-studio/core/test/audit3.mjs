@@ -444,8 +444,8 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("/v1/campaign/scheduled") &&
         !html.includes('["data","Data"]') &&
         html.includes(">Export Database</button>") &&
-        html.includes("Aktifkan Stop Sending") &&
-        html.includes("Matikan Stop Sending") &&
+        html.includes("Pause Sending") &&
+        html.includes("Resume Sending") &&
         !html.includes("Kill switch") &&
         !html.includes("kill switch") &&
         [
