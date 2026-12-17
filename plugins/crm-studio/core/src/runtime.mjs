@@ -1663,9 +1663,13 @@ Lead: ${JSON.stringify(summary)}`,
             fetchImpl: this.#fetch,
             now: this.#now,
           });
+          const photonNote =
+            osm.source === "photon"
+              ? "Sumber peta utama sibuk, hasil terbatas dari sumber cadangan Photon. Kontak bisa kosong. "
+              : "";
           const reason = osm.rows.length
-            ? `${placesNote}Selesai lewat OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`
-            : `${placesNote}OpenStreetMap selesai, belum ada ${osm.parsed.category} bernama di ${osm.placeName}. Coba daerah lebih luas atau isi Places API.`;
+            ? `${placesNote}${photonNote}Selesai lewat OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`
+            : `${placesNote}${photonNote}OpenStreetMap selesai, belum ada ${osm.parsed.category} bernama di ${osm.placeName}. Coba daerah lebih luas atau isi Places API.`;
           return finish("done", reason, osm.rows);
         } catch (error) {
           return finish(
@@ -2537,7 +2541,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       });
       return {
         rows: osm.rows.slice(0, volume),
-        reason: `${placesNote}OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`,
+        reason: `${placesNote}${osm.source === "photon" ? "Sumber peta utama sibuk, hasil terbatas dari sumber cadangan Photon. Kontak bisa kosong. " : ""}OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`,
       };
     }
     if (source === "x") {
