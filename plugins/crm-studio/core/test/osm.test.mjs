@@ -6,7 +6,7 @@ import test from "node:test";
 import { parseOsmQuery, searchOpenStreetMap } from "../src/osm.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 
-function osmFetch(calls = []) {
+function osmFetch(calls = [], failFirstOverpass = false) {
   return async (url, init = {}) => {
     calls.push({ url: String(url), init });
     if (String(url).includes("nominatim")) {
@@ -27,6 +27,8 @@ function osmFetch(calls = []) {
       };
     }
     assert.match(String(init.body), /amenity.*cafe/);
+    if (failFirstOverpass && String(url).includes("overpass-api.de"))
+      return { ok: false, status: 502, text: async () => "Bad Gateway" };
     return {
       ok: true,
       status: 200,
@@ -102,4 +104,15 @@ test("force checkboxes do not block Maps query, leads dedupe", async () => {
   });
   assert.equal(second.added, 0);
   assert.equal(second.duplicates, 2);
+});
+
+test("OSM mirror fallback after Overpass 502", async () => {
+  const calls = [];
+  const result = await searchOpenStreetMap("cafe daerah ketintang surabaya", {
+    fetchImpl: osmFetch(calls, true),
+    now: () => 456,
+  });
+  assert.equal(result.rows.length, 2);
+  assert.equal(calls.filter((call) => call.url.includes("overpass")).length, 2);
+  assert.match(calls.at(-1).url, /overpass\.kumi\.systems/);
 });

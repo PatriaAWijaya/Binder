@@ -183,22 +183,40 @@ export async function searchOpenStreetMap(query, { city = "", fetchImpl = fetch,
     .map(([key, value]) => `nwr["${key}"${value ? `="${value}"` : ""}]["name"](around:${radius},${lat},${lon});`)
     .join("\n");
   const ql = `[out:json][timeout:25][maxsize:10485760];\n(\n${selectors}\n);\nout center tags 100;`;
-  const response = await serialized("overpass", () =>
-    fetchImpl("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { ...headers(), "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ data: ql }),
-      signal: AbortSignal.timeout(35000),
-    }),
-  ).catch(() => {
-    throw plain("osm_unreachable", "OpenStreetMap belum bisa dihubungi. Periksa internet lalu coba lagi.");
-  });
-  if (!response.ok)
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+  ];
+  let response = null;
+  let lastStatus = 0;
+  for (const endpoint of endpoints) {
+    try {
+      response = await serialized("overpass", () =>
+        fetchImpl(endpoint, {
+          method: "POST",
+          headers: { ...headers(), "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ data: ql }),
+          signal: AbortSignal.timeout(35000),
+        }),
+      );
+    } catch {
+      response = null;
+      continue;
+    }
+    if (response.ok) break;
+    lastStatus = response.status;
+    if (![429, 502, 503, 504].includes(response.status)) break;
+    response = null;
+  }
+  if (!response?.ok)
     throw plain(
       "osm_overpass_failed",
-      response.status === 429 || response.status === 504
+      lastStatus === 429 || lastStatus === 504
         ? "Sumber data peta sedang sibuk. Tunggu beberapa menit lalu tekan Scrape lagi."
-        : `Sumber data peta menolak pencarian (${response.status}). Coba lagi beberapa menit.`,
+        : lastStatus
+          ? `Sumber data peta menolak pencarian (${lastStatus}). Coba lagi beberapa menit.`
+          : "OpenStreetMap belum bisa dihubungi. Periksa internet lalu coba lagi.",
     );
   const body = await readJson(response, "OpenStreetMap");
   if (body.remark && /timeout|error/i.test(body.remark) && !body.elements?.length)
