@@ -419,6 +419,18 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes('class="plain danger" id="leadDeleteBatchBtn"'),
     );
     R(
+      "Tempat sampah tersembunyi sampai tombol ditekan",
+      html.includes("trashOpen={leads:false,database:false}") &&
+        html.includes('data-trash-toggle="leads"') &&
+        html.includes('data-trash-toggle="database"') &&
+        html.includes("Tempat sampah (") &&
+        html.includes("Tutup tempat sampah") &&
+        html.includes("trashOpen.leads?") &&
+        html.includes("trashOpen.leads=false") &&
+        html.includes("data-restore-lead"),
+      "panel sampah tidak dirender sebelum dipilih, Pulihkan tetap ada",
+    );
+    R(
       "Lead manual dedupe dan ubah status batch",
       manualLead.status === 201 &&
         manualDup.body.lead.duplicate === true &&

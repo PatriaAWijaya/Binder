@@ -143,7 +143,7 @@ var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fi
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
-var databaseTab=null,databaseMsg="";
+var databaseTab=null,databaseMsg="",trashOpen={leads:false,database:false};
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted"};
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
@@ -468,9 +468,10 @@ async function renderDatabase(){
   '<label for="manualCity">Kota</label><input id="manualCity" autocomplete="off">'+
   '<label for="manualCategory">Kategori</label><input id="manualCategory" autocomplete="off">'+
   '<button class="plain" id="manualAddBtn" type="button">Tambah lead</button><p id="manualMsg" aria-live="polite"></p></div>';
-  var trashLeadsHtml=(r.deletedLeads||[]).length?'<div class="card"><h3>Tempat sampah leads</h3>'+r.deletedLeads.map(function(l){
+  var trashLeadsHtml='<div style="margin-top:18px"><button class="plain" type="button" data-trash-toggle="leads" aria-expanded="'+trashOpen.leads+'">Tempat sampah ('+(r.deletedLeads||[]).length+')</button></div>'+
+  (trashOpen.leads?'<div class="card"><h3>Tempat sampah leads</h3>'+((r.deletedLeads||[]).length?r.deletedLeads.map(function(l){
     return '<div class="funnel-row"><span>'+esc(l.name)+" · "+esc(l.phone||l.email||"-")+'</span><button class="plain" type="button" data-restore-lead="'+l.id+'">Pulihkan</button></div>';
-  }).join("")+"</div>":"";
+  }).join(""):'<p class="muted">Tempat sampah kosong.</p>')+'<button class="plain" type="button" data-trash-toggle="leads">Tutup tempat sampah</button></div>':"");
   var leadsBulkHtml='<div class="bulkbar"><label><input type="checkbox" class="row-check" id="leadSelectAll"> Pilih semua</label>'+
   '<span class="count" id="leadSelCount">0 terpilih</span><span class="muted">Pilihan hanya baris tampil.</span>'+
   '<label for="leadStageSel">Ubah status</label><select id="leadStageSel"><option value="cold">Cold</option><option value="warm">Warm</option><option value="hot">Hot</option><option value="tunda">Tunda</option><option value="blokir">Blokir</option></select>'+
@@ -497,11 +498,13 @@ async function renderDatabase(){
   var databaseTabHtml='<div class="card"><h3>Database</h3>'+segmentBulkHtml+
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
-  ((r.deletedSegments||[]).length?'<h3>Tempat sampah database</h3>'+r.deletedSegments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+'</span><span><button class="plain" data-restore-seg="'+seg.id+'">Pulihkan</button> <button class="plain danger" data-perm-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus permanen</button></span></div>'}).join(""):"")+
+  '<div style="margin-top:18px"><button class="plain" type="button" data-trash-toggle="database" aria-expanded="'+trashOpen.database+'">Tempat sampah ('+(r.deletedSegments||[]).length+')</button></div>'+
+  (trashOpen.database?'<h3>Tempat sampah database</h3>'+((r.deletedSegments||[]).length?r.deletedSegments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+'</span><span><button class="plain" data-restore-seg="'+seg.id+'">Pulihkan</button> <button class="plain danger" data-perm-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus permanen</button></span></div>'}).join(""):'<p class="muted">Tempat sampah kosong.</p>')+'<button class="plain" type="button" data-trash-toggle="database">Tutup tempat sampah</button>':"")+
   '<p id="segMsg"></p></div>';
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane">'+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml:leadsTabHtml)+"</section></div>";
-  document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){databaseTab=b.dataset.dbTab;databaseMsg="";renderDatabase()}});
+  document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){databaseTab=b.dataset.dbTab;databaseMsg="";trashOpen={leads:false,database:false};renderDatabase()}});
+  document.querySelectorAll("button[data-trash-toggle]").forEach(function(b){b.onclick=function(){trashOpen[b.dataset.trashToggle]=!trashOpen[b.dataset.trashToggle];renderDatabase()}});
   if($("applyFilter"))$("applyFilter").onclick=function(){databaseMsg="Pilihan dibersihkan karena filter berubah.";renderDatabase()};
   wireExport();
   var aiSeg=$("aiSegmentBtn");if(aiSeg)aiSeg.onclick=async function(){aiSeg.disabled=true;$("aiSegmentMsg").textContent="Membuat segmen…";var res=await api("/v1/database/segment/ai",{method:"POST",body:{goal:$("aiSegmentGoal").value},timeout:90000});if(res.error){$("aiSegmentMsg").textContent="Gagal: "+plainError(res.error);$("aiSegmentMsg").className="err";aiSeg.disabled=false;return}renderDatabase()};
@@ -606,7 +609,7 @@ async function renderDatabase(){
     var ids=selectedLeads();if(!ids.length)return;
     if(!confirm("Hapus Batch leads: "+ids.length+" lead terpilih masuk tempat sampah dan bisa dipulihkan. Pesan antre untuk lead ini ditahan."))return;
     var res=await api("/v1/database/leads/delete-batch",{method:"POST",body:{ids:ids}});
-    databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch leads selesai: "+res.deleted+" lead masuk tempat sampah, "+res.skipped+" dilewati.";
+    trashOpen.leads=false;databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch leads selesai: "+res.deleted+" lead masuk tempat sampah, "+res.skipped+" dilewati.";
     await renderDatabase();
   };
   if($("leadStageBtn"))$("leadStageBtn").onclick=async function(){
@@ -626,14 +629,14 @@ async function renderDatabase(){
     if(!body.name){$("manualMsg").textContent="Isi nama lead dulu.";$("manualMsg").className="err";return}
     var res=await api("/v1/database/leads",{method:"POST",body:body});
     if(res.error){$("manualMsg").textContent="Gagal: "+plainError(res.error);$("manualMsg").className="err";return}
-    databaseMsg=res.lead&&res.lead.duplicate?(res.lead.inTrash?"Lead sudah ada di tempat sampah. Pulihkan dari tempat sampah leads.":"Lead sudah ada, tidak ditambah dobel."):"Lead manual ditambah.";
+    databaseMsg=res.lead&&res.lead.duplicate?(res.lead.inTrash?"Lead sudah ada di tempat sampah. Pulihkan lewat tombol Tempat sampah.":"Lead sudah ada, tidak ditambah dobel."):"Lead manual ditambah.";
     await renderDatabase();
   };
   if($("segmentDeleteBatchBtn"))$("segmentDeleteBatchBtn").onclick=async function(){
     var ids=selectedSegments();if(!ids.length)return;
     if(!confirm("Hapus Batch database: "+ids.length+" database terpilih masuk tempat sampah dan bisa dipulihkan. Lead tetap ada."))return;
     var res=await api("/v1/database/segment/delete-batch",{method:"POST",body:{ids:ids}});
-    databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch database selesai: "+res.deleted+" database masuk tempat sampah, "+res.skipped+" dilewati. Lead tetap ada.";
+    trashOpen.database=false;databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch database selesai: "+res.deleted+" database masuk tempat sampah, "+res.skipped+" dilewati. Lead tetap ada.";
     await renderDatabase();
   };
   function discInput(){return {sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value}),keyword:$("discKeyword").value.trim(),location:$("discLocation").value.trim(),niche:$("discNiche").value.trim(),url:$("discUrl").value.trim(),followersMin:$("discFollowersMin").value?Number($("discFollowersMin").value):null,followersMax:$("discFollowersMax").value?Number($("discFollowersMax").value):null,engagementMin:$("discEngagement").value?Number($("discEngagement").value):null,volumeTarget:Number($("discVolume").value||100),mode:$("discMode").value,manualCsv:$("discManual").value,enrichWebsite:$("discEnrich").checked,hasWebsite:$("discHasWebsite").checked,hasPhone:$("discHasPhone").checked,hasEmail:$("discHasEmail").checked,riskAck:$("discRisk").checked}}
