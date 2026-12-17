@@ -1011,6 +1011,12 @@ export interface BuiltInProviderDriver {
    */
   createProfileClient?(cli: AgentCliInfo, requestTimeoutMs: number, context: ProviderClientContext): AgentClient;
   /**
+   * The client that answers CRM Studio through the selected agent account.
+   * Without this hook the profile client is used. A provider may need a
+   * distinct restricted mode here even when profile generation is refused.
+   */
+  createCrmClient?(cli: AgentCliInfo, requestTimeoutMs: number, context: ProviderClientContext): AgentClient;
+  /**
    * The client that makes one image or video for a workflow, when the provider needs a different one:
    * it may run only the provider's media tools. Without this hook the profile client is used.
    */
@@ -1166,6 +1172,12 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         requestTimeoutMs: timeout,
         apiKey: () => context.apiKey("muse"),
         profileGeneration: true,
+      }),
+    createCrmClient: (cli, timeout, context) =>
+      new MuseAgentClient(cli, {
+        requestTimeoutMs: timeout,
+        apiKey: () => context.apiKey("muse"),
+        crmGeneration: true,
       }),
     authState: (account) =>
       account?.type === "muse" ? { kind: "muse", email: account.email ?? null } : { kind: "unknown" },

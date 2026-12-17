@@ -324,6 +324,9 @@ test("BINDER OAuth agent broker syncs model and generates without a key", async 
   assert.equal(secrets.providerApiKeys.openai, "manual-openai");
   assert.ok(!JSON.stringify(runtime.providerStatus()).includes(brokerToken));
   assert.ok(!JSON.stringify(runtime.data.audit).includes(brokerToken));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(runtime.providerStatus().catalog.source, "binder", "sync refreshes stale BINDER catalogue");
+  assert.deepEqual(runtime.providerStatus().catalog.models, ["gpt-5"]);
   await runtime.setSetting("provider", {
     source: "binder",
     provider: "openai",
@@ -340,7 +343,7 @@ test("BINDER OAuth agent broker syncs model and generates without a key", async 
   assert.match(tested.label, /agen BINDER/);
   const generated = await runtime.providerGenerate("draft", "Singkat", "Halo");
   assert.equal(generated.text, "OK dari agen BINDER");
-  assert.equal(calls.filter((call) => call.url.endsWith("/v1/generate")).length, 3);
+  assert.equal(calls.filter((call) => call.url.endsWith("/v1/generate")).length, 4);
   const inactive = await runtime.syncBinderProvider({
     state: "inactive",
     agentId: "",
@@ -355,6 +358,44 @@ test("BINDER OAuth agent broker syncs model and generates without a key", async 
   await runtime.setSetting("provider", { source: "manual", provider: "openai", model: "gpt-4.1-mini" });
   assert.equal(runtime.providerSettings().source, "manual");
   assert.equal(runtime.providerStatus().configured, true);
+});
+
+test("BINDER broker diagnostic codes map to plain provider errors", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-binder-errors-"));
+  const brokerToken = "broker-secret-synthetic";
+  let brokerError = "usage_limit";
+  const fetchImpl = async (url, init = {}) => {
+    if (url.includes("/v1/challenge")) {
+      const nonce = new URL(url).searchParams.get("nonce");
+      return jsonResponse({ proof: createHmac("sha256", brokerToken).update(`challenge:${nonce}`).digest("hex") });
+    }
+    const body = JSON.parse(init.body);
+    if (body.purpose === "models")
+      return jsonResponse({ provider: "muse", model: "muse-spark-1.3", models: [{ id: "muse-spark-1.3" }] });
+    return jsonResponse({ error: brokerError, detail: "raw provider detail must not surface" }, 502);
+  };
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets: {}, fetchImpl });
+  await runtime.syncBinderProvider({
+    state: "synced",
+    agentId: "agent-muse",
+    agentName: "Edison",
+    binderProvider: "muse",
+    binderModel: "muse-spark-1.3",
+    brokerUrl: "http://127.0.0.1:45678",
+    brokerToken,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  for (const [code, expected] of [
+    ["usage_limit", /provider_binder_usage_limit/],
+    ["model_unavailable", /provider_binder_model_unavailable/],
+    ["provider_unavailable", /provider_binder_provider_unavailable/],
+    ["generation_failed", /provider_binder_generation_failed/],
+    ["busy", /provider_binder_busy/],
+    ["agent_missing", /provider_binder_agent_missing/],
+  ]) {
+    brokerError = code;
+    await assert.rejects(() => runtime.testProvider(), expected);
+  }
 });
 
 test("provider hardening rejects flag models and unsafe base urls", () => {

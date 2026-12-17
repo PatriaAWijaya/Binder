@@ -1221,12 +1221,21 @@ export class ProviderRuntime implements ProviderPort {
     return this.#sideClient(provider, accountId, "profile");
   }
 
+  /** A restricted client for CRM Studio text through the selected agent account. */
+  createCrmClient(provider: AgentProvider, accountId?: string): AgentClient {
+    return this.#sideClient(provider, accountId, "crm");
+  }
+
   /** A client that makes one image or video with the provider's media tools, and runs no other tool. */
   createMediaClient(provider: AgentProvider, accountId?: string): AgentClient {
     return this.#sideClient(provider, accountId, "media");
   }
 
-  #sideClient(provider: AgentProvider, accountId: string | undefined, purpose: "profile" | "media"): AgentClient {
+  #sideClient(
+    provider: AgentProvider,
+    accountId: string | undefined,
+    purpose: "profile" | "crm" | "media",
+  ): AgentClient {
     this.requireProviderOn(provider);
     if (provider === "acp" && this.#removingCustomRuntime)
       throw new Error(sourceText("error.provider.registryRemoveBusy"));
@@ -1242,6 +1251,8 @@ export class ProviderRuntime implements ProviderPort {
     const driver = requireProviderDriver(provider);
     if (purpose === "media" && driver.createMediaClient)
       return driver.createMediaClient(cli, this.#requestTimeoutMs, context);
+    if (purpose === "crm" && driver.createCrmClient)
+      return driver.createCrmClient(cli, this.#requestTimeoutMs, context);
     if (driver.createProfileClient) return driver.createProfileClient(cli, this.#requestTimeoutMs, context);
     return driver.createClient(cli, this.#requestTimeoutMs, context);
   }
