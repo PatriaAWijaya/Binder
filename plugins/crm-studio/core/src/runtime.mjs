@@ -165,6 +165,16 @@ export function normalizePhone(raw) {
 function validPhone(phone) {
   return /^\+\d{9,15}$/.test(phone);
 }
+export function leadHasContact(lead) {
+  return validPhone(lead?.phone ?? "") || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(lead?.email ?? ""));
+}
+export const MANUAL_STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir"]);
+function bulkIds(ids) {
+  const unique = [...new Set((Array.isArray(ids) ? ids : []).map((id) => String(id ?? "")).filter(Boolean))];
+  if (!unique.length) throw new Error("bulk_ids_missing");
+  if (unique.length > 500) throw new Error("bulk_too_many");
+  return unique;
+}
 
 /** Minimal RFC4180 CSV parser (quotes, commas, CRLF). */
 export function parseCsv(text) {
@@ -948,7 +958,7 @@ export class CrmRuntime {
 
   async aiSegmentLeads(goal = "") {
     const leads = this.data.leads
-      .filter((lead) => lead.stage !== "blokir" && lead.stage !== "tidak_valid")
+      .filter((lead) => !lead.deletedAt && lead.stage !== "blokir" && lead.stage !== "tidak_valid")
       .slice(0, 200);
     if (!leads.length) throw new Error("lead_not_found");
     const summary = leads.map((lead) => ({
@@ -1024,11 +1034,24 @@ Lead: ${JSON.stringify(summary)}`,
 
   /** Left panel identity arrays: account, project, database, source. */
   identity() {
-    const sources = [...new Set(this.data.leads.map((l) => l.source).filter(Boolean))];
+    const sources = [
+      ...new Set(
+        this.data.leads
+          .filter((l) => !l.deletedAt)
+          .map((l) => l.source)
+          .filter(Boolean),
+      ),
+    ];
     return {
       accounts: this.accounts(),
       projects: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
-      databases: this.data.segments.map((seg) => ({ id: seg.id, name: seg.name, leadCount: seg.leadIds.length })),
+      databases: this.data.segments
+        .filter((seg) => !seg.deletedAt)
+        .map((seg) => ({
+          id: seg.id,
+          name: seg.name,
+          leadCount: seg.leadIds.filter((id) => this.data.leads.some((l) => l.id === id && !l.deletedAt)).length,
+        })),
       sources,
     };
   }
@@ -1196,13 +1219,13 @@ Lead: ${JSON.stringify(summary)}`,
   dashboard() {
     const data = this.data;
     const funnel = Object.fromEntries(STAGES.map((stage) => [stage, 0]));
-    for (const lead of data.leads) funnel[lead.stage] = (funnel[lead.stage] ?? 0) + 1;
+    for (const lead of data.leads) if (!lead.deletedAt) funnel[lead.stage] = (funnel[lead.stage] ?? 0) + 1;
     return {
       funnel,
       funnelLabels: STAGE_LABELS,
       totals: {
-        leads: data.leads.length,
-        segments: data.segments.length,
+        leads: data.leads.filter((l) => !l.deletedAt).length,
+        segments: data.segments.filter((seg) => !seg.deletedAt).length,
         campaigns: data.campaigns.length,
         draftsPending: data.drafts.filter((d) => d.state === "pending_approval").length,
         outboxQueued: data.outbox.filter((o) => o.state === "queued").length,
@@ -1214,18 +1237,20 @@ Lead: ${JSON.stringify(summary)}`,
       projects: data.campaigns.map((c) => {
         const stages = { cold: 0, warm: 0, hot: 0 };
         for (const lead of data.leads)
-          if (lead.campaignId === c.id && stages[lead.stage] !== undefined) stages[lead.stage] += 1;
+          if (!lead.deletedAt && lead.campaignId === c.id && stages[lead.stage] !== undefined) stages[lead.stage] += 1;
         return { id: c.id, name: c.name, channel: c.channel, stages, total: c.leadIds.length };
       }),
-      databasesByProject: data.segments.map((seg) => ({
-        id: seg.id,
-        name: seg.name,
-        leadCount: seg.leadIds.length,
-        projects: data.campaigns.filter((c) => c.segmentId === seg.id).map((c) => c.name),
-      })),
+      databasesByProject: data.segments
+        .filter((seg) => !seg.deletedAt)
+        .map((seg) => ({
+          id: seg.id,
+          name: seg.name,
+          leadCount: seg.leadIds.filter((id) => data.leads.some((l) => l.id === id && !l.deletedAt)).length,
+          projects: data.campaigns.filter((c) => c.segmentId === seg.id).map((c) => c.name),
+        })),
       inboxByFunnel: funnel,
       inboxRecent: data.drafts
-        .filter((d) => d.state === "pending_approval")
+        .filter((d) => d.state === "pending_approval" && data.leads.some((l) => l.id === d.leadId && !l.deletedAt))
         .slice(-10)
         .map((d) => ({ ...d, lead: data.leads.find((l) => l.id === d.leadId) ?? null })),
       killSwitch: data.killSwitch,
@@ -1236,9 +1261,22 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   // ---- Leads / Database (R22) ------------------------------------------
+  databaseCounts() {
+    return {
+      scrapeCandidates: this.data.jobs.reduce(
+        (sum, job) => sum + (job.candidates ?? []).filter((c) => !c.saved).length,
+        0,
+      ),
+      leads: this.data.leads.filter((l) => !l.deletedAt).length,
+      deletedLeads: this.data.leads.filter((l) => l.deletedAt).length,
+      databases: this.data.segments.filter((seg) => !seg.deletedAt).length,
+    };
+  }
+
   listLeads({ stage = null, campaignId = null, search = "", limit = 500 } = {}) {
     const needle = String(search).toLowerCase();
     const rows = this.data.leads.filter((lead) => {
+      if (lead.deletedAt) return false;
       if (stage && lead.stage !== stage) return false;
       if (campaignId && lead.campaignId !== campaignId) return false;
       if (needle && !`${lead.name} ${lead.phone} ${lead.email} ${lead.city}`.toLowerCase().includes(needle))
@@ -1249,10 +1287,19 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   async addLead(input) {
+    const name = String(input.name ?? "").trim();
+    if (!name) throw new Error("lead_name_missing");
     const phone = normalizePhone(input.phone);
+    const emailKey = String(input.email ?? "")
+      .trim()
+      .toLowerCase();
+    const duplicate = this.data.leads.find(
+      (l) => (phone && l.phone === phone) || (emailKey && String(l.email).toLowerCase() === emailKey),
+    );
+    if (duplicate) return { ...duplicate, duplicate: true, inTrash: Boolean(duplicate.deletedAt) };
     const lead = {
       id: randomUUID(),
-      name: String(input.name ?? "").trim(),
+      name,
       phone,
       email: String(input.email ?? "")
         .trim()
@@ -1267,8 +1314,9 @@ Lead: ${JSON.stringify(summary)}`,
       followers: input.followers ?? null,
       engagement: input.engagement ?? null,
       provenance: input.provenance ?? null,
-      stage: validPhone(phone) || input.email ? "cold" : "tidak_valid",
-      invalidReason: validPhone(phone) || input.email ? null : "telepon/email tidak valid",
+      stage: leadHasContact({ phone, email: input.email }) ? "cold" : "tidak_valid",
+      invalidReason: leadHasContact({ phone, email: input.email }) ? null : "telepon/email tidak valid",
+      deletedAt: null,
       score: 0,
       tags: [],
       campaignId: null,
@@ -1404,6 +1452,7 @@ Lead: ${JSON.stringify(summary)}`,
           score: row.score ?? 0,
           tags: [],
           campaignId: null,
+          deletedAt: null,
           createdAt: this.#now(),
         });
         added += 1;
@@ -1419,6 +1468,7 @@ Lead: ${JSON.stringify(summary)}`,
       .toLowerCase();
     const leads = this.data.leads.filter(
       (lead) =>
+        !lead.deletedAt &&
         (!stage || lead.stage === stage) &&
         (!campaignId || lead.campaignId === campaignId) &&
         (!needle ||
@@ -1429,16 +1479,93 @@ Lead: ${JSON.stringify(summary)}`,
 
   async advanceStage(leadId, stage) {
     if (!STAGES.includes(stage)) throw new Error(`unknown_stage:${stage}`);
+    const existing = this.data.leads.find((l) => l.id === leadId && !l.deletedAt);
+    if (!existing) throw new Error("lead_not_found");
+    if (stage !== "blokir" && this.data.optouts.some((o) => o.phone && o.phone === existing.phone))
+      throw new Error("lead_opted_out");
     let lead = null;
     await this.#update((data) => {
       lead = data.leads.find((l) => l.id === leadId) ?? null;
       if (lead) {
         lead.stage = stage;
         if (stage === "blokir") this.#addOptout(data, lead, "manual");
+        this.#audit(data, "lead_stage_changed", { leadId, stage });
       }
     });
-    if (!lead) throw new Error("lead_not_found");
     return lead;
+  }
+
+  async leadsBulkDelete(ids) {
+    const wanted = bulkIds(ids);
+    let deleted = 0;
+    const reasons = { notFound: 0, alreadyDeleted: 0 };
+    await this.#update((data) => {
+      for (const id of wanted) {
+        const lead = data.leads.find((l) => l.id === id);
+        if (!lead) reasons.notFound += 1;
+        else if (lead.deletedAt) reasons.alreadyDeleted += 1;
+        else {
+          lead.deletedAt = this.#now();
+          for (const item of data.outbox.filter((o) => o.leadId === id && o.state === "queued")) {
+            item.state = "held";
+            item.reason = "lead_deleted";
+          }
+          deleted += 1;
+        }
+      }
+      this.#audit(data, "leads_bulk_deleted", { requested: wanted.length, deleted, ...reasons });
+    });
+    return { requested: wanted.length, deleted, skipped: wanted.length - deleted, reasons };
+  }
+
+  async leadsBulkRestore(ids) {
+    const wanted = bulkIds(ids);
+    let restored = 0;
+    const reasons = { notFound: 0, notDeleted: 0 };
+    await this.#update((data) => {
+      for (const id of wanted) {
+        const lead = data.leads.find((l) => l.id === id);
+        if (!lead) reasons.notFound += 1;
+        else if (!lead.deletedAt) reasons.notDeleted += 1;
+        else {
+          lead.deletedAt = null;
+          restored += 1;
+        }
+      }
+      this.#audit(data, "leads_bulk_restored", { requested: wanted.length, restored, ...reasons });
+    });
+    return { requested: wanted.length, restored, skipped: wanted.length - restored, reasons };
+  }
+
+  async leadsBulkStage(ids, stage) {
+    if (!MANUAL_STAGES.includes(stage)) throw new Error(`unknown_stage:${stage}`);
+    const wanted = bulkIds(ids);
+    let updated = 0;
+    let noContact = 0;
+    const reasons = { notFound: 0, deleted: 0, optedOut: 0 };
+    await this.#update((data) => {
+      for (const id of wanted) {
+        const lead = data.leads.find((l) => l.id === id);
+        if (!lead) reasons.notFound += 1;
+        else if (lead.deletedAt) reasons.deleted += 1;
+        else if (stage !== "blokir" && data.optouts.some((o) => o.phone && o.phone === lead.phone))
+          reasons.optedOut += 1;
+        else {
+          lead.stage = stage;
+          if (stage === "blokir") this.#addOptout(data, lead, "manual");
+          if (!leadHasContact(lead)) noContact += 1;
+          updated += 1;
+        }
+      }
+      this.#audit(data, "leads_bulk_stage_changed", {
+        requested: wanted.length,
+        updated,
+        stage,
+        noContact,
+        ...reasons,
+      });
+    });
+    return { requested: wanted.length, updated, skipped: wanted.length - updated, stage, noContact, reasons };
   }
 
   async tagLead(leadId, tag) {
@@ -1472,6 +1599,7 @@ Lead: ${JSON.stringify(summary)}`,
   async segmentLeads({ name, stage = null, city = null, category = null, minScore = null, leadIds = null }) {
     const members = this.data.leads.filter(
       (lead) =>
+        !lead.deletedAt &&
         (!leadIds || leadIds.includes(lead.id)) &&
         (!stage || lead.stage === stage) &&
         (!city || lead.city.toLowerCase() === String(city).toLowerCase()) &&
@@ -1528,6 +1656,25 @@ Lead: ${JSON.stringify(summary)}`,
       this.#audit(data, "segment_restored", {});
     });
     return { restored: true };
+  }
+
+  async segmentsBulkDelete(ids) {
+    const wanted = bulkIds(ids);
+    let deleted = 0;
+    const reasons = { notFound: 0, alreadyDeleted: 0 };
+    await this.#update((data) => {
+      for (const id of wanted) {
+        const segment = data.segments.find((seg) => seg.id === id);
+        if (!segment) reasons.notFound += 1;
+        else if (segment.deletedAt) reasons.alreadyDeleted += 1;
+        else {
+          segment.deletedAt = this.#now();
+          deleted += 1;
+        }
+      }
+      this.#audit(data, "segments_bulk_deleted", { requested: wanted.length, deleted, ...reasons });
+    });
+    return { requested: wanted.length, deleted, skipped: wanted.length - deleted, reasons };
   }
 
   // ---- Scrape jobs -------------------------------------------------------
@@ -1800,11 +1947,41 @@ Lead: ${JSON.stringify(summary)}`,
     };
   }
 
+  async scrapeDeleteCandidates(jobId, candidateIds) {
+    const job = this.data.jobs.find((j) => j.id === jobId);
+    if (!job || !Array.isArray(job.candidates)) throw new Error("scrape_job_not_found");
+    const wanted = bulkIds(candidateIds);
+    let deleted = 0;
+    const reasons = { notFound: 0, saved: 0 };
+    await this.#update((data) => {
+      const stored = data.jobs.find((j) => j.id === jobId);
+      for (const id of wanted) {
+        const candidate = stored.candidates.find((c) => c.id === id);
+        if (!candidate) reasons.notFound += 1;
+        else if (candidate.saved) reasons.saved += 1;
+        else {
+          stored.candidates = stored.candidates.filter((c) => c.id !== id);
+          deleted += 1;
+        }
+      }
+      if (!stored.candidates.length && stored.state === "preview") stored.state = "done";
+      this.#audit(data, "scrape_candidates_deleted", { jobId, requested: wanted.length, deleted, ...reasons });
+    });
+    return {
+      job: this.data.jobs.find((j) => j.id === jobId),
+      requested: wanted.length,
+      deleted,
+      skipped: wanted.length - deleted,
+      reasons,
+    };
+  }
+
   async scrapeValidate() {
     let invalid = 0;
     await this.#update((data) => {
       for (const lead of data.leads) {
-        const ok = validPhone(lead.phone) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email);
+        if (lead.deletedAt) continue;
+        const ok = leadHasContact(lead);
         if (!ok && lead.stage !== "blokir") {
           lead.stage = "tidak_valid";
           lead.invalidReason = "telepon/email tidak valid";
@@ -1890,7 +2067,9 @@ Lead: ${JSON.stringify(summary)}`,
     media = null,
   }) {
     const segment = segmentId ? this.data.segments.find((s) => s.id === segmentId) : null;
-    const ids = leadIds ?? segment?.leadIds ?? [];
+    const ids = (leadIds ?? segment?.leadIds ?? []).filter((id) =>
+      this.data.leads.some((l) => l.id === id && !l.deletedAt),
+    );
     const campaign = {
       id: randomUUID(),
       name: String(name ?? "Campaign"),
@@ -1923,7 +2102,9 @@ Lead: ${JSON.stringify(summary)}`,
   canSend(lead, campaign) {
     if (this.data.killSwitch) return { ok: false, reason: "kill_switch" };
     if (!lead) return { ok: false, reason: "lead_not_found" };
+    if (lead.deletedAt) return { ok: false, reason: "lead_deleted" };
     if (lead.stage === "blokir" || lead.stage === "tidak_valid") return { ok: false, reason: `stage_${lead.stage}` };
+    if (!leadHasContact(lead)) return { ok: false, reason: "no_contact" };
     if (this.data.optouts.some((o) => o.phone && o.phone === lead.phone)) return { ok: false, reason: "opt_out" };
     const queue = this.queueStatus();
     if (queue.quietHours) return { ok: false, reason: "quiet_hours" };
@@ -1957,7 +2138,8 @@ Lead: ${JSON.stringify(summary)}`,
       const targets = campaign.firstBatchApproved ? pending : pending.slice(0, batchSize);
       for (const leadId of targets) {
         const lead = this.data.leads.find((item) => item.id === leadId);
-        if (!lead || lead.stage === "blokir" || lead.stage === "tidak_valid") continue;
+        if (!lead || lead.deletedAt || lead.stage === "blokir" || lead.stage === "tidak_valid" || !leadHasContact(lead))
+          continue;
         const result = await this.providerGenerate(
           "campaign_draft",
           "Tulis pesan WhatsApp singkat Bahasa Indonesia, sopan, satu ajakan jelas, tanpa klaim palsu, tanpa markdown.",
@@ -1978,7 +2160,14 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
       if (!stored.firstBatchApproved) {
         for (const leadId of pending.slice(0, batchSize)) {
           const lead = data.leads.find((l) => l.id === leadId);
-          if (!lead || lead.stage === "blokir" || lead.stage === "tidak_valid") continue;
+          if (
+            !lead ||
+            lead.deletedAt ||
+            lead.stage === "blokir" ||
+            lead.stage === "tidak_valid" ||
+            !leadHasContact(lead)
+          )
+            continue;
           data.drafts.push({
             id: randomUUID(),
             campaignId,
@@ -1995,7 +2184,14 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
       } else {
         for (const leadId of pending) {
           const lead = data.leads.find((l) => l.id === leadId);
-          if (!lead || lead.stage === "blokir" || lead.stage === "tidak_valid") continue;
+          if (
+            !lead ||
+            lead.deletedAt ||
+            lead.stage === "blokir" ||
+            lead.stage === "tidak_valid" ||
+            !leadHasContact(lead)
+          )
+            continue;
           data.outbox.push({
             id: randomUUID(),
             campaignId,
