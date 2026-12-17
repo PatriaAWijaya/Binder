@@ -539,7 +539,7 @@ test("menu tab bulk: leads manual dedupe, status, Hapus Batch soft restore", asy
     );
 });
 
-test("Hapus Batch hasil scrape hanya kandidat belum disimpan", async () => {
+test("Hapus Batch hasil scrape termasuk kandidat tersimpan lead tetap ada", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crm-bulk-scrape-"));
   const fetchImpl = async (url) => {
     if (String(url).includes("nominatim"))
@@ -575,8 +575,7 @@ test("Hapus Batch hasil scrape hanya kandidat belum disimpan", async () => {
   assert.equal(job.candidates.length, 2);
   await rt.scrapeSaveLeads(job.id, [job.candidates[0].id]);
   const del = await rt.scrapeDeleteCandidates(job.id, [job.candidates[0].id, job.candidates[1].id, "nope"]);
-  assert.equal(del.deleted, 1);
-  assert.equal(del.reasons.saved, 1);
+  assert.equal(del.deleted, 2);
   assert.equal(del.reasons.notFound, 1);
   assert.equal(rt.listLeads().total, 1);
   assert.equal(rt.databaseCounts().scrapeCandidates, 0);

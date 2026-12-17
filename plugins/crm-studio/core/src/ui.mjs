@@ -38,7 +38,7 @@ textarea{min-height:96px;resize:vertical}
 button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:#7fb8e8;color:#101010;cursor:pointer;min-height:48px;width:100%}
 button.primary:disabled{opacity:.45;cursor:not-allowed}
 button.plain{padding:10px 16px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;min-height:44px;margin:4px 4px 4px 0}
-button.plain:disabled{opacity:.45;cursor:not-allowed}
+button.plain:disabled{opacity:.55;cursor:not-allowed}
 button.danger{border-color:#e8a0a0;color:#ffb3c1}
 button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid #f2b8c6;background:#f2b8c6;color:#3d0a14;cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
 button.save-pastel:hover:not(:disabled){background:#f6c9d4}
@@ -48,10 +48,14 @@ button.save-pastel:disabled{background:#6e5560;border-color:#6e5560;color:#d8c9c
 .db-tabs button{min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
 .db-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}
 .db-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.bulkbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:12px 0}
+.bulkbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:16px 0}
+.bulk-left,.bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bulk-actions{margin-left:auto;justify-content:flex-end}
+.bulk-select{display:inline-flex;align-items:center;gap:8px;margin:0;min-height:44px;cursor:pointer}
 .bulkbar label{margin:0}
-.bulkbar .count{font-weight:700}
-.bulkbar select{width:auto}
+.bulkbar .count{font-weight:700;white-space:nowrap}
+.bulkbar button{margin:0;min-height:48px;padding:12px 16px;display:inline-flex;align-items:center;justify-content:center}
+.bulkbar select{width:auto;min-height:48px;padding:12px 16px}
 input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-color:#a5d8ff}
 .pill{display:inline-block;background:#f5f5f7;color:#101010;border-radius:999px;padding:8px 18px;font-weight:700;margin:18px 0 4px}
 .muted{color:var(--muted)}.err{color:var(--err)}.ok{color:var(--ok)}
@@ -396,11 +400,6 @@ async function renderDatabase(){
     var handling=r.campaigns.find(function(c){return c.id===l.campaignId});
     return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td>'+esc(l.name)+"</td><td>"+esc(l.phone)+"</td><td>"+esc(l.email)+"</td><td>"+esc(l.city)+"</td><td>"+esc(l.category)+"</td><td>"+esc(l.address)+"</td><td>"+esc(stageLabels[l.stage]||l.stage)+"</td><td>"+esc(handling?handling.name:"-")+"</td><td>"+esc(l.source)+'</td><td class="num">'+l.score+"</td></tr>";
   }).join("");
-  var jobs=r.jobs.slice(-8).reverse().map(function(j){
-    var label=j.state==="queued"?"Menunggu":j.state==="waiting_provider"?"Penyedia belum diisi":j.state==="waiting_risk_ack"?"Menunggu persetujuan risiko":j.state==="waiting_manual"?"Manual":j.state==="done"?"Selesai":j.state==="preview"?"Menunggu disimpan":j.state==="saved"?"Sudah tersimpan":j.state==="failed"?"Gagal":"Berhenti";
-    var counts=(j.state==="done"||j.state==="preview"||j.state==="saved")?" · "+j.found+" ditemukan, "+j.added+" masuk, "+j.duplicates+" duplikat":"";
-    return '<div class="funnel-row"><span>'+esc(j.sourceChannel||j.kind)+" · "+esc(j.description||j.query)+'</span><span class="muted">'+label+counts+"</span></div>"+(j.reason?'<p class="muted">'+esc(j.reason)+"</p>":"");
-  }).join("");
   var previewJob=r.jobs.slice().reverse().find(function(j){return j.candidates&&j.candidates.length});
   var previewHtml="";
   if(previewJob){
@@ -408,17 +407,17 @@ async function renderDatabase(){
     var previewRows=previewJob.candidates.map(function(c){
       var contact=c.phone||c.email||c.website||"-";
       var place=c.address||c.city||"-";
-      return '<tr><td><input type="checkbox" class="row-check scrapeCandidate" value="'+c.id+'"'+(c.saved?" disabled":" checked")+' aria-label="Pilih '+esc(c.name||contact)+'"></td><td>'+esc(c.name||"-")+"</td><td>"+esc(place)+"</td><td>"+esc(contact)+'</td><td class="num">'+(c.score||0)+"</td><td>"+(c.saved?"Sudah tersimpan":"Belum disimpan")+"</td></tr>";
+      return '<tr><td><input type="checkbox" class="row-check scrapeCandidate" value="'+c.id+'" data-saved="'+(c.saved?"1":"0")+'"'+(c.saved?"":" checked")+' aria-label="Pilih '+esc(c.name||contact)+'"></td><td>'+esc(c.name||"-")+"</td><td>"+esc(place)+"</td><td>"+esc(contact)+'</td><td class="num">'+(c.score||0)+"</td><td>"+(c.saved?"Sudah tersimpan":"Belum disimpan")+"</td></tr>";
     }).join("");
     previewHtml='<div class="card" style="margin-bottom:18px"><h3>Hasil scrape</h3>'+
     '<p class="muted">'+previewJob.found+' ditemukan. Periksa hasil, pilih baris, lalu simpan ke Database.</p>'+
     (previewJob.reason?'<p class="muted">'+esc(previewJob.reason)+"</p>":"")+
     '<p id="scrapeSaveMsg" class="muted" aria-live="polite">'+(unsaved.length?"":previewJob.added+" lead masuk, "+previewJob.duplicates+" duplikat.")+'</p>'+
     '<button class="save-pastel" id="scrapeSaveBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+">"+(unsaved.length?"Simpan Leads":"Sudah tersimpan")+"</button>"+
-    '<div class="bulkbar"><label><input type="checkbox" class="row-check" id="scrapeSelectAll"'+(unsaved.length?" checked":" disabled")+'> Pilih semua</label>'+
-    '<span class="count" id="scrapeSelCount">'+unsaved.length+' terpilih</span>'+
+    '<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="scrapeSelectAll"'+(unsaved.length===previewJob.candidates.length?" checked":"")+'> Pilih semua</label>'+
+    '<span class="count" id="scrapeSelCount">'+unsaved.length+' terpilih</span></div><div class="bulk-actions">'+
     '<button class="save-pastel" id="scrapeSaveBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Simpan ke Leads</button>'+
-    '<button class="plain danger" id="scrapeDeleteBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Hapus Batch ('+unsaved.length+')</button></div>'+
+    '<button class="plain danger" id="scrapeDeleteBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Hapus Batch ('+unsaved.length+')</button></div></div>'+
     "<table><tr><th>Pilih</th><th>Nama</th><th>Alamat atau kota</th><th>Telepon atau email</th><th class=num>Skor</th><th>Status</th></tr>"+previewRows+"</table></div>";
   }
   var left=identityPanel(r.identity,"Scrape Data",
@@ -461,16 +460,15 @@ async function renderDatabase(){
   [["scrape","Hasil scrape",counts.scrapeCandidates],["leads","Leads",counts.leads],["database","Database",counts.databases]].map(function(t){
     return '<button type="button" role="tab" aria-selected="'+(databaseTab===t[0])+'" class="'+(databaseTab===t[0]?"active":"")+'" data-db-tab="'+t[0]+'">'+t[1]+" ("+t[2]+")</button>";
   }).join("")+"</div>"+(databaseMsg?'<p class="muted" aria-live="polite">'+esc(databaseMsg)+"</p>":"");
-  var leadsBulkHtml='<div class="bulkbar"><label><input type="checkbox" class="row-check" id="leadSelectAll"> Pilih semua</label>'+
-  '<span class="count" id="leadSelCount">0 terpilih</span><span class="muted">Pilihan hanya baris tampil.</span>'+
+  var leadsBulkHtml='<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="leadSelectAll"> Pilih semua</label>'+
+  '<span class="count" id="leadSelCount">0 terpilih</span><span class="muted">Pilihan hanya baris tampil.</span></div><div class="bulk-actions">'+
   '<label for="leadStageSel">Ubah status</label><select id="leadStageSel"><option value="cold">Cold</option><option value="warm">Warm</option><option value="hot">Hot</option><option value="tunda">Tunda</option><option value="blokir">Blokir</option></select>'+
   '<button class="plain" id="leadStageBtn" type="button" disabled>Ubah status terpilih</button>'+
-  '<button class="plain danger" id="leadDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div>';
-  var segmentBulkHtml='<div class="bulkbar"><label><input type="checkbox" class="row-check" id="segmentSelectAll"> Pilih semua</label>'+
-  '<span class="count" id="segmentSelCount">0 terpilih</span>'+
-  '<button class="plain danger" id="segmentDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div>';
-  var scrapeTabHtml=(previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml+
-  '<div class="card"><h3>Riwayat scrape</h3>'+(jobs||'<p class="muted">Belum ada job scrape.</p>')+"</div>";
+  '<button class="plain danger" id="leadDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div></div>';
+  var segmentBulkHtml='<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="segmentSelectAll"> Pilih semua</label>'+
+  '<span class="count" id="segmentSelCount">0 terpilih</span></div><div class="bulk-actions">'+
+  '<button class="plain danger" id="segmentDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div></div>';
+  var scrapeTabHtml=(previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
   var leadsTabHtml='<div class="filters"><div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+'</select></div>'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
@@ -518,23 +516,24 @@ async function renderDatabase(){
   var scrapeSaveBtn=$("scrapeSaveBtn");
   if(scrapeSaveBtn){
     var syncSaveBtn=function(){
-      var checked=document.querySelectorAll(".scrapeCandidate:checked:not(:disabled)").length;
-      scrapeSaveBtn.disabled=checked===0;
-      scrapeSaveBtn.textContent=checked===0&&document.querySelectorAll(".scrapeCandidate:not(:disabled)").length===0?"Sudah tersimpan":"Simpan Leads";
+      var checked=document.querySelectorAll(".scrapeCandidate:checked").length;
+      var checkedUnsaved=document.querySelectorAll('.scrapeCandidate:checked[data-saved="0"]').length;
+      scrapeSaveBtn.disabled=checkedUnsaved===0;
+      scrapeSaveBtn.textContent=checkedUnsaved===0&&document.querySelectorAll('.scrapeCandidate[data-saved="0"]').length===0?"Sudah tersimpan":"Simpan Leads";
       if($("scrapeSelCount"))$("scrapeSelCount").textContent=checked+" terpilih";
-      if($("scrapeSaveBatchBtn"))$("scrapeSaveBatchBtn").disabled=checked===0;
+      if($("scrapeSaveBatchBtn"))$("scrapeSaveBatchBtn").disabled=checkedUnsaved===0;
       if($("scrapeDeleteBatchBtn")){$("scrapeDeleteBatchBtn").disabled=checked===0;$("scrapeDeleteBatchBtn").textContent="Hapus Batch ("+checked+")"}
       var all=$("scrapeSelectAll");
-      if(all)all.checked=checked>0&&checked===document.querySelectorAll(".scrapeCandidate:not(:disabled)").length;
+      if(all)all.checked=checked>0&&checked===document.querySelectorAll(".scrapeCandidate").length;
     };
     document.querySelectorAll(".scrapeCandidate").forEach(function(box){box.onchange=syncSaveBtn});
     var selectAll=$("scrapeSelectAll");
     if(selectAll)selectAll.onchange=function(){
-      document.querySelectorAll(".scrapeCandidate:not(:disabled)").forEach(function(box){box.checked=selectAll.checked});
+      document.querySelectorAll(".scrapeCandidate").forEach(function(box){box.checked=selectAll.checked});
       syncSaveBtn();
     };
     var saveSelectedScrape=async function(){
-      var ids=Array.from(document.querySelectorAll(".scrapeCandidate:checked:not(:disabled)")).map(function(box){return box.value});
+      var ids=Array.from(document.querySelectorAll('.scrapeCandidate:checked[data-saved="0"]')).map(function(box){return box.value});
       if(!ids.length)return;
       scrapeSaveBtn.disabled=true;scrapeSaveBtn.textContent="Menyimpan…";
       var saveMsg=$("scrapeSaveMsg");if(saveMsg)saveMsg.textContent="Menyimpan lead terpilih ke Database…";
@@ -547,9 +546,9 @@ async function renderDatabase(){
     scrapeSaveBtn.onclick=saveSelectedScrape;
     if($("scrapeSaveBatchBtn"))$("scrapeSaveBatchBtn").onclick=saveSelectedScrape;
     if($("scrapeDeleteBatchBtn"))$("scrapeDeleteBatchBtn").onclick=async function(){
-      var ids=Array.from(document.querySelectorAll(".scrapeCandidate:checked:not(:disabled)")).map(function(box){return box.value});
+      var ids=Array.from(document.querySelectorAll(".scrapeCandidate:checked")).map(function(box){return box.value});
       if(!ids.length)return;
-      if(!confirm("Hapus Batch hasil scrape: "+ids.length+" kandidat belum disimpan akan dihapus. Lead yang sudah tersimpan tidak ikut terhapus."))return;
+      if(!confirm("Hapus Batch hasil scrape: "+ids.length+" kandidat terpilih dihapus dari hasil scrape. Lead yang sudah tersimpan tidak ikut terhapus."))return;
       var btn=$("scrapeDeleteBatchBtn");btn.disabled=true;
       var res=await api("/v1/database/scrape/delete-batch",{method:"POST",body:{jobId:btn.dataset.job,candidateIds:ids}});
       if(res.error){databaseMsg="Gagal: "+plainError(res.error);btn.disabled=false;return}
