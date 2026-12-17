@@ -322,3 +322,19 @@ test("BINDER sync sets pair and sealed key, manual save can take over", async ()
   assert.equal(runtime.providerSettings().source, "manual");
   assert.equal(runtime.providerStatus().configured, true);
 });
+
+test("provider hardening rejects flag models and unsafe base urls", () => {
+  assert.equal(validProviderModel("ollama", "--help"), false);
+  assert.equal(validProviderModel("ollama", "x;y"), false);
+  assert.equal(validProviderModel("opencode", "opencode/beam-free"), true);
+  const unsafe = normalizeProviderSettings({ provider: "custom", model: "m", baseUrl: "http://example.com/v1" });
+  assert.equal(unsafe.baseUrl, "");
+  const local = normalizeProviderSettings({ provider: "ollama", model: "llama3.1", baseUrl: "https://example.com/v1" });
+  assert.equal(local.baseUrl, "");
+  const proxy = normalizeProviderSettings({
+    provider: "openai",
+    model: "gpt-4.1-mini",
+    baseUrl: "https://proxy.example/v1",
+  });
+  assert.equal(proxy.baseUrl, "https://proxy.example/v1");
+});

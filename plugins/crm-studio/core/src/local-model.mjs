@@ -78,6 +78,29 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function safeChildEnv(env) {
+  const allowed = [
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "LANG",
+    "LC_ALL",
+    "SystemRoot",
+    "WINDIR",
+    "LOCALAPPDATA",
+    "APPDATA",
+    "ProgramFiles",
+    "ProgramData",
+  ];
+  const out = {};
+  for (const key of allowed) if (env?.[key]) out[key] = env[key];
+  return out;
+}
+
 function isAllowedDownloadUrl(value) {
   try {
     const url = new URL(value);
@@ -627,7 +650,7 @@ export class LocalModelManager {
     if (existing && !existing.exited) return existing.child;
     await mkdir(this.#dataDir, { recursive: true });
     let args;
-    let env = { ...this.#env };
+    let env = safeChildEnv(this.#env);
     let cwd = this.#dataDir;
     if (runtimeId === "ollama") {
       const isMacAppBinary = this.#platform === "darwin" && binary.endsWith(path.join("Contents", "MacOS", "Ollama"));
@@ -1158,7 +1181,7 @@ export class LocalModelManager {
       .filter(Boolean)
       .join("\n\n");
     const env = {
-      ...this.#env,
+      ...safeChildEnv(this.#env),
       OPENCODE_PASSWORD: password,
       OPENCODE_SERVER_PASSWORD: password,
       OPENCODE_CONFIG: configPath,
