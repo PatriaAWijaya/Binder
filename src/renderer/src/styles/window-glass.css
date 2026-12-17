@@ -93,7 +93,8 @@
     .server-onboarding-screen,
     .sidebar-agent-drag-preview,
     .sidebar-person-drag-preview,
-    .sidebar-section-drag-preview
+    .sidebar-section-drag-preview,
+    .crm-drawer
   ) {
   --openbot-bg-canvas: var(--window-solid-canvas);
   --openbot-bg-sidebar: var(--window-solid-sidebar);
@@ -111,6 +112,16 @@
   --openbot-queue-surface: var(--openbot-bg-surface);
   --background: var(--openbot-bg-canvas);
   --surface: var(--openbot-bg-surface);
+}
+
+/* CRM Studio Manager: the detail drawer covers the sheet, and the sheet header, totals and
+ * fixed columns cover rows and columns that scroll under them. Their text must not mix with
+ * the content behind, so these covering surfaces stay solid on the glass window. */
+:root[data-openbot-window-glass]
+  .app-window
+  .crm-sheet
+  :is(thead th, thead td, tfoot td, .crm-sheet-index, .crm-sheet-action, tbody :is(th, td):nth-child(2)) {
+  background-color: var(--window-solid-canvas);
 }
 
 /* A badge on the corner of an avatar or a bubble covers that corner, so its disc is solid. Its ring

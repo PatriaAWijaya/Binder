@@ -133,7 +133,7 @@ var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTie
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Stop Sending sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Stop Sending hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Stop Sending aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi"};
+  var map={daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Stop Sending sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Stop Sending hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Stop Sending aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"provider BINDER belum bisa disinkronkan",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
@@ -745,15 +745,37 @@ async function renderSetting(){
   }else if(settingTab==="provider"){
     var ps=r.providerStatus||{providers:[],settings:{},usage:{},label:"Provider belum dipilih."};
     var pv=ps.settings||{};
-    var providerOptions=(ps.providers||[]).map(function(x){return '<option value="'+x.id+'"'+(pv.provider===x.id?" selected":"")+'>'+esc(x.name)+'</option>'}).join("");
-    var modelOptions=((ps.providers||[]).filter(function(x){return x.id===pv.provider})[0]||{models:[]}).models.map(function(m){return '<option value="'+esc(m)+'">'}).join("");
-    body='<h2>Provider</h2><p class="status">'+esc(ps.label||"")+'</p>'+
+    var providerRows=ps.providers||[];
+    var activeProvider=providerRows.filter(function(x){return x.id===pv.provider})[0]||providerRows[0]||{models:[],profile:{}};
+    var localStatus=(r.localModels&&(r.localModels.ollama||r.localModels.opencode))?r.localModels:{};
+    var activeLocal=localStatus[pv.provider]||null;
+    var localModels=activeLocal&&activeLocal.models?activeLocal.models:[];
+    var modelChoices=[];(activeProvider.models||[]).concat(localModels).forEach(function(m){if(modelChoices.indexOf(m)<0)modelChoices.push(m)});
+    var providerOptions=providerRows.map(function(x){return '<option value="'+x.id+'"'+(pv.provider===x.id?" selected":"")+'>'+esc(x.name)+'</option>'}).join("");
+    var modelOptions=modelChoices.map(function(m){return '<option value="'+esc(m)+'">'}).join("");
+    var binderSource=pv.source==="binder";
+    var disabled=binderSource?" disabled":"";
+    var keyPlaceholder=ps.keySource==="binder"?"API key sinkron dari BINDER":ps.keySet?"Tersegel di perangkat, kosongkan untuk tetap":activeProvider.keyRequired?"Tempel API key":"Tidak wajib";
+    var localHtml=["ollama","opencode"].map(function(runtimeId){
+      var localName=runtimeId==="ollama"?"Ollama":"OpenCode";
+      var st=localStatus[runtimeId]||null;
+      var localLabel=st?st.label:(localName+" belum diperiksa.");
+      var installLabel=st&&st.installed?"Jalankan "+localName:"Pasang "+localName;
+      return '<div class="card" id="localCard-'+runtimeId+'"'+(pv.provider===runtimeId?"":' hidden')+'><h3>'+localName+' lokal</h3><p class="status" id="localModelStatus-'+runtimeId+'">'+esc(localLabel)+'</p>'+
+      '<p class="muted" id="localModelProgress-'+runtimeId+'">'+(st&&st.progress!=null?esc(Math.round(st.progress))+"%":"")+'</p>'+
+      '<button class="plain" id="localInstallBtn-'+runtimeId+'" data-local-install="'+runtimeId+'" type="button">'+installLabel+'</button>'+
+      '<button class="plain" id="localPullBtn-'+runtimeId+'" data-local-pull="'+runtimeId+'" type="button">Tarik model</button>'+
+      '<button class="plain" id="localRefreshBtn-'+runtimeId+'" data-local-refresh="'+runtimeId+'" type="button">Periksa lagi</button><p id="localModelMsg-'+runtimeId+'"></p></div>';
+    }).join("");
+    body='<h2>Provider</h2><p class="status" id="providerStatusLabel">'+esc(ps.label||"")+'</p>'+
     '<p class="muted">Biaya bulan ini USD '+Number(ps.usage&&ps.usage.spentUsd||0).toFixed(4)+' dari USD '+Number(pv.monthlyBudgetUsd||0).toFixed(2)+'. Sisa USD '+Number(ps.remainingUsd||0).toFixed(4)+'.</p>'+
-    '<label for="providerId">Provider</label><select id="providerId">'+providerOptions+'</select>'+
-    '<label for="providerModel">Model aktif</label><input id="providerModel" list="providerModels" value="'+esc(pv.model||"")+'" autocomplete="off"><datalist id="providerModels">'+modelOptions+'</datalist>'+
-    '<label for="providerBaseUrl">Base URL</label><input id="providerBaseUrl" type="url" value="'+esc(pv.baseUrl||"")+'" placeholder="Otomatis untuk provider terpilih" autocomplete="off">'+
-    '<label for="providerApiKey">API key</label><input id="providerApiKey" type="password" autocomplete="off" placeholder="'+(ps.keySet?"Tersegel di perangkat, kosongkan untuk tetap":"Tempel API key")+'">'+
-    '<label><input type="checkbox" id="providerDeleteKey" style="width:auto;min-height:auto"> Hapus API key tersimpan</label>'+
+    '<label for="providerSource">Sumber provider</label><select id="providerSource"><option value="manual"'+(!binderSource?" selected":"")+'>Manual</option><option value="binder"'+(binderSource?" selected":"")+(pv.binder?"":" disabled")+'>Sinkron dari BINDER</option></select>'+
+    '<label for="providerId">Provider</label><select id="providerId"'+disabled+'>'+providerOptions+'</select>'+
+    '<label for="providerModel">Model aktif</label><input id="providerModel" list="providerModels" value="'+esc(pv.model||"")+'" autocomplete="off"'+disabled+'><datalist id="providerModels">'+modelOptions+'</datalist>'+
+    '<label for="providerBaseUrl">Base URL</label><input id="providerBaseUrl" type="url" value="'+esc(pv.baseUrl||"")+'" placeholder="Otomatis untuk provider terpilih" autocomplete="off"'+disabled+'>'+
+    '<label for="providerApiKey">API key</label><input id="providerApiKey" type="password" autocomplete="off" placeholder="'+esc(keyPlaceholder)+'"'+disabled+'>'+
+    '<label><input type="checkbox" id="providerDeleteKey" style="width:auto;min-height:auto"'+disabled+'> Hapus API key tersimpan</label>'+
+    localHtml+
     '<label for="providerBudget">Batas biaya per bulan (USD)</label><input id="providerBudget" type="number" min="0" step="0.01" value="'+esc(pv.monthlyBudgetUsd==null?10:pv.monthlyBudgetUsd)+'">'+
     '<label for="providerInputPrice">Harga input per 1 juta token (USD)</label><input id="providerInputPrice" type="number" min="0" step="0.0001" value="'+esc(pv.inputPricePerMillionUsd||0)+'">'+
     '<label for="providerOutputPrice">Harga output per 1 juta token (USD)</label><input id="providerOutputPrice" type="number" min="0" step="0.0001" value="'+esc(pv.outputPricePerMillionUsd||0)+'">'+
@@ -901,13 +923,76 @@ async function renderSetting(){
   if(save)save.onclick=async function(){
     var values={};
     if(settingTab==="scrape")values={provider:$("scrapeProvider").value,googleApiKey:$("googleApiKey").value,apifyToken:$("apifyToken").value,actor:$("scrapeActor").value,xBearerToken:$("xBearerToken").value,actor_instagram:$("actor-instagram").value,actor_x:$("actor-x").value,actor_facebook:$("actor-facebook").value,actor_threads:$("actor-threads").value,actor_tiktok:$("actor-tiktok").value};
-    if(settingTab==="provider")values={provider:$("providerId").value,model:$("providerModel").value.trim(),baseUrl:$("providerBaseUrl").value.trim(),apiKey:$("providerApiKey").value,deleteApiKey:$("providerDeleteKey").checked,monthlyBudgetUsd:Number($("providerBudget").value),inputPricePerMillionUsd:Number($("providerInputPrice").value),outputPricePerMillionUsd:Number($("providerOutputPrice").value),maxOutputTokens:Number($("providerMaxTokens").value),temperature:Number($("providerTemp").value)};
+    if(settingTab==="provider")values={source:$("providerSource").value,provider:$("providerId").value,model:$("providerModel").value.trim(),baseUrl:$("providerBaseUrl").value.trim(),apiKey:$("providerApiKey").value,deleteApiKey:$("providerDeleteKey").checked,monthlyBudgetUsd:Number($("providerBudget").value),inputPricePerMillionUsd:Number($("providerInputPrice").value),outputPricePerMillionUsd:Number($("providerOutputPrice").value),maxOutputTokens:Number($("providerMaxTokens").value),temperature:Number($("providerTemp").value)};
     if(settingTab==="queue")values={workStart:$("workStart").value,workEnd:$("workEnd").value,quietStart:$("quietStart").value,quietEnd:$("quietEnd").value,intervalMinSeconds:Number($("intervalMin").value),intervalMaxSeconds:Number($("intervalMax").value),batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
     var res=await api("/v1/setting",{method:"PUT",body:{tab:settingTab,values:values}});
     $("setMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Tersimpan.";
+    if(!res.error&&settingTab==="provider")setTimeout(renderSetting,500);
   };
-  var providerSaveValues=function(){return {provider:$("providerId").value,model:$("providerModel").value.trim(),baseUrl:$("providerBaseUrl").value.trim(),apiKey:$("providerApiKey").value,deleteApiKey:$("providerDeleteKey").checked,monthlyBudgetUsd:Number($("providerBudget").value),inputPricePerMillionUsd:Number($("providerInputPrice").value),outputPricePerMillionUsd:Number($("providerOutputPrice").value),maxOutputTokens:Number($("providerMaxTokens").value),temperature:Number($("providerTemp").value)}};
-  var providerModelsBtn=$("providerModelsBtn");if(providerModelsBtn)providerModelsBtn.onclick=async function(){$("providerMsg").textContent="Memuat model…";var saved=await api("/v1/setting",{method:"PUT",body:{tab:"provider",values:providerSaveValues()}});if(saved.error){$("providerMsg").textContent="Gagal: "+plainError(saved.error);return}var res=await api("/v1/setting/provider/models",{method:"POST",body:{},timeout:60000});if(res.error){$("providerMsg").textContent="Gagal: "+plainError(res.error);$("providerMsg").className="err";return}$("providerModels").innerHTML=(res.models||[]).map(function(m){return '<option value="'+esc(m)+'">'}).join("");$("providerMsg").textContent=res.label;$("providerMsg").className="ok"};
+  var providerSaveValues=function(){return {source:$("providerSource").value,provider:$("providerId").value,model:$("providerModel").value.trim(),baseUrl:$("providerBaseUrl").value.trim(),apiKey:$("providerApiKey").value,deleteApiKey:$("providerDeleteKey").checked,monthlyBudgetUsd:Number($("providerBudget").value),inputPricePerMillionUsd:Number($("providerInputPrice").value),outputPricePerMillionUsd:Number($("providerOutputPrice").value),maxOutputTokens:Number($("providerMaxTokens").value),temperature:Number($("providerTemp").value)}};
+  var providerRowsForUi=(r.providerStatus&&r.providerStatus.providers)||[];
+  var providerLocalForUi=r.localModels||{};
+  var setProviderFieldsEnabled=function(enabled){
+    ["providerId","providerModel","providerBaseUrl","providerApiKey","providerDeleteKey"].forEach(function(id){var el=$(id);if(el)el.disabled=!enabled});
+  };
+  var providerSourceEl=$("providerSource");
+  if(providerSourceEl)providerSourceEl.onchange=function(){
+    setProviderFieldsEnabled(providerSourceEl.value==="manual");
+    if($("providerMsg"))$("providerMsg").textContent=providerSourceEl.value==="manual"?"Sumber manual. Tekan Simpan.":"Sinkron dari BINDER.";
+  };
+  var providerIdEl=$("providerId");
+  if(providerIdEl)providerIdEl.onchange=function(){
+    var row=providerRowsForUi.filter(function(x){return x.id===providerIdEl.value})[0]||{models:[],profile:{},defaultModel:"",keyRequired:true,local:false};
+    var profile=row.profile||{};
+    var local=providerLocalForUi[row.id]||null;
+    var choices=[];(row.models||[]).concat(local&&local.models?local.models:[]).forEach(function(m){if(choices.indexOf(m)<0)choices.push(m)});
+    $("providerModel").value=profile.model||row.defaultModel||choices[0]||"";
+    $("providerModels").innerHTML=choices.map(function(m){return '<option value="'+esc(m)+'">'}).join("");
+    $("providerBaseUrl").value=profile.baseUrl||"";
+    $("providerApiKey").value="";
+    $("providerApiKey").placeholder=row.keySource==="binder"?"API key sinkron dari BINDER":row.keySet?"Tersegel di perangkat, kosongkan untuk tetap":row.keyRequired?"Tempel API key":"Tidak wajib";
+    $("providerDeleteKey").checked=false;
+    if($("providerStatusLabel"))$("providerStatusLabel").textContent=row.name+" · "+($("providerModel").value||"model belum dipilih")+". Tekan Simpan.";
+    ["ollama","opencode"].forEach(function(runtimeId){var card=$("localCard-"+runtimeId);if(card)card.hidden=providerIdEl.value!==runtimeId});
+    if(row.local&&$("providerMsg"))$("providerMsg").textContent=local?local.label:"Tekan Pasang.";
+  };
+  var refreshLocalStatus=async function(){
+    var res=await api("/v1/setting/provider/local",{timeout:20000});
+    if(res.error||!res.localModels)return null;
+    providerLocalForUi=res.localModels;
+    var runtimeId=$("providerId").value;
+    var row=providerLocalForUi[runtimeId];
+    if(row&&$("localModelStatus-"+runtimeId))$("localModelStatus-"+runtimeId).textContent=row.label;
+    if(row&&$("localModelProgress-"+runtimeId))$("localModelProgress-"+runtimeId).textContent=row.progress!=null?Math.round(row.progress)+"%":"";
+    return row;
+  };
+  document.querySelectorAll("button[data-local-refresh]").forEach(function(b){b.onclick=async function(){await refreshLocalStatus();setTimeout(renderSetting,300)}});
+  document.querySelectorAll("button[data-local-install]").forEach(function(b){b.onclick=async function(){
+    var runtimeId=b.dataset.localInstall,msg=$("localModelMsg-"+runtimeId);
+    msg.textContent="Menyiapkan "+(runtimeId==="ollama"?"Ollama":"OpenCode")+"…";
+    var saved=await api("/v1/setting",{method:"PUT",body:{tab:"provider",values:providerSaveValues()}});
+    if(saved.error){msg.textContent="Gagal: "+plainError(saved.error);return}
+    var poll=setInterval(refreshLocalStatus,2000);
+    var res=await api("/v1/setting/provider/local/install",{method:"POST",body:{runtime:runtimeId},timeout:1800000});
+    clearInterval(poll);
+    msg.textContent=res.error?("Gagal: "+plainError(res.error)):(res.status&&res.status.label||"Siap.");
+    msg.className=res.error?"err":"ok";
+    setTimeout(renderSetting,700);
+  }});
+  document.querySelectorAll("button[data-local-pull]").forEach(function(b){b.onclick=async function(){
+    var runtimeId=b.dataset.localPull,model=$("providerModel").value.trim(),msg=$("localModelMsg-"+runtimeId);
+    if(!model){msg.textContent="Pilih model dulu.";return}
+    msg.textContent="Menarik model "+model+"…";
+    var saved=await api("/v1/setting",{method:"PUT",body:{tab:"provider",values:providerSaveValues()}});
+    if(saved.error){msg.textContent="Gagal: "+plainError(saved.error);return}
+    var poll=setInterval(refreshLocalStatus,2000);
+    var res=await api("/v1/setting/provider/local/pull",{method:"POST",body:{runtime:runtimeId,model:model},timeout:3600000});
+    clearInterval(poll);
+    msg.textContent=res.error?("Gagal: "+plainError(res.error)):(res.status&&res.status.label||"Model siap.");
+    msg.className=res.error?"err":"ok";
+    setTimeout(renderSetting,700);
+  }});
+  var providerModelsBtn=$("providerModelsBtn");if(providerModelsBtn)providerModelsBtn.onclick=async function(){$("providerMsg").textContent="Memuat model…";var saved=await api("/v1/setting",{method:"PUT",body:{tab:"provider",values:providerSaveValues()}});if(saved.error){$("providerMsg").textContent="Gagal: "+plainError(saved.error);return}var res=await api("/v1/setting/provider/models",{method:"POST",body:{},timeout:60000});if(res.error){$("providerMsg").textContent="Gagal: "+plainError(res.error);$("providerMsg").className="err";return}$("providerModels").innerHTML=(res.models||[]).map(function(m){return '<option value="'+esc(m)+'">'}).join("");if(res.selectedModel)$("providerModel").value=res.selectedModel;$("providerMsg").textContent=res.label;$("providerMsg").className="ok"};
   var providerTestBtn=$("providerTestBtn");if(providerTestBtn)providerTestBtn.onclick=async function(){$("providerMsg").textContent="Menguji koneksi…";var saved=await api("/v1/setting",{method:"PUT",body:{tab:"provider",values:providerSaveValues()}});if(saved.error){$("providerMsg").textContent="Gagal: "+plainError(saved.error);return}var res=await api("/v1/setting/provider/test",{method:"POST",body:{},timeout:90000});$("providerMsg").textContent=res.error?("Gagal: "+plainError(res.error)):res.label;$("providerMsg").className=res.error?"err":"ok";if(!res.error)setTimeout(renderSetting,700)};
   var mig=$("migImport");
   if(mig)mig.onclick=async function(){

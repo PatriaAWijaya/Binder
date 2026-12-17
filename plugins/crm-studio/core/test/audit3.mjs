@@ -558,6 +558,68 @@ for (let round = 1; round <= 3; round += 1) {
         aiDraft.body.draft.text === "Terima kasih, draf chat AI audit." &&
         chatAfterAi.body.draftsPending.some((d) => d.text === "Halo, draf campaign AI audit."),
     );
+    const anthropicSwitch = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: { tab: "provider", values: { source: "manual", provider: "anthropic", model: "gpt-4.1-mini" } },
+    });
+    const localStatus = await api("/v1/setting/provider/local", { token: owner });
+    R(
+      "Ganti provider model default valid Anthropic tidak membawa GPT",
+      anthropicSwitch.body.providerStatus.settings.provider === "anthropic" &&
+        anthropicSwitch.body.providerStatus.settings.model === "claude-sonnet-4-5" &&
+        html.includes("providerIdEl.onchange") &&
+        html.includes("profile.model||row.defaultModel"),
+    );
+    R(
+      "Model lokal Ollama OpenCode status pasang tarik plain tanpa terminal",
+      localStatus.status === 200 &&
+        Boolean(localStatus.body.localModels.ollama.label) &&
+        Boolean(localStatus.body.localModels.opencode.label) &&
+        ["Pasang ", "Tarik model", "Periksa lagi", "localInstallBtn", "localPullBtn"].every((t) => html.includes(t)),
+    );
+    const binderSync = await api("/v1/admin/provider-sync", {
+      method: "POST",
+      admin: adminToken,
+      body: {
+        state: "synced",
+        agentId: "agent-audit",
+        agentName: "Agen Audit",
+        binderProvider: "claude",
+        binderModel: "claude-sonnet-4-5",
+        provider: "anthropic",
+        model: "claude-sonnet-4-5",
+        apiKey: "binder-secret-audit",
+      },
+    });
+    const binderSetting = await api("/v1/setting", { token: owner });
+    const binderSecrets = await readFile(join(dataDir, "channel-secrets.json"), "utf8");
+    R(
+      "Sinkron BINDER provider model key tersegel tanpa minta ulang",
+      binderSync.status === 200 &&
+        binderSync.body.ok === true &&
+        binderSetting.body.providerStatus.settings.source === "binder" &&
+        binderSetting.body.providerStatus.settings.provider === "anthropic" &&
+        binderSetting.body.providerStatus.settings.model === "claude-sonnet-4-5" &&
+        binderSetting.body.providerStatus.keySource === "binder" &&
+        binderSecrets.includes("binder-secret-audit") &&
+        !JSON.stringify(binderSetting.body).includes("binder-secret-audit") &&
+        html.includes("Sinkron dari BINDER"),
+    );
+    await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: {
+        tab: "provider",
+        values: {
+          source: "manual",
+          provider: "custom",
+          model: "model-audit",
+          baseUrl: "https://provider.example/v1",
+          monthlyBudgetUsd: 10,
+        },
+      },
+    });
     const addAcct = await api("/v1/setting/channel/whatsapp/accounts", { method: "POST", token: owner, body: {} });
     R("Tambah akun channel owner sampai 10", addAcct.status === 201);
     const removeAcct = await api(`/v1/setting/channel/whatsapp/accounts/${addAcct.body.account.id}/remove`, {

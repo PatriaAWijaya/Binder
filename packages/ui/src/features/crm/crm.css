@@ -64,14 +64,17 @@
 .crm-body {
   position: relative;
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
   overflow: hidden;
+  isolation: isolate;
 }
 
 .crm-views {
   display: grid;
+  min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
   grid-template-rows: minmax(0, 1fr);
@@ -300,27 +303,42 @@
 /* Side panel */
 .crm-side {
   display: flex;
-  width: 400px;
-  flex: 0 0 auto;
+  width: min(400px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
   flex-direction: column;
   border-left: 1px solid var(--openbot-border);
   background: var(--openbot-bg-sidebar);
 }
 
 .crm-side-head {
+  position: relative;
+  z-index: 1;
   display: flex;
+  min-width: 0;
+  flex: none;
   align-items: center;
   justify-content: space-between;
+  gap: var(--openbot-space-2);
   padding: var(--openbot-space-3) var(--openbot-space-4) 0;
+  background: inherit;
+}
+
+.crm-side-head > button {
+  flex: none;
 }
 
 .crm-side-body {
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--openbot-space-4);
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--openbot-space-2) var(--openbot-space-4) var(--openbot-space-6);
 }
 
@@ -385,9 +403,11 @@
 
 .crm-static {
   display: flex;
+  min-width: 0;
   min-height: var(--crm-field-height);
   align-items: center;
   padding: 0 calc(var(--crm-field-inset) + 1px);
+  overflow-wrap: anywhere;
 }
 
 .crm-fields .ui-input,
@@ -780,12 +800,17 @@
 
 .crm-drawer {
   position: absolute;
-  z-index: 5;
+  z-index: var(--openbot-layer-dropdown);
   top: 0;
   right: 0;
   bottom: 0;
   display: flex;
+  width: min(400px, 100%);
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
+  background: var(--openbot-bg-sidebar);
+  isolation: isolate;
   /* The shadow falls on the sheet at the left. */
   box-shadow: -16px 0 40px var(--openbot-shadow-dialog);
   /* Ease-in-out in both directions: an ease-out close moves half of the way in the first frames, so
@@ -806,6 +831,7 @@
 }
 
 .crm-drawer > .crm-side {
+  width: 100%;
   height: 100%;
 }
 
@@ -1903,4 +1929,20 @@ on focus and while dragged. */
   padding: var(--openbot-space-3) var(--openbot-space-2);
   color: var(--openbot-text-muted);
   font-size: var(--openbot-text-sm);
+}
+
+/* Narrow window: the detail drawer is a clean full-width overlay. The table stays behind it,
+   the close button stays in the fixed head, and only the body scrolls. */
+@media (max-width: 720px) {
+  .crm-drawer {
+    width: 100%;
+  }
+
+  .crm-side .crm-fields {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .crm-glance {
+    grid-auto-flow: row;
+  }
 }

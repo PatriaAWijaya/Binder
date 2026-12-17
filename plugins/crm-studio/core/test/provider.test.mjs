@@ -4,7 +4,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { ModelProvider, providerStatus } from "../src/provider.mjs";
+import { ModelProvider, normalizeProviderSettings, providerStatus, validProviderModel } from "../src/provider.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 
 const NOW = Date.UTC(2027, 0, 15, 3, 0, 0);
@@ -17,7 +17,7 @@ function jsonResponse(body, status = 200) {
 test("OpenAI-compatible list and generate keep key in header only", async () => {
   const calls = [];
   const provider = new ModelProvider(
-    { providerApiKey: KEY },
+    { providerApiKeys: { custom: KEY, anthropic: KEY, gemini: KEY, openai: KEY } },
     {
       now: () => NOW,
       fetchImpl: async (url, init = {}) => {
@@ -47,13 +47,17 @@ test("OpenAI-compatible list and generate keep key in header only", async () => 
   assert.equal(calls[0].init.headers.authorization, `Bearer ${KEY}`);
   assert.equal(calls[1].init.headers.authorization, `Bearer ${KEY}`);
   assert.ok(!JSON.stringify(generated).includes(KEY));
-  assert.ok(!JSON.stringify(providerStatus(settings, { providerApiKey: KEY }, NOW)).includes(KEY));
+  assert.ok(
+    !JSON.stringify(
+      providerStatus(settings, { providerApiKeys: { custom: KEY, anthropic: KEY, gemini: KEY, openai: KEY } }, NOW),
+    ).includes(KEY),
+  );
 });
 
 test("Anthropic and Gemini request and response shapes", async () => {
   const seen = [];
   const provider = new ModelProvider(
-    { providerApiKey: KEY },
+    { providerApiKeys: { custom: KEY, anthropic: KEY, gemini: KEY, openai: KEY } },
     {
       now: () => NOW,
       fetchImpl: async (url, init = {}) => {
@@ -88,7 +92,7 @@ test("Anthropic and Gemini request and response shapes", async () => {
 test("budget and provider errors stop plainly", async () => {
   let calls = 0;
   const blocked = new ModelProvider(
-    { providerApiKey: KEY },
+    { providerApiKeys: { custom: KEY, anthropic: KEY, gemini: KEY, openai: KEY } },
     {
       now: () => NOW,
       fetchImpl: async () => {
@@ -119,7 +123,7 @@ test("budget and provider errors stop plainly", async () => {
     [500, "provider_unreachable"],
   ]) {
     const provider = new ModelProvider(
-      { providerApiKey: KEY },
+      { providerApiKeys: { custom: KEY, anthropic: KEY, gemini: KEY, openai: KEY } },
       { now: () => NOW, fetchImpl: async () => jsonResponse({ error: KEY }, status) },
     );
     await assert.rejects(
@@ -165,13 +169,13 @@ test("runtime provider draft segment campaign and sealed key", async () => {
     inputPricePerMillionUsd: 1,
     outputPricePerMillionUsd: 2,
   });
-  assert.equal(secrets.providerApiKey, KEY);
+  assert.equal(secrets.providerApiKeys.custom, KEY);
   assert.equal(runtime.providerStatus().keySet, true);
   assert.ok(!JSON.stringify(runtime.getSettings()).includes(KEY));
   assert.ok(!(await readFile(join(dataDir, "runtime-state.json"), "utf8")).includes(KEY));
 
   await runtime.setSetting("provider", { apiKey: "" });
-  assert.equal(secrets.providerApiKey, KEY, "blank key keeps sealed key");
+  assert.equal(secrets.providerApiKeys.custom, KEY, "blank key keeps sealed key");
   const models = await runtime.listProviderModels();
   assert.deepEqual(models.models, ["model-a"]);
   const tested = await runtime.testProvider();
@@ -208,6 +212,113 @@ test("runtime provider draft segment campaign and sealed key", async () => {
   assert.ok(calls.every((call) => call.init.headers?.authorization === `Bearer ${KEY}` || !call.init.headers));
 
   await runtime.setSetting("provider", { deleteApiKey: true });
-  assert.equal(secrets.providerApiKey, undefined);
+  assert.equal(secrets.providerApiKeys.custom, undefined);
   assert.equal(runtime.providerStatus().keySet, false);
+});
+
+test("provider switch never keeps another provider model", async () => {
+  const healed = normalizeProviderSettings({ provider: "anthropic", model: "gpt-4.1-mini" });
+  assert.equal(healed.model, "claude-sonnet-4-5");
+  assert.equal(validProviderModel("anthropic", "gpt-4.1-mini"), false);
+  assert.equal(validProviderModel("openai", "claude-sonnet-4-5"), false);
+  assert.equal(validProviderModel("gemini", "gemini-2.5-pro"), true);
+  assert.equal(validProviderModel("openrouter", "anthropic/claude-sonnet-4.5"), true);
+  assert.equal(validProviderModel("ollama", "qwen2.5:7b"), true);
+  assert.equal(validProviderModel("opencode", "opencode/beam-free"), true);
+
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-switch-"));
+  const secrets = {};
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
+  for (const [provider, model] of [
+    ["openai", "gpt-4.1-mini"],
+    ["anthropic", "claude-sonnet-4-5"],
+    ["gemini", "gemini-2.5-flash"],
+    ["openrouter", "openai/gpt-4.1-mini"],
+    ["ollama", "llama3.1"],
+    ["opencode", "opencode/beam-free"],
+  ]) {
+    await runtime.setSetting("provider", { source: "manual", provider, model: "gpt-4.1-mini" });
+    assert.equal(runtime.providerSettings().provider, provider);
+    assert.equal(runtime.providerSettings().model, model, `${provider} default replaces stale OpenAI model`);
+  }
+  await runtime.setSetting("provider", {
+    source: "manual",
+    provider: "anthropic",
+    model: "claude-haiku-4-5",
+    apiKey: "anthropic-key",
+  });
+  await runtime.setSetting("provider", {
+    source: "manual",
+    provider: "openai",
+    model: "gpt-4.1",
+    apiKey: "openai-key",
+  });
+  assert.equal(secrets.providerApiKeys.anthropic, "anthropic-key");
+  assert.equal(secrets.providerApiKeys.openai, "openai-key");
+  await runtime.setSetting("provider", { source: "manual", provider: "anthropic" });
+  assert.equal(runtime.providerSettings().model, "claude-haiku-4-5", "saved profile returns");
+  assert.equal(runtime.providerStatus().keySet, true);
+  await runtime.setSetting("provider", { source: "manual", provider: "anthropic", deleteApiKey: true });
+  assert.equal(secrets.providerApiKeys.anthropic, undefined);
+  assert.equal(secrets.providerApiKeys.openai, "openai-key", "delete only selected provider key");
+});
+
+test("legacy single key migrates only to saved provider", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-legacy-"));
+  const secrets = { providerApiKey: "legacy-key" };
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
+  await runtime.setSetting("provider", { source: "manual", provider: "anthropic", model: "claude-sonnet-4-5" });
+  // Load happened while saved provider was OpenAI, so the legacy key is
+  // OpenAI's and is never lent to Anthropic.
+  assert.equal(secrets.providerApiKey, undefined);
+  assert.equal(secrets.providerApiKeys.openai, "legacy-key");
+  assert.equal(runtime.providerStatus().keySet, false);
+});
+
+test("BINDER sync sets pair and sealed key, manual save can take over", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-binder-"));
+  const secrets = { providerApiKeys: { openai: "manual-openai" }, providerKeySources: { openai: "manual" } };
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
+  const synced = await runtime.syncBinderProvider({
+    state: "synced",
+    agentId: "agent-1",
+    agentName: "Agen Satu",
+    binderProvider: "claude",
+    binderModel: "claude-sonnet-4-5",
+    provider: "anthropic",
+    model: "claude-sonnet-4-5",
+    apiKey: "binder-anthropic",
+  });
+  assert.equal(synced.ok, true);
+  assert.equal(runtime.providerSettings().source, "binder");
+  assert.equal(runtime.providerSettings().provider, "anthropic");
+  assert.equal(runtime.providerSettings().model, "claude-sonnet-4-5");
+  assert.equal(secrets.providerApiKeys.anthropic, "binder-anthropic");
+  assert.equal(secrets.providerKeySources.anthropic, "binder");
+  assert.equal(secrets.providerApiKeys.openai, "manual-openai");
+  assert.ok(!JSON.stringify(runtime.providerStatus()).includes("binder-anthropic"));
+  assert.ok(!JSON.stringify(runtime.data.audit).includes("binder-anthropic"));
+
+  // A save without manual source cannot silently override BINDER sync.
+  await runtime.setSetting("provider", { provider: "openai", model: "gpt-4.1-mini", monthlyBudgetUsd: 12 });
+  assert.equal(runtime.providerSettings().provider, "anthropic");
+  assert.equal(runtime.providerSettings().monthlyBudgetUsd, 12);
+
+  const oauth = await runtime.syncBinderProvider({
+    state: "oauth_only",
+    agentId: "agent-2",
+    agentName: "Agen Dua",
+    binderProvider: "codex",
+    binderModel: "gpt-5",
+    provider: "openai",
+    model: "gpt-5",
+    label: "Provider BINDER memakai login akun.",
+  });
+  assert.equal(oauth.ok, false);
+  assert.equal(runtime.providerStatus().configured, false);
+  assert.equal(secrets.providerApiKeys.openai, "manual-openai", "manual key survives oauth sync");
+
+  await runtime.setSetting("provider", { source: "manual", provider: "openai", model: "gpt-4.1-mini" });
+  assert.equal(runtime.providerSettings().source, "manual");
+  assert.equal(runtime.providerStatus().configured, true);
 });
