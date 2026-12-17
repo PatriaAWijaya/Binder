@@ -85,6 +85,24 @@ for (let round = 1; round <= 3; round += 1) {
         (id) => html.includes(`id="${id}"`) || html.includes(id),
       ),
     );
+    R(
+      "Teks penjelasan panjang dihapus, status risiko panduan tetap",
+      ![
+        "File dibaca di komputer ini saja",
+        "Jalur resmi API dan Apify dipakai dulu",
+        "Pilih sumber, perkirakan volume dan kredit, jalankan",
+        "akun bisa diblokir dan melanggar ketentuan platform",
+        "dapat melanggar ToS, akun atau IP bisa diblokir",
+        "Data tersimpan lokal di folder data CRM Studio",
+        "Enam plugin ini dilayani daemon CRM Studio",
+        "Tautkan WhatsApp atau Telegram di Setting dulu",
+      ].some((t) => html.includes(t)) &&
+        html.includes("> Force scrape</label>") &&
+        html.includes("> Apify atau force</label>") &&
+        html.includes("Jalur ini memakai sesi login") &&
+        html.includes("Panduan Google Cloud") &&
+        html.includes("Panduan Places API (New)"),
+    );
     const owner = await signIn("wijaya.patria@gmail.com");
     const ent = await api("/v1/entitlement", { token: owner });
     R(
@@ -159,10 +177,15 @@ for (let round = 1; round <= 3; round += 1) {
       token: owner,
       body: { fileName: "lead.csv", csv: "name,phone,city\nSatu,081234567890,Surabaya\nDua,081234567890,Surabaya\n" },
     });
-    R("Tombol Impor file CSV nyata", imported.body.added === 1 && imported.body.duplicates === 1);
+    R("Tombol Import Database nyata", imported.body.added === 1 && imported.body.duplicates === 1);
     R(
-      "Pilih file + drag drop + textarea + XLSX di UI",
-      html.includes("Pilih file CSV") &&
+      "Import Database satu tombol + drag drop + textarea + XLSX di UI",
+      html.includes(">Import Database</button>") &&
+        html.includes('id="selectedFile"') &&
+        html.includes('id="csvFile"') &&
+        html.includes("hidden") &&
+        !html.includes("Pilih file CSV") &&
+        !html.includes("Pilih file dari komputer") &&
         html.includes("dropZone") &&
         html.includes("csvText") &&
         html.includes(".xlsx"),
@@ -298,7 +321,7 @@ for (let round = 1; round <= 3; round += 1) {
         "Perkirakan volume dan kredit",
         "Follower minimum",
         "Engagement minimum",
-        "tanggung jawab penuh saya",
+        "Apify atau force",
       ].every((t) => html.includes(t)),
     );
     const estimate = await api("/v1/database/discovery/estimate", {

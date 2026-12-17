@@ -131,7 +131,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function plainError(code){
   var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang 21.00 sampai 08.00 WIB",social_kill_switch:"kill switch aktif"};
   if(map[code])return map[code];
-  if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung, tautkan dulu di Setting";
+  if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang 21.00 sampai 08.00 WIB, pengiriman ditahan";
   if(String(code).indexOf("first_batch")===0)return "batch pertama belum disetujui";
   if(String(code).indexOf("opt_out")===0)return "lead sudah minta berhenti dihubungi";
@@ -182,9 +182,9 @@ async function refresh(){
   finally{markReady()}
 }
 var plans=[
-  {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel",note:"Untuk mulai satu akun tiap channel."},
-  {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",note:"Untuk tim yang mengelola beberapa akun.",featured:true},
-  {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel",note:"Untuk operasi channel paling besar."}
+  {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel"},
+  {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",featured:true},
+  {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel"}
 ];
 var planBenefits=["Dashboard, Database, Campaign, Chat, dan Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, dan TikTok","Plugin MCP untuk agen BINDER","Guardrail approval batch pertama, kill switch, jam tenang, dan opt-out"];
 function authHandlers(prefix){
@@ -201,14 +201,14 @@ function authHandlers(prefix){
 }
 function renderAuth(){
   var cards=plans.map(function(plan){
-    return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+'</h3><p>'+plan.note+'</p></div>'+
+    return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+'</h3></div>'+
     '<div class="plan-body"><div class="plan-price">'+plan.price+' <span>/ tahun / channel</span></div>'+
     '<p class="plan-accounts">'+plan.accounts+'</p><ul>'+planBenefits.map(function(b){return "<li>"+b+"</li>"}).join("")+'</ul>'+
     '<button class="primary" data-plan="'+plan.id+'" type="button">Pilih '+plan.name+'</button></div></article>';
   }).join("");
-  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2><p>Harga per tahun per channel. PPN belum diputuskan termasuk pajak atau belum.</p></div>'+
+  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2><p>PPN belum diputuskan.</p></div>'+
   '<div class="plan-grid">'+cards+'</div>'+
-  '<section class="existing-card"><h3>Sudah punya akun</h3><p class="muted">Masuk dengan email dan kode verifikasi.</p>'+
+  '<section class="existing-card"><h3>Sudah punya akun</h3>'+
   '<div class="existing-row"><div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>'+
   '<button class="plain" id="loginSend" type="button">Kirim kode</button>'+
   '<div><label for="loginCode">Kode verifikasi</label><input id="loginCode" inputmode="numeric" autocomplete="one-time-code"></div>'+
@@ -220,7 +220,6 @@ function renderRegister(){
   var plan=plans.filter(function(p){return p.id===selectedTier})[0]||plans[1];
   $("status").textContent="Paket "+plan.name+" dipilih. Verifikasi email untuk lanjut ke pembayaran.";
   $("page").innerHTML='<div class="split"><section class="pane"><h2>Registrasi paket '+plan.name+'</h2>'+
-  '<p class="muted">'+plan.price+' per tahun per channel, '+plan.accounts+'. Sesudah email terverifikasi, buat order transfer bank. Menu terbuka sesudah pembayaran diverifikasi.</p>'+
   '<label for="regEmail">Email</label><input id="regEmail" type="email" autocomplete="email" placeholder="nama@email.com">'+
   '<button class="plain" id="regSend" type="button">Kirim kode verifikasi</button>'+
   '<label for="regCode">Kode verifikasi dari email</label><input id="regCode" inputmode="numeric" autocomplete="one-time-code">'+
@@ -232,11 +231,11 @@ function renderRegister(){
 }
 function renderOrder(){
   $("page").innerHTML='<div class="split"><section class="pane"><h2>Pilih paket lisensi</h2>'+
-  '<p class="muted">Tahunan per channel. Basic Rp600.000 untuk 1 akun, Business Rp1.000.000 untuk 5 akun, Premium Rp1.500.000 untuk 10 akun. PPN belum divonis.</p>'+
+  '<p class="muted">PPN belum diputuskan.</p>'+
   '<label for="tier">Paket</label><select id="tier"><option value="basic">Basic — Rp600.000/tahun</option><option value="business">Business — Rp1.000.000/tahun</option><option value="premium">Premium — Rp1.500.000/tahun</option></select>'+
   '<label for="channel">Channel</label><select id="channel"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="messenger">Messenger</option></select>'+
   '<button class="primary" id="createOrder">Buat order transfer bank</button></section>'+
-  '<section class="pane"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Buat order dulu, lalu transfer tepat sebesar nominal unik yang tampil di sini.</p></div>'+
+  '<section class="pane"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Belum ada order.</p></div>'+
   '<label for="proof">Bukti transfer (gambar atau PDF)</label><input id="proof" type="file" accept="image/*,.pdf">'+
   '<button class="plain" id="sendProof">Kirim bukti transfer</button> <button class="plain" id="activate">Aktivasi lisensi</button><p id="orderMsg"></p></section></div>';
   $("tier").value=selectedTier;
@@ -244,7 +243,7 @@ function renderOrder(){
     if(r.error||!r.orders||!r.orders.length)return;
     var latest=r.orders[r.orders.length-1];orderId=latest.id;$("tier").value=latest.tier;
     var labels={pending_payment:"menunggu transfer",proof_submitted:"bukti terkirim, menunggu verifikasi admin",verified:"pembayaran terverifikasi, siap aktivasi",activated:"aktif",expired:"order kedaluwarsa, buat order baru",cancelled:"order dibatalkan",rejected:"pembayaran ditolak admin",refund_pending:"refund menunggu proses",refunded:"sudah direfund"};
-    $("orderView").innerHTML="<p>Status pembayaran terakhir: <b>"+esc(labels[latest.state]||"belum aktif")+"</b>. Paket "+esc(latest.tier)+", channel "+esc(latest.channel)+". Menu tetap terkunci sampai lisensi aktif.</p>";
+    $("orderView").innerHTML="<p>Status pembayaran terakhir: <b>"+esc(labels[latest.state]||"belum aktif")+"</b>. Paket "+esc(latest.tier)+", channel "+esc(latest.channel)+".</p>";
   });
   $("createOrder").onclick=async function(){
     var r=await api("/v1/orders",{method:"POST",body:{tier:$("tier").value,channel:$("channel").value,idempotencyKey:crypto.randomUUID()}});
@@ -335,18 +334,18 @@ async function renderDashboard(){
     return '<div><b>'+esc(p.name)+'</b> <span class="muted">'+esc(p.channel)+" · "+p.total+' penerima</span><div class="stack">'+
     ["cold","warm","hot"].map(function(s){return '<div title="'+stageLabels[s]+" "+p.stages[s]+'" style="background:'+stageColors[s]+";width:"+(p.stages[s]/total*100)+'%"></div>'}).join("")+"</div>"+
     '<span class="muted">Cold '+p.stages.cold+" · Warm "+p.stages.warm+" · Hot "+p.stages.hot+"</span></div>";
-  }).join(""):'<div class="empty">Belum ada project. Buat campaign di menu Campaign, lead yang ditangani tampil di sini sebagai Cold, Warm, Hot.</div>';
+  }).join(""):'<div class="empty">Belum ada project.</div>';
   var maxDb=Math.max(1,...r.databasesByProject.map(function(d){return d.leadCount}));
   var databases=r.databasesByProject.length?r.databasesByProject.map(function(d){
     return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:#a5d8ff;width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
-  }).join(""):'<div class="empty">Belum ada database. Scrape atau impor lead di menu Database, lalu buat segmen.</div>';
+  }).join(""):'<div class="empty">Belum ada database.</div>';
   var maxInbox=Math.max(1,...Object.values(r.inboxByFunnel));
   var inboxBars=Object.keys(stageLabels).map(function(s){
     return '<div class="bar-row"><span>'+stageLabels[s]+'</span><div class="bar-track"><div class="bar-fill" style="background:'+stageColors[s]+";width:"+(r.inboxByFunnel[s]/maxInbox*100)+'%"></div></div><b class="num">'+r.inboxByFunnel[s]+"</b></div>";
   }).join("");
   var inboxList=r.inboxRecent.length?r.inboxRecent.map(function(d){
     return '<div class="funnel-row"><span>'+esc(d.lead?d.lead.name:"Lead")+'</span><span class="muted">draf menunggu persetujuan</span></div>';
-  }).join(""):'<div class="empty">Belum ada inbox. Draf balasan yang menunggu persetujuan tampil di sini.</div>';
+  }).join(""):'<div class="empty">Belum ada inbox.</div>';
   $("page").innerHTML='<div class="dash">'+
   '<section class="pane"><h2>List Connected Account</h2>'+ringChart(r.accounts)+
   '<button class="plain" id="goSetting">Tautkan akun di Setting</button></section>'+
@@ -377,14 +376,13 @@ async function renderDatabase(){
     '<label for="groupChannel">Grup Channel</label><input id="groupChannel" placeholder="Nama grup atau kota, bila perlu">'+
     '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: restoran di Surabaya dengan nomor WhatsApp aktif"></textarea>'+
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"> Force scrape langsung dari URL publik</label>'+
-    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"> Saya paham risiko force: akun bisa diblokir dan melanggar ketentuan platform</label>'+
-    '<p class="muted">Jalur resmi API dan Apify dipakai dulu. LinkedIn tidak pernah diminta server, pakai bookmarklet manual lalu impor CSV.</p>'+
+    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"> Force scrape</label>'+
     '<p id="scrapeMsg" class="muted"></p><button class="primary" id="scrapeBtn">Scrape</button>');
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
   var latestJob=disc.jobs&&disc.jobs[0];
   var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
   var discHtml='<div class="card" style="margin-bottom:18px"><h3>Pencarian leads</h3>'+
-  '<p class="muted">Pilih sumber, perkirakan volume dan kredit, jalankan jalur resmi, Apify, force URL publik, atau manual. Hasil disaring, diperkaya dari website publik, deduplikasi, diberi skor, lalu masuk Database, segmen, campaign draf approval, atau ekspor. Kredit bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+'.</p>'+
+  '<p class="muted">Kredit bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+'.</p>'+
   '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+(["instagram","x","google_maps","web_public"].indexOf(src.id)>=0?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
   '<label for="discKeyword">Kata kunci atau niche</label><input id="discKeyword" placeholder="Contoh: restoran, klinik kecantikan, @username">'+
   '<label for="discLocation">Lokasi</label><input id="discLocation" placeholder="Surabaya">'+
@@ -400,7 +398,7 @@ async function renderDatabase(){
   '<label><input type="checkbox" id="discHasWebsite" style="width:auto;min-height:auto"> Hanya yang punya website</label>'+
   '<label><input type="checkbox" id="discHasPhone" style="width:auto;min-height:auto"> Hanya yang punya telepon</label>'+
   '<label><input type="checkbox" id="discHasEmail" style="width:auto;min-height:auto"> Hanya yang punya email</label>'+
-  '<label><input type="checkbox" id="discRisk" style="width:auto;min-height:auto"> Apify atau force: saya paham dapat melanggar ToS, akun atau IP bisa diblokir, tanggung jawab penuh saya</label>'+
+  '<label><input type="checkbox" id="discRisk" style="width:auto;min-height:auto"> Apify atau force</label>'+
   '<p id="discEstimate" class="muted"></p><button class="plain" id="discEstimateBtn">Perkirakan volume dan kredit</button> <button class="primary" id="discRun">Cari leads</button><p id="discMsg"></p>'+
   (latestJob?'<p class="muted">Job terakhir: '+esc(latestJob.state)+' · mentah '+latestJob.raw+' · kandidat '+latestJob.kept+' · duplikat '+latestJob.duplicates+' · opt-out disaring '+latestJob.suppressed+' · kredit '+latestJob.creditsUsed+'</p>'+(latestJob.reasons||[]).map(function(x){return '<p class="muted">'+esc(x.source)+': '+esc(x.reason)+'</p>'}).join(""):"")+
   (discCandidates.length?'<table><tr><th>Nama</th><th>Kontak</th><th>Sumber</th><th>Follower</th><th class=num>Skor</th><th>Status</th><th>Aksi</th></tr>'+discCandidates.map(function(c){return '<tr><td>'+esc(c.name||c.handle)+'</td><td>'+esc(c.phone||c.email||c.website)+'</td><td>'+esc(c.source)+'</td><td>'+esc(c.followers==null?"-":c.followers)+'</td><td class=num>'+c.score+'</td><td>'+esc(c.state)+'</td><td><button class="plain" data-disc-keep="'+c.id+'">Simpan</button><button class="plain danger" data-disc-reject="'+c.id+'">Tolak</button></td></tr>'}).join("")+'</table>'+
@@ -413,19 +411,18 @@ async function renderDatabase(){
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
   '<button class="plain" id="applyFilter">Terapkan filter</button></div>'+
   (rows?"<table><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Kota</th><th>Kategori</th><th>Alamat</th><th>Tahapan</th><th>Campaign</th><th>Sumber</th><th class=num>Skor</th></tr>"+rows+"</table>":
-    '<div class="empty">Belum ada lead pada filter ini. Jalankan Scrape di panel kiri atau impor CSV di bawah.</div>')+
+    '<div class="empty">Belum ada lead pada filter ini.</div>')+
   '<div class="card" style="margin-top:18px"><h3>Database</h3>'+
-  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+" · "+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database. Impor atau scrape lead, lalu buat segmen.</p>')+
+  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+" · "+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   ((r.deletedSegments||[]).length?'<h3>Tempat sampah database</h3>'+r.deletedSegments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+'</span><span><button class="plain" data-restore-seg="'+seg.id+'">Pulihkan</button> <button class="plain danger" data-perm-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus permanen</button></span></div>'}).join(""):"")+
   '<p id="segMsg"></p></div>'+
   '<div class="card" style="margin-top:18px"><h3>Impor dan ekspor</h3>'+
-  '<p class="muted">File dibaca di komputer ini saja, tidak diunggah ke internet. Kolom: name, phone, email, city, category, address, website.</p>'+
   '<div class="dropzone" id="dropZone"><p>Tarik file CSV atau XLSX ke sini</p>'+
-  '<label for="csvFile">Pilih file dari komputer</label><input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">'+
-  '<button class="primary" type="button" id="pickCsv">Pilih file CSV</button></div>'+
+  '<input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-hidden="true" tabindex="-1">'+
+  '<button class="primary" type="button" id="pickCsv">Import Database</button> <span id="selectedFile" class="muted" aria-live="polite">Belum ada file dipilih</span></div>'+
   '<div id="importPreview" class="muted" aria-live="polite"></div>'+
   '<label for="csvText">Atau tempel isi CSV</label><textarea id="csvText" placeholder="name,phone,city,category"></textarea>'+
-  '<button class="plain" id="previewCsv">Pratinjau</button> <button class="primary" id="importCsv" disabled>Impor</button> <button class="plain" type="button" id="exportCsv">Ekspor CSV</button><p id="importMsg"></p></div>'+
+  '<button class="plain" id="previewCsv">Pratinjau</button> <button class="primary" id="importCsv" disabled>Masukkan ke Database</button> <button class="plain" type="button" id="exportCsv">Ekspor CSV</button><p id="importMsg"></p></div>'+
   '<div class="card"><h3>Riwayat scrape</h3>'+(jobs||'<p class="muted">Belum ada job scrape.</p>')+"</div></section></div>";
   $("applyFilter").onclick=renderDatabase;
   wireExport();
@@ -476,6 +473,7 @@ async function renderDatabase(){
   }
   async function readLocalFile(file){
     if(!file)return;
+    $("selectedFile").textContent=file.name;
     if(file.size>5*1024*1024){showPreview({error:"file_too_large"});return}
     var lower=file.name.toLowerCase();
     if(lower.endsWith(".xlsx")){
@@ -513,7 +511,7 @@ async function renderCampaign(){
     '<label for="campTemplate">Perintah dan deskripsi yang ingin dicapai dalam campaign</label><textarea id="campTemplate" placeholder="Tulis pesan. Pakai {name}, {city}, {category} untuk personalisasi."></textarea>'+
     '<label for="campMedia">Attach Media</label><input id="campMedia" type="file" accept="image/*">'+
     '<label for="campLink">Link</label><input id="campLink" type="url" placeholder="https://">'+
-    '<p id="campMsg" class="muted">'+(anyConnected?"":"Belum ada channel terhubung. Tautkan WhatsApp atau Telegram di Setting dulu.")+'</p>'+
+    '<p id="campMsg" class="muted">'+(anyConnected?"":"Belum ada channel terhubung.")+'</p>'+
     '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Run Campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
   var rows=r.campaigns.map(function(c){
@@ -531,7 +529,7 @@ async function renderCampaign(){
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane"><div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.quietHours?"Jam tenang sekarang":"Di luar jam tenang 21.00-08.00 WIB")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Kill switch '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
   '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Aktifkan kill switch</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Matikan kill switch</button>"+
-  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi panel kiri lalu tekan Run Campaign.</div>')+
+  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign.</div>')+
   ((r.deletedCampaigns||[]).length?'<div class="card"><h3>Tempat sampah campaign</h3>'+r.deletedCampaigns.map(function(c){return '<div class="funnel-row"><span>'+esc(c.name)+'</span><span><button class="plain" data-restore-camp="'+c.id+'">Pulihkan</button> <button class="plain danger" data-perm-camp="'+c.id+'" data-name="'+esc(c.name)+'">Hapus permanen</button></span></div>'}).join("")+"</div>":"")+
   '<p id="campDelMsg"></p></section></div>';
   $("runCampaign").onclick=async function(){
@@ -597,10 +595,10 @@ async function renderChat(){
     '<label for="chatLead">Lead</label><select id="chatLead">'+(leads.length?leads.map(function(l){return '<option value="'+l.id+'"'+(lead&&l.id===lead.id?" selected":"")+">"+esc(l.name||l.phone)+" · "+stageLabels[l.stage]+"</option>"}).join(""):'<option value="">Belum ada lead</option>')+"</select>");
   var messages=thread&&thread.messages.length?thread.messages.map(function(m){
     return '<div class="msg'+(m.direction==="out"?" out":"")+'">'+esc(m.text)+'<br><span class="muted">'+(m.direction==="in"?"Masuk":"Keluar")+"</span></div>";
-  }).join(""):'<div class="empty">Belum ada percakapan dengan lead ini.</div>';
+  }).join(""):'<div class="empty">Belum ada percakapan.</div>';
   var draftHtml=drafts.length?drafts.map(function(d){
     return '<div class="card"><h3>Draf menunggu persetujuan</h3><p>'+esc(d.text)+'</p><button class="plain" data-draft="'+d.id+'" data-decide="approve">Setujui dan antrekan</button><button class="plain danger" data-draft="'+d.id+'" data-decide="discard">Buang draf</button></div>';
-  }).join(""):'<p class="muted">Tidak ada draf menunggu untuk lead ini.</p>';
+  }).join(""):'<p class="muted">Tidak ada draf menunggu.</p>';
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane"><h2>'+(lead?esc(lead.name||lead.phone):"Belum ada lead")+"</h2>"+
   (lead?'<p class="muted">'+esc(lead.phone)+" · "+esc(stageLabels[lead.stage])+"</p>":"")+
@@ -680,7 +678,7 @@ async function renderSetting(){
         '<button class="plain" data-manual-social="'+a.id+'">Siapkan jalur manual aman</button>'+
         '<details><summary>Jalur sesi cookie dan extension, mati secara default</summary>'+
         '<p class="err">Jalur ini memakai sesi login dan otomasi browser di luar API resmi. Dapat melanggar ToS, akun dapat dibatasi, diblokir, atau ditutup. CRM Studio tidak menjanjikan aman. Saya memilih sendiri dan bertanggung jawab penuh.</p>'+
-        '<label><input type="checkbox" id="socRisk-'+a.id+'" style="width:auto;min-height:auto"> Saya setujui risiko sesi untuk akun ini, maksimal 30 hari</label>'+
+        '<label><input type="checkbox" id="socRisk-'+a.id+'" style="width:auto;min-height:auto"> Jalur sesi</label>'+
         '<label for="socCookie-'+a.id+'">Cookie sesi dari extension pairing, opsional</label><input id="socCookie-'+a.id+'" type="password" autocomplete="off" placeholder="Tersegel lokal, jangan kirim lewat chat">'+
         '<label for="socRateHour-'+a.id+'">Batas aksi per jam</label><input id="socRateHour-'+a.id+'" type="number" value="10" min="1" max="60">'+
         '<label for="socRateDay-'+a.id+'">Batas aksi per hari</label><input id="socRateDay-'+a.id+'" type="number" value="50" min="1" max="300">'+
@@ -698,12 +696,12 @@ async function renderSetting(){
     }).join("")+"</div>"+
     (ca.limit>1
       ? '<div class="add-row"><button class="plain" id="addAcct"'+(chan.canAdd?"":" disabled title=\\"Batas "+chan.limit+" akun per tab tercapai\\"")+'>Tambah akun '+esc(chan.name)+" ("+chan.accounts.length+"/"+chan.limit+")</button></div>"
-      : '<p class="muted">Paket Basic: 1 akun per channel. Business sampai 5 akun, Premium dan Owner sampai 10 akun per tab.</p>')+
+      : '<p class="muted">Batas 1 akun per channel.</p>')+
     '<p id="chanMsg"></p>';
   }else if(settingTab==="data"){
-    body='<h2>Data</h2><p>Data tersimpan lokal di folder data CRM Studio pada perangkat ini. Satu daemon pemilik data, aplikasi standalone dan plugin BINDER membaca lewat daemon yang sama.</p><button class="plain" type="button" id="exportCsv">Ekspor CSV lead</button>';
+    body='<h2>Data</h2><button class="plain" type="button" id="exportCsv">Ekspor CSV lead</button>';
   }else if(settingTab==="scrape"){
-    body='<h2>Scrape</h2><div class="card"><h3>Google Scrape</h3><p class="muted">Terpisah dari Google Workspace. Memakai Places API (New) untuk pencarian bisnis Google Maps. Custom Search ditutup untuk pelanggan baru dan berakhir 1 Januari 2027, jadi tidak dipakai. Panduan: Google Cloud Console, aktifkan Places API (New), aktifkan billing, buat API key, batasi key hanya Places API (New), tempel di sini. Kunci tersegel di perangkat.</p>'+
+    body='<h2>Scrape</h2><div class="card"><h3>Google Scrape</h3><details><summary>Panduan Places API (New)</summary><p class="muted">Google Cloud Console: aktifkan Places API (New) dan billing, buat API key, batasi hanya Places API (New), tempel di sini.</p></details>'+
     '<label for="googleApiKey">Kunci API Google Scrape</label><input id="googleApiKey" type="password" placeholder="'+(r.settings.scrape.googleApiKeySet?"Tersimpan, isi untuk mengganti":"Tempel kunci API Google")+'">'+
     '<button class="plain" id="testGoogleScrape" type="button">Tes koneksi Google Scrape</button><p id="gScrapeMsg"></p></div>'+
     '<label for="scrapeProvider">Jalur scrape</label><select id="scrapeProvider"><option value="">API resmi</option><option value="apify"'+(r.settings.scrape.provider==="apify"?" selected":"")+'>Apify</option></select>'+
@@ -711,23 +709,23 @@ async function renderSetting(){
     '<label for="scrapeActor">Nama actor Apify umum</label><input id="scrapeActor" value="'+esc(r.settings.scrape.actor||"")+'" placeholder="username/actor">'+
     '<label for="xBearerToken">Bearer Token X resmi</label><input id="xBearerToken" type="password" placeholder="'+(r.settings.scrape.xBearerTokenSet?"Tersimpan, isi untuk mengganti":"Tempel Bearer Token X")+'">'+
     ["instagram","x","facebook","threads","tiktok"].map(function(src){return '<label for="actor-'+src+'">Actor Apify '+src+'</label><input id="actor-'+src+'" value="'+esc(r.settings.scrape["actor_"+src]||"")+'" placeholder="username/actor">'}).join("")+
-    '<p class="muted">Maps dan Google memakai API resmi. Instagram, Facebook, Threads, TikTok butuh aplikasi developer dan review, atau Apify. LinkedIn manual bookmarklet, server tidak meminta linkedin.com. Kosong berarti Scrape berhenti dengan langkah nyata, tidak ada hasil palsu.</p><button class="plain" id="saveSetting">Simpan</button>';
+    '<button class="plain" id="saveSetting">Simpan</button>';
   }else if(settingTab==="queue"){
     body='<h2>Antrean dan campaign</h2><label for="batchSize">Ukuran batch pertama</label><input id="batchSize" type="number" value="'+esc(r.settings.queue.batchSize)+'">'+
     '<label for="dailyCap">Batas harian per channel</label><input id="dailyCap" type="number" value="'+esc(r.settings.queue.dailyCapPerChannel)+'">'+
-    '<p class="muted">Jam tenang 21.00 sampai 08.00 WIB selalu berlaku. Kill switch ada di menu Campaign.</p><button class="plain" id="saveSetting">Simpan</button>';
+    '<p class="muted">Jam tenang 21.00 sampai 08.00 WIB.</p><button class="plain" id="saveSetting">Simpan</button>';
   }else if(settingTab==="scheduled"){
-    body='<h2>Posting terjadwal</h2><p class="muted">Antrean tersimpan di perangkat. Runtime posting sosial belum tersedia karena butuh kredensial platform.</p>'+
+    body='<h2>Posting terjadwal</h2><p class="muted">Runtime posting belum tersedia.</p>'+
     (r.scheduledPosts.length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'</span><span class="muted">Menunggu runtime posting</span></div>'}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+
     '<label for="postPlatform">Platform</label><input id="postPlatform"><label for="postText">Teks</label><textarea id="postText"></textarea><button class="plain" id="addPost">Antrekan posting</button>';
   }else if(settingTab==="licence"){
     body='<h2>Lisensi dan pembayaran</h2><p>Email <b>'+esc(r.email)+"</b></p><p>Status <b>"+esc(ent&&ent.state==="owner"?"Owner, akses penuh":r.entitlement.state==="active"?"Lisensi aktif":r.entitlement.state==="grace"?"Masa tenggang lisensi":r.entitlement.state==="expired"?"Lisensi berakhir":r.entitlement.state==="suspended"?"Akun ditangguhkan admin":"Lisensi belum aktif")+"</b></p>"+
-    '<p class="muted">Basic Rp600.000, Business Rp1.000.000, Premium Rp1.500.000 per tahun per channel, transfer bank. PPN belum divonis.</p>';
+    '<p class="muted">PPN belum diputuskan.</p>';
   }else if(settingTab==="mcp"){
     body='<h2>Plugin MCP</h2><table><tr><th>Plugin</th><th class="num">Tools</th></tr>'+r.mcpPlugins.map(function(id){return "<tr><td>"+esc(id)+'</td><td class="num">'+r.mcpToolCounts[id]+"</td></tr>"}).join("")+"</table>"+
-    '<p class="muted">Enam plugin ini dilayani daemon CRM Studio untuk agen BINDER saat lisensi aktif. BINDER hanya koneksi, tampilan CRM Studio tetap di aplikasi ini.</p>';
+    '';
   }else if(settingTab==="migration"){
-    body='<h2>Migrasi data lama</h2><p>Impor ekspor lama berbentuk CSV lewat jalur impor yang sama.</p>'+
+    body='<h2>Migrasi data lama</h2>'+
     '<label for="migCsv">CSV ekspor lama</label><textarea id="migCsv"></textarea><button class="plain" id="migImport">Impor migrasi</button><p id="migMsg"></p>';
   }
   $("page").innerHTML='<div class="split"><section class="pane"><div class="tabs">'+
@@ -869,7 +867,7 @@ export function adminHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>CRM Studio Admin</title><style>${style}body{display:block;height:auto;padding:28px}</style></head><body>
 <h1 style="font-size:32px">Admin CRM Studio</h1>
-<p class="muted">Verifikasi mutasi transfer bank, lalu order bisa diaktivasi pembeli. PPN belum divonis.</p>
+<p class="muted">PPN belum diputuskan.</p>
 <label for="adminToken">Token admin dari folder data, atau masuk sebagai owner</label>
 <input id="adminToken" type="password">
 <button class="plain" id="load">Muat order</button>
