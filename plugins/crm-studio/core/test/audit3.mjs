@@ -309,20 +309,46 @@ for (let round = 1; round <= 3; round += 1) {
         query: "cafe daerah ketintang surabaya",
         force: true,
         riskAck: true,
+        preview: true,
       },
     });
+    const leadsBeforeSave = (await api("/v1/database", { token: owner })).body.leads.length;
     R(
       "Scrape Maps query alami tanpa Places Apify lewat OpenStreetMap",
       scrape.status === 201 &&
-        scrape.body.job.state === "done" &&
-        scrape.body.job.added >= 1 &&
+        scrape.body.job.state === "preview" &&
+        scrape.body.job.added === 0 &&
+        scrape.body.job.candidates.length >= 1 &&
         /OpenStreetMap/.test(scrape.body.job.reason),
-      "force tidak blokir query Maps, lead masuk Database",
+      "force tidak blokir query Maps, hasil pratinjau belum masuk Database",
+    );
+    const saveLeads = await api("/v1/database/scrape/save", {
+      method: "POST",
+      token: owner,
+      body: { jobId: scrape.body.job.id, candidateIds: scrape.body.job.candidates.map((c) => c.id) },
+    });
+    const saveAgain = await api("/v1/database/scrape/save", {
+      method: "POST",
+      token: owner,
+      body: { jobId: scrape.body.job.id, candidateIds: null },
+    });
+    const leadsAfterSave = (await api("/v1/database", { token: owner })).body.leads.length;
+    R(
+      "Tombol Simpan Leads menyimpan hasil scrape sekali",
+      html.includes("Simpan Leads") &&
+        html.includes("Hasil scrape") &&
+        saveLeads.status === 200 &&
+        saveLeads.body.added >= 1 &&
+        leadsAfterSave === leadsBeforeSave + saveLeads.body.added &&
+        saveAgain.body.alreadySaved === true &&
+        saveAgain.body.added === 0,
+      "pratinjau, simpan terpilih, simpan ulang tidak dobel",
     );
     R(
       "Tombol Scrape loading status form tidak reset",
       html.includes("scrapeFormState") &&
-        html.includes("Mencari tempat dan memasukkan hasil ke Database") &&
+        html.includes("Mencari tempat…") &&
+        html.includes("preview:true") &&
         html.includes('btn.textContent="Mencari…"') &&
         html.includes("await renderDatabase()"),
     );
