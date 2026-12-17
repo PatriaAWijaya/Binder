@@ -433,6 +433,7 @@ export class CrmRuntime {
   #providerCatalogTimer = null;
   #providerCatalogCheck = null;
   #providerCatalogPromise = null;
+  #providerCatalogStopped = false;
   #autoCheckProviderCatalogs = false;
 
   constructor(
@@ -718,6 +719,7 @@ export class CrmRuntime {
           results.push({ provider: providerId, status: cache.status, source: cache.source, cached: true });
           continue;
         }
+        if (this.#providerCatalogStopped) break;
         try {
           const result = await this.listProviderModels({ provider: providerId });
           results.push({
@@ -760,7 +762,7 @@ export class CrmRuntime {
   }
 
   ensureProviderCatalogCheck(reason = "startup") {
-    if (!this.#autoCheckProviderCatalogs) return null;
+    if (!this.#autoCheckProviderCatalogs || this.#providerCatalogStopped) return null;
     if (!this.#providerCatalogPromise) void this.refreshProviderCatalogs({ reason }).catch(() => {});
     return this.#providerCatalogCheck;
   }
@@ -2286,6 +2288,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   startWorker(intervalMs = 5000) {
+    this.#providerCatalogStopped = false;
     if (!this.#timer) {
       this.#timer = setInterval(() => void this.tick().catch(() => {}), intervalMs);
       this.#timer.unref?.();
@@ -2300,11 +2303,13 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     }
   }
 
-  stopWorker() {
+  async stopWorker() {
     if (this.#timer) clearInterval(this.#timer);
     this.#timer = null;
     if (this.#providerCatalogTimer) clearInterval(this.#providerCatalogTimer);
     this.#providerCatalogTimer = null;
+    this.#providerCatalogStopped = true;
+    await this.#providerCatalogPromise?.catch(() => {});
   }
 
   stopLocalModels() {

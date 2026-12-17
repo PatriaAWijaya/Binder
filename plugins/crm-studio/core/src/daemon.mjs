@@ -1432,7 +1432,7 @@ export async function createDaemon(options) {
     mcpToken,
     async close() {
       waha.stop();
-      runtime.stopWorker();
+      await runtime.stopWorker();
       runtime.stopLocalModels();
       if (runtimeState === "running" && stopRuntime) await stopRuntime(runtimeHandle);
       runtimeState = "stopped";

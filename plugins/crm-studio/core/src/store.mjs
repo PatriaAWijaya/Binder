@@ -4,6 +4,7 @@
 // BINDER plugin both talk to the daemon over loopback HTTP; neither opens
 // the database directly. That is the lock against double WAHA/worker/MCP.
 
+import { randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -50,7 +51,7 @@ export class JsonStore {
   }
 
   async #flush() {
-    const temp = `${this.#path}.tmp-${process.pid}`;
+    const temp = `${this.#path}.tmp-${process.pid}-${randomUUID()}`;
     await writeFile(temp, JSON.stringify(this.#data, null, 2), { mode: 0o600 });
     await rename(temp, this.#path);
   }
