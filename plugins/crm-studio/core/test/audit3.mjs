@@ -268,7 +268,7 @@ for (let round = 1; round <= 3; round += 1) {
     R("Campaign Pause", pause.status === 200);
     const killOn = await api("/v1/campaign/kill-switch", { method: "POST", token: owner, body: { on: true } });
     const killOff = await api("/v1/campaign/kill-switch", { method: "POST", token: owner, body: { on: false } });
-    R("Kill switch on/off", killOn.status === 200 && killOff.status === 200);
+    R("Stop Sending on/off", killOn.status === 200 && killOff.status === 200);
     const approve = await api(`/v1/campaign/${campId}/approve-first-batch`, { method: "POST", token: owner, body: {} });
     R("Setujui batch pertama manusia", approve.status === 200 || approve.body.error === "kill_switch_active");
     const stop = await api(`/v1/campaign/${campId}/stop`, { method: "POST", token: owner, body: {} });
@@ -444,6 +444,10 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("/v1/campaign/scheduled") &&
         !html.includes('["data","Data"]') &&
         html.includes(">Export Database</button>") &&
+        html.includes("Aktifkan Stop Sending") &&
+        html.includes("Matikan Stop Sending") &&
+        !html.includes("Kill switch") &&
+        !html.includes("kill switch") &&
         [
           "Jam mulai kerja (WIB)",
           "Jam selesai kerja (WIB)",
@@ -564,7 +568,7 @@ for (let round = 1; round <= 3; round += 1) {
         token: owner,
         body: { accountId: `${platform}-1` },
       });
-      R(`Kill switch hapus sesi ${platform}`, killSocial.status === 200 && deleteSession.status === 200);
+      R(`Stop Sending hapus sesi ${platform}`, killSocial.status === 200 && deleteSession.status === 200);
     }
     const tiktokDm = await api("/v1/setting/social/tiktok/action", {
       method: "POST",
@@ -651,6 +655,27 @@ for (let round = 1; round <= 3; round += 1) {
       health.body.entitlement === "owner" &&
         health.body.runtime === "running" &&
         Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 35,
+    );
+    const nonOwner = await signIn(`audit-logout-${round}@example.com`);
+    const nonOwnerLogout = await api("/v1/auth/logout", { method: "POST", token: nonOwner, body: {} });
+    const nonOwnerAfter = await api("/v1/entitlement", { token: nonOwner });
+    const ownerLogout = await api("/v1/auth/logout", { method: "POST", token: owner, body: {} });
+    const ownerAfter = await api("/v1/entitlement", { token: owner });
+    const healthAfterLogout = await api("/health");
+    const ownerAgain = await signIn("wijaya.patria@gmail.com");
+    const databaseAfterLogin = await api("/v1/database", { token: ownerAgain });
+    R(
+      "Log out owner nonowner revoke sesi runtime berhenti data tetap",
+      html.includes('id="logoutBtn"') &&
+        html.includes('id="settingLogout"') &&
+        html.includes("Log out dari CRM Studio? Data lokal tetap tersimpan.") &&
+        nonOwnerLogout.status === 200 &&
+        nonOwnerAfter.status === 401 &&
+        ownerLogout.status === 200 &&
+        ownerAfter.status === 401 &&
+        healthAfterLogout.body.runtime === "stopped" &&
+        databaseAfterLogin.status === 200 &&
+        databaseAfterLogin.body.leads.length > 0,
     );
     R(
       "Tidak ada error mentah/status palsu di UI",

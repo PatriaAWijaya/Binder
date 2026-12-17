@@ -3,7 +3,7 @@
 // crm-channels,crm-memory,crm-dashboard}. BINDER registers these for its
 // agents only while the daemon answers and entitlement allows runtime.
 // Every tool acts on the real runtime store. Approval of the first campaign
-// batch and draft approval are UI-only and have no MCP tool. Kill switch can
+// batch and draft approval are UI-only and have no MCP tool. Stop Sending can
 // be turned on here, never off.
 
 const str = { type: "string" };
@@ -200,10 +200,10 @@ export const MCP_PLUGINS = Object.freeze({
     },
   },
   "crm-dashboard": {
-    description: "Dashboard, campaign control, kill switch",
+    description: "Dashboard, campaign control, Stop Sending",
     tools: {
       dashboard_stats: {
-        description: "Funnel, totals, campaigns, kill switch, quiet hours, channels. Real data only.",
+        description: "Funnel, totals, campaigns, Stop Sending, quiet hours, channels. Real data only.",
         inputSchema: obj({}),
         run: (runtime) => runtime.dashboard(),
       },
@@ -235,7 +235,7 @@ export const MCP_PLUGINS = Object.freeze({
         run: (runtime, args) => runtime.campaignStats(args.campaignId),
       },
       kill_switch_on: {
-        description: "Turn the kill switch on: all sends hold, running campaigns pause. Turning it off is UI-only.",
+        description: "Turn Stop Sending on: all sends hold, running campaigns pause. Turning it off is UI-only.",
         inputSchema: obj({}),
         run: (runtime) => runtime.setKillSwitch(true, { viaUi: false }),
       },

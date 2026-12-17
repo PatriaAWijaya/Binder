@@ -97,6 +97,7 @@ export async function createDaemon(options) {
     accounts: {}, // email -> { email, verifiedAt, createdAt }
     codes: {}, // email -> { hmac, expiresAt, attempts, sentAt }
     sessions: {}, // tokenHash -> { email, createdAt }
+    loggedOut: false,
     orders: {}, // id -> order
     activations: [],
     deviceMoves: [],
@@ -238,6 +239,9 @@ export async function createDaemon(options) {
       data.accounts[OWNER_EMAIL].verifiedAt = issuedAt;
       data.deviceId ??= deviceId ?? randomUUID();
     });
+    await store.update((data) => {
+      data.loggedOut = false;
+    });
     await audit("owner_activated", { proofSource });
     const entitlement = await syncRuntime(OWNER_EMAIL);
     return { entitlement, runtime: runtimeState, leaseExpiresAt: claims.expiresAt };
@@ -276,6 +280,16 @@ export async function createDaemon(options) {
 
   async function syncRuntime(email) {
     const entitlement = entitlementFor(email);
+    if (store.data.loggedOut) {
+      if (runtimeState === "running") {
+        runtime.stopWorker();
+        if (stopRuntime) await stopRuntime(runtimeHandle);
+        runtimeHandle = null;
+        runtimeState = "stopped";
+        await audit("runtime_stopped", { state: entitlement.state, reason: "logged_out" });
+      }
+      return entitlement;
+    }
     if (entitlement.runtime && runtimeState === "stopped") {
       runtime.startWorker();
       if (startRuntime) runtimeHandle = await startRuntime({ dataDir, entitlement });
@@ -462,6 +476,7 @@ export async function createDaemon(options) {
       // a registration form. Renderer never sees the admin token.
       if (method === "POST" && path === "/v1/admin/owner-session") {
         if (!hasAdminToken(req)) return json(res, 403, { error: "admin_token_only" });
+        if (store.data.loggedOut) return json(res, 403, { error: "logged_out" });
         const token = await mintOwnerSession();
         if (!token) return json(res, 403, { error: "owner_not_active" });
         return json(res, 200, { ok: true, token, email: OWNER_EMAIL });
@@ -565,6 +580,7 @@ export async function createDaemon(options) {
           data.accounts[email].verifiedAt = now();
           delete data.codes[email];
           data.sessions[hashSecret(token)] = { email, createdAt: now() };
+          data.loggedOut = false;
           data.deviceId ??= deviceId ?? randomUUID();
         });
         await audit("email_verified", { owner: false });
@@ -574,6 +590,21 @@ export async function createDaemon(options) {
 
       const email = sessionEmail(req);
       const admin = isAdmin(req);
+
+      if (method === "POST" && path === "/v1/auth/logout") {
+        if (!email) return json(res, 401, { error: "not_signed_in" });
+        const presented = String(req.headers.authorization ?? "").replace(/^Bearer /, "");
+        await store.update((data) => {
+          delete data.sessions[hashSecret(presented)];
+          data.loggedOut = true;
+        });
+        runtime.stopWorker();
+        if (runtimeState === "running" && stopRuntime) await stopRuntime(runtimeHandle);
+        runtimeHandle = null;
+        runtimeState = "stopped";
+        await audit("logout", { label: "Log out", email });
+        return json(res, 200, { ok: true, runtime: runtimeState });
+      }
 
       if (method === "GET" && path === "/v1/entitlement") {
         if (!email) return json(res, 401, { error: "not_signed_in" });
@@ -751,6 +782,7 @@ export async function createDaemon(options) {
         if (!safeEqualHex(hashSecret(presented), hashSecret(mcpToken)))
           return json(res, 401, { error: "mcp_unauthorized" });
         const entitlement = installationEntitlement();
+        if (store.data.loggedOut) return json(res, 403, { error: "logged_out", state: entitlement.state });
         if (!entitlement.runtime) return json(res, 403, { error: "entitlement_locked", state: entitlement.state });
         if (runtimeState === "stopped") {
           runtime.startWorker();
@@ -1290,7 +1322,7 @@ export async function createDaemon(options) {
   const port = server.address().port;
   daemonPort = port;
   await writeDaemonInfo(dataDir, { port, pid: process.pid, startedAt: now(), mcpPort: port, mcpToken });
-  if (installationEntitlement().runtime) {
+  if (!store.data.loggedOut && installationEntitlement().runtime) {
     runtime.startWorker();
     runtimeState = "running";
   }
