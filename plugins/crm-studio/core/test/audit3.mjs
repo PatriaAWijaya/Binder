@@ -407,9 +407,8 @@ for (let round = 1; round <= 3; round += 1) {
         bulkDeleteLead.body.deleted === 1 &&
         bulkRestoreLead.body.restored === 1 &&
         bulkDeleteSegment.body.deleted === 1 &&
-        bulkDeleteScrapeSaved.body.deleted === 0 &&
-        bulkDeleteScrapeSaved.body.reasons.saved >= 1,
-      "hasil scrape tersimpan tidak ikut terhapus, leads dan database soft",
+        bulkDeleteScrapeSaved.body.deleted >= 1,
+      "kandidat tersimpan bisa dihapus dari hasil, lead tetap ada",
     );
     R(
       "Tombol simpan merah pastel beda Hapus Batch",
@@ -445,6 +444,32 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes('id="dropZone"') &&
         html.includes("Tarik file CSV atau XLSX ke sini"),
       "Import Database lewat pilih file dan drag drop",
+    );
+    R(
+      "Riwayat scrape tidak tampil kandidat tetap ada",
+      !html.includes("Riwayat scrape") &&
+        html.includes("Hasil scrape") &&
+        html.includes("Simpan ke Leads") &&
+        html.includes('id="scrapeDeleteBatchBtn"'),
+      "tab Hasil scrape hanya kandidat yang bisa ditandai",
+    );
+    R(
+      "Layout bar aksi tiga tab tertata sama",
+      html.includes(".bulk-left,.bulk-actions{display:flex;align-items:center;gap:8px") &&
+        html.includes(".bulk-actions{margin-left:auto") &&
+        html.includes(".bulkbar button{margin:0;min-height:48px") &&
+        (html.match(/class="bulk-left"/g) || []).length >= 3 &&
+        (html.match(/class="bulk-actions"/g) || []).length >= 3 &&
+        (html.match(/class="bulk-select"/g) || []).length >= 3,
+      "kiri Pilih semua dan hitungan, kanan aksi sejajar",
+    );
+    R(
+      "Pilih kandidat tersimpan satu dan semua aktif",
+      html.includes('data-saved="') &&
+        html.includes('.scrapeCandidate:checked[data-saved="0"]') &&
+        html.includes('document.querySelectorAll(".scrapeCandidate")') &&
+        !html.includes('c.saved?" disabled"'),
+      "Simpan hanya belum tersimpan, Hapus Batch semua terpilih",
     );
     R(
       "Lead manual dedupe dan ubah status batch",

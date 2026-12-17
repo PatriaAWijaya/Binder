@@ -1263,10 +1263,7 @@ Lead: ${JSON.stringify(summary)}`,
   // ---- Leads / Database (R22) ------------------------------------------
   databaseCounts() {
     return {
-      scrapeCandidates: this.data.jobs.reduce(
-        (sum, job) => sum + (job.candidates ?? []).filter((c) => !c.saved).length,
-        0,
-      ),
+      scrapeCandidates: [...this.data.jobs].reverse().find((job) => job.candidates?.length)?.candidates.length ?? 0,
       leads: this.data.leads.filter((l) => !l.deletedAt).length,
       deletedLeads: this.data.leads.filter((l) => l.deletedAt).length,
       databases: this.data.segments.filter((seg) => !seg.deletedAt).length,
@@ -1952,13 +1949,12 @@ Lead: ${JSON.stringify(summary)}`,
     if (!job || !Array.isArray(job.candidates)) throw new Error("scrape_job_not_found");
     const wanted = bulkIds(candidateIds);
     let deleted = 0;
-    const reasons = { notFound: 0, saved: 0 };
+    const reasons = { notFound: 0 };
     await this.#update((data) => {
       const stored = data.jobs.find((j) => j.id === jobId);
       for (const id of wanted) {
         const candidate = stored.candidates.find((c) => c.id === id);
         if (!candidate) reasons.notFound += 1;
-        else if (candidate.saved) reasons.saved += 1;
         else {
           stored.candidates = stored.candidates.filter((c) => c.id !== id);
           deleted += 1;
