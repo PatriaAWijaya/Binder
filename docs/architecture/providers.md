@@ -1814,6 +1814,12 @@ then select Muse for the agent. The local echo test and synthetic MCP marker rec
 `.openbot-build/muse-check/profile-mcp.mjs` and `profile-mcp-report.json`; this is not a live model
 authentication test.
 
+CRM Studio generation is a separate restricted Muse mode. It uses the selected agent account in a
+new disposable client, starts `muse serve` without shell, writes, or hooks, sends no dynamic tools
+or session MCP servers, denies unmatched tool actions, declines approvals, and cancels user-input
+requests. It does not extract the Muse credential. Broker failures return stable diagnostic codes
+only; raw provider detail stays in BINDER logs.
+
 Managed Muse downloads use the official stable-channel manifest and artifact SHA-256 values.
 The CLI remains an optional download, outside the BINDER package. BINDER does not overwrite
 provider account files or run upstream self-updaters against managed installations. Both Pi and

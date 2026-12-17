@@ -3763,10 +3763,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "ask side question", cause: failure.cause })),
   ).bind(this);
 
-  /**
-   * Answers CRM Studio through the selected agent's own provider account.
-   * No tools, session, thread, workspace, or credential leaves BINDER.
-   */
   /** Models available to the selected CRM agent, without credential data. */
   crmAgentModels(agentId: string): {
     provider: string;
@@ -3784,26 +3780,44 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { provider: agent.provider, model: agent.model, agentId: agent.id, agentName: agent.name, models };
   }
 
+  /**
+   * Answers CRM Studio through the selected agent's own provider account.
+   * The provider client is restricted, and no credential leaves BINDER.
+   */
   readonly generateCrmText = Effect.fn("AgentService.generateCrmText")(
     function* (
       this: AgentService,
       input: { agentId: string; system: string; prompt: string; maxOutputTokens: number },
     ) {
-      const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
+      const failed = (message: string, code: string) =>
+        new ProfileGenerationFailed({ cause: Object.assign(new Error(message), { code }) });
       const agent = this.listAgents().find(
         (candidate) => candidate.id === input.agentId && candidate.hiddenAt === undefined,
       );
-      if (!agent) return yield* failed(sourceText("error.agent.gone"));
-      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"));
-      yield* this.#providers.ensureProvider(agent.provider);
+      if (!agent) return yield* failed(sourceText("error.agent.gone"), "agent_missing");
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"), "provider_unavailable");
+      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"), "busy");
+      const ensured = yield* Effect.result(this.#providers.ensureProvider(agent.provider));
+      if (Result.isFailure(ensured)) {
+        logger.warn("CRM Studio provider is unavailable.", { provider: agent.provider, error: ensured.failure.cause });
+        return yield* failed(
+          sourceText("error.provider.cliNotReady", { provider: agent.provider }),
+          "provider_unavailable",
+        );
+      }
       const model = this.#agentModels(agent).find(
         (candidate) => candidate.provider === agent.provider && candidate.id === agent.model,
       );
-      if (!model) return yield* failed(sourceText("error.provider.noModel"));
-      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"));
-      const client = this.#providers.createProfileClient(agent.provider, agent.providerAccountId);
+      if (!model) return yield* failed(sourceText("error.provider.noModel"), "model_unavailable");
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"), "provider_unavailable");
+      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"), "busy");
+      const client = yield* Effect.try({
+        try: () => this.#providers.createCrmClient(agent.provider, agent.providerAccountId),
+        catch: (cause) => {
+          logger.warn("CRM Studio client could not start.", { provider: agent.provider, error: cause });
+          return failed(sourceText("error.provider.cliNotReady", { provider: agent.provider }), "provider_unavailable");
+        },
+      });
       const prompt = `${input.system}\n\n${input.prompt}\n\nJawab paling banyak ${input.maxOutputTokens} token.`;
       const text = yield* this.#profileClients
         .run(client, (cancelled) =>
@@ -3822,11 +3836,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ),
           ),
           Effect.mapError((failure) =>
-            failed(
-              failure instanceof GenerationUsageLimitError
-                ? sourceText("error.provider.usageLimitReached")
-                : sourceText("error.workflow.modelFailed"),
-            ),
+            failure instanceof GenerationUsageLimitError
+              ? failed(sourceText("error.provider.usageLimitReached"), "usage_limit")
+              : failed(sourceText("error.workflow.modelFailed"), "generation_failed"),
           ),
         );
       return { text, provider: agent.provider, model: agent.model, agentId: agent.id, agentName: agent.name };

@@ -704,14 +704,26 @@ export class ModelProvider {
       throw new Error("provider_binder_unreachable");
     }
     const result = await response.json().catch(() => ({}));
-    if (!response.ok)
+    if (!response.ok) {
+      const brokerErrors = {
+        agent_missing: "provider_binder_agent_missing",
+        busy: "provider_binder_busy",
+        provider_unavailable: "provider_binder_provider_unavailable",
+        unavailable: "provider_binder_provider_unavailable",
+        model_unavailable: "provider_binder_model_unavailable",
+        usage_limit: "provider_binder_usage_limit",
+        generation_failed: "provider_binder_generation_failed",
+        agent_failed: "provider_binder_generation_failed",
+      };
       throw new Error(
-        response.status === 429
-          ? "provider_binder_busy"
-          : response.status === 409
-            ? "provider_binder_agent_missing"
-            : "provider_binder_rejected",
+        brokerErrors[result.error] ||
+          (response.status === 429
+            ? "provider_binder_busy"
+            : response.status === 409
+              ? "provider_binder_agent_missing"
+              : "provider_binder_rejected"),
       );
+    }
     return result;
   }
 

@@ -29,6 +29,28 @@ import { crmMcpServerConfigs } from "./crm-mcp";
 import type { CrmBinderProviderSyncPayload } from "./crm-provider-sync";
 import { listenLoopback } from "./listen-loopback";
 
+const CRM_BROKER_ERROR_CODES = new Set([
+  "agent_missing",
+  "busy",
+  "provider_unavailable",
+  "model_unavailable",
+  "usage_limit",
+  "generation_failed",
+]);
+
+/** Reads only the stable code attached by AgentService. Raw provider detail stays in BINDER logs. */
+function crmBrokerErrorCode(error: unknown): string {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    const code = "code" in current ? current.code : undefined;
+    if (typeof code === "string" && CRM_BROKER_ERROR_CODES.has(code)) return code;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return "generation_failed";
+}
+
 export interface CrmStudioConnectionStatus {
   /** Standalone app found on this computer. */
   installed: boolean;
@@ -429,10 +451,21 @@ export class CrmStudioConnection {
       this.#brokerBusy = true;
       try {
         const result = await this.#generateCrmText?.({ agentId: selected.agentId, system, prompt, maxOutputTokens });
-        if (!result) return this.#brokerJson(response, 503, { error: "unavailable" });
+        if (!result) return this.#brokerJson(response, 503, { error: "provider_unavailable" });
         return this.#brokerJson(response, 200, result);
-      } catch {
-        return this.#brokerJson(response, 502, { error: "agent_failed" });
+      } catch (error) {
+        const code = crmBrokerErrorCode(error);
+        const status =
+          code === "agent_missing"
+            ? 409
+            : code === "busy" || code === "usage_limit"
+              ? 429
+              : code === "model_unavailable"
+                ? 422
+                : code === "provider_unavailable"
+                  ? 503
+                  : 502;
+        return this.#brokerJson(response, status, { error: code });
       } finally {
         this.#brokerBusy = false;
       }

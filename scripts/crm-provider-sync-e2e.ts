@@ -176,6 +176,10 @@ const connection = new CrmStudioConnection({
       credentials,
     ),
   generateCrmText: async (input) => {
+    if (input.prompt === "diagnostic")
+      throw Object.assign(new Error("raw provider detail must not surface"), {
+        cause: Object.assign(new Error("nested raw detail"), { code: "usage_limit" }),
+      });
     await new Promise((resolve) => setTimeout(resolve, 30));
     return {
       text: "OK dari agen BINDER",
@@ -243,7 +247,8 @@ const brokerPost = async (
     body: text,
   });
   const parsed = await response.json();
-  const responseBody: { text?: string; models?: unknown[] } = parsed && typeof parsed === "object" ? parsed : {};
+  const responseBody: { text?: string; models?: unknown[]; error?: string } =
+    parsed && typeof parsed === "object" ? parsed : {};
   return { status: response.status, body: responseBody };
 };
 const brokerModels = await brokerPost({ agentId: "a1", purpose: "models" });
@@ -273,6 +278,19 @@ check(
 check("Broker rejects concurrent inference as busy", busyGenerate.status === 429);
 const replay = await brokerPost({ agentId: "a1", purpose: "models" }, replayNonce);
 check("Broker rejects replayed nonce", replay.status === 401);
+const diagnostic = await brokerPost({
+  agentId: "a1",
+  purpose: "test",
+  system: "Singkat",
+  prompt: "diagnostic",
+  maxOutputTokens: 16,
+});
+check(
+  "Broker returns stable diagnostic code without raw provider detail",
+  diagnostic.status === 429 &&
+    diagnostic.body.error === "usage_limit" &&
+    !JSON.stringify(diagnostic.body).includes("raw provider detail"),
+);
 
 await connection.setAgentAccess({ agentId: "a1", enabled: false });
 check(

@@ -885,8 +885,19 @@ export class CrmRuntime {
       usage: current.usage,
       lastTest: current.lastTest,
     });
+    const previousBinder = current.binder;
+    const binderIdentityChanged =
+      previousBinder?.agentId !== binder.agentId ||
+      previousBinder?.binderProvider !== binder.binderProvider ||
+      previousBinder?.binderModel !== binder.binderModel ||
+      previousBinder?.state !== binder.state ||
+      previousBinder?.brokerUrl !== binder.brokerUrl;
     await this.#update((data) => {
       data.settings.provider = next;
+      if (binderIdentityChanged) {
+        data.settings.providerCatalogs ??= {};
+        delete data.settings.providerCatalogs.binder;
+      }
       this.#audit(data, "provider_binder_sync", {
         agentId,
         binderProvider: binder.binderProvider,
@@ -895,6 +906,12 @@ export class CrmRuntime {
         state,
       });
     });
+    if (brokerReady && binderIdentityChanged && !this.#providerCatalogStopped) {
+      // The startup check may have run before BINDER synced. Refresh only the
+      // BINDER catalogue now, without blocking the sync response or changing
+      // the selected model.
+      void this.listProviderModels({ provider: "binder" }).catch(() => {});
+    }
     return { ok: brokerReady, state, providerStatus: this.providerStatus() };
   }
 

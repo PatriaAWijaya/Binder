@@ -82,6 +82,12 @@ export interface MuseProviderOptions {
     ProviderClientOperationError
   >;
   profileGeneration?: boolean;
+  /**
+   * CRM Studio text generation through the selected agent account. This is
+   * separate from profile generation: the host starts without shell, writes,
+   * hooks, dynamic tools, or session MCP, and unmatched tool actions are denied.
+   */
+  crmGeneration?: boolean;
   /** Test seam at the owned SDK process boundary. */
   spawn?: typeof spawnMspConnection;
 }
@@ -147,6 +153,9 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     super();
     this.#cli = cli;
     this.#options = options;
+  }
+  get #restrictedGeneration(): boolean {
+    return Boolean(this.#options.profileGeneration || this.#options.crmGeneration);
   }
   get running(): boolean {
     return this.#running;
@@ -334,7 +343,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     );
 
   readonly #ensureHost = Effect.fn("MuseAgentClient.ensureHost")(function* (this: MuseAgentClient) {
-    if (this.#options.profileGeneration)
+    if (this.#options.profileGeneration && !this.#options.crmGeneration)
       return yield* providerFailure(new Error(sourceText("error.provider.museProfileUnsupported")));
     if (this.#host) return this.#host;
     // The fork starts on the next tick, so `#starting` is set before a failed launch resets it.
@@ -350,7 +359,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     const handshake = yield* providerSync(() => {
       const base = cliSpawnTarget(
         this.#cli.executable,
-        this.#options.profileGeneration
+        this.#restrictedGeneration
           ? ["serve", "--disable-shell", "--disable-write", "-c", "hooks={}", "-c", "managed_hooks_path=null"]
           : ["serve", "--trust-workspace", "--disable-sandbox"],
       );
@@ -499,7 +508,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
       return { thread: { id } };
     }
     const cwd = yield* providerSync(() => requiredString(params, "cwd"));
-    const tools = this.#options.profileGeneration ? [] : getArray(params, "dynamicTools").filter(isNamespace);
+    const tools = this.#restrictedGeneration ? [] : getArray(params, "dynamicTools").filter(isNamespace);
     const bridge = yield* this.#bridge
       .createSession(
         id,
@@ -520,7 +529,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     const setup = Effect.gen({ self: this }, function* () {
       const resolved = yield* usableMcpServers(
         agentMcpServers(
-          this.#options.profileGeneration ? [] : (this.#options.mcpServers?.(mcpAgentParam(params)) ?? []),
+          this.#restrictedGeneration ? [] : (this.#options.mcpServers?.(mcpAgentParam(params)) ?? []),
           computerUseParam(params),
         ),
         this.#options.mcpToolRuntimes?.(),
@@ -575,7 +584,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
           : {
               workspaceRoot: cwd,
               providerId: "meta",
-              approvalMode: "promptUnmatched",
+              approvalMode: this.#options.crmGeneration ? "denyUnmatched" : "promptUnmatched",
               ...(model && model !== "default" ? { modelId: model } : {}),
             }),
       }).pipe(Effect.flatMap((value) => this.#decode(MuseSession, value)));
@@ -936,7 +945,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     approval: typeof MuseApproval.Type,
     signal: AbortSignal,
   ) {
-    const response = this.#options.profileGeneration
+    const response = this.#restrictedGeneration
       ? { decision: "decline" }
       : yield* this.#requests.call(
           "item/commandExecution/requestApproval",
@@ -969,6 +978,10 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     input: typeof MuseUserInput.Type,
     signal: AbortSignal,
   ) {
+    if (this.#restrictedGeneration) {
+      yield* this.#command("userInput/cancel", { sessionId: thread.id, userInputId: input.userInputId });
+      return;
+    }
     const result = yield* this.#requests.call(
       "item/tool/requestUserInput",
       {
