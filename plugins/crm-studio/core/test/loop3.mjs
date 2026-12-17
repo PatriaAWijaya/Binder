@@ -209,6 +209,13 @@ for (let round = 1; round <= 3; round += 1) {
     );
     const setting = await api("/v1/setting", { token });
     check(
+      "provider setting status plain, no key",
+      setting.body.tabs.includes("provider") &&
+        setting.body.providerStatus.providers.length === 6 &&
+        setting.body.providerStatus.keySet === false &&
+        !JSON.stringify(setting.body.providerStatus).includes("providerApiKey"),
+    );
+    check(
       "channel status plain, no raw codes",
       !JSON.stringify(setting.body.channels).includes("not_configured") &&
         setting.body.channels.whatsapp.label.length > 0 &&
@@ -258,7 +265,14 @@ for (let round = 1; round <= 3; round += 1) {
         "Sudah punya akun",
       ].every((t) => ui.els.page.innerHTML.includes(t)) &&
         !ui.els.page.innerHTML.includes("Masuk sebagai owner") &&
-        !appServed.includes("owner-login"),
+        !appServed.includes("owner-login") &&
+        ui.els.page.innerHTML.includes("/ tahun") &&
+        !ui.els.page.innerHTML.includes("/ channel") &&
+        !appServed.includes("PPN") &&
+        appServed.includes("grid-template-columns:repeat(3,minmax(260px,1fr))") &&
+        appServed.includes("@media(max-width:980px){.plan-grid{grid-template-columns:minmax(0,1fr)}") &&
+        appServed.includes(".plan-card:hover,.plan-card:focus-within{transform:scale(1.03)") &&
+        appServed.includes("@media(prefers-reduced-motion:reduce)"),
     );
 
     // Nonowner: registration done, no payment yet -> locked rail, transfer order.

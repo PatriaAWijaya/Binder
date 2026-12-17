@@ -29,6 +29,12 @@ export const messages = {
   "plugin.crmStudio.entitlementNone": "Lisensi: belum aktif. Registrasi dan bayar di aplikasi standalone.",
   "plugin.crmStudio.mcpConnected": "MCP tools untuk agen: terhubung (6 plugin)",
   "plugin.crmStudio.mcpDisconnected": "MCP tools untuk agen: belum terhubung",
+  "plugin.crmStudio.agentsTitle": "Agen",
+  "plugin.crmStudio.agentWorking": "Bekerja",
+  "plugin.crmStudio.agentIdle": "Siaga",
+  "plugin.crmStudio.agentHidden": "Tersembunyi",
+  "plugin.crmStudio.agentAccessLabel": "CRM Studio MCP untuk {name}",
+  "plugin.crmStudio.agentAccessFailed": "Gagal menyimpan. Coba lagi.",
   "plugin.crmStudio.openStandalone": "Buka aplikasi CRM Studio",
   "plugin.crmStudio.downloadStandalone": "Unduh aplikasi CRM Studio",
   "plugin.crmStudio.openedStandalone":

@@ -110,8 +110,9 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
     return (button: HTMLElement) => openServerSettings(server.id, button, "providers");
   };
   /**
-   * Only an owner or admin reads the CRM, an older joined server has no CRM routes, and the CRM shows
-   * only while Server Settings > Experimental turns it on.
+   * CRM Studio Manager shows to the owner account only: the host answers
+   * `crmEnabled` from its owner check, with no Experimental switch in the
+   * way. An older joined server has no CRM routes.
    */
   const crmShown = () => serverCanAdminister(activeServer(), CRM_CAPABILITY) && usage.crmEnabled() === true;
   /** The CRM button of the page rail. A named function, not a ternary prop. */

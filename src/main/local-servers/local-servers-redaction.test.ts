@@ -115,6 +115,8 @@ function servers(
       apiOrigin: "https://api.openbot.run",
       requestAuthorized: () => Effect.succeed(null),
       downloadAuthorized: () => Effect.succeed(new Uint8Array()),
+      accountFacts: () => null,
+      verifyFreshAccount: async () => null,
     },
     command: { executable: "/Applications/BINDER.app/Contents/MacOS/BINDER", args: [] },
     trash: () => Promise.resolve(),

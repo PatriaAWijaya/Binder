@@ -44,6 +44,7 @@ export const messages = {
   "error.crm.sourceKeySaveFailed": "BINDER tidak dapat menyimpan kunci Stripe di komputer ini.",
   "error.crm.managementOwnerOnly": "CRM Studio Manager hanya untuk akun owner.",
   "error.crm.off":
-    "CRM Studio Manager mati. Pemilik atau admin dapat menyalakannya di Pengaturan Server > Experimental.",
+    "Agen belum dapat memakai CRM Studio Manager. Owner dapat menyalakannya di Pengaturan Server > Experimental.",
   "error.crm.settingsSaveFailed": "BINDER tidak dapat menyimpan pengaturan CRM Studio Manager di server ini.",
+  "error.crm.agentAccessNotEntitled": "Lisensi CRM Studio belum aktif.",
 } as const satisfies PartialTranslation<typeof source>;

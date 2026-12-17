@@ -20,6 +20,12 @@
  * each read to stdout, and the desktop app makes it with its own session and writes the answer to the
  * control pipe (`LocalServerMarketplace`).
  *
+ * CRM Studio Manager is owner-only and its gate reads the signed-in account, which this process
+ * does not have. The desktop app writes the account facts (email and verified claim, never a
+ * token) to the control pipe when it signs in or out, and answers a fresh-proof request by
+ * validating its own session against `/v1/me` (`LocalServerAccount`). Without that relay the
+ * owner gate in this process could never pass and the Manager rail stayed hidden.
+ *
  * A quit of the desktop app stops this process. So that `Cmd + Q` asks for a hold while an agent here
  * works, this process writes the agents that work to stdout each time the list changes.
  */
@@ -43,6 +49,8 @@ export const LOCAL_SERVER_OWNER_USERNAME = "owner";
 export const LOCAL_SERVER_READY_PREFIX = "OPENBOT_LOCAL_SERVER_READY ";
 /** The stdout line that asks the parent for this server's account directory. It holds no data. */
 export const LOCAL_SERVER_MEMBERS_REQUEST = "OPENBOT_LOCAL_SERVER_REQUEST members";
+/** The stdout line that asks the parent for a fresh account proof. It holds no data. */
+export const LOCAL_SERVER_ACCOUNT_REQUEST = "OPENBOT_LOCAL_SERVER_REQUEST account";
 /** The prefix of the stdout line that lists the agents that work now, as JSON. */
 export const LOCAL_SERVER_WORKING_PREFIX = "OPENBOT_LOCAL_SERVER_WORKING ";
 /** A turn and its stream send many events. One read of the working agents follows each burst. */
@@ -51,6 +59,8 @@ const LOCAL_SERVER_WORKING_DELAY_MS = 100;
 const LOCAL_SERVER_MEMBERS_TIMEOUT_MS = 30_000;
 /** The prefix of a stdout line that asks the parent for a Marketplace read. It holds no secret. */
 const LOCAL_SERVER_MARKETPLACE_REQUEST_PREFIX = "OPENBOT_LOCAL_SERVER_REQUEST marketplace ";
+/** How long a fresh account proof waits for the parent's answer. */
+const LOCAL_SERVER_ACCOUNT_TIMEOUT_MS = 30_000;
 /** How long a Marketplace read waits for the parent's answer: longer than the parent's 30 s download limit. */
 const LOCAL_SERVER_MARKETPLACE_TIMEOUT_MS = 60_000;
 
@@ -117,6 +127,16 @@ const localServerCommandSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal("unpublish") }),
   Schema.Struct({ type: Schema.Literal("members"), members: Schema.Unknown }),
   Schema.Struct({ type: Schema.Literal("members-unavailable") }),
+  // The signed-in account facts of the desktop app, or a null email while it
+  // is signed out. Facts only: no session token ever crosses this pipe.
+  Schema.Struct({
+    type: Schema.Literal("account"),
+    email: Schema.NullOr(Schema.String),
+    emailVerified: Schema.optional(Schema.Boolean),
+    // True only for the answer to a fresh-proof request. A pushed sign-in
+    // change updates the cache but never settles a waiting fresh proof.
+    fresh: Schema.optional(Schema.Boolean),
+  }),
   // The answer to one Marketplace read: `error` when it failed, else `bytes` (base64) for a file, else `value`.
   Schema.Struct({
     type: Schema.Literal("marketplace"),
@@ -138,6 +158,74 @@ export function formatLocalServerCommand(command: LocalServerCommand): string {
 
 export function formatLocalServerMembersRequest(): string {
   return `${LOCAL_SERVER_MEMBERS_REQUEST}\n`;
+}
+
+export function formatLocalServerAccountRequest(): string {
+  return `${LOCAL_SERVER_ACCOUNT_REQUEST}\n`;
+}
+
+/** The account facts the parent relays: email and its verified claim. */
+export interface LocalServerAccountFacts {
+  email: string;
+  emailVerified?: boolean;
+}
+
+/**
+ * The signed-in account of the desktop app, relayed to this server. Cached
+ * facts answer menu visibility; `verifyFresh` asks the parent to validate
+ * its session against `/v1/me` now and waits for the answer, so a sensitive
+ * owner check in this process rests on a fresh proof, not on the cache.
+ * Requests that wait at the same time share one answer. A timeout or a
+ * signed-out answer fails closed.
+ */
+export class LocalServerAccount {
+  readonly #request: () => void;
+  #cached: LocalServerAccountFacts | null = null;
+  #pending: Deferred.Deferred<LocalServerAccountFacts | null> | null = null;
+
+  constructor(request: () => void) {
+    this.#request = request;
+  }
+
+  email(): string | null {
+    return this.#cached?.email ?? null;
+  }
+
+  emailVerified(): boolean | undefined {
+    return this.#cached?.emailVerified;
+  }
+
+  async verifyFresh(): Promise<LocalServerAccountFacts | null> {
+    let pending = this.#pending;
+    if (!pending) {
+      pending = Deferred.makeUnsafe<LocalServerAccountFacts | null>();
+      this.#pending = pending;
+      this.#request();
+    }
+    const current = pending;
+    try {
+      return await Effect.runPromise(
+        Deferred.await(current).pipe(
+          Effect.timeoutOrElse({
+            duration: LOCAL_SERVER_ACCOUNT_TIMEOUT_MS,
+            orElse: () => Effect.succeed(null),
+          }),
+        ),
+      );
+    } finally {
+      if (this.#pending === current) this.#pending = null;
+    }
+  }
+
+  /** The parent's account facts, asked for or pushed on a sign-in change. */
+  answer(facts: LocalServerAccountFacts | null, fresh = false): void {
+    this.#cached = facts;
+    if (!fresh) return;
+    const pending = this.#pending;
+    if (!pending) return;
+    this.#pending = null;
+    Deferred.doneUnsafe(pending, Exit.succeed(facts));
+  }
 }
 
 /** Null for a line that is not a command, so a stray line does nothing. */
@@ -376,6 +464,8 @@ export interface StartLocalServerChildOptions {
   host: Pick<HostService, "startLoopbackOnly" | "applyAccountDirectory">;
   /** The reads of the account directory that wait for the parent. */
   members: Pick<LocalServerMembers, "answer">;
+  /** The relayed signed-in account facts of the desktop app. */
+  account: Pick<LocalServerAccount, "answer">;
   /** The Marketplace reads that wait for the parent. */
   marketplace: Pick<LocalServerMarketplace, "answer">;
   writeReady: (line: string) => void;
@@ -398,6 +488,7 @@ export const startLocalServerChild = Effect.fn("LocalServerChild.start")(functio
   readCommands,
   publisher,
   members,
+  account,
   marketplace,
   warn,
 }: StartLocalServerChildOptions) {
@@ -418,6 +509,18 @@ export const startLocalServerChild = Effect.fn("LocalServerChild.start")(functio
     if (!command) return;
     if (command.type === "marketplace") {
       marketplace.answer(command);
+      return;
+    }
+    if (command.type === "account") {
+      account.answer(
+        command.email === null
+          ? null
+          : {
+              email: command.email,
+              ...(command.emailVerified === undefined ? {} : { emailVerified: command.emailVerified }),
+            },
+        command.fresh === true,
+      );
       return;
     }
     if (command.type === "members-unavailable") {

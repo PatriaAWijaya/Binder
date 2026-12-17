@@ -1,14 +1,15 @@
 // CRM Studio connection panel on the Marketplace plugin page. CRM Studio has
 // its own standalone UI; BINDER only shows the connection: daemon status,
-// licence status, the six MCP tools for agents, a button that opens the
+// licence status, the six MCP tools for agents, the Agent list where the
+// user picks which agents use CRM Studio MCP, a button that opens the
 // standalone app, and install guidance when it is absent. No Dashboard,
 // Database, Campaign, Chat, Setting, WhatsApp, scrape, posting, licence or
 // migration surface lives in BINDER.
 
-import type { CrmStudioStatus } from "@openbot/contracts/ipc";
-import { Button } from "@openbot/ui";
+import type { CrmStudioAgentRow, CrmStudioStatus } from "@openbot/contracts/ipc";
+import { Button, Switch } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
-import { createSignal, onCleanup, onSettled, Show } from "solid-js";
+import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { appPort } from "../../../app-port";
 import { CRM_STUDIO_DOWNLOAD_URL } from "../../settings/marketplace-crm-connect";
 
@@ -20,10 +21,18 @@ const ENTITLEMENT_KEY = {
   none: "plugin.crmStudio.entitlementNone",
 } as const;
 
+const AGENT_STATUS_KEY = {
+  working: "plugin.crmStudio.agentWorking",
+  idle: "plugin.crmStudio.agentIdle",
+  hidden: "plugin.crmStudio.agentHidden",
+} as const;
+
 export function CrmStudioConnectionSection() {
   const { t } = useText();
   const [status, setStatus] = createSignal<CrmStudioStatus | null>(null);
   const [busy, setBusy] = createSignal(false);
+  const [savingAgent, setSavingAgent] = createSignal<string | null>(null);
+  const [saveFailed, setSaveFailed] = createSignal(false);
 
   const refresh = async () => {
     try {
@@ -66,6 +75,24 @@ export function CrmStudioConnectionSection() {
       setBusy(false);
     }
   };
+  // Main gates the choice on entitlement and applies it to the agents'
+  // MCP tools at once. The returned snapshot is the saved truth.
+  const setAgentEnabled = async (agent: CrmStudioAgentRow, enabled: boolean) => {
+    setSavingAgent(agent.agentId);
+    setSaveFailed(false);
+    try {
+      setStatus(await appPort().setCrmStudioAgentAccess({ agentId: agent.agentId, enabled }));
+    } catch {
+      setSaveFailed(true);
+      await refresh();
+    } finally {
+      setSavingAgent(null);
+    }
+  };
+  const entitled = () => {
+    const entitlement = connection()?.entitlement;
+    return entitlement === "owner" || entitlement === "active" || entitlement === "grace";
+  };
 
   return (
     <section aria-label={t("plugin.crmStudio.connectionTitle")}>
@@ -93,6 +120,32 @@ export function CrmStudioConnectionSection() {
               {conn().mcpConnected ? t("plugin.crmStudio.mcpConnected") : t("plugin.crmStudio.mcpDisconnected")}
               {conn().mcpPluginIds.length > 0 ? ` (${conn().mcpPluginIds.join(", ")})` : ""}
             </p>
+            <Show when={(conn().agents ?? []).length > 0}>
+              <h4>{t("plugin.crmStudio.agentsTitle")}</h4>
+              <Show when={saveFailed()}>
+                <p>{t("plugin.crmStudio.agentAccessFailed")}</p>
+              </Show>
+              <ul class="crm-agent-list">
+                <For each={conn().agents ?? []}>
+                  {(agent) => (
+                    <li class="crm-agent-row">
+                      <span class="crm-agent-row-text">
+                        <span>{agent.name}</span>
+                        <span class="crm-agent-row-detail">
+                          {agent.provider} · {agent.model} · {t(AGENT_STATUS_KEY[agent.status])}
+                        </span>
+                      </span>
+                      <Switch
+                        aria-label={t("plugin.crmStudio.agentAccessLabel", { name: agent.name })}
+                        checked={agent.enabled}
+                        disabled={!entitled() || savingAgent() !== null}
+                        onChange={(enabled: boolean) => void setAgentEnabled(agent, enabled)}
+                      />
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
             <Show
               when={conn().installed}
               fallback={

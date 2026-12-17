@@ -455,9 +455,11 @@ try {
     return { member: member.status, withoutCapability: old.status, get: read.status };
   });
 
-  await step("switch: the CRM is off by default, a member cannot turn it on, and the owner turns it on", async () => {
+  await step("switch: owner visible with agents switch off, member refused, owner turns agents on", async () => {
     const before = await ok(CRM_ROUTES.settings, ownerToken, {}, decodeRemoteCrmSettings);
-    assert.equal(before.enabled, false);
+    // Owner visibility never depends on the Experimental switch or its file.
+    assert.equal(before.enabled, true);
+    assert.equal(before.agentsEnabled, false);
     // An agent reads nothing while the CRM is off, and learns where to turn it on.
     const refused = await Effect.runPromise(Effect.flip(current().crm.agentCustomer("any-agent", "any-customer")));
     assert.equal(refused.message, sourceText("error.crm.off"));
@@ -465,9 +467,17 @@ try {
     assert.equal(member.status, 403, JSON.stringify(member.body));
     const memberRead = await wire(CRM_ROUTES.settings, memberToken, {});
     assert.equal(memberRead.status, 403, JSON.stringify(memberRead.body));
-    const on = await ok(CRM_ROUTES.setSettings, ownerToken, { enabled: true }, decodeRemoteCrmSettings);
+    const on = await ok(
+      CRM_ROUTES.setSettings,
+      ownerToken,
+      { enabled: true, agentsEnabled: true },
+      decodeRemoteCrmSettings,
+    );
     assert.equal(on.enabled, true);
-    assert.equal((await ok(CRM_ROUTES.settings, ownerToken, {}, decodeRemoteCrmSettings)).enabled, true);
+    assert.equal(on.agentsEnabled, true);
+    const after = await ok(CRM_ROUTES.settings, ownerToken, {}, decodeRemoteCrmSettings);
+    assert.equal(after.enabled, true);
+    assert.equal(after.agentsEnabled, true);
     // The next launch reads the switch from its file.
     const saved = createCrmPreferenceStore(crmPreferencePath);
     await Effect.runPromise(saved.load());

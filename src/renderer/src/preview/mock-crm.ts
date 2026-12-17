@@ -94,7 +94,8 @@ export function mockCrm(seed: MockCrmSeed, emit: () => void): BINDERDesktopApi["
   let privateFields: CrmPrivateField[] = [...(seed.privateFields ?? [])];
   let agentIds: string[] = [...(seed.agentIds ?? [])];
   let sources: CrmSource[] = structuredClone(seed.sources ?? []);
-  let enabled = seed.enabled ?? true;
+  const enabled = seed.enabled ?? true;
+  let agentsEnabled = true;
   const activity: CrmActivity[] = [];
   let customerNumber = Math.max(0, ...[...customers.values()].map((customer) => customer.number));
   let invoiceNumber = Math.max(0, ...[...payments.values()].map((payment) => payment.number));
@@ -520,13 +521,14 @@ export function mockCrm(seed: MockCrmSeed, emit: () => void): BINDERDesktopApi["
       emit();
       return { ok: true, id: null };
     },
-    settings: async () => ({ enabled }),
+    settings: async () => ({ enabled, agentsEnabled }),
     setSettings: async (input) => {
-      if (input.enabled !== enabled) {
-        enabled = input.enabled;
+      const next = input.agentsEnabled ?? input.enabled;
+      if (next !== agentsEnabled) {
+        agentsEnabled = next;
         emit();
       }
-      return { enabled };
+      return { enabled, agentsEnabled };
     },
   };
 }

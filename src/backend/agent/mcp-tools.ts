@@ -2,6 +2,7 @@ import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type AgentAccess,
+  crmMcpServerIdFor,
   MCP_TRANSPORTS,
   type McpServerConfig,
   type McpSignInState,
@@ -313,11 +314,22 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
       const signIns = servers.signIns();
       return openBotToolResult({
         servers: [
-          ...servers.list().map((config) => ({
-            ...describeServer(config, signIns),
-            forYou: servers.allowsAgent(config.id, call.agentId),
-          })),
-          ...servers.builtIn().map(describeBuiltInServer),
+          ...servers.list().map((config) => {
+            const crmId = crmMcpServerIdFor(config);
+            return {
+              ...describeServer(config, signIns),
+              // A saved CRM Studio row also needs the per-agent CRM choice.
+              forYou:
+                servers.allowsAgent(config.id, call.agentId) &&
+                (crmId === null || crmId === config.id || servers.allowsAgent(crmId, call.agentId)),
+            };
+          }),
+          // A CRM Studio plugin the user turned off for this agent is not
+          // listed for it. Other built-in servers list for each agent.
+          ...servers
+            .builtIn()
+            .filter((config) => crmMcpServerIdFor(config) === null || servers.allowsAgent(config.id, call.agentId))
+            .map(describeBuiltInServer),
         ],
       });
     }

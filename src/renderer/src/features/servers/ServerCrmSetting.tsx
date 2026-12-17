@@ -5,9 +5,9 @@ import { createCrmEnabled } from "../crm/crm-enabled";
 import type { CrmHost } from "../crm/crm-port";
 
 /**
- * Server Settings > Experimental: whether the server shows its CRM (`crm-v1`). Off hides the CRM page,
- * refuses the CRM tools of the agents and stops the payment source sync; the data stays. The host
- * checks the role again.
+ * Server Settings > Experimental: whether agents may use CRM Studio Manager and payment sources
+ * sync. The Manager itself always shows to the owner account; this switch never hides it. The
+ * host checks the owner again.
  */
 export function ServerCrmSetting(props: {
   host: CrmHost;
@@ -22,10 +22,10 @@ export function ServerCrmSetting(props: {
         <ItemTitle id="server-settings-crm-label">{t("server.settings.experimentalCrm")}</ItemTitle>
         <ItemDescription>{t("server.settings.experimentalCrmDescription")}</ItemDescription>
       </ItemContent>
-      <Show when={crm.enabled() !== undefined}>
+      <Show when={crm.agentsEnabled() !== undefined}>
         <ItemActions>
           <Switch
-            checked={crm.enabled() === true}
+            checked={crm.agentsEnabled() === true}
             disabled={props.disabled}
             onChange={(enabled) => void props.run("crm", () => crm.set(enabled))}
             aria-labelledby="server-settings-crm-label"

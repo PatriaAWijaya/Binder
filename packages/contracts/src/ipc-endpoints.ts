@@ -241,6 +241,7 @@ import type {
   SentMessageStats,
   SetAnalyticsPreferenceInput,
   SetCompanySignInEnabledInput,
+  SetCrmStudioAgentAccessInput,
   TestCompanySignInInput,
   TestCompanySignInResult,
   UpdatePreference,
@@ -1085,6 +1086,11 @@ export const IPC_ENDPOINTS = {
     openCrmStudio: request<undefined, CrmStudioStatus>()("app:open-crm-studio"),
     getCrmMcpPlugins: request<undefined, CrmMcpPluginsStatus>()("app:get-crm-mcp-plugins"),
     setCrmStudioSuspend: request<CrmStudioSuspendInput, CrmStudioSuspendResult>()("app:set-crm-studio-suspend"),
+    // Per-agent CRM Studio MCP choice. Local only: the daemon and the agents
+    // are on this computer. Main gates it on entitlement, owner or paid.
+    setCrmStudioAgentAccess: request<SetCrmStudioAgentAccessInput, CrmStudioStatus>()(
+      "app:set-crm-studio-agent-access",
+    ),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(
       "app:set-external-link-preference",

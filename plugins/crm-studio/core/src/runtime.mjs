@@ -31,6 +31,7 @@ import {
   scoreCandidate,
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
+import { DEFAULT_PROVIDER_SETTINGS, ModelProvider, normalizeProviderSettings } from "./provider.mjs";
 import { SocialLinks } from "./social.mjs";
 import { JsonStore } from "./store.mjs";
 
@@ -43,7 +44,7 @@ export const STAGE_LABELS = Object.freeze({
   blokir: "Blokir",
   tidak_valid: "Tidak valid",
 });
-export const SETTING_TABS = Object.freeze(["channel", "scrape", "queue", "migration"]);
+export const SETTING_TABS = Object.freeze(["channel", "provider", "scrape", "queue", "migration"]);
 export const CHANNEL_DEFS = Object.freeze([
   { id: "whatsapp", name: "WhatsApp", available: true },
   { id: "telegram", name: "Telegram", available: true },
@@ -395,6 +396,7 @@ const INITIAL = {
     data: {},
     scrape: { mapsProvider: "", socialProvider: "", provider: "", actor: "", googleCx: "" },
     queue: { ...DEFAULT_QUEUE_SETTINGS },
+    provider: { ...DEFAULT_PROVIDER_SETTINGS },
     scheduled: {},
     licence: {},
     mcp: {},
@@ -435,6 +437,7 @@ export class CrmRuntime {
     this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
     this.#random = random;
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
+    this.provider = new ModelProvider(secrets, { now, fetchImpl });
     this.social = new SocialLinks(secrets, {
       now,
       fetchImpl,
@@ -491,6 +494,84 @@ export class CrmRuntime {
             ? `Menunggu interval antar pesan sampai ${new Date(nextSendAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB.`
             : "Siap mengirim.",
     };
+  }
+
+  providerSettings() {
+    return normalizeProviderSettings(this.data.settings.provider);
+  }
+
+  providerStatus() {
+    return this.provider.status(this.providerSettings());
+  }
+
+  async providerGenerate(purpose, system, prompt, maxOutputTokens = null) {
+    const result = await this.provider.generate(this.providerSettings(), { purpose, system, prompt, maxOutputTokens });
+    await this.#update((data) => {
+      data.settings.provider = { ...normalizeProviderSettings(data.settings.provider), usage: result.usage };
+      this.#audit(data, "provider_call", {
+        purpose,
+        provider: result.provider,
+        model: result.model,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        costUsd: result.costUsd,
+      });
+    });
+    return result;
+  }
+
+  async testProvider() {
+    const result = await this.provider.test(this.providerSettings());
+    await this.#update((data) => {
+      data.settings.provider = {
+        ...normalizeProviderSettings(data.settings.provider),
+        usage: result.usage,
+        lastTest: { ok: true, at: this.#now(), provider: result.provider, model: result.model, label: result.label },
+      };
+      this.#audit(data, "provider_test", { provider: result.provider, model: result.model, ok: true });
+    });
+    return { ok: true, label: result.label, providerStatus: this.providerStatus() };
+  }
+
+  async listProviderModels() {
+    return this.provider.listModels(this.providerSettings());
+  }
+
+  async aiSegmentLeads(goal = "") {
+    const leads = this.data.leads
+      .filter((lead) => lead.stage !== "blokir" && lead.stage !== "tidak_valid")
+      .slice(0, 200);
+    if (!leads.length) throw new Error("lead_not_found");
+    const summary = leads.map((lead) => ({
+      id: lead.id,
+      name: lead.name,
+      city: lead.city,
+      category: lead.category,
+      stage: lead.stage,
+      score: lead.score,
+      hasPhone: Boolean(lead.phone),
+      hasEmail: Boolean(lead.email),
+      hasWebsite: Boolean(lead.website),
+    }));
+    const result = await this.providerGenerate(
+      "segmentation",
+      'Kamu memilih segmen lead CRM. Jawab hanya JSON valid tanpa markdown: {"name":"...","leadIds":["..."]}. Pilih lead yang paling relevan, maksimum 100. Jangan mengarang id.',
+      `Tujuan: ${String(goal || "Segmen lead paling siap dihubungi")}
+Lead: ${JSON.stringify(summary)}`,
+    );
+    let parsed;
+    try {
+      parsed = JSON.parse(result.text.replaceAll("```json", "").replaceAll("```", "").trim());
+    } catch {
+      throw new Error("provider_empty_response");
+    }
+    const allowed = new Set(leads.map((lead) => lead.id));
+    const leadIds = [
+      ...new Set(Array.isArray(parsed.leadIds) ? parsed.leadIds.filter((id) => allowed.has(id)) : []),
+    ].slice(0, 100);
+    if (!leadIds.length) throw new Error("provider_empty_response");
+    const segment = await this.segmentLeads({ name: String(parsed.name || "Segmen AI").slice(0, 120), leadIds });
+    return { segment, provider: result.provider, model: result.model, costUsd: result.costUsd };
   }
 
   #randomIntervalMs(settings = this.queueSettings()) {
@@ -1324,6 +1405,27 @@ export class CrmRuntime {
     const batchSize = Number(this.data.settings.queue.batchSize ?? 20);
     let drafted = 0;
     let queued = 0;
+    const aiTexts = new Map();
+    if (!String(campaign.template || "").trim() && this.providerStatus().configured) {
+      const already = new Set([
+        ...this.data.drafts.filter((d) => d.campaignId === campaignId).map((d) => d.leadId),
+        ...this.data.outbox.filter((o) => o.campaignId === campaignId).map((o) => o.leadId),
+      ]);
+      const pending = campaign.leadIds.filter((id) => !already.has(id));
+      const targets = campaign.firstBatchApproved ? pending : pending.slice(0, batchSize);
+      for (const leadId of targets) {
+        const lead = this.data.leads.find((item) => item.id === leadId);
+        if (!lead || lead.stage === "blokir" || lead.stage === "tidak_valid") continue;
+        const result = await this.providerGenerate(
+          "campaign_draft",
+          "Tulis pesan WhatsApp singkat Bahasa Indonesia, sopan, satu ajakan jelas, tanpa klaim palsu, tanpa markdown.",
+          `Campaign: ${campaign.name}
+Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.category || "-"}, tahap ${lead.stage}.`,
+          220,
+        );
+        aiTexts.set(leadId, result.text);
+      }
+    }
     await this.#update((data) => {
       const stored = data.campaigns.find((c) => c.id === campaignId);
       const already = new Set([
@@ -1340,7 +1442,8 @@ export class CrmRuntime {
             campaignId,
             leadId,
             channel: stored.channel,
-            text: this.#render(stored.template, lead) + (stored.link ? `\n${stored.link}` : ""),
+            text:
+              (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : ""),
             state: "pending_approval",
             createdAt: this.#now(),
           });
@@ -1356,7 +1459,8 @@ export class CrmRuntime {
             campaignId,
             leadId,
             channel: stored.channel,
-            text: this.#render(stored.template, lead) + (stored.link ? `\n${stored.link}` : ""),
+            text:
+              (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : ""),
             state: "queued",
             reason: null,
             createdAt: this.#now(),
@@ -1464,6 +1568,18 @@ export class CrmRuntime {
   async draftFollowup(leadId, text = null) {
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
+    let generated = null;
+    if (!String(text || "").trim() && this.providerStatus().configured) {
+      const thread = this.data.threads.filter((item) => item.leadId === leadId).slice(-3);
+      generated = await this.providerGenerate(
+        "chat_draft",
+        "Tulis draf balasan WhatsApp singkat Bahasa Indonesia, sopan, membantu, satu ajakan jelas, tanpa klaim palsu, tanpa markdown.",
+        `Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.category || "-"}, tahap ${lead.stage}.
+Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(-5) ?? []))}`,
+        260,
+      );
+      text = generated.text;
+    }
     const draft = {
       id: randomUUID(),
       campaignId: null,
@@ -1472,6 +1588,8 @@ export class CrmRuntime {
       text: text ?? this.#render("", lead),
       state: "pending_approval",
       createdAt: this.#now(),
+      provider: generated?.provider ?? null,
+      model: generated?.model ?? null,
     };
     await this.#update((data) => data.drafts.push(draft));
     return draft;
@@ -2207,7 +2325,8 @@ export class CrmRuntime {
   getSettings(entitlement = null) {
     return {
       tabs: SETTING_TABS,
-      settings: { ...this.data.settings, queue: this.queueSettings() },
+      settings: { ...this.data.settings, queue: this.queueSettings(), provider: this.providerSettings() },
+      providerStatus: this.providerStatus(),
       queueStatus: this.queueStatus(),
       killSwitch: this.data.killSwitch,
       channels: this.channelStatus(),
@@ -2221,6 +2340,18 @@ export class CrmRuntime {
     if (!SETTING_TABS.includes(tab)) throw new Error(`unknown_setting_tab:${tab}`);
     const clean = { ...(values ?? {}) };
     if (tab === "queue") Object.assign(clean, normalizeQueueSettings({ ...this.data.settings.queue, ...clean }));
+    if (tab === "provider") {
+      const { apiKey, deleteApiKey, ...rest } = clean;
+      if (deleteApiKey) delete this.#secrets.providerApiKey;
+      else if (String(apiKey || "").trim()) this.#secrets.providerApiKey = String(apiKey).trim();
+      const current = this.providerSettings();
+      Object.assign(
+        clean,
+        normalizeProviderSettings({ ...current, ...rest, usage: current.usage, lastTest: current.lastTest }),
+      );
+      delete clean.apiKey;
+      delete clean.deleteApiKey;
+    }
     // Secrets never land in runtime-state.json; presence flags only.
     for (const key of Object.keys(clean)) {
       if (/token|key|secret|password/i.test(key)) {
@@ -2229,6 +2360,7 @@ export class CrmRuntime {
         delete clean[key];
       }
     }
+    if (tab === "provider") clean.apiKeySet = Boolean(this.#secrets.providerApiKey);
     await this.#update((data) => {
       data.settings[tab] = { ...data.settings[tab], ...clean };
       this.#audit(data, "setting_updated", { tab });

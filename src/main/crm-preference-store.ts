@@ -6,8 +6,10 @@ import { CrmError, type CrmSettingsStore } from "../backend/crm/crm-handle";
 import { PreferenceStore } from "./preference-file";
 
 /**
- * The CRM switch of this server, in Server Settings > Experimental. A file without the switch reads
- * as the default, off. The CRM reads it on each agent call and each sync tick, so a change applies at once.
+ * The agents switch of this server, in Server Settings > Experimental: agent tools and payment
+ * sync only. Manager visibility for the owner never reads this file, so a missing file in one
+ * userData folder cannot hide the rail. A file without the switch reads as off. The CRM reads it
+ * on each agent call and each sync tick, so a change applies at once.
  */
 export function createCrmPreferenceStore(path: string): PreferenceStore<CrmSettings> {
   return new PreferenceStore({

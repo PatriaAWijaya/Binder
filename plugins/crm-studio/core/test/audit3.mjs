@@ -32,6 +32,31 @@ for (let round = 1; round <= 3; round += 1) {
     authorityKeyFile: keyFile,
     publicKeyHex: publicHex,
     deviceId: `audit-device-${round}`,
+    fetchImpl: async (url, init = {}) => {
+      if (String(url).endsWith("/models"))
+        return { ok: true, status: 200, json: async () => ({ data: [{ id: "model-audit" }] }) };
+      if (String(url).includes("provider.example")) {
+        const body = JSON.parse(init.body || "{}");
+        const prompt = body.messages?.[1]?.content ?? "";
+        const leadId = prompt.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/)?.[0];
+        const text = prompt.includes("Tujuan:")
+          ? JSON.stringify({ name: "Segmen AI Audit", leadIds: [leadId, "id-karangan"] })
+          : prompt.includes("Campaign:")
+            ? "Halo, draf campaign AI audit."
+            : prompt.includes("Percakapan terakhir")
+              ? "Terima kasih, draf chat AI audit."
+              : "OK";
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            choices: [{ message: { content: text } }],
+            usage: { prompt_tokens: 50, completion_tokens: 10 },
+          }),
+        };
+      }
+      throw new Error("synthetic_unreachable");
+    },
     authFetch: async (url, init) => {
       const body = JSON.parse(init.body);
       if (url.endsWith("/v1/auth/email/start"))
@@ -77,7 +102,15 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("Rp1.000.000") &&
         html.includes("Rp1.500.000") &&
         !html.includes("Masuk sebagai owner") &&
-        !html.includes("owner-login"),
+        !html.includes("owner-login") &&
+        html.includes("<span>/ tahun</span>") &&
+        !html.includes("/ tahun / channel") &&
+        !html.includes("PPN") &&
+        html.includes("grid-template-columns:repeat(3,minmax(260px,1fr))") &&
+        html.includes("width:min(100%,1680px)") &&
+        html.includes("@media(max-width:980px){.plan-grid{grid-template-columns:minmax(0,1fr)}") &&
+        html.includes(".plan-card:hover,.plan-card:focus-within{transform:scale(1.03)") &&
+        html.includes("@media(prefers-reduced-motion:reduce)"),
     );
     R(
       "Tombol login/registrasi/back/order/proof/activate terhubung",
@@ -435,7 +468,7 @@ for (let round = 1; round <= 3; round += 1) {
     );
     R(
       "Tab Setting berfungsi, menu pajangan Lisensi dan Plugin MCP hilang",
-      ["Channel", "Scrape", "Antrean dan campaign", "Migrasi data lama"].every((t) => html.includes(t)) &&
+      ["Channel", "Provider", "Scrape", "Antrean dan campaign", "Migrasi data lama"].every((t) => html.includes(t)) &&
         !html.includes('["licence","Lisensi dan pembayaran"]') &&
         !html.includes('["mcp","Plugin MCP"]') &&
         !html.includes("<h2>Plugin MCP</h2>") &&
@@ -458,6 +491,72 @@ for (let round = 1; round <= 3; round += 1) {
         ].every((t) => html.includes(t)) &&
         !html.includes("Custom Search") &&
         !html.includes("terpisah dari Google Workspace"),
+    );
+    const providerSave = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: {
+        tab: "provider",
+        values: {
+          provider: "custom",
+          model: "model-audit",
+          baseUrl: "https://provider.example/v1",
+          apiKey: "provider-secret-audit",
+          monthlyBudgetUsd: 10,
+          inputPricePerMillionUsd: 1,
+          outputPricePerMillionUsd: 2,
+        },
+      },
+    });
+    const providerModels = await api("/v1/setting/provider/models", { method: "POST", token: owner, body: {} });
+    const providerTest = await api("/v1/setting/provider/test", { method: "POST", token: owner, body: {} });
+    const providerSetting = await api("/v1/setting", { token: owner });
+    const providerSecrets = await readFile(join(dataDir, "channel-secrets.json"), "utf8");
+    const runtimeState = await readFile(join(dataDir, "runtime-state.json"), "utf8");
+    R(
+      "Setting Provider model API key tersegel muat model tes koneksi batas biaya",
+      providerSave.status === 200 &&
+        providerModels.body.models?.[0] === "model-audit" &&
+        providerTest.body.ok === true &&
+        providerSetting.body.providerStatus.configured === true &&
+        providerSetting.body.providerStatus.keySet === true &&
+        providerSecrets.includes("provider-secret-audit") &&
+        !runtimeState.includes("provider-secret-audit") &&
+        !JSON.stringify(providerSetting.body).includes("provider-secret-audit") &&
+        [
+          "Model aktif",
+          "API key",
+          "Batas biaya per bulan (USD)",
+          "Muat model",
+          "Tes koneksi",
+          "Segmentasi AI",
+          "Buat draf AI",
+          "kosongkan untuk draf AI",
+        ].every((t) => html.includes(t)),
+    );
+    const aiSegment = await api("/v1/database/segment/ai", {
+      method: "POST",
+      token: owner,
+      body: { goal: "lead siap dihubungi" },
+    });
+    const aiDraft = await api("/v1/chat/draft", {
+      method: "POST",
+      token: owner,
+      body: { leadId: lead.id, text: null },
+    });
+    const aiCampaign = await api("/v1/campaign", {
+      method: "POST",
+      token: owner,
+      body: { name: "Campaign AI Audit", segmentId: aiSegment.body.segment.id, channel: "whatsapp", template: "" },
+    });
+    await api(`/v1/campaign/${aiCampaign.body.campaign.id}/run`, { method: "POST", token: owner, body: {} });
+    const chatAfterAi = await api("/v1/chat", { token: owner });
+    R(
+      "Provider aktif segmentasi chat campaign draf AI",
+      aiSegment.status === 201 &&
+        aiSegment.body.segment.leadIds.length === 1 &&
+        aiDraft.body.draft.text === "Terima kasih, draf chat AI audit." &&
+        chatAfterAi.body.draftsPending.some((d) => d.text === "Halo, draf campaign AI audit."),
     );
     const addAcct = await api("/v1/setting/channel/whatsapp/accounts", { method: "POST", token: owner, body: {} });
     R("Tambah akun channel owner sampai 10", addAcct.status === 201);

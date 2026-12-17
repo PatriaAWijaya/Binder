@@ -69,13 +69,19 @@ export async function crmManagementAllowedFresh(account: CrmManagementAccount): 
  * Team API member gate. A member record carries no verified-email claim,
  * so the only provable path is: member email is the owner email AND the
  * host's own fresh `/v1/me` proof confirms the verified owner account.
- * Anything else refuses; an unverifiable flag is never assumed true.
+ * The password owner member of a server on this computer carries no email
+ * at all; that one member (role `owner`, no email) also passes when the
+ * host fresh proof confirms the owner, because the desktop app holds both
+ * that password and the signed-in owner session. An admin without the
+ * owner email never passes. Anything else refuses; an unverifiable flag
+ * is never assumed true.
  */
 export async function crmManagementMemberAllowed(
   email: string | null,
   hostAccount?: CrmManagementAccount,
+  role?: string,
 ): Promise<boolean> {
-  if (!isCrmOwnerAccount(email, true)) return false;
+  if (!isCrmOwnerAccount(email, true) && !(email === null && role === "owner")) return false;
   if (!hostAccount) return false;
   return crmManagementAllowedFresh(hostAccount);
 }

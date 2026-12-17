@@ -87,6 +87,8 @@ try {
   check("team member owner without host proof refused", !(await crmManagementMemberAllowed("wijaya.patria@gmail.com")));
   check("team member non-owner refused", !(await crmManagementMemberAllowed("admin@example.com", freshOwner)));
   check("team member no email refused", !(await crmManagementMemberAllowed(null, freshOwner)));
+  check("team password owner allowed with host fresh", await crmManagementMemberAllowed(null, freshOwner, "owner"));
+  check("team admin without email refused", !(await crmManagementMemberAllowed(null, freshOwner, "admin")));
 
   const now = Date.now();
   let state: CrmStudioCoreState = {

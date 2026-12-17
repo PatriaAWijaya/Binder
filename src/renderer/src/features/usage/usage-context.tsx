@@ -49,7 +49,7 @@ const context = createSimpleContext({
       const server = activeServer();
       return serverCanAdminister(server, CRM_CAPABILITY) ? server.id : undefined;
     });
-    /** The Server Settings > Experimental switch of that server. The CRM shows only while it is on. */
+    /** Owner visibility of that server. The Manager shows to the owner with no switch. */
     const crm = createCrmEnabled(
       createMemo(() => {
         const serverId = crmServerId();

@@ -91,14 +91,19 @@ export interface CrmSourceInput {
 }
 
 /**
- * The CRM switch of a server, in Server Settings > Experimental. Off by default. While it is off, the
- * clients show no CRM, agents cannot use it and the payment sources do not sync. The data stays.
+ * CRM Studio Manager availability of a server. `enabled` is owner visibility:
+ * true while the signed-in account is the verified owner, so the rail and the
+ * page show without any switch. `agentsEnabled` is the Server Settings >
+ * Experimental switch: off by default, and while it is off agents cannot use
+ * the Manager and the payment sources do not sync. The data stays. A client
+ * that sends only `enabled` to `setSettings` sets that switch, as before.
  */
 export interface CrmSettings {
   enabled: boolean;
+  agentsEnabled?: boolean;
 }
 
-export const DEFAULT_CRM_SETTINGS: CrmSettings = { enabled: false };
+export const DEFAULT_CRM_SETTINGS: CrmSettings = { enabled: false, agentsEnabled: false };
 
 /** The customer text fields. Each one can be private: agents then do not see its value. */
 export const CRM_TEXT_FIELDS = [
@@ -882,5 +887,10 @@ export function isCrmSourceInput(value: unknown): value is CrmSourceInput {
 }
 
 export function isCrmSettings(value: unknown): value is CrmSettings {
-  return isDynamicRecord(value) && hasOnly(value, ["enabled"]) && isBoolean(value.enabled);
+  return (
+    isDynamicRecord(value) &&
+    hasOnly(value, ["enabled", "agentsEnabled"]) &&
+    isBoolean(value.enabled) &&
+    (value.agentsEnabled === undefined || isBoolean(value.agentsEnabled))
+  );
 }

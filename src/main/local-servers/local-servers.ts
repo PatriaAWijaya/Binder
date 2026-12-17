@@ -20,7 +20,10 @@
 // asks on stdout, and this process writes the list to its control pipe. After this app changes a
 // member of the server, it writes the new list without a request. In the same way, this process makes
 // the Marketplace reads that adding an agent needs, and the start of a Slack or Discord connect of that
-// server, with its own session, and only those requests.
+// server, with its own session, and only those requests. It also relays the signed-in account facts
+// (email and verified claim, never a token) so the owner-only CRM Studio Manager gate in the child
+// can pass for the owner and refuse everyone else; a fresh-proof request validates this session
+// against `/v1/me` before answering.
 //
 // Each child writes the agents that work on it when the list changes. A quit of the desktop app stops
 // the children, so `Cmd + Q` asks for a hold while one of them works, as it does for the local agents.
@@ -39,12 +42,14 @@ import { causeHelpers } from "../../backend/effect-boundary";
 import type { RemoteMemberRecord } from "../central-auth-records";
 import {
   formatLocalServerCommand,
+  LOCAL_SERVER_ACCOUNT_REQUEST,
   LOCAL_SERVER_CONTROL_FD,
   LOCAL_SERVER_ENVIRONMENT,
   LOCAL_SERVER_MEMBERS_REQUEST,
   LOCAL_SERVER_OWNER_USERNAME,
   LOCAL_SERVER_READY_PREFIX,
   LOCAL_SERVER_WORKING_PREFIX,
+  type LocalServerAccountFacts,
   type LocalServerCommand,
   type LocalServerMarketplaceRequest,
   type LocalServerReady,
@@ -171,6 +176,10 @@ interface LocalServerAccount {
   requestAuthorized(path: string, init: RequestInit): Effect.Effect<unknown, RemoteWorkflowError>;
   /** A file with this app's session. Only the Marketplace reads below get here. */
   downloadAuthorized(path: string): Effect.Effect<Uint8Array, RemoteWorkflowError>;
+  /** The signed-in account facts, or null while signed out. Facts only, never a token. */
+  accountFacts(): LocalServerAccountFacts | null;
+  /** Validates this session against `/v1/me` now; null on any failure. */
+  verifyFreshAccount(): Promise<LocalServerAccountFacts | null>;
 }
 
 /**
@@ -399,6 +408,9 @@ export class LocalServers {
   readonly accountChanged = Effect.fn("LocalServers.accountChanged")(
     function* (this: LocalServers) {
       if (this.#stopped) return;
+      // The children gate CRM Studio Manager on these facts; a sign-out
+      // clears them there at once.
+      for (const id of this.#running.keys()) this.#sendAccount(id);
       const accountId = this.#options.account.accountId();
       if (this.#publishedAccountId !== null && this.#publishedAccountId !== accountId) {
         for (const id of this.#published) this.#send(id, { type: "unpublish" });
@@ -572,6 +584,36 @@ export class LocalServers {
   sendMembers(serverId: string): void {
     const entry = this.#registry.findByServerId(serverId);
     if (entry) this.#readMembers(entry.id);
+  }
+
+  /** Writes the cached signed-in account facts to a child. Signed out writes a null email. */
+  #sendAccount(id: string): void {
+    const facts = this.#options.account.accountFacts();
+    this.#send(id, {
+      type: "account",
+      email: facts?.email ?? null,
+      ...(facts?.emailVerified === undefined ? {} : { emailVerified: facts.emailVerified }),
+    });
+  }
+
+  /**
+   * Answers a child's fresh account proof request: this session is validated
+   * against `/v1/me` now, and only the facts cross. Any failure answers a
+   * null email, so the child's owner gate fails closed.
+   */
+  #readAccount(id: string, running: RunningChild): void {
+    void this.#options.account
+      .verifyFreshAccount()
+      .catch(() => null)
+      .then((facts) => {
+        if (this.#running.get(id) !== running) return;
+        this.#send(id, {
+          type: "account",
+          email: facts?.email ?? null,
+          ...(facts?.emailVerified === undefined ? {} : { emailVerified: facts.emailVerified }),
+          fresh: true,
+        });
+      });
   }
 
   /**
@@ -798,6 +840,10 @@ export class LocalServers {
           this.#readMembers(entry.id);
           return;
         }
+        if (line === LOCAL_SERVER_ACCOUNT_REQUEST) {
+          this.#readAccount(entry.id, running);
+          return;
+        }
         const marketplace = parseLocalServerMarketplaceRequest(line);
         if (marketplace) {
           this.#readMarketplace(entry.id, running, marketplace);
@@ -842,6 +888,7 @@ export class LocalServers {
         select,
       };
       const summary = yield* this.#options.remoteServers.attachLocalServer(attach).pipe(toLocalServerFailure);
+      this.#sendAccount(entry.id);
       this.#options.log.info(`A server on this computer started (pid ${child.pid ?? "unknown"}).`);
       this.#ready.set(entry.id, value);
       // The desktop app does not wait for the account service: the server runs already.

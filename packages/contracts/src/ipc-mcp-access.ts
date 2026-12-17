@@ -113,6 +113,64 @@ export function decodeMcpAccessSnapshot(value: unknown): McpAccessSnapshot {
   };
 }
 
+/**
+ * The six CRM Studio MCP plugins, by plugin name. BINDER registers them as
+ * built-in servers `binder-<name>` while the standalone daemon serves them;
+ * a saved row can carry the same name from an older setup. Either form is a
+ * CRM Studio server for per-agent access: the user picks which agents use
+ * CRM Studio MCP, and that choice gates both forms.
+ */
+export const CRM_MCP_PLUGIN_NAMES = [
+  "crm-scrape",
+  "crm-segment",
+  "crm-followup",
+  "crm-channels",
+  "crm-memory",
+  "crm-dashboard",
+] as const;
+
+export type CrmMcpPluginName = (typeof CRM_MCP_PLUGIN_NAMES)[number];
+
+/** The built-in MCP server id BINDER gives one CRM Studio plugin. */
+export function crmMcpServerId(name: CrmMcpPluginName): string {
+  return `binder-${name}`;
+}
+
+export function isCrmMcpServerId(mcpServerId: string): boolean {
+  return CRM_MCP_PLUGIN_NAMES.some((name) => crmMcpServerId(name) === mcpServerId);
+}
+
+/**
+ * The canonical CRM Studio server id of a config, or null when the config is
+ * not a CRM Studio server. A saved row named like a plugin maps to the
+ * plugin's built-in id, so one per-agent choice gates both.
+ */
+export function crmMcpServerIdFor(config: { id: string; name: string }): string | null {
+  if (isCrmMcpServerId(config.id)) return config.id;
+  const name = CRM_MCP_PLUGIN_NAMES.find((plugin) => plugin === config.name);
+  return name ? crmMcpServerId(name) : null;
+}
+
+/**
+ * Whether `agentId` gets one MCP server config. A saved row keeps its saved
+ * access entry; a CRM Studio server also needs the per-agent CRM Studio
+ * choice (`allows` under its canonical id). Other built-in servers, such as
+ * Computer Use, go to each agent. `agentId` null is a session with no known
+ * agent: `allows` decides, and the CRM Studio choice refuses it.
+ */
+export function mcpConfigAllowedForAgent(
+  config: { id: string; name: string },
+  savedIds: ReadonlySet<string>,
+  allows: (mcpServerId: string, agentId: string | null) => boolean,
+  agentId: string | null,
+): boolean {
+  if (savedIds.has(config.id) && !allows(config.id, agentId)) return false;
+  const crmId = crmMcpServerIdFor(config);
+  if (crmId !== null && crmId !== config.id && !allows(crmId, agentId)) return false;
+  if (crmId !== null && crmId === config.id && !savedIds.has(config.id) && !allows(crmId, agentId)) return false;
+  return true;
+}
+
 export function parseSetMcpAccessInput(value: unknown): SetMcpAccessInput {
   if (
     !isDynamicRecord(value) ||

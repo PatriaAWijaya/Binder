@@ -62,6 +62,7 @@ import {
   parseRemoteSessionReusePreference,
   parseRendererTimingReport,
   parseServerWindowTarget,
+  parseSetCrmStudioAgentAccess,
   parseSetup,
 } from "./app-inputs";
 import { stringPayload } from "./validation";
@@ -329,6 +330,11 @@ export function appIpcHandlers({
       getCrmMcpPlugins: handler(() => crmStudio.mcpPluginsStatus()),
       setCrmStudioSuspend: payloadHandler(parseCrmStudioSuspend, (parsed) =>
         crmStudio.setSuspend(parsed.email, parsed.suspended),
+      ),
+      // Local only, like the connection itself: the daemon and the agents
+      // are on this computer. Entitlement is gated in the connection.
+      setCrmStudioAgentAccess: payloadHandler(parseSetCrmStudioAgentAccess, (parsed) =>
+        crmStudio.setAgentAccess(parsed),
       ),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>

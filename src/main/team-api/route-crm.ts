@@ -98,7 +98,7 @@ export async function routeCrm(
   requireAdmin(member);
   // CRM Studio Manager is owner-only: a server admin on another account
   // gets 403 on every route and no data, even on the owner's host.
-  if (!(await crmManagementMemberAllowed(member.email, hostAccount)))
+  if (!(await crmManagementMemberAllowed(member.email, hostAccount, member.role)))
     throw new HttpError(403, sourceText("error.crm.managementOwnerOnly"));
   // `readJson` has already run the body through the `crm-v1` wire codec.
   const body = await readJson(request);
