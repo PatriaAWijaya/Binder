@@ -419,16 +419,14 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes('class="plain danger" id="leadDeleteBatchBtn"'),
     );
     R(
-      "Tempat sampah tersembunyi sampai tombol ditekan",
-      html.includes("trashOpen={leads:false,database:false}") &&
-        html.includes('data-trash-toggle="leads"') &&
-        html.includes('data-trash-toggle="database"') &&
-        html.includes("Tempat sampah (") &&
-        html.includes("Tutup tempat sampah") &&
-        html.includes("trashOpen.leads?") &&
-        html.includes("trashOpen.leads=false") &&
-        html.includes("data-restore-lead"),
-      "panel sampah tidak dirender sebelum dipilih, Pulihkan tetap ada",
+      "UI bersih dari akses tempat sampah",
+      !html.toLowerCase().includes("sampah") &&
+        !html.includes("data-trash-toggle") &&
+        !html.includes("data-restore-lead") &&
+        !html.includes("data-restore-seg") &&
+        !html.includes("data-restore-camp") &&
+        bulkRestoreLead.body.restored === 1,
+      "vonis Patria 18.55, pulihkan hanya bukti backend",
     );
     R(
       "Form Tambah lead manual tidak tampil di Leads",
@@ -527,7 +525,7 @@ for (let round = 1; round <= 3; round += 1) {
     const delCamp = await api(`/v1/campaign/${campId}/delete`, { method: "POST", token: owner, body: {} });
     const campAfterDelete = await api("/v1/campaign", { token: owner });
     R(
-      "Hapus campaign soft ke tempat sampah",
+      "Hapus campaign soft backend",
       delCamp.body.deleted === "soft" &&
         campAfterDelete.body.campaigns.length === 0 &&
         campAfterDelete.body.deletedCampaigns.length === 1,
