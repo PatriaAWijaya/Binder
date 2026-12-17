@@ -201,7 +201,7 @@ for (let round = 1; round <= 3; round += 1) {
     db = await api("/v1/database?stage=cold&search=Satu", { token: owner });
     R("Filter tahapan + cari", db.body.leads.length === 1 && db.body.leads[0].name === "Satu");
     const exported = await api("/v1/database/export", { token: owner });
-    R("Ekspor CSV terautentikasi", exported.status === 200 && exported.text.includes("Satu"));
+    R("Export Database terautentikasi", exported.status === 200 && exported.text.includes("Satu"));
     R("Ekspor tanpa sesi ditolak", (await api("/v1/database/export")).status === 401);
     const scrape = await api("/v1/database/scrape", {
       method: "POST",
@@ -431,16 +431,29 @@ for (let round = 1; round <= 3; round += 1) {
       setting.status === 200 &&
         setting.body.channelAccounts.limit === 10 &&
         setting.body.mcpPlugins.length === 6 &&
-        Array.isArray(setting.body.scheduledPosts),
+        setting.body.scheduledPosts === undefined,
     );
     R(
       "Tab Setting berfungsi, menu pajangan Lisensi dan Plugin MCP hilang",
-      ["Channel", "Data", "Scrape", "Antrean dan campaign", "Posting terjadwal", "Migrasi data lama"].every((t) =>
-        html.includes(t),
-      ) &&
+      ["Channel", "Scrape", "Antrean dan campaign", "Migrasi data lama"].every((t) => html.includes(t)) &&
         !html.includes('["licence","Lisensi dan pembayaran"]') &&
         !html.includes('["mcp","Plugin MCP"]') &&
-        !html.includes("<h2>Plugin MCP</h2>"),
+        !html.includes("<h2>Plugin MCP</h2>") &&
+        !html.includes('["scheduled","Posting terjadwal"]') &&
+        html.includes("Posting terjadwal") &&
+        html.includes("/v1/campaign/scheduled") &&
+        !html.includes('["data","Data"]') &&
+        html.includes(">Export Database</button>") &&
+        [
+          "Jam mulai kerja (WIB)",
+          "Jam selesai kerja (WIB)",
+          "Jam mulai tenang (WIB)",
+          "Jam selesai tenang (WIB)",
+          "Interval minimum antar pesan (detik)",
+          "Interval maksimum antar pesan (detik)",
+        ].every((t) => html.includes(t)) &&
+        !html.includes("Custom Search") &&
+        !html.includes("terpisah dari Google Workspace"),
     );
     const addAcct = await api("/v1/setting/channel/whatsapp/accounts", { method: "POST", token: owner, body: {} });
     R("Tambah akun channel owner sampai 10", addAcct.status === 201);
@@ -567,15 +580,47 @@ for (let round = 1; round <= 3; round += 1) {
     const saveQueue = await api("/v1/setting", {
       method: "PUT",
       token: owner,
-      body: { tab: "queue", values: { batchSize: 20, dailyCapPerChannel: 100 } },
+      body: {
+        tab: "queue",
+        values: {
+          batchSize: 20,
+          dailyCapPerChannel: 100,
+          workStart: "08:00",
+          workEnd: "21:00",
+          quietStart: "21:00",
+          quietEnd: "08:00",
+          intervalMinSeconds: 30,
+          intervalMaxSeconds: 120,
+        },
+      },
     });
     R("Simpan Setting Scrape + Antrean", saveScrape.status === 200 && saveQueue.status === 200);
-    const post = await api("/v1/setting/scheduled", {
+    const post = await api("/v1/campaign/scheduled", {
       method: "POST",
       token: owner,
-      body: { platform: "threads", text: "Halo", at: Date.now() },
+      body: {
+        platform: "threads",
+        accountId: "threads-1",
+        text: "Halo",
+        at: Date.now() + 3600000,
+        media: { filename: "halo.png", mimetype: "image/png", dataBase64: "aGVsbG8=" },
+      },
     });
-    R("Antrekan posting terjadwal", post.status === 201);
+    const approvedPost = await api(`/v1/campaign/scheduled/${post.body.post.id}/approve`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    const campaignAfterPost = await api("/v1/campaign", { token: owner });
+    R(
+      "Posting terjadwal di Campaign, approval antrean media status",
+      post.status === 201 &&
+        post.body.post.state === "awaiting_approval" &&
+        approvedPost.body.post.state === "queued" &&
+        campaignAfterPost.body.scheduledPosts.some(
+          (p) => p.id === post.body.post.id && p.media.filename === "halo.png",
+        ),
+    );
     const migration = await api("/v1/setting/migration-import", {
       method: "POST",
       token: owner,

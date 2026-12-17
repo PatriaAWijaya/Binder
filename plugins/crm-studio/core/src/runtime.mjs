@@ -43,16 +43,7 @@ export const STAGE_LABELS = Object.freeze({
   blokir: "Blokir",
   tidak_valid: "Tidak valid",
 });
-export const SETTING_TABS = Object.freeze([
-  "channel",
-  "data",
-  "scrape",
-  "queue",
-  "scheduled",
-  "licence",
-  "mcp",
-  "migration",
-]);
+export const SETTING_TABS = Object.freeze(["channel", "scrape", "queue", "migration"]);
 export const CHANNEL_DEFS = Object.freeze([
   { id: "whatsapp", name: "WhatsApp", available: true },
   { id: "telegram", name: "Telegram", available: true },
@@ -104,10 +95,52 @@ export function channelAccountLimit(entitlement) {
 }
 const OPT_OUT_WORDS = ["stop", "berhenti", "unsubscribe", "batal", "jangan hubungi"];
 
-/** WIB is fixed UTC+7. Quiet hours 21:00-08:00 WIB, from the injected clock. */
-export function isQuietHoursWib(nowMs) {
-  const hour = new Date(nowMs + 7 * 3600_000).getUTCHours();
-  return hour >= 21 || hour < 8;
+export const DEFAULT_QUEUE_SETTINGS = Object.freeze({
+  batchSize: 20,
+  dailyCapPerChannel: 100,
+  workStart: "08:00",
+  workEnd: "21:00",
+  quietStart: "21:00",
+  quietEnd: "08:00",
+  intervalMinSeconds: 30,
+  intervalMaxSeconds: 120,
+});
+function parseClock(value) {
+  const match = String(value ?? "").match(/^(\d{2}):(\d{2})$/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
+}
+export function normalizeQueueSettings(input = {}) {
+  const merged = { ...DEFAULT_QUEUE_SETTINGS, ...(input ?? {}) };
+  for (const key of ["workStart", "workEnd", "quietStart", "quietEnd"])
+    if (parseClock(merged[key]) === null) throw new Error("queue_time_invalid");
+  const min = Number(merged.intervalMinSeconds);
+  const max = Number(merged.intervalMaxSeconds);
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < 0 || min > 86_400 || max > 86_400)
+    throw new Error("queue_interval_invalid");
+  if (min > max) throw new Error("queue_interval_min_gt_max");
+  return {
+    ...merged,
+    batchSize: Math.max(1, Math.min(500, Number(merged.batchSize) || 20)),
+    dailyCapPerChannel: Math.max(1, Math.min(10_000, Number(merged.dailyCapPerChannel) || 100)),
+    intervalMinSeconds: min,
+    intervalMaxSeconds: max,
+  };
+}
+export function isWithinWibWindow(nowMs, start, end, equalMeansAllDay = false) {
+  const from = parseClock(start);
+  const to = parseClock(end);
+  if (from === null || to === null) return false;
+  if (from === to) return equalMeansAllDay;
+  const date = new Date(nowMs + 7 * 3600_000);
+  const current = date.getUTCHours() * 60 + date.getUTCMinutes();
+  return from < to ? current >= from && current < to : current >= from || current < to;
+}
+/** WIB is fixed UTC+7. Default quiet hours 21:00-08:00 WIB. */
+export function isQuietHoursWib(nowMs, settings = DEFAULT_QUEUE_SETTINGS) {
+  return isWithinWibWindow(nowMs, settings.quietStart, settings.quietEnd, false);
 }
 
 export function normalizePhone(raw) {
@@ -309,8 +342,7 @@ export const SCRAPE_CHANNELS = Object.freeze({
   google: {
     name: "Google",
     route: "official",
-    nextStep:
-      "Google Scrape memakai Places API (New) untuk pencarian bisnis. Custom Search ditutup untuk pelanggan baru, jadi tidak dipakai. Isi kunci API di Setting Scrape, atau Apify.",
+    nextStep: "Isi kunci API di Setting Scrape, atau Apify.",
   },
   instagram: {
     name: "Instagram",
@@ -362,7 +394,7 @@ const INITIAL = {
     whatsapp: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     data: {},
     scrape: { mapsProvider: "", socialProvider: "", provider: "", actor: "", googleCx: "" },
-    queue: { batchSize: 20, dailyCapPerChannel: 100 },
+    queue: { ...DEFAULT_QUEUE_SETTINGS },
     scheduled: {},
     licence: {},
     mcp: {},
@@ -382,16 +414,26 @@ export class CrmRuntime {
   #timer = null;
   #ticking = false;
   #fetch;
+  #random;
 
   constructor(
     store,
-    { now = () => Date.now(), secrets = {}, waha = null, fetchImpl, googleEndpoints, socialEndpoints } = {},
+    {
+      now = () => Date.now(),
+      secrets = {},
+      waha = null,
+      fetchImpl,
+      googleEndpoints,
+      socialEndpoints,
+      random = Math.random,
+    } = {},
   ) {
     this.#store = store;
     this.#now = now;
     this.#secrets = secrets;
     this.#waha = waha;
     this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
+    this.#random = random;
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
     this.social = new SocialLinks(secrets, {
       now,
@@ -425,6 +467,45 @@ export class CrmRuntime {
     return this.#store.data;
   }
 
+  queueSettings() {
+    return normalizeQueueSettings(this.data.settings.queue);
+  }
+
+  queueStatus() {
+    const settings = this.queueSettings();
+    const now = this.#now();
+    const inWorkHours = isWithinWibWindow(now, settings.workStart, settings.workEnd, true);
+    const quietHours = isQuietHoursWib(now, settings);
+    const nextSendAt = Number(this.data.nextSendAt ?? 0) || null;
+    return {
+      settings,
+      inWorkHours,
+      quietHours,
+      nextSendAt,
+      intervalWaiting: Boolean(nextSendAt && nextSendAt > now),
+      label: quietHours
+        ? `Jam tenang ${settings.quietStart.replace(":", ".")} sampai ${settings.quietEnd.replace(":", ".")} WIB.`
+        : !inWorkHours
+          ? `Di luar jam kerja ${settings.workStart.replace(":", ".")} sampai ${settings.workEnd.replace(":", ".")} WIB.`
+          : nextSendAt && nextSendAt > now
+            ? `Menunggu interval antar pesan sampai ${new Date(nextSendAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB.`
+            : "Siap mengirim.",
+    };
+  }
+
+  #randomIntervalMs(settings = this.queueSettings()) {
+    const span = settings.intervalMaxSeconds - settings.intervalMinSeconds;
+    return Math.round((settings.intervalMinSeconds + this.#random() * span) * 1000);
+  }
+
+  async #markSentForInterval() {
+    const nextSendAt = this.#now() + this.#randomIntervalMs();
+    await this.#update((data) => {
+      data.nextSendAt = nextSendAt;
+    });
+    return nextSendAt;
+  }
+
   async #update(mutator) {
     return this.#store.update(mutator);
   }
@@ -442,6 +523,7 @@ export class CrmRuntime {
       rows.forEach((row, index) => {
         out.push({
           id: row.id,
+          channel: def.id,
           name: rows.length > 1 ? `${def.name} ${index + 1}` : def.name,
           ...this.#channelAccountStatus(def, row),
         });
@@ -657,7 +739,8 @@ export class CrmRuntime {
         .slice(-10)
         .map((d) => ({ ...d, lead: data.leads.find((l) => l.id === d.leadId) ?? null })),
       killSwitch: data.killSwitch,
-      quietHours: isQuietHoursWib(this.#now()),
+      quietHours: this.queueStatus().quietHours,
+      queueStatus: this.queueStatus(),
       channels: this.channelStatus(),
     };
   }
@@ -813,18 +896,18 @@ export class CrmRuntime {
     return { added, duplicates, invalid, total: rows.length };
   }
 
-  exportCsv() {
-    return toCsv(this.data.leads, [
-      "name",
-      "phone",
-      "email",
-      "city",
-      "category",
-      "address",
-      "website",
-      "stage",
-      "source",
-    ]);
+  exportCsv({ stage = null, campaignId = null, search = "" } = {}) {
+    const needle = String(search ?? "")
+      .trim()
+      .toLowerCase();
+    const leads = this.data.leads.filter(
+      (lead) =>
+        (!stage || lead.stage === stage) &&
+        (!campaignId || lead.campaignId === campaignId) &&
+        (!needle ||
+          [lead.name, lead.phone, lead.email, lead.city, lead.category].join(" ").toLowerCase().includes(needle)),
+    );
+    return toCsv(leads, ["name", "phone", "email", "city", "category", "address", "website", "stage", "source"]);
   }
 
   async advanceStage(leadId, stage) {
@@ -1219,7 +1302,9 @@ export class CrmRuntime {
     if (!lead) return { ok: false, reason: "lead_not_found" };
     if (lead.stage === "blokir" || lead.stage === "tidak_valid") return { ok: false, reason: `stage_${lead.stage}` };
     if (this.data.optouts.some((o) => o.phone && o.phone === lead.phone)) return { ok: false, reason: "opt_out" };
-    if (isQuietHoursWib(this.#now())) return { ok: false, reason: "quiet_hours_21_08_wib" };
+    const queue = this.queueStatus();
+    if (queue.quietHours) return { ok: false, reason: "quiet_hours" };
+    if (!queue.inWorkHours) return { ok: false, reason: "outside_work_hours" };
     if (campaign && !campaign.firstBatchApproved) return { ok: false, reason: "first_batch_not_approved" };
     const channel = campaign?.channel ?? "whatsapp";
     const channelState = this.channelStatus()[channel]?.state;
@@ -1368,7 +1453,8 @@ export class CrmRuntime {
       campaigns: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
       leads: this.data.leads.slice(0, 500),
       killSwitch: this.data.killSwitch,
-      quietHours: isQuietHoursWib(this.#now()),
+      quietHours: this.queueStatus().quietHours,
+      queueStatus: this.queueStatus(),
       channels: this.channelStatus(),
     };
   }
@@ -1584,8 +1670,9 @@ export class CrmRuntime {
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
     const gate = this.canSend(lead, { channel, firstBatchApproved: true });
-    // Direct human/agent send still obeys kill switch, opt-out, quiet hours.
+    // Direct human/agent send still obeys kill switch, opt-out, work and quiet hours, interval.
     if (!gate.ok && !gate.reason.startsWith("channel_disconnected")) return { ok: false, reason: gate.reason };
+    if (this.queueStatus().intervalWaiting) return { ok: false, reason: "interval_wait" };
     const result = await this.sendViaChannel(channel, lead, text).catch((error) => ({
       ok: false,
       reason: `provider_error:${String(error?.message ?? error)}`,
@@ -1600,6 +1687,7 @@ export class CrmRuntime {
         thread.messages.push({ direction: "out", text: String(text), at: this.#now() });
         thread.updatedAt = this.#now();
       });
+      await this.#markSentForInterval();
     }
     return result;
   }
@@ -1614,6 +1702,15 @@ export class CrmRuntime {
     let failed = 0;
     try {
       const queued = this.data.outbox.filter((o) => o.state === "queued");
+      if (this.queueStatus().intervalWaiting) {
+        for (const item of queued) {
+          await this.#update((data) => {
+            const stored = data.outbox.find((o) => o.id === item.id);
+            if (stored) stored.reason = "interval_wait";
+          });
+        }
+        return { sent: 0, held: queued.length, failed: 0, queued: queued.length, reason: "interval_wait" };
+      }
       for (const item of queued) {
         const lead = this.data.leads.find((l) => l.id === item.leadId);
         const campaign = item.campaignId ? this.data.campaigns.find((c) => c.id === item.campaignId) : null;
@@ -1663,8 +1760,16 @@ export class CrmRuntime {
             thread.updatedAt = this.#now();
           }
         });
-        if (result.ok) sent += 1;
-        else failed += 1;
+        if (result.ok) {
+          sent += 1;
+          await this.#markSentForInterval();
+          break;
+        }
+        failed += 1;
+      }
+      if (!sent) {
+        const due = this.data.scheduledPosts.find((post) => post.state === "queued" && post.at <= this.#now());
+        if (due) await this.#processScheduledPost(due, true);
       }
       return { sent, held, failed, queued: queued.length };
     } finally {
@@ -2100,13 +2205,12 @@ export class CrmRuntime {
   getSettings(entitlement = null) {
     return {
       tabs: SETTING_TABS,
-      settings: this.data.settings,
+      settings: { ...this.data.settings, queue: this.queueSettings() },
+      queueStatus: this.queueStatus(),
       killSwitch: this.data.killSwitch,
       channels: this.channelStatus(),
       channelLimit: channelAccountLimit(entitlement),
-      scheduledPosts: this.data.scheduledPosts,
       identity: this.identity(),
-      note: "Scheduled posting: antrean tersimpan, runtime posting sosial belum tersedia (butuh kredensial platform).",
     };
   }
 
@@ -2114,6 +2218,7 @@ export class CrmRuntime {
     if (tab === "whatsapp") tab = "channel";
     if (!SETTING_TABS.includes(tab)) throw new Error(`unknown_setting_tab:${tab}`);
     const clean = { ...(values ?? {}) };
+    if (tab === "queue") Object.assign(clean, normalizeQueueSettings({ ...this.data.settings.queue, ...clean }));
     // Secrets never land in runtime-state.json; presence flags only.
     for (const key of Object.keys(clean)) {
       if (/token|key|secret|password/i.test(key)) {
@@ -2129,40 +2234,91 @@ export class CrmRuntime {
     return this.getSettings();
   }
 
-  async schedulePost({ platform, text, at, accountId = null }) {
+  async schedulePost({ platform, text, at, accountId = null, media = null, approved = false }) {
     const post = {
       id: randomUUID(),
       platform: String(platform),
       text: String(text),
       at: Number(at),
       accountId,
-      state: "queued",
+      media: media
+        ? {
+            filename: String(media.filename ?? ""),
+            mimetype: String(media.mimetype ?? ""),
+            dataBase64: String(media.dataBase64 ?? ""),
+          }
+        : null,
+      state: approved ? "queued" : "awaiting_approval",
+      approvedAt: approved ? this.#now() : null,
       reason: null,
     };
-    if (["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(post.platform) && post.at <= this.#now()) {
-      if (this.data.killSwitch) {
-        post.state = "held";
-        post.reason = "Kill switch aktif.";
-      } else if (isQuietHoursWib(this.#now())) {
-        post.state = "held";
-        post.reason = "Jam tenang 21.00 sampai 08.00 WIB.";
-      } else {
-        try {
-          const result = await this.social.action(
-            post.platform,
-            accountId ?? this.#channelAccountRows(post.platform)[0].id,
-            "post",
-            { text: post.text },
-          );
-          post.state = "sent";
-          post.providerId = result.id ?? null;
-        } catch (error) {
-          post.state = "held";
-          post.reason = error.plainMessage ?? error.message;
-        }
-      }
-    }
-    await this.#update((data) => data.scheduledPosts.push(post));
+    if (approved) await this.#processScheduledPost(post);
+    await this.#update((data) => {
+      data.scheduledPosts.push(post);
+      this.#audit(data, "scheduled_post_queued", { platform: post.platform, state: post.state });
+    });
     return post;
+  }
+
+  async approveScheduledPost(id) {
+    const post = this.data.scheduledPosts.find((p) => p.id === id);
+    if (!post) throw new Error("scheduled_post_not_found");
+    if (post.state !== "awaiting_approval") return post;
+    post.approvedAt = this.#now();
+    post.state = "queued";
+    await this.#processScheduledPost(post);
+    await this.#update((data) => {
+      const row = data.scheduledPosts.find((p) => p.id === id);
+      Object.assign(row, post);
+      this.#audit(data, "scheduled_post_approved", { platform: post.platform, state: post.state });
+    });
+    return post;
+  }
+
+  async #processScheduledPost(post, persist = false) {
+    if (!["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(post.platform)) return;
+    if (post.at > this.#now()) return;
+    const finish = async () => {
+      if (!persist) return;
+      await this.#update((data) => {
+        const row = data.scheduledPosts.find((p) => p.id === post.id);
+        if (row) Object.assign(row, post);
+      });
+    };
+    if (this.data.killSwitch) {
+      post.state = "held";
+      post.reason = "Kill switch aktif.";
+      await finish();
+      return;
+    }
+    const queue = this.queueStatus();
+    if (queue.quietHours || !queue.inWorkHours) {
+      post.state = "held";
+      post.reason = queue.label;
+      await finish();
+      return;
+    }
+    if (queue.intervalWaiting) {
+      post.state = "held";
+      post.reason = queue.label;
+      await finish();
+      return;
+    }
+    try {
+      const result = await this.social.action(
+        post.platform,
+        post.accountId ?? this.#channelAccountRows(post.platform)[0].id,
+        "post",
+        { text: post.text, media: post.media },
+      );
+      post.state = "sent";
+      post.providerId = result.id ?? null;
+      post.reason = null;
+      await this.#markSentForInterval();
+    } catch (error) {
+      post.state = "held";
+      post.reason = error.plainMessage ?? error.message;
+    }
+    await finish();
   }
 }

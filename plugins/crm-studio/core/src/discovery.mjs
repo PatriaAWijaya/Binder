@@ -28,7 +28,7 @@ export const DISCOVERY_SOURCES = Object.freeze({
     name: "Google Places",
     creditPerProfile: 1,
     routes: ["official", "apify"],
-    note: "Places API (New), terpisah dari Google Workspace.",
+    note: "Places API (New).",
   },
   web_public: {
     name: "Web publik",
