@@ -286,7 +286,7 @@ for (let round = 1; round <= 3; round += 1) {
         appServed.includes('["channel","Channel"]') &&
         appServed.includes("Tambah akun") &&
         appServed.includes("Hapus akun kosong") &&
-        appServed.includes("Paket Basic: 1 akun per channel"),
+        appServed.includes("Batas 1 akun per channel"),
     );
     await waitFor(() => ui.els.page.innerHTML.includes("Pilih paket"));
     check(
