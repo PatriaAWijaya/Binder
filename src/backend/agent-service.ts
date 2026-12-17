@@ -3764,6 +3764,77 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ).bind(this);
 
   /**
+   * Answers CRM Studio through the selected agent's own provider account.
+   * No tools, session, thread, workspace, or credential leaves BINDER.
+   */
+  /** Models available to the selected CRM agent, without credential data. */
+  crmAgentModels(agentId: string): {
+    provider: string;
+    model: string;
+    agentId: string;
+    agentName: string;
+    models: { id: string; label: string }[];
+  } | null {
+    const agent = this.listAgents().find((candidate) => candidate.id === agentId && candidate.hiddenAt === undefined);
+    if (!agent) return null;
+    const models = this.#agentModels(agent)
+      .filter((candidate) => candidate.provider === agent.provider)
+      .map((candidate) => ({ id: candidate.id, label: candidate.name || candidate.id }));
+    if (!models.some((model) => model.id === agent.model)) models.unshift({ id: agent.model, label: agent.model });
+    return { provider: agent.provider, model: agent.model, agentId: agent.id, agentName: agent.name, models };
+  }
+
+  readonly generateCrmText = Effect.fn("AgentService.generateCrmText")(
+    function* (
+      this: AgentService,
+      input: { agentId: string; system: string; prompt: string; maxOutputTokens: number },
+    ) {
+      const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
+      const agent = this.listAgents().find(
+        (candidate) => candidate.id === input.agentId && candidate.hiddenAt === undefined,
+      );
+      if (!agent) return yield* failed(sourceText("error.agent.gone"));
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
+      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"));
+      yield* this.#providers.ensureProvider(agent.provider);
+      const model = this.#agentModels(agent).find(
+        (candidate) => candidate.provider === agent.provider && candidate.id === agent.model,
+      );
+      if (!model) return yield* failed(sourceText("error.provider.noModel"));
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
+      if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"));
+      const client = this.#providers.createProfileClient(agent.provider, agent.providerAccountId);
+      const prompt = `${input.system}\n\n${input.prompt}\n\nJawab paling banyak ${input.maxOutputTokens} token.`;
+      const text = yield* this.#profileClients
+        .run(client, (cancelled) =>
+          generateTextWithoutTools(
+            client,
+            { ...model, defaultReasoningEffort: agent.reasoningEffort },
+            prompt,
+            cancelled,
+            sideSessionUsageObserver("crm-studio", this.#store.database.usage, agent.id, agent.provider, model.id),
+          ),
+        )
+        .pipe(
+          Effect.tapError((failure) =>
+            Effect.sync(() =>
+              logger.warn("Could not answer CRM Studio.", { provider: agent.provider, error: failure.cause }),
+            ),
+          ),
+          Effect.mapError((failure) =>
+            failed(
+              failure instanceof GenerationUsageLimitError
+                ? sourceText("error.provider.usageLimitReached")
+                : sourceText("error.workflow.modelFailed"),
+            ),
+          ),
+        );
+      return { text, provider: agent.provider, model: agent.model, agentId: agent.id, agentName: agent.name };
+    },
+    Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "generate CRM text", cause: failure.cause })),
+  ).bind(this);
+
+  /**
    * Save on a skill question of the `ask` mode in the agent's own chat. The memory review writes and
    * saves the skill in the background. `saved: false` tells the card to send the user's yes to the
    * agent instead.

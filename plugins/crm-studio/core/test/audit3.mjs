@@ -1,7 +1,7 @@
 // Audit 3 loop: every CRM Studio button/function surface, synthetic data.
 // Owner, non-owner, Basic/Business/Premium, empty and filled states.
 // Prints a markdown table per function with loop 1/2/3 results.
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,6 +33,36 @@ for (let round = 1; round <= 3; round += 1) {
     publicKeyHex: publicHex,
     deviceId: `audit-device-${round}`,
     fetchImpl: async (url, init = {}) => {
+      if (String(url).includes("/v1/challenge")) {
+        const nonce = new URL(String(url)).searchParams.get("nonce");
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            proof: createHmac("sha256", "broker-secret-audit").update(`challenge:${nonce}`).digest("hex"),
+          }),
+        };
+      }
+      if (String(url).endsWith("/v1/generate")) {
+        const expected = createHmac("sha256", "broker-secret-audit")
+          .update(
+            `${init.headers["x-crm-timestamp"]}.${init.headers["x-crm-nonce"]}.${createHash("sha256").update(init.body).digest("hex")}`,
+          )
+          .digest("hex");
+        if (init.headers["x-crm-signature"] !== expected)
+          return { ok: false, status: 401, json: async () => ({ error: "unauthorized" }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            text: "OK dari agen BINDER",
+            provider: "codex",
+            model: "gpt-5",
+            agentId: "agent-audit",
+            agentName: "Agen Audit",
+          }),
+        };
+      }
       if (String(url).endsWith("/models"))
         return { ok: true, status: 200, json: async () => ({ data: [{ id: "model-audit" }] }) };
       if (String(url).includes("provider.example")) {
@@ -509,6 +539,11 @@ for (let round = 1; round <= 3; round += 1) {
       },
     });
     const providerModels = await api("/v1/setting/provider/models", { method: "POST", token: owner, body: {} });
+    const providerRefresh = await api("/v1/setting/provider/catalog/refresh", {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
     const providerTest = await api("/v1/setting/provider/test", { method: "POST", token: owner, body: {} });
     const providerSetting = await api("/v1/setting", { token: owner });
     const providerSecrets = await readFile(join(dataDir, "channel-secrets.json"), "utf8");
@@ -517,6 +552,11 @@ for (let round = 1; round <= 3; round += 1) {
       "Setting Provider model API key tersegel muat model tes koneksi batas biaya",
       providerSave.status === 200 &&
         providerModels.body.models?.[0] === "model-audit" &&
+        providerModels.body.source === "live" &&
+        providerRefresh.body.catalogCheck.results.length === 8 &&
+        providerRefresh.body.providerStatus.settings.model === "model-audit" &&
+        providerSetting.body.providerStatus.catalog.label.includes("model") &&
+        providerSetting.body.providerStatus.providers.every((row) => row.catalog?.label) &&
         providerTest.body.ok === true &&
         providerSetting.body.providerStatus.configured === true &&
         providerSetting.body.providerStatus.keySet === true &&
@@ -524,7 +564,10 @@ for (let round = 1; round <= 3; round += 1) {
         !runtimeState.includes("provider-secret-audit") &&
         !JSON.stringify(providerSetting.body).includes("provider-secret-audit") &&
         [
-          "Model aktif",
+          "Cari model",
+          "Katalog model",
+          "Model aktif atau kustom",
+          "Perbarui model",
           "API key",
           "Batas biaya per bulan (USD)",
           "Muat model",
@@ -567,7 +610,7 @@ for (let round = 1; round <= 3; round += 1) {
     R(
       "Ganti provider model default valid Anthropic tidak membawa GPT",
       anthropicSwitch.body.providerStatus.settings.provider === "anthropic" &&
-        anthropicSwitch.body.providerStatus.settings.model === "claude-sonnet-4-5" &&
+        anthropicSwitch.body.providerStatus.settings.model === "claude-sonnet-5-5" &&
         html.includes("providerIdEl.onchange") &&
         html.includes("profile.model||row.defaultModel"),
     );
@@ -582,29 +625,44 @@ for (let round = 1; round <= 3; round += 1) {
       method: "POST",
       admin: adminToken,
       body: {
-        state: "synced",
+        state: "oauth_only",
         agentId: "agent-audit",
         agentName: "Agen Audit",
-        binderProvider: "claude",
-        binderModel: "claude-sonnet-4-5",
-        provider: "anthropic",
-        model: "claude-sonnet-4-5",
-        apiKey: "binder-secret-audit",
+        binderProvider: "codex",
+        binderModel: "gpt-5",
+        provider: "openai",
+        model: "gpt-5",
+        brokerUrl: "http://127.0.0.1:45678",
+        brokerToken: "broker-secret-audit",
       },
     });
+    const binderSave = await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: { tab: "provider", values: { source: "binder", monthlyBudgetUsd: 10, temperature: 0.4 } },
+    });
+    const binderModels = await api("/v1/setting/provider/models", { method: "POST", token: owner, body: {} });
+    const binderTest = await api("/v1/setting/provider/test", { method: "POST", token: owner, body: {} });
     const binderSetting = await api("/v1/setting", { token: owner });
     const binderSecrets = await readFile(join(dataDir, "channel-secrets.json"), "utf8");
     R(
-      "Sinkron BINDER provider model key tersegel tanpa minta ulang",
+      "Sinkron BINDER OAuth agen Simpan Muat model Tes koneksi tanpa API key",
       binderSync.status === 200 &&
         binderSync.body.ok === true &&
+        binderSave.status === 200 &&
+        binderModels.body.models?.[0] === "gpt-5" &&
+        binderModels.body.source === "binder" &&
+        binderModels.body.entries?.[0]?.origin === "binder" &&
+        binderTest.body.ok === true &&
+        binderTest.body.label.includes("OK dari agen BINDER") &&
         binderSetting.body.providerStatus.settings.source === "binder" &&
-        binderSetting.body.providerStatus.settings.provider === "anthropic" &&
-        binderSetting.body.providerStatus.settings.model === "claude-sonnet-4-5" &&
-        binderSetting.body.providerStatus.keySource === "binder" &&
-        binderSecrets.includes("binder-secret-audit") &&
-        !JSON.stringify(binderSetting.body).includes("binder-secret-audit") &&
-        html.includes("Sinkron dari BINDER"),
+        binderSetting.body.providerStatus.settings.provider === "binder" &&
+        binderSetting.body.providerStatus.settings.model === "gpt-5" &&
+        binderSetting.body.providerStatus.configured === true &&
+        binderSecrets.includes("broker-secret-audit") &&
+        !JSON.stringify(binderSetting.body).includes("broker-secret-audit") &&
+        html.includes("Sinkron dari BINDER") &&
+        html.includes("Tidak perlu, memakai agen BINDER"),
     );
     await api("/v1/setting", {
       method: "PUT",

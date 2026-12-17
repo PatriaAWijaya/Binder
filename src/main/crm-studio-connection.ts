@@ -6,8 +6,9 @@
 // for BINDER agents while the daemon serves them, opens the standalone app,
 // and reports honest install guidance when it is absent.
 
-import { createHash } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -26,6 +27,7 @@ import { crmCoreDataDir, verifyCoreEntitlement } from "./crm-licence";
 import { readCrmStudioCoreState } from "./crm-management";
 import { crmMcpServerConfigs } from "./crm-mcp";
 import type { CrmBinderProviderSyncPayload } from "./crm-provider-sync";
+import { listenLoopback } from "./listen-loopback";
 
 export interface CrmStudioConnectionStatus {
   /** Standalone app found on this computer. */
@@ -141,6 +143,30 @@ export class CrmStudioConnection {
   readonly #agentAccess: CrmAgentAccessStore | null;
   readonly #onAgentAccessChanged: (() => Promise<void>) | null;
   readonly #providerSync: ((agents: CrmStudioAgentRow[]) => CrmBinderProviderSyncPayload | null) | null;
+  readonly #generateCrmText:
+    | ((input: {
+        agentId: string;
+        system: string;
+        prompt: string;
+        maxOutputTokens: number;
+      }) => Promise<{ text: string; provider: string; model: string; agentId: string; agentName: string }>)
+    | null;
+  readonly #crmAgentModels:
+    | ((agentId: string) => {
+        provider: string;
+        model: string;
+        agentId: string;
+        agentName: string;
+        models: { id: string; label: string }[];
+      } | null)
+    | null;
+  #broker: Server | null = null;
+  #brokerPort = 0;
+  #brokerToken = randomBytes(32).toString("base64url");
+  #brokerBusy = false;
+  #brokerNonces = new Map<string, number>();
+  #lastAgents: CrmStudioAgentRow[] = [];
+  #lastEntitled = false;
   #providerSyncHash = "";
   #providerSyncChain: Promise<void> = Promise.resolve();
   #mcpServers: McpServerConfig[] = [];
@@ -174,6 +200,19 @@ export class CrmStudioConnection {
      * the loopback CRM daemon admin route and never to the renderer.
      */
     providerSync?: (agents: CrmStudioAgentRow[]) => CrmBinderProviderSyncPayload | null;
+    generateCrmText?: (input: {
+      agentId: string;
+      system: string;
+      prompt: string;
+      maxOutputTokens: number;
+    }) => Promise<{ text: string; provider: string; model: string; agentId: string; agentName: string }>;
+    crmAgentModels?: (agentId: string) => {
+      provider: string;
+      model: string;
+      agentId: string;
+      agentName: string;
+      models: { id: string; label: string }[];
+    } | null;
   }) {
     this.#dataDir = options.dataDir ?? crmCoreDataDir();
     this.#ownerAllowed = options.ownerAllowed;
@@ -183,6 +222,9 @@ export class CrmStudioConnection {
     this.#agentAccess = options.agentAccess ?? null;
     this.#onAgentAccessChanged = options.onAgentAccessChanged ?? null;
     this.#providerSync = options.providerSync ?? null;
+    this.#generateCrmText = options.generateCrmText ?? null;
+    this.#crmAgentModels = options.crmAgentModels ?? null;
+    if (this.#generateCrmText) void this.#startBroker().catch(() => {});
     // Keep the agent MCP configs current without waiting for the panel:
     // the daemon may start or stop after BINDER. Poll is loopback + file
     // reads only, and failures leave the last honest state in place.
@@ -246,16 +288,31 @@ export class CrmStudioConnection {
       try {
         const selected = this.#providerSync?.(agents);
         if (!selected) return;
-        const payload: CrmBinderProviderSyncPayload = entitled
-          ? selected
-          : {
-              state: "inactive",
-              agentId: selected.agentId,
-              agentName: selected.agentName,
-              binderProvider: selected.binderProvider,
-              binderModel: selected.binderModel,
-              label: "Lisensi CRM Studio belum aktif.",
-            };
+        if (entitled && selected.agentId && this.#generateCrmText && !this.#broker)
+          await this.#startBroker().catch(() => {});
+        const payload: CrmBinderProviderSyncPayload =
+          entitled && selected.agentId && this.#brokerPort
+            ? {
+                ...selected,
+                state: "synced",
+                provider: "binder",
+                model: selected.binderModel,
+                apiKey: undefined,
+                baseUrl: undefined,
+                label: undefined,
+                brokerUrl: `http://127.0.0.1:${this.#brokerPort}`,
+                brokerToken: this.#brokerToken,
+              }
+            : entitled
+              ? selected
+              : {
+                  state: "inactive",
+                  agentId: selected.agentId,
+                  agentName: selected.agentName,
+                  binderProvider: selected.binderProvider,
+                  binderModel: selected.binderModel,
+                  label: "Lisensi CRM Studio belum aktif.",
+                };
         const hash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
         if (hash === this.#providerSyncHash) return;
         const adminToken = (await readFile(join(this.#dataDir, "admin-token"), "utf8")).trim();
@@ -274,6 +331,114 @@ export class CrmStudioConnection {
     };
     this.#providerSyncChain = this.#providerSyncChain.then(run, run);
     return this.#providerSyncChain;
+  }
+
+  async #startBroker(): Promise<void> {
+    if (this.#broker) return;
+    const server = createServer((request, response) => void this.#handleBroker(request, response));
+    this.#brokerPort = await listenLoopback(server, () => new Error("CRM broker unavailable"));
+    this.#broker = server;
+  }
+
+  async stop(): Promise<void> {
+    const server = this.#broker;
+    this.#broker = null;
+    this.#brokerPort = 0;
+    this.#brokerToken = randomBytes(32).toString("base64url");
+    if (!server) return;
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+
+  #brokerJson(response: ServerResponse, status: number, body: unknown): void {
+    response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+    response.end(JSON.stringify(body));
+  }
+
+  async #handleBroker(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    try {
+      if (request.headers.host !== `127.0.0.1:${this.#brokerPort}` || request.headers.origin !== undefined)
+        return this.#brokerJson(response, 403, { error: "forbidden" });
+      const url = new URL(request.url ?? "/", "http://127.0.0.1");
+      if (url.pathname === "/v1/challenge" && request.method === "GET") {
+        const nonce = url.searchParams.get("nonce") ?? "";
+        if (!/^[A-Za-z0-9_-]{16,80}$/.test(nonce)) return this.#brokerJson(response, 400, { error: "bad_nonce" });
+        const proof = createHmac("sha256", this.#brokerToken).update(`challenge:${nonce}`).digest("hex");
+        return this.#brokerJson(response, 200, { proof });
+      }
+      if (url.pathname !== "/v1/generate" || request.method !== "POST")
+        return this.#brokerJson(response, 404, { error: "not_found" });
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of request) {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        size += buffer.length;
+        if (size > 131072) return this.#brokerJson(response, 413, { error: "too_large" });
+        chunks.push(buffer);
+      }
+      const bodyText = Buffer.concat(chunks).toString("utf8");
+      const timestamp = String(request.headers["x-crm-timestamp"] ?? "");
+      const nonce = String(request.headers["x-crm-nonce"] ?? "");
+      const signature = String(request.headers["x-crm-signature"] ?? "");
+      const now = Date.now();
+      for (const [seen, at] of this.#brokerNonces) if (now - at > 300000) this.#brokerNonces.delete(seen);
+      if (
+        !/^\d{13}$/.test(timestamp) ||
+        Math.abs(now - Number(timestamp)) > 120000 ||
+        !/^[A-Za-z0-9_-]{16,80}$/.test(nonce) ||
+        this.#brokerNonces.has(nonce)
+      )
+        return this.#brokerJson(response, 401, { error: "unauthorized" });
+      const expected = createHmac("sha256", this.#brokerToken)
+        .update(`${timestamp}.${nonce}.${createHash("sha256").update(bodyText).digest("hex")}`)
+        .digest("hex");
+      if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected)))
+        return this.#brokerJson(response, 401, { error: "unauthorized" });
+      this.#brokerNonces.set(nonce, now);
+      const parsed = JSON.parse(bodyText);
+      const body: {
+        agentId?: unknown;
+        purpose?: unknown;
+        system?: unknown;
+        prompt?: unknown;
+        maxOutputTokens?: unknown;
+      } = parsed && typeof parsed === "object" ? parsed : {};
+      const selected = this.#lastAgents.find((agent) => agent.enabled && agent.status !== "hidden");
+      if (!this.#lastEntitled || !selected || body.agentId !== selected.agentId)
+        return this.#brokerJson(response, 409, { error: "agent_missing" });
+      if (body.purpose === "models") {
+        const catalog = this.#crmAgentModels?.(selected.agentId);
+        return this.#brokerJson(
+          response,
+          200,
+          catalog ?? {
+            text: "OK",
+            provider: selected.provider,
+            model: selected.model,
+            agentId: selected.agentId,
+            agentName: selected.name,
+            models: [{ id: selected.model, label: selected.model }],
+          },
+        );
+      }
+      if (this.#brokerBusy) return this.#brokerJson(response, 429, { error: "busy" });
+      const system = typeof body.system === "string" ? body.system.slice(0, 20000) : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt.slice(0, 100000) : "";
+      if (!prompt) return this.#brokerJson(response, 400, { error: "prompt_missing" });
+      const maxOutputTokens = Math.max(16, Math.min(8000, Math.round(Number(body.maxOutputTokens) || 500)));
+      this.#brokerBusy = true;
+      try {
+        const result = await this.#generateCrmText?.({ agentId: selected.agentId, system, prompt, maxOutputTokens });
+        if (!result) return this.#brokerJson(response, 503, { error: "unavailable" });
+        return this.#brokerJson(response, 200, result);
+      } catch {
+        return this.#brokerJson(response, 502, { error: "agent_failed" });
+      } finally {
+        this.#brokerBusy = false;
+      }
+    } catch {
+      if (!response.headersSent) this.#brokerJson(response, 500, { error: "internal" });
+    }
   }
 
   async status(now: Date = new Date()): Promise<CrmStudioConnectionStatus> {
@@ -347,6 +512,8 @@ export class CrmStudioConnection {
       ...agent,
       enabled: this.#agentAccess ? this.#agentAccess.allows(agent.agentId) : true,
     }));
+    this.#lastAgents = agents;
+    this.#lastEntitled = entitled;
     if (daemonRunning && info) await this.#syncProvider(info, agents, entitled);
     return {
       installed: installedPath !== null,

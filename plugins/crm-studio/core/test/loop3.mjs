@@ -211,7 +211,9 @@ for (let round = 1; round <= 3; round += 1) {
     check(
       "provider setting status plain, no key",
       setting.body.tabs.includes("provider") &&
-        setting.body.providerStatus.providers.length === 7 &&
+        setting.body.providerStatus.providers.length === 8 &&
+        setting.body.providerStatus.providers.every((row) => row.catalog?.label) &&
+        Boolean(setting.body.providerStatus.catalogCheck?.label) &&
         setting.body.providerStatus.keySet === false &&
         !JSON.stringify(setting.body.providerStatus).includes("providerApiKey"),
     );

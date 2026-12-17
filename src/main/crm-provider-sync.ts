@@ -19,6 +19,8 @@ export interface CrmBinderProviderSyncPayload {
   model?: string;
   baseUrl?: string;
   apiKey?: string;
+  brokerUrl?: string;
+  brokerToken?: string;
   label?: string;
 }
 
