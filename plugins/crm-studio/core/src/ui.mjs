@@ -549,7 +549,7 @@ async function renderCampaign(){
   }).join("");
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane"><div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+esc(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Stop Sending '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
-  '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Aktifkan Stop Sending</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Matikan Stop Sending</button>"+
+  '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Pause Sending</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Resume Sending</button>"+
   (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign.</div>')+scheduledHtml+
   ((r.deletedCampaigns||[]).length?'<div class="card"><h3>Tempat sampah campaign</h3>'+r.deletedCampaigns.map(function(c){return '<div class="funnel-row"><span>'+esc(c.name)+'</span><span><button class="plain" data-restore-camp="'+c.id+'">Pulihkan</button> <button class="plain danger" data-perm-camp="'+c.id+'" data-name="'+esc(c.name)+'">Hapus permanen</button></span></div>'}).join("")+"</div>":"")+
   '<p id="campDelMsg"></p></section></div>';
@@ -569,8 +569,8 @@ async function renderCampaign(){
     $("campMsg").textContent=run.error?("Campaign dibuat, Run gagal: "+plainError(run.error)):"Campaign dibuat. Periksa draf batch pertama di kanan, lalu setujui.";
     setTimeout(renderCampaign,900);
   };
-  $("killOn").onclick=async function(){if(!confirm("Aktifkan Stop Sending? Semua pengiriman ditahan."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
-  $("killOff").onclick=async function(){if(!confirm("Matikan Stop Sending? Pengiriman dapat berjalan lagi."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
+  $("killOn").onclick=async function(){if(!confirm("Pause Sending? Semua pengiriman ditahan."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
+  $("killOff").onclick=async function(){if(!confirm("Resume Sending? Pengiriman dapat berjalan lagi."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
   $("addPost").onclick=async function(){
     var parts=$("postAccount").value.split("|"),text=$("postText").value.trim(),at=$("postAt").value?new Date($("postAt").value).getTime():Date.now();
     if(!parts[0]||!text){$("postMsg").textContent="Isi platform, akun, dan teks dulu.";$("postMsg").className="err";return}
