@@ -479,3 +479,106 @@ test("local file import preview: csv, xlsx, empty, wrong columns, duplicates", a
     await f.daemon.close();
   }
 });
+
+test("menu tab bulk: leads manual dedupe, status, Hapus Batch soft restore", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-bulk-"));
+  const rt = await CrmRuntime.load(dir, { now: () => DAYTIME });
+  const a = await rt.addLead({ name: "Lead A", phone: "081200001001", city: "Surabaya", category: "cafe" });
+  const dup = await rt.addLead({ name: "Lead A lagi", phone: "081200001001" });
+  assert.equal(dup.duplicate, true);
+  assert.equal(rt.listLeads().total, 1);
+  const b = await rt.addLead({ name: "Tanpa Kontak", city: "Surabaya" });
+  assert.equal(b.stage, "tidak_valid");
+  for (const stage of ["cold", "warm", "hot", "tunda", "blokir"]) {
+    const res = await rt.leadsBulkStage([a.id], stage);
+    assert.equal(res.updated, stage === "blokir" ? 1 : res.updated);
+  }
+  assert.equal(rt.data.leads.find((l) => l.id === a.id).stage, "blokir");
+  const unblock = await rt.leadsBulkStage([a.id], "cold");
+  assert.equal(unblock.updated, 0);
+  assert.equal(unblock.reasons.optedOut, 1);
+  const noContact = await rt.leadsBulkStage([b.id], "hot");
+  assert.equal(noContact.updated, 1);
+  assert.equal(noContact.noContact, 1);
+  assert.equal(
+    rt.canSend(
+      rt.data.leads.find((l) => l.id === b.id),
+      { channel: "whatsapp", firstBatchApproved: true },
+    ).reason,
+    "no_contact",
+  );
+  const seg = await rt.segmentLeads({ name: "Bulk Seg", leadIds: [a.id, b.id] });
+  const del = await rt.leadsBulkDelete([b.id, "id-tidak-ada"]);
+  assert.equal(del.deleted, 1);
+  assert.equal(del.reasons.notFound, 1);
+  assert.equal(rt.listLeads().total, 1);
+  assert.equal(rt.exportCsv().includes("Tanpa Kontak"), false);
+  assert.equal(rt.dashboard().totals.leads, 1);
+  assert.equal(rt.databaseCounts().deletedLeads, 1);
+  const dupTrash = await rt.addLead({ name: "Tanpa Kontak", email: "x@example.id" });
+  assert.equal(dupTrash.duplicate, undefined);
+  await rt.leadsBulkDelete([dupTrash.id]);
+  const restore = await rt.leadsBulkRestore([b.id, b.id]);
+  assert.equal(restore.restored, 1);
+  assert.equal(rt.listLeads().total, 2);
+  const segDel = await rt.segmentsBulkDelete([seg.id, "nope"]);
+  assert.equal(segDel.deleted, 1);
+  assert.equal(rt.listSegments().length, 0);
+  assert.equal(rt.listLeads().total, 2);
+  await rt.restoreSegment(seg.id);
+  assert.equal(rt.listSegments().length, 1);
+  for (const event of [
+    "leads_bulk_deleted",
+    "leads_bulk_restored",
+    "leads_bulk_stage_changed",
+    "segments_bulk_deleted",
+  ])
+    assert.ok(
+      rt.data.audit.some((entry) => entry.event === event),
+      event,
+    );
+});
+
+test("Hapus Batch hasil scrape hanya kandidat belum disimpan", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-bulk-scrape-"));
+  const fetchImpl = async (url) => {
+    if (String(url).includes("nominatim"))
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify([
+            {
+              lat: "-7.31",
+              lon: "112.72",
+              type: "suburb",
+              display_name: "Ketintang, Surabaya",
+              boundingbox: ["-7.32", "-7.30", "112.71", "112.73"],
+              address: { city: "Surabaya" },
+            },
+          ]),
+      };
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          elements: [
+            { type: "node", id: 1, lat: -7.31, lon: 112.72, tags: { name: "Cafe Satu", phone: "081200002001" } },
+            { type: "node", id: 2, lat: -7.311, lon: 112.721, tags: { name: "Cafe Dua", phone: "081200002002" } },
+          ],
+        }),
+    };
+  };
+  const rt = await CrmRuntime.load(dir, { now: () => DAYTIME, fetchImpl });
+  const job = await rt.scrapeStart({ sourceChannel: "maps", query: "cafe ketintang surabaya", preview: true });
+  assert.equal(job.candidates.length, 2);
+  await rt.scrapeSaveLeads(job.id, [job.candidates[0].id]);
+  const del = await rt.scrapeDeleteCandidates(job.id, [job.candidates[0].id, job.candidates[1].id, "nope"]);
+  assert.equal(del.deleted, 1);
+  assert.equal(del.reasons.saved, 1);
+  assert.equal(del.reasons.notFound, 1);
+  assert.equal(rt.listLeads().total, 1);
+  assert.equal(rt.databaseCounts().scrapeCandidates, 0);
+  assert.ok(rt.data.audit.some((entry) => entry.event === "scrape_candidates_deleted"));
+});

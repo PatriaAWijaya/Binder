@@ -956,6 +956,8 @@ export async function createDaemon(options) {
                   search: url.searchParams.get("search") ?? "",
                 }),
                 campaigns: runtime.listCampaigns(),
+                counts: runtime.databaseCounts(),
+                deletedLeads: runtime.data.leads.filter((l) => l.deletedAt),
                 segments: runtime.listSegments(),
                 deletedSegments: runtime.listSegments(true).filter((seg) => seg.deletedAt),
                 identity: runtime.identity(),
@@ -1016,6 +1018,43 @@ export async function createDaemon(options) {
             }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
+            if (method === "POST" && rest === "/scrape/delete-batch") {
+              const body = await readJson(req);
+              try {
+                return json(res, 200, await runtime.scrapeDeleteCandidates(body.jobId, body.candidateIds));
+              } catch (error) {
+                return json(res, 400, { error: error.message ?? "scrape_job_not_found" });
+              }
+            }
+            if (method === "POST" && rest === "/leads/delete-batch") {
+              try {
+                return json(res, 200, await runtime.leadsBulkDelete((await readJson(req)).ids));
+              } catch (error) {
+                return json(res, 400, { error: error.message });
+              }
+            }
+            if (method === "POST" && rest === "/leads/restore-batch") {
+              try {
+                return json(res, 200, await runtime.leadsBulkRestore((await readJson(req)).ids));
+              } catch (error) {
+                return json(res, 400, { error: error.message });
+              }
+            }
+            if (method === "POST" && rest === "/leads/stage-batch") {
+              const body = await readJson(req);
+              try {
+                return json(res, 200, await runtime.leadsBulkStage(body.ids, body.stage));
+              } catch (error) {
+                return json(res, 400, { error: error.message });
+              }
+            }
+            if (method === "POST" && rest === "/segment/delete-batch") {
+              try {
+                return json(res, 200, await runtime.segmentsBulkDelete((await readJson(req)).ids));
+              } catch (error) {
+                return json(res, 400, { error: error.message });
+              }
+            }
             if (method === "POST" && rest === "/scrape/save") {
               const body = await readJson(req);
               try {

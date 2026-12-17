@@ -344,6 +344,88 @@ for (let round = 1; round <= 3; round += 1) {
         saveAgain.body.added === 0,
       "pratinjau, simpan terpilih, simpan ulang tidak dobel",
     );
+    const manualLead = await api("/v1/database/leads", {
+      method: "POST",
+      token: owner,
+      body: { name: "Lead Manual Audit", phone: "081200003001", city: "Surabaya", category: "cafe" },
+    });
+    const manualDup = await api("/v1/database/leads", {
+      method: "POST",
+      token: owner,
+      body: { name: "Lead Manual Audit", phone: "081200003001" },
+    });
+    const bulkStage = await api("/v1/database/leads/stage-batch", {
+      method: "POST",
+      token: owner,
+      body: { ids: [manualLead.body.lead.id, "id-tidak-ada"], stage: "warm" },
+    });
+    const bulkDeleteLead = await api("/v1/database/leads/delete-batch", {
+      method: "POST",
+      token: owner,
+      body: { ids: [manualLead.body.lead.id] },
+    });
+    const afterBulkDelete = await api("/v1/database", { token: owner });
+    const bulkRestoreLead = await api("/v1/database/leads/restore-batch", {
+      method: "POST",
+      token: owner,
+      body: { ids: [manualLead.body.lead.id] },
+    });
+    const extraSegment = await api("/v1/database/segment", {
+      method: "POST",
+      token: owner,
+      body: { name: "Audit Hapus Batch", stage: "warm" },
+    });
+    const bulkDeleteSegment = await api("/v1/database/segment/delete-batch", {
+      method: "POST",
+      token: owner,
+      body: { ids: [extraSegment.body.segment.id, "id-tidak-ada"] },
+    });
+    const bulkDeleteScrapeSaved = await api("/v1/database/scrape/delete-batch", {
+      method: "POST",
+      token: owner,
+      body: { jobId: scrape.body.job.id, candidateIds: scrape.body.job.candidates.map((c) => c.id) },
+    });
+    R(
+      "Menu tab Hasil scrape Leads Database hitungan",
+      html.includes("data-db-tab") &&
+        html.includes("Hasil scrape") &&
+        html.includes("Leads") &&
+        html.includes("Database") &&
+        afterBulkDelete.body.counts &&
+        typeof afterBulkDelete.body.counts.leads === "number",
+    );
+    R(
+      "Hapus Batch tiga tab nonaktif aktif konfirmasi jumlah",
+      html.includes('id="scrapeDeleteBatchBtn"') &&
+        html.includes('id="leadDeleteBatchBtn"') &&
+        html.includes('id="segmentDeleteBatchBtn"') &&
+        html.includes("Hapus Batch (0)") &&
+        html.includes('Hapus Batch ("+checked+")') &&
+        html.includes("Hapus Batch hasil scrape: ") &&
+        html.includes("Hapus Batch leads: ") &&
+        html.includes("Hapus Batch database: ") &&
+        bulkDeleteLead.body.deleted === 1 &&
+        bulkRestoreLead.body.restored === 1 &&
+        bulkDeleteSegment.body.deleted === 1 &&
+        bulkDeleteScrapeSaved.body.deleted === 0 &&
+        bulkDeleteScrapeSaved.body.reasons.saved >= 1,
+      "hasil scrape tersimpan tidak ikut terhapus, leads dan database soft",
+    );
+    R(
+      "Tombol simpan merah pastel beda Hapus Batch",
+      html.includes("save-pastel") &&
+        html.includes("#f2b8c6") &&
+        html.includes("Simpan ke Leads") &&
+        html.includes('class="plain danger" id="leadDeleteBatchBtn"'),
+    );
+    R(
+      "Lead manual dedupe dan ubah status batch",
+      manualLead.status === 201 &&
+        manualDup.body.lead.duplicate === true &&
+        bulkStage.body.updated === 1 &&
+        bulkStage.body.skipped === 1 &&
+        afterBulkDelete.body.deletedLeads.some((l) => l.id === manualLead.body.lead.id),
+    );
     R(
       "Tombol Scrape loading status form tidak reset",
       html.includes("scrapeFormState") &&
