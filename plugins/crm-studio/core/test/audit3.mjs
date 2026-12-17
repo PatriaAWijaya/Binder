@@ -275,7 +275,7 @@ for (let round = 1; round <= 3; round += 1) {
     });
     R("Tombol Import Database nyata", imported.body.added === 1 && imported.body.duplicates === 1);
     R(
-      "Import Database satu tombol + drag drop + textarea + XLSX di UI",
+      "Import Database satu tombol + drag drop + XLSX di UI",
       html.includes(">Import Database</button>") &&
         html.includes('id="selectedFile"') &&
         html.includes('id="csvFile"') &&
@@ -283,7 +283,7 @@ for (let round = 1; round <= 3; round += 1) {
         !html.includes("Pilih file CSV") &&
         !html.includes("Pilih file dari komputer") &&
         html.includes("dropZone") &&
-        html.includes("csvText") &&
+        !html.includes("csvText") &&
         html.includes(".xlsx"),
     );
     const lead = (
@@ -437,6 +437,16 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("Simpan ke Leads") &&
         html.includes("Import Database"),
       "menambah lead lewat Hasil scrape dan Import Database",
+    );
+    R(
+      "Tempel isi CSV tidak tampil import file tetap ada",
+      !html.includes("Atau tempel isi CSV") &&
+        !html.includes("csvText") &&
+        !html.includes("previewCsv") &&
+        html.includes('id="pickCsv"') &&
+        html.includes('id="dropZone"') &&
+        html.includes("Tarik file CSV atau XLSX ke sini"),
+      "Import Database lewat pilih file dan drag drop",
     );
     R(
       "Lead manual dedupe dan ubah status batch",
