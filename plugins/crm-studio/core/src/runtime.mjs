@@ -1434,7 +1434,9 @@ export class CrmRuntime {
       if (on) {
         for (const campaign of data.campaigns) if (campaign.state === "running") campaign.state = "paused";
       }
-      this.#audit(data, on ? "kill_switch_on" : "kill_switch_off", {});
+      this.#audit(data, on ? "kill_switch_on" : "kill_switch_off", {
+        label: on ? "Stop Sending aktif" : "Stop Sending mati",
+      });
     });
     return { killSwitch: this.data.killSwitch };
   }
@@ -2287,7 +2289,7 @@ export class CrmRuntime {
     };
     if (this.data.killSwitch) {
       post.state = "held";
-      post.reason = "Kill switch aktif.";
+      post.reason = "Stop Sending aktif.";
       await finish();
       return;
     }

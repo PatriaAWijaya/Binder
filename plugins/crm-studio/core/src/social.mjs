@@ -905,7 +905,10 @@ export class SocialLinks {
     const def = this.#def(platform);
     if (!ACTIONS.includes(action)) throw plain("social_action_unknown", "Aksi sesi tidak dikenal.");
     if (killSwitch)
-      throw plain("social_kill_switch", "Kill switch aktif. Semua aksi sesi dihentikan sampai kill switch dimatikan.");
+      throw plain(
+        "social_kill_switch",
+        "Stop Sending aktif. Semua aksi sesi dihentikan sampai Stop Sending dimatikan.",
+      );
     const a = this.#ensure(platform, accountId);
     const s = a.session ?? {};
     if (!s.enabled || !s.consentExpiresAt)
