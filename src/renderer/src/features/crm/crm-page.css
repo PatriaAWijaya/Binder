@@ -36,3 +36,31 @@
   min-height: 56px;
   padding: 8px 16px;
 }
+
+/* CRM Studio connection Agent list: one row per agent, switch at the end. */
+.crm-agent-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-agent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--openbot-border);
+}
+
+.crm-agent-row-text {
+  display: grid;
+  min-width: 0;
+}
+
+.crm-agent-row-detail {
+  color: var(--openbot-text-muted);
+  overflow-wrap: anywhere;
+}

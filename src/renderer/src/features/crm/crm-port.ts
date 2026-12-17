@@ -29,7 +29,7 @@ export interface CrmHost {
   sourceDisconnect(input: CrmSourceInput): Promise<CrmApplyResult>;
   /** Starts a sync now. The CRM changes when it ends. */
   sourceSync(input: CrmSourceInput): Promise<CrmApplyResult>;
-  /** The Server Settings > Experimental switch. Off hides the CRM and stops its agents and sync. */
+  /** Owner visibility plus the Experimental agents switch. The switch never hides the Manager. */
   settings(): Promise<CrmSettings>;
   setSettings(input: CrmSettings): Promise<CrmSettings>;
   /** Opens a web page in the browser of this computer. */

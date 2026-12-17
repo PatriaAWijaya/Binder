@@ -923,6 +923,7 @@ const openbotApi: BINDERDesktopApi = {
     openCrmStudio: decodeCrmStudioStatus,
     getCrmMcpPlugins: decodeCrmMcpPluginsStatus,
     setCrmStudioSuspend: decodeCrmStudioSuspendResult,
+    setCrmStudioAgentAccess: decodeCrmStudioStatus,
     getExternalLinkPreference: decodeExternalLinkPreference,
     setExternalLinkPreference: decodeExternalLinkPreference,
     listExternalLinkBrowsers: decodeExternalLinkBrowsers,

@@ -647,6 +647,26 @@ export interface CrmStudioSuspendResult {
   suspended: boolean;
 }
 
+/** CRM Studio entitlement of the signed-in account, as the daemon or core state reports it. */
+export type CrmStudioEntitlement = "active" | "grace" | "expired" | "none" | "owner";
+
+/** One real BINDER agent in the CRM Studio connection Agent list. No secret crosses IPC. */
+export interface CrmStudioAgentRow {
+  agentId: string;
+  name: string;
+  provider: string;
+  model: string;
+  status: "working" | "idle" | "hidden";
+  /** The user's choice: this agent uses the six CRM Studio MCP plugins. */
+  enabled: boolean;
+}
+
+/** Turn CRM Studio MCP on or off for one agent. Main re-checks entitlement. */
+export interface SetCrmStudioAgentAccessInput {
+  agentId: string;
+  enabled: boolean;
+}
+
 export interface CrmStudioStatus {
   state: CrmStudioState;
   /** Why it is not active. Null when active. */
@@ -660,9 +680,11 @@ export interface CrmStudioStatus {
   connection?: {
     installed: boolean;
     daemonRunning: boolean;
-    entitlement: "active" | "grace" | "expired" | "none" | "owner";
+    entitlement: CrmStudioEntitlement;
     mcpConnected: boolean;
     mcpPluginIds: string[];
+    /** The agents of this computer and each one's CRM Studio MCP choice. */
+    agents?: CrmStudioAgentRow[];
   };
 }
 

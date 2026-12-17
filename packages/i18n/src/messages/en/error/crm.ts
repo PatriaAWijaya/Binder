@@ -44,6 +44,8 @@ export const messages = defineMessages("error.crm", {
   "error.crm.sourceFailed": "Stripe sent an answer that BINDER cannot read. Try again later.",
   "error.crm.sourceKeySaveFailed": "BINDER cannot save the Stripe key on this computer.",
   "error.crm.managementOwnerOnly": "CRM Studio Manager is only for the owner account.",
-  "error.crm.off": "CRM Studio Manager is off. The owner can turn it on in Server Settings > Experimental.",
+  "error.crm.off":
+    "Agents cannot use CRM Studio Manager yet. The owner can turn that on in Server Settings > Experimental.",
   "error.crm.settingsSaveFailed": "BINDER cannot save the CRM Studio Manager setting on this server.",
+  "error.crm.agentAccessNotEntitled": "CRM Studio licence is not active.",
 });

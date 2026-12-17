@@ -119,14 +119,19 @@ class Crm extends Context.Service<Crm, CrmShape>()("openbot/backend/Crm") {
           activity: Effect.fn("Crm.activity")(function* (input) {
             return yield* peopleAttempt(() => store.activity(input));
           }),
-          settings: () => Effect.sync(() => ({ enabled: managementVisible() && settings.get().enabled })),
+          // `enabled` is owner visibility alone: the Manager rail and page
+          // never depend on the Experimental switch or on which userData
+          // folder holds its file. The switch (`agentsEnabled`, stored as
+          // the preference `enabled`) gates agent tools and source sync.
+          settings: () => Effect.sync(() => ({ enabled: managementVisible(), agentsEnabled: settings.get().enabled })),
           setSettings: Effect.fn("Crm.setSettings")(function* (input) {
             if (!(yield* Effect.promise(managementAllowed))) return yield* ownerRefusal();
             const before = settings.get().enabled;
-            const next = yield* settings.set(input);
-            // Every client of an owner or admin reads the switch again, and shows or hides the CRM.
+            // A client from before the split sends only `enabled`: that
+            // was the switch, so it still sets the switch.
+            const next = yield* settings.set({ enabled: input.agentsEnabled ?? input.enabled });
             if (before !== next.enabled) yield* Effect.sync(dependencies.changed);
-            return next;
+            return { enabled: managementVisible(), agentsEnabled: next.enabled };
           }),
           apply: Effect.fn("Crm.apply")(function* (change, actor) {
             if (!(yield* Effect.promise(managementAllowed))) return yield* ownerRefusal();

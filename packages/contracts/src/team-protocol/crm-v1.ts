@@ -14,8 +14,9 @@
 // reads the CRM again. An owner or admin also connects a payment source (Stripe) with a read-only
 // key, starts a sync, and disconnects it. The key crosses only in the connect request; no response
 // holds it. Rows that a connected source owns cross with `source` set. An owner or admin reads and
-// sets the CRM switch (`settings`, `set-settings`); while it is off, the client shows no CRM, but the
-// other routes still answer. After the release, widening any
+// reads Manager availability and sets the agents switch (`settings`, `set-settings`): `enabled` is
+// owner visibility, so the owner client shows the Manager with no switch, and `agentsEnabled` is the
+// Experimental switch for agent tools and payment sync. After the release, widening any
 // of it needs a second capability string.
 import { isDynamicRecord, isString } from "../runtime-values";
 import {
@@ -300,6 +301,12 @@ export const CRM_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [CRM_ROUTES.sourceConnect, adminRoute(fields({ kind: oneOf(...SOURCE_KINDS), key: string(255) }), applyResult)],
   [CRM_ROUTES.sourceDisconnect, adminRoute(fields({ sourceId: identifier }), applyResult)],
   [CRM_ROUTES.sourceSync, adminRoute(fields({ sourceId: identifier }), applyResult)],
-  [CRM_ROUTES.settings, adminRoute(empty, fields({ enabled: boolean }))],
-  [CRM_ROUTES.setSettings, adminRoute(fields({ enabled: boolean }), fields({ enabled: boolean }))],
+  [CRM_ROUTES.settings, adminRoute(empty, fields({ enabled: boolean }, { agentsEnabled: boolean }))],
+  [
+    CRM_ROUTES.setSettings,
+    adminRoute(
+      fields({ enabled: boolean }, { agentsEnabled: boolean }),
+      fields({ enabled: boolean }, { agentsEnabled: boolean }),
+    ),
+  ],
 ]);

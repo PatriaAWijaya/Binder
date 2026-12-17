@@ -331,7 +331,7 @@ export const messages = {
   "server.settings.experimentalFeatures": "Fitur",
   "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "Tampilkan CRM Studio Manager hanya untuk akun owner, biarkan agen membacanya, dan sinkronkan Stripe. Saat dimatikan, data tetap ada.",
+    "Biarkan agen membaca CRM Studio Manager dan sinkronkan Stripe. Manager selalu tampil untuk akun owner. Saat ini dimatikan, data tetap ada.",
   "server.settings.agentDefaultsTitle": "Default agen",
   "server.settings.threadsCard": "Utas dan zona waktu",
   "server.settings.memoryTitle": "Memori",

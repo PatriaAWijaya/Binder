@@ -172,6 +172,7 @@ import {
   isReservedMcpServerName,
   MODEL_SWITCH_ITEM_TYPES,
   type ModelSwitchReason,
+  mcpConfigAllowedForAgent,
   ORG_DIRECTION_QUESTIONS,
   type QueueSteerFallback,
   type ResponseStyle,
@@ -3489,14 +3490,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /**
-   * Only a saved row has an access entry. A server that BINDER adds itself, such as Computer Use, goes
-   * to each agent: nothing in Settings can open it again if an entry closed it.
+   * A saved row keeps its saved access entry. The six CRM Studio servers,
+   * built-in or a saved row with a plugin name, also need the user's
+   * per-agent CRM Studio choice. Another server that BINDER adds itself,
+   * such as Computer Use, goes to each agent: nothing in Settings can open
+   * it again if an entry closed it.
    */
   #mcpServersFor(configs: readonly McpServerConfig[], agentId: string | null | undefined): McpServerConfig[] {
     const allows = this.#mcpAgentAccess;
     if (agentId === undefined || !allows) return [...configs];
     const saved = new Set(this.#mcp.list().map((server) => server.id));
-    return configs.filter((config) => !saved.has(config.id) || allows(config.id, agentId));
+    return configs.filter((config) => mcpConfigAllowedForAgent(config, saved, allows, agentId));
   }
 
   /**

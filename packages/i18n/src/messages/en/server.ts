@@ -328,7 +328,7 @@ export const messages = defineMessages("server", {
   "server.settings.experimentalFeatures": "Features",
   "server.settings.experimentalCrm": "CRM Studio Manager",
   "server.settings.experimentalCrmDescription":
-    "Show CRM Studio Manager to the owner account only, let agents read it, and sync Stripe. When it is off, the data stays.",
+    "Let agents read CRM Studio Manager and sync Stripe. The Manager always shows to the owner account. When this is off, the data stays.",
   "server.settings.agentDefaultsTitle": "Agent defaults",
   "server.settings.threadsCard": "Threads and timezone",
   "server.settings.memoryTitle": "Memory",

@@ -1066,7 +1066,9 @@ function decodeCrmConnection(value: unknown): CrmStudioStatus["connection"] {
   const connection = decodeRecord(value, "CRM Studio connection");
   exactKeys(
     connection,
-    ["installed", "daemonRunning", "entitlement", "mcpConnected", "mcpPluginIds"],
+    connection.agents === undefined
+      ? ["installed", "daemonRunning", "entitlement", "mcpConnected", "mcpPluginIds"]
+      : ["installed", "daemonRunning", "entitlement", "mcpConnected", "mcpPluginIds", "agents"],
     "CRM Studio connection",
   );
   if (
@@ -1086,7 +1088,41 @@ function decodeCrmConnection(value: unknown): CrmStudioStatus["connection"] {
     entitlement: connection.entitlement,
     mcpConnected: connection.mcpConnected,
     mcpPluginIds: connection.mcpPluginIds.filter(isString),
+    ...(connection.agents === undefined ? {} : { agents: decodeCrmStudioAgents(connection.agents) }),
   };
+}
+
+function decodeCrmStudioAgents(value: unknown): NonNullable<CrmStudioStatus["connection"]>["agents"] {
+  if (!Array.isArray(value) || value.length > 1000) throw new Error("Invalid CRM Studio agents.");
+  return value.map((entry) => {
+    const agent = decodeRecord(entry, "CRM Studio agent");
+    exactKeys(agent, ["agentId", "name", "provider", "model", "status", "enabled"], "CRM Studio agent");
+    if (
+      !isString(agent.agentId) ||
+      agent.agentId.length === 0 ||
+      agent.agentId.length > 255 ||
+      !isString(agent.name) ||
+      agent.name.length > 200 ||
+      !isString(agent.provider) ||
+      agent.provider.length === 0 ||
+      agent.provider.length > 100 ||
+      !isString(agent.model) ||
+      agent.model.length === 0 ||
+      agent.model.length > 200 ||
+      !isOneOf(["working", "idle", "hidden"] as const, agent.status) ||
+      typeof agent.enabled !== "boolean"
+    ) {
+      throw new Error("Invalid CRM Studio agent.");
+    }
+    return {
+      agentId: agent.agentId,
+      name: agent.name,
+      provider: agent.provider,
+      model: agent.model,
+      status: agent.status,
+      enabled: agent.enabled,
+    };
+  });
 }
 
 function exactKeys(value: DynamicRecord, keys: readonly string[], label: string): void {

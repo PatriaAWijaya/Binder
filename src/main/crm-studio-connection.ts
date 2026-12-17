@@ -9,8 +9,18 @@
 import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { CrmMcpPluginsStatus, CrmStudioStatus, McpServerConfig } from "@openbot/contracts/ipc";
-import { Option, Schema } from "effect";
+import {
+  CRM_MCP_PLUGIN_NAMES,
+  type CrmMcpPluginsStatus,
+  type CrmStudioAgentRow,
+  type CrmStudioEntitlement,
+  type CrmStudioStatus,
+  type McpServerConfig,
+  type SetCrmStudioAgentAccessInput,
+} from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
+import { Effect, Option, Schema } from "effect";
+import type { CrmAgentAccessStore } from "./crm-agent-access-store";
 import { crmCoreDataDir, verifyCoreEntitlement } from "./crm-licence";
 import { readCrmStudioCoreState } from "./crm-management";
 import { crmMcpServerConfigs } from "./crm-mcp";
@@ -21,20 +31,25 @@ export interface CrmStudioConnectionStatus {
   /** Daemon answered its health route. */
   daemonRunning: boolean;
   /** Entitlement state from core state: active, grace, expired, none. */
-  entitlement: "active" | "grace" | "expired" | "none" | "owner";
+  entitlement: CrmStudioEntitlement;
   /** Six MCP plugins registered for agents (daemon serves them). */
   mcpConnected: boolean;
   mcpPluginIds: string[];
+  /** The real agents of this computer, each with its CRM Studio MCP choice. */
+  agents: CrmStudioAgentRow[];
 }
 
-const MCP_PLUGIN_IDS = [
-  "crm-scrape",
-  "crm-segment",
-  "crm-followup",
-  "crm-channels",
-  "crm-memory",
-  "crm-dashboard",
-] as const;
+/**
+ * Who may set the per-agent CRM Studio MCP choice, and whose agents get the
+ * tools: the owner, or a paid licence in its active or grace period. A
+ * non-owner with no licence or an expired one is refused in main, whatever
+ * the panel shows.
+ */
+export function crmEntitlementAllowsAgentAccess(entitlement: CrmStudioEntitlement): boolean {
+  return entitlement === "owner" || entitlement === "active" || entitlement === "grace";
+}
+
+const MCP_PLUGIN_IDS = CRM_MCP_PLUGIN_NAMES;
 
 interface DaemonInfo {
   port: number;
@@ -51,8 +66,27 @@ const DaemonInfoSchema = Schema.Struct({
 });
 const decodeDaemonInfo = Schema.decodeUnknownOption(DaemonInfoSchema);
 const decodeDaemonHealth = Schema.decodeUnknownOption(
-  Schema.Struct({ entitlement: Schema.optionalKey(Schema.String) }),
+  Schema.Struct({
+    entitlement: Schema.optionalKey(Schema.String),
+    // Tool counts per plugin, when the daemon reports them. The fallback
+    // table below covers a daemon that does not.
+    toolCounts: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
+    tools: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
+    plugins: Schema.optionalKey(
+      Schema.Array(Schema.Struct({ id: Schema.String, toolCount: Schema.optionalKey(Schema.Number) })),
+    ),
+  }),
 );
+
+/** Fallback tool counts of the six plugins, matching the daemon. */
+const CRM_TOOL_COUNTS: Record<string, number> = {
+  "crm-scrape": 10,
+  "crm-segment": 4,
+  "crm-followup": 4,
+  "crm-channels": 6,
+  "crm-memory": 4,
+  "crm-dashboard": 7,
+};
 
 async function readDaemonInfo(dataDir: string): Promise<DaemonInfo | null> {
   try {
@@ -101,7 +135,11 @@ export class CrmStudioConnection {
   readonly #ownerAllowed: () => boolean;
   readonly #accountEmail: () => string | null;
   readonly #ownerProof: (() => Promise<{ email: string } | null>) | null;
+  readonly #agents: () => Omit<CrmStudioAgentRow, "enabled">[];
+  readonly #agentAccess: CrmAgentAccessStore | null;
+  readonly #onAgentAccessChanged: (() => Promise<void>) | null;
   #mcpServers: McpServerConfig[] = [];
+  #toolCounts: Record<string, number> = { ...CRM_TOOL_COUNTS };
   #ownerActivatedAt = 0;
   #ownerActivating: Promise<boolean> | null = null;
 
@@ -116,11 +154,23 @@ export class CrmStudioConnection {
      * on automatically: no registration, payment, or code for the owner.
      */
     ownerProof?: () => Promise<{ email: string } | null>;
+    /** The real agents of this computer, read at each snapshot. */
+    agents?: () => Omit<CrmStudioAgentRow, "enabled">[];
+    /** The saved per-agent CRM Studio MCP choice. */
+    agentAccess?: CrmAgentAccessStore;
+    /**
+     * A choice changed: give each agent a fresh provider session now, so its
+     * MCP tools change at once and not at the next restart.
+     */
+    onAgentAccessChanged?: () => Promise<void>;
   }) {
     this.#dataDir = options.dataDir ?? crmCoreDataDir();
     this.#ownerAllowed = options.ownerAllowed;
     this.#accountEmail = options.accountEmail ?? (() => null);
     this.#ownerProof = options.ownerProof ?? null;
+    this.#agents = options.agents ?? (() => []);
+    this.#agentAccess = options.agentAccess ?? null;
+    this.#onAgentAccessChanged = options.onAgentAccessChanged ?? null;
     // Keep the agent MCP configs current without waiting for the panel:
     // the daemon may start or stop after BINDER. Poll is loopback + file
     // reads only, and failures leave the last honest state in place.
@@ -187,6 +237,20 @@ export class CrmStudioConnection {
         if (response.ok) {
           const health = decodeDaemonHealth(await response.json().catch(() => null));
           daemonEntitlement = Option.isSome(health) ? (health.value.entitlement ?? null) : null;
+          if (Option.isSome(health)) {
+            const reported: Record<string, number> = {
+              ...(health.value.tools ?? {}),
+              ...(health.value.toolCounts ?? {}),
+            };
+            for (const plugin of health.value.plugins ?? [])
+              if (plugin.toolCount !== undefined) reported[plugin.id] = plugin.toolCount;
+            // Only sane counts for known plugins replace the fallback.
+            for (const id of MCP_PLUGIN_IDS) {
+              const count = reported[id];
+              if (count !== undefined && Number.isSafeInteger(count) && count >= 0 && count <= 1000)
+                this.#toolCounts[id] = count;
+            }
+          }
         }
       } catch {
         daemonRunning = false;
@@ -216,7 +280,7 @@ export class CrmStudioConnection {
         : verifyCoreEntitlement(state, this.#accountEmail(), now.getTime());
     // MCP tools register only when the standalone daemon itself serves the
     // six plugins and entitlement allows runtime. BINDER never hosts them.
-    const entitled = entitlement === "owner" || entitlement === "active" || entitlement === "grace";
+    const entitled = crmEntitlementAllowsAgentAccess(entitlement);
     this.#mcpServers =
       daemonRunning && entitled && info?.mcpPort && info.mcpToken
         ? crmMcpServerConfigs({ port: info.mcpPort, controlToken: info.mcpToken })
@@ -227,7 +291,36 @@ export class CrmStudioConnection {
       entitlement,
       mcpConnected: this.#mcpServers.length === MCP_PLUGIN_IDS.length,
       mcpPluginIds: [...MCP_PLUGIN_IDS],
+      agents: this.#agents().map((agent) => ({
+        ...agent,
+        enabled: this.#agentAccess ? this.#agentAccess.allows(agent.agentId) : true,
+      })),
     };
+  }
+
+  /**
+   * Saves one agent's CRM Studio MCP choice and applies it at once. The
+   * entitlement is read fresh here: owner, active, and grace may set it; a
+   * non-owner with no licence or an expired one is refused, and nothing is
+   * saved. The daemon need not run: the choice is BINDER's, and the tools
+   * follow it when the daemon serves them.
+   */
+  async setAgentAccess(input: SetCrmStudioAgentAccessInput): Promise<CrmStudioStatus> {
+    const connection = await this.status();
+    if (!crmEntitlementAllowsAgentAccess(connection.entitlement))
+      throw new Error(sourceText("error.crm.agentAccessNotEntitled"));
+    if (!connection.agents.some((agent) => agent.agentId === input.agentId))
+      throw new Error(sourceText("error.agent.gone"));
+    if (!this.#agentAccess) throw new Error(sourceText("error.crm.agentAccessNotEntitled"));
+    await Effect.runPromise(
+      this.#agentAccess.set(
+        input.agentId,
+        input.enabled,
+        connection.agents.map((agent) => agent.agentId),
+      ),
+    );
+    await this.#onAgentAccessChanged?.();
+    return this.snapshot();
   }
 
   /** IPC snapshot: connection state only, never a Studio surface. */
@@ -288,19 +381,11 @@ export class CrmStudioConnection {
   /** Six MCP plugins: active only while the daemon serves them. */
   async mcpPluginsStatus(): Promise<CrmMcpPluginsStatus> {
     const connection = await this.status();
-    const toolCounts: Record<string, number> = {
-      "crm-scrape": 6,
-      "crm-segment": 4,
-      "crm-followup": 4,
-      "crm-channels": 5,
-      "crm-memory": 4,
-      "crm-dashboard": 7,
-    };
     const plugins = MCP_PLUGIN_IDS.map((id) => ({
       id,
       state: connection.mcpConnected ? ("active" as const) : ("inactive" as const),
       reason: null,
-      toolCount: toolCounts[id] ?? 0,
+      toolCount: this.#toolCounts[id] ?? CRM_TOOL_COUNTS[id] ?? 0,
     }));
     return {
       plugins,

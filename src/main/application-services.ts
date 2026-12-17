@@ -68,6 +68,7 @@ import {
   contextCompactionSizesControl,
   createContextCompactionSizesPreferenceStore,
 } from "./context-compaction-sizes-preference-store";
+import { CRM_AGENT_ACCESS_FILE, CrmAgentAccessStore } from "./crm-agent-access-store";
 import { crmManagementAllowed, crmManagementAllowedFresh, readCrmStudioCoreState } from "./crm-management";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
 import { CrmStudioConnection } from "./crm-studio-connection";
@@ -148,6 +149,7 @@ import {
   decodeChannel,
   defaultVoiceSettings,
   IPC_ENDPOINTS,
+  isCrmMcpServerId,
   isGroqVoiceModelId,
   isLocalVoiceModelId,
   isManagedToolRuntime,
@@ -351,7 +353,9 @@ import {
 } from "./linux-wayland-output";
 import { localRoutineFeedDocument } from "./local-routine-calendar";
 import {
+  formatLocalServerAccountRequest,
   formatLocalServerMembersRequest,
+  LocalServerAccount,
   type LocalServerChildEnvironment,
   LocalServerMarketplace,
   LocalServerMembers,
@@ -1496,32 +1500,68 @@ export async function createApplicationServices({
   // daemon serves them, and opening the standalone app. No CRM Studio UI
   // or runtime is constructed here.
   // Owner account facts for CRM Studio surfaces. Menu/connection reads use
-  // cached facts with an explicit verified claim; sensitive Management
-  // operations validate the session fresh against /v1/me every call.
-  const crmManagementAccount = {
-    email: () => {
-      const state = centralAuth.getState();
-      return state.status === "signed_in" ? state.user.email : null;
-    },
-    emailVerified: () => {
-      const state = centralAuth.getState();
-      return state.status === "signed_in" ? state.user.emailVerified : undefined;
-    },
-    verifyFresh: () => centralAuth.verifyFreshAccount(),
-  };
+  // cached facts; sensitive Management operations validate the session
+  // fresh against /v1/me every call. A local server child has no account
+  // session of its own: the desktop app relays the facts and answers fresh
+  // proofs over the control pipe, so the owner gate can pass there too.
+  const localServerAccount = new LocalServerAccount(() => process.stdout.write(formatLocalServerAccountRequest()));
+  const crmManagementAccount = localServerChild
+    ? {
+        email: () => localServerAccount.email(),
+        emailVerified: () => localServerAccount.emailVerified(),
+        verifyFresh: () => localServerAccount.verifyFresh(),
+      }
+    : {
+        email: () => {
+          const state = centralAuth.getState();
+          return state.status === "signed_in" ? state.user.email : null;
+        },
+        emailVerified: () => {
+          const state = centralAuth.getState();
+          return state.status === "signed_in" ? state.user.emailVerified : undefined;
+        },
+        verifyFresh: () => centralAuth.verifyFreshAccount(),
+      };
+  // The per-agent CRM Studio MCP choice. Loaded with the saved MCP access
+  // below, before the agent service can spawn a provider. The agent service
+  // is built later, so the connection reads it through this holder: empty
+  // until then, and no panel can ask before then.
+  const crmAgentAccessStore = new CrmAgentAccessStore(join(app.getPath("userData"), CRM_AGENT_ACCESS_FILE));
+  const crmAgents: { service: AgentService | null } = { service: null };
   const crmStudio = new CrmStudioConnection({
-    accountEmail: () => {
-      const state = centralAuth.getState();
-      return state.status === "signed_in" ? state.user.email : null;
-    },
+    accountEmail: () => crmManagementAccount.email(),
     ownerAllowed: () => crmManagementAllowed(crmManagementAccount),
+    agents: () => {
+      const service = crmAgents.service;
+      if (!service) return [];
+      const working = new Set(service.workingAgents().map((agent) => agent.id));
+      return service.listAgents().map((agent) => ({
+        agentId: agent.id,
+        name: agent.name,
+        provider: agent.provider,
+        model: agent.model,
+        status:
+          agent.hiddenAt !== undefined
+            ? ("hidden" as const)
+            : working.has(agent.id)
+              ? ("working" as const)
+              : ("idle" as const),
+      }));
+    },
+    agentAccess: crmAgentAccessStore,
+    // A changed choice gives each agent a fresh provider session at once,
+    // as a saved MCP access change does.
+    onAgentAccessChanged: async () => {
+      const service = crmAgents.service;
+      if (service) await Effect.runPromise(service.refreshAllAgentRuntimes());
+    },
     // Fresh owner proof for automatic CRM Studio owner activation: the
     // session is validated against /v1/me now; the session token itself
     // never leaves BINDER.
     ownerProof: async () => {
       if (!(await crmManagementAllowedFresh(crmManagementAccount))) return null;
-      const state = centralAuth.getState();
-      return state.status === "signed_in" ? { email: state.user.email } : null;
+      const email = crmManagementAccount.email();
+      return email ? { email } : null;
     },
   });
   const hostedServers = new HostedServerDesktopService(
@@ -1839,11 +1879,12 @@ export async function createApplicationServices({
     ],
     { concurrency: "unbounded", discard: true },
   );
-  const [setupState, palettesWatch, rolesLoaded, mcpAccessLoaded] = await Promise.all([
+  const [setupState, palettesWatch, rolesLoaded, mcpAccessLoaded, crmAgentAccessLoaded] = await Promise.all([
     runCauseEffect(readSetupState(setupFile)),
     runCauseEffect(appearance.load()).then(() => Effect.runPromise(appearance.followPalettes())),
     runCauseEffect(agentAccess.load()),
     runCauseEffect(mcpAccessStore.load()),
+    runCauseEffect(crmAgentAccessStore.load()),
     runCauseEffect(loadPreferences),
   ]);
   const analyticsPreference = await Effect.runPromise(
@@ -1855,6 +1896,10 @@ export async function createApplicationServices({
   if (!mcpAccessLoaded)
     logger.warn(
       "The MCP access file did not load. No agent or member gets an MCP server until an admin saves its access.",
+    );
+  if (!crmAgentAccessLoaded)
+    logger.warn(
+      "The CRM Studio agent access file did not load. No agent gets CRM Studio MCP until the choice is set again.",
     );
   void Effect.runPromise(appBehavior.refreshLoginItem()).catch((error) =>
     logger.warn("The login item did not refresh.", toLogValue(error)),
@@ -2581,7 +2626,12 @@ export async function createApplicationServices({
       return config ? { config, setupSteps: server.setupSteps } : null;
     },
     listedMarketplaceApps: () => catalogPluginServers.map((server) => server.slug),
-    mcpAgentAccess: (mcpServerId, agentId) => mcpAccessStore.allowsAgent(mcpServerId, agentId),
+    // Saved rows keep their saved access. A CRM Studio server also needs
+    // the per-agent CRM Studio choice, and a saved entry under a CRM Studio
+    // id still counts, so neither choice opens what the other closed.
+    mcpAgentAccess: (mcpServerId, agentId) =>
+      mcpAccessStore.allowsAgent(mcpServerId, agentId) &&
+      (!isCrmMcpServerId(mcpServerId) || crmAgentAccessStore.allows(agentId)),
     prepareMcpTest: (config) =>
       prepareToolRuntimeForTest(config, {
         startToolRuntimes: () => {
@@ -2763,6 +2813,7 @@ export async function createApplicationServices({
       }),
     tables,
   });
+  crmAgents.service = service;
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
   // The next turn of each agent uses the instructions of the new personality.
   serverPersonality.onChange(() => service.responseStyleChanged());
@@ -4573,6 +4624,17 @@ export async function createApplicationServices({
             requestAuthorized: (path, init) =>
               centralAuth.requestAuthorized(path, init, (value) => value).pipe(toRemoteWorkflowError),
             downloadAuthorized: (path) => centralAuth.downloadAuthorized(path).pipe(toRemoteWorkflowError),
+            // Facts only for the child's owner gate; the session token stays here.
+            accountFacts: () => {
+              const state = centralAuth.getState();
+              return state.status === "signed_in"
+                ? { email: state.user.email, emailVerified: state.user.emailVerified }
+                : null;
+            },
+            verifyFreshAccount: async () => {
+              const user = await centralAuth.verifyFreshAccount();
+              return user ? { email: user.email, emailVerified: user.emailVerified } : null;
+            },
           },
           log: {
             info: (message) => logger.info(message),
@@ -4626,6 +4688,7 @@ export async function createApplicationServices({
         host,
         writeReady: (line) => process.stdout.write(line),
         members: localServerMembers,
+        account: localServerAccount,
         marketplace: localServerMarketplace,
         readCommands: (onLine) => {
           if (localServerControl) createInterface({ input: localServerControl }).on("line", onLine);

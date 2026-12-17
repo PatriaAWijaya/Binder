@@ -28,6 +28,12 @@ export const messages = defineMessages("plugin", {
   "plugin.crmStudio.entitlementNone": "Licence: not active yet. Register and pay in the standalone app.",
   "plugin.crmStudio.mcpConnected": "MCP tools for agents: connected (6 plugins)",
   "plugin.crmStudio.mcpDisconnected": "MCP tools for agents: not connected yet",
+  "plugin.crmStudio.agentsTitle": "Agent",
+  "plugin.crmStudio.agentWorking": "Working",
+  "plugin.crmStudio.agentIdle": "Idle",
+  "plugin.crmStudio.agentHidden": "Hidden",
+  "plugin.crmStudio.agentAccessLabel": "CRM Studio MCP for {name}",
+  "plugin.crmStudio.agentAccessFailed": "Could not save. Try again.",
   "plugin.crmStudio.openStandalone": "Open CRM Studio app",
   "plugin.crmStudio.downloadStandalone": "Download CRM Studio app",
   "plugin.crmStudio.openedStandalone":

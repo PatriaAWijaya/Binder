@@ -12,7 +12,7 @@
   "scripts": {
     "loop3": "node test/loop3.mjs",
     "start": "node bin/crm-studio-daemon.mjs",
-    "test": "node --test test/core.test.mjs test/runtime.test.mjs test/google.test.mjs test/discovery.test.mjs test/social.test.mjs"
+    "test": "node --test test/core.test.mjs test/runtime.test.mjs test/google.test.mjs test/discovery.test.mjs test/social.test.mjs test/provider.test.mjs"
   },
   "type": "module",
   "version": "0.2.0"

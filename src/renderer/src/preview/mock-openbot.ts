@@ -637,6 +637,27 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     return agentStatus;
   };
   let agents = clone(options.agents ?? STORY_AGENT_SUMMARIES);
+  /** Agents the preview user turned CRM Studio MCP off for, kept for the session. */
+  const crmDisabledAgents = new Set<string>();
+  const crmStudioStatus = () => ({
+    state: "active" as const,
+    reason: null,
+    connection: {
+      installed: true,
+      daemonRunning: true,
+      entitlement: "owner" as const,
+      mcpConnected: true,
+      mcpPluginIds: ["crm-scrape", "crm-segment", "crm-followup", "crm-channels", "crm-memory", "crm-dashboard"],
+      agents: agents.map((agent) => ({
+        agentId: agent.id,
+        name: agent.name,
+        provider: agent.provider,
+        model: agent.model,
+        status: agent.hiddenAt !== undefined ? ("hidden" as const) : ("idle" as const),
+        enabled: !crmDisabledAgents.has(agent.id),
+      })),
+    },
+  });
   /** The levels of the preview user on each server, kept for the session as each host keeps them. */
   const agentNotificationLevels = new Map<string, Map<string, ServerNotificationLevel>>();
   const notificationLevelsOf = (serverId: string | undefined) => {
@@ -1782,9 +1803,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     }),
     providerRuntimes: mockProviderRuntimes.providerRuntimes,
     openUrl: async () => undefined,
-    checkCrmStudio: async () => ({ state: "inactive", reason: "unreachable" }),
+    checkCrmStudio: async () => crmStudioStatus(),
     setCrmStudioSuspend: async (input: { email: string; suspended: boolean }) => input,
-    openCrmStudio: async () => ({ state: "inactive" as const, reason: "unreachable" as const }),
+    setCrmStudioAgentAccess: async (input: { agentId: string; enabled: boolean }) => {
+      if (input.enabled) crmDisabledAgents.delete(input.agentId);
+      else crmDisabledAgents.add(input.agentId);
+      return crmStudioStatus();
+    },
+    openCrmStudio: async () => crmStudioStatus(),
     getCrmMcpPlugins: async () => ({
       plugins: [
         { id: "crm-scrape" as const, state: "inactive" as const, reason: null, toolCount: 23 },

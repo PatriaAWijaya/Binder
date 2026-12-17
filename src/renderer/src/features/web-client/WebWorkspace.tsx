@@ -1428,10 +1428,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     workspace.state.capabilities.includes(CRM_CAPABILITY);
   const crmHost = webCrmHost({ request: () => hostRequest(), onHostEvent: workspace.onHostEvent });
   const crmServerId = createMemo(() => (crmAllowed() ? server()?.id : undefined));
-  /** The Server Settings > Experimental switch. A new host object for each server, so a switch reads it again. */
+  /** Owner visibility of the host. A new host object for each server, so it reads again. */
   const crmSwitch = createCrmEnabled(createMemo(() => (crmServerId() === undefined ? undefined : { ...crmHost })));
   const crmEnabled = crmSwitch.enabled;
-  /** The CRM shows only while an owner or admin has it on in Server Settings > Experimental. */
+  /** The Manager shows to the owner account with no switch. */
   const crmSupported = () => crmAllowed() && crmEnabled() === true;
   // As the Library: a member, or an older host, has no CRM button. The page also closes when the CRM is off.
   createEffect(

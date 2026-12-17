@@ -48,6 +48,7 @@ import type {
   SetAppInterfaceSizePreferenceInput,
   SetAppLanguagePreferenceInput,
   SetAppLogoColorPreferenceInput,
+  SetCrmStudioAgentAccessInput,
   SetDynamicIslandInteractiveInput,
   SetEnabledSkillInput,
   SubmitMarketplaceAgentInput,
@@ -192,6 +193,11 @@ export function parseCrmStudioSuspend(input: unknown): CrmStudioSuspendInput {
   if (!isDynamicRecord(input) || typeof input.suspended !== "boolean")
     throw new Error("The suspend setting is required.");
   return { email: requireString(input.email, "Email", 320), suspended: input.suspended };
+}
+
+export function parseSetCrmStudioAgentAccess(input: unknown): SetCrmStudioAgentAccessInput {
+  if (!isDynamicRecord(input) || typeof input.enabled !== "boolean") throw new Error("The agent setting is required.");
+  return { agentId: requireString(input.agentId, "Agent", 255), enabled: input.enabled };
 }
 
 export function parseExternalLinkPreference(input: unknown): ExternalLinkPreference {

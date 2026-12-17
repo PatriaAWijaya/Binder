@@ -1,25 +1,7 @@
-import type { McpServerConfig } from "@openbot/contracts/ipc";
+import { CRM_MCP_PLUGIN_NAMES, crmMcpServerId, type McpServerConfig } from "@openbot/contracts/ipc";
 
 // The six MCP plugins served by the standalone CRM Studio daemon, in registration order.
-const CRM_MCP_PLUGIN_IDS = [
-  "crm-scrape",
-  "crm-segment",
-  "crm-followup",
-  "crm-channels",
-  "crm-memory",
-  "crm-dashboard",
-] as const;
-
-type CrmMcpPluginId = (typeof CRM_MCP_PLUGIN_IDS)[number];
-
-const CRM_MCP_PLUGINS: readonly { id: CrmMcpPluginId; toolCount: number }[] = [
-  { id: "crm-scrape", toolCount: 6 },
-  { id: "crm-segment", toolCount: 4 },
-  { id: "crm-followup", toolCount: 4 },
-  { id: "crm-channels", toolCount: 5 },
-  { id: "crm-memory", toolCount: 4 },
-  { id: "crm-dashboard", toolCount: 7 },
-];
+const CRM_MCP_PLUGINS = CRM_MCP_PLUGIN_NAMES.map((name) => ({ id: name }));
 
 // Registration is derived: same ids and names on every activation.
 // The token is only placed in the Authorization header of the config.
@@ -29,7 +11,7 @@ export function crmMcpServerConfigs(input: { port: number; controlToken: string 
 
   return CRM_MCP_PLUGINS.map(
     (plugin): McpServerConfig => ({
-      id: `binder-${plugin.id}`,
+      id: crmMcpServerId(plugin.id),
       name: plugin.id,
       transport: "http",
       enabled: true,

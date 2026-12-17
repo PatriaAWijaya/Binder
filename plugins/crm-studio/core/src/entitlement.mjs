@@ -31,8 +31,8 @@ export const LEASE_MS = 30 * 24 * 60 * 60 * 1000;
 export const OWNER_LEASE_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_DEVICE_MOVES_PER_YEAR = 2;
 export const MENUS = Object.freeze(["dashboard", "database", "campaign", "chat", "setting"]);
-// PPN (VAT) treatment is not decided yet. The UI and admin must show this
-// flag verbatim instead of inventing a tax rule.
+// Tax treatment is not decided yet. Keep the internal flag, do not invent
+// a tax rule and do not show tax text in the UI.
 export const TAX_MODE = "ppn_belum_divonis";
 
 export function normalizeEmail(email) {
@@ -252,7 +252,6 @@ export function invoiceFor(order, issuedAt) {
     suffix: order.suffix,
     totalIdr: order.totalIdr,
     taxMode: TAX_MODE,
-    taxNote: "PPN belum divonis: harga belum diputuskan termasuk pajak atau belum.",
     issuedAt,
     termMs: TERM_MS,
   };

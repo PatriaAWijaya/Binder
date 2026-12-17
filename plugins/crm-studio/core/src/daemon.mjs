@@ -359,7 +359,6 @@ export async function createDaemon(options) {
             note: "Rekening pembayaran belum dikonfigurasi admin di perangkat ini.",
           };
       view.taxMode = TAX_MODE;
-      view.taxNote = "PPN belum divonis: harga belum diputuskan termasuk pajak atau belum.";
     }
     return view;
   }
@@ -429,7 +428,6 @@ export async function createDaemon(options) {
           termDays: 365,
           orderTtlHours: 24,
           taxMode: TAX_MODE,
-          taxNote: "PPN belum divonis: harga belum diputuskan termasuk pajak atau belum.",
           menus: MENUS,
         });
       }
@@ -965,6 +963,10 @@ export async function createDaemon(options) {
             }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
+            if (method === "POST" && rest === "/segment/ai") {
+              const body = await readJson(req);
+              return json(res, 201, await runtime.aiSegmentLeads(body.goal));
+            }
             if (method === "POST" && rest === "/segment")
               return json(res, 201, { segment: await runtime.segmentLeads(await readJson(req)) });
             const segmentDelete = rest.match(/^\/segment\/([0-9a-f-]+)\/(delete|restore)$/);
@@ -1076,6 +1078,18 @@ export async function createDaemon(options) {
             if (method === "PUT" && rest === "") {
               const body = await readJson(req);
               const result = await runtime.setSetting(body.tab, body.values ?? {});
+              await persistSecrets();
+              return json(res, 200, result);
+            }
+            if (method === "POST" && rest === "/provider/models") {
+              await readJson(req).catch(() => ({}));
+              const result = await runtime.listProviderModels();
+              await persistSecrets();
+              return json(res, 200, result);
+            }
+            if (method === "POST" && rest === "/provider/test") {
+              await readJson(req).catch(() => ({}));
+              const result = await runtime.testProvider();
               await persistSecrets();
               return json(res, 200, result);
             }
