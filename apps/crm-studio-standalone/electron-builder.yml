@@ -10,6 +10,7 @@ artifactName: CRM-Studio-${version}-${arch}.${ext}
 files:
   - main.cjs
   - package.json
+  - build/icon.png
 extraResources:
   - from: ../../plugins/crm-studio/core
     to: crm-core
@@ -33,17 +34,25 @@ extraResources:
       - "**/*"
 mac:
   category: public.app-category.business
+  icon: build/icon.icns
   identity: null
   hardenedRuntime: false
   target:
     - dmg
 dmg:
   title: CRM Studio ${version}
+  icon: build/icon.icns
 win:
+  icon: build/icon.ico
   target:
     - nsis
 nsis:
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
 publish: null
+linux:
+  icon: build/icons
+  category: Office

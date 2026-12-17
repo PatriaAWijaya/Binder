@@ -1600,7 +1600,7 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
       slug: "crm-studio",
       version: "0.7.2",
       featured: false,
-      detailSha256: "a469195a74bc81169f61a4b60cc90d2c6c9c57bc75e90065ddfd1f14edffc732",
+      detailSha256: "040e47590a7abb3b9a379846835e9354ea64feeb718fddb18c3f21e0aae119c2",
     },
   ],
 };
@@ -11168,7 +11168,8 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
       "CRM Studio finds leads on Google Maps and social media, groups them by interest, and follows up over WhatsApp, Telegram, and Messenger until closing, with multi-account rotation, daily caps, and one-click control from the Studio UI. Download CRM Studio standalone from this listing; BINDER connects to its daemon for the six agent MCP tools (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) only while it runs and the licence is active. CRM Studio also runs standalone on Mac and Windows without BINDER; both shells share one core daemon and one data folder, so a licence works in either. Registration with a verified email and a verified bank-transfer payment open the Dashboard, Database, Campaign, Chat, and Setting menus; the WhatsApp, worker, and agent tools stay off until then. Annual licence per channel: Basic Rp600.000 (1 operator account), Business Rp1.000.000 (5), Premium Rp1.500.000 (10). The owner account is exempt. Test build: not yet sold commercially.",
     category: "productivity",
     creatorName: "BINDER",
-    iconUrl: "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
+    iconUrl:
+      "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/crm-studio-icon-512x512.png",
     version: "0.7.2",
     prompts: [
       { id: "prompt-find-leads", text: "Find 10 new business leads in my city and add them as leads." },
@@ -11181,7 +11182,8 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
         name: "CRM Studio",
         description:
           "Six MCP plugins (crm-scrape, crm-segment, crm-followup, crm-channels, crm-memory, crm-dashboard) served by the CRM Studio standalone daemon on this computer. BINDER registers them for agents only while the daemon runs and the licence is active; no dead server row is installed.",
-        iconUrl: "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/icon-512x512.png",
+        iconUrl:
+          "https://raw.githubusercontent.com/PatriaAWijaya/Binder/binder/apps/auth-api/public/crm-studio-icon-512x512.png",
         server: {
           name: "crm-studio",
           transport: "http",

@@ -15,6 +15,7 @@ import { createHmac, createPrivateKey, generateKeyPairSync, randomBytes, randomU
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   canonicalTokenPayload,
   canTransitionOrder,
@@ -430,6 +431,18 @@ export async function createDaemon(options) {
             ]),
           ),
         });
+      }
+      if (
+        method === "GET" &&
+        (path === "/favicon.ico" || path === "/icon-192x192.png" || path === "/icon-512x512.png")
+      ) {
+        const asset = path.slice(1);
+        const body = await readFile(fileURLToPath(new URL(`./assets/${asset}`, import.meta.url)));
+        res.writeHead(200, {
+          "content-type": asset.endsWith(".ico") ? "image/x-icon" : "image/png",
+          "cache-control": "public, max-age=86400",
+        });
+        return res.end(body);
       }
       if (method === "GET" && (path === "/" || path === "/app")) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
