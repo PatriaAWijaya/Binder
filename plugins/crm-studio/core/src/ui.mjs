@@ -105,6 +105,7 @@ th{color:var(--muted);font-weight:600}
 .existing-row button{margin:0;white-space:nowrap}
 .existing-row button.primary{width:auto;margin-top:0}
 @media(max-width:980px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-card{min-height:0}.existing-row{grid-template-columns:minmax(0,1fr)}.existing-row button{width:100%}}
+.model-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 6px}.model-catalog-head label{margin:0}.model-catalog-count{color:var(--muted);font-size:13px}.model-catalog{height:min(46vh,440px);min-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:#171717;padding:6px;scrollbar-gutter:stable}.model-catalog.expanded{height:min(68vh,680px)}.model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font-size:14px}.model-row:hover{background:var(--card)}.model-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.model-row[aria-selected="true"]{background:#33506e;border-color:var(--accent)}.model-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.model-id{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.model-badge{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:12px;white-space:nowrap}.model-badge.installed{color:var(--ok)}.model-badge.pullable{color:var(--warm)}.model-badge.deprecated{color:var(--err)}.model-empty{padding:18px;color:var(--muted)}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 `;
 export function appHtml() {
@@ -129,6 +130,7 @@ var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fi
 var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
+var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted"};
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -381,16 +383,17 @@ async function renderDatabase(){
     return "<tr><td>"+esc(l.name)+"</td><td>"+esc(l.phone)+"</td><td>"+esc(l.email)+"</td><td>"+esc(l.city)+"</td><td>"+esc(l.category)+"</td><td>"+esc(l.address)+"</td><td>"+esc(stageLabels[l.stage]||l.stage)+"</td><td>"+esc(handling?handling.name:"-")+"</td><td>"+esc(l.source)+'</td><td class="num">'+l.score+"</td></tr>";
   }).join("");
   var jobs=r.jobs.slice(-8).reverse().map(function(j){
-    var label=j.state==="queued"?"Menunggu penyedia scrape":j.state==="waiting_provider"?"Penyedia scrape belum diisi":j.state==="done"?"Selesai":"Berhenti";
-    return '<div class="funnel-row"><span>'+esc(j.sourceChannel||j.kind)+" · "+esc(j.description||j.query)+'</span><span class="muted">'+label+"</span></div>"+(j.reason?'<p class="muted">'+esc(j.reason)+"</p>":"");
+    var label=j.state==="queued"?"Menunggu":j.state==="waiting_provider"?"Penyedia belum diisi":j.state==="waiting_risk_ack"?"Menunggu persetujuan risiko":j.state==="waiting_manual"?"Manual":j.state==="done"?"Selesai":j.state==="failed"?"Gagal":"Berhenti";
+    var counts=j.state==="done"?" · "+j.found+" ditemukan, "+j.added+" masuk, "+j.duplicates+" duplikat":"";
+    return '<div class="funnel-row"><span>'+esc(j.sourceChannel||j.kind)+" · "+esc(j.description||j.query)+'</span><span class="muted">'+label+counts+"</span></div>"+(j.reason?'<p class="muted">'+esc(j.reason)+"</p>":"");
   }).join("");
   var left=identityPanel(r.identity,"Scrape Data",
-    '<label for="sourceChannel">Source Channel</label><select id="sourceChannel"><option value="maps">Google Maps</option><option value="whatsapp_group">WhatsApp grup</option><option value="telegram">Telegram</option><option value="google">Google</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="threads">Threads</option><option value="linkedin">LinkedIn (manual bookmarklet)</option><option value="tiktok">TikTok</option></select>'+
-    '<label for="groupChannel">Grup Channel</label><input id="groupChannel" placeholder="Nama grup atau kota, bila perlu">'+
-    '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: restoran di Surabaya dengan nomor WhatsApp aktif"></textarea>'+
-    '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"> Force scrape langsung dari URL publik</label>'+
-    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"> Force scrape</label>'+
-    '<p id="scrapeMsg" class="muted"></p><button class="primary" id="scrapeBtn">Scrape</button>');
+    '<label for="sourceChannel">Source Channel</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
+    '<label for="groupChannel">Grup Channel</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
+    '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya">'+esc(scrapeFormState.description)+'</textarea>'+
+    '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
+    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Force scrape</label>'+
+    '<p id="scrapeMsg" class="'+esc(scrapeFormState.messageClass)+'" aria-live="polite">'+esc(scrapeFormState.message)+'</p><button class="primary" id="scrapeBtn" type="button">Scrape</button>');
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
   var latestJob=disc.jobs&&disc.jobs[0];
   var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
@@ -458,13 +461,20 @@ async function renderDatabase(){
     renderDatabase();
   }});
   $("scrapeBtn").onclick=async function(){
-    var desc=$("scrapeDesc").value.trim();
-    if(!desc){$("scrapeMsg").textContent="Isi perintah dan deskripsi dulu.";$("scrapeMsg").className="err";return}
-    var kind=$("sourceChannel").value==="maps"?"maps":"social";
-    var res=await api("/v1/database/scrape",{method:"POST",body:{kind:kind,sourceChannel:$("sourceChannel").value,groupChannel:$("groupChannel").value,description:desc,query:desc,city:$("groupChannel").value,force:$("scrapeForce").checked,riskAck:$("scrapeRisk").checked,url:desc}});
-    $("scrapeMsg").textContent=res.error?("Gagal: "+plainError(res.error)):(res.job.reason||("Scrape selesai: "+res.job.added+" lead masuk, "+res.job.duplicates+" duplikat, "+res.job.invalid+" tidak valid."));
-    $("scrapeMsg").className=res.error?"err":"muted";
-    setTimeout(renderDatabase,900);
+    var btn=$("scrapeBtn"),msg=$("scrapeMsg"),desc=$("scrapeDesc").value.trim();
+    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted"};
+    if(!desc){msg.textContent="Isi perintah dan deskripsi dulu, misalnya cafe daerah Ketintang Surabaya.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
+    btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Mencari…";
+    msg.textContent=scrapeFormState.sourceChannel==="maps"||scrapeFormState.sourceChannel==="google"?"Mencari tempat dan memasukkan hasil ke Database…":"Menjalankan scrape…";msg.className="muted";
+    var kind=scrapeFormState.sourceChannel==="maps"?"maps":"social";
+    var res=await api("/v1/database/scrape",{method:"POST",timeout:180000,body:{kind:kind,sourceChannel:scrapeFormState.sourceChannel,groupChannel:scrapeFormState.groupChannel,description:desc,query:desc,city:scrapeFormState.groupChannel,force:scrapeFormState.force,riskAck:scrapeFormState.risk,url:desc}});
+    btn.disabled=false;btn.removeAttribute("aria-busy");btn.textContent="Scrape";
+    if(res.error||!res.job){msg.textContent="Gagal: "+plainError(res.error||"")+". Form tetap tersimpan, tekan Scrape untuk coba lagi.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
+    var job=res.job;
+    msg.textContent=job.state==="done"?("Selesai: "+job.found+" ditemukan, "+job.added+" lead masuk, "+job.duplicates+" duplikat, "+job.invalid+" tanpa kontak. "+(job.reason||"")):((job.reason||"Scrape berhenti.")+" Form tetap tersimpan.");
+    msg.className=job.state==="failed"?"err":"muted";
+    scrapeFormState.message=msg.textContent;scrapeFormState.messageClass=msg.className;
+    await renderDatabase();
   };
   function discInput(){return {sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value}),keyword:$("discKeyword").value.trim(),location:$("discLocation").value.trim(),niche:$("discNiche").value.trim(),url:$("discUrl").value.trim(),followersMin:$("discFollowersMin").value?Number($("discFollowersMin").value):null,followersMax:$("discFollowersMax").value?Number($("discFollowersMax").value):null,engagementMin:$("discEngagement").value?Number($("discEngagement").value):null,volumeTarget:Number($("discVolume").value||100),mode:$("discMode").value,manualCsv:$("discManual").value,enrichWebsite:$("discEnrich").checked,hasWebsite:$("discHasWebsite").checked,hasPhone:$("discHasPhone").checked,hasEmail:$("discHasEmail").checked,riskAck:$("discRisk").checked}}
   $("discEstimateBtn").onclick=async function(){var res=await api("/v1/database/discovery/estimate",{method:"POST",body:discInput()});if(res.error){$("discEstimate").textContent="Gagal: "+plainError(res.error);return}var e=res.estimate;$("discEstimate").textContent="Estimasi "+e.volumeTarget+" per sumber, "+e.calls+" panggilan, "+e.credits+" kredit. Sisa "+e.creditsRemaining+" dari "+e.creditLimit+", sesudah jalan "+e.creditsAfter+". "+e.note};
@@ -758,7 +768,7 @@ async function renderSetting(){
     var providerOptions=providerRows.filter(function(x){return x.id!=="binder"||pv.provider==="binder"}).map(function(x){return '<option value="'+x.id+'"'+(pv.provider===x.id?" selected":"")+'>'+esc(x.name)+'</option>'}).join("");
     var modelOptions=modelChoices.map(function(m){return '<option value="'+esc(m)+'">'}).join("");
     var catalogBadge=function(e){return e.state==="deprecated"?"Deprecated":e.origin==="installed"?"Terpasang":e.origin==="pullable"?"Perlu ditarik":e.origin==="binder"?"Agen BINDER":e.origin==="live"?"Live":"Katalog bawaan"};
-    var catalogOptions=catalogEntries.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===pv.model?" selected":"")+'>'+esc(e.label||e.id)+" · "+catalogBadge(e)+'</option>'}).join("");
+    var catalogOptions=catalogEntries.map(function(e){return '<button class="model-row" type="button" role="option" data-model="'+esc(e.id)+'" aria-selected="'+(e.id===pv.model)+'"><span class="model-name">'+esc(e.label||e.id)+(e.label&&e.label!==e.id?'<span class="model-id">'+esc(e.id)+'</span>':"")+'</span><span class="model-badge '+esc(e.state==="deprecated"?"deprecated":e.origin||"")+'">'+catalogBadge(e)+'</span></button>'}).join("");
     var catalogCheckLabel=ps.catalogCheck&&ps.catalogCheck.label?ps.catalogCheck.label:"";
     var binderSource=pv.source==="binder";
     var disabled=binderSource?" disabled":"";
@@ -779,7 +789,7 @@ async function renderSetting(){
     '<label for="providerSource">Sumber provider</label><select id="providerSource"><option value="manual"'+(!binderSource?" selected":"")+'>Manual</option><option value="binder"'+(binderSource?" selected":"")+(pv.binder?"":" disabled")+'>Sinkron dari BINDER</option></select>'+
     '<label for="providerId">Provider</label><select id="providerId"'+disabled+'>'+providerOptions+'</select>'+
     '<label for="providerModelSearch">Cari model</label><input id="providerModelSearch" type="search" placeholder="Ketik nama model" autocomplete="off">'+
-    '<label for="providerCatalog">Katalog model</label><select id="providerCatalog" size="8">'+catalogOptions+'</select>'+
+    '<div class="model-catalog-head"><label id="providerCatalogLabel">Katalog model</label><span class="model-catalog-count" id="providerCatalogCount">'+catalogEntries.length+' model</span><button class="plain" id="providerCatalogExpand" type="button" aria-expanded="false">Perbesar daftar</button></div><div class="model-catalog" id="providerCatalog" role="listbox" aria-labelledby="providerCatalogLabel" tabindex="0">'+catalogOptions+'</div>'+
     '<p class="muted" id="providerCatalogStatus">'+esc(activeCatalog.label||"")+(catalogCheckLabel?" "+esc(catalogCheckLabel):"")+'</p>'+
     '<label for="providerModel">Model aktif atau kustom</label><input id="providerModel" list="providerModels" value="'+esc(pv.model||"")+'" autocomplete="off" placeholder="Pilih dari katalog atau ketik model kustom"'+disabled+'><datalist id="providerModels">'+modelOptions+'</datalist>'+
     '<label for="providerBaseUrl">Base URL</label><input id="providerBaseUrl" type="url" value="'+esc(pv.baseUrl||"")+'" placeholder="Otomatis untuk provider terpilih" autocomplete="off"'+disabled+'>'+
@@ -944,11 +954,23 @@ async function renderSetting(){
   var providerLocalForUi=r.localModels||{};
   var providerCatalogEntries=[];
   var catalogBadgeUi=function(e){return e.state==="deprecated"?"Deprecated":e.origin==="installed"?"Terpasang":e.origin==="pullable"?"Perlu ditarik":e.origin==="binder"?"Agen BINDER":e.origin==="live"?"Live":"Katalog bawaan"};
+  var chooseProviderModel=function(model){
+    if($("providerSource").value==="binder"){$("providerMsg").textContent="Model agen BINDER diganti di BINDER, lalu sinkron otomatis ke CRM Studio.";renderProviderCatalog(providerCatalogEntries);return}
+    $("providerModel").value=model;
+    $("providerMsg").textContent="Model dipilih. Tekan Simpan.";
+    renderProviderCatalog(providerCatalogEntries);
+  };
   var renderProviderCatalog=function(entries,label){
     providerCatalogEntries=(entries||[]).slice();
     var query=($("providerModelSearch")&&$("providerModelSearch").value||"").toLowerCase();
     var shown=providerCatalogEntries.filter(function(e){return !query||String(e.id+" "+(e.label||"")).toLowerCase().indexOf(query)>=0});
-    if($("providerCatalog"))$("providerCatalog").innerHTML=shown.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===$("providerModel").value?" selected":"")+'>'+esc(e.label||e.id)+" · "+catalogBadgeUi(e)+'</option>'}).join("");
+    if($("providerCatalogCount"))$("providerCatalogCount").textContent=shown.length+" dari "+providerCatalogEntries.length+" model";
+    if($("providerCatalog")){
+      $("providerCatalog").innerHTML=shown.length?shown.map(function(e){return '<button class="model-row" type="button" role="option" data-model="'+esc(e.id)+'" aria-selected="'+(e.id===$("providerModel").value)+'"><span class="model-name">'+esc(e.label||e.id)+(e.label&&e.label!==e.id?'<span class="model-id">'+esc(e.id)+'</span>':"")+'</span><span class="model-badge '+esc(e.state==="deprecated"?"deprecated":e.origin||"")+'">'+catalogBadgeUi(e)+'</span></button>'}).join(""):'<div class="model-empty">Tidak ada model cocok. Ubah pencarian atau ketik model kustom.</div>';
+      $("providerCatalog").querySelectorAll("button[data-model]").forEach(function(b){b.onclick=function(){chooseProviderModel(b.dataset.model)}});
+      var selected=$("providerCatalog").querySelector('[aria-selected="true"]');
+      if(selected)selected.scrollIntoView({block:"nearest"});
+    }
     if($("providerModels"))$("providerModels").innerHTML=shown.map(function(e){return '<option value="'+esc(e.id)+'">'}).join("");
     if(label&&$("providerCatalogStatus"))$("providerCatalogStatus").textContent=label;
   };
@@ -987,10 +1009,22 @@ async function renderSetting(){
   if($("providerCatalog")){
     var initialRow=providerRowsForUi.filter(function(x){return x.id===$("providerId").value})[0];
     if(initialRow){var initialCatalog=catalogForRow(initialRow);renderProviderCatalog(initialCatalog.entries,initialCatalog.label)}
-    $("providerCatalog").onchange=function(){
-      if($("providerSource").value==="binder"){$("providerMsg").textContent="Model agen BINDER diganti di BINDER, lalu sinkron otomatis ke CRM Studio.";$("providerCatalog").value=$("providerModel").value;return}
-      $("providerModel").value=$("providerCatalog").value;
-      $("providerMsg").textContent="Model dipilih. Tekan Simpan.";
+    var expandBtn=$("providerCatalogExpand");
+    if(expandBtn)expandBtn.onclick=function(){var box=$("providerCatalog"),open=box.classList.toggle("expanded");expandBtn.setAttribute("aria-expanded",String(open));expandBtn.textContent=open?"Perkecil daftar":"Perbesar daftar"};
+    $("providerCatalog").onkeydown=function(ev){
+      var rows=Array.from($("providerCatalog").querySelectorAll("button[data-model]"));
+      if(!rows.length)return;
+      var at=rows.indexOf(document.activeElement);
+      if(at<0)at=rows.findIndex(function(b){return b.getAttribute("aria-selected")==="true"});
+      var next=null;
+      if(ev.key==="ArrowDown")next=rows[Math.min(rows.length-1,at+1)];
+      else if(ev.key==="ArrowUp")next=rows[Math.max(0,at-1)];
+      else if(ev.key==="Home")next=rows[0];
+      else if(ev.key==="End")next=rows[rows.length-1];
+      else if(ev.key==="PageDown")next=rows[Math.min(rows.length-1,at+10)];
+      else if(ev.key==="PageUp")next=rows[Math.max(0,at-10)];
+      else if((ev.key==="Enter"||ev.key===" ")&&at>=0){ev.preventDefault();chooseProviderModel(rows[at].dataset.model);return}
+      if(next){ev.preventDefault();next.focus();next.scrollIntoView({block:"nearest"})}
     };
   }
   if($("providerModelSearch"))$("providerModelSearch").oninput=function(){renderProviderCatalog(providerCatalogEntries)};

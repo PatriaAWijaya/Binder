@@ -24,6 +24,42 @@ async function fixture(now = DAYTIME) {
     now: () => clock,
     mailer: async (mail) => sent.push(mail),
     deviceId: "runtime-device",
+    fetchImpl: async (url) => {
+      if (String(url).includes("nominatim"))
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify([
+              {
+                lat: "-7.25",
+                lon: "112.75",
+                type: "city",
+                display_name: "Surabaya",
+                boundingbox: ["-7.35", "-7.15", "112.65", "112.85"],
+                address: { city: "Surabaya" },
+              },
+            ]),
+        };
+      if (String(url).includes("overpass"))
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              elements: [
+                {
+                  type: "node",
+                  id: 99,
+                  lat: -7.25,
+                  lon: 112.75,
+                  tags: { name: "Restoran OSM Sintetis", phone: "081200009999" },
+                },
+              ],
+            }),
+        };
+      throw new Error("synthetic_unreachable");
+    },
     authFetch: async (url, init) => {
       const body = JSON.parse(init.body);
       if (url.endsWith("/v1/auth/email/start"))
@@ -130,13 +166,22 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     const exported = await fetch(`${daemon.url}/v1/database/export`, { headers: { authorization: `Bearer ${token}` } });
     assert.match(await exported.text(), /Warung Sintetis A/);
 
-    // Scrape without provider: honest job state, no fake leads.
+    // Scrape without Places/Apify: OpenStreetMap fallback, no fake leads.
     const scrape = await api("/v1/database/scrape", {
       method: "POST",
       token,
-      body: { kind: "maps", query: "restoran", city: "Surabaya" },
+      body: {
+        kind: "maps",
+        sourceChannel: "maps",
+        query: "cafe daerah ketintang surabaya",
+        description: "cafe daerah ketintang surabaya",
+        force: true,
+        riskAck: true,
+      },
     });
-    assert.equal(scrape.body.job.state, "waiting_provider");
+    assert.equal(scrape.body.job.state, "done");
+    assert.equal(scrape.body.job.added, 1);
+    assert.match(scrape.body.job.reason, /OpenStreetMap/);
 
     // Six MCP plugins: initialize + tools/list counts + real calls.
     assert.deepEqual(MCP_PLUGIN_IDS, [
@@ -154,13 +199,13 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
       assert.equal(list.body.result.tools.length, MCP_TOOL_COUNTS[plugin], plugin);
     }
     const leads = (await call("crm-scrape", "list_leads", { stage: "cold" })).data.leads;
-    assert.equal(leads.length, 3);
+    assert.equal(leads.length, 4);
     const scored = (await call("crm-segment", "score_lead", { leadId: leads[0].id })).data;
     assert.ok(scored.score >= 40);
     const segment = (
       await call("crm-segment", "segment_leads", { name: "Resto Surabaya sintetis", city: "Surabaya", stage: "cold" })
     ).data;
-    assert.equal(segment.leadIds.length, 2);
+    assert.equal(segment.leadIds.length, 3);
 
     const campaign = (
       await call("crm-dashboard", "create_campaign", {
@@ -171,19 +216,19 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
       })
     ).data;
     const run = (await call("crm-dashboard", "start_campaign", { campaignId: campaign.id })).data;
-    assert.equal(run.drafted, 2);
+    assert.equal(run.drafted, 3);
     assert.equal(run.campaign.state, "awaiting_approval");
     // MCP cannot approve the first batch: no such tool exists.
     const noTool = await mcp("crm-dashboard", "tools/call", { name: "approve_first_batch", arguments: {} });
     assert.equal(noTool.body.error.code, -32602);
     // Human UI approval queues; worker holds honestly (WAHA not configured).
     const approved = await api(`/v1/campaign/${campaign.id}/approve-first-batch`, { method: "POST", token, body: {} });
-    assert.equal(approved.body.approved, 2);
+    assert.equal(approved.body.approved, 3);
     const tick = await daemon.runtime.tick();
     assert.equal(tick.sent, 0);
-    assert.ok(tick.held >= 2);
+    assert.ok(tick.held >= 3);
     const stats = (await call("crm-dashboard", "campaign_stats", { campaignId: campaign.id })).data;
-    assert.equal(stats.queued, 2);
+    assert.equal(stats.queued, 3);
     assert.equal(stats.sent, 0);
 
     // Channels honest + direct send refused without WAHA.
