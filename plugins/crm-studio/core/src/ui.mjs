@@ -486,8 +486,7 @@ async function renderDatabase(){
   '<input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-hidden="true" tabindex="-1">'+
   '<button class="primary" type="button" id="pickCsv">Import Database</button> <span id="selectedFile" class="muted" aria-live="polite">Belum ada file dipilih</span></div>'+
   '<div id="importPreview" class="muted" aria-live="polite"></div>'+
-  '<label for="csvText">Atau tempel isi CSV</label><textarea id="csvText" placeholder="name,phone,city,category"></textarea>'+
-  '<button class="plain" id="previewCsv">Pratinjau</button> <button class="primary" id="importCsv" disabled>Masukkan ke Database</button><p id="importMsg"></p></div>';
+  '<p id="importMsg"></p></div>';
   var databaseTabHtml='<div class="card"><h3>Database</h3>'+segmentBulkHtml+
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
@@ -632,12 +631,20 @@ async function renderDatabase(){
   var discCommit=$("discCommit");if(discCommit)discCommit.onclick=async function(){var dest=$("discDest").value;var res=await api("/v1/database/discovery/commit",{method:"POST",body:{jobId:latestJob.id,destination:dest,segmentName:$("discSegmentName").value,campaignName:$("discSegmentName").value}});if(res.error){$("discMsg").textContent="Gagal: "+plainError(res.error);return}if(dest==="export"&&res.csv){var blob=new Blob([res.csv],{type:"text/csv"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kandidat-discovery.csv";a.click()}$("discMsg").textContent=dest==="campaign"?"Campaign draf dibuat, batch pertama menunggu persetujuan manusia.":"Kandidat dimasukkan.";setTimeout(renderDatabase,700)};
   var pendingImport=null;
   function showPreview(p){
-    if(p.error){$("importPreview").innerHTML='<p class="err">'+esc(plainError(p.error))+"</p>";$("importCsv").disabled=true;return}
-    $("importPreview").innerHTML="<p><strong>"+esc(p.fileName||"Tempelan CSV")+"</strong>: "+p.rows+" baris, "+p.columnCount+" kolom ("+esc(p.columns.join(", "))+
+    if(p.error){$("importPreview").innerHTML='<p class="err">'+esc(plainError(p.error))+"</p>";return}
+    $("importPreview").innerHTML="<p><strong>"+esc(p.fileName||"File")+"</strong>: "+p.rows+" baris, "+p.columnCount+" kolom ("+esc(p.columns.join(", "))+
       ")<br>"+p.valid+" valid, "+p.invalid+" tidak valid, "+p.duplicates+" duplikat.</p>"+
       (p.empty?'<p class="err">File kosong, tidak ada baris data.</p>':"")+
       (p.wrongColumns?'<p class="err">Kolom tidak dikenal. Pakai name, phone, email, city, category, address, website.</p>':"");
-    if($("importCsv"))$("importCsv").disabled=p.empty||p.wrongColumns;
+    if(!p.empty&&!p.wrongColumns){
+      $("importPreview").innerHTML+='<p><button class="primary" type="button" id="importCsv">Masukkan ke Database</button></p>';
+      $("importCsv").onclick=async function(){
+        if(!pendingImport)return;
+        var res=await api("/v1/database/import",{method:"POST",body:pendingImport});
+        $("importMsg").textContent=res.error?("Gagal: "+plainError(res.error)):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
+        if(!res.error)setTimeout(renderDatabase,900);
+      };
+    }
   }
   async function previewBody(body){
     pendingImport=body;
@@ -663,13 +670,6 @@ async function renderDatabase(){
   if(zone)zone.ondragover=function(e){e.preventDefault();zone.classList.add("over")};
   if(zone)zone.ondragleave=function(){zone.classList.remove("over")};
   if(zone)zone.ondrop=function(e){e.preventDefault();zone.classList.remove("over");readLocalFile(e.dataTransfer.files[0])};
-  if($("previewCsv"))$("previewCsv").onclick=function(){previewBody({fileName:"Tempelan CSV",csv:$("csvText").value})};
-  if($("importCsv"))$("importCsv").onclick=async function(){
-    if(!pendingImport)return;
-    var res=await api("/v1/database/import",{method:"POST",body:pendingImport});
-    $("importMsg").textContent=res.error?("Gagal: "+plainError(res.error)):("Impor: "+res.added+" masuk, "+res.duplicates+" duplikat, "+res.invalid+" tidak valid.");
-    if(!res.error)setTimeout(renderDatabase,900);
-  };
 }
 async function renderCampaign(){
   var r=await api("/v1/campaign");
