@@ -112,7 +112,7 @@ export function isProviderId(id) {
  */
 export function validProviderModel(providerId, model) {
   const value = String(model || "").trim();
-  if (!value) return false;
+  if (!value || value.length > 160 || value.startsWith("-") || /[\s;|&$`"'\\<>]/.test(value)) return false;
   switch (providerId) {
     case "openai":
       return /^(gpt-|chatgpt-|o[134](?:-|$)|ft:gpt-)/i.test(value);
@@ -148,6 +148,16 @@ function cleanBaseUrl(value, def) {
   // state from before per-provider profiles. Reset it to this provider's
   // own default instead of sending one provider's key to another endpoint.
   if (PROVIDER_DEFS.some((other) => other.id !== def.id && other.baseUrl && other.baseUrl === cleaned)) return "";
+  let parsed;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    return "";
+  }
+  const loopback = ["127.0.0.1", "localhost", "[::1]", "::1"].includes(parsed.hostname);
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) return "";
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback)) return "";
+  if (def.local && !loopback) return "";
   return cleaned;
 }
 
@@ -416,7 +426,7 @@ export class ModelProvider {
     }
     let response;
     try {
-      response = await this.#fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+      response = await this.#fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(20000) });
     } catch {
       throw new Error("provider_unreachable");
     }
@@ -531,6 +541,7 @@ export class ModelProvider {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
+        redirect: "error",
         signal: AbortSignal.timeout(120000),
       });
     } catch {
