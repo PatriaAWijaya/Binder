@@ -33,6 +33,39 @@ for (let round = 1; round <= 3; round += 1) {
     publicKeyHex: publicHex,
     deviceId: `audit-device-${round}`,
     fetchImpl: async (url, init = {}) => {
+      if (String(url).includes("nominatim"))
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify([
+              {
+                lat: "-7.31",
+                lon: "112.72",
+                type: "suburb",
+                display_name: "Ketintang, Surabaya",
+                boundingbox: ["-7.32", "-7.30", "112.71", "112.73"],
+                address: { city: "Surabaya" },
+              },
+            ]),
+        };
+      if (String(url).includes("overpass"))
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              elements: [
+                {
+                  type: "node",
+                  id: 123,
+                  lat: -7.31,
+                  lon: 112.72,
+                  tags: { name: "Cafe Audit Ketintang", phone: "081200001234", "addr:city": "Surabaya" },
+                },
+              ],
+            }),
+        };
       if (String(url).includes("/v1/challenge")) {
         const nonce = new URL(String(url)).searchParams.get("nonce");
         return {
@@ -269,12 +302,29 @@ for (let round = 1; round <= 3; round += 1) {
     const scrape = await api("/v1/database/scrape", {
       method: "POST",
       token: owner,
-      body: { kind: "maps", sourceChannel: "maps", description: "restoran Surabaya", query: "restoran Surabaya" },
+      body: {
+        kind: "maps",
+        sourceChannel: "maps",
+        description: "cafe daerah ketintang surabaya",
+        query: "cafe daerah ketintang surabaya",
+        force: true,
+        riskAck: true,
+      },
     });
     R(
-      "Scrape tanpa penyedia berhenti beralasan plain",
-      scrape.status === 201 && /penyedia|provider/i.test(JSON.stringify(scrape.body)),
-      "butuh kredensial penyedia scrape",
+      "Scrape Maps query alami tanpa Places Apify lewat OpenStreetMap",
+      scrape.status === 201 &&
+        scrape.body.job.state === "done" &&
+        scrape.body.job.added >= 1 &&
+        /OpenStreetMap/.test(scrape.body.job.reason),
+      "force tidak blokir query Maps, lead masuk Database",
+    );
+    R(
+      "Tombol Scrape loading status form tidak reset",
+      html.includes("scrapeFormState") &&
+        html.includes("Mencari tempat dan memasukkan hasil ke Database") &&
+        html.includes('btn.textContent="Mencari…"') &&
+        html.includes("await renderDatabase()"),
     );
     for (const channel of [
       "maps",
@@ -594,6 +644,21 @@ for (let round = 1; round <= 3; round += 1) {
     });
     await api(`/v1/campaign/${aiCampaign.body.campaign.id}/run`, { method: "POST", token: owner, body: {} });
     const chatAfterAi = await api("/v1/chat", { token: owner });
+    R(
+      "Katalog model list scroll expand cari status keyboard",
+      html.includes('class="model-catalog"') &&
+        html.includes("height:min(46vh,440px)") &&
+        html.includes("model-catalog.expanded") &&
+        html.includes("providerCatalogExpand") &&
+        html.includes("providerCatalogCount") &&
+        html.includes('role="listbox"') &&
+        html.includes("ArrowDown") &&
+        html.includes("PageDown") &&
+        html.includes("Terpasang") &&
+        html.includes("Perlu ditarik") &&
+        html.includes("Deprecated") &&
+        !html.includes('<select id="providerCatalog"'),
+    );
     R(
       "Provider aktif segmentasi chat campaign draf AI",
       aiSegment.status === 201 &&

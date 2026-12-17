@@ -16,7 +16,7 @@ export const MCP_PLUGINS = Object.freeze({
     tools: {
       scrape_start: {
         description:
-          "Create a Maps/social scrape job. Without a configured provider the job is waiting_provider; no fake results.",
+          "Create a Maps/social scrape job. Maps natural query uses Places, Apify, or OpenStreetMap fallback; no fake results.",
         inputSchema: obj({ kind: str, query: str, city: str }),
         run: (runtime, args) => runtime.scrapeStart(args),
       },

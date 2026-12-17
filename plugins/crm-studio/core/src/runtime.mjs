@@ -32,6 +32,7 @@ import {
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
 import { LocalModelManager } from "./local-model.mjs";
+import { searchOpenStreetMap } from "./osm.mjs";
 import {
   DEFAULT_PROVIDER_SETTINGS,
   isProviderId,
@@ -338,7 +339,8 @@ export const SCRAPE_CHANNELS = Object.freeze({
   maps: {
     name: "Google Maps",
     route: "official",
-    nextStep: "Isi kunci API Google Scrape di Setting Scrape (Places API New), atau token dan actor Apify.",
+    nextStep:
+      "Tulis kategori dan daerah, misalnya cafe daerah Ketintang Surabaya. Places API atau Apify dipakai bila terisi, OpenStreetMap bila belum.",
   },
   whatsapp_group: {
     name: "WhatsApp grup",
@@ -1341,19 +1343,39 @@ Lead: ${JSON.stringify(summary)}`,
     let duplicates = 0;
     let invalid = 0;
     await this.#update((data) => {
-      const seen = new Set(data.leads.flatMap((l) => [l.phone, l.email].filter(Boolean)));
+      const seen = new Set(
+        data.leads.flatMap((l) => [l.phone, l.email, l.externalId, l.provenance?.externalId].filter(Boolean)),
+      );
+      const seenPlaces = new Set(
+        data.leads
+          .map((l) =>
+            [l.name, l.address || l.website]
+              .map((v) =>
+                String(v ?? "")
+                  .trim()
+                  .toLowerCase(),
+              )
+              .join("|"),
+          )
+          .filter((v) => v !== "|"),
+      );
       for (const row of rows) {
         const phone = normalizePhone(row.phone ?? row.telepon ?? row.hp ?? row.whatsapp ?? "");
         const email = String(row.email ?? "")
           .trim()
           .toLowerCase();
-        const key = phone || email;
-        if (key && seen.has(key)) {
+        const key = phone || email || row.externalId || row.provenance?.externalId || "";
+        const placeKey = [row.name ?? row.nama ?? "", row.address ?? row.alamat ?? row.website ?? ""]
+          .map((v) => String(v).trim().toLowerCase())
+          .join("|");
+        if ((key && seen.has(key)) || (placeKey !== "|" && seenPlaces.has(placeKey))) {
           duplicates += 1;
           continue;
         }
         if (key) seen.add(key);
-        const ok = validPhone(phone) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        if (placeKey !== "|") seenPlaces.add(placeKey);
+        const contactOk = validPhone(phone) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        const ok = contactOk || Boolean((row.name ?? row.nama) && row.provenance?.provider === "openstreetmap");
         if (!ok) invalid += 1;
         data.leads.push({
           id: randomUUID(),
@@ -1369,9 +1391,16 @@ Lead: ${JSON.stringify(summary)}`,
           followers: row.followers ?? null,
           engagement: row.engagement ?? null,
           provenance: row.provenance ?? null,
+          externalId: row.externalId ?? row.provenance?.externalId ?? null,
+          latitude: row.latitude ?? row.provenance?.latitude ?? null,
+          longitude: row.longitude ?? row.provenance?.longitude ?? null,
           source,
           stage: ok ? "cold" : "tidak_valid",
-          invalidReason: ok ? null : "telepon/email tidak valid",
+          invalidReason: ok
+            ? contactOk
+              ? null
+              : "telepon/email belum ada di OpenStreetMap"
+            : "telepon/email tidak valid",
           score: row.score ?? 0,
           tags: [],
           campaignId: null,
@@ -1552,19 +1581,20 @@ Lead: ${JSON.stringify(summary)}`,
       if (channel === "linkedin") {
         return finish("waiting_manual", catalog.nextStep);
       }
-      if (force) {
+      const clearUrl = /^https?:\/\//i.test(String(url || query || description).trim());
+      if (force && clearUrl) {
         if (!riskAck)
           return finish(
             "waiting_risk_ack",
             "Force scrape butuh centang peringatan risiko dulu: akun bisa diblokir dan melanggar ketentuan platform.",
           );
         const target = String(url || query || description).trim();
-        if (!/^https?:\/\//i.test(target) || /linkedin\.com/i.test(target))
+        if (/linkedin\.com/i.test(target))
           return finish(
-            "waiting_provider",
-            "Force scrape butuh URL publik yang jelas. LinkedIn tidak pernah diminta server.",
+            "waiting_manual",
+            "LinkedIn tidak pernah diminta server. Pakai bookmarklet manual lalu Import Database.",
           );
-        const response = await fetch(target, {
+        const response = await this.#fetch(target, {
           signal: AbortSignal.timeout(15000),
           headers: { "user-agent": "CRM-Studio/0.1" },
         });
@@ -1577,49 +1607,77 @@ Lead: ${JSON.stringify(summary)}`,
         for (const phone of phones) rows.push({ name: "", phone, email: "" });
         return finish("done", rows.length ? null : "Halaman terbaca, tidak ada telepon atau email publik.", rows);
       }
-      if (provider === "apify" || this.#secrets.apifyToken) {
+      if (provider === "apify" || (this.#secrets.apifyToken && settings.actor)) {
         const token = this.#secrets.apifyToken;
         const actor = settings.actor;
-        if (!token || !actor)
-          return finish("waiting_provider", "Isi token Apify dan nama actor di Setting Scrape, lalu jalankan lagi.");
-        const response = await fetch(
-          `https://api.apify.com/v2/acts/${encodeURIComponent(actor)}/run-sync-get-dataset-items?timeout=120`,
-          {
-            method: "POST",
-            headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-            body: JSON.stringify({ query: job.query, city: job.city, channel, group: job.groupChannel, maxItems: 100 }),
-            signal: AbortSignal.timeout(130000),
-          },
-        );
-        if (!response.ok)
-          return finish("failed", `Apify menjawab ${response.status}. Periksa token, actor, dan kuota.`);
-        const items = await response.json();
-        const rows = (Array.isArray(items) ? items : []).slice(0, 500).map((item) => ({
-          name: item.name ?? item.title ?? item.username ?? "",
-          phone: item.phone ?? item.phoneNumber ?? item.whatsapp ?? "",
-          email: item.email ?? "",
-          city: item.city ?? job.city,
-          category: item.category ?? channel,
-          address: item.address ?? "",
-          website: item.website ?? item.url ?? item.profileUrl ?? "",
-        }));
-        return finish("done", rows.length ? null : "Apify selesai, tidak ada hasil.", rows);
+        if (!token || !actor) {
+          if (channel !== "maps" && channel !== "google")
+            return finish("waiting_provider", "Isi token Apify dan nama actor di Setting Scrape, lalu jalankan lagi.");
+        } else {
+          const response = await this.#fetch(
+            `https://api.apify.com/v2/acts/${encodeURIComponent(actor)}/run-sync-get-dataset-items?timeout=120`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+              body: JSON.stringify({
+                query: job.query,
+                city: job.city,
+                channel,
+                group: job.groupChannel,
+                maxItems: 100,
+              }),
+              signal: AbortSignal.timeout(130000),
+            },
+          );
+          if (!response.ok)
+            return finish("failed", `Apify menjawab ${response.status}. Periksa token, actor, dan kuota.`);
+          const items = await response.json();
+          const rows = (Array.isArray(items) ? items : []).slice(0, 500).map((item) => ({
+            name: item.name ?? item.title ?? item.username ?? "",
+            phone: item.phone ?? item.phoneNumber ?? item.whatsapp ?? "",
+            email: item.email ?? "",
+            city: item.city ?? job.city,
+            category: item.category ?? channel,
+            address: item.address ?? "",
+            website: item.website ?? item.url ?? item.profileUrl ?? "",
+          }));
+          return finish("done", rows.length ? null : "Apify selesai, tidak ada hasil.", rows);
+        }
       }
       if (channel === "maps" || channel === "google") {
         const key = this.#secrets.googleApiKey || this.#secrets.mapsApiKey;
-        if (!key) return finish("waiting_provider", catalog.nextStep);
+        let placesNote = "";
+        if (key) {
+          try {
+            const found = await this.google.placesSearch(key, [job.query, job.city].filter(Boolean).join(" "));
+            const rows = found.map((row) => ({ ...row, city: row.city || job.city }));
+            if (rows.length) return finish("done", null, rows);
+            placesNote = "Google Places tidak memberi hasil. ";
+          } catch (error) {
+            placesNote = `${error.plainMessage ?? "Google Places gagal."} `;
+          }
+        }
         try {
-          const found = await this.google.placesSearch(key, [job.query, job.city].filter(Boolean).join(" "));
-          const rows = found.map((row) => ({ ...row, city: job.city }));
-          return finish("done", rows.length ? null : "Google Places selesai, tidak ada hasil.", rows);
+          const osm = await searchOpenStreetMap(job.query, {
+            city: job.city || job.groupChannel,
+            fetchImpl: this.#fetch,
+            now: this.#now,
+          });
+          const reason = osm.rows.length
+            ? `${placesNote}Selesai lewat OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`
+            : `${placesNote}OpenStreetMap selesai, belum ada ${osm.parsed.category} bernama di ${osm.placeName}. Coba daerah lebih luas atau isi Places API.`;
+          return finish("done", reason, osm.rows);
         } catch (error) {
-          return finish("failed", error.plainMessage ?? "Google Places gagal. Periksa kunci API dan billing.");
+          return finish(
+            "failed",
+            `${placesNote}${error.plainMessage ?? "OpenStreetMap gagal. Coba lagi beberapa menit."}`,
+          );
         }
       }
       if (channel === "telegram") {
         const token = this.#secrets.telegramBotToken;
         if (!token) return finish("waiting_provider", catalog.nextStep);
-        const response = await fetch(`https://api.telegram.org/bot${token}/getUpdates`, {
+        const response = await this.#fetch(`https://api.telegram.org/bot${token}/getUpdates`, {
           signal: AbortSignal.timeout(20000),
         });
         if (!response.ok) return finish("failed", `Telegram menjawab ${response.status}. Periksa token bot.`);
@@ -2157,7 +2215,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       const token = this.#secrets.telegramBotToken;
       if (!token) return { ok: false, reason: "telegram_not_configured" };
       if (!lead.telegramChatId) return { ok: false, reason: "lead_has_no_telegram_chat_id" };
-      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const response = await this.#fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ chat_id: lead.telegramChatId, text }),
@@ -2346,7 +2404,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       if (source === "google_maps" || source === "google_places")
         return this.#secrets.googleApiKey || this.#secrets.mapsApiKey
           ? { state: "ready", label: "Places API siap" }
-          : { state: "needs_credentials", label: "Isi kunci Google Scrape di Setting Scrape" };
+          : { state: "ready", label: "OpenStreetMap siap, Places API opsional" };
       if (source === "x")
         return this.#secrets.xBearerToken
           ? { state: "ready", label: "Bearer Token X tersimpan" }
@@ -2462,9 +2520,25 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     }
     if (source === "google_maps" || source === "google_places") {
       const key = this.#secrets.googleApiKey || this.#secrets.mapsApiKey;
-      if (!key) return { rows: [], reason: "Isi kunci Google Scrape Places API (New) di Setting Scrape." };
-      const rows = await this.google.placesSearch(key, queryText, { maxResultCount: Math.min(volume, 20) });
-      return { rows, reason: rows.length ? null : "Places selesai, tidak ada hasil." };
+      let placesNote = "";
+      if (key) {
+        try {
+          const rows = await this.google.placesSearch(key, queryText, { maxResultCount: Math.min(volume, 20) });
+          if (rows.length) return { rows, reason: null };
+          placesNote = "Places tidak memberi hasil. ";
+        } catch (error) {
+          placesNote = `${error.plainMessage ?? "Places gagal."} `;
+        }
+      }
+      const osm = await searchOpenStreetMap(queryText, {
+        city: input.location,
+        fetchImpl: this.#fetch,
+        now: this.#now,
+      });
+      return {
+        rows: osm.rows.slice(0, volume),
+        reason: `${placesNote}OpenStreetMap di ${osm.placeName}. © OpenStreetMap contributors.`,
+      };
     }
     if (source === "x") {
       if (!this.#secrets.xBearerToken)
