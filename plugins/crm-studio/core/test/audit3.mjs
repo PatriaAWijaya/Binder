@@ -427,24 +427,20 @@ for (let round = 1; round <= 3; round += 1) {
     // Setting semua tab
     const setting = await api("/v1/setting", { token: owner });
     R(
-      "Setting Channel/Data/Scrape/Antrean/Posting/Lisensi/MCP/Migrasi data",
+      "Setting berfungsi, backend enam plugin MCP tetap",
       setting.status === 200 &&
         setting.body.channelAccounts.limit === 10 &&
         setting.body.mcpPlugins.length === 6 &&
         Array.isArray(setting.body.scheduledPosts),
     );
     R(
-      "Delapan tab Setting + delapan tab Channel di UI",
-      [
-        "Channel",
-        "Data",
-        "Scrape",
-        "Antrean dan campaign",
-        "Posting terjadwal",
-        "Lisensi dan pembayaran",
-        "Plugin MCP",
-        "Migrasi data lama",
-      ].every((t) => html.includes(t)),
+      "Tab Setting berfungsi, menu pajangan Lisensi dan Plugin MCP hilang",
+      ["Channel", "Data", "Scrape", "Antrean dan campaign", "Posting terjadwal", "Migrasi data lama"].every((t) =>
+        html.includes(t),
+      ) &&
+        !html.includes('["licence","Lisensi dan pembayaran"]') &&
+        !html.includes('["mcp","Plugin MCP"]') &&
+        !html.includes("<h2>Plugin MCP</h2>"),
     );
     const addAcct = await api("/v1/setting/channel/whatsapp/accounts", { method: "POST", token: owner, body: {} });
     R("Tambah akun channel owner sampai 10", addAcct.status === 201);
