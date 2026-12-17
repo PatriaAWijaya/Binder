@@ -219,20 +219,37 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     const off = await api("/v1/campaign/kill-switch", { method: "POST", token, body: { on: false } });
     assert.equal(off.body.killSwitch, false);
 
-    // Setting eight tabs.
+    // Setting tabs with actions only. Scheduled posting lives in Campaign.
     const setting = await api("/v1/setting", { token });
-    assert.deepEqual(setting.body.tabs, [
-      "channel",
-      "data",
-      "scrape",
-      "queue",
-      "scheduled",
-      "licence",
-      "mcp",
-      "migration",
-    ]);
-    const saved = await api("/v1/setting", { method: "PUT", token, body: { tab: "queue", values: { batchSize: 5 } } });
+    assert.deepEqual(setting.body.tabs, ["channel", "scrape", "queue", "migration"]);
+    const saved = await api("/v1/setting", {
+      method: "PUT",
+      token,
+      body: {
+        tab: "queue",
+        values: {
+          batchSize: 5,
+          workStart: "08:00",
+          workEnd: "21:00",
+          quietStart: "21:00",
+          quietEnd: "08:00",
+          intervalMinSeconds: 30,
+          intervalMaxSeconds: 120,
+        },
+      },
+    });
     assert.equal(saved.body.settings.queue.batchSize, 5);
+    assert.equal(saved.body.settings.queue.intervalMaxSeconds, 120);
+    const invalidQueue = await api("/v1/setting", {
+      method: "PUT",
+      token,
+      body: { tab: "queue", values: { intervalMinSeconds: 121, intervalMaxSeconds: 120 } },
+    });
+    assert.equal(invalidQueue.body.error, "queue_interval_min_gt_max");
+    const exportedWarm = await api(`/v1/database/export?stage=warm&campaignId=${campaign.id}`, { token });
+    assert.match(exportedWarm.body.text, /Warung Sintetis A/);
+    const exportedNone = await api(`/v1/database/export?stage=hot&campaignId=${campaign.id}`, { token });
+    assert.doesNotMatch(exportedNone.body.text, /Warung Sintetis A/);
   } finally {
     await daemon.close();
   }
@@ -250,7 +267,7 @@ test("quiet hours hold sends even for owner", async () => {
     const lead = (await call("crm-scrape", "list_leads", {})).data.leads[0];
     const send = (await call("crm-channels", "send_telegram", { leadId: lead.id, text: "Halo" })).data;
     assert.equal(send.ok, false);
-    assert.equal(send.reason, "quiet_hours_21_08_wib");
+    assert.equal(send.reason, "quiet_hours");
     const dashboard = await api("/v1/dashboard", { token });
     assert.equal(dashboard.body.quietHours, true);
   } finally {

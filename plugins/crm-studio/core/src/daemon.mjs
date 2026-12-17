@@ -881,7 +881,13 @@ export async function createDaemon(options) {
               });
             if (method === "GET" && rest === "/export") {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
-              return res.end(runtime.exportCsv());
+              return res.end(
+                runtime.exportCsv({
+                  stage: url.searchParams.get("stage"),
+                  campaignId: url.searchParams.get("campaignId"),
+                  search: url.searchParams.get("search") ?? "",
+                }),
+              );
             }
             if (method === "POST" && rest === "/leads")
               return json(res, 201, { lead: await runtime.addLead(await readJson(req)) });
@@ -959,12 +965,19 @@ export async function createDaemon(options) {
                 segments: runtime.listSegments(),
                 identity: runtime.identity(),
                 draftsPending: runtime.inbox().draftsPending,
+                scheduledPosts: runtime.data.scheduledPosts,
+                queueStatus: runtime.queueStatus(),
                 killSwitch: runtime.data.killSwitch,
                 quietHours: runtime.dashboard().quietHours,
                 channels: runtime.channelStatus(),
               });
             if (method === "POST" && rest === "")
               return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+            if (method === "POST" && rest === "/scheduled")
+              return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
+            const scheduledApprove = rest.match(/^\/scheduled\/([0-9a-f-]+)\/approve$/);
+            if (method === "POST" && scheduledApprove)
+              return json(res, 200, { post: await runtime.approveScheduledPost(scheduledApprove[1]) });
             if (method === "POST" && rest === "/kill-switch") {
               const body = await readJson(req);
               return json(res, 200, await runtime.setKillSwitch(Boolean(body.on), { viaUi: true }));
@@ -1185,8 +1198,6 @@ export async function createDaemon(options) {
                 return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
               }
             }
-            if (method === "POST" && rest === "/scheduled")
-              return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
             if (method === "POST" && rest === "/migration-import") {
               const body = await readJson(req);
               return json(res, 200, await runtime.importCsv(String(body.csv ?? ""), "old_migration"));

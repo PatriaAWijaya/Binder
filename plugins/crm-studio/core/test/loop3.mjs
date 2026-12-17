@@ -333,7 +333,7 @@ for (let round = 1; round <= 3; round += 1) {
       "daemon dead: retry shown, rail already up",
       ui.railAtBoot.includes("Setting") &&
         ui.els.page.innerHTML.includes("Coba lagi") &&
-        ui.els.status.textContent.includes("belum bisa terhubung"),
+        ui.els.status.textContent.includes("belum terhubung"),
     );
     dead = false;
     ui.els.retryLoad.onclick();
@@ -368,7 +368,7 @@ for (let round = 1; round <= 3; round += 1) {
     await waitFor(() => typeof ui.els.retryLoad?.onclick === "function");
     check(
       "api timeout settles to retry view",
-      ui.reloads === 1 && timeoutFired && ui.els.status.textContent.includes("belum bisa terhubung"),
+      ui.reloads === 1 && timeoutFired && ui.els.status.textContent.includes("belum terhubung"),
     );
 
     const second = await createDaemon({ dataDir });

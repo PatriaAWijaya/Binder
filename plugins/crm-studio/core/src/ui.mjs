@@ -115,7 +115,7 @@ window.__crmBootTimer=setTimeout(function(){
   if(window.__crmReady)return;
   var s=document.getElementById("status"),p=document.getElementById("page");
   if(s)s.textContent="CRM Studio belum bisa memuat status.";
-  if(p){p.innerHTML='<section class="card"><h2>Belum bisa memuat</h2><p>CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.</p><button class="plain" id="retryBoot" type="button">Coba lagi</button></section>';
+  if(p){p.innerHTML='<section class="card"><h2>Belum bisa memuat</h2><p>CRM Studio belum terhubung. Coba lagi.</p><button class="plain" id="retryBoot" type="button">Coba lagi</button></section>';
   var b=document.getElementById("retryBoot");if(b)b.onclick=function(){location.reload()};}
 },12000);
 </script>
@@ -129,10 +129,10 @@ var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTie
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"layanan lokal CRM Studio tidak terjangkau",timeout:"layanan lokal CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban layanan lokal tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang 21.00 sampai 08.00 WIB",social_kill_switch:"kill switch aktif"};
+  var map={daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"kill switch sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"kill switch hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",soft_delete_first:"hapus ke tempat sampah dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"kill switch aktif"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
-  if(String(code).indexOf("quiet_hours")===0)return "jam tenang 21.00 sampai 08.00 WIB, pengiriman ditahan";
+  if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
   if(String(code).indexOf("first_batch")===0)return "batch pertama belum disetujui";
   if(String(code).indexOf("opt_out")===0)return "lead sudah minta berhenti dihubungi";
   if(String(code).indexOf("stage_")===0)return "tahapan lead tidak boleh dikirimi";
@@ -173,7 +173,7 @@ async function refresh(){
     if(!token){ent=null;renderRail();$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth();return}
     var r=await api("/v1/entitlement");
     if(r._status===401){expireSession();return}
-    if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
+    if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum terhubung. Coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
     ent=r.entitlement;renderRail();
     var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
     $("status").textContent="Masuk sebagai "+r.email+". "+stateLabel+".";
@@ -272,7 +272,7 @@ function renderOrder(){
 }
 function pageError(menu,r){
   if(r._status===401){expireSession();return true}
-  if(r._status===0){showRetry("CRM Studio belum bisa terhubung ke layanan lokal di perangkat ini. Pastikan aplikasi CRM Studio tetap terbuka, lalu coba lagi.");return true}
+  if(r._status===0){showRetry("CRM Studio belum terhubung. Coba lagi.");return true}
   $("page").innerHTML='<section class="card"><h2>'+esc(menu)+'</h2><p class="err">'+esc(plainError(r.error||""))+'</p></section>';return true;
 }
 async function renderPage(){
@@ -287,10 +287,12 @@ async function renderPage(){
 }
 
 async function downloadExport(){
-  var res=await fetch("/v1/database/export",{headers:token?{authorization:"Bearer "+token}:{}});
+  var q=new URLSearchParams();var st=$("fStage"),cp=$("fCampaign"),sr=$("fSearch");
+  if(st&&st.value)q.set("stage",st.value);if(cp&&cp.value)q.set("campaignId",cp.value);if(sr&&sr.value)q.set("search",sr.value);
+  var res=await fetch("/v1/database/export?"+q.toString(),{headers:token?{authorization:"Bearer "+token}:{}});
   if(!res.ok){alert("Ekspor gagal. Masuk lagi lalu coba.");return}
   var blob=await res.blob();var url=URL.createObjectURL(blob);
-  var a=document.createElement("a");a.href=url;a.download="crm-studio-leads.csv";a.click();
+  var a=document.createElement("a");a.href=url;a.download="crm-studio-database.csv";a.click();
   setTimeout(function(){URL.revokeObjectURL(url)},1000);
 }
 function wireExport(){var b=$("exportCsv");if(b)b.onclick=downloadExport}
@@ -353,7 +355,7 @@ async function renderDashboard(){
   '<section class="pane wide"><h2>List Database by Project</h2>'+databases+"</section>"+
   '<section class="pane"><h2>List Inbox</h2>'+inboxBars+"</section>"+
   '<section class="pane"><h2>List Inbox</h2>'+inboxList+
-  '<p class="muted">Kill switch '+(r.killSwitch?"aktif":"mati")+" · "+(r.quietHours?"sekarang jam tenang 21.00 sampai 08.00 WIB":"di luar jam tenang")+"</p></section></div>";
+  '<p class="muted">Kill switch '+(r.killSwitch?"aktif":"mati")+" · "+esc(r.queueStatus?r.queueStatus.label:"")+"</p></section></div>";
   $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
 }
 async function renderDatabase(){
@@ -409,20 +411,20 @@ async function renderDatabase(){
   '<section class="pane">'+discHtml+'<div class="filters"><div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+'</select></div>'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
-  '<button class="plain" id="applyFilter">Terapkan filter</button></div>'+
+  '<button class="plain" id="applyFilter">Terapkan filter</button><button class="plain" type="button" id="exportCsv">Export Database</button></div>'+
   (rows?"<table><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Kota</th><th>Kategori</th><th>Alamat</th><th>Tahapan</th><th>Campaign</th><th>Sumber</th><th class=num>Skor</th></tr>"+rows+"</table>":
     '<div class="empty">Belum ada lead pada filter ini.</div>')+
   '<div class="card" style="margin-top:18px"><h3>Database</h3>'+
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+" · "+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   ((r.deletedSegments||[]).length?'<h3>Tempat sampah database</h3>'+r.deletedSegments.map(function(seg){return '<div class="funnel-row"><span>'+esc(seg.name)+'</span><span><button class="plain" data-restore-seg="'+seg.id+'">Pulihkan</button> <button class="plain danger" data-perm-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus permanen</button></span></div>'}).join(""):"")+
   '<p id="segMsg"></p></div>'+
-  '<div class="card" style="margin-top:18px"><h3>Impor dan ekspor</h3>'+
+  '<div class="card" style="margin-top:18px"><h3>Import Database</h3>'+
   '<div class="dropzone" id="dropZone"><p>Tarik file CSV atau XLSX ke sini</p>'+
   '<input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-hidden="true" tabindex="-1">'+
   '<button class="primary" type="button" id="pickCsv">Import Database</button> <span id="selectedFile" class="muted" aria-live="polite">Belum ada file dipilih</span></div>'+
   '<div id="importPreview" class="muted" aria-live="polite"></div>'+
   '<label for="csvText">Atau tempel isi CSV</label><textarea id="csvText" placeholder="name,phone,city,category"></textarea>'+
-  '<button class="plain" id="previewCsv">Pratinjau</button> <button class="primary" id="importCsv" disabled>Masukkan ke Database</button> <button class="plain" type="button" id="exportCsv">Ekspor CSV</button><p id="importMsg"></p></div>'+
+  '<button class="plain" id="previewCsv">Pratinjau</button> <button class="primary" id="importCsv" disabled>Masukkan ke Database</button><p id="importMsg"></p></div>'+
   '<div class="card"><h3>Riwayat scrape</h3>'+(jobs||'<p class="muted">Belum ada job scrape.</p>')+"</div></section></div>";
   $("applyFilter").onclick=renderDatabase;
   wireExport();
@@ -514,6 +516,16 @@ async function renderCampaign(){
     '<p id="campMsg" class="muted">'+(anyConnected?"":"Belum ada channel terhubung.")+'</p>'+
     '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Run Campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
+  var postAccountOpts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0}).map(function(a){return '<option value="'+a.channel+"|"+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
+  var postState={awaiting_approval:"Menunggu persetujuan",queued:"Antre",held:"Tertahan",sent:"Terkirim"};
+  var scheduledHtml='<div class="card" style="margin-top:16px"><h3>Posting terjadwal</h3>'+
+  '<label for="postAccount">Platform dan akun</label><select id="postAccount">'+postAccountOpts+"</select>"+
+  '<label for="postText">Teks</label><textarea id="postText"></textarea>'+
+  '<label for="postMedia">Media</label><input id="postMedia" type="file" accept="image/*,video/*">'+
+  '<label for="postAt">Waktu</label><input id="postAt" type="datetime-local">'+
+  '<label><input type="checkbox" id="postApproved" style="width:auto;min-height:auto"> Setujui posting</label>'+
+  '<button class="plain" id="addPost">Antrekan posting</button><p id="postMsg"></p>'+
+  ((r.scheduledPosts||[]).length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'<br><span class="muted">'+esc(new Date(p.at).toLocaleString("id-ID"))+(p.media&&p.media.filename?" · "+esc(p.media.filename):"")+(p.reason?" · "+esc(p.reason):"")+'</span></span><span>'+esc(postState[p.state]||p.state)+(p.state==="awaiting_approval"?' <button class="plain" data-approve-post="'+p.id+'">Setujui</button>':"")+"</span></div>"}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+"</div>";
   var rows=r.campaigns.map(function(c){
     var drafts=r.draftsPending.filter(function(d){return d.campaignId===c.id});
     return '<div class="card"><h3>'+esc(c.name)+'</h3><p>Status <b>'+esc(stateLabel[c.state]||c.state)+"</b> · "+esc(c.channel)+" · penerima "+c.stats.recipients+
@@ -529,7 +541,7 @@ async function renderCampaign(){
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane"><div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.quietHours?"Jam tenang sekarang":"Di luar jam tenang 21.00-08.00 WIB")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Kill switch '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
   '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Aktifkan kill switch</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Matikan kill switch</button>"+
-  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign.</div>')+
+  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign.</div>')+scheduledHtml+
   ((r.deletedCampaigns||[]).length?'<div class="card"><h3>Tempat sampah campaign</h3>'+r.deletedCampaigns.map(function(c){return '<div class="funnel-row"><span>'+esc(c.name)+'</span><span><button class="plain" data-restore-camp="'+c.id+'">Pulihkan</button> <button class="plain danger" data-perm-camp="'+c.id+'" data-name="'+esc(c.name)+'">Hapus permanen</button></span></div>'}).join("")+"</div>":"")+
   '<p id="campDelMsg"></p></section></div>';
   $("runCampaign").onclick=async function(){
@@ -550,6 +562,25 @@ async function renderCampaign(){
   };
   $("killOn").onclick=async function(){var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
   $("killOff").onclick=async function(){var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
+  $("addPost").onclick=async function(){
+    var parts=$("postAccount").value.split("|"),text=$("postText").value.trim(),at=$("postAt").value?new Date($("postAt").value).getTime():Date.now();
+    if(!parts[0]||!text){$("postMsg").textContent="Isi platform, akun, dan teks dulu.";$("postMsg").className="err";return}
+    var media=null,file=$("postMedia").files[0];
+    if(file){
+      if(file.size>2000000){$("postMsg").textContent="Media maksimal 2 MB.";$("postMsg").className="err";return}
+      var buf=new Uint8Array(await file.arrayBuffer()),binary="";
+      buf.forEach(function(b){binary+=String.fromCharCode(b)});
+      media={filename:file.name,mimetype:file.type||"",dataBase64:btoa(binary)};
+    }
+    var res=await api("/v1/campaign/scheduled",{method:"POST",body:{platform:parts[0],accountId:parts[1],text:text,at:at,media:media,approved:$("postApproved").checked}});
+    if(res.error){$("postMsg").textContent="Gagal: "+plainError(res.error);$("postMsg").className="err";return}
+    renderCampaign();
+  };
+  document.querySelectorAll("button[data-approve-post]").forEach(function(b){b.onclick=async function(){
+    var res=await api("/v1/campaign/scheduled/"+b.dataset.approvePost+"/approve",{method:"POST",body:{}});
+    if(res.error)alert("Gagal: "+plainError(res.error));
+    renderCampaign();
+  }});
   document.querySelectorAll("button[data-del-camp]").forEach(function(b){b.onclick=async function(){
     if(!confirm("Hapus campaign "+b.dataset.name+"? Campaign masuk tempat sampah dan bisa dipulihkan. Antrean kirim ditahan, lead tetap ada, draf dan riwayat tetap tercatat."))return;
     var res=await api("/v1/campaign/"+b.dataset.delCamp+"/delete",{method:"POST",body:{}});
@@ -625,7 +656,7 @@ async function renderChat(){
 async function renderSetting(){
   var r=await api("/v1/setting");
   if(r.error){pageError("Setting",r);return}
-  var tabs=[["channel","Channel"],["data","Data"],["scrape","Scrape"],["queue","Antrean dan campaign"],["scheduled","Posting terjadwal"],["migration","Migrasi data lama"]];
+  var tabs=[["channel","Channel"],["scrape","Scrape"],["queue","Antrean dan campaign"],["migration","Migrasi data lama"]];
   var body="";
   if(settingTab==="channel"){
     var ca=r.channelAccounts||{limit:1,channels:{}};
@@ -698,8 +729,6 @@ async function renderSetting(){
       ? '<div class="add-row"><button class="plain" id="addAcct"'+(chan.canAdd?"":" disabled title=\\"Batas "+chan.limit+" akun per tab tercapai\\"")+'>Tambah akun '+esc(chan.name)+" ("+chan.accounts.length+"/"+chan.limit+")</button></div>"
       : '<p class="muted">Batas 1 akun per channel.</p>')+
     '<p id="chanMsg"></p>';
-  }else if(settingTab==="data"){
-    body='<h2>Data</h2><button class="plain" type="button" id="exportCsv">Ekspor CSV lead</button>';
   }else if(settingTab==="scrape"){
     body='<h2>Scrape</h2><div class="card"><h3>Google Scrape</h3><details><summary>Panduan Places API (New)</summary><p class="muted">Google Cloud Console: aktifkan Places API (New) dan billing, buat API key, batasi hanya Places API (New), tempel di sini.</p></details>'+
     '<label for="googleApiKey">Kunci API Google Scrape</label><input id="googleApiKey" type="password" placeholder="'+(r.settings.scrape.googleApiKeySet?"Tersimpan, isi untuk mengganti":"Tempel kunci API Google")+'">'+
@@ -711,13 +740,17 @@ async function renderSetting(){
     ["instagram","x","facebook","threads","tiktok"].map(function(src){return '<label for="actor-'+src+'">Actor Apify '+src+'</label><input id="actor-'+src+'" value="'+esc(r.settings.scrape["actor_"+src]||"")+'" placeholder="username/actor">'}).join("")+
     '<button class="plain" id="saveSetting">Simpan</button>';
   }else if(settingTab==="queue"){
-    body='<h2>Antrean dan campaign</h2><label for="batchSize">Ukuran batch pertama</label><input id="batchSize" type="number" value="'+esc(r.settings.queue.batchSize)+'">'+
-    '<label for="dailyCap">Batas harian per channel</label><input id="dailyCap" type="number" value="'+esc(r.settings.queue.dailyCapPerChannel)+'">'+
-    '<p class="muted">Jam tenang 21.00 sampai 08.00 WIB.</p><button class="plain" id="saveSetting">Simpan</button>';
-  }else if(settingTab==="scheduled"){
-    body='<h2>Posting terjadwal</h2><p class="muted">Runtime posting belum tersedia.</p>'+
-    (r.scheduledPosts.length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'</span><span class="muted">Menunggu runtime posting</span></div>'}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+
-    '<label for="postPlatform">Platform</label><input id="postPlatform"><label for="postText">Teks</label><textarea id="postText"></textarea><button class="plain" id="addPost">Antrekan posting</button>';
+    var q=r.settings.queue;
+    body='<h2>Antrean dan campaign</h2><p class="status">'+esc(r.queueStatus?r.queueStatus.label:"")+'</p>'+
+    '<label for="workStart">Jam mulai kerja (WIB)</label><input id="workStart" type="time" value="'+esc(q.workStart)+'">'+
+    '<label for="workEnd">Jam selesai kerja (WIB)</label><input id="workEnd" type="time" value="'+esc(q.workEnd)+'">'+
+    '<label for="quietStart">Jam mulai tenang (WIB)</label><input id="quietStart" type="time" value="'+esc(q.quietStart)+'">'+
+    '<label for="quietEnd">Jam selesai tenang (WIB)</label><input id="quietEnd" type="time" value="'+esc(q.quietEnd)+'">'+
+    '<label for="intervalMin">Interval minimum antar pesan (detik)</label><input id="intervalMin" type="number" min="0" max="86400" value="'+esc(q.intervalMinSeconds)+'">'+
+    '<label for="intervalMax">Interval maksimum antar pesan (detik)</label><input id="intervalMax" type="number" min="0" max="86400" value="'+esc(q.intervalMaxSeconds)+'">'+
+    '<label for="batchSize">Ukuran batch pertama</label><input id="batchSize" type="number" value="'+esc(q.batchSize)+'">'+
+    '<label for="dailyCap">Batas harian per channel</label><input id="dailyCap" type="number" value="'+esc(q.dailyCapPerChannel)+'">'+
+    '<button class="plain" id="saveSetting">Simpan</button>';
   }else if(settingTab==="migration"){
     body='<h2>Migrasi data lama</h2>'+
     '<label for="migCsv">CSV ekspor lama</label><textarea id="migCsv"></textarea><button class="plain" id="migImport">Impor migrasi</button><p id="migMsg"></p>';
@@ -836,16 +869,9 @@ async function renderSetting(){
   if(save)save.onclick=async function(){
     var values={};
     if(settingTab==="scrape")values={provider:$("scrapeProvider").value,googleApiKey:$("googleApiKey").value,apifyToken:$("apifyToken").value,actor:$("scrapeActor").value,xBearerToken:$("xBearerToken").value,actor_instagram:$("actor-instagram").value,actor_x:$("actor-x").value,actor_facebook:$("actor-facebook").value,actor_threads:$("actor-threads").value,actor_tiktok:$("actor-tiktok").value};
-    if(settingTab==="queue")values={batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
+    if(settingTab==="queue")values={workStart:$("workStart").value,workEnd:$("workEnd").value,quietStart:$("quietStart").value,quietEnd:$("quietEnd").value,intervalMinSeconds:Number($("intervalMin").value),intervalMaxSeconds:Number($("intervalMax").value),batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
     var res=await api("/v1/setting",{method:"PUT",body:{tab:settingTab,values:values}});
     $("setMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Tersimpan.";
-  };
-  var addPost=$("addPost");
-  if(addPost)addPost.onclick=async function(){
-    if(!$("postPlatform").value.trim()||!$("postText").value.trim()){$("setMsg").textContent="Isi platform dan teks posting dulu.";$("setMsg").className="err";return}
-    var r=await api("/v1/setting/scheduled",{method:"POST",body:{platform:$("postPlatform").value,text:$("postText").value,at:Date.now()}});
-    if(r.error){$("setMsg").textContent="Gagal: "+plainError(r.error);$("setMsg").className="err";return}
-    renderSetting();
   };
   var mig=$("migImport");
   if(mig)mig.onclick=async function(){
