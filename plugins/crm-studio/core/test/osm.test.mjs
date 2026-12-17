@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { parseOsmQuery, searchOpenStreetMap } from "../src/osm.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
+import { appHtml } from "../src/ui.mjs";
 
 function osmFetch(calls = [], failFirstOverpass = false) {
   return async (url, init = {}) => {
@@ -285,4 +286,43 @@ test("final map error is plain busy without unreadable wording", async () => {
       return true;
     },
   );
+});
+
+test("UI scrape preview saves selected leads only, idempotent, survives restart", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-osm-preview-"));
+  const runtime = await CrmRuntime.load(dir, { fetchImpl: osmFetch(), now: () => 6_000_000 });
+  const before = runtime.data.leads.length;
+  const job = await runtime.scrapeStart({
+    sourceChannel: "maps",
+    query: "cafe daerah ketintang surabaya",
+    force: true,
+    riskAck: true,
+    preview: true,
+  });
+  assert.equal(job.state, "preview");
+  assert.equal(job.found, 2);
+  assert.equal(job.added, 0);
+  assert.equal(runtime.data.leads.length, before);
+  assert.equal(job.candidates.length, 2);
+  const first = await runtime.scrapeSaveLeads(job.id, [job.candidates[0].id]);
+  assert.equal(first.added, 1);
+  assert.equal(runtime.data.leads.length, before + 1);
+  const restarted = await CrmRuntime.load(dir, { fetchImpl: osmFetch(), now: () => 6_100_000 });
+  const pending = restarted.scrapeStatus(job.id);
+  assert.equal(pending.candidates.filter((c) => !c.saved).length, 1);
+  const rest = await restarted.scrapeSaveLeads(job.id, null);
+  assert.equal(rest.added, 1);
+  assert.equal(rest.job.state, "saved");
+  const again = await restarted.scrapeSaveLeads(job.id, null);
+  assert.equal(again.alreadySaved, true);
+  assert.equal(again.added, 0);
+  assert.equal(restarted.data.leads.length, before + 2);
+  assert.ok(restarted.data.audit.some((entry) => entry.event === "scrape_leads_saved"));
+});
+
+test("UI script parses and contains Simpan Leads", () => {
+  const html = appHtml();
+  for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+  assert.match(html, /Simpan Leads/);
+  assert.match(html, /Hasil scrape/);
 });

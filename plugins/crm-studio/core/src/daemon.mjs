@@ -1016,6 +1016,14 @@ export async function createDaemon(options) {
             }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
+            if (method === "POST" && rest === "/scrape/save") {
+              const body = await readJson(req);
+              try {
+                return json(res, 200, await runtime.scrapeSaveLeads(body.jobId, body.candidateIds ?? null));
+              } catch (error) {
+                return json(res, 404, { error: error.message ?? "scrape_job_not_found" });
+              }
+            }
             if (method === "POST" && rest === "/segment/ai") {
               const body = await readJson(req);
               return json(res, 201, await runtime.aiSegmentLeads(body.goal));

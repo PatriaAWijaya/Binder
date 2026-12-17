@@ -1541,6 +1541,7 @@ Lead: ${JSON.stringify(summary)}`,
     force = false,
     riskAck = false,
     url = "",
+    preview = false,
   } = {}) {
     const channel = SCRAPE_CHANNELS[sourceChannel] ? sourceChannel : kind === "maps" ? "maps" : "google";
     const catalog = SCRAPE_CHANNELS[channel];
@@ -1564,16 +1565,51 @@ Lead: ${JSON.stringify(summary)}`,
     };
     const finish = async (state, reason, rows = []) => {
       let imported = { added: 0, duplicates: 0, invalid: 0 };
-      if (rows.length) imported = await this.importRows(rows, `scrape_${channel}`);
-      job.state = state;
+      const previewMode = Boolean(preview) && state === "done" && rows.length > 0;
+      if (rows.length && !previewMode) imported = await this.importRows(rows, `scrape_${channel}`);
+      job.state = previewMode ? "preview" : state;
       job.reason = reason;
       job.found = rows.length;
       job.added = imported.added;
       job.duplicates = imported.duplicates;
-      job.invalid = imported.invalid;
+      job.invalid = previewMode
+        ? rows.filter(
+            (row) =>
+              !validPhone(normalizePhone(row.phone ?? "")) &&
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(row.email ?? "")),
+          ).length
+        : imported.invalid;
+      if (previewMode) {
+        job.candidates = rows.map((row) => ({
+          id: randomUUID(),
+          name: row.name ?? row.nama ?? "",
+          phone: row.phone ?? "",
+          email: row.email ?? "",
+          website: row.website ?? "",
+          address: row.address ?? row.alamat ?? "",
+          city: row.city ?? row.kota ?? "",
+          category: row.category ?? row.kategori ?? "",
+          handle: row.handle ?? "",
+          socials: row.socials ?? {},
+          followers: row.followers ?? null,
+          engagement: row.engagement ?? null,
+          score: row.score ?? 0,
+          externalId: row.externalId ?? row.provenance?.externalId ?? null,
+          latitude: row.latitude ?? row.provenance?.latitude ?? null,
+          longitude: row.longitude ?? row.provenance?.longitude ?? null,
+          provenance: row.provenance ?? null,
+          saved: false,
+        }));
+        job.savedAt = null;
+      }
       await this.#update((data) => {
         data.jobs.push(job);
-        this.#audit(data, "scrape_job_finished", { channel, state, found: job.found, force: Boolean(force) });
+        this.#audit(data, previewMode ? "scrape_preview_ready" : "scrape_job_finished", {
+          channel,
+          state: job.state,
+          found: job.found,
+          force: Boolean(force),
+        });
       });
       return job;
     };
@@ -1725,6 +1761,43 @@ Lead: ${JSON.stringify(summary)}`,
   scrapeStatus(jobId = null) {
     if (jobId) return this.data.jobs.find((j) => j.id === jobId) ?? null;
     return { jobs: this.data.jobs.slice(-50) };
+  }
+
+  async scrapeSaveLeads(jobId, candidateIds = null) {
+    const job = this.data.jobs.find((j) => j.id === jobId);
+    if (!job || !Array.isArray(job.candidates)) throw new Error("scrape_job_not_found");
+    const wanted = Array.isArray(candidateIds) ? new Set(candidateIds) : null;
+    const selected = job.candidates.filter((c) => !c.saved && (!wanted || wanted.has(c.id)));
+    if (!selected.length) {
+      return { job, added: 0, duplicates: 0, invalid: 0, alreadySaved: true };
+    }
+    const imported = await this.importRows(selected, `scrape_${job.sourceChannel || job.kind || "maps"}`);
+    let updated = null;
+    await this.#update((data) => {
+      const stored = data.jobs.find((j) => j.id === jobId);
+      const ids = new Set(selected.map((c) => c.id));
+      for (const candidate of stored.candidates) if (ids.has(candidate.id)) candidate.saved = true;
+      stored.added = (stored.added ?? 0) + imported.added;
+      stored.duplicates = (stored.duplicates ?? 0) + imported.duplicates;
+      if (stored.candidates.every((c) => c.saved)) {
+        stored.state = "saved";
+        stored.savedAt = this.#now();
+      }
+      this.#audit(data, "scrape_leads_saved", {
+        jobId,
+        selected: selected.length,
+        added: imported.added,
+        duplicates: imported.duplicates,
+      });
+      updated = stored;
+    });
+    return {
+      job: updated,
+      added: imported.added,
+      duplicates: imported.duplicates,
+      invalid: imported.invalid,
+      alreadySaved: false,
+    };
   }
 
   async scrapeValidate() {
