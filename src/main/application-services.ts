@@ -71,6 +71,7 @@ import {
 import { CRM_AGENT_ACCESS_FILE, CrmAgentAccessStore } from "./crm-agent-access-store";
 import { crmManagementAllowed, crmManagementAllowedFresh, readCrmStudioCoreState } from "./crm-management";
 import { createCrmPreferenceStore, crmSettingsStore } from "./crm-preference-store";
+import { binderProviderSyncPayload, type CrmBinderProviderSyncPayload } from "./crm-provider-sync";
 import { CrmStudioConnection } from "./crm-studio-connection";
 import { feedbackFacts, feedbackSender } from "./feedback";
 import { HostReleaseService, readInstallationMode } from "./host-release-service";
@@ -1528,6 +1529,12 @@ export async function createApplicationServices({
   // until then, and no panel can ask before then.
   const crmAgentAccessStore = new CrmAgentAccessStore(join(app.getPath("userData"), CRM_AGENT_ACCESS_FILE));
   const crmAgents: { service: AgentService | null } = { service: null };
+  // Filled after provider credentials, custom endpoints, and the agent
+  // service exist. Main only: the payload can carry an exportable API key
+  // for the loopback CRM daemon and never crosses IPC.
+  const crmProviderSync: {
+    current: ((agents: Parameters<typeof binderProviderSyncPayload>[0]) => CrmBinderProviderSyncPayload) | null;
+  } = { current: null };
   const crmStudio = new CrmStudioConnection({
     accountEmail: () => crmManagementAccount.email(),
     ownerAllowed: () => crmManagementAllowed(crmManagementAccount),
@@ -1549,6 +1556,7 @@ export async function createApplicationServices({
       }));
     },
     agentAccess: crmAgentAccessStore,
+    providerSync: (agents) => crmProviderSync.current?.(agents) ?? null,
     // A changed choice gives each agent a fresh provider session at once,
     // as a saved MCP access change does.
     onAgentAccessChanged: async () => {
@@ -2814,6 +2822,19 @@ export async function createApplicationServices({
     tables,
   });
   crmAgents.service = service;
+  crmProviderSync.current = (rows) =>
+    binderProviderSyncPayload(
+      rows,
+      service.listAgents().map((agent) => ({
+        id: agent.id,
+        name: agent.name,
+        provider: agent.provider,
+        model: agent.model,
+        providerAccountId: agent.providerAccountId,
+      })),
+      providerCredentials,
+      customProviders.configs(),
+    );
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
   // The next turn of each agent uses the instructions of the new personality.
   serverPersonality.onChange(() => service.responseStyleChanged());

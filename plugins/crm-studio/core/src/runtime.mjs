@@ -31,7 +31,16 @@ import {
   scoreCandidate,
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
-import { DEFAULT_PROVIDER_SETTINGS, ModelProvider, normalizeProviderSettings } from "./provider.mjs";
+import { LocalModelManager } from "./local-model.mjs";
+import {
+  DEFAULT_PROVIDER_SETTINGS,
+  isProviderId,
+  ModelProvider,
+  normalizeProviderSettings,
+  providerApiKey,
+  providerDef,
+  validProviderModel,
+} from "./provider.mjs";
 import { SocialLinks } from "./social.mjs";
 import { JsonStore } from "./store.mjs";
 
@@ -417,6 +426,8 @@ export class CrmRuntime {
   #ticking = false;
   #fetch;
   #random;
+  #localModels;
+  #localStatusCache = null;
 
   constructor(
     store,
@@ -428,6 +439,9 @@ export class CrmRuntime {
       googleEndpoints,
       socialEndpoints,
       random = Math.random,
+      dataDir = null,
+      localManager = null,
+      localModelOptions = {},
     } = {},
   ) {
     this.#store = store;
@@ -437,7 +451,10 @@ export class CrmRuntime {
     this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
     this.#random = random;
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
-    this.provider = new ModelProvider(secrets, { now, fetchImpl });
+    this.#localModels =
+      localManager ?? new LocalModelManager({ dataDir, secrets, fetchImpl, now, ...localModelOptions });
+    this.provider = new ModelProvider(secrets, { now, fetchImpl, localManager: this.#localModels });
+    this.#migrateLegacyProviderKey();
     this.social = new SocialLinks(secrets, {
       now,
       fetchImpl,
@@ -463,7 +480,7 @@ export class CrmRuntime {
         if (item.state === "sending") item.state = "unknown_needs_review";
       }
     });
-    return new CrmRuntime(store, options);
+    return new CrmRuntime(store, { ...options, dataDir });
   }
 
   get data() {
@@ -504,6 +521,145 @@ export class CrmRuntime {
     return this.provider.status(this.providerSettings());
   }
 
+  #migrateLegacyProviderKey() {
+    const legacy = String(this.#secrets.providerApiKey || "").trim();
+    if (!legacy) return;
+    const provider = this.providerSettings().provider;
+    this.#secrets.providerApiKeys ??= {};
+    this.#secrets.providerKeySources ??= {};
+    if (!this.#secrets.providerApiKeys[provider]) {
+      this.#secrets.providerApiKeys[provider] = legacy;
+      this.#secrets.providerKeySources[provider] ??= "manual";
+    }
+    delete this.#secrets.providerApiKey;
+  }
+
+  async localModelStatus() {
+    this.#localStatusCache = await this.#localModels.status();
+    return this.#localStatusCache;
+  }
+
+  async installLocalModel(runtimeId) {
+    const status = await this.#localModels.install(runtimeId);
+    this.#localStatusCache = await this.#localModels.status().catch(() => this.#localStatusCache);
+    await this.#update((data) => {
+      this.#audit(data, "local_model_install", { runtime: runtimeId, state: status?.state ?? null });
+    });
+    return {
+      ok: status?.state !== "failed",
+      status,
+      localModels: this.#localStatusCache,
+      providerStatus: this.providerStatus(),
+    };
+  }
+
+  async pullLocalModel(runtimeId, model) {
+    const wanted = String(model || "").trim();
+    if (!["ollama", "opencode"].includes(runtimeId) || !validProviderModel(runtimeId, wanted))
+      throw new Error("provider_model_missing");
+    const status = await this.#localModels.pull(runtimeId, wanted);
+    this.#localStatusCache = await this.#localModels.status().catch(() => this.#localStatusCache);
+    if (status?.state !== "failed") {
+      const current = this.providerSettings();
+      const profiles = { ...current.profiles, [runtimeId]: { ...current.profiles[runtimeId], model: wanted } };
+      const next = normalizeProviderSettings({
+        ...current,
+        provider: runtimeId,
+        model: wanted,
+        baseUrl: profiles[runtimeId].baseUrl,
+        profiles,
+        source: current.source === "binder" ? "binder" : "manual",
+      });
+      await this.#update((data) => {
+        data.settings.provider = next;
+        this.#audit(data, "local_model_pull", { runtime: runtimeId, model: wanted, state: status?.state ?? null });
+      });
+    }
+    return {
+      ok: status?.state !== "failed",
+      status,
+      localModels: this.#localStatusCache,
+      providerStatus: this.providerStatus(),
+    };
+  }
+
+  /**
+   * BINDER main syncs the selected CRM-enabled agent through the daemon
+   * admin route. The key, when BINDER has an exportable one, lands only in
+   * the sealed per-provider map. Manual keys for other providers stay.
+   */
+  async syncBinderProvider(input = {}) {
+    const current = this.providerSettings();
+    const state = ["synced", "unsupported", "key_missing", "oauth_only", "inactive"].includes(input.state)
+      ? input.state
+      : "unsupported";
+    const provider = String(input.provider || "");
+    const model = String(input.model || "").trim();
+    const mapped = isProviderId(provider) && validProviderModel(provider, model);
+    const binder = {
+      agentId: String(input.agentId || "").slice(0, 160),
+      agentName: String(input.agentName || "").slice(0, 160),
+      binderProvider: String(input.binderProvider || "").slice(0, 80),
+      binderModel: String(input.binderModel || model).slice(0, 160),
+      state,
+      label: String(input.label || "").slice(0, 240),
+      syncedAt: this.#now(),
+    };
+    this.#secrets.providerApiKeys ??= {};
+    this.#secrets.providerKeySources ??= {};
+    let nextState = state;
+    if (state === "synced" && !mapped) {
+      nextState = "unsupported";
+      binder.state = nextState;
+      binder.label ||= "Provider BINDER belum didukung CRM Studio.";
+    }
+    if (mapped && state !== "inactive") {
+      const def = providerDef(provider);
+      const suppliedKey = String(input.apiKey || "").trim();
+      if (state === "synced" && suppliedKey) {
+        this.#secrets.providerApiKeys[provider] = suppliedKey;
+        this.#secrets.providerKeySources[provider] = "binder";
+      }
+      if (state === "synced" && def.keyRequired && !providerApiKey(this.#secrets, provider, { provider })) {
+        nextState = "key_missing";
+        binder.state = nextState;
+        binder.label ||= "API key provider BINDER belum tersimpan.";
+      }
+      if (nextState !== "synced" && this.#secrets.providerKeySources[provider] === "binder") {
+        delete this.#secrets.providerApiKeys[provider];
+        delete this.#secrets.providerKeySources[provider];
+      }
+      if (state === "synced" && !def.keyRequired && this.#secrets.providerKeySources[provider] === "binder") {
+        delete this.#secrets.providerApiKeys[provider];
+        delete this.#secrets.providerKeySources[provider];
+      }
+    }
+    const profiles = { ...current.profiles };
+    if (mapped && state !== "inactive") profiles[provider] = { model, baseUrl: String(input.baseUrl || "").trim() };
+    const next = normalizeProviderSettings({
+      ...current,
+      provider: mapped && state !== "inactive" ? provider : current.provider,
+      model: mapped && state !== "inactive" ? model : current.model,
+      baseUrl: mapped && state !== "inactive" ? String(input.baseUrl || "") : current.baseUrl,
+      profiles,
+      source: "binder",
+      binder,
+      usage: current.usage,
+      lastTest: current.lastTest,
+    });
+    await this.#update((data) => {
+      data.settings.provider = next;
+      this.#audit(data, "provider_binder_sync", {
+        agentId: binder.agentId,
+        binderProvider: binder.binderProvider,
+        provider: next.provider,
+        model: next.model,
+        state: nextState,
+      });
+    });
+    return { ok: nextState === "synced", state: nextState, providerStatus: this.providerStatus() };
+  }
+
   async providerGenerate(purpose, system, prompt, maxOutputTokens = null) {
     const result = await this.provider.generate(this.providerSettings(), { purpose, system, prompt, maxOutputTokens });
     await this.#update((data) => {
@@ -534,7 +690,27 @@ export class CrmRuntime {
   }
 
   async listProviderModels() {
-    return this.provider.listModels(this.providerSettings());
+    const current = this.providerSettings();
+    const result = await this.provider.listModels(current);
+    if (!result.models.length || result.models.includes(current.model))
+      return { ...result, selectedModel: current.model };
+    const def = providerDef(current.provider);
+    const selectedModel = result.models.includes(def.defaultModel) ? def.defaultModel : result.models[0];
+    const profiles = {
+      ...current.profiles,
+      [current.provider]: { ...current.profiles[current.provider], model: selectedModel },
+    };
+    const next = normalizeProviderSettings({ ...current, model: selectedModel, profiles });
+    await this.#update((data) => {
+      data.settings.provider = next;
+      this.#audit(data, "provider_model_selected", { provider: next.provider, model: next.model });
+    });
+    return {
+      ...result,
+      selectedModel,
+      label: `${result.label} Model aktif ${selectedModel}.`,
+      providerStatus: this.providerStatus(),
+    };
   }
 
   async aiSegmentLeads(goal = "") {
@@ -1908,6 +2084,10 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     this.#timer = null;
   }
 
+  stopLocalModels() {
+    this.#localModels.stop?.();
+  }
+
   // ---- Lead discovery ----------------------------------------------------
   #discoveryUsage() {
     const month = new Date(this.#now()).toISOString().slice(0, 7);
@@ -2327,6 +2507,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       tabs: SETTING_TABS,
       settings: { ...this.data.settings, queue: this.queueSettings(), provider: this.providerSettings() },
       providerStatus: this.providerStatus(),
+      localModels: this.#localStatusCache,
       queueStatus: this.queueStatus(),
       killSwitch: this.data.killSwitch,
       channels: this.channelStatus(),
@@ -2342,13 +2523,61 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     if (tab === "queue") Object.assign(clean, normalizeQueueSettings({ ...this.data.settings.queue, ...clean }));
     if (tab === "provider") {
       const { apiKey, deleteApiKey, ...rest } = clean;
-      if (deleteApiKey) delete this.#secrets.providerApiKey;
-      else if (String(apiKey || "").trim()) this.#secrets.providerApiKey = String(apiKey).trim();
       const current = this.providerSettings();
-      Object.assign(
-        clean,
-        normalizeProviderSettings({ ...current, ...rest, usage: current.usage, lastTest: current.lastTest }),
-      );
+      const manualChosen = rest.source === "manual";
+      const binderLocked = current.source === "binder" && !manualChosen;
+      const targetProvider = binderLocked
+        ? current.provider
+        : isProviderId(rest.provider)
+          ? rest.provider
+          : current.provider;
+      this.#secrets.providerApiKeys ??= {};
+      this.#secrets.providerKeySources ??= {};
+      if (!binderLocked) {
+        if (deleteApiKey) {
+          delete this.#secrets.providerApiKeys[targetProvider];
+          delete this.#secrets.providerKeySources[targetProvider];
+          if (targetProvider === current.provider) delete this.#secrets.providerApiKey;
+        } else if (String(apiKey || "").trim()) {
+          this.#secrets.providerApiKeys[targetProvider] = String(apiKey).trim();
+          this.#secrets.providerKeySources[targetProvider] = "manual";
+        }
+      }
+      const profiles = { ...current.profiles };
+      if (!binderLocked) {
+        const previousProfile = profiles[targetProvider] ?? { model: "", baseUrl: "" };
+        const wantedModel = rest.model !== undefined ? String(rest.model || "").trim() : previousProfile.model;
+        profiles[targetProvider] = {
+          model: validProviderModel(targetProvider, wantedModel)
+            ? wantedModel
+            : previousProfile.model || providerDef(targetProvider).defaultModel,
+          baseUrl: rest.baseUrl !== undefined ? String(rest.baseUrl || "").trim() : previousProfile.baseUrl,
+        };
+      }
+      const nextInput = binderLocked
+        ? {
+            ...current,
+            monthlyBudgetUsd: rest.monthlyBudgetUsd ?? current.monthlyBudgetUsd,
+            inputPricePerMillionUsd: rest.inputPricePerMillionUsd ?? current.inputPricePerMillionUsd,
+            outputPricePerMillionUsd: rest.outputPricePerMillionUsd ?? current.outputPricePerMillionUsd,
+            maxOutputTokens: rest.maxOutputTokens ?? current.maxOutputTokens,
+            temperature: rest.temperature ?? current.temperature,
+            usage: current.usage,
+            lastTest: current.lastTest,
+          }
+        : {
+            ...current,
+            ...rest,
+            provider: targetProvider,
+            model: profiles[targetProvider].model,
+            baseUrl: profiles[targetProvider].baseUrl,
+            profiles,
+            source: "manual",
+            binder: null,
+            usage: current.usage,
+            lastTest: current.lastTest,
+          };
+      Object.assign(clean, normalizeProviderSettings(nextInput));
       delete clean.apiKey;
       delete clean.deleteApiKey;
     }
@@ -2360,7 +2589,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         delete clean[key];
       }
     }
-    if (tab === "provider") clean.apiKeySet = Boolean(this.#secrets.providerApiKey);
+    if (tab === "provider") clean.apiKeySet = Boolean(providerApiKey(this.#secrets, clean.provider, clean));
     await this.#update((data) => {
       data.settings[tab] = { ...data.settings[tab], ...clean };
       this.#audit(data, "setting_updated", { tab });

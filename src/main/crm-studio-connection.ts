@@ -6,6 +6,7 @@
 // for BINDER agents while the daemon serves them, opens the standalone app,
 // and reports honest install guidance when it is absent.
 
+import { createHash } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +25,7 @@ import type { CrmAgentAccessStore } from "./crm-agent-access-store";
 import { crmCoreDataDir, verifyCoreEntitlement } from "./crm-licence";
 import { readCrmStudioCoreState } from "./crm-management";
 import { crmMcpServerConfigs } from "./crm-mcp";
+import type { CrmBinderProviderSyncPayload } from "./crm-provider-sync";
 
 export interface CrmStudioConnectionStatus {
   /** Standalone app found on this computer. */
@@ -138,6 +140,9 @@ export class CrmStudioConnection {
   readonly #agents: () => Omit<CrmStudioAgentRow, "enabled">[];
   readonly #agentAccess: CrmAgentAccessStore | null;
   readonly #onAgentAccessChanged: (() => Promise<void>) | null;
+  readonly #providerSync: ((agents: CrmStudioAgentRow[]) => CrmBinderProviderSyncPayload | null) | null;
+  #providerSyncHash = "";
+  #providerSyncChain: Promise<void> = Promise.resolve();
   #mcpServers: McpServerConfig[] = [];
   #toolCounts: Record<string, number> = { ...CRM_TOOL_COUNTS };
   #ownerActivatedAt = 0;
@@ -163,6 +168,12 @@ export class CrmStudioConnection {
      * MCP tools change at once and not at the next restart.
      */
     onAgentAccessChanged?: () => Promise<void>;
+    /**
+     * Provider and model of the selected CRM-enabled agent, read in main
+     * only. The payload may carry an exportable API key; it goes only to
+     * the loopback CRM daemon admin route and never to the renderer.
+     */
+    providerSync?: (agents: CrmStudioAgentRow[]) => CrmBinderProviderSyncPayload | null;
   }) {
     this.#dataDir = options.dataDir ?? crmCoreDataDir();
     this.#ownerAllowed = options.ownerAllowed;
@@ -171,6 +182,7 @@ export class CrmStudioConnection {
     this.#agents = options.agents ?? (() => []);
     this.#agentAccess = options.agentAccess ?? null;
     this.#onAgentAccessChanged = options.onAgentAccessChanged ?? null;
+    this.#providerSync = options.providerSync ?? null;
     // Keep the agent MCP configs current without waiting for the panel:
     // the daemon may start or stop after BINDER. Poll is loopback + file
     // reads only, and failures leave the last honest state in place.
@@ -216,6 +228,52 @@ export class CrmStudioConnection {
       }
     })();
     return this.#ownerActivating;
+  }
+
+  /**
+   * Sends the selected agent provider and model to the CRM daemon. The
+   * 15 second status poll makes BINDER provider, model, key, and Agent
+   * choice changes appear in CRM Studio without a manual step. Identical
+   * payloads are sent once; the hash stays in memory and no key is logged.
+   * Without entitlement only an inactive notice without a key is sent, so
+   * a stale BINDER key is disabled in the daemon.
+   */
+  async #syncProvider(info: DaemonInfo, agents: CrmStudioAgentRow[], entitled: boolean): Promise<void> {
+    if (!this.#providerSync) return;
+    // Serialize syncs so a toggle during an in-flight sync is not lost:
+    // each call queues its own latest agent list after the previous one.
+    const run = async () => {
+      try {
+        const selected = this.#providerSync?.(agents);
+        if (!selected) return;
+        const payload: CrmBinderProviderSyncPayload = entitled
+          ? selected
+          : {
+              state: "inactive",
+              agentId: selected.agentId,
+              agentName: selected.agentName,
+              binderProvider: selected.binderProvider,
+              binderModel: selected.binderModel,
+              label: "Lisensi CRM Studio belum aktif.",
+            };
+        const hash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+        if (hash === this.#providerSyncHash) return;
+        const adminToken = (await readFile(join(this.#dataDir, "admin-token"), "utf8")).trim();
+        if (!adminToken) return;
+        const response = await fetch(`http://127.0.0.1:${info.port}/v1/admin/provider-sync`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-admin-token": adminToken },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (response.ok) this.#providerSyncHash = hash;
+      } catch {
+        // Daemon stopped or sync refused. The next poll retries; CRM keeps
+        // its last honest provider state meanwhile.
+      }
+    };
+    this.#providerSyncChain = this.#providerSyncChain.then(run, run);
+    return this.#providerSyncChain;
   }
 
   async status(now: Date = new Date()): Promise<CrmStudioConnectionStatus> {
@@ -285,16 +343,18 @@ export class CrmStudioConnection {
       daemonRunning && entitled && info?.mcpPort && info.mcpToken
         ? crmMcpServerConfigs({ port: info.mcpPort, controlToken: info.mcpToken })
         : [];
+    const agents = this.#agents().map((agent) => ({
+      ...agent,
+      enabled: this.#agentAccess ? this.#agentAccess.allows(agent.agentId) : true,
+    }));
+    if (daemonRunning && info) await this.#syncProvider(info, agents, entitled);
     return {
       installed: installedPath !== null,
       daemonRunning,
       entitlement,
       mcpConnected: this.#mcpServers.length === MCP_PLUGIN_IDS.length,
       mcpPluginIds: [...MCP_PLUGIN_IDS],
-      agents: this.#agents().map((agent) => ({
-        ...agent,
-        enabled: this.#agentAccess ? this.#agentAccess.allows(agent.agentId) : true,
-      })),
+      agents,
     };
   }
 

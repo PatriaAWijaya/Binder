@@ -168,6 +168,8 @@ export async function createDaemon(options) {
     fetchImpl: options.fetchImpl ?? options.googleFetch,
     googleEndpoints: options.googleEndpoints,
     socialEndpoints: options.socialEndpoints,
+    localManager: options.localManager ?? null,
+    localModelOptions: options.localModelOptions ?? {},
   });
   let daemonPort = Number(process.env.CRM_STUDIO_PORT ?? 38471);
   const googleRedirectUri = () => `http://127.0.0.1:${daemonPort}/v1/setting/google/callback`;
@@ -175,6 +177,9 @@ export async function createDaemon(options) {
     const { wahaApiKey: _omit, ...rest } = channelSecrets;
     await writeFile(join(dataDir, "channel-secrets.json"), JSON.stringify(rest), { mode: 0o600 }).catch(() => {});
   };
+  // Runtime load migrates a legacy single provider key into the sealed
+  // per-provider map. Persist that migration at once.
+  await persistSecrets();
 
   let authorityKey = null;
   if (authorityKeyFile) {
@@ -396,6 +401,17 @@ export async function createDaemon(options) {
           ok: true,
           runtime: runtimeState,
           entitlement: installationEntitlement().state,
+          provider: (() => {
+            const status = runtime.providerStatus();
+            return {
+              source: status.settings.source,
+              provider: status.settings.provider,
+              model: status.settings.model,
+              configured: status.configured,
+              binderState: status.settings.binder?.state ?? null,
+              agentId: status.settings.binder?.agentId ?? null,
+            };
+          })(),
           taxMode: TAX_MODE,
           mcpPlugins: MCP_PLUGIN_IDS,
           mcpToolCounts: MCP_TOOL_COUNTS,
@@ -478,6 +494,29 @@ export async function createDaemon(options) {
         const token = await mintOwnerSession();
         if (!token) return json(res, 403, { error: "owner_not_active" });
         return json(res, 200, { ok: true, token, email: OWNER_EMAIL });
+      }
+
+      // BINDER provider sync. Admin token only, loopback only. BINDER main
+      // sends the selected CRM-enabled agent provider/model and, only when
+      // it holds an exportable API key, that key for sealed storage here.
+      // Expired, unpaid, suspended, or logged-out installations receive no
+      // key and no active provider. An inactive notice without a key may
+      // still disable a stale BINDER source.
+      if (method === "POST" && path === "/v1/admin/provider-sync") {
+        if (!hasAdminToken(req)) return json(res, 403, { error: "admin_token_only" });
+        if (store.data.loggedOut) return json(res, 403, { error: "logged_out" });
+        const body = await readJson(req);
+        const entitlement = installationEntitlement();
+        if ((body.state === "synced" || body.apiKey) && !entitlement.runtime)
+          return json(res, 403, { error: "entitlement_locked", state: entitlement.state });
+        const result = await runtime.syncBinderProvider(body);
+        await persistSecrets();
+        await audit("provider_binder_sync", {
+          state: result.state,
+          provider: result.providerStatus.settings.provider,
+          model: result.providerStatus.settings.model,
+        });
+        return json(res, 200, { ok: result.ok, state: result.state, providerStatus: result.providerStatus });
       }
 
       // One sign-in door for everyone. The branch is server-side only:
@@ -1055,6 +1094,7 @@ export async function createDaemon(options) {
               return json(res, 200, {
                 menu,
                 ...runtime.getSettings(entitlement),
+                localModels: await runtime.localModelStatus().catch(() => null),
                 channelAccounts: await runtime.channelAccountsView(entitlement),
                 entitlement,
                 email,
@@ -1092,6 +1132,20 @@ export async function createDaemon(options) {
               const result = await runtime.testProvider();
               await persistSecrets();
               return json(res, 200, result);
+            }
+            if (method === "GET" && rest === "/provider/local")
+              return json(res, 200, { localModels: await runtime.localModelStatus() });
+            if (method === "POST" && rest === "/provider/local/install") {
+              const body = await readJson(req);
+              const result = await runtime.installLocalModel(String(body.runtime || ""));
+              await persistSecrets();
+              return json(res, result.ok ? 200 : 400, result);
+            }
+            if (method === "POST" && rest === "/provider/local/pull") {
+              const body = await readJson(req);
+              const result = await runtime.pullLocalModel(String(body.runtime || ""), String(body.model || ""));
+              await persistSecrets();
+              return json(res, result.ok ? 200 : 400, result);
             }
             const channelAdd = rest.match(/^\/channel\/([a-z]+)\/accounts$/);
             if (method === "POST" && channelAdd) {
@@ -1352,6 +1406,7 @@ export async function createDaemon(options) {
     async close() {
       waha.stop();
       runtime.stopWorker();
+      runtime.stopLocalModels();
       if (runtimeState === "running" && stopRuntime) await stopRuntime(runtimeHandle);
       runtimeState = "stopped";
       await new Promise((resolve) => server.close(resolve));
