@@ -368,9 +368,7 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
     const state = this.#state;
     if (state.status !== "signed_in" || !this.#sessionToken) return null;
     try {
-      const user = await Effect.runPromise(
-        this.requestAuthorized("/v1/me", { method: "GET" }, decodeCentralAuthUser),
-      );
+      const user = await Effect.runPromise(this.requestAuthorized("/v1/me", { method: "GET" }, decodeCentralAuthUser));
       if (user.id !== state.user.id) return null;
       if (this.#state.status === "signed_in" && this.#state.user.id === user.id) {
         // Keep the locally resolved avatar; only account facts refresh here.

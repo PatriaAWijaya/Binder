@@ -1,1 +1,17 @@
-{"description":"CRM Studio standalone shell for Mac and Windows. Thin Electron shell over the isolated core daemon; unsigned test build until signing credentials exist.","devDependencies":{"electron":"45.3.4","electron-builder":"26.18.0"},"license":"PolyForm-Noncommercial-1.0.0","main":"main.cjs","name":"crm-studio-standalone","private":true,"scripts":{"dist:mac":"electron-builder --config electron-builder.yml --mac dmg --arm64 --x64","dist:win":"electron-builder --config electron-builder.yml --win nsis --x64","start":"electron ."},"version":"0.1.0"}
+{
+  "description": "CRM Studio standalone shell for Mac and Windows. Thin Electron shell over the isolated core daemon; unsigned test build until signing credentials exist.",
+  "devDependencies": {
+    "electron": "45.3.4",
+    "electron-builder": "26.18.0"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "main.cjs",
+  "name": "crm-studio-standalone",
+  "private": true,
+  "scripts": {
+    "dist:mac": "electron-builder --config electron-builder.yml --mac dmg --arm64 --x64",
+    "dist:win": "electron-builder --config electron-builder.yml --win nsis --x64",
+    "start": "electron ."
+  },
+  "version": "0.1.0"
+}
