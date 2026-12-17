@@ -392,7 +392,7 @@ async function renderDatabase(){
     '<label for="groupChannel">Grup Channel</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
     '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya">'+esc(scrapeFormState.description)+'</textarea>'+
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
-    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Force scrape</label>'+
+    '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Risiko saya tanggung</label>'+
     '<p id="scrapeMsg" class="'+esc(scrapeFormState.messageClass)+'" aria-live="polite">'+esc(scrapeFormState.message)+'</p><button class="primary" id="scrapeBtn" type="button">Scrape</button>');
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
   var latestJob=disc.jobs&&disc.jobs[0];

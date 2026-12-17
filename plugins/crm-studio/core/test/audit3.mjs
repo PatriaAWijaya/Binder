@@ -193,7 +193,7 @@ for (let round = 1; round <= 3; round += 1) {
         "Enam plugin ini dilayani daemon CRM Studio",
         "Tautkan WhatsApp atau Telegram di Setting dulu",
       ].some((t) => html.includes(t)) &&
-        html.includes("> Force scrape</label>") &&
+        html.includes("> Risiko saya tanggung</label>") &&
         html.includes("> Apify atau force</label>") &&
         html.includes("Jalur ini memakai sesi login") &&
         html.includes("Panduan Google Cloud") &&
