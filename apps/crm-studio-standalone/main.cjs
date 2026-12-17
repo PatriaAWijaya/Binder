@@ -82,6 +82,7 @@ if (!app.requestSingleInstanceLock()) {
       height: 800,
       minWidth: 960,
       title: "CRM Studio",
+      icon: join(__dirname, "build", "icon.png"),
       webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
     window.webContents.setWindowOpenHandler(({ url }) => {
