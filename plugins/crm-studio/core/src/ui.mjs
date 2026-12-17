@@ -625,7 +625,7 @@ async function renderChat(){
 async function renderSetting(){
   var r=await api("/v1/setting");
   if(r.error){pageError("Setting",r);return}
-  var tabs=[["channel","Channel"],["data","Data"],["scrape","Scrape"],["queue","Antrean dan campaign"],["scheduled","Posting terjadwal"],["licence","Lisensi dan pembayaran"],["mcp","Plugin MCP"],["migration","Migrasi data lama"]];
+  var tabs=[["channel","Channel"],["data","Data"],["scrape","Scrape"],["queue","Antrean dan campaign"],["scheduled","Posting terjadwal"],["migration","Migrasi data lama"]];
   var body="";
   if(settingTab==="channel"){
     var ca=r.channelAccounts||{limit:1,channels:{}};
@@ -718,12 +718,6 @@ async function renderSetting(){
     body='<h2>Posting terjadwal</h2><p class="muted">Runtime posting belum tersedia.</p>'+
     (r.scheduledPosts.length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'</span><span class="muted">Menunggu runtime posting</span></div>'}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+
     '<label for="postPlatform">Platform</label><input id="postPlatform"><label for="postText">Teks</label><textarea id="postText"></textarea><button class="plain" id="addPost">Antrekan posting</button>';
-  }else if(settingTab==="licence"){
-    body='<h2>Lisensi dan pembayaran</h2><p>Email <b>'+esc(r.email)+"</b></p><p>Status <b>"+esc(ent&&ent.state==="owner"?"Owner, akses penuh":r.entitlement.state==="active"?"Lisensi aktif":r.entitlement.state==="grace"?"Masa tenggang lisensi":r.entitlement.state==="expired"?"Lisensi berakhir":r.entitlement.state==="suspended"?"Akun ditangguhkan admin":"Lisensi belum aktif")+"</b></p>"+
-    '<p class="muted">PPN belum diputuskan.</p>';
-  }else if(settingTab==="mcp"){
-    body='<h2>Plugin MCP</h2><table><tr><th>Plugin</th><th class="num">Tools</th></tr>'+r.mcpPlugins.map(function(id){return "<tr><td>"+esc(id)+'</td><td class="num">'+r.mcpToolCounts[id]+"</td></tr>"}).join("")+"</table>"+
-    '';
   }else if(settingTab==="migration"){
     body='<h2>Migrasi data lama</h2>'+
     '<label for="migCsv">CSV ekspor lama</label><textarea id="migCsv"></textarea><button class="plain" id="migImport">Impor migrasi</button><p id="migMsg"></p>';
