@@ -102,6 +102,17 @@ test("capability catalog covers all channels honestly", () => {
   assert.ok(html.includes(".acct-status.off{color:#ff9d9d}"));
   assert.ok(html.includes("acct-body"));
   assert.ok(html.includes("body.hidden=open"));
+  // Regression 18 Dec 2026: esc was spliced into maskPhoneUi, so Database
+  // with phone candidates threw ReferenceError and showed generic retry.
+  const escLine = html.split("\n").find((l) => l.startsWith("function esc("));
+  const maskLine = html.split("\n").find((l) => l.startsWith("function maskPhoneUi("));
+  assert.ok(escLine && escLine.endsWith("})}") && escLine.includes("[c]"), "esc definition complete");
+  assert.ok(maskLine && maskLine.includes("replace(/\\D/g"), "mask strips non-digits");
+  const uiFns = new Function(`${escLine}\n${maskLine}\nreturn { esc, maskPhoneUi };`)();
+  assert.equal(uiFns.esc(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;");
+  assert.equal(uiFns.maskPhoneUi("+62 812-0000-1111"), "+628•••1111");
+  assert.equal(uiFns.maskPhoneUi(""), "");
+  assert.ok(!html.includes("Halaman belum bisa dimuat. Coba lagi."));
 });
 
 test("WAHA new session enables NOWEB store and existing session migrates without logout", async () => {
