@@ -20,6 +20,10 @@ export const GOOGLE_SERVICES = Object.freeze({
   },
   docs: { name: "Docs", scopes: ["https://www.googleapis.com/auth/documents"] },
   sheets: { name: "Sheets", scopes: ["https://www.googleapis.com/auth/spreadsheets"] },
+  contacts: {
+    name: "Kontak",
+    scopes: ["https://www.googleapis.com/auth/contacts.readonly"],
+  },
   calendar: {
     name: "Calendar",
     scopes: [
@@ -42,6 +46,8 @@ const ACTION_SERVICE = {
   "sheets.write": "sheets",
   "calendar.list": "calendar",
   "calendar.create": "calendar",
+  "contacts.list": "contacts",
+  "contacts.groups": "contacts",
 };
 export const GOOGLE_ACTIONS = Object.freeze(Object.keys(ACTION_SERVICE));
 
@@ -71,6 +77,7 @@ export class GoogleWorkspace {
       sheets: "https://sheets.googleapis.com/v4",
       calendar: "https://www.googleapis.com/calendar/v3",
       places: "https://places.googleapis.com/v1",
+      people: "https://people.googleapis.com/v1",
       ...endpoints,
     };
     if (!this.#secrets.googleAccounts) this.#secrets.googleAccounts = {};
@@ -137,7 +144,7 @@ export class GoogleWorkspace {
   }
 
   /** Build the official consent URL. PKCE S256, state, nonce, offline. */
-  startLink(accountId, { redirectUri, services = ["gmail", "drive", "docs", "sheets", "calendar"] } = {}) {
+  startLink(accountId, { redirectUri, services = ["gmail", "drive", "docs", "sheets", "calendar", "contacts"] } = {}) {
     const a = this.#acct(accountId);
     if (!a?.clientId || !a?.clientSecret)
       throw plain("google_credentials_missing", "Simpan Client ID dan Secret Google dulu pada kartu ini.");
@@ -288,6 +295,51 @@ export class GoogleWorkspace {
           : `Google menjawab ${res.status}. Periksa izin layanan dan kuota proyek Google Cloud.`,
       );
     return parsed;
+  }
+
+  /** Read-only Google contacts + labels through People API. */
+  async directory(accountId) {
+    this.#requireService(accountId, "contacts.list");
+    const people = this.#endpoints.people;
+    const contacts = [];
+    let pageToken = "";
+    for (let page = 0; page < 10; page += 1) {
+      const params = new URLSearchParams({
+        personFields: "names,emailAddresses,phoneNumbers,memberships",
+        pageSize: "1000",
+        sortOrder: "FIRST_NAME_ASCENDING",
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+      const out = await this.#api(accountId, `${people}/people/me/connections?${params}`);
+      for (const person of out.connections ?? []) {
+        contacts.push({
+          id: person.resourceName ?? "",
+          name: person.names?.[0]?.displayName ?? "",
+          phone: String(person.phoneNumbers?.[0]?.value ?? "").replace(/[^\d+]/g, ""),
+          email: person.emailAddresses?.[0]?.value ?? "",
+          handle: "",
+          source: "google_contact",
+          groupIds: (person.memberships ?? []).map((m) => m.contactGroupMembership?.contactGroupId).filter(Boolean),
+        });
+      }
+      pageToken = out.nextPageToken ?? "";
+      if (!pageToken) break;
+    }
+    const groupsOut = await this.#api(
+      accountId,
+      `${people}/contactGroups?pageSize=200&groupFields=name,memberCount,groupType`,
+    ).catch(() => ({ contactGroups: [] }));
+    const groups = (groupsOut.contactGroups ?? [])
+      .filter((g) => g.groupType !== "SYSTEM_CONTACT_GROUP" || (g.memberCount ?? 0) > 0)
+      .map((g) => ({
+        id: g.resourceName ?? "",
+        name: g.formattedName ?? g.name ?? "",
+        memberCount: g.memberCount ?? null,
+        description: "Label kontak Google",
+        source: "google_label",
+      }))
+      .filter((g) => g.id && g.name);
+    return { contacts: contacts.filter((c) => c.id), groups, channels: [], errors: {} };
   }
 
   async test(accountId) {
@@ -494,6 +546,14 @@ export class GoogleWorkspace {
           }),
         });
         return { id: out.id, summary, label: "Acara Calendar dibuat." };
+      }
+      case "contacts.list": {
+        const dir = await this.directory(accountId);
+        return { contacts: dir.contacts.slice(0, 500), total: dir.contacts.length };
+      }
+      case "contacts.groups": {
+        const dir = await this.directory(accountId);
+        return { groups: dir.groups, total: dir.groups.length };
       }
       default:
         throw plain("google_action_unknown", "Fungsi Google tidak dikenal.");

@@ -256,6 +256,28 @@ for (let round = 1; round <= 3; round += 1) {
     // Database
     let db = await api("/v1/database", { token: owner });
     R("Database kosong jujur", db.status === 200 && db.body.leads.length === 0);
+    R(
+      "Panel Akun Terhubung 8 channel status segar batas paket",
+      db.body.connectedAccounts?.accounts?.length === 8 &&
+        db.body.connectedAccounts.limit === 10 &&
+        html.includes("Akun Terhubung") &&
+        html.includes("Sinkronkan") &&
+        html.includes("data-acct-kind"),
+    );
+    const acctSync = await api("/v1/database/accounts/instagram/instagram-1/sync", {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R(
+      "Sinkron akun belum terhubung hasil plain",
+      acctSync.status === 200 && acctSync.body.ok === false && /belum terhubung/.test(acctSync.body.verdict),
+    );
+    const acctDir = await api("/v1/database/accounts/instagram/instagram-1/contacts", { token: owner });
+    R(
+      "Channel tidak mendukung jujur di katalog capability",
+      acctDir.body.capability?.state === "unsupported_official" && acctDir.body.entries.length === 0,
+    );
     const preview = await api("/v1/database/import-preview", {
       method: "POST",
       token: owner,
@@ -1248,10 +1270,10 @@ for (let round = 1; round <= 3; round += 1) {
     R("Manager suspend user", suspend.body.entitlement.state === "suspended");
     const health = await api("/health", { token: owner });
     R(
-      "Health owner runtime + enam MCP 49 tools",
+      "Health owner runtime + enam MCP 52 tools",
       health.body.entitlement === "owner" &&
         health.body.runtime === "running" &&
-        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 49,
+        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 52,
     );
     const nonOwner = await signIn(`audit-logout-${round}@example.com`);
     const nonOwnerLogout = await api("/v1/auth/logout", { method: "POST", token: nonOwner, body: {} });

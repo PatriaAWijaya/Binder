@@ -840,7 +840,7 @@ export async function createDaemon(options) {
           runtimeState = "running";
         }
         const message = await readJson(req);
-        const result = await handleMcp(mcpMatch[1], message, runtime);
+        const result = await handleMcp(mcpMatch[1], message, runtime, entitlement);
         if (result.body === null) {
           res.writeHead(202, { "cache-control": "no-store" });
           return res.end();
@@ -965,6 +965,7 @@ export async function createDaemon(options) {
                 discovery: runtime.discoverySourcesView(entitlement),
                 capabilities: runtime.capabilityCatalogView(entitlement),
                 validation: runtime.validationSummary(),
+                connectedAccounts: await runtime.connectedAccounts(entitlement),
               });
             if (method === "GET" && rest === "/export") {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
@@ -1043,6 +1044,55 @@ export async function createDaemon(options) {
               return json(res, 200, { job: await runtime.capabilityJobResume(capJob[1]) });
             if (method === "POST" && rest === "/contacts/revalidate")
               return json(res, 200, await runtime.contactRevalidate((await readJson(req)).leadIds ?? null));
+
+            if (method === "GET" && rest === "/accounts")
+              return json(res, 200, await runtime.connectedAccounts(entitlement));
+            const accountSync = rest.match(/^\/accounts\/([a-z]+)\/([^/]+)\/sync$/);
+            if (method === "POST" && accountSync) {
+              try {
+                return json(
+                  res,
+                  200,
+                  await runtime.syncConnectedAccount(accountSync[1], decodeURIComponent(accountSync[2]), entitlement),
+                );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            const accountDir = rest.match(/^\/accounts\/([a-z]+)\/([^/]+)\/(contacts|groups|channels)$/);
+            if (method === "GET" && accountDir) {
+              try {
+                return json(
+                  res,
+                  200,
+                  runtime.accountDirectoryView(
+                    accountDir[1],
+                    decodeURIComponent(accountDir[2]),
+                    accountDir[3],
+                    {
+                      query: url.searchParams.get("q") ?? "",
+                      limit: url.searchParams.get("limit") ?? 200,
+                      offset: url.searchParams.get("offset") ?? 0,
+                    },
+                    entitlement,
+                  ),
+                );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            if (method === "POST" && rest === "/accounts/contacts/candidates") {
+              const body = await readJson(req);
+              try {
+                return json(
+                  res,
+                  201,
+                  await runtime.candidatesFromContacts(body.channel, body.accountId, body.contactIds, entitlement),
+                );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
             if (method === "POST" && rest === "/scrape/delete-batch") {

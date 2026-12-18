@@ -1042,6 +1042,34 @@ export class SocialLinks {
     return { body: parsed, headers: res.headers ?? null };
   }
 
+  /** Read-only directory where the official API exposes one. Facebook
+   * Pages are the only social directory; other platforms return empty
+   * lists and the capability catalog explains why, plainly. */
+  async directory(platform, accountId) {
+    const def = this.#def(platform);
+    const status = this.status(platform, accountId);
+    if (!status.connected)
+      throw plain("social_not_connected", `${def.name} belum ditautkan. Tautkan di Setting Channel dulu.`);
+    if (platform !== "facebook") return { contacts: [], groups: [], channels: [], errors: {} };
+    const a = this.#acct(platform, accountId) ?? {};
+    const { body } = await this.#api(
+      platform,
+      a,
+      "/me/accounts?fields=id,name,fan_count,followers_count,category&limit=100",
+    );
+    const channels = (body.data ?? [])
+      .map((page) => ({
+        id: String(page.id ?? ""),
+        name: page.name ?? "",
+        followerCount: page.followers_count ?? page.fan_count ?? null,
+        description: page.category ?? "Facebook Page",
+        isAdmin: true,
+        source: "facebook_page",
+      }))
+      .filter((page) => page.id);
+    return { contacts: [], groups: [], channels, errors: {} };
+  }
+
   /** One official API action. Unsupported and manual-only actions fail plain. */
   async action(platform, accountId, action, params = {}) {
     const def = this.#def(platform);

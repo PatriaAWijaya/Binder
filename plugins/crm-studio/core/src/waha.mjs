@@ -180,7 +180,14 @@ export class WahaManager {
     }
     const sessionInfo = await this.#request(`/api/sessions/${session}`).catch(() => null);
     const raw = sessionInfo?.status ?? "";
-    if (raw === "WORKING") return { state: "connected", label: "WhatsApp terhubung", connected: true };
+    const me = sessionInfo?.me ?? {};
+    const meDigits = String(me.id ?? "").replace(/\D/g, "");
+    const account = {
+      accountName: me.pushName ?? me.name ?? null,
+      accountMasked: meDigits ? `+${meDigits.slice(0, 3)}•••${meDigits.slice(-4)}` : null,
+      storeEnabled: Boolean(sessionInfo?.config?.noweb?.store?.enabled),
+    };
+    if (raw === "WORKING") return { state: "connected", label: "WhatsApp terhubung", connected: true, ...account };
     if (raw === "SCAN_QR_CODE") return { state: "waiting_qr", label: "Menunggu scan QR dari ponsel", connected: false };
     if (raw === "STARTING") return { state: "starting", label: "WhatsApp sedang menyiapkan sesi", connected: false };
     if (raw === "FAILED") return { state: "failed", label: "Sesi WhatsApp gagal, tautkan ulang", connected: false };
@@ -195,7 +202,11 @@ export class WahaManager {
     if (!existing || existing.httpStatus === 404) {
       await this.#request("/api/sessions", {
         method: "POST",
-        body: JSON.stringify({ name: session, start: true }),
+        body: JSON.stringify({
+          name: session,
+          start: true,
+          config: { noweb: { store: { enabled: true, fullSync: true } } },
+        }),
       }).catch(() => null);
     } else if (existing.status === "STOPPED" || existing.status === "FAILED") {
       await this.#request(`/api/sessions/${session}/start`, { method: "POST", body: "{}" }).catch(() => null);
@@ -233,6 +244,173 @@ export class WahaManager {
     } catch {
       return null;
     }
+  }
+
+  async #requestResult(path, init = {}) {
+    if (!this.running) return { ok: false, status: 0, data: null, message: "gateway belum jalan" };
+    try {
+      const res = await this.#fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        headers: { "x-api-key": this.#apiKey, "content-type": "application/json", ...(init.headers ?? {}) },
+        signal: init.signal ?? AbortSignal.timeout(60_000),
+      });
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text;
+      }
+      return { ok: res.ok, status: res.status, data, message: data?.message ?? data?.error ?? "" };
+    } catch (error) {
+      return { ok: false, status: 0, data: null, message: String(error?.message ?? error) };
+    }
+  }
+
+  /**
+   * Existing sessions created before the directory feature have no NOWEB
+   * store, so WAHA refuses contacts. Updating config and restarting the
+   * session keeps the saved pairing (auth stays on disk); it never logs
+   * out and never deletes the session. If WhatsApp asks for QR again the
+   * caller reports that plainly instead of claiming contacts synced.
+   */
+  async ensureStore(session = WAHA_SESSION) {
+    const info = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`);
+    if (!info.ok) return { ok: false, changed: false, state: "stopped" };
+    if (info.data?.config?.noweb?.store?.enabled) return { ok: true, changed: false, state: info.data.status };
+    const config = {
+      ...(info.data?.config ?? {}),
+      noweb: { ...(info.data?.config?.noweb ?? {}), store: { enabled: true, fullSync: true } },
+    };
+    const updated = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`, {
+      method: "PUT",
+      body: JSON.stringify({ config }),
+    });
+    if (!updated.ok) return { ok: false, changed: false, state: info.data?.status ?? "stopped" };
+    await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}/restart`, {
+      method: "POST",
+      body: "{}",
+    });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const status = await this.status(session);
+      if (status.connected) return { ok: true, changed: true, state: "WORKING" };
+      if (status.state === "waiting_qr") return { ok: false, changed: true, state: "SCAN_QR_CODE" };
+      if (status.state === "failed") return { ok: false, changed: true, state: "FAILED" };
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    return { ok: false, changed: true, state: "STARTING" };
+  }
+
+  /** Read-only directory: contacts, groups, channels of the linked account. */
+  async directory(session = WAHA_SESSION) {
+    const started = await this.ensureStarted();
+    if (!started.ok) throw Object.assign(new Error("waha_unavailable"), { plainMessage: started.reason });
+    const before = await this.status(session);
+    if (!before.connected)
+      throw Object.assign(new Error("whatsapp_not_connected"), {
+        plainMessage: "WhatsApp belum terhubung. Tautkan di Setting Channel lalu sinkronkan lagi.",
+      });
+    const store = await this.ensureStore(session);
+    const errors = {};
+    if (!store.ok && store.state === "SCAN_QR_CODE")
+      errors.contacts =
+        "WhatsApp meminta scan QR lagi setelah penyimpanan kontak diaktifkan. Buka Setting Channel dan scan QR, lalu sinkronkan lagi.";
+    const enc = encodeURIComponent(session);
+    const [contactsRes, groupsRes, channelsRes] = await Promise.all([
+      this.#requestResult(`/api/contacts/all?session=${enc}`),
+      this.#requestResult(`/api/${enc}/groups?exclude=participants`),
+      this.#requestResult(`/api/${enc}/channels`),
+    ]);
+    let contacts = [];
+    if (contactsRes.ok && Array.isArray(contactsRes.data)) {
+      contacts = contactsRes.data
+        .map((c) => {
+          const rawId = String(c.id ?? c.number ?? "");
+          const digits = rawId.includes("@lid") ? "" : rawId.replace(/\D/g, "");
+          return {
+            id: rawId || digits,
+            name: c.name ?? c.pushname ?? c.pushName ?? c.shortName ?? "",
+            phone: digits,
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          };
+        })
+        .filter((c) => c.id && !c.id.endsWith("@g.us") && !c.id.endsWith("@newsletter"));
+    } else if (!errors.contacts) {
+      errors.contacts =
+        "Daftar kontak WhatsApp belum bisa dibaca. Grup dan channel tetap ditampilkan. Tekan Sinkronkan lagi beberapa menit lagi; bila tetap kosong, tautkan ulang WhatsApp sekali agar kontak tersimpan sejak awal.";
+    }
+    const groupsRaw = groupsRes.ok
+      ? Array.isArray(groupsRes.data)
+        ? groupsRes.data
+        : Object.values(groupsRes.data ?? {})
+      : [];
+    if (!groupsRes.ok)
+      errors.groups = "Daftar grup WhatsApp gagal dibaca. Periksa tautan WhatsApp lalu sinkronkan lagi.";
+    const groups = groupsRaw
+      .map((g) => ({
+        id: String(g.id ?? ""),
+        name: g.subject ?? g.name ?? "",
+        memberCount: g.size ?? g.participants?.length ?? null,
+        description: g.desc ?? "",
+        isOwner: Boolean(g.owner),
+        source: "whatsapp_group",
+      }))
+      .filter((g) => g.id);
+    const channelsRaw = channelsRes.ok ? (Array.isArray(channelsRes.data) ? channelsRes.data : []) : [];
+    if (!channelsRes.ok)
+      errors.channels = "Daftar channel WhatsApp gagal dibaca. Periksa tautan WhatsApp lalu sinkronkan lagi.";
+    const channels = channelsRaw
+      .map((c) => ({
+        id: String(c.id ?? c.jid ?? ""),
+        name: c.name ?? c.subject ?? "",
+        followerCount: c.subscribersCount ?? c.followersCount ?? c.size ?? null,
+        description: c.description ?? c.desc ?? "",
+        isAdmin: ["admin", "owner"].includes(String(c.role ?? "").toLowerCase()),
+        isOwner: String(c.role ?? "").toLowerCase() === "owner",
+        source: "whatsapp_channel",
+      }))
+      .filter((c) => c.id);
+    const status = await this.status(session);
+    return {
+      contacts,
+      groups,
+      channels,
+      errors,
+      storeChanged: store.changed,
+      accountName: status.accountName,
+      accountMasked: status.accountMasked,
+    };
+  }
+
+  /** Participants of one group the linked account belongs to. Read-only. */
+  async groupParticipants(groupId, session = WAHA_SESSION) {
+    const started = await this.ensureStarted();
+    if (!started.ok) throw Object.assign(new Error("waha_unavailable"), { plainMessage: started.reason });
+    const status = await this.status(session);
+    if (!status.connected)
+      throw Object.assign(new Error("whatsapp_not_connected"), {
+        plainMessage: "WhatsApp belum terhubung. Tautkan di Setting Channel dulu.",
+      });
+    const res = await this.#requestResult(
+      `/api/${encodeURIComponent(session)}/groups/${encodeURIComponent(groupId)}/participants`,
+    );
+    if (!res.ok || !Array.isArray(res.data))
+      throw Object.assign(new Error("whatsapp_group_unreadable"), {
+        plainMessage: "Anggota grup ini belum bisa dibaca. Pastikan akun ini masih anggota grup, lalu coba lagi.",
+      });
+    const me = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`);
+    const meId = String(me.data?.me?.id ?? "");
+    const meDigits = meId.replace(/\D/g, "");
+    const participants = res.data.map((p) => {
+      const phone =
+        String(p.phoneNumber ?? "").replace(/\D/g, "") ||
+        (String(p.id ?? "").includes("@lid") ? "" : String(p.id ?? "").replace(/\D/g, ""));
+      return { id: String(p.id ?? phone), phone, admin: Boolean(p.admin) };
+    });
+    const self = participants.find((p) => p.phone && p.phone === meDigits);
+    return { participants, selfAdmin: Boolean(self?.admin) };
   }
 
   async unlink(session = WAHA_SESSION) {
