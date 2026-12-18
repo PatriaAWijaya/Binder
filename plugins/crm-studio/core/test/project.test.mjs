@@ -376,3 +376,15 @@ test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () =>
   for (const heading of ["Brief project mendalam", "Data pendukung, bila ada", "Ringkasan yang dipahami sistem"])
     assert.equal(ui.includes(heading), true, heading);
 });
+
+test("kartu tujuan Project ringkas empat kolom desktop dua kolom sempit", async () => {
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, /\.proj-templates\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:10px/);
+  assert.match(ui, /\.proj-tpl\{[^}]*padding:10px 14px;[^}]*min-height:60px/);
+  assert.match(ui, /\.proj-tpl b\{[^}]*font-size:16px;[^}]*margin:0\}/);
+  assert.match(
+    ui,
+    /@media\(max-width:1100px\)\{\.proj-templates\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)\}/,
+  );
+  assert.doesNotMatch(ui, /\.proj-tpl\{[^}]*min-height:96px/);
+});
