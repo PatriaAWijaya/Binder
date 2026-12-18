@@ -1283,6 +1283,9 @@ Lead: ${JSON.stringify(summary)}`,
 
   async refreshWahaStatus() {
     if (this.#waha) {
+      // A linked session must survive app restart without pressing link
+      // again: start the bundled gateway, then read the real session.
+      if (this.#waha.bundled && this.#waha.ensureStarted) await this.#waha.ensureStarted().catch(() => null);
       this.#wahaStatus = await this.#waha.status().catch(() => null);
       this.#wahaStatuses = {};
       for (const account of this.#channelAccountRows("whatsapp")) {
