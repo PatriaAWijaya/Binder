@@ -6,7 +6,8 @@
 const style = `
 :root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#5f5f5f;--field-line:#767676;--input:#171717;--rail:#0d0d0d;--out:#33506e;--primary:#7fb8e8;--save:#f2b8c6;--save-text:#3d0a14;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1}
 *{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:72px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:72px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh;height:100dvh}
 header{grid-area:head;display:flex;align-items:center;gap:16px;padding:8px 24px;border-bottom:1px solid var(--line)}
 header h1{font-size:32px;margin:0;font-weight:700}
 #status{color:var(--muted);margin:0}
@@ -24,10 +25,19 @@ nav .lock svg{width:10px;height:10px}
 nav .tip{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 nav button:hover .tip,nav button:focus-visible .tip{opacity:1;transform:translateY(-50%) translateX(0)}
 nav .spacer{flex:1}
-main{grid-area:main;overflow-y:auto;overflow-x:hidden;padding:clamp(16px,2vw,32px)}
-#page{min-height:100%;height:auto}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:auto;align-items:start}
+main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px);min-height:0}
+#page{height:100%;min-height:0;display:flex;flex-direction:column}
+#page>.split,#page>.dash{flex:1;min-height:0}
+#page>.verdict{flex:none}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:100%;min-height:0;align-items:stretch}
 .pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:24px;overflow:visible;min-height:0;height:auto;display:flex;flex-direction:column}
+.split>.pane{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
+.split>.pane>*{flex:none}
+.split>.pane:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.split>.pane::-webkit-scrollbar,.dash::-webkit-scrollbar,.auth::-webkit-scrollbar,.acct-list::-webkit-scrollbar,.acct-entries::-webkit-scrollbar,.lead-scroll::-webkit-scrollbar,.model-catalog::-webkit-scrollbar{width:12px;height:12px}
+.split>.pane::-webkit-scrollbar-track,.dash::-webkit-scrollbar-track,.auth::-webkit-scrollbar-track,.acct-list::-webkit-scrollbar-track,.acct-entries::-webkit-scrollbar-track,.lead-scroll::-webkit-scrollbar-track,.model-catalog::-webkit-scrollbar-track{background:#171717;border-radius:999px}
+.split>.pane::-webkit-scrollbar-thumb,.dash::-webkit-scrollbar-thumb,.auth::-webkit-scrollbar-thumb,.acct-list::-webkit-scrollbar-thumb,.acct-entries::-webkit-scrollbar-thumb,.lead-scroll::-webkit-scrollbar-thumb,.model-catalog::-webkit-scrollbar-thumb{background:#8a8a92;border:3px solid #171717;border-radius:999px}
+.split>.pane::-webkit-scrollbar-thumb:hover,.dash::-webkit-scrollbar-thumb:hover,.auth::-webkit-scrollbar-thumb:hover{background:#b4b4ba}
 .pane h2{font-size:20px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .card h3{font-size:16px;margin:0 0 10px}
@@ -63,7 +73,7 @@ input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-col
 table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .num{text-align:right}
-.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;gap:16px;height:auto;align-items:start;padding-bottom:8px}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;gap:16px;height:100%;min-height:0;align-items:start;align-content:start;padding-bottom:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
 .dash .wide{grid-column:1/3}
 .dash .pane{overflow:visible;height:auto}
 .ringwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
@@ -169,9 +179,11 @@ dialog.crm-dialog button{min-height:44px}
 .empty button{margin-top:10px}
 .progress{height:14px;background:var(--input);border-radius:8px;overflow:hidden;margin:8px 0}
 .progress div{height:100%;background:var(--accent)}
-@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:visible}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.split.read-mode{grid-template-rows:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
 .acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:#ff9d9d}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
+.acct-list{max-height:none;overflow:visible}
+.acct-entries,.lead-scroll,.model-catalog,.unreplied-list{overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 `;
@@ -342,22 +354,22 @@ function renderAuth(){
 function renderRegister(){
   var plan=plans.filter(function(p){return p.id===selectedTier})[0]||plans[1];
   $("status").textContent="Paket "+plan.name+" dipilih. Verifikasi email untuk lanjut ke pembayaran.";
-  $("page").innerHTML='<div class="split"><section class="pane"><h2>Registrasi paket '+plan.name+'</h2>'+
+  $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri"><h2>Registrasi paket '+plan.name+'</h2>'+
   '<label for="regEmail">Email</label><input id="regEmail" type="email" autocomplete="email" placeholder="nama@email.com">'+
   '<button class="plain" id="regSend" type="button">Kirim kode verifikasi</button>'+
   '<label for="regCode">Kode verifikasi dari email</label><input id="regCode" inputmode="numeric" autocomplete="one-time-code">'+
   '<button class="primary" id="regVerify" type="button">Verifikasi dan lanjut pembayaran</button><p id="regMsg"></p></section>'+
-  '<section class="pane"><h2>Benefit '+plan.name+'</h2><ul>'+[plan.accounts,plan.quota].concat(planFeatures).map(function(b){return "<li>✓ "+b+"</li>"}).join("")+'</ul>'+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan"><h2>Benefit '+plan.name+'</h2><ul>'+[plan.accounts,plan.quota].concat(planFeatures).map(function(b){return "<li>✓ "+b+"</li>"}).join("")+'</ul>'+
   '<button class="plain" id="backPlans" type="button">Kembali ke pilihan paket</button></section></div>';
   $("backPlans").onclick=function(){$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth()};
   authHandlers("reg");
 }
 function renderOrder(){
-  $("page").innerHTML='<div class="split"><section class="pane"><h2>Pilih paket lisensi</h2>'+
+  $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri"><h2>Pilih paket lisensi</h2>'+
   '<label for="tier">Paket</label><select id="tier"><option value="basic">Basic — Rp600.000/tahun</option><option value="business">Business — Rp1.000.000/tahun</option><option value="premium">Premium — Rp1.500.000/tahun</option></select>'+
   '<label for="channel">Channel</label><select id="channel"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="messenger">Messenger</option></select>'+
   '<button class="primary" id="createOrder">Buat order transfer bank</button></section>'+
-  '<section class="pane"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Belum ada order.</p></div>'+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Belum ada order.</p></div>'+
   '<label for="proof">Bukti transfer (gambar atau PDF)</label><input id="proof" type="file" accept="image/*,.pdf">'+
   '<button class="plain" id="sendProof" disabled>Kirim bukti transfer</button> <button class="plain" id="activate" disabled>Aktivasi lisensi</button><p id="orderMsg" aria-live="polite">Buat order dulu, lalu kirim bukti transfer. Aktivasi sesudah admin memverifikasi.</p></section></div>';
   $("tier").value=selectedTier;
@@ -682,8 +694,8 @@ async function renderDatabase(){
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
   var readMode=false;
-  $("page").innerHTML='<div class="split'+(readMode?" read-mode":"")+'"><section class="pane">'+left+"</section>"+
-  '<section class="pane">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml+capHtml:leadsTabHtml)+"</section></div>";
+  $("page").innerHTML='<div class="split'+(readMode?" read-mode":"")+'"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml+capHtml:leadsTabHtml)+"</section></div>";
   document.querySelectorAll("button[data-lead-detail]").forEach(function(b){b.onclick=function(){var row=$("leadDetail-"+b.dataset.leadDetail);var open=row.hidden;row.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Tutup detail":"Detail"}});
   var clearF=$("clearLeadFilter");if(clearF)clearF.onclick=function(){databaseMsg="Filter dihapus.";renderDatabase()};
   document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){databaseTab=b.dataset.dbTab;databaseMsg="";renderDatabase()}});
@@ -1052,8 +1064,8 @@ async function renderCampaign(){
   '<label><input type="checkbox" id="wfApproved" style="width:auto;min-height:auto"> Saya setujui aturan ini berjalan otomatis</label>'+
   '<button class="plain" id="addWorkflow">Simpan workflow</button><p id="wfMsg"></p>'+
   ((r.workflows||[]).length?r.workflows.map(function(w){return '<div class="funnel-row"><span><b>'+esc(w.name)+'</b></span><span class="muted">'+esc(w.trigger)+' → '+esc(w.action)+'</span></div>'}).join(""):'<div class="empty">Belum ada workflow. Simpan satu aturan di atas, workflow berjalan saat pemicunya terjadi.</div>')+"</div>";
-  $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
-  '<section class="pane">'+campVerdict+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
+  $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+campVerdict+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
   '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Jeda semua pengiriman</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Lanjutkan pengiriman</button>"+
   (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi nama, database penerima, dan channel di panel kiri, lalu tekan Buat dan jalankan campaign. Draf batch pertama menunggu persetujuanmu sebelum terkirim.</div>')+analyticsHtml+tasksHtml+workflowHtml+scheduledHtml+
   '<p id="campDelMsg"></p></section></div>';
@@ -1166,8 +1178,8 @@ async function renderChat(){
   var draftHtml=drafts.length?drafts.map(function(d){
     return '<div class="card"><h3>Draf menunggu persetujuan</h3><p>'+esc(d.text)+'</p><button class="plain" data-draft="'+d.id+'" data-decide="approve">Setujui dan antrekan</button><button class="plain danger" data-draft="'+d.id+'" data-decide="discard">Buang draf</button></div>';
   }).join(""):'<p class="muted">Tidak ada draf menunggu.</p>';
-  $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
-  '<section class="pane"><h2>Inbox belum dibalas</h2>'+
+  $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan"><h2>Inbox belum dibalas</h2>'+
   ((r.unreplied||[]).length?'<div class="unreplied-list">'+r.unreplied.map(function(u){
     return '<button type="button" class="unreplied-item'+(u.needsAttention?" attention":"")+'" data-unreplied-lead="'+u.leadId+'"><b>'+esc(u.name)+'</b> <span class="stage-pill" style="background:'+stageColors[u.stage]+'">'+stageLabels[u.stage]+'</span> <span class="muted">'+esc(u.channel)+' · '+esc(new Date(u.at).toLocaleString("id-ID"))+'</span><br>'+esc(u.snippet)+'<br><span class="muted">'+(u.needsAttention?"Perlu perhatian, jangan balas otomatis.":"Belum dibalas")+'</span></button>';
   }).join("")+"</div>":'<div class="empty">Tidak ada reply yang belum dibalas.</div>')+
@@ -1349,9 +1361,9 @@ async function renderSetting(){
     body='<h2>Migrasi data lama</h2>'+
     '<label for="migCsv">CSV ekspor lama</label><textarea id="migCsv"></textarea><button class="plain" id="migImport">Impor migrasi</button><p id="migMsg"></p>';
   }
-  $("page").innerHTML='<div class="split"><section class="pane"><div class="tabs">'+
+  $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri"><div class="tabs">'+
   tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(settingTab===t[0]?"active":"")+'">'+t[1]+"</button>"}).join("")+
-  '</div></section><section class="pane">'+body+'<p id="setMsg" aria-live="polite"></p></section></div>';
+  '</div></section><section class="pane" tabindex="0" aria-label="Kolom kanan">'+body+'<p id="setMsg" aria-live="polite"></p></section></div>';
   document.querySelectorAll("button[data-tab]").forEach(function(b){b.onclick=function(){settingTab=b.dataset.tab;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
   wireExport();
   document.querySelectorAll("button[data-chan]").forEach(function(b){b.onclick=function(){channelTab=b.dataset.chan;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
