@@ -367,7 +367,7 @@ test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () =>
     "Ceritakan project selengkapnya",
     "Isian di bawah terisi contoh, boleh Anda ubah",
     "Anda sedang mengubah rencana",
-    "Draf revisi, rencana lama tetap jalan",
+    "Draf revisi",
     "Setujui revisi di langkah 3 agar berlaku",
     "Tentukan tujuan dan perilaku dulu",
     "Owner, akses penuh",
@@ -375,6 +375,7 @@ test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () =>
     assert.equal(ui.includes(text), false, text);
   for (const heading of ["Brief project mendalam", "Data pendukung, bila ada", "Ringkasan yang dipahami sistem"])
     assert.equal(ui.includes(heading), true, heading);
+  assert.equal(ui.includes("Setujui revisi rencana"), true);
 });
 
 test("kartu tujuan Project ringkas empat kolom desktop dua kolom sempit", async () => {
