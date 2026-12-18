@@ -1596,7 +1596,7 @@ Lead: ${JSON.stringify(summary)}`,
       };
     }
     const capList = (list, max) => (Array.isArray(list) ? list.slice(0, max) : []);
-    const contacts = capList(result.contacts, 5000);
+    const contacts = capList(result.contacts, 50000);
     const groups = capList(result.groups, 1000);
     const channels = capList(result.channels, 1000);
     const errors = result.errors ?? {};
