@@ -801,7 +801,7 @@ async function projSaveDraft(show){
   if(r.error){setProjMsg("Draf belum tersimpan: "+(r.message||plainError(r.error))+". Isian Anda tetap di layar.","err");return false}
   projApplyPayload(r,false);
   if(JSON.stringify(projCollect())===snapshot)projectDirty=false;
-  if(show)setProjMsg(projIsRevision()?"Draf revisi tersimpan.":"Draf tersimpan.","ok");
+  if(show)setProjMsg("Draf tersimpan.","ok");
   return true;
 }
 function projScenarioLabel(s){
@@ -1069,7 +1069,7 @@ function paintProject(){
   var oldWrap=document.querySelector(".proj-wrap");
   var scroll=oldWrap?oldWrap.scrollTop:0;
   var p=projActiveProject(),revision=projIsRevision();
-  var statusText=projectLock?(p?"Rencana belum disetujui":"Belum ada project"):revision?"Draf revisi":"Rencana disetujui";
+  var statusText=projectLock?(p?"Rencana belum disetujui":"Belum ada project"):revision?"":"Rencana disetujui";
   var statusSub=projectLock?"Database, Campaign, Chat masih terkunci":revision?"":"Database, Campaign, Chat terbuka";
   var projects=(projectState&&projectState.projects)||[];
   var selector=projects.length?
@@ -1088,7 +1088,7 @@ function paintProject(){
   var body=projectStep===1?projStep1Html():projectStep===2?projStep2Html():projectStep===3?projStep3Html():projStep4Html();
   $("page").innerHTML='<div class="proj-wrap"><div class="proj-head"><div><h2 class="proj-title">Project</h2>'+
   '</div>'+
-  '<div class="proj-status"><b>'+esc(statusText)+"</b><span>"+esc(statusSub)+"</span></div></div>"+
+  (statusText?'<div class="proj-status"><b>'+esc(statusText)+"</b><span>"+esc(statusSub)+"</span></div>":"")+"</div>"+
   '<div class="proj-selector"><label for="projSelector">Project aktif</label>'+selector+
   '<button type="button" class="plain" id="projNew">Buat Project baru</button></div>'+
   '<div class="proj-steps">'+steps+"</div>"+
