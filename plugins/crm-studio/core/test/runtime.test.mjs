@@ -540,6 +540,85 @@ test("menu tab bulk: leads manual dedupe, status, Hapus Batch soft restore", asy
     );
 });
 
+test("konsistensi antar menu: database 10 hapus 5 semua hitungan hidup lalu naik lagi", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-consistency-"));
+  const rt = await CrmRuntime.load(dir, { now: () => DAYTIME });
+  const leads = [];
+  for (let i = 0; i < 10; i += 1)
+    leads.push(
+      await rt.addLead({
+        name: `Lead Konsisten ${i + 1}`,
+        phone: `0812000030${String(i).padStart(2, "0")}`,
+        city: "Surabaya",
+        category: "cafe",
+      }),
+    );
+  const saved = await rt.saveLeadsToDatabase({
+    name: "Tes Konsisten",
+    programName: "Program",
+    leadIds: leads.map((lead) => lead.id),
+  });
+  assert.equal(saved.total, 10);
+  const segmentId = saved.segment.id;
+  const campaign = await rt.createCampaign({
+    name: "Campaign Konsisten",
+    segmentId,
+    channel: "whatsapp",
+    template: "Halo {name}",
+  });
+  await rt.runCampaign(campaign.id);
+  assert.equal(rt.inbox().draftsPending.length, 10);
+
+  await rt.leadsBulkDelete(leads.slice(0, 5).map((lead) => lead.id));
+  const segment = rt.listSegments().find((item) => item.id === segmentId);
+  assert.equal(rt.listLeads().total, 5);
+  assert.equal(rt.databaseCounts().leads, 5);
+  assert.equal(segment.leadCount, 5);
+  assert.equal(segment.leadIds.length, 5);
+  assert.equal(rt.identity().databases.find((item) => item.id === segmentId).leadCount, 5);
+  const dashboard = rt.dashboard();
+  assert.equal(dashboard.totals.leads, 5);
+  assert.equal(dashboard.funnel.cold, 5);
+  assert.equal(dashboard.databasesByProject.find((item) => item.id === segmentId).leadCount, 5);
+  assert.equal(dashboard.projects.find((item) => item.id === campaign.id).total, 5);
+  assert.equal(dashboard.campaigns.find((item) => item.id === campaign.id).stats.recipients, 5);
+  assert.equal(dashboard.totals.draftsPending, 5);
+  assert.equal(rt.inbox().draftsPending.length, 5);
+  assert.equal(rt.workflowAnalytics(campaign.id).campaigns[0].entered, 5);
+  assert.equal(
+    rt.previewCampaign({
+      name: "Preview Konsisten",
+      segmentId,
+      channel: "whatsapp",
+      message: { mode: "manual", manualText: "Halo {name}", selectedVariantIds: ["manual"] },
+    }).recipientCount,
+    5,
+  );
+
+  await rt.leadsBulkRestore(leads.slice(0, 2).map((lead) => lead.id));
+  const added = await rt.addLead({ name: "Lead Baru", phone: "081200003099", city: "Surabaya", category: "cafe" });
+  const savedAgain = await rt.saveLeadsToDatabase({
+    name: "Tes Konsisten",
+    programName: "Program",
+    leadIds: [added.id],
+  });
+  assert.equal(savedAgain.total, 8);
+  assert.equal(rt.listLeads().total, 8);
+  assert.equal(rt.listSegments().find((item) => item.id === segmentId).leadCount, 8);
+  assert.equal(rt.listCampaigns().find((item) => item.id === campaign.id).stats.recipients, 7);
+
+  rt.data.jobs.push({
+    id: "job-konsisten",
+    state: "saved",
+    candidates: [{ id: "candidate-konsisten", name: leads[2].name, phone: leads[2].phone, saved: true }],
+  });
+  assert.equal(rt.scrapeStatus("job-konsisten").candidates[0].saved, false);
+  const restoredCandidate = await rt.scrapeSaveLeads("job-konsisten", ["candidate-konsisten"]);
+  assert.equal(restoredCandidate.restored, 1);
+  assert.equal(rt.scrapeStatus("job-konsisten").candidates[0].saved, true);
+  assert.equal(rt.listSegments().find((item) => item.id === segmentId).leadCount, 9);
+});
+
 test("Hapus Batch hasil scrape termasuk kandidat tersimpan lead tetap ada", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crm-bulk-scrape-"));
   const fetchImpl = async (url) => {

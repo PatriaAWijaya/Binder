@@ -184,6 +184,7 @@ dialog.crm-dialog button{min-height:44px}
 @media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.split.read-mode{grid-template-rows:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
 .acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:#ff9d9d}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
+.collapse-card{padding:0;overflow:hidden}.collapse-head{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left}.collapse-head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.collapse-title{font-size:17px;font-weight:700;flex:1;min-width:0}.collapse-count{color:var(--muted);font-size:14px;white-space:nowrap}.collapse-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.collapse-head[aria-expanded="true"] .collapse-chev{transform:rotate(90deg)}.collapse-body{padding:0 16px 16px;border-top:1px solid var(--line)}
 .acct-list{max-height:none;overflow:visible}
 .acct-entries,.lead-scroll,.model-catalog,.unreplied-list{overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -815,7 +816,7 @@ async function renderDatabase(){
   (cap.jobs.length?cap.jobs.map(function(j){return '<div class="funnel-row"><span>'+esc(j.verdict)+'</span><span>'+(j.state==="running"||j.state==="queued"?'<button class="plain" data-cap-cancel="'+j.id+'">Berhenti</button>':"")+(j.state==="cancelled"||j.state==="partial"||j.state==="failed"?'<button class="plain" data-cap-resume="'+j.id+'">Lanjutkan</button>':"")+'<button class="plain" data-cap-csv="'+j.id+'">Unduh hasil CSV</button></span></div>'}).join(""):'<p class="muted">Belum ada pekerjaan. Pekerjaan bisa ditinggal, hasilnya tetap tersimpan.</p>')+'</div>';
   var databaseTabHtml='<div class="card"><h3>Database</h3>'+segmentBulkHtml+
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
-  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
+  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+(seg.leadCount??seg.leadIds.length)+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
   var readMode=false;
   viewState=captureDatabaseView();
@@ -1192,13 +1193,13 @@ async function renderDatabase(){
 async function renderCampaign(){
   var r=await api("/v1/campaign");
   if(r.error){pageError("Campaign",r);return}
-  var segOpts=r.segments.length?r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+s.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
+  var segOpts=r.segments.length?r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+(s.leadCount??s.leadIds.length)+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   var channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var anyConnected=r.identity.accounts.some(function(a){return a.connected});
   var cf=campaignFormState;
   if(!cf.segmentId&&r.segments.length)cf.segmentId=r.segments[0].id;
   if(!cf.channel&&r.identity.accounts.length)cf.channel=(r.identity.accounts.find(function(a){return a.connected})||r.identity.accounts[0]).id;
-  segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+seg.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
+  segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+(seg.leadCount??seg.leadIds.length)+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===cf.channel?" selected":"")+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   cf.variantCount=Math.max(1,Math.min(5,Math.floor(Number(cf.variantCount)||5)));cf.variants=(cf.variants||[]).slice(0,cf.variantCount);cf.selectedVariantIds=(cf.selectedVariantIds||[]).filter(function(id){return cf.variants.some(function(v){return v.id===id})});
   var variantCards=cf.variants.length?cf.variants.map(function(v,index){
@@ -1266,7 +1267,9 @@ async function renderCampaign(){
   '</tbody></table></div><p class="muted">'+a.variants.map(function(v){return esc(v.variant)+' terkirim '+v.sent+' minat '+v.interested}).join('. ')+'. '+esc(a.variantVerdict)+'</p>'}).join(""):'<div class="empty">Belum ada campaign. Hasil per langkah muncul sesudah campaign pertama berjalan.</div>')+"</div>";
   var tasksHtml='<div class="card" style="margin-top:16px"><h3>Tugas tindak lanjut</h3>'+
   ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead dan workflow.</div>')+'<p id="taskMsg"></p></div>';
-  var workflowHtml='<div class="card" style="margin-top:16px"><h3>Workflow pemicu dan aksi</h3>'+
+  var workflowOpen=false;try{workflowOpen=localStorage.getItem("crmWorkflowOpen")==="1"}catch(e){}
+  var workflowHtml='<div class="card collapse-card" style="margin-top:16px"><button class="collapse-head" id="workflowToggle" type="button" aria-expanded="'+(workflowOpen?"true":"false")+'" aria-controls="workflowBody"><span class="collapse-title">Workflow pemicu dan aksi</span><span class="collapse-count">'+(r.workflows||[]).length+' workflow</span><span class="collapse-chev" aria-hidden="true">›</span></button><div class="collapse-body" id="workflowBody"'+(workflowOpen?"":" hidden")+'>'+
+  '<p class="muted">Aturan otomatis: saat pemicu terjadi pada lead, aksi yang dipilih dijalankan dengan pengaman persetujuan dan opt-out.</p>'+
   '<label for="wfName">Nama workflow</label><input id="wfName" placeholder="Contoh: Lead berminat dibuatkan tugas">'+
   '<label for="wfTrigger">Pemicu</label><select id="wfTrigger"><option value="lead_created">Lead baru masuk</option><option value="reply_minat">Lead membalas dengan minat</option><option value="score_gte">Skor lead mencapai batas</option><option value="segment_enter">Lead masuk segmen dinamis</option></select>'+
   '<label for="wfAction">Aksi</label><select id="wfAction"><option value="create_task">Buat tugas tindak lanjut</option><option value="draft_followup">Buat draf menunggu persetujuan</option><option value="enroll_campaign">Masukkan ke campaign</option></select>'+
@@ -1275,7 +1278,7 @@ async function renderCampaign(){
   '<label for="wfCampaign">Campaign tujuan</label><select id="wfCampaign">'+(r.campaigns.length?r.campaigns.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join(""):'<option value="">Belum ada campaign</option>')+'</select>'+
   '<label><input type="checkbox" id="wfApproved" style="width:auto;min-height:auto"> Saya setujui aturan ini berjalan otomatis</label>'+
   '<button class="plain" id="addWorkflow">Simpan workflow</button><p id="wfMsg"></p>'+
-  ((r.workflows||[]).length?r.workflows.map(function(w){return '<div class="funnel-row"><span><b>'+esc(w.name)+'</b></span><span class="muted">'+esc(w.trigger)+' → '+esc(w.action)+'</span></div>'}).join(""):'<div class="empty">Belum ada workflow. Simpan satu aturan di atas, workflow berjalan saat pemicunya terjadi.</div>')+"</div>";
+  ((r.workflows||[]).length?r.workflows.map(function(w){return '<div class="funnel-row"><span><b>'+esc(w.name)+'</b></span><span class="muted">'+esc(w.trigger)+' → '+esc(w.action)+'</span></div>'}).join(""):'<div class="empty">Belum ada workflow. Simpan satu aturan di atas, workflow berjalan saat pemicunya terjadi.</div>')+"</div></div>";
   var previewHtml='<section class="preview-card" id="campaignPreview"><h3>Preview campaign</h3>';
   if(cf.preview){
     var pv=cf.preview;
@@ -1422,6 +1425,12 @@ async function renderCampaign(){
     if(res.error){$("taskMsg").textContent="Gagal: "+plainError(res.error);return}
     say("Tugas selesai.");renderCampaign();
   }});
+  $("workflowToggle").onclick=function(){
+    var body=$("workflowBody"),open=body.hidden;
+    body.hidden=!open;
+    $("workflowToggle").setAttribute("aria-expanded",open?"true":"false");
+    try{localStorage.setItem("crmWorkflowOpen",open?"1":"0")}catch(e){}
+  };
   $("addWorkflow").onclick=async function(){
     var name=$("wfName").value.trim();
     if(!name){$("wfMsg").textContent="Isi Nama workflow dulu.";$("wfMsg").className="err";return}
