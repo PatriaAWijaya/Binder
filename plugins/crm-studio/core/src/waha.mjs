@@ -356,6 +356,16 @@ export class WahaManager {
     // Address-book contacts only accumulate after the store is enabled.
     // Group participants are the other real contact source of the linked
     // account, merged by phone with their source labelled.
+    // WAHA NOWEB contacts are keyed by @lid with no phone. Group
+    // participants carry both the same @lid id and phoneNumber, which is
+    // the bridge that attaches a saved or profile name to a number.
+    const phoneByLid = new Map();
+    for (const group of groupsRaw)
+      for (const participant of group.participants ?? []) {
+        const phone = String(participant.phoneNumber ?? "").replace(/\D/g, "");
+        if (participant.id && phone) phoneByLid.set(String(participant.id), phone);
+      }
+    for (const contact of contacts) if (!contact.phone) contact.phone = phoneByLid.get(contact.id) ?? "";
     const byPhone = new Map();
     for (const contact of contacts) {
       const key = contact.phone || contact.id;
@@ -364,7 +374,12 @@ export class WahaManager {
     for (const group of groupsRaw) {
       for (const participant of group.participants ?? []) {
         const phone = String(participant.phoneNumber ?? "").replace(/\D/g, "");
-        if (!phone || byPhone.has(phone)) continue;
+        if (!phone) continue;
+        if (byPhone.has(phone)) {
+          const existing = byPhone.get(phone);
+          if (participant.admin) existing.admin = true;
+          continue;
+        }
         byPhone.set(phone, {
           id: String(participant.id ?? `${phone}@c.us`),
           savedName: participant.savedName ?? participant.name ?? "",
