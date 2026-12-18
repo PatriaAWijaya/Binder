@@ -171,6 +171,7 @@ dialog.crm-dialog button{min-height:44px}
 .progress div{height:100%;background:var(--accent)}
 @media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:visible}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
+.acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:var(--warm)}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 `;
@@ -197,7 +198,8 @@ var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campai
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
-var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted"};
+var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:""};
+var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted"};
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -516,6 +518,48 @@ async function renderDatabase(){
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
     '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Risiko saya tanggung</label>'+
     '<p id="scrapeMsg" class="'+esc(scrapeFormState.messageClass)+'" aria-live="polite">'+esc(scrapeFormState.message)+'</p><button class="primary" id="scrapeBtn" type="button">Scrape</button>');
+
+  var acctData=r.connectedAccounts||{accounts:[],limit:1};
+  var kindLabels={contacts:"Kontak",groups:"Grup",channels:"Channel"};
+  var acctRows=acctData.accounts.map(function(a){
+    var counts=a.counts||{contacts:0,groups:0,channels:0};
+    var buttons=["contacts","groups","channels"].map(function(kind){
+      return '<button class="plain" type="button" data-acct-kind="'+kind+'" data-acct-channel="'+a.channel+'" data-acct-id="'+a.id+'">'+kindLabels[kind]+" ("+(counts[kind]||0)+")</button>";
+    }).join("");
+    return '<div class="acct-row"><div class="top"><div><div class="name">'+esc(a.channelName)+'</div><div class="sub">'+esc(a.accountLabel||a.label||"")+" · batas "+a.limit+" akun</div>"+
+    (a.syncedAt?'<div class="sub">Sinkron terakhir '+new Date(a.syncedAt).toLocaleString("id-ID")+"</div>":"")+
+    '</div><span class="acct-status '+(a.connected?"on":"off")+'">'+esc(a.statusLabel)+"</span></div>"+
+    '<div class="acct-actions">'+buttons+
+    (a.connected?'<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'
+      :'<button class="plain" type="button" data-acct-link="'+a.channel+'">Tautkan di Setting</button>')+
+    "</div></div>";
+  }).join("");
+  var acctDetailHtml="";
+  if(accountSel.detail){
+    var d=accountSel.detail;
+    var cap=d.capability||{};
+    var entryRows=(d.entries||[]).map(function(e){
+      var meta=d.kind==="contacts"?(e.contactMasked||"Belum ada nomor atau email"):(e.memberCount!=null?e.memberCount+" anggota":e.followerCount!=null?e.followerCount+" pengikut":e.description||"");
+      var check=d.kind==="contacts"?'<input type="checkbox" class="row-check acct-contact-check" value="'+esc(e.id)+'" aria-label="Pilih kontak '+esc(e.name)+'">':"";
+      var choose=d.kind!=="contacts"?'<span class="chev" aria-hidden="true">›</span>':"";
+      return '<div class="acct-entry" '+(d.kind!=="contacts"?'role="button" tabindex="0" data-acct-choose="'+esc(e.id)+'" data-acct-name="'+esc(e.name)+'"':"")+'>'+check+'<span class="grow"><span class="nm">'+esc(e.name)+'</span><br><span class="mt">'+esc(meta)+"</span></span>"+choose+"</div>";
+    }).join("");
+    acctDetailHtml='<div class="acct-detail"><h3>'+esc(d.channelName||d.channel)+" · "+kindLabels[d.kind]+" ("+d.total+")</h3>"+
+    '<div class="acct-kind-tabs">'+["contacts","groups","channels"].map(function(kind){return '<button type="button" data-acct-kind="'+kind+'" data-acct-channel="'+d.channel+'" data-acct-id="'+d.accountId+'" class="'+(d.kind===kind?"active":"")+'">'+kindLabels[kind]+"</button>"}).join("")+"</div>"+
+    '<label for="acctSearch">Cari</label><input id="acctSearch" value="'+esc(accountSel.query)+'" placeholder="Nama grup, channel, atau kontak">'+
+    '<button class="plain" type="button" id="acctSearchBtn">Cari</button>'+
+    (cap.note?'<p class="muted">'+esc(cap.note)+(cap.nextStep?" "+esc(cap.nextStep):"")+"</p>":"")+
+    (d.error?'<p class="err">'+esc(d.error)+"</p>":"")+
+    (entryRows?'<div class="acct-entries">'+entryRows+"</div>":'<div class="empty">Belum ada daftar di sini. '+(d.syncedAt?"Hasil sinkron terakhir kosong untuk bagian ini.":"Tekan Sinkronkan pada akun ini dulu.")+"</div>")+
+    (d.kind==="contacts"&&entryRows?'<button class="save-pastel" type="button" id="acctCandidatesBtn">Jadikan kandidat</button>':"")+
+    (d.kind!=="contacts"&&entryRows?'<p class="muted">Tekan satu baris untuk mengisi sumber scrape, lalu tekan Scrape.</p>':"")+
+    "</div>";
+  }
+  var acctPanel='<section class="acct-panel" aria-label="Akun Terhubung"><h2>Akun Terhubung</h2>'+
+  '<p class="muted">Batas paket '+acctData.limit+' akun per channel. Sinkronkan membaca kontak, grup, dan channel tanpa mengirim pesan.</p>'+
+  '<p id="acctMsg" class="'+esc(accountSel.msgClass)+'" aria-live="polite">'+esc(accountSel.msg)+"</p>"+
+  '<div class="acct-list">'+acctRows+"</div>"+acctDetailHtml+"</section>";
+  left=acctPanel+left;
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
   var latestJob=disc.jobs&&disc.jobs[0];
   var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
@@ -593,7 +637,7 @@ async function renderDatabase(){
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
-  var readMode=databaseTab!=="scrape";
+  var readMode=false;
   $("page").innerHTML='<div class="split'+(readMode?" read-mode":"")+'"><section class="pane">'+left+"</section>"+
   '<section class="pane">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml+capHtml:leadsTabHtml)+"</section></div>";
   document.querySelectorAll("button[data-lead-detail]").forEach(function(b){b.onclick=function(){var row=$("leadDetail-"+b.dataset.leadDetail);var open=row.hidden;row.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Tutup detail":"Detail"}});
@@ -610,12 +654,12 @@ async function renderDatabase(){
   }});
   $("scrapeBtn").onclick=async function(){
     var btn=$("scrapeBtn"),msg=$("scrapeMsg"),desc=$("scrapeDesc").value.trim();
-    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted"};
+    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted",accountId:scrapeFormState.accountId||"",groupId:scrapeFormState.groupId||""};
     if(!desc){msg.textContent="Isi perintah dan deskripsi dulu, misalnya cafe daerah Ketintang Surabaya.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
     btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Mencari…";
     msg.textContent=scrapeFormState.sourceChannel==="maps"||scrapeFormState.sourceChannel==="google"?"Mencari tempat…":"Menjalankan scrape…";msg.className="muted";
     var kind=scrapeFormState.sourceChannel==="maps"?"maps":"social";
-    var res=await api("/v1/database/scrape",{method:"POST",timeout:180000,body:{kind:kind,sourceChannel:scrapeFormState.sourceChannel,groupChannel:scrapeFormState.groupChannel,description:desc,query:desc,city:scrapeFormState.groupChannel,force:scrapeFormState.force,riskAck:scrapeFormState.risk,url:desc,preview:true}});
+    var res=await api("/v1/database/scrape",{method:"POST",timeout:180000,body:{kind:kind,sourceChannel:scrapeFormState.sourceChannel,groupChannel:scrapeFormState.groupChannel,description:desc,query:desc,city:scrapeFormState.groupChannel,force:scrapeFormState.force,riskAck:scrapeFormState.risk,url:desc,preview:true,accountId:scrapeFormState.accountId||"",groupId:scrapeFormState.groupId||""}});
     btn.disabled=false;btn.removeAttribute("aria-busy");btn.textContent="Scrape";
     if(res.error||!res.job){msg.textContent="Gagal: "+plainError(res.error||"")+". Form tetap tersimpan, tekan Scrape untuk coba lagi.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
     var job=res.job;
@@ -624,6 +668,58 @@ async function renderDatabase(){
     scrapeFormState.message=msg.textContent;scrapeFormState.messageClass=msg.className;databaseTab="scrape";
     await renderDatabase();
   };
+
+  document.querySelectorAll("button[data-acct-link]").forEach(function(b){b.onclick=function(){page="setting";settingTab="channel";channelTab=b.dataset.acctLink;renderRail();renderPage()}});
+  document.querySelectorAll("button[data-acct-sync]").forEach(function(b){b.onclick=async function(){
+    b.disabled=true;b.setAttribute("aria-busy","true");b.textContent="Menyinkronkan…";
+    accountSel.msg="Menyinkronkan akun…";accountSel.msgClass="muted";var m=$("acctMsg");if(m)m.textContent=accountSel.msg;
+    var res=await api("/v1/database/accounts/"+b.dataset.acctChannel+"/"+encodeURIComponent(b.dataset.acctSync)+"/sync",{method:"POST",body:{},timeout:180000});
+    accountSel.msg=res.error?("Gagal: "+(res.message||plainError(res.error))):res.verdict;
+    accountSel.msgClass=res.error||res.ok===false?"err":"muted";
+    if(!res.error&&res.ok){accountSel.channel=b.dataset.acctChannel;accountSel.accountId=b.dataset.acctSync;await loadAccountDetail(accountSel.kind||"contacts",true);return}
+    await renderDatabase();
+  }});
+  async function loadAccountDetail(kind,skipRender){
+    var res=await api("/v1/database/accounts/"+accountSel.channel+"/"+encodeURIComponent(accountSel.accountId)+"/"+kind+"?q="+encodeURIComponent(accountSel.query||"")+"&limit=500");
+    if(res.error){accountSel.msg="Gagal: "+(res.message||plainError(res.error));accountSel.msgClass="err";await renderDatabase();return}
+    var acct=(acctData.accounts||[]).find(function(a){return a.id===accountSel.accountId});
+    res.channelName=acct?acct.channelName:res.channel;
+    accountSel.detail=res;accountSel.kind=kind;
+    await renderDatabase();
+  }
+  document.querySelectorAll("button[data-acct-kind]").forEach(function(b){b.onclick=async function(){
+    accountSel.channel=b.dataset.acctChannel;accountSel.accountId=b.dataset.acctId;accountSel.query="";
+    b.disabled=true;b.setAttribute("aria-busy","true");
+    await loadAccountDetail(b.dataset.acctKind);
+  }});
+  var acctSearchBtn=$("acctSearchBtn");
+  if(acctSearchBtn)acctSearchBtn.onclick=async function(){accountSel.query=$("acctSearch").value;await loadAccountDetail(accountSel.kind)};
+  var acctCandidatesBtn=$("acctCandidatesBtn");
+  if(acctCandidatesBtn)acctCandidatesBtn.onclick=async function(){
+    var ids=Array.from(document.querySelectorAll(".acct-contact-check:checked")).map(function(x){return x.value});
+    if(!ids.length){accountSel.msg="Pilih kontak dulu, lalu tekan Jadikan kandidat.";accountSel.msgClass="err";await renderDatabase();return}
+    acctCandidatesBtn.disabled=true;acctCandidatesBtn.setAttribute("aria-busy","true");acctCandidatesBtn.textContent="Membuat kandidat…";
+    var res=await api("/v1/database/accounts/contacts/candidates",{method:"POST",body:{channel:accountSel.channel,accountId:accountSel.accountId,contactIds:ids}});
+    if(res.error){accountSel.msg="Gagal: "+(res.message||plainError(res.error));accountSel.msgClass="err";await renderDatabase();return}
+    accountSel.msg=res.verdict;accountSel.msgClass="muted";databaseTab="scrape";
+    await renderDatabase();
+  };
+  document.querySelectorAll("[data-acct-choose]").forEach(function(row){
+    var choose=function(){
+      var name=row.dataset.acctName,id=row.dataset.acctChoose;
+      var source="maps";
+      if(accountSel.channel==="whatsapp")source=accountSel.kind==="channels"?"whatsapp_channel":"whatsapp_group";
+      else if(accountSel.channel==="telegram")source="telegram";
+      else if(accountSel.channel==="google")source="google";
+      else source=accountSel.channel;
+      scrapeFormState={sourceChannel:source,groupChannel:name,description:name,force:false,risk:false,accountId:accountSel.accountId,groupId:id,
+        message:name+" terpilih sebagai target scrape. Periksa form lalu tekan Scrape.",messageClass:"muted"};
+      accountSel.msg=scrapeFormState.message;accountSel.msgClass="muted";
+      renderDatabase();
+    };
+    row.onclick=choose;
+    row.onkeydown=function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose()}};
+  });
   var scrapeSaveBtn=$("scrapeSaveBtn");
   if(scrapeSaveBtn){
     var syncSaveBtn=function(){
@@ -1004,16 +1100,16 @@ async function renderSetting(){
       else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button><button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>';
       else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
       else if(channelTab==="google")actions=
-        '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
+        '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API, People API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
         '<label for="gType-'+a.id+'">Tipe OAuth client</label><select id="gType-'+a.id+'"><option value="desktop"'+(a.clientType!=="web"?" selected":"")+'>Desktop app (disarankan)</option><option value="web"'+(a.clientType==="web"?" selected":"")+'>Web application</option></select>'+
         '<label for="gId-'+a.id+'">Client ID Google</label><input id="gId-'+a.id+'" autocomplete="off" placeholder="'+(a.clientIdSet?"Client ID tersimpan, isi untuk mengganti":"Tempel Client ID")+'">'+
         '<label for="gSecret-'+a.id+'">Client Secret Google</label><input id="gSecret-'+a.id+'" type="password" autocomplete="off" placeholder="Tempel Client Secret, tidak ditampilkan lagi">'+
-        '<fieldset><legend>Layanan yang diminta izinnya</legend>'+[["gmail","Gmail"],["drive","Drive"],["docs","Docs"],["sheets","Sheets"],["calendar","Calendar"]].map(function(sv){return '<label><input type="checkbox" class="gSvc-'+a.id+'" value="'+sv[0]+'" style="width:auto;min-height:auto"'+(!a.services||a.services.indexOf(sv[0])>=0?" checked":"")+'> '+sv[1]+"</label>"}).join("")+"</fieldset>"+
+        '<fieldset><legend>Layanan yang diminta izinnya</legend>'+[["gmail","Gmail"],["drive","Drive"],["docs","Docs"],["sheets","Sheets"],["calendar","Calendar"],["contacts","Kontak"]].map(function(sv){return '<label><input type="checkbox" class="gSvc-'+a.id+'" value="'+sv[0]+'" style="width:auto;min-height:auto"'+(!a.services||a.services.indexOf(sv[0])>=0?" checked":"")+'> '+sv[1]+"</label>"}).join("")+"</fieldset>"+
         '<button class="plain" data-save-google="'+a.id+'">Simpan kredensial Google</button>'+
         '<button class="plain" data-link-google="'+a.id+'">Tautkan Google</button>'+
         '<button class="plain" data-test-google="'+a.id+'">Tes koneksi Google</button>'+
         (a.connected?'<button class="plain danger" data-unlink-google="'+a.id+'">Putuskan tautan Google</button>':"")+
-        '<label for="gAction-'+a.id+'">Fungsi Google Workspace</label><select id="gAction-'+a.id+'">'+[["gmail.list","Gmail: daftar email"],["gmail.send","Gmail: kirim email"],["gmail.draft","Gmail: buat draf"],["drive.list","Drive: daftar file"],["drive.upload","Drive: unggah teks"],["drive.download","Drive: unduh file"],["docs.read","Docs: baca dokumen"],["docs.create","Docs: buat dokumen"],["sheets.read","Sheets: baca"],["sheets.write","Sheets: tulis"],["calendar.list","Calendar: daftar acara"],["calendar.create","Calendar: buat acara"]].map(function(o){return '<option value="'+o[0]+'">'+o[1]+"</option>"}).join("")+"</select>"+
+        '<label for="gAction-'+a.id+'">Fungsi Google Workspace</label><select id="gAction-'+a.id+'">'+[["gmail.list","Gmail: daftar email"],["gmail.send","Gmail: kirim email"],["gmail.draft","Gmail: buat draf"],["drive.list","Drive: daftar file"],["drive.upload","Drive: unggah teks"],["drive.download","Drive: unduh file"],["docs.read","Docs: baca dokumen"],["docs.create","Docs: buat dokumen"],["sheets.read","Sheets: baca"],["sheets.write","Sheets: tulis"],["calendar.list","Calendar: daftar acara"],["calendar.create","Calendar: buat acara"],["contacts.list","Kontak: daftar kontak"],["contacts.groups","Kontak: label kontak"]].map(function(o){return '<option value="'+o[0]+'">'+o[1]+"</option>"}).join("")+"</select>"+
         '<label for="gTo-'+a.id+'">Tujuan email / judul dokumen / judul acara / nama file</label><input id="gTo-'+a.id+'">'+
         '<label for="gSubject-'+a.id+'">Subjek email / ID file, dokumen, spreadsheet / rentang Sheets</label><input id="gSubject-'+a.id+'">'+
         '<label for="gBody-'+a.id+'">Isi email, draf, dokumen, file, nilai Sheets, atau deskripsi acara</label><textarea id="gBody-'+a.id+'"></textarea>'+

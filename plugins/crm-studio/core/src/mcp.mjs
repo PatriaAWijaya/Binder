@@ -248,6 +248,35 @@ export const MCP_PLUGINS = Object.freeze({
             ]),
           ),
       },
+
+      connected_accounts: {
+        description:
+          "Connected accounts for every channel with fresh status, package limit, directory capability, last sync counts. No secrets, masked account labels.",
+        inputSchema: obj({}),
+        run: (runtime, args, entitlement) => runtime.connectedAccounts(entitlement),
+      },
+      account_sync: {
+        description:
+          "Sync contacts, groups, and channels of one connected account. Read-only, sends nothing. Unsupported official directories return plain reasons.",
+        inputSchema: obj({ channel: str, accountId: str }, ["channel", "accountId"]),
+        run: (runtime, args, entitlement) => runtime.syncConnectedAccount(args.channel, args.accountId, entitlement),
+      },
+      account_directory: {
+        description: "Masked searchable contacts, groups, or channels from the last sync of one connected account.",
+        inputSchema: obj({ channel: str, accountId: str, kind: str, query: str, limit: { type: "number" } }, [
+          "channel",
+          "accountId",
+          "kind",
+        ]),
+        run: (runtime, args, entitlement) =>
+          runtime.accountDirectoryView(
+            args.channel,
+            args.accountId,
+            args.kind,
+            { query: args.query ?? "", limit: args.limit ?? 200 },
+            entitlement,
+          ),
+      },
       inbox: {
         description: "Chat inbox: funnel counts, threads, pending drafts.",
         inputSchema: obj({}),
@@ -368,7 +397,7 @@ export const MCP_TOOL_COUNTS = Object.freeze(
  * Handle one MCP JSON-RPC message for a plugin. Returns { status, body }
  * where body null means 202 Accepted (notification).
  */
-export async function handleMcp(pluginId, message, runtime) {
+export async function handleMcp(pluginId, message, runtime, entitlement = null) {
   const plugin = MCP_PLUGINS[pluginId];
   if (!plugin)
     return {
@@ -401,7 +430,7 @@ export async function handleMcp(pluginId, message, runtime) {
     const tool = plugin.tools[params.name];
     if (!tool) return fail(-32602, `unknown_tool:${params.name}`);
     try {
-      const result = await tool.run(runtime, params.arguments ?? {});
+      const result = await tool.run(runtime, params.arguments ?? {}, entitlement);
       return reply({ content: [{ type: "text", text: JSON.stringify(result) }], isError: false });
     } catch (error) {
       return reply({

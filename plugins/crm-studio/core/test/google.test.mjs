@@ -128,7 +128,7 @@ test("oauth pkce consent, callback, status email, no secret in status", async ()
   assert.match(url.searchParams.get("scope"), /gmail\.readonly/);
   assert.equal(status.connected, true);
   assert.equal(status.email, "owner@example.com");
-  assert.deepEqual(status.services.sort(), ["calendar", "docs", "drive", "gmail", "sheets"]);
+  assert.deepEqual(status.services.sort(), ["calendar", "contacts", "docs", "drive", "gmail", "sheets"]);
   assert.equal(JSON.stringify(status).includes("client-secret"), false);
   assert.equal(JSON.stringify(status).includes("refresh-1"), false);
   assert.equal(secrets.googleAccounts["google-1"].refreshToken, "refresh-1");

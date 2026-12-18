@@ -1,0 +1,197 @@
+// Connected-account directory proof: synthetic WAHA only, no message sent.
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { ACCOUNT_CAPABILITIES, maskPhone } from "../src/accounts.mjs";
+import { CrmRuntime } from "../src/runtime.mjs";
+import { appHtml } from "../src/ui.mjs";
+import { WahaManager } from "../src/waha.mjs";
+
+const OWNER = { state: "owner", tier: "premium" };
+
+function fakeWaha() {
+  return {
+    bundled: true,
+    async status() {
+      return {
+        state: "connected",
+        connected: true,
+        label: "WhatsApp terhubung",
+        accountName: "Pemilik Sintetis",
+        accountMasked: "+628•••0001",
+        storeEnabled: true,
+      };
+    },
+    async directory() {
+      return {
+        contacts: [
+          {
+            id: "6281200001111@c.us",
+            name: "Kontak Satu",
+            phone: "6281200001111",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+          {
+            id: "6281200001111@c.us",
+            name: "Kontak Satu Duplikat",
+            phone: "6281200001111",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+          {
+            id: "6281200002222@c.us",
+            name: "Kontak Dua",
+            phone: "6281200002222",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+        ],
+        groups: [
+          { id: "120363@g.us", name: "Grup Sintetis", memberCount: 3, description: "", source: "whatsapp_group" },
+        ],
+        channels: [
+          {
+            id: "120363@newsletter",
+            name: "Channel Sintetis",
+            followerCount: 10,
+            description: "",
+            source: "whatsapp_channel",
+          },
+        ],
+        errors: {},
+      };
+    },
+    async groupParticipants() {
+      return {
+        selfAdmin: true,
+        participants: [
+          { id: "6281200001111@c.us", phone: "6281200001111", admin: false },
+          { id: "6281200002222@c.us", phone: "6281200002222", admin: false },
+          { id: "6281200002222@c.us", phone: "6281200002222", admin: false },
+        ],
+      };
+    },
+  };
+}
+
+test("capability catalog covers all channels honestly", () => {
+  assert.deepEqual(Object.keys(ACCOUNT_CAPABILITIES), [
+    "whatsapp",
+    "telegram",
+    "google",
+    "instagram",
+    "facebook",
+    "threads",
+    "linkedin",
+    "tiktok",
+  ]);
+  assert.equal(ACCOUNT_CAPABILITIES.instagram.contacts.state, "unsupported_official");
+  assert.equal(ACCOUNT_CAPABILITIES.google.contacts.state, "needs_permission");
+  assert.equal(maskPhone("6281200001111"), "+628•••1111");
+  assert.ok(appHtml().includes("Akun Terhubung"));
+});
+
+test("WAHA new session enables NOWEB store and existing session migrates without logout", async () => {
+  const calls = [];
+  let config = {};
+  const fetchImpl = async (url, init = {}) => {
+    const path = String(url);
+    calls.push(`${init.method ?? "GET"} ${path}`);
+    const json = (body, ok = true, status = 200) => ({
+      ok,
+      status,
+      text: async () => JSON.stringify(body),
+      json: async () => body,
+    });
+    if (path.endsWith("/ping")) return json({ ok: true });
+    if (path.includes("/api/sessions/crm-studio") && (init.method ?? "GET") === "GET")
+      return json({
+        name: "crm-studio",
+        status: "WORKING",
+        config,
+        me: { id: "6281200000001@c.us", pushName: "Sintetis" },
+      });
+    if (path.includes("/api/sessions/crm-studio") && init.method === "PUT") {
+      config = JSON.parse(init.body).config;
+      return json({ ok: true });
+    }
+    if (path.includes("/restart")) return json({ ok: true });
+    if (path.includes("/api/contacts/all")) return json([{ id: "6281200001111@c.us", name: "Kontak Satu" }]);
+    if (path.includes("/groups"))
+      return json({ "120363@g.us": { id: "120363@g.us", subject: "Grup Sintetis", size: 3 } });
+    if (path.includes("/channels")) return json([]);
+    return json({}, false, 404);
+  };
+  const dir = await mkdtemp(join(tmpdir(), "crm-waha-"));
+  const waha = new WahaManager({ dataDir: dir, wahaDir: "/synthetic", fetchImpl });
+  // Pretend sidecar already running without spawning a process.
+  waha.ensureStarted = async () => ({ ok: true });
+  Object.defineProperty(waha, "running", { get: () => true });
+  Object.defineProperty(waha, "baseUrl", { get: () => "http://127.0.0.1:9" });
+  const directory = await waha.directory();
+  assert.equal(directory.contacts.length, 1);
+  assert.equal(directory.groups.length, 1);
+  assert.equal(directory.channels.length, 0);
+  assert.equal(config.noweb.store.enabled, true);
+  assert.equal(config.noweb.store.fullSync, true);
+  assert.ok(!calls.some((c) => c.includes("logout") || c.includes("DELETE")));
+});
+
+test("sync, masked directory, candidates dedupe, group scrape preview", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-accounts-"));
+  const runtime = await CrmRuntime.load(dir, { waha: fakeWaha(), secrets: {} });
+  const before = await runtime.connectedAccounts(OWNER);
+  assert.equal(before.accounts.length, 8);
+  assert.equal(before.accounts[0].statusLabel, "Terhubung");
+  assert.equal(before.accounts[1].statusLabel, "Belum terhubung");
+  assert.equal(before.limit, 10);
+
+  const sync = await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  assert.equal(sync.ok, true);
+  assert.deepEqual(sync.counts, { contacts: 3, groups: 1, channels: 1 });
+
+  const contacts = runtime.accountDirectoryView("whatsapp", "whatsapp-1", "contacts", { query: "dua" }, OWNER);
+  assert.equal(contacts.total, 1);
+  assert.equal(contacts.entries[0].contactMasked, "+628•••2222");
+  assert.ok(!JSON.stringify(contacts).includes("6281200002222"));
+
+  const groups = runtime.accountDirectoryView("whatsapp", "whatsapp-1", "groups", {}, OWNER);
+  assert.equal(groups.entries[0].name, "Grup Sintetis");
+
+  const candidates = await runtime.candidatesFromContacts("whatsapp", "whatsapp-1", ["idx:0", "idx:1", "idx:2"], OWNER);
+  assert.equal(candidates.selected, 2);
+  assert.equal(candidates.job.state, "preview");
+  assert.equal(runtime.data.leads.length, 0);
+
+  const scrape = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_group",
+    groupChannel: "Grup Sintetis",
+    description: "Grup Sintetis",
+    accountId: "whatsapp-1",
+    groupId: "120363@g.us",
+    preview: true,
+  });
+  assert.equal(scrape.state, "preview");
+  assert.equal(scrape.found, 2);
+  assert.equal(runtime.data.leads.length, 0);
+
+  const channelScrape = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_channel",
+    groupChannel: "Channel Sintetis",
+    description: "Channel Sintetis",
+    accountId: "whatsapp-1",
+    groupId: "120363@newsletter",
+    preview: true,
+  });
+  assert.match(channelScrape.reason, /tidak memberi daftar pengikut/);
+
+  const unsupported = await runtime.syncConnectedAccount("instagram", "instagram-1", OWNER);
+  assert.equal(unsupported.ok, false);
+  assert.match(unsupported.verdict, /belum terhubung/);
+});
