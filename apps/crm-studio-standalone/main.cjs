@@ -91,7 +91,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     try {
       const url = await daemonUrl();
-      await window.loadURL(url);
+      await window.loadURL(`${url}/?v=${Date.now()}`);
       // Owner full access without registration or payment: when owner
       // entitlement is live (asserted by BINDER or a previous owner
       // sign-in), exchange the local admin token for a normal UI
@@ -112,7 +112,7 @@ if (!app.requestSingleInstanceLock()) {
           const changed = await window.webContents.executeJavaScript(
             `(() => { const next = ${JSON.stringify(body.token)}; if (localStorage.getItem("crmToken") === next) return false; localStorage.setItem("crmToken", next); return true; })()`,
           );
-          if (changed) await window.loadURL(url);
+          if (changed) await window.loadURL(`${url}/?v=${Date.now()}`);
           return true;
         } catch {
           return false;

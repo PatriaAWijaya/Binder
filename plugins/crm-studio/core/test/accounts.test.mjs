@@ -484,12 +484,21 @@ function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
             fullSync: true,
           }
         : {
-            state: row ? "waiting_qr" : "stopped",
+            state: row?.stopped ? "stopped" : row ? "waiting_qr" : "stopped",
             connected: false,
             label: "Menunggu scan QR",
             storeEnabled: true,
             fullSync: true,
           };
+    },
+    async ensureSessionStarted(session) {
+      calls.push(`ensure:${session}`);
+      const row = sessions.get(session);
+      if (row) {
+        row.connected = true;
+        row.stopped = false;
+      }
+      return this.status(session);
     },
     async link(session) {
       calls.push(`link:${session}`);
@@ -605,4 +614,27 @@ test("repair pairing: cancel while waiting and identity mismatch never switch", 
   assert.equal(cancelled.repair.state, "cancelled");
   assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, "crm-studio");
   assert.equal((await waha.status("crm-studio")).connected, true);
+});
+
+test("repair waiting: stopped old session auto-starts and Setting card shows both states", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-repair-card-"));
+  const waha = fakeRepairWaha();
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const started = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(started.repair.state, "waiting_qr");
+  // Gateway restart leaves the linked old session STOPPED.
+  waha.sessions.get("crm-studio").connected = false;
+  waha.sessions.get("crm-studio").stopped = true;
+  const view = await runtime.channelAccountsView(OWNER);
+  const account = view.channels.whatsapp.accounts[0];
+  assert.equal(account.connected, true, "old session resumed, not belum ditautkan");
+  assert.match(account.label, /Sesi lama terhubung/);
+  assert.match(account.label, /menunggu scan QR/);
+  assert.equal(account.repair.state, "waiting_qr");
+  assert.ok(waha.calls.includes("ensure:crm-studio"));
+  const html = appHtml();
+  assert.ok(html.includes("<h3>Pairing ulang untuk nama kontak</h3>"));
+  assert.ok(html.includes("data-repair-state"));
+  assert.ok(html.includes("Memuat QR pairing ulang"));
 });

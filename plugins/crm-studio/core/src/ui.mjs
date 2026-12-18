@@ -272,7 +272,7 @@ var repairTimer=null;
 function repairPanelHtml(accountId,repair,prefix){
   var id=prefix+"-"+accountId;
   if(!repair||["cancelled","failed"].includes(repair.state))
-    return '<div id="'+id+'"><p class="muted">Nama kontak tersimpan belum masuk dari sesi lama. Pairing ulang membuat sesi baru, sesi lama tetap aman dan tetap terhubung sampai kamu beralih.</p>'+(repair&&repair.verdict?'<p class="err">'+esc(repair.verdict)+'</p>':"")+'</div>';
+    return '<div id="'+id+'"><h3>Pairing ulang untuk nama kontak</h3><p class="muted">Nama kontak tersimpan belum masuk dari sesi lama. Pairing ulang membuat sesi baru, sesi lama tetap aman dan tetap terhubung sampai kamu beralih.</p>'+(repair&&repair.verdict?'<p class="err">'+esc(repair.verdict)+'</p>':"")+'</div>';
   var actions="";
   if(repair.state==="ready_to_switch")actions='<button class="primary" type="button" data-repair-switch="'+accountId+'" data-repair-prefix="'+prefix+'">Beralih ke sesi baru</button>';
   if(repair.state==="no_improvement"||repair.state==="identity_mismatch"||repair.state==="cleanup_pending"||repair.state==="rolled_back")
@@ -280,7 +280,7 @@ function repairPanelHtml(accountId,repair,prefix){
   else if(repair.state==="switched")actions='<button class="plain" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Kembali ke sesi lama</button>';
   else if(repair.state==="waiting_qr"||repair.state==="syncing"||repair.state==="preparing")
     actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Muat QR lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Batalkan pairing ulang</button>';
-  return '<div id="'+id+'" aria-live="polite"><p><b>'+esc(repair.verdict||"Pairing ulang berjalan.")+'</b></p>'+
+  return '<div id="'+id+'" aria-live="polite"><h3>Pairing ulang untuk nama kontak</h3><p><b>'+esc(repair.verdict||"Pairing ulang berjalan.")+'</b></p>'+
     (repair.state==="waiting_qr"?'<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat. QR diperbarui otomatis.</p><div data-repair-qr="'+accountId+'"></div>':"")+
     actions+'</div>';
 }
@@ -1404,7 +1404,7 @@ async function renderSetting(){
     chan.accounts.map(function(a){
       var actions="";
       if(a.overLimit)actions='<p class="err">'+esc(a.nextStep)+"</p>";
-      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button>'+'<button class="plain" data-repair-wa="'+a.id+'">Pairing ulang untuk nama kontak</button>'+'<button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>'+repairPanelHtml(a.id,a.repair,"repairBoxSet");
+      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'" data-repair-state="'+(a.repair?a.repair.state:"")+'">Tautkan WhatsApp</button>'+'<button class="plain" data-repair-wa="'+a.id+'">Pairing ulang untuk nama kontak</button>'+'<button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>'+repairPanelHtml(a.id,a.repair,"repairBoxSet");
       else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
       else if(channelTab==="google")actions=
         '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API, People API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
@@ -1578,6 +1578,15 @@ async function renderSetting(){
   }
   document.querySelectorAll("button[data-link-wa]").forEach(function(b){b.onclick=async function(){
     var accountId=b.dataset.linkWa;
+    if(b.dataset.repairState==="waiting_qr"||b.dataset.repairState==="syncing"||b.dataset.repairState==="preparing"){
+      $("waMsg-"+accountId).textContent="Memuat QR pairing ulang…";
+      var show=wireRepairPanel("repairBoxSet",accountId,renderSetting);
+      var repairRes=await api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:accountId},timeout:180000});
+      if(show)show(repairRes);
+      var panel=$("repairBoxSet-"+accountId);if(panel)panel.scrollIntoView({behavior:"smooth",block:"center"});
+      $("waMsg-"+accountId).textContent=repairRes.qr?"QR pairing ulang siap discan.":"QR belum muncul. Tekan Muat QR lagi.";
+      return;
+    }
     $("waMsg-"+accountId).textContent="Menyiapkan WhatsApp…";
     var res=await api("/v1/setting/whatsapp/link",{method:"POST",body:{accountId:accountId},timeout:120000});
     showQr(accountId,res);
