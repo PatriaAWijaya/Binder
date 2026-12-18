@@ -4,7 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { ACCOUNT_CAPABILITIES, maskPhone } from "../src/accounts.mjs";
+import { ACCOUNT_CAPABILITIES, maskPhone, resolveContactName } from "../src/accounts.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 import { appHtml } from "../src/ui.mjs";
 import { WahaManager } from "../src/waha.mjs";
@@ -246,4 +246,143 @@ test("sync, masked directory, candidates dedupe, group scrape preview", async ()
   const unsupported = await runtime.syncConnectedAccount("instagram", "instagram-1", OWNER);
   assert.equal(unsupported.ok, false);
   assert.match(unsupported.verdict, /belum terhubung/);
+});
+
+test("name resolver: saved, profile, username, generic across channels", () => {
+  assert.deepEqual(
+    resolveContactName({ savedName: "Nama Tersimpan", profileName: "Nama Profil", username: "sintetis" }),
+    { name: "Nama Tersimpan", nameSource: "saved", rank: 3 },
+  );
+  assert.equal(resolveContactName({ profileName: "Nama Profil", username: "sintetis" }).name, "Nama Profil");
+  assert.equal(resolveContactName({ username: "sintetis" }).name, "@sintetis");
+  assert.equal(resolveContactName({}, "Anggota grup +628•••0000").nameSource, "generic");
+  // Eight-channel matrix stays honest about official name sources.
+  assert.equal(ACCOUNT_CAPABILITIES.whatsapp.contacts.state, "supported");
+  assert.equal(ACCOUNT_CAPABILITIES.telegram.contacts.state, "supported_limited");
+  assert.equal(ACCOUNT_CAPABILITIES.google.contacts.state, "needs_permission");
+  assert.equal(ACCOUNT_CAPABILITIES.facebook.channels.state, "supported");
+  for (const ch of ["instagram", "threads", "linkedin", "tiktok"])
+    assert.equal(ACCOUNT_CAPABILITIES[ch].contacts.state, "unsupported_official");
+});
+
+test("group scrape merges saved names, old candidates and generic leads update on sync", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-names-"));
+  let savedName = "Kontak Tersimpan Sintetis";
+  const waha = {
+    bundled: true,
+    async status() {
+      return {
+        state: "connected",
+        connected: true,
+        label: "WhatsApp terhubung",
+        accountName: "Sintetis",
+        accountMasked: "+628•••0001",
+      };
+    },
+    async directory() {
+      return {
+        contacts: [
+          {
+            id: "6281200001111@c.us",
+            savedName,
+            profileName: "Profil Sintetis",
+            name: savedName,
+            phone: "6281200001111",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+          {
+            id: "6281200002222@c.us",
+            savedName: "",
+            profileName: "Hanya Profil",
+            name: "Hanya Profil",
+            phone: "6281200002222",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+        ],
+        groups: [{ id: "120363@g.us", name: "Grup Sintetis", memberCount: 3, source: "whatsapp_group" }],
+        channels: [],
+        errors: {},
+      };
+    },
+    async groupParticipants() {
+      return {
+        selfAdmin: true,
+        participants: [
+          { id: "6281200001111@c.us", phone: "6281200001111", admin: false },
+          { id: "6281200002222@c.us", phone: "6281200002222", admin: false },
+          { id: "6281200003333@c.us", phone: "6281200003333", admin: false },
+        ],
+      };
+    },
+  };
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const scrape = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_group",
+    groupChannel: "Grup Sintetis",
+    accountId: "whatsapp-1",
+    groupId: "120363@g.us",
+    preview: true,
+  });
+  assert.deepEqual(
+    scrape.candidates.map((c) => [c.name, c.nameSource]),
+    [
+      ["Kontak Tersimpan Sintetis", "saved"],
+      ["Hanya Profil", "profile"],
+      ["Anggota grup +628•••3333", "generic"],
+    ],
+  );
+  // Old generic candidate, generic lead, and user-edited lead.
+  runtime.data.jobs.push({
+    id: "job-lama",
+    sourceChannel: "whatsapp_group",
+    accountId: "whatsapp-1",
+    state: "preview",
+    candidates: [
+      {
+        id: "cand-lama",
+        name: "Anggota grup +628•••1111",
+        phone: "+6281200001111",
+        saved: false,
+        provenance: { source: "whatsapp_group", accountId: "whatsapp-1" },
+      },
+    ],
+  });
+  runtime.data.leads.push(
+    {
+      id: "lead-generic",
+      name: "Anggota grup +628•••2222",
+      phone: "+6281200002222",
+      email: "",
+      source: "scrape_whatsapp_group",
+      provenance: { source: "whatsapp_group", accountId: "whatsapp-1" },
+      deletedAt: null,
+      stage: "cold",
+    },
+    {
+      id: "lead-user",
+      name: "Nama Edit User",
+      nameSource: "user",
+      phone: "+6281200001111",
+      email: "",
+      source: "scrape_whatsapp_group",
+      provenance: { source: "whatsapp_group", accountId: "whatsapp-1" },
+      deletedAt: null,
+      stage: "cold",
+    },
+  );
+  savedName = "Kontak Tersimpan Baru";
+  const sync = await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  assert.ok(sync.nameUpdates.candidates >= 1);
+  assert.equal(runtime.data.jobs.at(-1).candidates[0].name, "Kontak Tersimpan Baru");
+  assert.equal(runtime.data.leads.find((l) => l.id === "lead-generic").name, "Hanya Profil");
+  assert.equal(runtime.data.leads.find((l) => l.id === "lead-user").name, "Nama Edit User");
+  const saved = await runtime.scrapeSaveLeads(scrape.id);
+  assert.equal(saved.added, 1);
+  assert.equal(saved.duplicates, 2);
+  assert.equal(runtime.data.leads.find((l) => l.phone === "+6281200003333").name, "Anggota grup +628•••3333");
 });

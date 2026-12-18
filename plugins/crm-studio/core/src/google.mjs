@@ -314,6 +314,8 @@ export class GoogleWorkspace {
       for (const person of out.connections ?? []) {
         contacts.push({
           id: person.resourceName ?? "",
+          savedName: person.names?.[0]?.displayName ?? "",
+          profileName: "",
           name: person.names?.[0]?.displayName ?? "",
           phone: String(person.phoneNumbers?.[0]?.value ?? "").replace(/[^\d+]/g, ""),
           email: person.emailAddresses?.[0]?.value ?? "",
