@@ -205,7 +205,11 @@ test("workflow pemicu aksi idempoten dan A/B sticky", async () => {
 
 test("Dashboard tidak terpotong dan bar konteks dihapus", () => {
   const html = appHtml();
-  assert.ok(html.includes("main{grid-area:main;overflow-y:auto"));
+  assert.ok(html.includes("html,body{height:100%;overflow:hidden"));
+  assert.ok(html.includes("main{grid-area:main;overflow:hidden"));
+  assert.ok(html.includes(".split>.pane{overflow-y:auto;overflow-x:hidden"));
+  assert.ok(html.includes('tabindex="0" aria-label="Kolom kiri"'));
+  assert.ok(html.includes('tabindex="0" aria-label="Kolom kanan"'));
   assert.ok(
     html.includes(".dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none"),
   );
@@ -236,6 +240,9 @@ test("Inbox belum dibalas tampil lalu hilang sesudah draf disetujui, opt-out per
   const draft = await rt.draftFollowup(a.id, "Baik, ini detailnya.");
   await rt.decideDraft(draft.id, true, { viaUi: true });
   inbox = rt.inbox();
-  assert.equal(inbox.unreplied.some((u) => u.leadId === a.id), false);
+  assert.equal(
+    inbox.unreplied.some((u) => u.leadId === a.id),
+    false,
+  );
   assert.equal(inbox.unreplied.length, 1);
 });
