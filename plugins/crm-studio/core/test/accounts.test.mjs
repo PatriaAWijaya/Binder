@@ -4,7 +4,13 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { ACCOUNT_CAPABILITIES, maskPhone, parsePhoneContacts, resolveContactName } from "../src/accounts.mjs";
+import {
+  ACCOUNT_CAPABILITIES,
+  maskPhone,
+  mergeDirectoryContacts,
+  parsePhoneContacts,
+  resolveContactName,
+} from "../src/accounts.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 import { appHtml } from "../src/ui.mjs";
 import { WahaManager } from "../src/waha.mjs";
@@ -194,7 +200,7 @@ test("sync, masked directory, candidates dedupe, group scrape preview", async ()
 
   const sync = await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
   assert.equal(sync.ok, true);
-  assert.deepEqual(sync.counts, { contacts: 3, groups: 1, channels: 1 });
+  assert.deepEqual(sync.counts, { contacts: 2, groups: 1, channels: 1 });
 
   const contacts = runtime.accountDirectoryView("whatsapp", "whatsapp-1", "contacts", { query: "dua" }, OWNER);
   assert.equal(contacts.total, 1);
@@ -222,7 +228,7 @@ test("sync, masked directory, candidates dedupe, group scrape preview", async ()
   assert.equal(runtime.data.leads.length, 0);
 
   const outside = runtime.accountDirectoryView("whatsapp", "whatsapp-1", "contacts", { scope: "outside_group" }, OWNER);
-  assert.equal(outside.total, 3);
+  assert.equal(outside.total, 2);
   const contactScrape = await runtime.scrapeStart({
     sourceChannel: "whatsapp_contacts",
     description: "Kontak di luar grup",
@@ -725,4 +731,54 @@ test("cancel with old disconnected closes QR and restart state stays closed", as
   assert.match(account.label, /belum ditautkan/);
   const view2 = await runtime.channelAccountsView(OWNER);
   assert.equal(view2.channels.whatsapp.accounts[0].state, "stopped", "QR does not reopen on refresh");
+});
+
+test("monotonic directory merge: empty sync never erases proved names", () => {
+  const prev = [
+    {
+      id: "111@lid",
+      lid: "111@lid",
+      savedName: "Nama Tersimpan",
+      profileName: "",
+      phone: "6281200001111",
+      source: "whatsapp_contact",
+    },
+    {
+      id: "6281200002222@c.us",
+      savedName: "",
+      profileName: "Nama Profil",
+      phone: "6281200002222",
+      source: "whatsapp_contact",
+    },
+  ];
+  const participantsOnly = [
+    { id: "111@lid", savedName: "", profileName: "", phone: "6281200001111", source: "whatsapp_group_participant" },
+    {
+      id: "6281200002222@c.us",
+      savedName: "",
+      profileName: "",
+      phone: "6281200002222",
+      source: "whatsapp_group_participant",
+    },
+    {
+      id: "6281200003333@c.us",
+      savedName: "",
+      profileName: "",
+      phone: "6281200003333",
+      source: "whatsapp_group_participant",
+    },
+  ];
+  const merged = mergeDirectoryContacts(prev, participantsOnly, "whatsapp");
+  assert.equal(merged.length, 3);
+  assert.equal(merged.find((c) => c.phone === "6281200001111").savedName, "Nama Tersimpan");
+  assert.equal(merged.find((c) => c.phone === "6281200002222").profileName, "Nama Profil");
+  assert.equal(resolveContactName(merged.find((c) => c.phone === "6281200003333")).name, "Anonymous");
+  // A later richer sync upgrades Anonymous in place, no duplicate.
+  const upgraded = mergeDirectoryContacts(
+    merged,
+    [{ id: "999@lid", lid: "999@lid", savedName: "Nama Baru", phone: "6281200003333", source: "whatsapp_contact" }],
+    "whatsapp",
+  );
+  assert.equal(upgraded.length, 3);
+  assert.equal(upgraded.find((c) => c.phone === "6281200003333").savedName, "Nama Baru");
 });

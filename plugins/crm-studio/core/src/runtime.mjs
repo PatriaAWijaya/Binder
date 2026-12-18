@@ -31,6 +31,7 @@ import {
   isGenericContactName,
   lookupContactName,
   maskEmail,
+  mergeDirectoryContacts,
   parsePhoneContacts,
   resolveContactName,
 } from "./accounts.mjs";
@@ -1358,9 +1359,18 @@ Lead: ${JSON.stringify(summary)}`,
       // merging saved contact names into candidates and generic leads.
       for (const account of this.#channelAccountRows("whatsapp")) {
         if (!this.#wahaStatuses[account.id]?.connected) continue;
-        const syncedAt = this.data.accountDirectory?.[account.id]?.syncedAt ?? 0;
+        const cache = this.data.accountDirectory?.[account.id];
+        const syncedAt = cache?.syncedAt ?? 0;
         const lastTry = this.#autoSyncAt.get(account.id) ?? 0;
-        if (this.#now() - syncedAt > 6 * 3600_000 && this.#now() - lastTry > 3600_000) {
+        // Connected but zero named contacts means history sync landed
+        // after the last directory sync: retry soon, bounded by throttle.
+        const namedZero =
+          (cache?.contacts ?? []).length > 0 &&
+          !(cache?.contacts ?? []).some((c) => c.nameSource && c.nameSource !== "generic");
+        const due = namedZero
+          ? this.#now() - lastTry > 5 * 60_000
+          : this.#now() - syncedAt > 6 * 3600_000 && this.#now() - lastTry > 3600_000;
+        if (due) {
           this.#autoSyncAt.set(account.id, this.#now());
           this.syncConnectedAccount("whatsapp", account.id, { state: "owner" }).catch(() => null);
         }
@@ -1773,14 +1783,11 @@ Lead: ${JSON.stringify(summary)}`,
     // Phone address-book imports survive a WAHA sync: WAHA never receives
     // saved names for a session paired before its store existed, so the
     // imported saved names are the durable source and merge by phone.
-    const importedPrev = (this.data.accountDirectory?.[accountId]?.contacts ?? []).filter(
-      (c) => c.source === "phone_import",
-    );
-    const syncedPhones = new Set(synced.map((c) => String(c.phone ?? "").replace(/\D/g, "")).filter(Boolean));
-    const contacts = [
-      ...synced,
-      ...importedPrev.filter((c) => !syncedPhones.has(String(c.phone ?? "").replace(/\D/g, ""))),
-    ];
+    // Monotonic merge with the previous cache of the same account: a sync
+    // that runs before WhatsApp history sync finishes returns participants
+    // only and must never erase names already proved (or phone imports).
+    const prevContacts = this.data.accountDirectory?.[accountId]?.contacts ?? [];
+    const contacts = mergeDirectoryContacts(prevContacts, synced, channel).slice(0, 60000);
     const groups = capList(result.groups, 1000);
     const channels = capList(result.channels, 1000);
     const errors = result.errors ?? {};
@@ -2086,7 +2093,15 @@ Lead: ${JSON.stringify(summary)}`,
         );
         return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
       }
-      const directory = await this.#waha.directory(repair.newSession);
+      // History sync can lag the QR scan: poll the directory a bounded
+      // number of times until saved names appear and stabilize.
+      let directory = await this.#waha.directory(repair.newSession);
+      let lastSaved = directory.nameCounts?.saved ?? 0;
+      for (let attempt = 0; attempt < 8 && lastSaved === 0; attempt += 1) {
+        await new Promise((r) => setTimeout(r, 10_000));
+        directory = await this.#waha.directory(repair.newSession);
+        lastSaved = directory.nameCounts?.saved ?? 0;
+      }
       const metricsNew = this.#repairMetrics(directory.contacts, accountId, directory.nameCounts ?? null);
       metricsNew.groups = directory.groups?.length ?? 0;
       const metricsOld =

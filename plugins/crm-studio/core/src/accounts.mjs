@@ -217,7 +217,7 @@ export function contactIdentityKeys(entry = {}, channel = "") {
     .replace(/^@/, "")
     .toLowerCase();
   if (handle) keys.add(`handle:${channel}:${handle}`);
-  const ids = [entry.id, entry.externalId, entry.provenance?.externalId];
+  const ids = [entry.id, entry.lid, entry.externalId, entry.provenance?.externalId];
   for (const raw of ids) {
     const id = String(raw ?? "").trim();
     if (!id) continue;
@@ -279,6 +279,73 @@ export function applyResolvedContactName(target, resolved, { genericOnly = false
   target.name = resolved.name;
   target.nameSource = resolved.nameSource;
   return true;
+}
+
+/** Monotonic directory merge: a later sync that arrives before WhatsApp
+ * history sync finishes (contacts empty, participants only) must never
+ * erase names an earlier sync already proved. Identity clusters join by
+ * phone, email, handle, and external id (including @lid); the best ranked
+ * saved/profile name in the cluster wins. Scoped by caller to one account. */
+export function mergeDirectoryContacts(previous = [], next = [], channel = "") {
+  const clusters = [];
+  const byKey = new Map();
+  const absorb = (raw) => {
+    const entry = enrichDirectoryContact(raw, channel);
+    const keys = contactIdentityKeys(entry, channel);
+    if (entry.lid) keys.push(`id:${channel}:${String(entry.lid).toLowerCase()}`);
+    let cluster = null;
+    for (const key of keys) {
+      const hit = byKey.get(key);
+      if (hit && hit !== cluster) {
+        if (!cluster) cluster = hit;
+        else {
+          // Union two clusters bridged by this entry.
+          for (const k of hit.keys) {
+            byKey.set(k, cluster);
+            cluster.keys.add(k);
+          }
+          cluster.entries.push(...hit.entries);
+          hit.entries = [];
+          hit.keys = new Set();
+        }
+      }
+    }
+    if (!cluster) {
+      cluster = { keys: new Set(), entries: [] };
+      clusters.push(cluster);
+    }
+    for (const key of keys) {
+      byKey.set(key, cluster);
+      cluster.keys.add(key);
+    }
+    cluster.entries.push(entry);
+  };
+  // Newer sync first so equal-rank names update; older proved names still
+  // win over a newer empty participant row by rank.
+  for (const entry of next) absorb(entry);
+  for (const entry of previous) absorb(entry);
+  const sourceRank = (s) =>
+    ({ phone_import: 5, whatsapp_contact: 4, google_contact: 4, whatsapp_chat: 3, whatsapp_group_participant: 1 })[s] ??
+    2;
+  return clusters
+    .filter((c) => c.entries.length)
+    .map((cluster) => {
+      const entries = [...cluster.entries].sort(
+        (a, b) =>
+          resolveContactName(b).rank - resolveContactName(a).rank || sourceRank(b.source) - sourceRank(a.source),
+      );
+      const best = { ...entries[0] };
+      for (const entry of entries.slice(1)) {
+        if (!best.savedName && entry.savedName) best.savedName = entry.savedName;
+        if (!best.profileName && entry.profileName) best.profileName = entry.profileName;
+        if (!best.phone && entry.phone) best.phone = entry.phone;
+        if (!best.email && entry.email) best.email = entry.email;
+        if (!best.handle && entry.handle) best.handle = entry.handle;
+        if (!best.lid && entry.lid) best.lid = entry.lid;
+        if (entry.admin) best.admin = true;
+      }
+      return enrichDirectoryContact(best, channel);
+    });
 }
 
 export function directoryEntryView(entry, kind) {
