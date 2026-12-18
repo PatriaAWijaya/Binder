@@ -316,10 +316,13 @@ export class WahaManager {
       errors.contacts =
         "WhatsApp meminta scan QR lagi setelah penyimpanan kontak diaktifkan. Buka Setting Channel dan scan QR, lalu sinkronkan lagi.";
     const enc = encodeURIComponent(session);
-    const [contactsRes, groupsRes, channelsRes] = await Promise.all([
+    const [contactsRes, groupsRes, channelsRes, lidsRes] = await Promise.all([
       this.#requestResult(`/api/contacts/all?session=${enc}`),
       this.#requestResult(`/api/${enc}/groups`),
       this.#requestResult(`/api/${enc}/channels`),
+      // Full LID to phone map: contacts are keyed by @lid without a
+      // number, group participants alone cover only part of the map.
+      this.#requestResult(`/api/${enc}/lids?limit=100000`),
     ]);
     let contacts = [];
     if (contactsRes.ok && Array.isArray(contactsRes.data)) {
@@ -333,8 +336,8 @@ export class WahaManager {
             // shortName are the person's own profile names. Keep both so
             // the shared resolver can rank saved above profile.
             savedName: c.savedName ?? (c.isMyContact === false ? "" : (c.name ?? "")),
-            profileName: c.pushname ?? c.pushName ?? c.shortName ?? "",
-            name: c.name ?? c.pushname ?? c.pushName ?? c.shortName ?? "",
+            profileName: c.pushname ?? c.pushName ?? c.verifiedName ?? c.shortName ?? "",
+            name: c.name ?? c.pushname ?? c.pushName ?? c.verifiedName ?? c.shortName ?? "",
             phone: digits || String(c.phoneNumber ?? c.number ?? "").replace(/\D/g, ""),
             email: "",
             handle: "",
@@ -360,6 +363,11 @@ export class WahaManager {
     // participants carry both the same @lid id and phoneNumber, which is
     // the bridge that attaches a saved or profile name to a number.
     const phoneByLid = new Map();
+    if (lidsRes.ok && Array.isArray(lidsRes.data))
+      for (const row of lidsRes.data) {
+        const phone = String(row.pn ?? "").replace(/\D/g, "");
+        if (row.lid && phone) phoneByLid.set(String(row.lid), phone);
+      }
     for (const group of groupsRaw)
       for (const participant of group.participants ?? []) {
         const phone = String(participant.phoneNumber ?? "").replace(/\D/g, "");
@@ -384,7 +392,13 @@ export class WahaManager {
           id: String(participant.id ?? `${phone}@c.us`),
           savedName: participant.savedName ?? participant.name ?? "",
           profileName:
-            participant.pushname ?? participant.pushName ?? participant.shortName ?? participant.profileName ?? "",
+            participant.pushname ??
+            participant.pushName ??
+            participant.verifiedName ??
+            participant.shortName ??
+            participant.profileName ??
+            "",
+          handle: participant.username ?? "",
           name:
             participant.savedName ??
             participant.name ??
@@ -394,7 +408,6 @@ export class WahaManager {
             "",
           phone,
           email: "",
-          handle: "",
           source: "whatsapp_group_participant",
           admin: Boolean(participant.admin),
         });
@@ -476,8 +489,9 @@ export class WahaManager {
         phone,
         admin: Boolean(p.admin),
         savedName: p.savedName ?? p.name ?? "",
-        profileName: p.pushname ?? p.pushName ?? p.shortName ?? p.profileName ?? "",
-        name: p.savedName ?? p.name ?? p.pushname ?? p.pushName ?? p.shortName ?? "",
+        profileName: p.pushname ?? p.pushName ?? p.verifiedName ?? p.shortName ?? p.profileName ?? "",
+        handle: p.username ?? "",
+        name: p.savedName ?? p.name ?? p.pushname ?? p.pushName ?? p.verifiedName ?? p.shortName ?? "",
       };
     });
     const self = participants.find((p) => p.phone && p.phone === meDigits);

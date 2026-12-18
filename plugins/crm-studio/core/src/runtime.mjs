@@ -21,14 +21,16 @@ import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
   ACCOUNT_KINDS,
+  ANONYMOUS_NAME,
   accountCapability,
   applyResolvedContactName,
   buildContactNameIndex,
   directoryEntryView,
   enrichDirectoryContact,
+  isGenericContactName,
   lookupContactName,
   maskEmail,
-  maskPhone,
+  parsePhoneContacts,
   resolveContactName,
 } from "./accounts.mjs";
 import {
@@ -1602,7 +1604,14 @@ Lead: ${JSON.stringify(summary)}`,
    * User-edited and other real lead names are never overwritten. */
   #applyDirectoryNames(data, channel, accountId, contacts) {
     const index = buildContactNameIndex(contacts, channel);
-    if (!index.size) return { candidates: 0, leads: 0 };
+    // Unnamed candidates and leads read exactly "Anonymous" until a sync
+    // or phone import gives a real name. User edits are never generic.
+    const relabel = (target) => {
+      if (isGenericContactName(target.name) && target.name !== ANONYMOUS_NAME) {
+        target.name = ANONYMOUS_NAME;
+        target.nameSource = "generic";
+      }
+    };
     const channelOf = (target, job = null) => {
       const source = String(job?.sourceChannel ?? target.provenance?.source ?? target.source ?? "");
       return ACCOUNT_CHANNEL_OF_SOURCE[source] ?? source.replace(/^scrape_/, "").replace(/_contacts$/, "");
@@ -1618,6 +1627,7 @@ Lead: ${JSON.stringify(summary)}`,
         if (acct && accountId && acct !== accountId) continue;
         const hit = lookupContactName(index, candidate, channel);
         if (hit && applyResolvedContactName(candidate, hit)) candidates += 1;
+        else relabel(candidate);
       }
     }
     for (const candidate of data.discoveryCandidates ?? []) {
@@ -1627,6 +1637,7 @@ Lead: ${JSON.stringify(summary)}`,
       if (acct && accountId && acct !== accountId) continue;
       const hit = lookupContactName(index, candidate, channel);
       if (hit && applyResolvedContactName(candidate, hit)) candidates += 1;
+      else relabel(candidate);
     }
     for (const lead of data.leads ?? []) {
       if (lead.deletedAt) continue;
@@ -1635,6 +1646,7 @@ Lead: ${JSON.stringify(summary)}`,
       if (acct && accountId && acct !== accountId) continue;
       const hit = lookupContactName(index, lead, channel);
       if (hit && applyResolvedContactName(lead, hit, { genericOnly: true })) leads += 1;
+      else relabel(lead);
     }
     return { candidates, leads };
   }
@@ -1704,7 +1716,18 @@ Lead: ${JSON.stringify(summary)}`,
       };
     }
     const capList = (list, max) => (Array.isArray(list) ? list.slice(0, max) : []);
-    const contacts = capList(result.contacts, 50000).map((c) => enrichDirectoryContact(c, channel));
+    const synced = capList(result.contacts, 50000).map((c) => enrichDirectoryContact(c, channel));
+    // Phone address-book imports survive a WAHA sync: WAHA never receives
+    // saved names for a session paired before its store existed, so the
+    // imported saved names are the durable source and merge by phone.
+    const importedPrev = (this.data.accountDirectory?.[accountId]?.contacts ?? []).filter(
+      (c) => c.source === "phone_import",
+    );
+    const syncedPhones = new Set(synced.map((c) => String(c.phone ?? "").replace(/\D/g, "")).filter(Boolean));
+    const contacts = [
+      ...synced,
+      ...importedPrev.filter((c) => !syncedPhones.has(String(c.phone ?? "").replace(/\D/g, ""))),
+    ];
     const groups = capList(result.groups, 1000);
     const channels = capList(result.channels, 1000);
     const errors = result.errors ?? {};
@@ -1741,6 +1764,63 @@ Lead: ${JSON.stringify(summary)}`,
       errors,
       nameUpdates,
       syncedAt: this.data.accountDirectory[accountId].syncedAt,
+    };
+  }
+
+  /** Import the user's phone address book (vCard or CSV) as saved names.
+   * Local file, read in the app, nothing sent anywhere. Merges into the
+   * account directory and renames generic candidates and leads. */
+  async importPhoneContacts(channel, accountId, { filename = "", content = "" } = {}, entitlement) {
+    const { def } = this.#directoryAccount(channel, accountId, entitlement);
+    const parsed = parsePhoneContacts(content, filename).map((c) => enrichDirectoryContact(c, channel));
+    if (!parsed.length)
+      throw Object.assign(new Error("phone_contacts_empty"), {
+        plainMessage:
+          "Tidak ada kontak terbaca dari file itu. Pakai file vCard (.vcf) dari aplikasi Kontak ponsel, atau CSV berisi kolom nama dan telepon.",
+      });
+    let nameUpdates = { candidates: 0, leads: 0 };
+    let total = 0;
+    await this.#update((data) => {
+      data.accountDirectory ??= {};
+      const prev = data.accountDirectory[accountId] ?? {
+        channel,
+        contacts: [],
+        groups: [],
+        channels: [],
+        counts: { contacts: 0, groups: 0, channels: 0 },
+        errors: {},
+      };
+      const byPhone = new Map();
+      for (const c of prev.contacts ?? []) {
+        const phone = String(c.phone ?? "").replace(/\D/g, "");
+        if (phone) byPhone.set(phone, c);
+      }
+      for (const c of parsed) byPhone.set(String(c.phone).replace(/\D/g, ""), c);
+      const contacts = [...byPhone.values()];
+      total = contacts.length;
+      data.accountDirectory[accountId] = {
+        ...prev,
+        channel,
+        syncedAt: prev.syncedAt ?? this.#now(),
+        contacts,
+        counts: { ...(prev.counts ?? {}), contacts: contacts.length },
+      };
+      nameUpdates = this.#applyDirectoryNames(data, channel, accountId, contacts);
+      this.#audit(data, "phone_contacts_imported", {
+        channel,
+        accountId,
+        imported: parsed.length,
+        ...nameUpdates,
+      });
+    });
+    return {
+      ok: true,
+      channel,
+      accountId,
+      imported: parsed.length,
+      counts: { contacts: total },
+      nameUpdates,
+      verdict: `${parsed.length} kontak ponsel masuk ke ${def.name}. ${nameUpdates.candidates} kandidat dan ${nameUpdates.leads} lead kini bernama tersimpan.`,
     };
   }
 
@@ -2842,9 +2922,7 @@ Lead: ${JSON.stringify(summary)}`,
             for (const participant of participants) {
               if (!participant.phone || seenPhones.has(participant.phone)) continue;
               seenPhones.add(participant.phone);
-              const resolved =
-                lookupContactName(nameIndex, participant, "whatsapp") ??
-                resolveContactName(participant, `Anggota grup ${maskPhone(participant.phone)}`);
+              const resolved = lookupContactName(nameIndex, participant, "whatsapp") ?? resolveContactName(participant);
               rows.push({
                 name: resolved.name,
                 nameSource: resolved.nameSource,

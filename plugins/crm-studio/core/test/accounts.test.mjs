@@ -4,7 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { ACCOUNT_CAPABILITIES, maskPhone, resolveContactName } from "../src/accounts.mjs";
+import { ACCOUNT_CAPABILITIES, maskPhone, parsePhoneContacts, resolveContactName } from "../src/accounts.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 import { appHtml } from "../src/ui.mjs";
 import { WahaManager } from "../src/waha.mjs";
@@ -267,7 +267,8 @@ test("name resolver: saved, profile, username, generic across channels", () => {
   );
   assert.equal(resolveContactName({ profileName: "Nama Profil", username: "sintetis" }).name, "Nama Profil");
   assert.equal(resolveContactName({ username: "sintetis" }).name, "@sintetis");
-  assert.equal(resolveContactName({}, "Anggota grup +628•••0000").nameSource, "generic");
+  assert.equal(resolveContactName({}).name, "Anonymous");
+  assert.equal(resolveContactName({ name: "Anggota grup +628•••0000" }).name, "Anonymous");
   // Eight-channel matrix stays honest about official name sources.
   assert.equal(ACCOUNT_CAPABILITIES.whatsapp.contacts.state, "supported");
   assert.equal(ACCOUNT_CAPABILITIES.telegram.contacts.state, "supported_limited");
@@ -345,7 +346,7 @@ test("group scrape merges saved names, old candidates and generic leads update o
     [
       ["Kontak Tersimpan Sintetis", "saved"],
       ["Hanya Profil", "profile"],
-      ["Anggota grup +628•••3333", "generic"],
+      ["Anonymous", "generic"],
     ],
   );
   // Old generic candidate, generic lead, and user-edited lead.
@@ -396,5 +397,69 @@ test("group scrape merges saved names, old candidates and generic leads update o
   const saved = await runtime.scrapeSaveLeads(scrape.id);
   assert.equal(saved.added, 1);
   assert.equal(saved.duplicates, 2);
-  assert.equal(runtime.data.leads.find((l) => l.phone === "+6281200003333").name, "Anggota grup +628•••3333");
+  assert.equal(runtime.data.leads.find((l) => l.phone === "+6281200003333").name, "Anonymous");
+});
+
+test("phone address book import gives saved names WAHA never received", async () => {
+  const vcf = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "FN:Kontak Ponsel Satu",
+    "TEL;TYPE=CELL:+62 812-0000-3333",
+    "END:VCARD",
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "N:Dua;Ponsel;;;",
+    "TEL:081200004444",
+    "END:VCARD",
+  ].join("\n");
+  const parsed = parsePhoneContacts(vcf, "kontak.vcf");
+  assert.deepEqual(
+    parsed.map((c) => [c.savedName, c.phone, c.source]),
+    [
+      ["Kontak Ponsel Satu", "6281200003333", "phone_import"],
+      ["Ponsel Dua", "6281200004444", "phone_import"],
+    ],
+  );
+  const csv = parsePhoneContacts("nama,telepon\nKontak CSV,081200005555\n", "kontak.csv");
+  assert.equal(csv[0].savedName, "Kontak CSV");
+  assert.equal(resolveContactName({ verifiedName: "Toko Terverifikasi" }).nameSource, "profile");
+  assert.ok(appHtml().includes("Impor kontak ponsel"));
+
+  const dir = await mkdtemp(join(tmpdir(), "crm-phone-import-"));
+  const runtime = await CrmRuntime.load(dir, { waha: fakeWaha(), secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  runtime.data.jobs.push({
+    id: "job-ponsel",
+    sourceChannel: "whatsapp_group",
+    accountId: "whatsapp-1",
+    state: "preview",
+    candidates: [
+      {
+        id: "cand-ponsel",
+        name: "Anggota grup +628•••3333",
+        phone: "+6281200003333",
+        saved: false,
+        provenance: { source: "whatsapp_group", accountId: "whatsapp-1" },
+      },
+    ],
+  });
+  const imported = await runtime.importPhoneContacts(
+    "whatsapp",
+    "whatsapp-1",
+    { filename: "kontak.vcf", content: vcf },
+    OWNER,
+  );
+  assert.equal(imported.imported, 2);
+  assert.equal(imported.nameUpdates.candidates, 1);
+  assert.equal(runtime.data.jobs.at(-1).candidates[0].name, "Kontak Ponsel Satu");
+  assert.equal(runtime.data.jobs.at(-1).candidates[0].nameSource, "saved");
+  // Imported saved names survive the next WAHA sync.
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const contacts = runtime.data.accountDirectory["whatsapp-1"].contacts;
+  assert.ok(contacts.some((c) => c.source === "phone_import" && c.savedName === "Kontak Ponsel Satu"));
+  await assert.rejects(
+    () => runtime.importPhoneContacts("whatsapp", "whatsapp-1", { filename: "x.vcf", content: "kosong" }, OWNER),
+    /phone_contacts_empty/,
+  );
 });
