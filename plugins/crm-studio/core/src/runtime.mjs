@@ -1338,9 +1338,9 @@ Lead: ${JSON.stringify(summary)}`,
         let status = await this.#waha.status(account.session).catch(() => null);
         const repair = this.data.whatsappRepairs?.[account.id];
         const cache = this.data.accountDirectory?.[account.id];
-        const wasLinked = Boolean(
-          cache?.counts?.groups || cache?.counts?.contacts || repair?.oldSession === account.session,
-        );
+        const wasLinked =
+          !this.data.whatsappUnlinked?.[account.id] &&
+          Boolean(cache?.counts?.groups || cache?.counts?.contacts || repair?.oldSession === account.session);
         if (
           status &&
           !status.connected &&
@@ -1947,6 +1947,9 @@ Lead: ${JSON.stringify(summary)}`,
       return this.whatsappRepairStatus(accountId, entitlement);
     this.#repairLocks.add(accountId);
     try {
+      await this.#update((data) => {
+        if (data.whatsappUnlinked) delete data.whatsappUnlinked[accountId];
+      });
       const oldSession = row.session ?? "crm-studio";
       const oldStatus = await this.#waha.status(oldSession);
       const repairId = randomUUID().slice(0, 8);
@@ -1996,18 +1999,6 @@ Lead: ${JSON.stringify(summary)}`,
       const linked = await this.#waha.link(newSession);
       const newStatus = await this.#waha.status(newSession);
       const oldAfter = await this.#waha.status(oldSession);
-      if (!oldAfter.connected) {
-        await this.#saveRepair(
-          accountId,
-          {
-            state: "failed",
-            verdict:
-              "Sesi lama tidak lagi terhubung saat sesi baru dibuat. Berhenti di sini, periksa tautan WhatsApp lama dulu.",
-          },
-          "whatsapp_repair_old_lost",
-        );
-        return { ok: false, repair: this.whatsappRepairView(accountId), qr: null };
-      }
       if (linked.ok === false || newStatus.state === "failed") {
         await this.#saveRepair(
           accountId,
@@ -2027,7 +2018,9 @@ Lead: ${JSON.stringify(summary)}`,
           fullSync: Boolean(newStatus.fullSync),
           verdict: newStatus.connected
             ? "Sesi baru terhubung. Menyinkronkan kontak untuk membandingkan nama."
-            : "QR siap. Scan dengan nomor WhatsApp yang sama. Sesi lama tetap aman selama menunggu.",
+            : oldAfter.connected
+              ? "QR siap. Scan dengan nomor WhatsApp yang sama. Sesi lama tetap aman selama menunggu."
+              : "QR siap. Sesi lama sudah tidak terhubung, scan QR ini dengan nomor WhatsApp yang sama untuk menautkan ulang.",
         },
         "whatsapp_repair_waiting_qr",
       );
@@ -2176,17 +2169,39 @@ Lead: ${JSON.stringify(summary)}`,
         plainMessage: "Sesi baru sedang aktif. Kembali ke sesi lama dulu sebelum menghapusnya.",
       });
     const deleted = this.#waha.deleteSession ? await this.#waha.deleteSession(repair.newSession) : { ok: false };
+    await this.refreshWahaStatus().catch(() => null);
+    const oldConnected = Boolean((this.#wahaStatuses[accountId] ?? this.#wahaStatus)?.connected);
     await this.#saveRepair(
       accountId,
       {
         state: deleted.ok ? "cancelled" : "cleanup_pending",
         verdict: deleted.ok
-          ? "Pairing ulang dibatalkan. Sesi baru dihapus, sesi lama tetap terhubung."
-          : "Pairing ulang dibatalkan tetapi sesi baru belum terhapus. Tekan Hapus sesi baru untuk coba lagi. Sesi lama tetap terhubung.",
+          ? oldConnected
+            ? "Pairing ulang dibatalkan. Sesi baru dihapus, sesi lama tetap terhubung."
+            : "Pairing ulang dibatalkan. Sesi baru dihapus. Sesi lama belum terhubung, tekan Tautkan WhatsApp untuk QR baru."
+          : "Pairing ulang dibatalkan tetapi sesi baru belum terhapus. Tekan Hapus sesi baru untuk coba lagi.",
       },
       "whatsapp_repair_cancelled",
     );
-    return { ok: deleted.ok, repair: this.whatsappRepairView(accountId) };
+    return { ok: deleted.ok, repair: this.whatsappRepairView(accountId), oldConnected };
+  }
+
+  async unlinkWhatsapp(accountId, entitlement) {
+    const { row } = this.#directoryAccount("whatsapp", accountId, entitlement);
+    await this.#update((data) => {
+      data.whatsappUnlinked ??= {};
+      data.whatsappUnlinked[accountId] = true;
+      this.#audit(data, "whatsapp_unlinked", { accountId });
+    });
+    const result = this.#waha?.unlink ? await this.#waha.unlink(row.session ?? "crm-studio") : { ok: false };
+    await this.refreshWahaStatus().catch(() => null);
+    return {
+      ...result,
+      account:
+        (await this.channelAccountsView(entitlement, { refresh: false })).channels.whatsapp.accounts.find(
+          (a) => a.id === accountId,
+        ) ?? null,
+    };
   }
 
   /** Masked, searchable directory page for one account and kind. */

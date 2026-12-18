@@ -515,6 +515,15 @@ function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
       calls.push(`backup:${session}`);
       return { ok: true, files: 3, bytes: 300, copiedFiles: 3, copiedBytes: 300 };
     },
+    async unlink(session) {
+      calls.push(`unlink:${session}`);
+      const row = sessions.get(session);
+      if (row) {
+        row.connected = false;
+        row.stopped = true;
+      }
+      return { ok: true, state: "stopped", connected: false, label: "WhatsApp belum ditautkan" };
+    },
     async deleteSession(session) {
       calls.push(`delete:${session}`);
       sessions.delete(session);
@@ -637,4 +646,45 @@ test("repair waiting: stopped old session auto-starts and Setting card shows bot
   assert.ok(html.includes("<h3>Pairing ulang untuk nama kontak</h3>"));
   assert.ok(html.includes("data-repair-state"));
   assert.ok(html.includes("Memuat QR pairing ulang"));
+});
+
+test("repair start still shows QR when old session already disconnected", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-repair-oldlost-"));
+  const waha = fakeRepairWaha();
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  waha.sessions.get("crm-studio").connected = false;
+  waha.sessions.get("crm-studio").stopped = true;
+  const started = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(started.ok, true);
+  assert.equal(started.repair.state, "waiting_qr");
+  assert.ok(started.qr.includes("base64"));
+  assert.match(started.repair.verdict, /sudah tidak terhubung/);
+});
+
+test("link cycle: start QR, cancel deletes repair only, start again, unlink synthetic old", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-link-cycle-"));
+  const waha = fakeRepairWaha();
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const first = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(first.repair.state, "waiting_qr");
+  const cancelled = await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(cancelled.ok, true);
+  assert.equal(cancelled.repair.state, "cancelled");
+  assert.equal(cancelled.oldConnected, true);
+  assert.ok(!waha.sessions.has(first.repair.newSession), "repair session deleted");
+  assert.equal((await waha.status("crm-studio")).connected, true, "old session intact");
+  const second = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(second.repair.state, "waiting_qr");
+  assert.ok(second.qr.includes("base64"), "QR shows again after cancel");
+  await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  const unlinked = await runtime.unlinkWhatsapp("whatsapp-1", OWNER);
+  assert.equal(unlinked.ok, true);
+  assert.equal(unlinked.account.connected, false);
+  assert.ok(waha.calls.includes("unlink:crm-studio"));
+  assert.ok(!waha.calls.includes("delete:crm-studio"), "unlink never deletes old session");
+  const html = appHtml();
+  assert.ok(html.includes("Tutup panel pairing"));
+  assert.ok(html.includes("repairWaiting"));
 });
