@@ -463,3 +463,145 @@ test("phone address book import gives saved names WAHA never received", async ()
     /phone_contacts_empty/,
   );
 });
+
+function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
+  const sessions = new Map([["crm-studio", { connected: true }]]);
+  const calls = [];
+  return {
+    bundled: true,
+    calls,
+    sessions,
+    async status(session = "crm-studio") {
+      const row = sessions.get(session);
+      return row?.connected
+        ? {
+            state: "connected",
+            connected: true,
+            label: "WhatsApp terhubung",
+            accountName: "Sintetis",
+            accountMasked: "+628•••0001",
+            storeEnabled: true,
+            fullSync: true,
+          }
+        : {
+            state: row ? "waiting_qr" : "stopped",
+            connected: false,
+            label: "Menunggu scan QR",
+            storeEnabled: true,
+            fullSync: true,
+          };
+    },
+    async link(session) {
+      calls.push(`link:${session}`);
+      if (!sessions.has(session)) sessions.set(session, { connected: false });
+      return { ok: true, state: "waiting_qr", connected: false, qr: "data:image/png;base64,QR" };
+    },
+    async qr(session) {
+      return { ok: true, state: "waiting_qr", connected: false, qr: "data:image/png;base64,QR2" };
+    },
+    async identity(session) {
+      return session === "crm-studio" || sameIdentity ? "6281200000001" : "6281200009999";
+    },
+    async backupSession(session) {
+      calls.push(`backup:${session}`);
+      return { ok: true, files: 3, bytes: 300, copiedFiles: 3, copiedBytes: 300 };
+    },
+    async deleteSession(session) {
+      calls.push(`delete:${session}`);
+      sessions.delete(session);
+      return { ok: true };
+    },
+    async directory(session = "crm-studio") {
+      const isNew = session !== "crm-studio";
+      return {
+        contacts: [
+          {
+            id: "6281200001111@c.us",
+            savedName: isNew && savedNew ? "Nama Tersimpan" : "",
+            profileName: "Profil Satu",
+            name: isNew && savedNew ? "Nama Tersimpan" : "Profil Satu",
+            phone: "6281200001111",
+            email: "",
+            handle: "",
+            source: "whatsapp_contact",
+          },
+        ],
+        groups: [
+          { id: "120363@g.us", name: "Grup Sintetis", memberCount: 2, description: "", source: "whatsapp_group" },
+        ],
+        channels: [],
+        errors: {},
+        nameCounts: { contacts: 1, saved: isNew && savedNew ? 1 : 0, push: 1, verified: 0 },
+      };
+    },
+    async groupParticipants() {
+      return { selfAdmin: true, participants: [{ id: "6281200001111@c.us", phone: "6281200001111", admin: false }] };
+    },
+  };
+}
+
+test("repair pairing: QR wait, compare, switch, resolver, rollback, old never deleted", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-repair-"));
+  const waha = fakeRepairWaha();
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const scrape = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_group",
+    groupChannel: "Grup Sintetis",
+    description: "",
+    accountId: "whatsapp-1",
+    groupId: "120363@g.us",
+    preview: true,
+  });
+  assert.equal(scrape.candidates[0].name, "Profil Satu");
+  const started = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(started.ok, true);
+  assert.equal(started.repair.state, "waiting_qr");
+  assert.ok(started.qr.includes("base64"));
+  assert.equal((await waha.status("crm-studio")).connected, true, "old stays WORKING");
+  const waiting = await runtime.whatsappRepairStatus("whatsapp-1", OWNER);
+  assert.equal(waiting.waiting, true);
+  assert.ok(waiting.qr.includes("QR2"), "expired QR refreshes");
+  waha.sessions.get(started.repair.newSession).connected = true;
+  const compared = await runtime.whatsappRepairStatus("whatsapp-1", OWNER);
+  assert.equal(compared.repair.state, "ready_to_switch");
+  assert.equal(compared.repair.metricsOld.saved, 0);
+  assert.equal(compared.repair.metricsNew.saved, 1);
+  assert.equal(compared.repair.metricsNew.candidateAnonymousAfter, 0);
+  assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, "crm-studio", "no switch before confirm");
+  const switched = await runtime.switchWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(switched.repair.state, "switched");
+  assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, started.repair.newSession);
+  assert.equal(
+    runtime.data.jobs.at(-1).candidates[0].name,
+    "Nama Tersimpan",
+    "resolver upgrades profile to saved name",
+  );
+  const rolled = await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(rolled.rolledBack, true);
+  assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, "crm-studio");
+  const deleted = await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(deleted.repair.state, "cancelled");
+  assert.ok(!waha.calls.includes("delete:crm-studio"), "old session never deleted");
+  assert.ok(waha.calls.some((c) => c.startsWith("delete:crm-studio-repair-")));
+  const html = appHtml();
+  assert.ok(html.includes("Pairing ulang untuk nama kontak"));
+  assert.ok(html.includes("data-acct-repair") && html.includes("data-repair-wa"));
+  assert.ok(html.includes("Beralih ke sesi baru") && html.includes("Batalkan pairing ulang"));
+});
+
+test("repair pairing: cancel while waiting and identity mismatch never switch", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-repair-cancel-"));
+  const waha = fakeRepairWaha({ sameIdentity: false });
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  const started = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  waha.sessions.get(started.repair.newSession).connected = true;
+  const compared = await runtime.whatsappRepairStatus("whatsapp-1", OWNER);
+  assert.equal(compared.repair.state, "identity_mismatch");
+  await assert.rejects(() => runtime.switchWhatsappRepair("whatsapp-1", OWNER), /whatsapp_repair_not_ready/);
+  const cancelled = await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(cancelled.repair.state, "cancelled");
+  assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, "crm-studio");
+  assert.equal((await waha.status("crm-studio")).connected, true);
+});

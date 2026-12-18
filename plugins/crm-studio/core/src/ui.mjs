@@ -267,6 +267,65 @@ function plainError(code){
   return "terjadi kesalahan, coba lagi";
 }
 
+
+var repairTimer=null;
+function repairPanelHtml(accountId,repair,prefix){
+  var id=prefix+"-"+accountId;
+  if(!repair||["cancelled","failed"].includes(repair.state))
+    return '<div id="'+id+'"><p class="muted">Nama kontak tersimpan belum masuk dari sesi lama. Pairing ulang membuat sesi baru, sesi lama tetap aman dan tetap terhubung sampai kamu beralih.</p>'+(repair&&repair.verdict?'<p class="err">'+esc(repair.verdict)+'</p>':"")+'</div>';
+  var actions="";
+  if(repair.state==="ready_to_switch")actions='<button class="primary" type="button" data-repair-switch="'+accountId+'" data-repair-prefix="'+prefix+'">Beralih ke sesi baru</button>';
+  if(repair.state==="no_improvement"||repair.state==="identity_mismatch"||repair.state==="cleanup_pending"||repair.state==="rolled_back")
+    actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Periksa lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Hapus sesi baru</button>';
+  else if(repair.state==="switched")actions='<button class="plain" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Kembali ke sesi lama</button>';
+  else if(repair.state==="waiting_qr"||repair.state==="syncing"||repair.state==="preparing")
+    actions='<button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Batalkan pairing ulang</button>';
+  return '<div id="'+id+'" aria-live="polite"><p><b>'+esc(repair.verdict||"Pairing ulang berjalan.")+'</b></p>'+
+    (repair.state==="waiting_qr"?'<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat. QR diperbarui otomatis.</p><div data-repair-qr="'+accountId+'"></div>':"")+
+    actions+'</div>';
+}
+function wireRepairPanel(prefix,accountId,rerender){
+  var box=$(prefix+"-"+accountId);if(!box)return;
+  var show=function(res){
+    if(!document.contains(box))return;
+    if(res.error){box.innerHTML='<p class="err">Gagal: '+esc(res.message||plainError(res.error))+'</p>';return}
+    box.outerHTML=repairPanelHtml(accountId,res.repair,prefix);
+    box=$(prefix+"-"+accountId);
+    if(res.qr){var q=box.querySelector("[data-repair-qr]");if(q)q.innerHTML='<img class="qr" alt="Kode QR pairing ulang WhatsApp" src="'+res.qr+'">'}
+    wireRepairButtons(prefix,accountId,rerender);
+    if(res.repair&&["waiting_qr","syncing","preparing"].includes(res.repair.state)){
+      if(repairTimer)clearInterval(repairTimer);
+      repairTimer=setInterval(async function(){
+        if(!document.contains(box)){clearInterval(repairTimer);repairTimer=null;return}
+        var st=await api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:accountId},timeout:180000});
+        if(st.repair&&!["waiting_qr","syncing","preparing"].includes(st.repair.state)){clearInterval(repairTimer);repairTimer=null;show(st);return}
+        if(st.qr){var q2=box.querySelector("[data-repair-qr]");if(q2)q2.innerHTML='<img class="qr" alt="Kode QR pairing ulang WhatsApp" src="'+st.qr+'">'}
+      },3000);
+    }
+  };
+  var wireRepairButtons=function(){
+    document.querySelectorAll('button[data-repair-switch="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=async function(){
+      var res=await api("/v1/setting/whatsapp/repair/switch",{method:"POST",body:{accountId:accountId},timeout:180000});
+      show(res);if(!res.error&&rerender)setTimeout(rerender,800);
+    }});
+    document.querySelectorAll('button[data-repair-status="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=async function(){
+      show(await api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:accountId},timeout:180000}));
+    }});
+    document.querySelectorAll('button[data-repair-cancel="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=async function(){
+      if(repairTimer){clearInterval(repairTimer);repairTimer=null}
+      var res=await api("/v1/setting/whatsapp/repair/cancel",{method:"POST",body:{accountId:accountId},timeout:120000});
+      show(res);if(!res.error&&rerender)setTimeout(rerender,800);
+    }});
+  };
+  wireRepairButtons();
+  return show;
+}
+async function startRepair(prefix,accountId,rerender){
+  var show=wireRepairPanel(prefix,accountId,rerender);
+  var box=$(prefix+"-"+accountId);if(box)box.innerHTML='<p>Menyiapkan backup dan sesi baru. Sesi lama tetap terhubung…</p>';
+  var res=await api("/v1/setting/whatsapp/repair/start",{method:"POST",body:{accountId:accountId},timeout:180000});
+  if(show)show(res);
+}
 function say(message){var el=$("liveRegion");if(el)el.textContent=message}
 function scoreWord(score){return score>=70?"siap dihubungi":score>=40?"cukup baik":"perlu dilengkapi"}
 function verdictHtml(title,state,why,next,tone){
@@ -626,8 +685,8 @@ async function renderDatabase(){
     '</div><span class="acct-status on">'+esc(a.statusLabel)+"</span></div>"+
     '<div class="acct-actions">'+buttons+
     '<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'+
-    (a.channel==="whatsapp"?'<button class="plain" type="button" data-acct-import="'+a.id+'" data-acct-channel="'+a.channel+'">Impor kontak ponsel</button>':"")+
-    "</div></div>";
+    (a.channel==="whatsapp"?'<button class="plain" type="button" data-acct-import="'+a.id+'" data-acct-channel="'+a.channel+'">Impor kontak ponsel</button><button class="plain" type="button" data-acct-repair="'+a.id+'">Pairing ulang untuk nama kontak</button>':"")+
+    "</div>"+(a.channel==="whatsapp"?repairPanelHtml(a.id,a.repair,"repairBoxDb"):"")+"</div>";
   }).join("");
   var acctDetailHtml="";
   if(accountSel.detail){
@@ -898,6 +957,12 @@ async function renderDatabase(){
     };
     input.click();
   }});
+  document.querySelectorAll("button[data-acct-repair]").forEach(function(b){b.onclick=function(){startRepair("repairBoxDb",b.dataset.acctRepair,renderDatabase)}});
+  acctData.accounts.filter(function(a){return a.channel==="whatsapp"&&a.repair&&["waiting_qr","syncing","preparing"].includes(a.repair.state)}).forEach(function(a){
+    var show=wireRepairPanel("repairBoxDb",a.id,renderDatabase);
+    api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:a.id},timeout:180000}).then(function(res){if(show)show(res)});
+  });
+  acctData.accounts.filter(function(a){return a.channel==="whatsapp"&&a.repair&&!["waiting_qr","syncing","preparing"].includes(a.repair.state)}).forEach(function(a){wireRepairPanel("repairBoxDb",a.id,renderDatabase)});
   async function loadAccountDetail(kind,skipRender){
     var seq=++accountLoadSeq;
     var res=await api("/v1/database/accounts/"+accountSel.channel+"/"+encodeURIComponent(accountSel.accountId)+"/"+kind+"?q="+encodeURIComponent(accountSel.query||"")+"&limit=500");
@@ -1339,7 +1404,7 @@ async function renderSetting(){
     chan.accounts.map(function(a){
       var actions="";
       if(a.overLimit)actions='<p class="err">'+esc(a.nextStep)+"</p>";
-      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button><button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>';
+      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button>'+(a.connected?'<button class="plain" data-repair-wa="'+a.id+'">Pairing ulang untuk nama kontak</button>':"")+'<button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>'+(a.connected?repairPanelHtml(a.id,a.repair,"repairBoxSet"):"");
       else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
       else if(channelTab==="google")actions=
         '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API, People API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
@@ -1514,6 +1579,12 @@ async function renderSetting(){
       if(q.qr)showQr(accountId,q);
     },3000);
   }});
+  document.querySelectorAll("button[data-repair-wa]").forEach(function(b){b.onclick=function(){startRepair("repairBoxSet",b.dataset.repairWa,renderSetting)}});
+  (chan.accounts||[]).filter(function(a){return channelTab==="whatsapp"&&a.connected&&a.repair}).forEach(function(a){
+    var show=wireRepairPanel("repairBoxSet",a.id,renderSetting);
+    if(["waiting_qr","syncing","preparing"].includes(a.repair.state))
+      api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:a.id},timeout:180000}).then(function(res){if(show)show(res)});
+  });
   document.querySelectorAll("button[data-unlink-wa]").forEach(function(b){b.onclick=async function(){
     if(!await askDialog("Putuskan tautan WhatsApp?","Pengiriman WhatsApp berhenti sampai ditautkan lagi lewat QR. Lead dan riwayat tetap ada.","Putuskan tautan"))return;
     var r=await api("/v1/setting/whatsapp/unlink",{method:"POST",body:{accountId:b.dataset.unlinkWa}});

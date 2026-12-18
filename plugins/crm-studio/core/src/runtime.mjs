@@ -17,6 +17,7 @@
 // without provider confirmation.
 
 import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
@@ -478,6 +479,7 @@ const INITIAL = {
   scheduledPosts: [],
   channelAccounts: {},
   accountDirectory: {},
+  whatsappRepairs: {},
   discoveryJobs: [],
   discoveryCandidates: [],
   discoveryUsage: { month: "", creditsUsed: 0 },
@@ -525,6 +527,8 @@ export class CrmRuntime {
   #providerCatalogPromise = null;
   #providerCatalogStopped = false;
   #capabilityRuns = new Map();
+  #dataDir = null;
+  #repairLocks = new Set();
   #autoCheckProviderCatalogs = false;
 
   constructor(
@@ -549,6 +553,7 @@ export class CrmRuntime {
     this.#waha = waha;
     this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
     this.#random = random;
+    this.#dataDir = dataDir;
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
     this.#localModels =
       localManager ?? new LocalModelManager({ dataDir, secrets, fetchImpl, now, ...localModelOptions });
@@ -1343,13 +1348,15 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   async #ensureChannelAccounts() {
-    if (!this.data.channelAccounts) {
+    const missing = CHANNEL_DEFS.some((def) => !Array.isArray(this.data.channelAccounts?.[def.id]));
+    if (missing) {
       await this.#update((data) => {
-        data.channelAccounts = {};
+        data.channelAccounts ??= {};
         for (const def of CHANNEL_DEFS)
-          data.channelAccounts[def.id] = [
-            { id: `${def.id}-1`, session: def.id === "whatsapp" ? "crm-studio" : null, createdAt: this.#now() },
-          ];
+          if (!Array.isArray(data.channelAccounts[def.id]) || !data.channelAccounts[def.id].length)
+            data.channelAccounts[def.id] = [
+              { id: `${def.id}-1`, session: def.id === "whatsapp" ? "crm-studio" : null, createdAt: this.#now() },
+            ];
       });
     }
   }
@@ -1371,6 +1378,7 @@ Lead: ${JSON.stringify(summary)}`,
           ...this.#channelAccountStatus(def, row),
           id: row.id,
           session: row.session ?? null,
+          repair: def.id === "whatsapp" ? this.whatsappRepairView(row.id) : null,
           name: `Akun ${index + 1}`,
           overLimit: index >= limit,
           ...(index >= limit
@@ -1524,6 +1532,7 @@ Lead: ${JSON.stringify(summary)}`,
           },
           errors: cache?.errors ?? {},
           verdict: cache?.verdict ?? null,
+          repair: def.id === "whatsapp" ? this.whatsappRepairView(account.id) : null,
         });
       }
     }
@@ -1822,6 +1831,327 @@ Lead: ${JSON.stringify(summary)}`,
       nameUpdates,
       verdict: `${parsed.length} kontak ponsel masuk ke ${def.name}. ${nameUpdates.candidates} kandidat dan ${nameUpdates.leads} lead kini bernama tersimpan.`,
     };
+  }
+
+  // ---- WhatsApp repair pairing ---------------------------------------
+  // Safe re-pair for saved contact names: old session stays active and
+  // is never logged out by this flow. A separate new session with NOWEB
+  // store + fullSync from creation waits for QR. Switch only after the
+  // same number proves more saved names. Cancel deletes only the new
+  // session. Old session deletion needs a separate user verdict.
+  whatsappRepairView(accountId) {
+    const repair = this.data.whatsappRepairs?.[accountId] ?? null;
+    if (!repair) return null;
+    const { backupPath, ...view } = repair;
+    return { ...view, backupReady: Boolean(repair.backup?.ok) };
+  }
+
+  #repairMetrics(contacts, accountId, nameCounts = null) {
+    const list = Array.isArray(contacts) ? contacts : [];
+    const index = buildContactNameIndex(
+      list.map((c) => enrichDirectoryContact(c, "whatsapp")),
+      "whatsapp",
+    );
+    let candidateTotal = 0;
+    let candidateAnonymous = 0;
+    let candidateWouldResolve = 0;
+    for (const job of this.data.jobs ?? []) {
+      for (const candidate of job.candidates ?? []) {
+        if (candidate.saved) continue;
+        const source = String(job.sourceChannel ?? candidate.provenance?.source ?? candidate.source ?? "");
+        const channel = ACCOUNT_CHANNEL_OF_SOURCE[source] ?? source.replace(/^scrape_/, "").replace(/_contacts$/, "");
+        if (channel !== "whatsapp") continue;
+        const acct = String(candidate.provenance?.accountId ?? job.accountId ?? "");
+        if (acct && acct !== accountId) continue;
+        candidateTotal += 1;
+        if (isGenericContactName(candidate.name)) {
+          candidateAnonymous += 1;
+          if (lookupContactName(index, candidate, "whatsapp")) candidateWouldResolve += 1;
+        }
+      }
+    }
+    return {
+      contacts: nameCounts?.contacts ?? list.length,
+      directoryContacts: list.length,
+      saved: nameCounts?.saved ?? list.filter((c) => String(c.savedName ?? "").trim()).length,
+      push: nameCounts?.push ?? list.filter((c) => String(c.profileName ?? "").trim()).length,
+      verified: nameCounts?.verified ?? 0,
+      candidateTotal,
+      candidateNamed: candidateTotal - candidateAnonymous,
+      candidateAnonymous,
+      candidateWouldResolve,
+      candidateAnonymousAfter: candidateAnonymous - candidateWouldResolve,
+    };
+  }
+
+  async #saveRepair(accountId, patch, auditEvent = null) {
+    let saved = null;
+    await this.#update((data) => {
+      data.whatsappRepairs ??= {};
+      data.whatsappRepairs[accountId] = {
+        ...(data.whatsappRepairs[accountId] ?? {}),
+        ...patch,
+        updatedAt: this.#now(),
+      };
+      saved = data.whatsappRepairs[accountId];
+      if (auditEvent) this.#audit(data, auditEvent, { accountId, state: saved.state });
+    });
+    return saved;
+  }
+
+  async startWhatsappRepair(accountId, entitlement) {
+    const { row } = this.#directoryAccount("whatsapp", accountId, entitlement);
+    if (!this.#waha?.bundled)
+      throw Object.assign(new Error("waha_unavailable"), {
+        plainMessage: "Gateway WhatsApp belum terbundle di instalasi ini.",
+      });
+    if (this.#repairLocks.has(accountId)) return this.whatsappRepairStatus(accountId, entitlement);
+    const existing = this.data.whatsappRepairs?.[accountId];
+    if (
+      existing &&
+      ["waiting_qr", "syncing", "ready_to_switch", "no_improvement", "identity_mismatch", "switched"].includes(
+        existing.state,
+      )
+    )
+      return this.whatsappRepairStatus(accountId, entitlement);
+    this.#repairLocks.add(accountId);
+    try {
+      const oldSession = row.session ?? "crm-studio";
+      const oldStatus = await this.#waha.status(oldSession);
+      if (!oldStatus.connected)
+        throw Object.assign(new Error("whatsapp_not_connected"), {
+          plainMessage: "WhatsApp lama belum terhubung. Tautkan dulu, lalu pairing ulang untuk nama kontak.",
+        });
+      const repairId = randomUUID().slice(0, 8);
+      const newSession = `crm-studio-repair-${repairId}`;
+      const oldContacts = this.data.accountDirectory?.[accountId]?.contacts ?? [];
+      const metricsOld = this.#repairMetrics(oldContacts, accountId);
+      await this.#saveRepair(
+        accountId,
+        {
+          id: repairId,
+          accountId,
+          oldSession,
+          newSession,
+          state: "preparing",
+          createdAt: this.#now(),
+          metricsOld,
+          metricsNew: null,
+          backup: null,
+          verdict: "Menyiapkan sesi baru. Sesi lama tetap aman dan tetap terhubung.",
+        },
+        "whatsapp_repair_started",
+      );
+      // Backup old session folder + CRM runtime state before any change.
+      let backup = { ok: false, files: 0, bytes: 0 };
+      if (this.#waha.backupSession) backup = await this.#waha.backupSession(oldSession, repairId);
+      let crmBackup = false;
+      if (this.#dataDir) {
+        const dir = join(this.#dataDir, "backups", `whatsapp-repair-${repairId}`);
+        await mkdir(dir, { recursive: true, mode: 0o700 });
+        await writeFile(join(dir, "crm-runtime-state.json"), JSON.stringify(this.data), { mode: 0o600 });
+        crmBackup = true;
+      }
+      if (!backup.ok || !crmBackup) {
+        await this.#saveRepair(
+          accountId,
+          {
+            state: "failed",
+            backup: { ...backup, crm: crmBackup },
+            verdict:
+              "Backup sesi lama belum terbukti, pairing ulang dihentikan. Sesi lama tetap terhubung dan tidak diubah.",
+          },
+          "whatsapp_repair_backup_failed",
+        );
+        return { ok: false, repair: this.whatsappRepairView(accountId), qr: null };
+      }
+      await this.#saveRepair(accountId, { backup: { ok: true, files: backup.files, bytes: backup.bytes, crm: true } });
+      const linked = await this.#waha.link(newSession);
+      const newStatus = await this.#waha.status(newSession);
+      const oldAfter = await this.#waha.status(oldSession);
+      if (!oldAfter.connected) {
+        await this.#saveRepair(
+          accountId,
+          {
+            state: "failed",
+            verdict:
+              "Sesi lama tidak lagi terhubung saat sesi baru dibuat. Berhenti di sini, periksa tautan WhatsApp lama dulu.",
+          },
+          "whatsapp_repair_old_lost",
+        );
+        return { ok: false, repair: this.whatsappRepairView(accountId), qr: null };
+      }
+      if (linked.ok === false || newStatus.state === "failed") {
+        await this.#saveRepair(
+          accountId,
+          {
+            state: "failed",
+            verdict: "Sesi baru gagal dibuat. Sesi lama tetap terhubung, grup dan kontak lama tetap bisa dipakai.",
+          },
+          "whatsapp_repair_create_failed",
+        );
+        return { ok: false, repair: this.whatsappRepairView(accountId), qr: null };
+      }
+      await this.#saveRepair(
+        accountId,
+        {
+          state: newStatus.connected ? "syncing" : "waiting_qr",
+          storeEnabled: Boolean(newStatus.storeEnabled),
+          fullSync: Boolean(newStatus.fullSync),
+          verdict: newStatus.connected
+            ? "Sesi baru terhubung. Menyinkronkan kontak untuk membandingkan nama."
+            : "QR siap. Scan dengan nomor WhatsApp yang sama. Sesi lama tetap aman selama menunggu.",
+        },
+        "whatsapp_repair_waiting_qr",
+      );
+      if (newStatus.connected) return this.whatsappRepairStatus(accountId, entitlement);
+      return { ok: true, repair: this.whatsappRepairView(accountId), qr: linked.qr ?? null, oldConnected: true };
+    } finally {
+      this.#repairLocks.delete(accountId);
+    }
+  }
+
+  async whatsappRepairStatus(accountId, entitlement) {
+    this.#directoryAccount("whatsapp", accountId, entitlement);
+    const repair = this.data.whatsappRepairs?.[accountId];
+    if (!repair) return { ok: true, repair: null, qr: null };
+    if (!["waiting_qr", "syncing"].includes(repair.state))
+      return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
+    const status = await this.#waha.status(repair.newSession);
+    if (!status.connected) {
+      const qr = status.state === "waiting_qr" ? (await this.#waha.qr(repair.newSession)).qr : null;
+      return { ok: true, repair: this.whatsappRepairView(accountId), qr, waiting: true };
+    }
+    if (this.#repairLocks.has(accountId))
+      return { ok: true, repair: this.whatsappRepairView(accountId), qr: null, syncing: true };
+    this.#repairLocks.add(accountId);
+    try {
+      await this.#saveRepair(accountId, {
+        state: "syncing",
+        verdict: "Sesi baru terhubung. Menyinkronkan kontak dan grup, lalu membandingkan nama.",
+      });
+      const [oldIdentity, newIdentity] = await Promise.all([
+        this.#waha.identity ? this.#waha.identity(repair.oldSession) : "",
+        this.#waha.identity ? this.#waha.identity(repair.newSession) : "",
+      ]);
+      if (oldIdentity && newIdentity && oldIdentity !== newIdentity) {
+        await this.#saveRepair(
+          accountId,
+          {
+            state: "identity_mismatch",
+            verdict:
+              "QR discan nomor lain. Tidak beralih. Batalkan sesi baru ini, lalu ulangi dengan nomor WhatsApp yang sama.",
+          },
+          "whatsapp_repair_identity_mismatch",
+        );
+        return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
+      }
+      const directory = await this.#waha.directory(repair.newSession);
+      const metricsNew = this.#repairMetrics(directory.contacts, accountId, directory.nameCounts ?? null);
+      metricsNew.groups = directory.groups?.length ?? 0;
+      const metricsOld =
+        repair.metricsOld ?? this.#repairMetrics(this.data.accountDirectory?.[accountId]?.contacts ?? [], accountId);
+      const improved =
+        metricsNew.saved > metricsOld.saved && metricsNew.candidateAnonymousAfter <= metricsOld.candidateAnonymous;
+      await this.#saveRepair(
+        accountId,
+        {
+          state: improved ? "ready_to_switch" : "no_improvement",
+          metricsOld,
+          metricsNew,
+          verdict: improved
+            ? `Nama tersimpan membaik: ${metricsOld.saved} menjadi ${metricsNew.saved}. Kandidat Anonymous ${metricsOld.candidateAnonymous} menjadi ${metricsNew.candidateAnonymousAfter}. Tekan Beralih ke sesi baru bila siap. Sesi lama tidak dihapus.`
+            : `Nama tersimpan belum membaik: lama ${metricsOld.saved}, baru ${metricsNew.saved}. Tidak beralih. Tunggu sinkron lalu periksa lagi, atau batalkan sesi baru. Sesi lama tetap aktif.`,
+        },
+        improved ? "whatsapp_repair_ready" : "whatsapp_repair_no_improvement",
+      );
+      return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
+    } catch (error) {
+      await this.#saveRepair(accountId, {
+        state: "waiting_qr",
+        verdict:
+          "Sesi baru terhubung tetapi sinkron kontak belum selesai. Periksa lagi sebentar. Sesi lama tetap aktif.",
+      });
+      return { ok: false, repair: this.whatsappRepairView(accountId), qr: null };
+    } finally {
+      this.#repairLocks.delete(accountId);
+    }
+  }
+
+  async switchWhatsappRepair(accountId, entitlement) {
+    const { row } = this.#directoryAccount("whatsapp", accountId, entitlement);
+    const repair = this.data.whatsappRepairs?.[accountId];
+    if (!repair || repair.state !== "ready_to_switch")
+      throw Object.assign(new Error("whatsapp_repair_not_ready"), {
+        plainMessage: "Sesi baru belum terbukti lebih baik. Scan QR dan tunggu hasil perbandingan nama dulu.",
+      });
+    const [oldStatus, newStatus] = await Promise.all([
+      this.#waha.status(repair.oldSession),
+      this.#waha.status(repair.newSession),
+    ]);
+    if (!newStatus.connected)
+      throw Object.assign(new Error("whatsapp_repair_new_disconnected"), {
+        plainMessage: "Sesi baru tidak terhubung. Tidak beralih, sesi lama tetap aktif.",
+      });
+    await this.#ensureChannelAccounts();
+    await this.#update((data) => {
+      const rows = data.channelAccounts.whatsapp;
+      const target = rows.find((r) => r.id === accountId);
+      target.previousSession = repair.oldSession;
+      target.session = repair.newSession;
+      data.whatsappRepairs[accountId] = {
+        ...data.whatsappRepairs[accountId],
+        state: "switched",
+        switchedAt: this.#now(),
+        verdict: "Sudah beralih ke sesi baru. Sesi lama tetap disimpan dan tidak dihapus.",
+      };
+      this.#audit(data, "whatsapp_repair_switched", { accountId });
+    });
+    await this.refreshWahaStatus().catch(() => null);
+    const sync = await this.syncConnectedAccount("whatsapp", accountId, entitlement);
+    await this.#saveRepair(accountId, {
+      syncVerdict: sync.verdict,
+      nameUpdates: sync.nameUpdates ?? null,
+      verdict: `Sudah beralih ke sesi baru. ${sync.verdict} Sesi lama tetap disimpan, bisa kembali bila perlu.`,
+    });
+    return { ok: true, repair: this.whatsappRepairView(accountId), sync, oldConnected: oldStatus.connected };
+  }
+
+  async cancelWhatsappRepair(accountId, entitlement) {
+    const { row } = this.#directoryAccount("whatsapp", accountId, entitlement);
+    const repair = this.data.whatsappRepairs?.[accountId];
+    if (!repair) return { ok: true, repair: null };
+    if (repair.state === "switched" && row.session === repair.newSession) {
+      await this.#ensureChannelAccounts();
+      await this.#update((data) => {
+        const target = data.channelAccounts.whatsapp.find((r) => r.id === accountId);
+        target.session = repair.oldSession;
+        data.whatsappRepairs[accountId] = {
+          ...data.whatsappRepairs[accountId],
+          state: "rolled_back",
+          verdict: "Kembali ke sesi lama. Sesi baru masih ada dan bisa dihapus dari sini.",
+        };
+        this.#audit(data, "whatsapp_repair_rolled_back", { accountId });
+      });
+      await this.refreshWahaStatus().catch(() => null);
+      return { ok: true, repair: this.whatsappRepairView(accountId), rolledBack: true };
+    }
+    if (row.session === repair.newSession)
+      throw Object.assign(new Error("whatsapp_repair_active"), {
+        plainMessage: "Sesi baru sedang aktif. Kembali ke sesi lama dulu sebelum menghapusnya.",
+      });
+    const deleted = this.#waha.deleteSession ? await this.#waha.deleteSession(repair.newSession) : { ok: false };
+    await this.#saveRepair(
+      accountId,
+      {
+        state: deleted.ok ? "cancelled" : "cleanup_pending",
+        verdict: deleted.ok
+          ? "Pairing ulang dibatalkan. Sesi baru dihapus, sesi lama tetap terhubung."
+          : "Pairing ulang dibatalkan tetapi sesi baru belum terhapus. Tekan Hapus sesi baru untuk coba lagi. Sesi lama tetap terhubung.",
+      },
+      "whatsapp_repair_cancelled",
+    );
+    return { ok: deleted.ok, repair: this.whatsappRepairView(accountId) };
   }
 
   /** Masked, searchable directory page for one account and kind. */
