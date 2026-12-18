@@ -767,92 +767,96 @@ export function CompanyDashboard() {
               </section>
             </div>
 
-            <DivisionModelSection />
+            <div class="company-dashboard-people">
+              <DivisionModelSection />
 
-            <section class="company-dashboard-section" aria-label={t("company.dashboard.agentsTitle")}>
-              <h2 class="company-dashboard-section-title">{t("company.dashboard.agentsTitle")}</h2>
-              <Show
-                when={agentList().length > 0}
-                fallback={<p class="companies-empty">{t("company.dashboard.noAgents")}</p>}
-              >
-                <details class="company-dashboard-fold">
-                  <summary>{t("company.dashboard.details")}</summary>
-                  <ul class="company-dashboard-agents">
-                    <For each={agentList()}>
-                      {(agent) => {
-                        const task = () => lastTask(agent.id);
-                        return (
-                          <li>
-                            <article
-                              class="company-dashboard-agent"
-                              data-working={agentStates()[agent.id]?.kind === "working" ? "" : undefined}
-                            >
-                              <header class="company-dashboard-agent-identity">
-                                <h3 class="company-dashboard-agent-name" dir="auto">
-                                  {agent.name}
-                                </h3>
-                                <p class="company-dashboard-agent-model">
-                                  {providerDisplayName(agent.provider)} · {agent.model}
-                                </p>
-                              </header>
-                              <p class="company-dashboard-agent-status">
-                                {(() => {
-                                  const state = agentStates()[agent.id];
-                                  return state ? t(AGENT_STATE_LABELS[state.kind]) : t("company.dashboard.agentIdle");
-                                })()}
-                              </p>
-                              <Show
-                                when={task()}
-                                fallback={<p class="company-dashboard-agent-task">{t("company.dashboard.noTasks")}</p>}
+              <section class="company-dashboard-section" aria-label={t("company.dashboard.agentsTitle")}>
+                <h2 class="company-dashboard-section-title">{t("company.dashboard.agentsTitle")}</h2>
+                <Show
+                  when={agentList().length > 0}
+                  fallback={<p class="companies-empty">{t("company.dashboard.noAgents")}</p>}
+                >
+                  <details class="company-dashboard-fold">
+                    <summary>{t("company.dashboard.details")}</summary>
+                    <ul class="company-dashboard-agents">
+                      <For each={agentList()}>
+                        {(agent) => {
+                          const task = () => lastTask(agent.id);
+                          return (
+                            <li>
+                              <article
+                                class="company-dashboard-agent"
+                                data-working={agentStates()[agent.id]?.kind === "working" ? "" : undefined}
                               >
-                                {(last) => (
-                                  <p class="company-dashboard-agent-task">
-                                    <span class="company-dashboard-agent-task-label">
-                                      {t("company.dashboard.agentLastTask")}
-                                      {": "}
-                                    </span>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      class="company-dashboard-agent-task-button"
-                                      onClick={() => windowPage.openTasks(null, last().id)}
-                                    >
-                                      <span dir="auto">{last().title}</span>
-                                      {" · "}
-                                      {t(TASK_STATE_LABELS[last().state])}
-                                    </Button>
+                                <header class="company-dashboard-agent-identity">
+                                  <h3 class="company-dashboard-agent-name" dir="auto">
+                                    {agent.name}
+                                  </h3>
+                                  <p class="company-dashboard-agent-model">
+                                    {providerDisplayName(agent.provider)} · {agent.model}
                                   </p>
-                                )}
-                              </Show>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => windowPage.openTasks(null)}
-                              >
-                                {t("company.dashboard.viewAllTasks")}
-                              </Button>
-                            </article>
-                          </li>
-                        );
-                      }}
-                    </For>
-                  </ul>
-                </details>
-              </Show>
-              <Button type="button" size="sm" variant="ghost" onClick={() => windowPage.openWorkflows(null)}>
-                {t("company.dashboard.viewAllRuns")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={companyWorkflowBusy()}
-                onClick={() => void openCompanyWorkflow()}
-              >
-                {t("company.dashboard.viewCompanyWorkflow")}
-              </Button>
-            </section>
+                                </header>
+                                <p class="company-dashboard-agent-status">
+                                  {(() => {
+                                    const state = agentStates()[agent.id];
+                                    return state ? t(AGENT_STATE_LABELS[state.kind]) : t("company.dashboard.agentIdle");
+                                  })()}
+                                </p>
+                                <Show
+                                  when={task()}
+                                  fallback={
+                                    <p class="company-dashboard-agent-task">{t("company.dashboard.noTasks")}</p>
+                                  }
+                                >
+                                  {(last) => (
+                                    <p class="company-dashboard-agent-task">
+                                      <span class="company-dashboard-agent-task-label">
+                                        {t("company.dashboard.agentLastTask")}
+                                        {": "}
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        class="company-dashboard-agent-task-button"
+                                        onClick={() => windowPage.openTasks(null, last().id)}
+                                      >
+                                        <span dir="auto">{last().title}</span>
+                                        {" · "}
+                                        {t(TASK_STATE_LABELS[last().state])}
+                                      </Button>
+                                    </p>
+                                  )}
+                                </Show>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => windowPage.openTasks(null)}
+                                >
+                                  {t("company.dashboard.viewAllTasks")}
+                                </Button>
+                              </article>
+                            </li>
+                          );
+                        }}
+                      </For>
+                    </ul>
+                  </details>
+                </Show>
+                <Button type="button" size="sm" variant="ghost" onClick={() => windowPage.openWorkflows(null)}>
+                  {t("company.dashboard.viewAllRuns")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={companyWorkflowBusy()}
+                  onClick={() => void openCompanyWorkflow()}
+                >
+                  {t("company.dashboard.viewCompanyWorkflow")}
+                </Button>
+              </section>
+            </div>
 
             <div class="company-dashboard-charts">
               <section class="company-dashboard-section" aria-label={t("company.dashboard.runActivityChart")}>

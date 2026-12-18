@@ -211,9 +211,11 @@ test("Dashboard tidak terpotong dan bar konteks dihapus", () => {
   assert.ok(html.includes('tabindex="0" aria-label="Kolom kiri"'));
   assert.ok(html.includes('tabindex="0" aria-label="Kolom kanan"'));
   assert.ok(
-    html.includes(".dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none"),
+    html.includes(
+      ".dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;grid-auto-rows:max-content",
+    ),
   );
-  assert.ok(html.includes(".dash .pane{overflow:visible;height:auto}"));
+  assert.ok(html.includes(".dash>.pane{overflow:visible;height:auto;min-height:max-content;align-self:start}"));
   assert.ok(!html.includes("ctxbar"));
   assert.ok(!html.includes("Konteks saat ini"));
   assert.ok(!html.includes("Sumber: "));

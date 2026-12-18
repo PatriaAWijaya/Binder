@@ -59,6 +59,10 @@
   font-size: var(--openbot-text-md);
 }
 
+.org-structure-filter select {
+  padding-inline-end: calc(var(--openbot-space-8) + var(--openbot-space-3));
+}
+
 .org-structure-view-toggle {
   display: flex;
   gap: var(--openbot-space-1);
