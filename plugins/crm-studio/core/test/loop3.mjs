@@ -243,7 +243,12 @@ for (let round = 1; round <= 3; round += 1) {
         appServed.includes("Tulis Pesan Manual") &&
         appServed.includes("Generate AI") &&
         appServed.includes("Preview campaign") &&
+        appServed.includes("Jumlah varian") &&
+        appServed.includes("campVariantCount") &&
         !appServed.includes("Varian B") &&
+        !appServed.includes("Langkah lanjutan") &&
+        !appServed.includes("Tugas manual") &&
+        !appServed.includes("Pesan lanjutan") &&
         appServed.includes("Tautkan WhatsApp") &&
         !appServed.includes("URL WAHA") &&
         !appServed.includes("not_configured") &&

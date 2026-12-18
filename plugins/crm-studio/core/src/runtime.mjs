@@ -3556,7 +3556,13 @@ Lead: ${JSON.stringify(summary)}`,
     return { restored: true };
   }
 
-  async generateCampaignVariants({ brief = "", regenerateIndex = null, currentVariants = [] } = {}) {
+  async generateCampaignVariants({
+    brief = "",
+    count = null,
+    variantCount = null,
+    regenerateIndex = null,
+    currentVariants = [],
+  } = {}) {
     const cleanBrief = String(brief ?? "")
       .trim()
       .slice(0, 4000);
@@ -3564,9 +3570,11 @@ Lead: ${JSON.stringify(summary)}`,
       throw Object.assign(new Error("campaign_brief_missing"), {
         plainMessage: "Isi brief untuk AI dulu.",
       });
-    const index = regenerateIndex == null ? null : Math.max(0, Math.min(4, Math.floor(Number(regenerateIndex) || 0)));
+    const wanted = Math.max(1, Math.min(5, Math.floor(Number(variantCount ?? count) || 5)));
+    const index =
+      regenerateIndex == null ? null : Math.max(0, Math.min(wanted - 1, Math.floor(Number(regenerateIndex) || 0)));
     const existing = (Array.isArray(currentVariants) ? currentVariants : [])
-      .slice(0, 5)
+      .slice(0, wanted)
       .map((variant) => String(variant?.text ?? variant ?? "").trim())
       .filter(Boolean);
     const system =
@@ -3574,7 +3582,7 @@ Lead: ${JSON.stringify(summary)}`,
       "Pakai placeholder {name} untuk nama penerima bila sapaan personal cocok. Jangan mengarang harga, diskon, stok, atau janji yang tidak ada di brief.";
     const prompt =
       index == null
-        ? `Brief campaign dari user:\n${cleanBrief}\n\nBuat tepat 5 varian pesan yang berbeda sudut kalimatnya. Balas hanya JSON valid bentuk {"variants":[{"text":"..."},{"text":"..."},{"text":"..."},{"text":"..."},{"text":"..."}]}.`
+        ? `Brief campaign dari user:\n${cleanBrief}\n\nBuat tepat ${wanted} varian pesan yang berbeda sudut kalimatnya. Balas hanya JSON valid bentuk {"variants":[${Array.from({ length: wanted }, () => '{"text":"..."}').join(",")}]}.`
         : `Brief campaign dari user:\n${cleanBrief}\n\nVarian lain yang sudah ada:\n${existing.map((text, i) => `${i + 1}. ${text}`).join("\n") || "-"}\n\nBuat satu varian pengganti untuk Varian ${index + 1}, berbeda dari varian lain. Balas hanya JSON valid bentuk {"text":"..."}.`;
     let result;
     try {
@@ -3590,7 +3598,8 @@ Lead: ${JSON.stringify(summary)}`,
     }
     let variants;
     try {
-      variants = index == null ? parseCampaignVariants(result.text, 5) : [parseCampaignVariant(result.text, index)];
+      variants =
+        index == null ? parseCampaignVariants(result.text, wanted) : [parseCampaignVariant(result.text, index)];
     } catch (error) {
       await this.#update((data) =>
         this.#audit(data, "campaign_variants_generation_failed", {
@@ -3613,6 +3622,7 @@ Lead: ${JSON.stringify(summary)}`,
     );
     return {
       variants,
+      variantCount: wanted,
       provider: result.provider,
       model: result.model,
       brief: cleanBrief,
@@ -3671,8 +3681,8 @@ Lead: ${JSON.stringify(summary)}`,
     if (!eligible.length) errors.push("Tidak ada penerima layak kirim. Periksa kontak, status Blokir, dan opt-out.");
     if (!draft.channelAccount?.connected) errors.push("Channel pengirim belum terhubung.");
     if (draft.message.mode === "ai" && !draft.message.brief) errors.push("Isi brief untuk AI dulu.");
-    if (draft.message.mode === "ai" && draft.message.variants.length !== 5)
-      errors.push("Generate Varian Pesan 1 sampai 5 dulu.");
+    if (draft.message.mode === "ai" && draft.message.variants.length !== draft.message.variantCount)
+      errors.push(`Generate ${draft.message.variantCount} varian dulu.`);
     if (!draft.message.selectedVariants.length)
       errors.push(draft.message.mode === "ai" ? "Pilih minimal satu varian pesan." : "Tulis pesan manual dulu.");
     if (link && !/^https?:\/\/\S+$/i.test(link)) errors.push("Link harus diawali http:// atau https://.");
@@ -3684,10 +3694,10 @@ Lead: ${JSON.stringify(summary)}`,
         step.type === "wait"
           ? `Tunggu ${step.waitDays} hari${step.waitHours ? ` ${step.waitHours} jam` : ""}`
           : step.type === "task"
-            ? `Tugas manual: ${step.taskTitle}`
+            ? `Tugas: ${step.taskTitle}`
             : index === 0
               ? "Pesan pertama sesudah persetujuan batch pertama"
-              : `Pesan lanjutan: ${step.text}`,
+              : `Pesan berikutnya: ${step.text}`,
     }));
     const preview = {
       valid: errors.length === 0,
