@@ -594,7 +594,7 @@ export class WahaManager {
     return String(info.data?.me?.id ?? "").replace(/\D/g, "");
   }
 
-  async sessions() {
+  async listSessions() {
     const started = await this.ensureStarted();
     if (!started.ok) return [];
     const res = await this.#requestResult("/api/sessions?all=true");
