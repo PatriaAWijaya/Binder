@@ -738,9 +738,9 @@ async function renderDatabase(){
   var pickAll=$("pickAll");
   if(pickAll)pickAll.onchange=function(){
     scrapePicker.allFiltered=pickAll.checked;
-    if(pickAll.checked)scrapePicker.entries.forEach(function(e){scrapePicker.selected[e.id]=true});
+    scrapePicker.entries.forEach(function(e){scrapePicker.selected[e.id]=pickAll.checked});
     var c=$("pickCount");if(c)c.textContent=pickAll.checked?scrapePicker.total+" terpilih, semua hasil filter":Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
-    document.querySelectorAll(".pick-check").forEach(function(x){x.checked=pickAll.checked||!!scrapePicker.selected[x.value]});
+    document.querySelectorAll(".pick-check").forEach(function(x){x.checked=pickAll.checked});
     var cp=$("candidatePanel");if(cp)cp.hidden=pickAll.checked;
     var ce=$("candidateEmpty");if(ce)ce.hidden=!pickAll.checked;
   };
