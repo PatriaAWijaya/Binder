@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -186,6 +186,7 @@ export class WahaManager {
       accountName: me.pushName ?? me.name ?? null,
       accountMasked: meDigits ? `+${meDigits.slice(0, 3)}•••${meDigits.slice(-4)}` : null,
       storeEnabled: Boolean(sessionInfo?.config?.noweb?.store?.enabled),
+      fullSync: Boolean(sessionInfo?.config?.noweb?.store?.fullSync),
     };
     if (raw === "WORKING") return { state: "connected", label: "WhatsApp terhubung", connected: true, ...account };
     if (raw === "SCAN_QR_CODE") return { state: "waiting_qr", label: "Menunggu scan QR dari ponsel", connected: false };
@@ -349,6 +350,14 @@ export class WahaManager {
       errors.contacts =
         "Daftar kontak WhatsApp belum bisa dibaca. Grup dan channel tetap ditampilkan. Tekan Sinkronkan lagi beberapa menit lagi; bila tetap kosong, tautkan ulang WhatsApp sekali agar kontak tersimpan sejak awal.";
     }
+    const rawContacts = contactsRes.ok && Array.isArray(contactsRes.data) ? contactsRes.data : [];
+    const nameCounts = {
+      contacts: rawContacts.length,
+      saved: rawContacts.filter((c) => String(c.savedName ?? (c.isMyContact === false ? "" : (c.name ?? ""))).trim())
+        .length,
+      push: rawContacts.filter((c) => String(c.pushname ?? c.pushName ?? "").trim()).length,
+      verified: rawContacts.filter((c) => String(c.verifiedName ?? "").trim()).length,
+    };
     const groupsRaw = groupsRes.ok
       ? Array.isArray(groupsRes.data)
         ? groupsRes.data
@@ -455,6 +464,7 @@ export class WahaManager {
       groups,
       channels,
       errors,
+      nameCounts,
       storeChanged: store.changed,
       accountName: status.accountName,
       accountMasked: status.accountMasked,
@@ -496,6 +506,94 @@ export class WahaManager {
     });
     const self = participants.find((p) => p.phone && p.phone === meDigits);
     return { participants, selfAdmin: Boolean(self?.admin) };
+  }
+
+  /** Internal identity digits for same-number checks. Never sent to UI. */
+  async identity(session = WAHA_SESSION) {
+    if (!this.running) return "";
+    const info = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`);
+    return String(info.data?.me?.id ?? "").replace(/\D/g, "");
+  }
+
+  async sessions() {
+    const started = await this.ensureStarted();
+    if (!started.ok) return [];
+    const res = await this.#requestResult("/api/sessions?all=true");
+    if (!res.ok || !Array.isArray(res.data)) return [];
+    return res.data
+      .map((row) => ({
+        name: String(row.name ?? ""),
+        status: String(row.status ?? ""),
+        storeEnabled: Boolean(row.config?.noweb?.store?.enabled),
+        fullSync: Boolean(row.config?.noweb?.store?.fullSync),
+      }))
+      .filter((row) => row.name);
+  }
+
+  /** Delete only the named session. Callers must never pass the active
+   * old session during repair; runtime guards that. */
+  async deleteSession(session) {
+    const started = await this.ensureStarted();
+    if (!started.ok) return { ok: false, reason: started.reason };
+    const res = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`, { method: "DELETE" });
+    return { ok: res.ok || res.status === 404, status: res.status };
+  }
+
+  async stopSession(session) {
+    if (!this.running) return { ok: true };
+    const res = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}/stop`, {
+      method: "POST",
+      body: "{}",
+    });
+    return { ok: res.ok || res.status === 404, status: res.status };
+  }
+
+  /** Copy the old NOWEB session folder before repair. The live session
+   * keeps running; copy is read-only and verified by file count/bytes. */
+  async backupSession(session, backupId) {
+    const safe = String(backupId).replace(/[^A-Za-z0-9-]/g, "");
+    const source = join(this.#dataDir, "whatsapp", "noweb", session);
+    const target = join(this.#dataDir, "backups", `whatsapp-repair-${safe}`, "session-old");
+    await mkdir(join(this.#dataDir, "backups", `whatsapp-repair-${safe}`), { recursive: true, mode: 0o700 });
+    let files = 0;
+    let bytes = 0;
+    const walk = async (dir) => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) await walk(path);
+        else if (entry.isFile()) {
+          files += 1;
+          bytes += (await stat(path)).size;
+        }
+      }
+    };
+    try {
+      await walk(source);
+    } catch {
+      return { ok: false, reason: "folder sesi lama tidak ditemukan", files: 0, bytes: 0, path: target };
+    }
+    await cp(source, target, { recursive: true, force: true });
+    let copiedFiles = 0;
+    let copiedBytes = 0;
+    const walkCopy = async (dir) => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) await walkCopy(path);
+        else if (entry.isFile()) {
+          copiedFiles += 1;
+          copiedBytes += (await stat(path)).size;
+        }
+      }
+    };
+    await walkCopy(target);
+    return {
+      ok: copiedFiles >= files && copiedBytes >= bytes && files > 0,
+      files,
+      bytes,
+      copiedFiles,
+      copiedBytes,
+      path: target,
+    };
   }
 
   async unlink(session = WAHA_SESSION) {

@@ -1376,6 +1376,25 @@ export async function createDaemon(options) {
             }
             if (method === "GET" && rest === "/whatsapp/qr")
               return json(res, 200, await waha.qr(waSession(url.searchParams.get("accountId"))));
+            const waRepair = rest.match(/^\/whatsapp\/repair\/(start|status|switch|cancel)$/);
+            if (method === "POST" && waRepair) {
+              const body = await readJson(req).catch(() => ({}));
+              const accountId = String(body.accountId ?? "whatsapp-1");
+              try {
+                const action = waRepair[1];
+                const result =
+                  action === "start"
+                    ? await runtime.startWhatsappRepair(accountId, entitlement)
+                    : action === "status"
+                      ? await runtime.whatsappRepairStatus(accountId, entitlement)
+                      : action === "switch"
+                        ? await runtime.switchWhatsappRepair(accountId, entitlement)
+                        : await runtime.cancelWhatsappRepair(accountId, entitlement);
+                return json(res, 200, result);
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? error.message });
+              }
+            }
             if (method === "POST" && rest === "/whatsapp/unlink") {
               const body = await readJson(req).catch(() => ({}));
               return json(res, 200, await waha.unlink(waSession(body.accountId)));
