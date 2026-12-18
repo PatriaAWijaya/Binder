@@ -317,7 +317,7 @@ test("owner activates from BINDER assertion without registration or payment", as
       const mcpBody = await mcpRes.json();
       totalTools += mcpBody.result.tools.length;
     }
-    assert.equal(totalTools, 35);
+    assert.equal(totalTools, 42);
     // No order was created for the owner.
     const orders = await f.api("/v1/orders", { token });
     assert.equal(orders.body.orders.length, 0);

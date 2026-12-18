@@ -1104,9 +1104,30 @@ export async function createDaemon(options) {
                 killSwitch: runtime.data.killSwitch,
                 quietHours: runtime.dashboard().quietHours,
                 channels: runtime.channelStatus(),
+                analytics: runtime.workflowAnalytics(),
+                tasks: runtime.listTasks(),
+                workflows: runtime.listWorkflows(),
+                priorityQueue: runtime.priorityQueue(10),
               });
             if (method === "POST" && rest === "")
               return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+            if (method === "POST" && rest === "/workflow") {
+              try {
+                return json(res, 201, { workflow: await runtime.createWorkflow(await readJson(req)) });
+              } catch (error) {
+                return json(res, 400, { error: error.message });
+              }
+            }
+            if (method === "POST" && rest === "/workflow/evaluate")
+              return json(res, 200, await runtime.evaluateWorkflows());
+            const taskComplete = rest.match(/^\/tasks\/([0-9a-f-]+)\/complete$/);
+            if (method === "POST" && taskComplete) {
+              try {
+                return json(res, 200, { task: await runtime.completeTask(taskComplete[1]) });
+              } catch (error) {
+                return json(res, 404, { error: error.message });
+              }
+            }
             if (method === "POST" && rest === "/scheduled")
               return json(res, 201, { post: await runtime.schedulePost(await readJson(req)) });
             const scheduledApprove = rest.match(/^\/scheduled\/([0-9a-f-]+)\/approve$/);
@@ -1139,6 +1160,10 @@ export async function createDaemon(options) {
             if (method === "POST" && rest === "/reply-log") {
               const body = await readJson(req);
               return json(res, 200, await runtime.logReply(body.leadId, body.text, body.channel ?? "whatsapp"));
+            }
+            if (method === "POST" && rest === "/closing") {
+              const body = await readJson(req);
+              return json(res, 200, { lead: await runtime.markClosing(body.leadId) });
             }
             if (method === "POST" && rest === "/send") {
               const body = await readJson(req);
