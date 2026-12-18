@@ -1067,6 +1067,24 @@ export async function createDaemon(options) {
                 return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
               }
             }
+            const accountImport = rest.match(/^\/accounts\/([a-z]+)\/([^/]+)\/import-contacts$/);
+            if (method === "POST" && accountImport) {
+              try {
+                const body = await readJson(req);
+                return json(
+                  res,
+                  200,
+                  await runtime.importPhoneContacts(
+                    accountImport[1],
+                    decodeURIComponent(accountImport[2]),
+                    { filename: body.filename ?? "", content: body.content ?? "" },
+                    entitlement,
+                  ),
+                );
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
             const accountDir = rest.match(/^\/accounts\/([a-z]+)\/([^/]+)\/(contacts|groups|channels)$/);
             if (method === "GET" && accountDir) {
               try {

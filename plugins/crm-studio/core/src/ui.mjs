@@ -212,6 +212,7 @@ var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir"
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
+  var discFormState={keyword:"",location:"",niche:"",url:"",volume:"100",mode:"official",sources:null};
 var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
 var pickerSearchTimer=null,accountSearchTimer=null,pickerLoadSeq=0,accountLoadSeq=0;
 var candidateGateState=null;
@@ -625,6 +626,7 @@ async function renderDatabase(){
     '</div><span class="acct-status on">'+esc(a.statusLabel)+"</span></div>"+
     '<div class="acct-actions">'+buttons+
     '<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'+
+    (a.channel==="whatsapp"?'<button class="plain" type="button" data-acct-import="'+a.id+'" data-acct-channel="'+a.channel+'">Impor kontak ponsel</button>':"")+
     "</div></div>";
   }).join("");
   var acctDetailHtml="";
@@ -650,6 +652,7 @@ async function renderDatabase(){
   }
   var acctPanel='<section class="acct-panel" aria-label="Akun Terhubung"><h2>Akun Terhubung</h2>'+
   '<p id="acctMsg" class="'+esc(accountSel.msgClass)+'" aria-live="polite">'+esc(accountSel.msg)+"</p>"+
+  '<input type="file" id="phoneContactsFile" accept=".vcf,.csv,text/vcard,text/csv" hidden aria-hidden="true" tabindex="-1">'+
   '<div class="acct-list">'+acctRows+"</div>"+acctDetailHtml+"</section>";
   left=acctPanel+left;
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
@@ -657,15 +660,15 @@ async function renderDatabase(){
   var discCandidates=latestJob&&discoveryJobVisible(latestJob)?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
   var discHtml='<div class="card" style="margin-bottom:18px"><h3>Pencarian leads</h3>'+
   '<p class="muted">Kredit pencarian bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+(disc.usage&&disc.usage.creditLimit?" dari "+disc.usage.creditLimit:"")+'.</p>'+
-  '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+(["instagram","x","google_maps","web_public"].indexOf(src.id)>=0?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
-  '<label for="discKeyword">Kata kunci atau niche</label><input id="discKeyword" placeholder="Contoh: restoran, klinik kecantikan, @username">'+
-  '<label for="discLocation">Lokasi</label><input id="discLocation" placeholder="Surabaya">'+
-  '<label for="discNiche">Niche atau kategori</label><input id="discNiche" placeholder="kuliner">'+
-  '<label for="discUrl">URL publik untuk web publik atau force</label><input id="discUrl" type="url" placeholder="https://">'+
+  '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+((discFormState.sources?discFormState.sources.indexOf(src.id)>=0:["instagram","x","google_maps","web_public"].indexOf(src.id)>=0)?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
+  '<label for="discKeyword">Kata kunci atau niche</label><input id="discKeyword" placeholder="Contoh: restoran, klinik kecantikan, @username" value="'+esc(discFormState.keyword)+'">'+
+  '<label for="discLocation">Lokasi</label><input id="discLocation" placeholder="Surabaya" value="'+esc(discFormState.location)+'">'+
+  '<label for="discNiche">Niche atau kategori</label><input id="discNiche" placeholder="kuliner" value="'+esc(discFormState.niche)+'">'+
+  '<label for="discUrl">URL publik untuk web publik atau force</label><input id="discUrl" type="url" placeholder="https://" value="'+esc(discFormState.url)+'">'+
   '<label for="discFollowersMin">Follower minimum</label><input id="discFollowersMin" type="number" min="0">'+
   '<label for="discFollowersMax">Follower maksimum</label><input id="discFollowersMax" type="number" min="0">'+
   '<label for="discEngagement">Interaksi minimum (persen)</label><input id="discEngagement" type="number" min="0" step="0.1">'+
-  '<label for="discVolume">Target jumlah per sumber</label><input id="discVolume" type="number" value="100" min="1" max="5000">'+
+  '<label for="discVolume">Target jumlah per sumber</label><input id="discVolume" type="number" value="'+esc(discFormState.volume)+'" min="1" max="5000">'+
   '<label for="discMode">Jalur</label><select id="discMode"><option value="official">Resmi, API atau akun tertaut</option><option value="apify">Apify dengan token saya</option><option value="force">URL publik langsung</option></select>'+
 
   '<label><input type="checkbox" id="discEnrich" style="width:auto;min-height:auto" checked> Lengkapi kontak dari website publik lead</label>'+
@@ -697,7 +700,7 @@ async function renderDatabase(){
   var pickerSelectedCount=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length;
   var candidateGateIsPending=candidateGatePending()||pickerSelectedCount>0||scrapePicker.allFiltered;
   var candidateEmptyHtml='<div class="empty" id="candidateEmpty"'+(candidateGateIsPending?"":' hidden')+'>Kandidat kosong. Sumber atau target scrape aktif, tekan Scrape untuk memuat kandidat baru.</div>';
-  var scrapeTabHtml=candidateEmptyHtml+(candidateGateIsPending?"":previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
+  var scrapeTabHtml=candidateEmptyHtml+(candidateGateIsPending?"":previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>');
   var leadsTabHtml='<div class="filters">'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
@@ -716,7 +719,7 @@ async function renderDatabase(){
   '<label for="saveDbProgram">Nama program terkait</label><input id="saveDbProgram" placeholder="Contoh: Promo kuliner Ramadan">'+
   '<p id="saveDbMsg" aria-live="polite"></p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="primary" type="button" id="saveDbConfirm" style="min-height:48px">Simpan</button><button class="plain" type="button" id="saveDbCancel" style="min-height:48px">Batal</button></div></div>'+
   '<div id="importPreview" class="muted" aria-live="polite"></div>'+
-  '<p id="importMsg"></p></div>';
+  '<p id="importMsg"></p></div>'+discHtml;
 
   var cap=r.capabilities||{capabilities:[],jobs:[]};
   var val=r.validation||{total:0,fresh:0,stale:0,invalid:0,unchecked:0};
@@ -739,7 +742,9 @@ async function renderDatabase(){
   '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml+capHtml:leadsTabHtml)+"</section></div>";
   document.querySelectorAll("button[data-lead-detail]").forEach(function(b){b.onclick=function(){var row=$("leadDetail-"+b.dataset.leadDetail);var open=row.hidden;row.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Tutup detail":"Detail"}});
   var clearF=$("clearLeadFilter");if(clearF)clearF.onclick=function(){databaseMsg="Filter dihapus.";renderDatabase()};
-  document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){databaseTab=b.dataset.dbTab;databaseMsg="";renderDatabase()}});
+  document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){
+    if($("discKeyword")){discFormState={keyword:$("discKeyword").value,location:$("discLocation").value,niche:$("discNiche").value,url:$("discUrl").value,volume:$("discVolume").value,mode:$("discMode").value,sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value})};}
+    databaseTab=b.dataset.dbTab;databaseMsg="";renderDatabase()}});
   if($("applyFilter"))$("applyFilter").onclick=function(){databaseMsg="Pilihan dibersihkan karena filter berubah.";renderDatabase()};
   wireExport();
   var aiSeg=$("aiSegmentBtn");if(aiSeg)aiSeg.onclick=async function(){aiSeg.disabled=true;$("aiSegmentMsg").textContent="Membuat segmen…";var res=await api("/v1/database/segment/ai",{method:"POST",body:{goal:$("aiSegmentGoal").value},timeout:90000});if(res.error){$("aiSegmentMsg").textContent="Gagal: "+plainError(res.error);$("aiSegmentMsg").className="err";aiSeg.disabled=false;return}renderDatabase()};
@@ -878,6 +883,20 @@ async function renderDatabase(){
     accountSel.msgClass=res.error||res.ok===false?"err":"muted";
     if(!res.error&&res.ok){accountSel.channel=b.dataset.acctChannel;accountSel.accountId=b.dataset.acctSync;await loadAccountDetail(accountSel.kind||"contacts",true);return}
     await renderDatabase();
+  }});
+  document.querySelectorAll("button[data-acct-import]").forEach(function(b){b.onclick=function(){
+    var input=$("phoneContactsFile");if(!input)return;
+    input.onchange=async function(){
+      var file=input.files&&input.files[0];input.value="";if(!file)return;
+      b.disabled=true;b.setAttribute("aria-busy","true");b.textContent="Mengimpor…";
+      accountSel.msg="Membaca kontak ponsel dari file…";accountSel.msgClass="muted";var m=$("acctMsg");if(m)m.textContent=accountSel.msg;
+      var content=await file.text();
+      var res=await api("/v1/database/accounts/"+b.dataset.acctChannel+"/"+encodeURIComponent(b.dataset.acctImport)+"/import-contacts",{method:"POST",body:{filename:file.name,content:content},timeout:120000});
+      accountSel.msg=res.error?("Gagal: "+(res.message||plainError(res.error))):res.verdict;
+      accountSel.msgClass=res.error?"err":"muted";
+      await renderDatabase();
+    };
+    input.click();
   }});
   async function loadAccountDetail(kind,skipRender){
     var seq=++accountLoadSeq;

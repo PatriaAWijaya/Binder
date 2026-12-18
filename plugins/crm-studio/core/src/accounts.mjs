@@ -145,7 +145,8 @@ export function cleanContactName(value) {
     .trim()
     .slice(0, 160);
   if (!text || /^[+\d][\d\s().-]*$/.test(text)) return "";
-  if (/^(tanpa nama|kontak tanpa nama|unknown|anggota grup(?:\s|$)|peserta grup(?:\s|$))/i.test(text)) return "";
+  if (/^(anonymous|tanpa nama|kontak tanpa nama|unknown|anggota grup(?:\s|$)|peserta grup(?:\s|$))/i.test(text))
+    return "";
   return text;
 }
 
@@ -159,11 +160,13 @@ export function normalizeIdentityPhone(value) {
   return digits;
 }
 
-export function resolveContactName(entry = {}, genericLabel = "Kontak tanpa nama") {
+export const ANONYMOUS_NAME = "Anonymous";
+
+export function resolveContactName(entry = {}, genericLabel = ANONYMOUS_NAME) {
   const saved = cleanContactName(entry.savedName ?? entry.saved_name);
   if (saved) return { name: saved, nameSource: "saved", rank: CONTACT_NAME_RANK.saved };
   const profile = cleanContactName(
-    entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.shortName ?? entry.displayName,
+    entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.verifiedName ?? entry.shortName ?? entry.displayName,
   );
   if (profile) return { name: profile, nameSource: "profile", rank: CONTACT_NAME_RANK.profile };
   // Directory rows created before saved/profile were separated carry one
@@ -171,7 +174,7 @@ export function resolveContactName(entry = {}, genericLabel = "Kontak tanpa nama
   const legacy = cleanContactName(entry.name);
   if (legacy) {
     const source = String(entry.source ?? "");
-    const savedSources = ["whatsapp_contact", "google_contact", "facebook_page"];
+    const savedSources = ["whatsapp_contact", "google_contact", "facebook_page", "phone_import"];
     const nameSource = savedSources.includes(source) ? "saved" : "profile";
     return { name: legacy, nameSource, rank: CONTACT_NAME_RANK[nameSource] };
   }
@@ -192,8 +195,9 @@ export function enrichDirectoryContact(entry = {}, channel = "") {
     channel: entry.channel ?? channel,
     savedName: cleanContactName(entry.savedName) || (resolved.nameSource === "saved" ? resolved.name : ""),
     profileName:
-      cleanContactName(entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.shortName) ||
-      (resolved.nameSource === "profile" ? resolved.name : ""),
+      cleanContactName(
+        entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.verifiedName ?? entry.shortName,
+      ) || (resolved.nameSource === "profile" ? resolved.name : ""),
     username: String(entry.username ?? entry.handle ?? "").replace(/^@/, ""),
     name: resolved.nameSource === "generic" ? "" : resolved.name,
     nameSource: resolved.nameSource,
@@ -281,7 +285,7 @@ export function directoryEntryView(entry, kind) {
   if (kind === "contacts") {
     return {
       id: entry.id,
-      name: resolveContactName(entry, "Tanpa nama").name,
+      name: resolveContactName(entry).name,
       contactMasked: maskPhone(entry.phone) || maskEmail(entry.email) || entry.handle || "",
       hasPhone: Boolean(entry.phone),
       hasEmail: Boolean(entry.email),
@@ -292,7 +296,7 @@ export function directoryEntryView(entry, kind) {
   }
   return {
     id: entry.id,
-    name: entry.name || "Tanpa nama",
+    name: entry.name || ANONYMOUS_NAME,
     memberCount: entry.memberCount ?? null,
     followerCount: entry.followerCount ?? null,
     description: String(entry.description ?? "").slice(0, 240),
@@ -300,4 +304,78 @@ export function directoryEntryView(entry, kind) {
     isOwner: Boolean(entry.isOwner),
     source: entry.source ?? "",
   };
+}
+
+/** Parse a phone address-book export (vCard .vcf or CSV nama,telepon).
+ * Saved names from the user's own phone outrank profile names. Local
+ * file only: nothing leaves the machine. */
+export function parsePhoneContacts(content, filename = "") {
+  const text = String(content ?? "").slice(0, 5_000_000);
+  const out = [];
+  const seen = new Set();
+  const push = (name, phoneRaw, email = "") => {
+    const phone = normalizeIdentityPhone(phoneRaw);
+    const savedName = cleanContactName(name);
+    if (!savedName || phone.length < 9 || seen.has(phone)) return;
+    seen.add(phone);
+    out.push({
+      id: `phone-import:${phone}`,
+      savedName,
+      profileName: "",
+      name: savedName,
+      phone,
+      email: String(email ?? "")
+        .trim()
+        .toLowerCase(),
+      handle: "",
+      source: "phone_import",
+    });
+  };
+  if (/BEGIN:VCARD/i.test(text) || /\.vcf$/i.test(filename)) {
+    for (const card of text.split(/BEGIN:VCARD/i).slice(1)) {
+      const unfolded = card.replace(/\r?\n[ \t]/g, "");
+      const fn = unfolded.match(/^FN[^:]*:(.+)$/im)?.[1]?.trim();
+      const n = unfolded
+        .match(/^N[^:]*:(.+)$/im)?.[1]
+        ?.split(";")
+        .filter(Boolean)
+        .reverse()
+        .join(" ")
+        .trim();
+      const email = unfolded.match(/^EMAIL[^:]*:(.+)$/im)?.[1]?.trim() ?? "";
+      for (const tel of unfolded.matchAll(/^TEL[^:]*:(.+)$/gim)) push(fn || n, tel[1], email);
+    }
+    return out;
+  }
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return out;
+  const split = (line) => {
+    const cells = [];
+    let cur = "";
+    let quoted = false;
+    for (const ch of line) {
+      if (ch === '"') quoted = !quoted;
+      else if ((ch === "," || ch === ";") && !quoted) {
+        cells.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    cells.push(cur.trim());
+    return cells;
+  };
+  const head = split(lines[0]).map((h) => h.toLowerCase());
+  const nameIdx = head.findIndex((h) => /nama|name|display/.test(h));
+  const phoneIdx = head.findIndex((h) => /telepon|phone|tel|mobile|wa|nomor|number/.test(h));
+  const emailIdx = head.findIndex((h) => /email/.test(h));
+  const start = nameIdx >= 0 || phoneIdx >= 0 ? 1 : 0;
+  for (const line of lines.slice(start)) {
+    const cells = split(line);
+    if (nameIdx >= 0 && phoneIdx >= 0) push(cells[nameIdx], cells[phoneIdx], emailIdx >= 0 ? cells[emailIdx] : "");
+    else if (cells.length >= 2) {
+      const phoneCell = cells.find((c) => c.replace(/\D/g, "").length >= 9);
+      const nameCell = cells.find((c) => c !== phoneCell && cleanContactName(c));
+      if (phoneCell && nameCell) push(nameCell, phoneCell);
+    }
+  }
+  return out;
 }
