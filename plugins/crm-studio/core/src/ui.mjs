@@ -171,7 +171,7 @@ dialog.crm-dialog button{min-height:44px}
 .progress div{height:100%;background:var(--accent)}
 @media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:visible}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
-.acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:var(--warm)}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}
+.acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:#ff9d9d}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 `;
@@ -198,7 +198,10 @@ var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campai
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
-var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:""};
+var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
+var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
+function pickerKind(src){return src==="whatsapp_group"||src==="telegram"?"groups":src==="whatsapp_contacts"||src==="telegram_contacts"||src==="google_contacts"?"contacts":""}
+function pickerChannel(src){return src.indexOf("whatsapp")===0?"whatsapp":src.indexOf("telegram")===0?"telegram":src.indexOf("google")===0?"google":""}
 var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted"};
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
@@ -238,7 +241,7 @@ function askDialog(title,body,yesLabel){
 var lastClickedButton=null,lastClickAt=0;
 if(document.addEventListener)document.addEventListener("click",function(e){
   var b=e.target&&e.target.closest?e.target.closest("button"):null;
-  if(b){lastClickedButton=b;lastClickAt=Date.now()}
+  if(b){lastClickedButton=b;lastClickAt=Date.now();b.dataset.wasBusy=b.getAttribute("aria-busy")==="true"?"1":""}
 },true);
 function markReady(){window.__crmReady=true;if(window.__crmBootTimer)clearTimeout(window.__crmBootTimer)}
 function showRetry(message){
@@ -259,7 +262,7 @@ async function logout(){
 async function api(path,opts){
   opts=opts||{};
   var busyBtn=(lastClickedButton&&Date.now()-lastClickAt<1500&&document.contains(lastClickedButton))?lastClickedButton:null;
-  if(busyBtn&&busyBtn.getAttribute("aria-busy")==="true")return {error:"busy",_status:0};
+  if(busyBtn&&busyBtn.dataset.wasBusy==="1")return {error:"busy",_status:0};
   var busyWasDisabled=false;
   if(busyBtn){busyWasDisabled=busyBtn.disabled;busyBtn.disabled=true;busyBtn.setAttribute("aria-busy","true");lastClickedButton=null}
   var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
@@ -511,27 +514,55 @@ async function renderDatabase(){
     '<button class="plain danger" id="scrapeDeleteBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Hapus Batch ('+unsaved.length+')</button></div></div>'+
     '<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Nama</th><th scope="col">Alamat atau kota</th><th scope="col">Telepon atau email</th><th scope="col" class=num>Skor</th><th scope="col">Status</th></tr></thead><tbody>'+previewRows+"</tbody></table></div></div>";
   }
+  var acctDataEarly=r.connectedAccounts||{accounts:[],limit:1};
+  var pickKind=pickerKind(scrapeFormState.sourceChannel),pickChan=pickerChannel(scrapeFormState.sourceChannel);
+  var pickAcct=pickChan?(acctDataEarly.accounts.filter(function(a){return a.channel===pickChan&&a.connected})[0]||acctDataEarly.accounts.filter(function(a){return a.channel===pickChan})[0]):null;
+  var pickerHtml="";
+  if(pickKind){
+    var pickTitle=pickKind==="groups"?"Daftar grup":"Kontak di luar grup";
+    if(!pickAcct||!pickAcct.connected){
+      pickerHtml='<div class="card" style="margin:14px 0"><h3>'+pickTitle+'</h3><p class="err"><b>Belum terhubung.</b> Tautkan dulu, lalu daftar tampil di sini.</p><button class="plain" type="button" data-acct-link="'+pickChan+'">Tautkan di Setting</button></div>';
+    }else{
+      var selCount=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length;
+      var entryRows=scrapePicker.entries.map(function(e){
+        var meta=pickKind==="groups"?((e.memberCount!=null?e.memberCount+" anggota":"")+(e.isAdmin?" · Admin":e.isOwner?" · Pemilik":"")):(e.contactMasked||"Belum ada nomor atau email");
+        return '<label class="acct-entry"><input type="checkbox" class="row-check pick-check" value="'+esc(e.id)+'" data-pick-name="'+esc(e.name)+'"'+(scrapePicker.selected[e.id]?" checked":"")+' aria-label="Pilih '+esc(e.name)+'"><span class="grow"><span class="nm">'+esc(e.name)+'</span><br><span class="mt">'+esc(meta)+"</span></span></label>";
+      }).join("");
+      pickerHtml='<div class="card" style="margin:14px 0"><h3>'+pickTitle+" ("+scrapePicker.total+")</h3>"+
+      '<label for="pickSearch">Cari '+(pickKind==="groups"?"grup":"kontak")+'</label><input id="pickSearch" value="'+esc(scrapePicker.query)+'" placeholder="Nama '+(pickKind==="groups"?"grup":"kontak")+'">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="plain" type="button" id="pickSearchBtn">Cari</button><button class="plain" type="button" id="pickSyncBtn">Sinkronkan '+(pickKind==="groups"?"grup":"kontak")+'</button></div>'+
+      '<label><input type="checkbox" id="pickAll" style="width:auto;min-height:auto"'+(scrapePicker.allFiltered?" checked":"")+'> Pilih semua hasil filter ('+scrapePicker.total+')</label>'+
+      '<p class="muted" id="pickCount" aria-live="polite">'+(scrapePicker.allFiltered?scrapePicker.total+" terpilih, semua hasil filter":selCount+" terpilih")+"</p>"+
+      (scrapePicker.msg?'<p class="muted" aria-live="polite">'+esc(scrapePicker.msg)+"</p>":"")+
+      (entryRows?'<div class="acct-entries">'+entryRows+"</div>":'<div class="empty">'+(scrapePicker.loading?"Memuat daftar…":"Belum ada daftar tersinkron. Tekan Sinkronkan.")+"</div>")+
+      "</div>";
+    }
+  }
   var left=identityPanel(r.identity,"Scrape Data",
-    '<label for="sourceChannel">Sumber scrape</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
+    '<label for="sourceChannel">Sumber scrape</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="whatsapp_contacts"'+(scrapeFormState.sourceChannel==="whatsapp_contacts"?" selected":"")+'>WhatsApp kontak</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram grup</option><option value="telegram_contacts"'+(scrapeFormState.sourceChannel==="telegram_contacts"?" selected":"")+'>Telegram kontak</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="google_contacts"'+(scrapeFormState.sourceChannel==="google_contacts"?" selected":"")+'>Google kontak</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
     '<label for="groupChannel">Grup atau kota</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
+    pickerHtml+
     '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya">'+esc(scrapeFormState.description)+'</textarea>'+
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
     '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Risiko saya tanggung</label>'+
     '<p id="scrapeMsg" class="'+esc(scrapeFormState.messageClass)+'" aria-live="polite">'+esc(scrapeFormState.message)+'</p><button class="primary" id="scrapeBtn" type="button">Scrape</button>');
 
-  var acctData=r.connectedAccounts||{accounts:[],limit:1};
+  var acctData=acctDataEarly;
   var kindLabels={contacts:"Kontak",groups:"Grup",channels:"Channel"};
   var acctRows=acctData.accounts.map(function(a){
     var counts=a.counts||{contacts:0,groups:0,channels:0};
     var buttons=["contacts","groups","channels"].map(function(kind){
       return '<button class="plain" type="button" data-acct-kind="'+kind+'" data-acct-channel="'+a.channel+'" data-acct-id="'+a.id+'">'+kindLabels[kind]+" ("+(counts[kind]||0)+")</button>";
     }).join("");
+    if(!a.connected){
+      return '<div class="acct-row off"><button class="acct-head" type="button" data-acct-toggle="'+a.channel+'" aria-expanded="false" aria-controls="acctBody-'+a.channel+'" aria-label="'+esc(a.channelName)+", "+esc(a.statusLabel)+'. Buka detail"><span class="name">'+esc(a.channelName)+'</span><span class="acct-status off">'+esc(a.statusLabel)+'</span><span class="acct-chev" aria-hidden="true">›</span></button>'+
+      '<div class="acct-body" id="acctBody-'+a.channel+'" hidden><div class="sub">'+esc(a.accountLabel||a.label||"")+" · batas "+a.limit+' akun</div><button class="plain" type="button" data-acct-link="'+a.channel+'">Tautkan di Setting</button></div></div>';
+    }
     return '<div class="acct-row"><div class="top"><div><div class="name">'+esc(a.channelName)+'</div><div class="sub">'+esc(a.accountLabel||a.label||"")+" · batas "+a.limit+" akun</div>"+
     (a.syncedAt?'<div class="sub">Sinkron terakhir '+new Date(a.syncedAt).toLocaleString("id-ID")+"</div>":"")+
-    '</div><span class="acct-status '+(a.connected?"on":"off")+'">'+esc(a.statusLabel)+"</span></div>"+
+    '</div><span class="acct-status on">'+esc(a.statusLabel)+"</span></div>"+
     '<div class="acct-actions">'+buttons+
-    (a.connected?'<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'
-      :'<button class="plain" type="button" data-acct-link="'+a.channel+'">Tautkan di Setting</button>')+
+    '<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'+
     "</div></div>";
   }).join("");
   var acctDetailHtml="";
@@ -556,7 +587,6 @@ async function renderDatabase(){
     "</div>";
   }
   var acctPanel='<section class="acct-panel" aria-label="Akun Terhubung"><h2>Akun Terhubung</h2>'+
-  '<p class="muted">Batas paket '+acctData.limit+' akun per channel. Sinkronkan membaca kontak, grup, dan channel tanpa mengirim pesan.</p>'+
   '<p id="acctMsg" class="'+esc(accountSel.msgClass)+'" aria-live="polite">'+esc(accountSel.msg)+"</p>"+
   '<div class="acct-list">'+acctRows+"</div>"+acctDetailHtml+"</section>";
   left=acctPanel+left;
@@ -652,14 +682,72 @@ async function renderDatabase(){
     if(res.error){$("segMsg").textContent="Gagal: "+plainError(res.error);return}
     renderDatabase();
   }});
+  async function loadScrapePicker(){
+    var kind=pickerKind(scrapeFormState.sourceChannel),chan=pickerChannel(scrapeFormState.sourceChannel);
+    if(!kind||!chan)return;
+    var acct=(acctData.accounts||[]).filter(function(a){return a.channel===chan&&a.connected})[0];
+    if(!acct)return;
+    scrapePicker.loading=true;
+    var scope=kind==="contacts"?"&scope=outside_group":"";
+    var res=await api("/v1/database/accounts/"+chan+"/"+encodeURIComponent(acct.id)+"/"+kind+"?q="+encodeURIComponent(scrapePicker.query||"")+"&limit=500"+scope);
+    scrapePicker.loading=false;
+    if(res.error){scrapePicker.msg="Gagal memuat daftar: "+(res.message||plainError(res.error));await renderDatabase();return}
+    scrapePicker.entries=res.entries||[];scrapePicker.total=res.total||0;
+    scrapePicker.loadedFor=scrapeFormState.sourceChannel+":"+acct.id+":"+scrapePicker.query;
+    scrapePicker.msg=res.total?res.total+(kind==="groups"?" grup":" kontak di luar grup")+" ditemukan. Pilih lalu tekan Scrape.":(res.error||"Daftar kosong. Tekan Sinkronkan.");
+    await renderDatabase();
+  }
+  var sourceSel=$("sourceChannel");
+  if(sourceSel)sourceSel.onchange=function(){
+    scrapeFormState.sourceChannel=sourceSel.value;
+    scrapeFormState.groupChannel=$("groupChannel")?$("groupChannel").value:"";
+    scrapeFormState.description=$("scrapeDesc")?$("scrapeDesc").value:"";
+    scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
+    renderDatabase();
+  };
+  if(pickerKind(scrapeFormState.sourceChannel)&&scrapePicker.loadedFor.indexOf(scrapeFormState.sourceChannel+":")!==0&&!scrapePicker.loading){
+    var pickAcctNow=(acctData.accounts||[]).filter(function(a){return a.channel===pickerChannel(scrapeFormState.sourceChannel)&&a.connected})[0];
+    if(pickAcctNow)setTimeout(loadScrapePicker,0);
+  }
+  var pickSearchBtn=$("pickSearchBtn");
+  if(pickSearchBtn)pickSearchBtn.onclick=function(){scrapePicker.query=$("pickSearch").value;scrapePicker.loadedFor="";loadScrapePicker()};
+  var pickSyncBtn=$("pickSyncBtn");
+  if(pickSyncBtn)pickSyncBtn.onclick=async function(){
+    var chan=pickerChannel(scrapeFormState.sourceChannel);
+    var acct=(acctData.accounts||[]).filter(function(a){return a.channel===chan&&a.connected})[0];
+    if(!acct)return;
+    pickSyncBtn.disabled=true;pickSyncBtn.setAttribute("aria-busy","true");pickSyncBtn.textContent="Menyinkronkan…";
+    var res=await api("/v1/database/accounts/"+chan+"/"+encodeURIComponent(acct.id)+"/sync",{method:"POST",body:{},timeout:180000});
+    scrapePicker.msg=res.error?("Gagal: "+(res.message||plainError(res.error))):res.verdict;
+    scrapePicker.loadedFor="";await loadScrapePicker();
+  };
+  var pickAll=$("pickAll");
+  if(pickAll)pickAll.onchange=function(){
+    scrapePicker.allFiltered=pickAll.checked;
+    if(pickAll.checked)scrapePicker.entries.forEach(function(e){scrapePicker.selected[e.id]=true});
+    var c=$("pickCount");if(c)c.textContent=pickAll.checked?scrapePicker.total+" terpilih, semua hasil filter":Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
+    document.querySelectorAll(".pick-check").forEach(function(x){x.checked=pickAll.checked||!!scrapePicker.selected[x.value]});
+  };
+  document.querySelectorAll(".pick-check").forEach(function(x){x.onchange=function(){
+    scrapePicker.selected[x.value]=x.checked;
+    if(!x.checked)scrapePicker.allFiltered=false;
+    var pa=$("pickAll");if(pa)pa.checked=scrapePicker.allFiltered;
+    var c=$("pickCount");if(c)c.textContent=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
+  }});
   $("scrapeBtn").onclick=async function(){
     var btn=$("scrapeBtn"),msg=$("scrapeMsg"),desc=$("scrapeDesc").value.trim();
-    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted",accountId:scrapeFormState.accountId||"",groupId:scrapeFormState.groupId||""};
-    if(!desc){msg.textContent="Isi perintah dan deskripsi dulu, misalnya cafe daerah Ketintang Surabaya.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
+    var pickIds=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]});
+    var pickNames=scrapePicker.entries.filter(function(e){return scrapePicker.selected[e.id]}).map(function(e){return e.name});
+    var isPicker=!!pickerKind($("sourceChannel").value);
+    var pickAcct=(acctData.accounts||[]).filter(function(a){return a.channel===pickerChannel($("sourceChannel").value)&&a.connected})[0];
+    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:pickNames.length?pickNames.join(", "):$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted",accountId:pickAcct?pickAcct.id:(scrapeFormState.accountId||""),groupId:pickIds[0]||scrapeFormState.groupId||"",groupIds:pickerKind($("sourceChannel").value)==="groups"?pickIds:[],contactIds:pickerKind($("sourceChannel").value)==="contacts"?pickIds:[],contactScope:scrapePicker.allFiltered?(pickerKind($("sourceChannel").value)==="contacts"?"all_filtered":""):""};
+    if(isPicker&&!pickIds.length&&!scrapePicker.allFiltered){msg.textContent=pickerKind(scrapeFormState.sourceChannel)==="groups"?"Pilih grup dari daftar dulu, lalu tekan Scrape.":"Pilih kontak dari daftar dulu, lalu tekan Scrape.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
+    if(!desc&&!isPicker){msg.textContent="Isi perintah dan deskripsi dulu, misalnya cafe daerah Ketintang Surabaya.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
+    if(!desc)desc=pickNames.join(", ")||scrapeFormState.sourceChannel;
     btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Mencari…";
     msg.textContent=scrapeFormState.sourceChannel==="maps"||scrapeFormState.sourceChannel==="google"?"Mencari tempat…":"Menjalankan scrape…";msg.className="muted";
     var kind=scrapeFormState.sourceChannel==="maps"?"maps":"social";
-    var res=await api("/v1/database/scrape",{method:"POST",timeout:180000,body:{kind:kind,sourceChannel:scrapeFormState.sourceChannel,groupChannel:scrapeFormState.groupChannel,description:desc,query:desc,city:scrapeFormState.groupChannel,force:scrapeFormState.force,riskAck:scrapeFormState.risk,url:desc,preview:true,accountId:scrapeFormState.accountId||"",groupId:scrapeFormState.groupId||""}});
+    var res=await api("/v1/database/scrape",{method:"POST",timeout:180000,body:{kind:kind,sourceChannel:scrapeFormState.sourceChannel,groupChannel:scrapeFormState.groupChannel,description:desc,query:desc,city:scrapeFormState.groupChannel,force:scrapeFormState.force,riskAck:scrapeFormState.risk,url:desc,preview:true,accountId:scrapeFormState.accountId||"",groupId:scrapeFormState.groupId||"",groupIds:scrapeFormState.groupIds||[],contactIds:scrapeFormState.contactIds||[],contactScope:scrapeFormState.contactScope||"",contactQuery:scrapePicker.query||""}});
     btn.disabled=false;btn.removeAttribute("aria-busy");btn.textContent="Scrape";
     if(res.error||!res.job){msg.textContent="Gagal: "+plainError(res.error||"")+". Form tetap tersimpan, tekan Scrape untuk coba lagi.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
     var job=res.job;
@@ -669,6 +757,12 @@ async function renderDatabase(){
     await renderDatabase();
   };
 
+  document.querySelectorAll("button[data-acct-toggle]").forEach(function(b){b.onclick=function(){
+    var body=document.getElementById("acctBody-"+b.dataset.acctToggle);
+    var open=b.getAttribute("aria-expanded")==="true";
+    b.setAttribute("aria-expanded",open?"false":"true");
+    if(body)body.hidden=open;
+  }});
   document.querySelectorAll("button[data-acct-link]").forEach(function(b){b.onclick=function(){page="setting";settingTab="channel";channelTab=b.dataset.acctLink;renderRail();renderPage()}});
   document.querySelectorAll("button[data-acct-sync]").forEach(function(b){b.onclick=async function(){
     b.disabled=true;b.setAttribute("aria-busy","true");b.textContent="Menyinkronkan…";

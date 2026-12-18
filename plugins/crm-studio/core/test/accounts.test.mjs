@@ -94,7 +94,14 @@ test("capability catalog covers all channels honestly", () => {
   assert.equal(ACCOUNT_CAPABILITIES.instagram.contacts.state, "unsupported_official");
   assert.equal(ACCOUNT_CAPABILITIES.google.contacts.state, "needs_permission");
   assert.equal(maskPhone("6281200001111"), "+628•••1111");
-  assert.ok(appHtml().includes("Akun Terhubung"));
+  const html = appHtml();
+  assert.ok(html.includes("Akun Terhubung"));
+  // Unconnected accounts start collapsed: red status, chevron head, hidden body.
+  assert.ok(html.includes("data-acct-toggle"));
+  assert.ok(html.includes('aria-expanded="false"'));
+  assert.ok(html.includes(".acct-status.off{color:#ff9d9d}"));
+  assert.ok(html.includes("acct-body"));
+  assert.ok(html.includes("body.hidden=open"));
 });
 
 test("WAHA new session enables NOWEB store and existing session migrates without logout", async () => {
@@ -190,6 +197,30 @@ test("sync, masked directory, candidates dedupe, group scrape preview", async ()
   assert.equal(scrape.state, "preview");
   assert.equal(scrape.found, 2);
   assert.equal(runtime.data.leads.length, 0);
+
+  const outside = runtime.accountDirectoryView("whatsapp", "whatsapp-1", "contacts", { scope: "outside_group" }, OWNER);
+  assert.equal(outside.total, 3);
+  const contactScrape = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_contacts",
+    description: "Kontak di luar grup",
+    accountId: "whatsapp-1",
+    contactScope: "all_filtered",
+    preview: true,
+  });
+  assert.equal(contactScrape.state, "preview");
+  assert.equal(contactScrape.found, 2);
+  assert.match(contactScrape.reason, /di luar grup/);
+  assert.equal(runtime.data.leads.length, 0);
+
+  const multiGroup = await runtime.scrapeStart({
+    sourceChannel: "whatsapp_group",
+    description: "Dua grup",
+    accountId: "whatsapp-1",
+    groupIds: ["120363@g.us", "120363@g.us"],
+    preview: true,
+  });
+  assert.equal(multiGroup.state, "preview");
+  assert.equal(multiGroup.found, 2);
 
   const channelScrape = await runtime.scrapeStart({
     sourceChannel: "whatsapp_channel",

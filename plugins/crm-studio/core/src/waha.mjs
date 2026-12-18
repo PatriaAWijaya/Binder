@@ -372,6 +372,8 @@ export class WahaManager {
       }
     }
     contacts = [...byPhone.values()];
+    const meRes = await this.#requestResult(`/api/sessions/${enc}`);
+    const meDigits = String(meRes.data?.me?.id ?? "").replace(/\D/g, "");
     const groups = groupsRaw
       .map((g) => ({
         id: String(g.id ?? ""),
@@ -379,6 +381,15 @@ export class WahaManager {
         memberCount: g.size ?? g.participants?.length ?? null,
         description: g.desc ?? "",
         isOwner: Boolean(g.owner),
+        isAdmin: Boolean(
+          g.owner ||
+            (g.participants ?? []).some(
+              (part) =>
+                part.admin &&
+                (String(part.phoneNumber ?? "").replace(/\D/g, "") === meDigits ||
+                  String(part.id ?? "").replace(/\D/g, "") === meDigits),
+            ),
+        ),
         source: "whatsapp_group",
       }))
       .filter((g) => g.id);

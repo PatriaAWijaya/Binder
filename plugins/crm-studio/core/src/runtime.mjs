@@ -383,7 +383,22 @@ export const SCRAPE_CHANNELS = Object.freeze({
   whatsapp_group: {
     name: "WhatsApp grup",
     route: "waha",
-    nextStep: "Tautkan WhatsApp di Setting Channel, lalu isi nama grup. Hanya grup sendiri dengan dasar izin.",
+    nextStep: "Tautkan WhatsApp di Setting Channel, lalu pilih grup dari daftar. Hanya grup sendiri dengan dasar izin.",
+  },
+  whatsapp_contacts: {
+    name: "WhatsApp kontak",
+    route: "waha",
+    nextStep: "Tautkan WhatsApp di Setting Channel, sinkronkan, lalu pilih kontak di luar grup dari daftar.",
+  },
+  telegram_contacts: {
+    name: "Telegram kontak",
+    route: "official",
+    nextStep: "Tempel token bot di Setting Channel, sinkronkan, lalu pilih kontak yang pernah berinteraksi dengan bot.",
+  },
+  google_contacts: {
+    name: "Google kontak",
+    route: "official",
+    nextStep: "Tautkan Google di Setting Channel dengan izin Kontak, sinkronkan, lalu pilih kontak dari daftar.",
   },
   whatsapp_channel: {
     name: "WhatsApp channel",
@@ -1477,7 +1492,10 @@ Lead: ${JSON.stringify(summary)}`,
           overLimit: Boolean(account.overLimit),
           capability: accountCapability(def.id),
           syncedAt: cache?.syncedAt ?? null,
-          counts: cache?.counts ?? { contacts: 0, groups: 0, channels: 0 },
+          counts: {
+            ...(cache?.counts ?? { contacts: 0, groups: 0, channels: 0 }),
+            outsideContacts: (cache?.contacts ?? []).filter((c) => c.source !== "whatsapp_group_participant").length,
+          },
           errors: cache?.errors ?? {},
           verdict: cache?.verdict ?? null,
         });
@@ -1634,12 +1652,22 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   /** Masked, searchable directory page for one account and kind. */
-  accountDirectoryView(channel, accountId, kind, { query = "", limit = 200, offset = 0 } = {}, entitlement = null) {
+  accountDirectoryView(
+    channel,
+    accountId,
+    kind,
+    { query = "", limit = 200, offset = 0, scope = "" } = {},
+    entitlement = null,
+  ) {
     this.#directoryAccount(channel, accountId, entitlement ?? { state: "owner" });
     if (!ACCOUNT_KINDS.includes(kind))
       throw Object.assign(new Error("account_kind_unknown"), { plainMessage: "Jenis daftar tidak dikenal." });
     const cache = this.data.accountDirectory?.[accountId] ?? null;
-    const all = cache?.[kind] ?? [];
+    const rawAll = cache?.[kind] ?? [];
+    const all =
+      kind === "contacts" && scope === "outside_group"
+        ? rawAll.filter((entry) => entry.source !== "whatsapp_group_participant")
+        : rawAll;
     const needle = String(query).trim().toLowerCase();
     const filtered = needle
       ? all.filter((entry) =>
@@ -1661,7 +1689,7 @@ Lead: ${JSON.stringify(summary)}`,
         .slice(start, start + size)
         .map((entry) =>
           kind === "contacts"
-            ? { ...directoryEntryView(entry, kind), id: `idx:${all.indexOf(entry)}` }
+            ? { ...directoryEntryView(entry, kind), id: `idx:${rawAll.indexOf(entry)}` }
             : directoryEntryView(entry, kind),
         ),
       error: cache?.errors?.[kind] ?? cache?.errors?.sync ?? null,
@@ -2362,6 +2390,10 @@ Lead: ${JSON.stringify(summary)}`,
     preview = false,
     accountId = "",
     groupId = "",
+    groupIds = [],
+    contactIds = [],
+    contactScope = "",
+    contactQuery = "",
   } = {}) {
     const channel = SCRAPE_CHANNELS[sourceChannel] ? sourceChannel : kind === "maps" ? "maps" : "google";
     const catalog = SCRAPE_CHANNELS[channel];
@@ -2465,7 +2497,11 @@ Lead: ${JSON.stringify(summary)}`,
         for (const phone of phones) rows.push({ name: "", phone, email: "" });
         return finish("done", rows.length ? null : "Halaman terbaca, tidak ada telepon atau email publik.", rows);
       }
-      if (provider === "apify" || (this.#secrets.apifyToken && settings.actor)) {
+      if (
+        !channel.startsWith("whatsapp_") &&
+        !channel.endsWith("_contacts") &&
+        (provider === "apify" || (this.#secrets.apifyToken && settings.actor))
+      ) {
         const token = this.#secrets.apifyToken;
         const actor = settings.actor;
         if (!token || !actor) {
@@ -2584,55 +2620,109 @@ Lead: ${JSON.stringify(summary)}`,
           "Channel WhatsApp terpilih. WhatsApp tidak memberi daftar pengikut channel, jadi anggota channel tidak bisa dijadikan kandidat. Pilih grup atau kontak dari panel Akun Terhubung.",
         );
       }
+      if (channel === "whatsapp_contacts" || channel === "telegram_contacts" || channel === "google_contacts") {
+        const acctChannel = channel.replace("_contacts", "");
+        const rowsAccount = this.#channelAccountRows(acctChannel);
+        const account = rowsAccount.find((r) => r.id === accountId) ?? rowsAccount[0];
+        const cache = account ? this.data.accountDirectory?.[account.id] : null;
+        if (!cache?.contacts?.length)
+          return finish(
+            "waiting_provider",
+            `Belum ada kontak ${SCRAPE_CHANNELS[channel].name} tersinkron. ${catalog.nextStep}`,
+          );
+        const outside = cache.contacts.filter((c) => c.source !== "whatsapp_group_participant");
+        let selected;
+        if (contactScope === "outside_group" || contactScope === "all_filtered") {
+          const needle = String(contactQuery || "")
+            .trim()
+            .toLowerCase();
+          selected = outside.filter(
+            (c) => !needle || `${c.name ?? ""} ${c.handle ?? ""}`.toLowerCase().includes(needle),
+          );
+        } else {
+          const wanted = new Set((Array.isArray(contactIds) ? contactIds : []).map(String).slice(0, 500));
+          selected = cache.contacts.filter((c, index) => wanted.has(String(c.id)) || wanted.has(`idx:${index}`));
+        }
+        if (!selected.length) return finish("waiting_provider", "Pilih kontak dari daftar dulu, lalu tekan Scrape.");
+        const seen = new Set();
+        const rows = [];
+        for (const contact of selected) {
+          const phone = String(contact.phone ?? "").replace(/\D/g, "");
+          const email = String(contact.email ?? "")
+            .trim()
+            .toLowerCase();
+          const key = phone || email || String(contact.id);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          rows.push({
+            name: contact.name || contact.handle || "Kontak tanpa nama",
+            phone,
+            email,
+            category: SCRAPE_CHANNELS[channel].name,
+            handle: contact.handle ?? "",
+            score: phone || email ? 60 : 20,
+            externalId: `${acctChannel}:${contact.id}`,
+            provenance: { source: contact.source ?? channel, accountId: account.id },
+          });
+          if (rows.length >= 500) break;
+        }
+        return finish(
+          "done",
+          `${rows.length} kontak di luar grup masuk pratinjau kandidat${selected.length > rows.length ? ` dari ${selected.length} terpilih, batas 500 per scrape` : ""}. Periksa lalu tekan Simpan Leads. Tidak ada pesan terkirim.`,
+          rows,
+        );
+      }
       if (channel === "whatsapp_group") {
         if (!this.#waha?.bundled) return finish("waiting_provider", catalog.nextStep);
         const status = await this.refreshWahaStatus().catch(() => null);
         if (!status?.connected) return finish("waiting_provider", catalog.nextStep);
         const rowsAccount = this.#channelAccountRows("whatsapp");
         const account = rowsAccount.find((r) => r.id === accountId) ?? rowsAccount[0];
-        let targetId = String(groupId || "");
-        if (!targetId) {
+        let targetIds = (Array.isArray(groupIds) ? groupIds : []).map(String).filter(Boolean).slice(0, 50);
+        if (!targetIds.length && groupId) targetIds = [String(groupId)];
+        if (!targetIds.length) {
           const cache = this.data.accountDirectory?.[account.id];
           const wanted = String(groupChannel || description || query)
             .trim()
             .toLowerCase();
           const hit = (cache?.groups ?? []).find((g) => g.name.toLowerCase() === wanted);
-          targetId = hit?.id ?? "";
+          if (hit) targetIds = [hit.id];
         }
-        if (!targetId)
-          return finish(
-            "waiting_provider",
-            "Pilih grup dari panel Akun Terhubung dulu, lalu tekan Scrape. Nama grup saja belum cukup karena nama bisa sama.",
-          );
+        if (!targetIds.length)
+          return finish("waiting_provider", "Pilih grup dari daftar grup di form scrape dulu, lalu tekan Scrape.");
         try {
-          const { participants, selfAdmin } = await this.#waha.groupParticipants(
-            targetId,
-            account.session ?? "crm-studio",
-          );
-          if (!selfAdmin && !riskAck)
-            return finish(
-              "waiting_risk_ack",
-              "Akun ini bukan admin grup tersebut. Centang Risiko saya tanggung hanya bila kamu punya izin jelas dari pengelola grup, lalu tekan Scrape lagi.",
-            );
           const seenPhones = new Set();
           const rows = [];
-          for (const participant of participants) {
-            if (!participant.phone || seenPhones.has(participant.phone)) continue;
-            seenPhones.add(participant.phone);
-            rows.push({
-              name: `Anggota grup ${maskPhone(participant.phone)}`,
-              phone: participant.phone,
-              email: "",
-              category: "WhatsApp grup",
-              score: 50,
-              externalId: `whatsapp:${participant.phone}`,
-              provenance: { source: "whatsapp_group", accountId: account.id, groupId: targetId },
-            });
+          const cacheGroups = this.data.accountDirectory?.[account.id]?.groups ?? [];
+          for (const targetId of targetIds) {
+            const { participants, selfAdmin } = await this.#waha.groupParticipants(
+              targetId,
+              account.session ?? "crm-studio",
+            );
+            if (!selfAdmin && !riskAck)
+              return finish(
+                "waiting_risk_ack",
+                "Akun ini bukan admin salah satu grup terpilih. Centang Risiko saya tanggung hanya bila kamu punya izin jelas dari pengelola grup, lalu tekan Scrape lagi.",
+              );
+            const groupName = cacheGroups.find((g) => g.id === targetId)?.name ?? "";
+            for (const participant of participants) {
+              if (!participant.phone || seenPhones.has(participant.phone)) continue;
+              seenPhones.add(participant.phone);
+              rows.push({
+                name: `Anggota grup ${maskPhone(participant.phone)}`,
+                phone: participant.phone,
+                email: "",
+                category: "WhatsApp grup",
+                score: 50,
+                externalId: `whatsapp:${participant.phone}`,
+                provenance: { source: "whatsapp_group", accountId: account.id, groupId: targetId, groupName },
+              });
+            }
           }
           return finish(
             "done",
             rows.length
-              ? `${rows.length} anggota grup dengan nomor terbaca. Periksa kandidat lalu tekan Simpan Leads. Tidak ada pesan terkirim.`
+              ? `${rows.length} anggota dari ${targetIds.length} grup dengan nomor terbaca. Periksa kandidat lalu tekan Simpan Leads. Tidak ada pesan terkirim.`
               : "Grup terbaca, tetapi tidak ada nomor anggota yang bisa dijadikan kandidat.",
             rows.slice(0, 500),
           );
