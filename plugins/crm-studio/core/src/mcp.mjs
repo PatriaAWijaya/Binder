@@ -101,9 +101,20 @@ export const MCP_PLUGINS = Object.freeze({
         run: (runtime, args) => runtime.tagLead(args.leadId, args.tag),
       },
       score_lead: {
-        description: "Score a lead from contact completeness (phone/email/website/city/category).",
-        inputSchema: obj({ leadId: str }, ["leadId"]),
-        run: (runtime, args) => runtime.scoreLead(args.leadId),
+        description: "Transparent lead score 0-100: fit, contact, decaying activity, plain reasons and missing data.",
+        inputSchema: obj({ leadId: str, targetCategory: str, targetCity: str }, ["leadId"]),
+        run: (runtime, args) => runtime.scoreLead(args.leadId, args),
+      },
+      priority_queue: {
+        description:
+          "Reachable leads ranked by transparent score with plain verdict and reasons. Blocked leads excluded.",
+        inputSchema: obj({ limit: num }),
+        run: (runtime, args) => ({ queue: runtime.priorityQueue(args.limit ?? 50) }),
+      },
+      refresh_segments: {
+        description: "Recompute scores and dynamic segment membership from current lead data.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.refreshSegments(),
       },
     },
   },
@@ -124,6 +135,21 @@ export const MCP_PLUGINS = Object.freeze({
         description: "Move a lead to a funnel stage: cold/warm/hot/tunda/blokir/tidak_valid.",
         inputSchema: obj({ leadId: str, stage: str }, ["leadId", "stage"]),
         run: (runtime, args) => runtime.advanceStage(args.leadId, args.stage),
+      },
+      list_tasks: {
+        description: "Pending follow-up tasks from replies, sequence manual steps, and workflows, earliest due first.",
+        inputSchema: obj({ state: str }),
+        run: (runtime, args) => ({ tasks: runtime.listTasks(args.state ?? "pending") }),
+      },
+      complete_task: {
+        description: "Complete a follow-up task. Completing a sequence task advances that enrollment. Idempotent.",
+        inputSchema: obj({ taskId: str }, ["taskId"]),
+        run: (runtime, args) => runtime.completeTask(args.taskId),
+      },
+      mark_closing: {
+        description: "Mark a lead as closing for funnel analytics. Idempotent.",
+        inputSchema: obj({ leadId: str }, ["leadId"]),
+        run: (runtime, args) => runtime.markClosing(args.leadId),
       },
       summarize_thread: {
         description: "Summarize a lead conversation: counts, last inbound/outbound.",
@@ -210,7 +236,17 @@ export const MCP_PLUGINS = Object.freeze({
       create_campaign: {
         description:
           "Create a campaign from a segment or lead ids. First batch needs human UI approval before any send.",
-        inputSchema: obj({ name: str, segmentId: str, channel: str, template: str }, ["name"]),
+        inputSchema: obj(
+          {
+            name: str,
+            segmentId: str,
+            channel: str,
+            template: str,
+            steps: { type: "array", items: { type: "object" } },
+            autoSendApproved: { type: "boolean" },
+          },
+          ["name"],
+        ),
         run: (runtime, args) => runtime.createCampaign(args),
       },
       start_campaign: {
@@ -233,6 +269,31 @@ export const MCP_PLUGINS = Object.freeze({
         description: "Campaign recipient/draft/queue/sent/failed/held counts.",
         inputSchema: obj({ campaignId: str }, ["campaignId"]),
         run: (runtime, args) => runtime.campaignStats(args.campaignId),
+      },
+      workflow_analytics: {
+        description:
+          "Sequence funnel per campaign and step: entered, sent, replied, interested, closing, stopped, held reasons, A/B verdict.",
+        inputSchema: obj({ campaignId: str }),
+        run: (runtime, args) => runtime.workflowAnalytics(args.campaignId ?? null),
+      },
+      create_workflow: {
+        description:
+          "Create trigger-action workflow: lead_created, reply_minat, score_gte, segment_enter to create_task, draft_followup, add_to_segment, or enroll_campaign (approved rule required).",
+        inputSchema: obj(
+          {
+            name: str,
+            trigger: str,
+            action: str,
+            threshold: num,
+            segmentId: str,
+            campaignId: str,
+            taskTitle: str,
+            template: str,
+            approved: { type: "boolean" },
+          },
+          ["name", "trigger", "action"],
+        ),
+        run: (runtime, args) => runtime.createWorkflow(args),
       },
       kill_switch_on: {
         description: "Turn Stop Sending on: all sends hold, running campaigns pause. Turning it off is UI-only.",

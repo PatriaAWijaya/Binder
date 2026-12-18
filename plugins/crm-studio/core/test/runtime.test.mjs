@@ -240,11 +240,12 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     const send = (await call("crm-channels", "send_whatsapp", { leadId: leads[0].id, text: "Halo" })).data;
     assert.equal(send.ok, false);
 
-    // Chat: reply moves Cold to Warm; opt-out blocks and holds queue.
+    // Chat: price reply classified tanya_harga moves lead to Hot; opt-out blocks.
     const reply = (await call("crm-memory", "log_reply", { leadId: leads[0].id, text: "Menarik, info harga?" })).data;
     assert.equal(reply.optedOut, false);
     const history = (await call("crm-memory", "get_lead_history", { leadId: leads[0].id })).data;
-    assert.equal(history.lead.stage, "warm");
+    assert.equal(reply.classification.class, "tanya_harga");
+    assert.equal(history.lead.stage, "hot");
     const optout = (await call("crm-memory", "log_reply", { leadId: leads[1].id, text: "STOP" })).data;
     assert.equal(optout.optedOut, true);
     const blocked = (await call("crm-memory", "get_lead_history", { leadId: leads[1].id })).data;
@@ -291,9 +292,9 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
       body: { tab: "queue", values: { intervalMinSeconds: 121, intervalMaxSeconds: 120 } },
     });
     assert.equal(invalidQueue.body.error, "queue_interval_min_gt_max");
-    const exportedWarm = await api(`/v1/database/export?stage=warm&campaignId=${campaign.id}`, { token });
+    const exportedWarm = await api(`/v1/database/export?stage=hot&campaignId=${campaign.id}`, { token });
     assert.match(exportedWarm.body.text, /Warung Sintetis A/);
-    const exportedNone = await api(`/v1/database/export?stage=hot&campaignId=${campaign.id}`, { token });
+    const exportedNone = await api(`/v1/database/export?stage=warm&campaignId=${campaign.id}`, { token });
     assert.doesNotMatch(exportedNone.body.text, /Warung Sintetis A/);
   } finally {
     await daemon.close();

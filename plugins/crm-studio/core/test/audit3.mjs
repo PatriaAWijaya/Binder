@@ -520,6 +520,88 @@ for (let round = 1; round <= 3; round += 1) {
       body: { name: "Audit", stage: "cold" },
     });
     R("Segmentasi database", segment.status === 201 || segment.body.segment?.leadIds?.length >= 1);
+    R(
+      "Segmen dinamis aturan skor status kontak",
+      segment.body.segment?.dynamic === true && segment.body.segment?.leadCount >= 1,
+    );
+    const dashPriority = await api("/v1/dashboard", { token: owner });
+    R(
+      "Skor transparan antrean prioritas Dashboard",
+      Array.isArray(dashPriority.body.priorityQueue) &&
+        dashPriority.body.priorityQueue.every((row) => row.reasons.length >= 1 && row.verdict.length > 0),
+    );
+    const seqCamp = await api("/v1/campaign", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: "Sequence Audit",
+        segmentId: segment.body.segment?.id,
+        channel: "whatsapp",
+        template: "Halo {name}",
+        autoSendApproved: true,
+        steps: [
+          { type: "message", text: "Halo {name}", variantB: "Halo {name}, mau info?" },
+          { type: "wait", waitDays: 2 },
+          { type: "task", taskTitle: "Tindak lanjut audit" },
+          { type: "message", text: "Lanjut {name}" },
+        ],
+      },
+    });
+    const seqRun = await api(`/v1/campaign/${seqCamp.body.campaign.id}/run`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    const campView = await api("/v1/campaign", { token: owner });
+    R(
+      "Sequence langkah tunggu tugas varian AB draf batch pertama",
+      seqCamp.status === 201 && seqRun.body.drafted >= 1 && seqRun.body.queued === 0,
+    );
+    R(
+      "Analitik workflow per langkah vonis awam",
+      campView.body.analytics?.campaigns?.some((row) => row.steps.length === 4 && row.verdict.length > 0),
+    );
+    const wf = await api("/v1/campaign/workflow", {
+      method: "POST",
+      token: owner,
+      body: { name: "Audit workflow", trigger: "reply_minat", action: "create_task", approved: true },
+    });
+    const wfNoApproval = await api("/v1/campaign/workflow", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: "Audit tanpa setuju",
+        trigger: "reply_minat",
+        action: "enroll_campaign",
+        campaignId: seqCamp.body.campaign.id,
+      },
+    });
+    R("Workflow pemicu aksi dan gerbang persetujuan", wf.status === 201 && wfNoApproval.status === 400);
+    const dbForReply = await api("/v1/database", { token: owner });
+    const replyLead = dbForReply.body.leads.find((lead) => lead.stage !== "blokir");
+    const classified = await api("/v1/chat/reply-log", {
+      method: "POST",
+      token: owner,
+      body: { leadId: replyLead.id, text: "Berapa harganya?" },
+    });
+    const campAfterReply = await api("/v1/campaign", { token: owner });
+    R(
+      "Klasifikasi balasan harga funnel tugas tindak lanjut",
+      classified.body.classification?.class === "tanya_harga" &&
+        campAfterReply.body.tasks.some((task) => task.title.includes("harga")),
+    );
+    const priceTask = campAfterReply.body.tasks.find((task) => task.title.includes("harga"));
+    const taskDone = await api(`/v1/campaign/tasks/${priceTask.id}/complete`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    const taskDoneAgain = await api(`/v1/campaign/tasks/${priceTask.id}/complete`, {
+      method: "POST",
+      token: owner,
+      body: {},
+    });
+    R("Tugas selesai idempoten", taskDone.body.task.state === "done" && taskDoneAgain.body.task.state === "done");
 
     // Campaign
     const segId = segment.body.segment?.id;
@@ -552,8 +634,8 @@ for (let round = 1; round <= 3; round += 1) {
     R(
       "Hapus campaign soft backend",
       delCamp.body.deleted === "soft" &&
-        campAfterDelete.body.campaigns.length === 0 &&
-        campAfterDelete.body.deletedCampaigns.length === 1,
+        !campAfterDelete.body.campaigns.some((item) => item.id === campId) &&
+        campAfterDelete.body.deletedCampaigns.some((item) => item.id === campId),
     );
     const restoreCamp = await api(`/v1/campaign/${campId}/restore`, { method: "POST", token: owner, body: {} });
     R("Pulihkan campaign", restoreCamp.body.restored === true);
@@ -1096,10 +1178,10 @@ for (let round = 1; round <= 3; round += 1) {
     R("Manager suspend user", suspend.body.entitlement.state === "suspended");
     const health = await api("/health", { token: owner });
     R(
-      "Health owner runtime + enam MCP 35 tools",
+      "Health owner runtime + enam MCP 42 tools",
       health.body.entitlement === "owner" &&
         health.body.runtime === "running" &&
-        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 35,
+        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 42,
     );
     const nonOwner = await signIn(`audit-logout-${round}@example.com`);
     const nonOwnerLogout = await api("/v1/auth/logout", { method: "POST", token: nonOwner, body: {} });

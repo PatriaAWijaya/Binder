@@ -1,0 +1,383 @@
+// Clean-room outreach workflow patterns for CRM Studio: transparent lead
+// scoring, dynamic segment rules, reply classification, sequence steps,
+// A/B variant assignment, send-health guard and funnel analytics.
+// Pure functions only. No data is invented: a missing field scores zero
+// and is named in `missing` with a plain Indonesian reason.
+
+const DAY = 86_400_000;
+
+function text(value) {
+  return String(value ?? "").trim();
+}
+function lower(value) {
+  return text(value).toLowerCase();
+}
+export function validPhoneValue(phone) {
+  return /^\+\d{9,15}$/.test(text(phone));
+}
+export function validEmailValue(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(email));
+}
+export function leadContactKeys(lead) {
+  const keys = [];
+  if (text(lead?.phone)) keys.push(`phone:${text(lead.phone)}`);
+  if (text(lead?.email)) keys.push(`email:${lower(lead.email)}`);
+  if (text(lead?.handle)) keys.push(`handle:${lower(lead.handle).replace(/^@/, "")}`);
+  for (const [channel, value] of Object.entries(lead?.socials ?? {})) {
+    if (text(value)) keys.push(`${channel}:${lower(value).replace(/^@/, "")}`);
+  }
+  return keys;
+}
+
+const SIGNAL_POINTS = Object.freeze({
+  closing: 35,
+  minat: 30,
+  tanya_harga: 20,
+  jadwal: 20,
+  balasan: 8,
+  tunda: 6,
+  tidak_minat: -10,
+  berhenti: -35,
+  terkirim_tanpa_balasan: -3,
+});
+
+/**
+ * Transparent 0-100 score: fit 0-40, contact 0-25, activity 0-35.
+ * Activity decays with a 14-day half-life and is zero after 60 days.
+ * Fit gate: no reachable contact caps at 39, weak fit caps at 49.
+ * `signals` are real recorded events only: [{ kind, at }].
+ */
+export function scoreLeadExplain(lead, { targetCategory = "", targetCity = "", signals = [], now = Date.now() } = {}) {
+  const reasons = [];
+  const missing = [];
+  let fit = 0;
+  const category = lower(lead?.category);
+  const city = lower(lead?.city);
+  if (targetCategory && category === lower(targetCategory)) {
+    fit += 18;
+    reasons.push(`Kategori ${lead.category} cocok dengan target (+18)`);
+  } else if (category) {
+    fit += 10;
+    reasons.push(`Kategori usaha tercatat: ${lead.category} (+10)`);
+  } else missing.push("Kategori usaha belum tercatat");
+  if (targetCity && city === lower(targetCity)) {
+    fit += 12;
+    reasons.push(`Kota ${lead.city} cocok dengan target (+12)`);
+  } else if (city) {
+    fit += 7;
+    reasons.push(`Kota tercatat: ${lead.city} (+7)`);
+  } else missing.push("Kota belum tercatat");
+  if (text(lead?.name)) {
+    fit += 5;
+    reasons.push("Nama usaha atau lead tercatat (+5)");
+  } else missing.push("Nama belum tercatat");
+  if (text(lead?.website) || text(lead?.handle) || Object.keys(lead?.socials ?? {}).length) {
+    fit += 5;
+    reasons.push("Ada situs atau akun sosial untuk dicek (+5)");
+  } else missing.push("Situs atau akun sosial belum tercatat");
+  fit = Math.min(40, fit);
+
+  let contact = 0;
+  if (validPhoneValue(lead?.phone)) {
+    contact += 15;
+    reasons.push("Nomor telepon formatnya valid (+15)");
+  } else missing.push("Nomor telepon valid belum ada");
+  if (validEmailValue(lead?.email)) {
+    contact += 7;
+    reasons.push("Email formatnya valid (+7)");
+  }
+  if (text(lead?.handle) || Object.keys(lead?.socials ?? {}).length) {
+    contact += 3;
+    reasons.push("Ada handle sosial (+3)");
+  }
+  if (text(lead?.address)) {
+    contact += 0;
+    reasons.push("Alamat tercatat");
+  }
+  contact = Math.min(25, contact);
+  const reachable = validPhoneValue(lead?.phone) || validEmailValue(lead?.email);
+
+  let activity = 0;
+  let lastSignalAt = null;
+  let sentWithoutReply = 0;
+  for (const signal of signals) {
+    const base = SIGNAL_POINTS[signal.kind];
+    if (base === undefined || !Number.isFinite(signal.at)) continue;
+    const ageDays = Math.max(0, (now - signal.at) / DAY);
+    if (ageDays > 60) continue;
+    if (signal.kind === "terkirim_tanpa_balasan") {
+      sentWithoutReply += 1;
+      if (sentWithoutReply > 3) continue;
+    }
+    const points = Math.round(base * 0.5 ** (ageDays / 14));
+    activity += points;
+    if (!lastSignalAt || signal.at > lastSignalAt) lastSignalAt = signal.at;
+    if (points !== 0) {
+      const label =
+        {
+          closing: "Sudah closing",
+          minat: "Membalas dengan minat",
+          tanya_harga: "Bertanya harga",
+          jadwal: "Membahas jadwal",
+          balasan: "Pernah membalas",
+          tunda: "Meminta ditunda",
+          tidak_minat: "Menyatakan tidak minat",
+          berhenti: "Meminta berhenti dihubungi",
+          terkirim_tanpa_balasan: "Pesan terkirim belum dibalas",
+        }[signal.kind] ?? signal.kind;
+      const when = ageDays < 1 ? "hari ini" : `${Math.floor(ageDays)} hari lalu`;
+      reasons.push(`${label} ${when} (${points > 0 ? "+" : ""}${points})`);
+    }
+  }
+  activity = Math.max(-35, Math.min(35, activity));
+  if (!signals.length) missing.push("Belum ada aktivitas tercatat");
+
+  let score = Math.max(0, Math.min(100, fit + contact + activity));
+  let gate = null;
+  if (!reachable && score > 39) {
+    score = 39;
+    gate = "tanpa_kontak";
+    reasons.push("Skor dibatasi 39 karena belum ada kontak yang bisa dihubungi");
+  } else if (fit < 15 && score > 49) {
+    score = 49;
+    gate = "kecocokan_lemah";
+    reasons.push("Skor dibatasi 49 karena kecocokan kategori dan lokasi masih lemah");
+  }
+  const band = score >= 70 ? "siap" : score >= 40 ? "cukup" : "perlu_dilengkapi";
+  const bandLabel = { siap: "siap dihubungi", cukup: "cukup baik", perlu_dilengkapi: "perlu dilengkapi" }[band];
+  return {
+    score,
+    fit,
+    contact,
+    activity,
+    band,
+    bandLabel,
+    gate,
+    reasons,
+    missing,
+    lastSignalAt,
+    verdict:
+      band === "siap"
+        ? `Prioritas atas. ${reasons[0] ?? ""}`.trim()
+        : band === "cukup"
+          ? `Layak dihubungi sesudah prioritas atas. ${missing[0] ? `${missing[0]}.` : ""}`.trim()
+          : `Lengkapi dulu. ${missing[0] ? `${missing[0]}.` : "Aktivitasnya belum ada."}`,
+  };
+}
+
+/** Priority queue: reachable, not blocked, highest score first. */
+export function priorityQueue(rows, limit = 50) {
+  return rows
+    .filter((row) => !row.lead.deletedAt && !["blokir", "tidak_valid"].includes(row.lead.stage))
+    .sort(
+      (a, b) =>
+        b.detail.score - a.detail.score ||
+        (b.detail.lastSignalAt ?? 0) - (a.detail.lastSignalAt ?? 0) ||
+        String(a.lead.name).localeCompare(String(b.lead.name)),
+    )
+    .slice(0, Math.max(1, Math.min(500, limit)));
+}
+
+export function normalizeSegmentRule(rule = {}) {
+  const stages = Array.isArray(rule.stages) ? rule.stages : rule.stage ? [rule.stage] : [];
+  return {
+    stages: stages.map(String).filter(Boolean),
+    city: text(rule.city) || null,
+    category: text(rule.category) || null,
+    source: text(rule.source) || null,
+    tag: text(rule.tag) || null,
+    minScore: rule.minScore == null || rule.minScore === "" ? null : Number(rule.minScore),
+    maxScore: rule.maxScore == null || rule.maxScore === "" ? null : Number(rule.maxScore),
+    hasContact: rule.hasContact == null ? null : Boolean(rule.hasContact),
+    hasPhone: rule.hasPhone == null ? null : Boolean(rule.hasPhone),
+    hasEmail: rule.hasEmail == null ? null : Boolean(rule.hasEmail),
+  };
+}
+
+export function segmentRuleMatches(lead, rawRule, { suppressedKeys = new Set() } = {}) {
+  if (!lead || lead.deletedAt) return false;
+  const rule = normalizeSegmentRule(rawRule);
+  const wantsBlocked = rule.stages.includes("blokir") || rule.stages.includes("tidak_valid");
+  if (!wantsBlocked && ["blokir", "tidak_valid"].includes(lead.stage)) return false;
+  if (!wantsBlocked && leadContactKeys(lead).some((key) => suppressedKeys.has(key))) return false;
+  if (rule.stages.length && !rule.stages.includes(lead.stage)) return false;
+  if (rule.city && lower(lead.city) !== lower(rule.city)) return false;
+  if (rule.category && lower(lead.category) !== lower(rule.category)) return false;
+  if (rule.source && lower(lead.source) !== lower(rule.source)) return false;
+  if (rule.tag && !(lead.tags ?? []).some((tag) => lower(tag) === lower(rule.tag))) return false;
+  const score = Number(lead.score ?? 0);
+  if (rule.minScore != null && Number.isFinite(rule.minScore) && score < rule.minScore) return false;
+  if (rule.maxScore != null && Number.isFinite(rule.maxScore) && score > rule.maxScore) return false;
+  const reachable = validPhoneValue(lead.phone) || validEmailValue(lead.email);
+  if (rule.hasContact != null && reachable !== rule.hasContact) return false;
+  if (rule.hasPhone != null && validPhoneValue(lead.phone) !== rule.hasPhone) return false;
+  if (rule.hasEmail != null && validEmailValue(lead.email) !== rule.hasEmail) return false;
+  return true;
+}
+
+function normalizeReplyText(value) {
+  return lower(value)
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\b(gk|ga|gak|nggak|ngga|enggak|kaga)\b/g, "tidak")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const REPLY_RULES = [
+  [
+    "berhenti",
+    [
+      "stop",
+      "berhenti",
+      "jangan hubungi",
+      "jangan dihubungi",
+      "hapus nomor",
+      "unsubscribe",
+      "spam",
+      "mengganggu",
+      "jangan kirim",
+      "tidak usah hubungi",
+      "blokir saja",
+    ],
+  ],
+  [
+    "tidak_minat",
+    ["tidak tertarik", "tidak minat", "tidak butuh", "tidak perlu", "sudah ada", "sudah pakai", "bukan kebutuhan"],
+  ],
+  ["tanya_harga", ["harga", "berapa", "biaya", "tarif", "paket", "diskon", "promo", "bayar"]],
+  ["jadwal", ["jadwal", "besok", "kapan", "demo", "telepon", "meeting", "ketemu", "jam berapa", "minggu ini"]],
+  ["tunda", ["nanti", "bulan depan", "sibuk", "lain kali", "belum sekarang", "tunda", "minggu depan", "tahun depan"]],
+  ["minat", ["tertarik", "minat", "mau", "boleh", "info", "lanjut", "kirim detail", "detailnya", "oke", "siap"]],
+];
+
+export const REPLY_CLASS_LABELS = Object.freeze({
+  minat: "Minat",
+  tidak_minat: "Tidak minat",
+  berhenti: "Minta berhenti",
+  tanya_harga: "Tanya harga",
+  jadwal: "Bahas jadwal",
+  tunda: "Minta tunda",
+  tidak_jelas: "Belum jelas",
+});
+
+/**
+ * Transparent Indonesian reply rules. Priority is safety first:
+ * berhenti beats every other reading of the same message.
+ */
+export function classifyReply(value) {
+  const normalized = normalizeReplyText(value);
+  if (!normalized) return { class: "tidak_jelas", label: REPLY_CLASS_LABELS.tidak_jelas, confidence: 0, matched: [] };
+  for (const [klass, phrases] of REPLY_RULES) {
+    const matched = phrases.filter((phrase) =>
+      phrase.includes(" ") ? normalized.includes(phrase) : new RegExp(`(^| )${phrase}( |$)`).test(normalized),
+    );
+    if (matched.length) {
+      return {
+        class: klass,
+        label: REPLY_CLASS_LABELS[klass],
+        confidence: klass === "berhenti" ? 1 : Math.min(0.95, 0.7 + matched.length * 0.1),
+        matched,
+        method: "aturan",
+      };
+    }
+  }
+  return {
+    class: "tidak_jelas",
+    label: REPLY_CLASS_LABELS.tidak_jelas,
+    confidence: 0.3,
+    matched: [],
+    method: "aturan",
+  };
+}
+
+export function replyStageAndTask(klass) {
+  return (
+    {
+      berhenti: { stage: "blokir", task: null },
+      tidak_minat: { stage: "tunda", task: null },
+      tunda: { stage: "tunda", task: { title: "Hubungi lagi sesuai permintaan tunda", dueHours: 24 * 14 } },
+      minat: { stage: "hot", task: { title: "Balas lead yang berminat", dueHours: 4 } },
+      tanya_harga: { stage: "hot", task: { title: "Jawab pertanyaan harga", dueHours: 4 } },
+      jadwal: { stage: "hot", task: { title: "Kunci jadwal dengan lead", dueHours: 8 } },
+      tidak_jelas: { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: 24 } },
+    }[klass] ?? { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: 24 } }
+  );
+}
+
+export const SEQUENCE_STEP_TYPES = Object.freeze(["message", "wait", "task"]);
+
+/** Validate and normalize at most 7 sequence steps. Throws plain codes. */
+export function normalizeSequenceSteps(steps) {
+  if (steps == null) return [];
+  if (!Array.isArray(steps)) throw new Error("sequence_steps_invalid");
+  if (steps.length > 7) throw new Error("sequence_steps_too_many");
+  return steps.map((step, index) => {
+    const type = text(step?.type || "message");
+    if (!SEQUENCE_STEP_TYPES.includes(type)) throw new Error("sequence_step_type_invalid");
+    const waitDays = Math.max(0, Math.min(30, Number(step?.waitDays ?? (type === "wait" ? 2 : 0)) || 0));
+    const waitHours = Math.max(0, Math.min(720, Number(step?.waitHours ?? 0) || 0));
+    const normalized = {
+      id: text(step?.id) || `step-${index + 1}`,
+      type,
+      channel: text(step?.channel) || null,
+      text: text(step?.text),
+      variantB: text(step?.variantB),
+      waitDays,
+      waitHours,
+      taskTitle: text(step?.taskTitle) || (type === "task" ? "Tindak lanjut manual" : ""),
+      condition: text(step?.condition) || "tanpa_balasan",
+    };
+    if (type === "message" && !normalized.text && !normalized.variantB) throw new Error("sequence_message_empty");
+    if (type === "wait" && waitDays === 0 && waitHours === 0) throw new Error("sequence_wait_empty");
+    return normalized;
+  });
+}
+
+function hashCode(value) {
+  let hash = 2166136261;
+  for (const char of String(value)) {
+    hash ^= char.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Sticky deterministic A/B assignment, 50/50, no automatic winner. */
+export function assignVariant(campaignId, leadId, stepId, hasVariantB) {
+  if (!hasVariantB) return "A";
+  return hashCode(`${campaignId}:${leadId}:${stepId}`) % 100 < 50 ? "A" : "B";
+}
+
+/**
+ * Account health from real send outcomes in the last 7 days.
+ * Small samples never pause a channel. Red pauses, yellow halves the cap.
+ */
+export function channelHealth({ sent = 0, failed = 0, stopped = 0 } = {}) {
+  const sample = sent + failed;
+  if (sample < 30) return { state: "belum_cukup_data", sample, failureRate: null, stopRate: null, capFactor: 1 };
+  const failureRate = failed / sample;
+  const stopRate = sent ? stopped / sent : 0;
+  if (failureRate >= 0.15 || stopRate >= 0.03) return { state: "jeda", sample, failureRate, stopRate, capFactor: 0 };
+  if (failureRate >= 0.08 || stopRate >= 0.015)
+    return { state: "waspada", sample, failureRate, stopRate, capFactor: 0.5 };
+  return { state: "sehat", sample, failureRate, stopRate, capFactor: 1 };
+}
+
+export function analyticsVerdict({ sent = 0, replied = 0, interested = 0, stopped = 0 } = {}) {
+  if (!sent) return "Belum ada pesan terkirim, hasil belum bisa dinilai.";
+  if (sent < 30) return `Baru ${sent} pesan terkirim. Data belum cukup untuk vonis, lanjutkan sambil pantau balasan.`;
+  const stopRate = stopped / sent;
+  const interestRate = interested / sent;
+  if (stopRate >= 0.03) return "Terlalu banyak yang minta berhenti. Ubah pesan atau hentikan langkah ini.";
+  if (interestRate >= 0.05) return "Layak dilanjutkan. Minat balasan sudah terlihat dan permintaan berhenti rendah.";
+  if (!replied) return "Belum ada balasan dari pengiriman yang cukup banyak. Pesan kurang menarik, coba varian lain.";
+  return "Ada balasan tetapi minat belum kuat. Perbaiki ajakan di pesan berikutnya.";
+}
+
+export function variantVerdict(a, b) {
+  if (!a || !b || a.sent < 30 || b.sent < 30) return "Belum ada pemenang. Tiap varian butuh minimal 30 pesan terkirim.";
+  const rateA = a.interested / a.sent;
+  const rateB = b.interested / b.sent;
+  if (Math.abs(rateA - rateB) < 0.05) return "Belum ada pemenang. Selisih minat kedua varian masih kecil.";
+  return `Varian ${rateA > rateB ? "A" : "B"} lebih banyak menghasilkan minat. Kamu yang memutuskan memakainya.`;
+}

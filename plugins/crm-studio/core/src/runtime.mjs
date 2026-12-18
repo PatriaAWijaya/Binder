@@ -44,6 +44,21 @@ import {
   validProviderModel,
 } from "./provider.mjs";
 import { SocialLinks } from "./social.mjs";
+import {
+  analyticsVerdict,
+  assignVariant,
+  channelHealth,
+  classifyReply,
+  leadContactKeys,
+  normalizeSegmentRule,
+  normalizeSequenceSteps,
+  priorityQueue as rankPriorityQueue,
+  REPLY_CLASS_LABELS,
+  replyStageAndTask,
+  scoreLeadExplain,
+  segmentRuleMatches,
+  variantVerdict,
+} from "./workflow.mjs";
 import { JsonStore } from "./store.mjs";
 
 export const STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir", "tidak_valid"]);
@@ -412,6 +427,11 @@ const INITIAL = {
   discoveryUsage: { month: "", creditsUsed: 0 },
   socialEvents: [],
   optouts: [],
+  workflows: [],
+  workflowRuns: [],
+  enrollments: [],
+  tasks: [],
+  replyEvents: [],
   settings: {
     channel: { telegramBotTokenSet: false, messengerPageTokenSet: false },
     whatsapp: { telegramBotTokenSet: false, messengerPageTokenSet: false },
@@ -1007,7 +1027,187 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   async #update(mutator) {
-    return this.#store.update(mutator);
+    return this.#store.update((data) => {
+      this.#ensureWorkflowData(data);
+      const result = mutator(data);
+      this.#refreshDerived(data);
+      return result;
+    });
+  }
+
+  #ensureWorkflowData(data) {
+    data.workflows ??= [];
+    data.workflowRuns ??= [];
+    data.enrollments ??= [];
+    data.tasks ??= [];
+    data.replyEvents ??= [];
+    data.optouts ??= [];
+  }
+
+  #suppressedKeys(data = this.data) {
+    const keys = new Set();
+    for (const entry of data.optouts ?? []) {
+      if (entry.phone) keys.add(`phone:${entry.phone}`);
+      for (const key of entry.keys ?? []) keys.add(key);
+    }
+    return keys;
+  }
+
+  #isSuppressed(lead, data = this.data) {
+    if (!lead) return false;
+    const suppressed = this.#suppressedKeys(data);
+    return leadContactKeys(lead).some((key) => suppressed.has(key));
+  }
+
+  #signalsFor(data, lead) {
+    const signals = [];
+    for (const event of data.replyEvents ?? []) {
+      if (event.leadId !== lead.id) continue;
+      signals.push({ kind: event.class === "tidak_jelas" ? "balasan" : event.class, at: event.at });
+    }
+    if (!signals.length) {
+      for (const thread of data.threads ?? []) {
+        if (thread.leadId !== lead.id) continue;
+        for (const message of thread.messages ?? []) {
+          if (message.direction === "in")
+            signals.push({
+              kind: classifyReply(message.text).class === "tidak_jelas" ? "balasan" : classifyReply(message.text).class,
+              at: message.at,
+            });
+        }
+      }
+    }
+    const repliedAfter = Math.max(0, ...signals.map((signal) => signal.at));
+    for (const item of data.outbox ?? []) {
+      if (item.leadId === lead.id && item.state === "sent" && (item.sentAt ?? 0) > repliedAfter)
+        signals.push({ kind: "terkirim_tanpa_balasan", at: item.sentAt });
+    }
+    if (lead.closingAt) signals.push({ kind: "closing", at: lead.closingAt });
+    return signals;
+  }
+
+  #scoreDetail(lead, options = {}, data = this.data) {
+    const scoring = data.settings?.scoring ?? {};
+    return scoreLeadExplain(lead, {
+      targetCategory: options.targetCategory ?? scoring.targetCategory ?? "",
+      targetCity: options.targetCity ?? scoring.targetCity ?? "",
+      signals: this.#signalsFor(data, lead),
+      now: this.#now(),
+    });
+  }
+
+  /** Recompute scores and dynamic segment membership after every change. */
+  #refreshDerived(data) {
+    this.#ensureWorkflowData(data);
+    let changed = 0;
+    for (const lead of data.leads) {
+      if (lead.deletedAt) continue;
+      const detail = this.#scoreDetail(lead, {}, data);
+      if (lead.score !== detail.score) changed += 1;
+      lead.score = detail.score;
+      lead.scoreDetail = detail;
+    }
+    const suppressed = this.#suppressedKeys(data);
+    for (const segment of data.segments) {
+      if (!segment.dynamic) continue;
+      const leadIds = data.leads
+        .filter((lead) => segmentRuleMatches(lead, segment.rule, { suppressedKeys: suppressed }))
+        .map((lead) => lead.id);
+      if (JSON.stringify(leadIds) !== JSON.stringify(segment.leadIds)) changed += 1;
+      segment.leadIds = leadIds;
+      segment.updatedAt = this.#now();
+    }
+    return changed;
+  }
+
+  #createTask(data, { leadId, title, dueHours = 24, source = "manual", enrollmentId = null, stepIndex = null }) {
+    const existing = data.tasks.find(
+      (task) =>
+        task.state === "pending" &&
+        task.leadId === leadId &&
+        task.title === title &&
+        task.enrollmentId === enrollmentId,
+    );
+    if (existing) return existing;
+    const task = {
+      id: randomUUID(),
+      leadId,
+      title: String(title).slice(0, 200),
+      state: "pending",
+      source,
+      enrollmentId,
+      stepIndex,
+      dueAt: this.#now() + dueHours * 3600_000,
+      createdAt: this.#now(),
+      completedAt: null,
+    };
+    data.tasks.push(task);
+    return task;
+  }
+
+  #evaluateWorkflows(data, trigger, lead) {
+    if (!lead || lead.deletedAt) return [];
+    const fired = [];
+    for (const workflow of data.workflows ?? []) {
+      if (!workflow.active || workflow.trigger !== trigger) continue;
+      if (trigger === "score_gte" && Number(lead.score ?? 0) < Number(workflow.threshold ?? 70)) continue;
+      if (trigger === "segment_enter") {
+        const segment = data.segments.find((item) => item.id === workflow.segmentId);
+        if (!segment || !segmentRuleMatches(lead, segment.rule, { suppressedKeys: this.#suppressedKeys(data) }))
+          continue;
+      }
+      const runKey = `${workflow.id}:${trigger}:${lead.id}`;
+      if (data.workflowRuns.some((run) => run.key === runKey)) continue;
+      let result = "task_created";
+      if (workflow.action === "enroll_campaign" && workflow.approved && workflow.campaignId) {
+        const campaign = data.campaigns.find((item) => item.id === workflow.campaignId && !item.deletedAt);
+        if (campaign && !campaign.leadIds.includes(lead.id)) campaign.leadIds.push(lead.id);
+        if (campaign) {
+          this.#enrollCampaign(data, campaign, [lead.id]);
+          result = "enrolled";
+        }
+      } else if (workflow.action === "draft_followup") {
+        if (
+          !data.drafts.some(
+            (draft) =>
+              draft.leadId === lead.id && draft.state === "pending_approval" && draft.workflowId === workflow.id,
+          )
+        ) {
+          data.drafts.push({
+            id: randomUUID(),
+            campaignId: null,
+            leadId: lead.id,
+            channel: "whatsapp",
+            text: this.#render(workflow.template || "", lead),
+            state: "pending_approval",
+            workflowId: workflow.id,
+            createdAt: this.#now(),
+          });
+        }
+        result = "draft_created";
+      } else if (workflow.action === "add_to_segment" && workflow.segmentId) {
+        const segment = data.segments.find((item) => item.id === workflow.segmentId && !item.deletedAt);
+        if (segment && !segment.dynamic && !segment.leadIds.includes(lead.id)) segment.leadIds.push(lead.id);
+        result = "segment_added";
+      } else {
+        this.#createTask(data, {
+          leadId: lead.id,
+          title: workflow.taskTitle || `Tindak lanjut workflow ${workflow.name}`,
+          source: "workflow",
+        });
+      }
+      data.workflowRuns.push({
+        key: runKey,
+        workflowId: workflow.id,
+        leadId: lead.id,
+        trigger,
+        result,
+        at: this.#now(),
+      });
+      this.#audit(data, "workflow_fired", { workflowId: workflow.id, trigger, result });
+      fired.push({ workflowId: workflow.id, result });
+    }
+    return fired;
   }
 
   #audit(data, event, detail = {}) {
@@ -1257,6 +1457,9 @@ Lead: ${JSON.stringify(summary)}`,
       quietHours: this.queueStatus().quietHours,
       queueStatus: this.queueStatus(),
       channels: this.channelStatus(),
+      priorityQueue: this.priorityQueue(10),
+      tasksPending: (data.tasks ?? []).filter((task) => task.state === "pending").length,
+      workflowAnalytics: this.workflowAnalytics(),
     };
   }
 
@@ -1280,7 +1483,29 @@ Lead: ${JSON.stringify(summary)}`,
         return false;
       return true;
     });
-    return { leads: rows.slice(0, Math.min(limit, 500)), total: rows.length };
+    return {
+      leads: rows.slice(0, Math.min(limit, 500)).map((lead) => ({ ...lead, scoreDetail: this.#scoreDetail(lead) })),
+      total: rows.length,
+    };
+  }
+
+  priorityQueue(limit = 50) {
+    const rows = this.data.leads
+      .filter((lead) => !lead.deletedAt)
+      .map((lead) => ({ lead, detail: this.#scoreDetail(lead) }));
+    return rankPriorityQueue(rows, limit).map(({ lead, detail }) => ({
+      leadId: lead.id,
+      name: lead.name,
+      city: lead.city,
+      category: lead.category,
+      stage: lead.stage,
+      score: detail.score,
+      band: detail.band,
+      bandLabel: detail.bandLabel,
+      verdict: detail.verdict,
+      reasons: detail.reasons,
+      missing: detail.missing,
+    }));
   }
 
   async addLead(input) {
@@ -1322,8 +1547,9 @@ Lead: ${JSON.stringify(summary)}`,
     await this.#update((data) => {
       data.leads.push(lead);
       this.#audit(data, "lead_added", { source: lead.source });
+      this.#evaluateWorkflows(data, "lead_created", lead);
     });
-    return lead;
+    return this.data.leads.find((item) => item.id === lead.id) ?? lead;
   }
 
   previewImport(rows, headers, fileName = "") {
@@ -1478,8 +1704,7 @@ Lead: ${JSON.stringify(summary)}`,
     if (!STAGES.includes(stage)) throw new Error(`unknown_stage:${stage}`);
     const existing = this.data.leads.find((l) => l.id === leadId && !l.deletedAt);
     if (!existing) throw new Error("lead_not_found");
-    if (stage !== "blokir" && this.data.optouts.some((o) => o.phone && o.phone === existing.phone))
-      throw new Error("lead_opted_out");
+    if (stage !== "blokir" && this.#isSuppressed(existing)) throw new Error("lead_opted_out");
     let lead = null;
     await this.#update((data) => {
       lead = data.leads.find((l) => l.id === leadId) ?? null;
@@ -1545,8 +1770,7 @@ Lead: ${JSON.stringify(summary)}`,
         const lead = data.leads.find((l) => l.id === id);
         if (!lead) reasons.notFound += 1;
         else if (lead.deletedAt) reasons.deleted += 1;
-        else if (stage !== "blokir" && data.optouts.some((o) => o.phone && o.phone === lead.phone))
-          reasons.optedOut += 1;
+        else if (stage !== "blokir" && this.#isSuppressed(lead, data)) reasons.optedOut += 1;
         else {
           lead.stage = stage;
           if (stage === "blokir") this.#addOptout(data, lead, "manual");
@@ -1575,50 +1799,77 @@ Lead: ${JSON.stringify(summary)}`,
     return lead;
   }
 
-  async scoreLead(leadId) {
-    let lead = null;
+  async scoreLead(leadId, options = {}) {
+    const lead = this.data.leads.find((item) => item.id === leadId && !item.deletedAt);
+    if (!lead) throw new Error("lead_not_found");
+    const detail = this.#scoreDetail(lead, options);
     await this.#update((data) => {
-      lead = data.leads.find((l) => l.id === leadId) ?? null;
-      if (lead) {
-        lead.score =
-          (validPhone(lead.phone) ? 40 : 0) +
-          (lead.email ? 20 : 0) +
-          (lead.website ? 20 : 0) +
-          (lead.city ? 10 : 0) +
-          (lead.category ? 10 : 0);
+      const stored = data.leads.find((item) => item.id === leadId);
+      if (stored) {
+        stored.score = detail.score;
+        stored.scoreDetail = detail;
+        this.#audit(data, "lead_scored", { leadId, score: detail.score, band: detail.band });
+        this.#evaluateWorkflows(data, "score_gte", stored);
       }
     });
-    if (!lead) throw new Error("lead_not_found");
-    return { leadId, score: lead.score };
+    return { leadId, score: detail.score, detail };
   }
 
   // ---- Segments ----------------------------------------------------------
-  async segmentLeads({ name, stage = null, city = null, category = null, minScore = null, leadIds = null }) {
-    const members = this.data.leads.filter(
-      (lead) =>
-        !lead.deletedAt &&
-        (!leadIds || leadIds.includes(lead.id)) &&
-        (!stage || lead.stage === stage) &&
-        (!city || lead.city.toLowerCase() === String(city).toLowerCase()) &&
-        (!category || lead.category.toLowerCase() === String(category).toLowerCase()) &&
-        (minScore == null || lead.score >= minScore),
+  async segmentLeads(input = {}) {
+    const { name, leadIds = null } = input;
+    const rule = normalizeSegmentRule(input.rule ?? input);
+    const dynamic = !leadIds;
+    const suppressed = this.#suppressedKeys();
+    const members = this.data.leads.filter((lead) =>
+      leadIds
+        ? leadIds.includes(lead.id) && !lead.deletedAt
+        : segmentRuleMatches(lead, rule, { suppressedKeys: suppressed }),
     );
+    if (members.length > 5000) throw new Error("bulk_too_many");
     const segment = {
       id: randomUUID(),
-      name: String(name ?? "Segmen"),
-      rule: { stage, city, category, minScore },
-      leadIds: members.map((l) => l.id),
+      name: String(name ?? "Segmen").slice(0, 160),
+      rule,
+      dynamic,
+      leadIds: members.map((lead) => lead.id),
       createdAt: this.#now(),
+      updatedAt: this.#now(),
     };
     await this.#update((data) => {
       data.segments.push(segment);
-      this.#audit(data, "segment_created", { count: segment.leadIds.length });
+      this.#audit(data, "segment_created", { count: segment.leadIds.length, dynamic });
     });
-    return segment;
+    return this.#segmentView(this.data.segments.find((item) => item.id === segment.id) ?? segment);
+  }
+
+  #segmentView(segment) {
+    if (!segment) return segment;
+    if (!segment.dynamic && !segment.rule) return { ...segment, leadCount: segment.leadIds.length };
+    if (!segment.dynamic)
+      return {
+        ...segment,
+        leadCount: segment.leadIds.filter((id) => this.data.leads.some((lead) => lead.id === id && !lead.deletedAt))
+          .length,
+      };
+    const suppressed = this.#suppressedKeys();
+    const leadIds = this.data.leads
+      .filter((lead) => segmentRuleMatches(lead, segment.rule, { suppressedKeys: suppressed }))
+      .map((lead) => lead.id);
+    return { ...segment, leadIds, leadCount: leadIds.length, dynamic: true };
+  }
+
+  async refreshSegments() {
+    let changed = 0;
+    await this.#update((data) => {
+      changed = this.#refreshDerived(data);
+      this.#audit(data, "segments_refreshed", { changed });
+    });
+    return { segments: this.listSegments(), changed };
   }
 
   listSegments(includeDeleted = false) {
-    return this.data.segments.filter((seg) => includeDeleted || !seg.deletedAt);
+    return this.data.segments.filter((seg) => includeDeleted || !seg.deletedAt).map((seg) => this.#segmentView(seg));
   }
 
   async deleteSegment(segmentId, { permanent = false, confirmName = "" } = {}) {
@@ -2061,11 +2312,16 @@ Lead: ${JSON.stringify(summary)}`,
     template = "",
     link = "",
     media = null,
+    steps = null,
+    autoSendApproved = false,
   }) {
-    const segment = segmentId ? this.data.segments.find((s) => s.id === segmentId) : null;
-    const ids = (leadIds ?? segment?.leadIds ?? []).filter((id) =>
-      this.data.leads.some((l) => l.id === id && !l.deletedAt),
+    const segment = segmentId ? this.data.segments.find((item) => item.id === segmentId) : null;
+    const segmentIds = segment ? this.#segmentView(segment).leadIds : [];
+    const ids = [...new Set(leadIds ?? segmentIds)].filter((id) =>
+      this.data.leads.some((lead) => lead.id === id && !lead.deletedAt),
     );
+    if (ids.length > 5000) throw new Error("bulk_too_many");
+    const normalizedSteps = normalizeSequenceSteps(steps);
     const campaign = {
       id: randomUUID(),
       name: String(name ?? "Campaign"),
@@ -2082,6 +2338,8 @@ Lead: ${JSON.stringify(summary)}`,
               dataBase64: String(media.dataBase64).slice(0, 3_000_000),
             }
           : null,
+      steps: normalizedSteps,
+      autoSendApproved: Boolean(autoSendApproved),
       state: "draft",
       firstBatchApproved: false,
       createdAt: this.#now(),
@@ -2094,6 +2352,206 @@ Lead: ${JSON.stringify(summary)}`,
     return this.#campaignView(campaign);
   }
 
+  #sentToday(channel) {
+    const wibNow = this.#now() + 7 * 3600_000;
+    const dayStart = Math.floor(wibNow / 86_400_000) * 86_400_000 - 7 * 3600_000;
+    return this.data.outbox.filter(
+      (item) => item.channel === channel && item.state === "sent" && (item.sentAt ?? 0) >= dayStart,
+    ).length;
+  }
+
+  #channelHealth(channel) {
+    const since = this.#now() - 7 * 86_400_000;
+    const rows = this.data.outbox.filter(
+      (item) =>
+        item.channel === channel &&
+        ["sent", "failed"].includes(item.state) &&
+        (item.sentAt ?? item.createdAt ?? 0) >= since,
+    );
+    const stopped = (this.data.replyEvents ?? []).filter(
+      (event) => event.channel === channel && event.class === "berhenti" && event.at >= since,
+    ).length;
+    return channelHealth({
+      sent: rows.filter((item) => item.state === "sent").length,
+      failed: rows.filter((item) => item.state === "failed").length,
+      stopped,
+    });
+  }
+
+  channelHealthView() {
+    return Object.fromEntries(
+      CHANNEL_DEFS.map((def) => [
+        def.id,
+        {
+          ...this.#channelHealth(def.id),
+          sentToday: this.#sentToday(def.id),
+          dailyCap: this.queueSettings().dailyCapPerChannel,
+        },
+      ]),
+    );
+  }
+
+  #enrollCampaign(data, campaign, onlyLeadIds = null) {
+    this.#ensureWorkflowData(data);
+    let enrolled = 0;
+    for (const leadId of onlyLeadIds ?? campaign.leadIds) {
+      if (data.enrollments.some((item) => item.campaignId === campaign.id && item.leadId === leadId)) continue;
+      const lead = data.leads.find((item) => item.id === leadId);
+      if (!lead || lead.deletedAt || ["blokir", "tidak_valid"].includes(lead.stage) || !leadHasContact(lead)) continue;
+      if (this.#isSuppressed(lead, data)) continue;
+      data.enrollments.push({
+        id: randomUUID(),
+        campaignId: campaign.id,
+        leadId,
+        stepIndex: 0,
+        state: "active",
+        nextAt: this.#now(),
+        history: [{ event: "entered", at: this.#now() }],
+        createdAt: this.#now(),
+      });
+      enrolled += 1;
+    }
+    return enrolled;
+  }
+
+  /** Advance due sequence enrollments. Drafts never send by themselves:
+   * first message needs first-batch approval, later steps need the
+   * auto-send rule the user approved inside this workflow. */
+  #processEnrollments(data, campaignId = null) {
+    this.#ensureWorkflowData(data);
+    const batchSize = Number(data.settings.queue.batchSize ?? 20);
+    let drafted = 0;
+    let queued = 0;
+    let tasks = 0;
+    for (const enrollment of data.enrollments) {
+      if (campaignId && enrollment.campaignId !== campaignId) continue;
+      if (!["active", "waiting"].includes(enrollment.state)) continue;
+      if (enrollment.nextAt && enrollment.nextAt > this.#now()) continue;
+      const campaign = data.campaigns.find((item) => item.id === enrollment.campaignId);
+      if (!campaign || campaign.deletedAt || !["running", "awaiting_approval"].includes(campaign.state)) continue;
+      const lead = data.leads.find((item) => item.id === enrollment.leadId);
+      if (!lead || lead.deletedAt || ["blokir", "tidak_valid"].includes(lead.stage) || this.#isSuppressed(lead, data)) {
+        enrollment.state = lead?.stage === "blokir" ? "stopped_optout" : "done";
+        continue;
+      }
+      if (lead.lastReplyAt && lead.lastReplyAt > (lead.lastSentAt ?? 0) && enrollment.stepIndex > 0) {
+        enrollment.state = "stopped_reply";
+        continue;
+      }
+      let guard = 0;
+      while (guard++ < 10) {
+        const step = (campaign.steps ?? [])[enrollment.stepIndex];
+        if (!step) {
+          enrollment.state = "done";
+          enrollment.nextAt = null;
+          break;
+        }
+        if (step.type === "wait") {
+          enrollment.stepIndex += 1;
+          enrollment.state = "waiting";
+          enrollment.nextAt = this.#now() + (step.waitDays * 24 + step.waitHours) * 3600_000;
+          enrollment.history.push({
+            event: "waiting",
+            stepIndex: enrollment.stepIndex - 1,
+            at: this.#now(),
+            nextAt: enrollment.nextAt,
+          });
+          break;
+        }
+        if (step.type === "task") {
+          this.#createTask(data, {
+            leadId: lead.id,
+            title: step.taskTitle,
+            source: "sequence",
+            enrollmentId: enrollment.id,
+            stepIndex: enrollment.stepIndex,
+          });
+          enrollment.state = "task_pending";
+          enrollment.history.push({ event: "task_created", stepIndex: enrollment.stepIndex, at: this.#now() });
+          tasks += 1;
+          break;
+        }
+        const variant = assignVariant(campaign.id, lead.id, step.id, Boolean(step.variantB));
+        const template = variant === "B" ? step.variantB : step.text;
+        const text = this.#render(template, lead) + (campaign.link ? `\n${campaign.link}` : "");
+        const channel = step.channel || campaign.channel;
+        const firstMessage =
+          enrollment.stepIndex === 0 ||
+          !(campaign.steps ?? []).slice(0, enrollment.stepIndex).some((item) => item.type === "message");
+        const needsDraft =
+          (firstMessage && !campaign.firstBatchApproved) || (!firstMessage && !campaign.autoSendApproved);
+        if (needsDraft) {
+          const pendingFirst = data.drafts.filter(
+            (draft) => draft.campaignId === campaign.id && draft.state === "pending_approval" && draft.stepIndex === 0,
+          ).length;
+          if (firstMessage && !campaign.firstBatchApproved && pendingFirst >= batchSize) {
+            enrollment.state = "waiting";
+            enrollment.nextAt = null;
+            break;
+          }
+          if (
+            !data.drafts.some(
+              (draft) =>
+                draft.enrollmentId === enrollment.id &&
+                draft.stepIndex === enrollment.stepIndex &&
+                draft.state === "pending_approval",
+            )
+          ) {
+            data.drafts.push({
+              id: randomUUID(),
+              campaignId: campaign.id,
+              leadId: lead.id,
+              channel,
+              text,
+              variant,
+              stepIndex: enrollment.stepIndex,
+              enrollmentId: enrollment.id,
+              state: "pending_approval",
+              createdAt: this.#now(),
+            });
+            drafted += 1;
+          }
+          enrollment.state = "draft_pending";
+          enrollment.history.push({
+            event: "draft_created",
+            stepIndex: enrollment.stepIndex,
+            variant,
+            at: this.#now(),
+          });
+          break;
+        }
+        if (
+          !data.outbox.some(
+            (item) =>
+              item.enrollmentId === enrollment.id &&
+              item.stepIndex === enrollment.stepIndex &&
+              ["queued", "sending", "sent"].includes(item.state),
+          )
+        ) {
+          data.outbox.push({
+            id: randomUUID(),
+            campaignId: campaign.id,
+            leadId: lead.id,
+            channel,
+            text,
+            variant,
+            stepIndex: enrollment.stepIndex,
+            enrollmentId: enrollment.id,
+            state: "queued",
+            reason: null,
+            createdAt: this.#now(),
+          });
+          queued += 1;
+        }
+        enrollment.history.push({ event: "queued", stepIndex: enrollment.stepIndex, variant, at: this.#now() });
+        enrollment.stepIndex += 1;
+        enrollment.state = "active";
+        enrollment.nextAt = this.#now();
+      }
+    }
+    return { drafted, queued, tasks };
+  }
+
   /** Single send gate. Fail closed, in order. */
   canSend(lead, campaign) {
     if (this.data.killSwitch) return { ok: false, reason: "kill_switch" };
@@ -2101,12 +2559,19 @@ Lead: ${JSON.stringify(summary)}`,
     if (lead.deletedAt) return { ok: false, reason: "lead_deleted" };
     if (lead.stage === "blokir" || lead.stage === "tidak_valid") return { ok: false, reason: `stage_${lead.stage}` };
     if (!leadHasContact(lead)) return { ok: false, reason: "no_contact" };
-    if (this.data.optouts.some((o) => o.phone && o.phone === lead.phone)) return { ok: false, reason: "opt_out" };
+    if (this.#isSuppressed(lead)) return { ok: false, reason: "opt_out" };
     const queue = this.queueStatus();
     if (queue.quietHours) return { ok: false, reason: "quiet_hours" };
     if (!queue.inWorkHours) return { ok: false, reason: "outside_work_hours" };
     if (campaign && !campaign.firstBatchApproved) return { ok: false, reason: "first_batch_not_approved" };
     const channel = campaign?.channel ?? "whatsapp";
+    if (!campaign?.direct && lead.lastReplyAt && lead.lastReplyAt > (lead.lastSentAt ?? 0))
+      return { ok: false, reason: "already_replied" };
+    const health = this.#channelHealth(channel);
+    if (health.state === "jeda") return { ok: false, reason: "channel_health_pause" };
+    const cap = Math.max(1, Math.floor(this.queueSettings().dailyCapPerChannel * health.capFactor));
+    if (this.#sentToday(channel) >= cap)
+      return { ok: false, reason: health.state === "waspada" ? "channel_health_slow" : "daily_cap" };
     const channelState = this.channelStatus()[channel]?.state;
     if (channelState !== "connected") return { ok: false, reason: `channel_disconnected:${channel}` };
     return { ok: true, reason: null };
@@ -2121,6 +2586,24 @@ Lead: ${JSON.stringify(summary)}`,
     const campaign = this.data.campaigns.find((c) => c.id === campaignId);
     if (!campaign) throw new Error("campaign_not_found");
     if (this.data.killSwitch) throw new Error("kill_switch_active");
+    if ((campaign.steps ?? []).length) {
+      let result = { drafted: 0, queued: 0, tasks: 0 };
+      let enrolled = 0;
+      await this.#update((data) => {
+        const stored = data.campaigns.find((item) => item.id === campaignId);
+        stored.state = stored.firstBatchApproved ? "running" : "awaiting_approval";
+        enrolled = this.#enrollCampaign(data, stored);
+        result = this.#processEnrollments(data, campaignId);
+        this.#audit(data, "campaign_run", { sequence: true, enrolled, ...result });
+      });
+      return {
+        campaign: this.#campaignView(this.data.campaigns.find((item) => item.id === campaignId)),
+        enrolled,
+        drafted: result.drafted,
+        queued: result.queued,
+        tasks: result.tasks,
+      };
+    }
     const batchSize = Number(this.data.settings.queue.batchSize ?? 20);
     let drafted = 0;
     let queued = 0;
@@ -2231,10 +2714,19 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
           leadId: draft.leadId,
           channel: draft.channel,
           text: draft.text,
+          variant: draft.variant ?? "A",
+          stepIndex: draft.stepIndex ?? 0,
+          enrollmentId: draft.enrollmentId ?? null,
           state: "queued",
           reason: null,
           createdAt: this.#now(),
         });
+        const enrollment = data.enrollments.find((item) => item.id === draft.enrollmentId);
+        if (enrollment && enrollment.state === "draft_pending") {
+          enrollment.stepIndex = (draft.stepIndex ?? 0) + 1;
+          enrollment.state = "active";
+          enrollment.nextAt = this.#now();
+        }
         approved += 1;
       }
       this.#audit(data, "first_batch_approved", { approved });
@@ -2340,6 +2832,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       draft = data.drafts.find((d) => d.id === draftId) ?? null;
       if (!draft) return;
       draft.state = approve ? "approved" : "discarded";
+      const enrollment = data.enrollments.find((item) => item.id === draft.enrollmentId);
       if (approve) {
         data.outbox.push({
           id: randomUUID(),
@@ -2347,48 +2840,331 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           leadId: draft.leadId,
           channel: draft.channel,
           text: draft.text,
+          variant: draft.variant ?? "A",
+          stepIndex: draft.stepIndex ?? 0,
+          enrollmentId: draft.enrollmentId ?? null,
           state: "queued",
           reason: null,
           createdAt: this.#now(),
         });
+        if (enrollment && enrollment.state === "draft_pending") {
+          enrollment.stepIndex = (draft.stepIndex ?? 0) + 1;
+          enrollment.state = "active";
+          enrollment.nextAt = this.#now();
+          const campaign = data.campaigns.find((item) => item.id === draft.campaignId);
+          if (campaign && campaign.state === "awaiting_approval") campaign.state = "running";
+          this.#processEnrollments(data, draft.campaignId);
+        }
+      } else if (enrollment && enrollment.state === "draft_pending") {
+        enrollment.state = "held";
+        enrollment.history.push({ event: "draft_discarded", stepIndex: draft.stepIndex ?? 0, at: this.#now() });
       }
+      this.#audit(data, approve ? "draft_approved" : "draft_discarded", { draftId });
     });
     if (!draft) throw new Error("draft_not_found");
     return draft;
   }
 
   #addOptout(data, lead, reason) {
-    if (lead.phone && !data.optouts.some((o) => o.phone === lead.phone))
-      data.optouts.push({ phone: lead.phone, leadId: lead.id, reason, at: this.#now() });
+    this.#ensureWorkflowData(data);
+    const keys = leadContactKeys(lead);
+    if (
+      keys.length &&
+      !data.optouts.some(
+        (entry) => (entry.keys ?? []).some((key) => keys.includes(key)) || (entry.phone && entry.phone === lead.phone),
+      )
+    )
+      data.optouts.push({ phone: lead.phone || null, keys, leadId: lead.id, reason, at: this.#now() });
     for (const item of data.outbox.filter((o) => o.leadId === lead.id && o.state === "queued")) {
       item.state = "held";
       item.reason = "opt_out";
     }
+    for (const draft of data.drafts.filter((d) => d.leadId === lead.id && d.state === "pending_approval"))
+      draft.state = "discarded";
+    for (const enrollment of data.enrollments.filter(
+      (item) => item.leadId === lead.id && ["active", "waiting", "task_pending", "draft_pending"].includes(item.state),
+    )) {
+      enrollment.state = "stopped_optout";
+      enrollment.history.push({ event: "stopped_optout", at: this.#now() });
+    }
   }
 
-  /** Inbound message (webhook/poll/manual log): thread, funnel, opt-out. */
+  /** Inbound message: classify, stop sequence, funnel, follow-up task.
+   * Rules decide. The configured provider only helps when rules say
+   * tidak_jelas, and its answer must be one known class. */
   async logReply(leadId, text, channel = "whatsapp") {
+    const existing = this.data.leads.find((lead) => lead.id === leadId);
+    if (!existing) throw new Error("lead_not_found");
+    let classification = classifyReply(text);
+    if (classification.class === "tidak_jelas" && this.providerStatus().configured) {
+      try {
+        const result = await this.providerGenerate(
+          "reply_classification",
+          'Klasifikasikan balasan lead Bahasa Indonesia. Jawab hanya JSON {"class":"minat|tidak_minat|berhenti|tanya_harga|jadwal|tunda|tidak_jelas"}.',
+          String(text).slice(0, 1000),
+          120,
+        );
+        const parsed = JSON.parse(result.text.replaceAll("```json", "").replaceAll("```", "").trim());
+        if (REPLY_CLASS_LABELS[parsed.class])
+          classification = {
+            ...classification,
+            class: parsed.class,
+            label: REPLY_CLASS_LABELS[parsed.class],
+            method: "model",
+            confidence: 0.6,
+          };
+      } catch {
+        // Rule result stands. A provider failure never blocks a reply.
+      }
+    }
     let thread = null;
-    let optedOut = false;
+    let task = null;
     await this.#update((data) => {
-      const lead = data.leads.find((l) => l.id === leadId);
-      if (!lead) throw new Error("lead_not_found");
-      thread = data.threads.find((t) => t.leadId === leadId && t.channel === channel);
+      this.#ensureWorkflowData(data);
+      const lead = data.leads.find((item) => item.id === leadId);
+      thread = data.threads.find((item) => item.leadId === leadId && item.channel === channel);
       if (!thread) {
         thread = { id: randomUUID(), leadId, channel, messages: [], updatedAt: this.#now() };
         data.threads.push(thread);
       }
-      thread.messages.push({ direction: "in", text: String(text), at: this.#now() });
+      thread.messages.push({ direction: "in", text: String(text), at: this.#now(), class: classification.class });
       thread.updatedAt = this.#now();
-      const lower = String(text).toLowerCase();
-      if (OPT_OUT_WORDS.some((word) => lower.includes(word))) {
+      lead.lastReplyAt = this.#now();
+      lead.lastReplyClass = classification.class;
+      const lastOutbox = [...data.outbox].reverse().find((item) => item.leadId === leadId && item.state === "sent");
+      const enrollment = data.enrollments.find(
+        (item) => item.leadId === leadId && ["active", "waiting", "task_pending", "draft_pending"].includes(item.state),
+      );
+      data.replyEvents.push({
+        id: randomUUID(),
+        leadId,
+        channel,
+        class: classification.class,
+        method: classification.method,
+        campaignId: enrollment?.campaignId ?? lastOutbox?.campaignId ?? lead.campaignId ?? null,
+        stepIndex: lastOutbox?.stepIndex ?? enrollment?.stepIndex ?? null,
+        variant: lastOutbox?.variant ?? "A",
+        at: this.#now(),
+      });
+      const mapping = replyStageAndTask(classification.class);
+      if (classification.class === "berhenti") {
         lead.stage = "blokir";
         this.#addOptout(data, lead, "reply_opt_out");
-        optedOut = true;
-      } else if (lead.stage === "cold") lead.stage = "warm";
+      } else {
+        if (!(classification.class === "tidak_jelas" && lead.stage === "hot")) lead.stage = mapping.stage;
+        const heldCampaigns = new Set(
+          data.outbox.filter((o) => o.leadId === leadId && o.state === "queued").map((o) => o.campaignId),
+        );
+        for (const item of data.outbox.filter((o) => o.leadId === leadId && o.state === "queued")) {
+          item.state = "held";
+          item.reason = "already_replied";
+        }
+        for (const item of data.enrollments.filter(
+          (entry) =>
+            entry.leadId === leadId &&
+            (["active", "waiting", "task_pending", "draft_pending"].includes(entry.state) ||
+              (entry.state === "done" && heldCampaigns.has(entry.campaignId))),
+        )) {
+          item.state = "stopped_reply";
+          item.history.push({ event: "stopped_reply", class: classification.class, at: this.#now() });
+        }
+        if (mapping.task)
+          task = this.#createTask(data, {
+            leadId,
+            title: mapping.task.title,
+            dueHours: mapping.task.dueHours,
+            source: "reply",
+          });
+      }
       data.memory.push({ id: randomUUID(), leadId, kind: "reply", text: String(text), at: this.#now() });
+      this.#audit(data, "reply_classified", { leadId, class: classification.class, method: classification.method });
+      if (["minat", "tanya_harga", "jadwal"].includes(classification.class))
+        this.#evaluateWorkflows(data, "reply_minat", lead);
     });
-    return { thread, optedOut };
+    return { thread, optedOut: classification.class === "berhenti", classification, task };
+  }
+
+  listTasks(state = "pending") {
+    return (this.data.tasks ?? [])
+      .filter((task) => !state || task.state === state)
+      .map((task) => ({ ...task, lead: this.data.leads.find((lead) => lead.id === task.leadId) ?? null }))
+      .sort((a, b) => a.dueAt - b.dueAt);
+  }
+
+  async completeTask(taskId) {
+    let task = null;
+    await this.#update((data) => {
+      this.#ensureWorkflowData(data);
+      task = data.tasks.find((item) => item.id === taskId) ?? null;
+      if (!task) throw new Error("task_not_found");
+      if (task.state !== "done") {
+        task.state = "done";
+        task.completedAt = this.#now();
+        const enrollment = data.enrollments.find((item) => item.id === task.enrollmentId);
+        if (enrollment && enrollment.state === "task_pending") {
+          enrollment.stepIndex = (task.stepIndex ?? enrollment.stepIndex) + 1;
+          enrollment.state = "active";
+          enrollment.nextAt = this.#now();
+          this.#processEnrollments(data, enrollment.campaignId);
+        }
+        this.#audit(data, "task_completed", { taskId });
+      }
+    });
+    return task;
+  }
+
+  async markClosing(leadId) {
+    let lead = null;
+    await this.#update((data) => {
+      lead = data.leads.find((item) => item.id === leadId && !item.deletedAt) ?? null;
+      if (!lead) throw new Error("lead_not_found");
+      if (!lead.closingAt) {
+        lead.closingAt = this.#now();
+        lead.stage = "hot";
+        this.#audit(data, "lead_closing", { leadId, campaignId: lead.campaignId ?? null });
+      }
+    });
+    return lead;
+  }
+
+  listWorkflows() {
+    return this.data.workflows ?? [];
+  }
+
+  async createWorkflow(input = {}) {
+    const triggers = ["lead_created", "reply_minat", "score_gte", "segment_enter"];
+    const actions = ["create_task", "enroll_campaign", "draft_followup", "add_to_segment"];
+    if (!triggers.includes(input.trigger)) throw new Error("workflow_trigger_invalid");
+    if (!actions.includes(input.action)) throw new Error("workflow_action_invalid");
+    if (input.action === "enroll_campaign" && !input.approved) throw new Error("workflow_approval_required");
+    if (input.action === "enroll_campaign" && !this.data.campaigns.some((item) => item.id === input.campaignId))
+      throw new Error("campaign_not_found");
+    if (["add_to_segment"].includes(input.action) || input.trigger === "segment_enter") {
+      if (!this.data.segments.some((item) => item.id === input.segmentId)) throw new Error("segment_not_found");
+    }
+    const workflow = {
+      id: randomUUID(),
+      name: String(input.name ?? "Workflow").slice(0, 160),
+      trigger: input.trigger,
+      action: input.action,
+      threshold: Number(input.threshold ?? 70),
+      segmentId: input.segmentId ?? null,
+      campaignId: input.campaignId ?? null,
+      taskTitle: String(input.taskTitle ?? "").slice(0, 200),
+      template: String(input.template ?? "").slice(0, 2000),
+      approved: Boolean(input.approved),
+      active: input.active !== false,
+      createdAt: this.#now(),
+    };
+    await this.#update((data) => {
+      this.#ensureWorkflowData(data);
+      data.workflows.push(workflow);
+      this.#audit(data, "workflow_created", {
+        workflowId: workflow.id,
+        trigger: workflow.trigger,
+        action: workflow.action,
+      });
+    });
+    return workflow;
+  }
+
+  async evaluateWorkflows() {
+    let fired = [];
+    await this.#update((data) => {
+      for (const lead of data.leads.filter((item) => !item.deletedAt)) {
+        fired.push(...this.#evaluateWorkflows(data, "score_gte", lead));
+        fired.push(...this.#evaluateWorkflows(data, "segment_enter", lead));
+      }
+    });
+    return { fired: fired.length, results: fired };
+  }
+
+  workflowAnalytics(campaignId = null) {
+    const campaigns = this.data.campaigns.filter((item) => !item.deletedAt && (!campaignId || item.id === campaignId));
+    const rows = campaigns.map((campaign) => {
+      const outbox = this.data.outbox.filter((item) => item.campaignId === campaign.id);
+      const replies = (this.data.replyEvents ?? []).filter((event) => event.campaignId === campaign.id);
+      const enrollments = (this.data.enrollments ?? []).filter((item) => item.campaignId === campaign.id);
+      const sent = outbox.filter((item) => item.state === "sent").length;
+      const interested = replies.filter((event) => ["minat", "tanya_harga", "jadwal"].includes(event.class)).length;
+      const stopped = replies.filter((event) => event.class === "berhenti").length;
+      const closing = this.data.leads.filter(
+        (lead) =>
+          lead.closingAt && (lead.campaignId === campaign.id || enrollments.some((item) => item.leadId === lead.id)),
+      ).length;
+      const stepCount = Math.max((campaign.steps ?? []).length, 1);
+      const steps = Array.from({ length: stepCount }, (_, stepIndex) => {
+        const stepOutbox = outbox.filter((item) => (item.stepIndex ?? 0) === stepIndex);
+        const stepReplies = replies.filter((event) => (event.stepIndex ?? 0) === stepIndex);
+        const stepSent = stepOutbox.filter((item) => item.state === "sent").length;
+        const stepInterested = stepReplies.filter((event) =>
+          ["minat", "tanya_harga", "jadwal"].includes(event.class),
+        ).length;
+        const stepStopped = stepReplies.filter((event) => event.class === "berhenti").length;
+        return {
+          stepIndex,
+          type: campaign.steps?.[stepIndex]?.type ?? "message",
+          entered:
+            enrollments.filter((item) => item.stepIndex >= stepIndex || item.state === "done").length ||
+            campaign.leadIds.length,
+          queued: stepOutbox.filter((item) => item.state === "queued").length,
+          sent: stepSent,
+          failed: stepOutbox.filter((item) => item.state === "failed").length,
+          held: stepOutbox.filter((item) => item.state === "held").length,
+          replied: stepReplies.length,
+          interested: stepInterested,
+          stopped: stepStopped,
+          verdict: analyticsVerdict({
+            sent: stepSent,
+            replied: stepReplies.length,
+            interested: stepInterested,
+            stopped: stepStopped,
+          }),
+        };
+      });
+      const variants = ["A", "B"].map((variant) => {
+        const variantSent = outbox.filter((item) => item.state === "sent" && (item.variant ?? "A") === variant).length;
+        const variantInterested = replies.filter(
+          (event) => (event.variant ?? "A") === variant && ["minat", "tanya_harga", "jadwal"].includes(event.class),
+        ).length;
+        return { variant, sent: variantSent, interested: variantInterested };
+      });
+      return {
+        campaignId: campaign.id,
+        name: campaign.name,
+        entered: enrollments.length || campaign.leadIds.length,
+        queued: outbox.filter((item) => item.state === "queued").length,
+        sent,
+        replied: replies.length,
+        interested,
+        closing,
+        stopped,
+        heldReasons: Object.fromEntries(
+          [...new Set(outbox.filter((item) => item.state === "held").map((item) => item.reason ?? "held"))].map(
+            (reason) => [
+              reason,
+              outbox.filter((item) => item.state === "held" && (item.reason ?? "held") === reason).length,
+            ],
+          ),
+        ),
+        steps,
+        variants,
+        variantVerdict: variantVerdict(variants[0], variants[1]),
+        verdict: analyticsVerdict({ sent, replied: replies.length, interested, stopped }),
+      };
+    });
+    const totals = rows.reduce(
+      (acc, row) => ({
+        entered: acc.entered + row.entered,
+        sent: acc.sent + row.sent,
+        replied: acc.replied + row.replied,
+        interested: acc.interested + row.interested,
+        closing: acc.closing + row.closing,
+        stopped: acc.stopped + row.stopped,
+      }),
+      { entered: 0, sent: 0, replied: 0, interested: 0, closing: 0, stopped: 0 },
+    );
+    return { totals, campaigns: rows, verdict: analyticsVerdict(totals), health: this.channelHealthView() };
   }
 
   summarizeThread(leadId) {
@@ -2523,7 +3299,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   async sendDirect(channel, leadId, text) {
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
-    const gate = this.canSend(lead, { channel, firstBatchApproved: true });
+    const gate = this.canSend(lead, { channel, firstBatchApproved: true, direct: true });
     // Direct human/agent send still obeys kill switch, opt-out, work and quiet hours, interval.
     if (!gate.ok && !gate.reason.startsWith("channel_disconnected")) return { ok: false, reason: gate.reason };
     if (this.queueStatus().intervalWaiting) return { ok: false, reason: "interval_wait" };
@@ -2540,6 +3316,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         }
         thread.messages.push({ direction: "out", text: String(text), at: this.#now() });
         thread.updatedAt = this.#now();
+        const stored = data.leads.find((item) => item.id === leadId);
+        if (stored) stored.lastSentAt = this.#now();
       });
       await this.#markSentForInterval();
     }
@@ -2555,6 +3333,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     let held = 0;
     let failed = 0;
     try {
+      await this.#update((data) => this.#processEnrollments(data));
       const queued = this.data.outbox.filter((o) => o.state === "queued");
       if (this.queueStatus().intervalWaiting) {
         for (const item of queued) {
@@ -2612,6 +3391,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
             }
             thread.messages.push({ direction: "out", text: item.text, at: this.#now() });
             thread.updatedAt = this.#now();
+            const storedLead = data.leads.find((entry) => entry.id === item.leadId);
+            if (storedLead) storedLead.lastSentAt = this.#now();
           }
         });
         if (result.ok) {
