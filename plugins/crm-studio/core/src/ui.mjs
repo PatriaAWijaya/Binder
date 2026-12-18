@@ -201,7 +201,7 @@ var databaseTab=null,databaseMsg="";
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
 var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
 function pickerKind(src){return src==="whatsapp_group"||src==="telegram"?"groups":src==="whatsapp_contacts"||src==="telegram_contacts"||src==="google_contacts"?"contacts":""}
-function pickerChannel(src){return src.indexOf("whatsapp")===0?"whatsapp":src.indexOf("telegram")===0?"telegram":src.indexOf("google")===0?"google":""}
+function pickerChannel(src){var chans=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];for(var i=0;i<chans.length;i++){if(src.indexOf(chans[i])===0)return chans[i]}return ""}
 var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted"};
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
@@ -270,7 +270,12 @@ async function api(path,opts){
   try{
     var r=await fetch(path,{method:opts.method||"GET",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:opts.body?JSON.stringify(opts.body):undefined,signal:ctrl?ctrl.signal:undefined});
     var body=await r.json().catch(function(){return {error:"bad_response"}});
-    body._status=r.status;return body;
+    body._status=r.status;
+    if(r.status===401&&!(opts&&opts._retried)){
+      var fresh=null;try{fresh=localStorage.getItem("crmToken")}catch(e){}
+      if(fresh&&fresh!==token){token=fresh;return api(path,Object.assign({},opts,{_retried:true}))}
+    }
+    return body;
   }catch(e){return {error:(e&&e.name==="AbortError")?"timeout":"daemon_unreachable",_status:0}}
   finally{if(timer)clearTimeout(timer);if(busyBtn&&document.contains(busyBtn)){busyBtn.removeAttribute("aria-busy");if(!busyWasDisabled)busyBtn.disabled=false}}
 }
@@ -506,7 +511,7 @@ async function renderDatabase(){
       (previewJob.reason||"")+" Yang masuk ke Database hanya baris belum tersimpan yang kamu pilih. Duplikat tidak masuk dua kali.",
       unsaved.length?"Periksa barisnya, lalu tekan Simpan Leads.":"Semua kandidat sudah tersimpan. Scrape lagi untuk hasil baru.",
       unsaved.length?"":"good")+
-    '<div class="card" style="margin-bottom:18px"><h3>Kandidat</h3>'+
+    '<div class="card" id="candidatePanel" style="margin-bottom:18px"><h3>Kandidat</h3>'+
     '<p id="scrapeSaveMsg" class="muted" aria-live="polite">'+(unsaved.length?"":previewJob.added+" lead masuk, "+previewJob.duplicates+" duplikat.")+'</p>'+
     '<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="scrapeSelectAll"'+(unsaved.length===previewJob.candidates.length?" checked":"")+'> Pilih semua</label>'+
     '<span class="count" id="scrapeSelCount">'+unsaved.length+' terpilih</span></div><div class="bulk-actions">'+
@@ -518,6 +523,12 @@ async function renderDatabase(){
   var pickKind=pickerKind(scrapeFormState.sourceChannel),pickChan=pickerChannel(scrapeFormState.sourceChannel);
   var pickAcct=pickChan?(acctDataEarly.accounts.filter(function(a){return a.channel===pickChan&&a.connected})[0]||acctDataEarly.accounts.filter(function(a){return a.channel===pickChan})[0]):null;
   var pickerHtml="";
+  if(!pickKind&&["instagram","facebook","threads","linkedin","tiktok"].indexOf(scrapeFormState.sourceChannel)>=0){
+    var socAcct=acctDataEarly.accounts.filter(function(a){return a.channel===scrapeFormState.sourceChannel})[0];
+    var socCap=socAcct&&socAcct.capability?socAcct.capability:{};
+    var socNote=(socCap.contacts&&socCap.contacts.note)||"Daftar kontak dan grup tidak disediakan API resmi channel ini.";
+    pickerHtml='<div class="card" style="margin:14px 0"><h3>Daftar kontak dan grup</h3><p class="'+(socAcct&&socAcct.connected?"muted":"err")+'">'+(socAcct&&socAcct.connected?"Terhubung. ":"<b>Belum terhubung.</b> ")+esc(socNote)+' Jalur manual: Import Database dari file CSV atau XLSX.</p>'+(socAcct&&socAcct.connected?"":'<button class="plain" type="button" data-acct-link="'+scrapeFormState.sourceChannel+'">Tautkan di Setting</button>')+"</div>";
+  }
   if(pickKind){
     var pickTitle=pickKind==="groups"?"Daftar grup":"Kontak di luar grup";
     if(!pickAcct||!pickAcct.connected){
@@ -542,7 +553,7 @@ async function renderDatabase(){
     '<label for="sourceChannel">Sumber scrape</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="whatsapp_contacts"'+(scrapeFormState.sourceChannel==="whatsapp_contacts"?" selected":"")+'>WhatsApp kontak</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram grup</option><option value="telegram_contacts"'+(scrapeFormState.sourceChannel==="telegram_contacts"?" selected":"")+'>Telegram kontak</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="google_contacts"'+(scrapeFormState.sourceChannel==="google_contacts"?" selected":"")+'>Google kontak</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
     '<label for="groupChannel">Grup atau kota</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
     pickerHtml+
-    '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya">'+esc(scrapeFormState.description)+'</textarea>'+
+    '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape (opsional untuk WhatsApp grup dan kontak)</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya. Untuk WhatsApp grup atau kontak boleh kosong, cukup pilih lalu tekan Scrape.">'+esc(scrapeFormState.description)+'</textarea>'+
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
     '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Risiko saya tanggung</label>'+
     '<p id="scrapeMsg" class="'+esc(scrapeFormState.messageClass)+'" aria-live="polite">'+esc(scrapeFormState.message)+'</p><button class="primary" id="scrapeBtn" type="button">Scrape</button>');
@@ -631,7 +642,9 @@ async function renderDatabase(){
   var segmentBulkHtml='<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="segmentSelectAll"> Pilih semua</label>'+
   '<span class="count" id="segmentSelCount">0 terpilih</span></div><div class="bulk-actions">'+
   '<button class="plain danger" id="segmentDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div></div>';
-  var scrapeTabHtml=(previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
+  var pickerSelectedCount=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length;
+  var candidateEmptyHtml='<div class="empty" id="candidateEmpty"'+(pickerSelectedCount||scrapePicker.allFiltered?"":' hidden')+'>Kandidat kosong. Pilihan grup atau kontak aktif, tekan Scrape untuk memuat kandidat baru.</div>';
+  var scrapeTabHtml=candidateEmptyHtml+((pickerSelectedCount||scrapePicker.allFiltered)?"":previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
   var leadsTabHtml='<div class="filters">'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
@@ -727,12 +740,17 @@ async function renderDatabase(){
     if(pickAll.checked)scrapePicker.entries.forEach(function(e){scrapePicker.selected[e.id]=true});
     var c=$("pickCount");if(c)c.textContent=pickAll.checked?scrapePicker.total+" terpilih, semua hasil filter":Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
     document.querySelectorAll(".pick-check").forEach(function(x){x.checked=pickAll.checked||!!scrapePicker.selected[x.value]});
+    var cp=$("candidatePanel");if(cp)cp.hidden=pickAll.checked;
+    var ce=$("candidateEmpty");if(ce)ce.hidden=!pickAll.checked;
   };
   document.querySelectorAll(".pick-check").forEach(function(x){x.onchange=function(){
     scrapePicker.selected[x.value]=x.checked;
     if(!x.checked)scrapePicker.allFiltered=false;
     var pa=$("pickAll");if(pa)pa.checked=scrapePicker.allFiltered;
     var c=$("pickCount");if(c)c.textContent=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
+    var anySel=Object.keys(scrapePicker.selected).some(function(k){return scrapePicker.selected[k]})||scrapePicker.allFiltered;
+    var cp=$("candidatePanel");if(cp)cp.hidden=anySel;
+    var ce=$("candidateEmpty");if(ce)ce.hidden=!anySel;
   }});
   $("scrapeBtn").onclick=async function(){
     var btn=$("scrapeBtn"),msg=$("scrapeMsg"),desc=$("scrapeDesc").value.trim();
@@ -740,7 +758,7 @@ async function renderDatabase(){
     var pickNames=scrapePicker.entries.filter(function(e){return scrapePicker.selected[e.id]}).map(function(e){return e.name});
     var isPicker=!!pickerKind($("sourceChannel").value);
     var pickAcct=(acctData.accounts||[]).filter(function(a){return a.channel===pickerChannel($("sourceChannel").value)&&a.connected})[0];
-    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:pickNames.length?pickNames.join(", "):$("groupChannel").value,description:$("scrapeDesc").value,force:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted",accountId:pickAcct?pickAcct.id:(scrapeFormState.accountId||""),groupId:pickIds[0]||scrapeFormState.groupId||"",groupIds:pickerKind($("sourceChannel").value)==="groups"?pickIds:[],contactIds:pickerKind($("sourceChannel").value)==="contacts"?pickIds:[],contactScope:scrapePicker.allFiltered?(pickerKind($("sourceChannel").value)==="contacts"?"all_filtered":""):""};
+    scrapeFormState={sourceChannel:$("sourceChannel").value,groupChannel:pickNames.length?pickNames.join(", "):$("groupChannel").value,description:$("scrapeDesc").value,force:pickerKind($("sourceChannel").value)?false:$("scrapeForce").checked,risk:$("scrapeRisk").checked,message:"",messageClass:"muted",accountId:pickAcct?pickAcct.id:(scrapeFormState.accountId||""),groupId:pickIds[0]||scrapeFormState.groupId||"",groupIds:pickerKind($("sourceChannel").value)==="groups"?pickIds:[],contactIds:pickerKind($("sourceChannel").value)==="contacts"?pickIds:[],contactScope:scrapePicker.allFiltered?(pickerKind($("sourceChannel").value)==="contacts"?"all_filtered":""):""};
     if(isPicker&&!pickIds.length&&!scrapePicker.allFiltered){msg.textContent=pickerKind(scrapeFormState.sourceChannel)==="groups"?"Pilih grup dari daftar dulu, lalu tekan Scrape.":"Pilih kontak dari daftar dulu, lalu tekan Scrape.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
     if(!desc&&!isPicker){msg.textContent="Isi perintah dan deskripsi dulu, misalnya cafe daerah Ketintang Surabaya.";msg.className="err";scrapeFormState.message=msg.textContent;scrapeFormState.messageClass="err";return}
     if(!desc)desc=pickNames.join(", ")||scrapeFormState.sourceChannel;

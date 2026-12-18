@@ -264,8 +264,16 @@ export async function createDaemon(options) {
     if (!leaseLive && !accountVerified) return null;
     const token = randomBytes(32).toString("base64url");
     await store.update((data) => {
+      // Keep live owner_shell sessions: minting a new one (app restart,
+      // health check) must not sign out a renderer that is mid-work.
+      // Only prune owner_shell sessions older than 30 days.
       for (const [hash, session] of Object.entries(data.sessions)) {
-        if (session.email === OWNER_EMAIL && session.via === "owner_shell") delete data.sessions[hash];
+        if (
+          session.email === OWNER_EMAIL &&
+          session.via === "owner_shell" &&
+          now() - (session.createdAt ?? 0) > 30 * 24 * 3600 * 1000
+        )
+          delete data.sessions[hash];
       }
       data.sessions[hashSecret(token)] = { email: OWNER_EMAIL, createdAt: now(), via: "owner_shell" };
     });
