@@ -2773,7 +2773,41 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
 
   // ---- Chat / drafts / memory ----------------------------------------------
   inbox() {
+    const unreplied = [];
+    for (const thread of this.data.threads) {
+      const lead = this.data.leads.find((l) => l.id === thread.leadId);
+      if (!lead || lead.deletedAt) continue;
+      const inbound = thread.messages.filter((m) => m.direction === "in");
+      if (!inbound.length) continue;
+      const lastIn = inbound[inbound.length - 1];
+      const repliedAfter = thread.messages.some(
+        (m) => m.direction === "out" && m.at > lastIn.at,
+      );
+      const approvedAfter = this.data.outbox.some(
+        (o) =>
+          o.leadId === lead.id &&
+          ["queued", "sent"].includes(o.state) &&
+          Number(o.createdAt ?? 0) >= Number(lastIn.at ?? 0),
+      );
+      if (repliedAfter || approvedAfter) continue;
+      const event = [...(this.data.replyEvents ?? [])]
+        .reverse()
+        .find((e) => e.leadId === lead.id);
+      unreplied.push({
+        leadId: lead.id,
+        name: lead.name ?? lead.phone ?? "Lead",
+        stage: lead.stage,
+        snippet: String(lastIn.text ?? "").slice(0, 160),
+        at: lastIn.at,
+        channel: lastIn.channel ?? thread.channel ?? "whatsapp",
+        classification: event?.classification ?? null,
+        needsAttention:
+          lead.stage === "blokir" || event?.classification === "berhenti",
+      });
+    }
+    unreplied.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     return {
+      unreplied,
       funnel: this.dashboard().funnel,
       threads: this.data.threads.map((thread) => ({
         ...thread,
@@ -2783,7 +2817,10 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
         .filter((d) => d.state === "pending_approval")
         .map((d) => ({ ...d, lead: this.data.leads.find((l) => l.id === d.leadId) ?? null })),
       campaigns: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
-      leads: this.data.leads.slice(0, 500),
+      leads: this.data.leads
+        .filter((l) => !l.deletedAt)
+        .slice(0, 500)
+        .map((l) => ({ ...l, scoreDetail: l.scoreDetail ?? this.#scoreDetail(l) })),
       killSwitch: this.data.killSwitch,
       quietHours: this.queueStatus().quietHours,
       queueStatus: this.queueStatus(),

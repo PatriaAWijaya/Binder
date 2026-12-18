@@ -154,6 +154,15 @@ dialog.crm-dialog button{min-height:44px}
 #liveRegion{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sticky-actions{position:sticky;bottom:0;background:var(--pane);padding:12px 0 4px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px}
 .inbox-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.lead-scroll{max-height:52vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}
+.lead-item{border:1px solid transparent;border-radius:10px;padding:4px 8px}
+.lead-item[open]{background:var(--card);border-color:var(--line)}
+.lead-item summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.lead-item summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lead-detail{color:var(--muted);font-size:14px;padding:4px 2px 10px}
+.unreplied-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;max-height:40vh;overflow-y:auto}
+.unreplied-item{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);cursor:pointer;min-height:56px;width:100%}
+.unreplied-item.attention{border-color:#e8a0a0}
 .inbox-list button{min-height:48px;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:15px;cursor:pointer}
 .inbox-list button.active{background:var(--card);border-color:var(--accent);font-weight:700}
 .empty button{margin-top:10px}
@@ -466,7 +475,7 @@ async function renderDashboard(){
 }
 async function renderDatabase(){
   var camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
-  var q="?"+(stage?"stage="+encodeURIComponent(stage)+"&":"")+(camp?"campaignId="+encodeURIComponent(camp)+"&":"")+(search?"search="+encodeURIComponent(search):"");
+  var q="?" +(camp?"campaignId="+encodeURIComponent(camp)+"&":"")+(search?"search="+encodeURIComponent(search):"");
   var r=await api("/v1/database"+q);
   if(r.error){pageError("Database",r);return}  var campOpts='<option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===camp?" selected":"")+">"+esc(c.name)+"</option>"}).join("");
   var rows=r.leads.map(function(l){
@@ -881,8 +890,10 @@ async function renderChat(){
   var r=await api("/v1/chat");
   if(r.error){pageError("Chat",r);return}
   var campFilter=$("chatCampaign")?$("chatCampaign").value:"";
+  var leadSearch=$("chatLeadSearch")?$("chatLeadSearch").value.toLowerCase():"";
   var leads=r.leads.filter(function(l){
     if(campFilter&&l.campaignId!==campFilter)return false;
+    if(leadSearch&&String(l.name||l.phone||"").toLowerCase().indexOf(leadSearch)<0)return false;
     return true;
   });
   if(!chatLeadId&&leads.length)chatLeadId=leads[0].id;
@@ -890,12 +901,21 @@ async function renderChat(){
   var thread=lead?r.threads.find(function(t){return t.leadId===lead.id}):null;
   var drafts=lead?r.draftsPending.filter(function(d){return d.leadId===lead.id}):[];
   var left=identityPanel(r.identity,"Inbox",
-    '<label for="chatCampaign">Nama Campaign</label><select id="chatCampaign"><option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===campFilter?" selected":"")+">"+esc(c.name)+"</option>"}).join("")+"</select>"+
-
-    Object.keys(stageLabels).map(function(s){
-      return '<div class="funnel-row"><span><span class="dot" style="background:'+stageColors[s]+'"></span>'+stageLabels[s]+'</span><b>'+r.funnel[s]+"</b></div>";
-    }).join("")+
-    '<label>Lead</label><div class="inbox-list" role="listbox" aria-label="Daftar lead">'+(leads.length?leads.map(function(l){var pend=r.draftsPending.filter(function(d){return d.leadId===l.id}).length;return '<button type="button" role="option" aria-selected="'+(lead&&l.id===lead.id)+'" class="'+(lead&&l.id===lead.id?"active":"")+'" data-chat-lead="'+l.id+'">'+esc(l.name||l.phone)+' <span class="stage-pill" style="background:'+stageColors[l.stage]+'">'+stageLabels[l.stage]+"</span>"+(pend?' <span class="muted">'+pend+" draf menunggu</span>":"")+"</button>"}).join(""):'<p class="muted">Belum ada lead.</p>')+"</div>");
+    '<h2>Detail Leads</h2><label for="chatCampaign">Nama Campaign</label><select id="chatCampaign"><option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===campFilter?" selected":"")+">"+esc(c.name)+"</option>"}).join("")+"</select>"+
+    '<label for="chatLeadSearch">Cari lead</label><input id="chatLeadSearch" value="'+esc(leadSearch)+'" placeholder="Ketik nama lead">'+
+    '<div class="lead-scroll" aria-label="Detail Leads bisa digulir">'+(leads.length?leads.map(function(l){
+      var pend=r.draftsPending.filter(function(d){return d.leadId===l.id}).length;
+      var th=r.threads.find(function(t){return t.leadId===l.id});
+      var lastMsg=th&&th.messages.length?th.messages[th.messages.length-1]:null;
+      var sd=l.scoreDetail||{};
+      return '<details class="lead-item"'+(lead&&l.id===lead.id?" open":"")+'><summary>'+esc(l.name||l.phone)+' <span class="stage-pill" style="background:'+stageColors[l.stage]+'">'+stageLabels[l.stage]+'</span>'+(pend?' <span class="muted">'+pend+' draf menunggu</span>':"")+'</summary>'+
+      '<div class="lead-detail">'+
+      [l.phone,l.email,l.city,l.category,l.source?"Sumber "+l.source:""].filter(Boolean).map(esc).join(" · ")+
+      '<br>Skor '+(l.score||0)+' dari 100. '+esc(sd.verdict||"")+
+      (sd.reasons&&sd.reasons.length?'<br>Alasan: '+esc(sd.reasons.join(" · ")):"")+
+      (lastMsg?'<br>Pesan terakhir: '+esc(String(lastMsg.text).slice(0,120)):"<br>Belum ada pesan.")+
+      '<br><button class="plain" type="button" data-chat-lead="'+l.id+'">Buka percakapan</button></div></details>';
+    }).join(""):'<p class="muted">Belum ada lead.</p>')+"</div>");
   var messages=thread&&thread.messages.length?thread.messages.map(function(m){
     return '<div class="msg'+(m.direction==="out"?" out":"")+'">'+esc(m.text)+'<br><span class="muted">'+(m.direction==="in"?"Masuk":"Keluar")+"</span></div>";
   }).join(""):emptyHtml(lead?"Belum ada percakapan dengan lead ini. Buat draf di bawah, draf tidak terkirim sebelum kamu setujui.":"Belum ada lead. Scrape atau impor lead dulu di Database.",lead?"":"goDatabaseChat",lead?"":"Buka Database");
@@ -903,13 +923,19 @@ async function renderChat(){
     return '<div class="card"><h3>Draf menunggu persetujuan</h3><p>'+esc(d.text)+'</p><button class="plain" data-draft="'+d.id+'" data-decide="approve">Setujui dan antrekan</button><button class="plain danger" data-draft="'+d.id+'" data-decide="discard">Buang draf</button></div>';
   }).join(""):'<p class="muted">Tidak ada draf menunggu.</p>';
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
-  '<section class="pane"><h2>'+(lead?esc(lead.name||lead.phone):"Belum ada lead")+"</h2>"+
+  '<section class="pane"><h2>Inbox belum dibalas</h2>'+
+  ((r.unreplied||[]).length?'<div class="unreplied-list">'+r.unreplied.map(function(u){
+    return '<button type="button" class="unreplied-item'+(u.needsAttention?" attention":"")+'" data-unreplied-lead="'+u.leadId+'"><b>'+esc(u.name)+'</b> <span class="stage-pill" style="background:'+stageColors[u.stage]+'">'+stageLabels[u.stage]+'</span> <span class="muted">'+esc(u.channel)+' · '+esc(new Date(u.at).toLocaleString("id-ID"))+'</span><br>'+esc(u.snippet)+'<br><span class="muted">'+(u.needsAttention?"Perlu perhatian, jangan balas otomatis.":"Belum dibalas")+'</span></button>';
+  }).join("")+"</div>":'<div class="empty">Tidak ada reply yang belum dibalas.</div>')+
+  '<h2>'+(lead?esc(lead.name||lead.phone):"Belum ada lead")+"</h2>"+
   (lead?'<p class="muted">'+esc(lead.phone)+" · "+esc(stageLabels[lead.stage])+"</p>":"")+
   '<div class="guard"><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+'</span><span class="chip">'+(r.quietHours?"Jam tenang sekarang":"Di luar jam tenang")+'</span><span class="chip">WhatsApp: '+esc(r.channels.whatsapp.label)+"</span></div>"+
   messages+draftHtml+
   '<label for="replyText">Tulis draf balasan</label><textarea id="replyText" placeholder="Balasan masuk draf dulu, tidak langsung terkirim"></textarea>'+
   '<button class="plain" id="makeDraft"'+(lead?"":" disabled title=\\"Belum ada lead\\"")+'>Buat draf</button><p id="chatMsg" aria-live="polite"></p></section></div>';
   $("chatCampaign").onchange=renderChat;
+  var searchBox=$("chatLeadSearch");if(searchBox)searchBox.oninput=function(){clearTimeout(window.__chatSearchT);window.__chatSearchT=setTimeout(renderChat,350)};
+  document.querySelectorAll("button[data-unreplied-lead]").forEach(function(b){b.onclick=function(){chatLeadId=b.dataset.unrepliedLead;renderChat()}});
   document.querySelectorAll("button[data-chat-lead]").forEach(function(b){b.onclick=function(){chatLeadId=b.dataset.chatLead;renderChat()}});
   var goDbChat=$("goDatabaseChat");if(goDbChat)goDbChat.onclick=function(){page="database";renderRail();renderPage()};
   var make=$("makeDraft");
