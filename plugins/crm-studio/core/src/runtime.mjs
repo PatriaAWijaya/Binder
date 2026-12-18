@@ -2021,7 +2021,9 @@ Lead: ${JSON.stringify(summary)}`,
       return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
     const status = await this.#waha.status(repair.newSession);
     if (!status.connected) {
-      const qr = status.state === "waiting_qr" ? (await this.#waha.qr(repair.newSession)).qr : null;
+      // QR expiry can leave the new session FAILED or STOPPED. waha.qr
+      // restarts it and waits for a fresh QR, so always ask.
+      const qr = (await this.#waha.qr(repair.newSession)).qr;
       return { ok: true, repair: this.whatsappRepairView(accountId), qr, waiting: true };
     }
     if (this.#repairLocks.has(accountId))
