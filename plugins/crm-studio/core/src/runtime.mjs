@@ -17,7 +17,7 @@
 // without provider confirmation.
 
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
@@ -59,6 +59,15 @@ import {
   scoreCandidate,
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
+import {
+  classifyAttachment,
+  defaultProjectPlan,
+  ensureLegacyProject,
+  MAX_ATTACHMENT_BYTES,
+  normalizeProjectPlan,
+  projectError,
+  validateProjectPlan,
+} from "./project.mjs";
 import { LocalModelManager } from "./local-model.mjs";
 import { searchOpenStreetMap } from "./osm.mjs";
 import {
@@ -474,6 +483,8 @@ const ACCOUNT_CHANNEL_OF_SOURCE = Object.freeze({
 });
 
 const INITIAL = {
+  projects: [],
+  activeProjectId: null,
   leads: [],
   segments: [],
   campaigns: [],
@@ -573,6 +584,7 @@ export class CrmRuntime {
       endpoints: socialEndpoints,
       onEvent: (event) => this.#recordSocialEvent(event),
     });
+    ensureLegacyProject(this.data, this.#now());
   }
 
   async #recordSocialEvent(event) {
@@ -588,6 +600,7 @@ export class CrmRuntime {
     const store = await JsonStore.load(join(dataDir, "runtime-state.json"), structuredClone(INITIAL));
     // Crash recovery: a send interrupted mid-flight is never auto-resent.
     await store.update((data) => {
+      ensureLegacyProject(data, (options.now ?? (() => Date.now()))());
       for (const item of data.outbox) {
         if (item.state === "sending") item.state = "unknown_needs_review";
       }
@@ -604,6 +617,272 @@ export class CrmRuntime {
 
   get data() {
     return this.#store.data;
+  }
+
+  // ---- Project plan -------------------------------------------------------
+  #activeProject(data = this.data) {
+    ensureLegacyProject(data, this.#now());
+    return data.projects.find((project) => project.id === data.activeProjectId) ?? null;
+  }
+
+  #projectCounts(data = this.data) {
+    return {
+      leads: (data.leads ?? []).filter((lead) => !lead.deletedAt).length,
+      databases: (data.segments ?? []).filter((segment) => !segment.deletedAt).length,
+      campaigns: (data.campaigns ?? []).filter((campaign) => !campaign.deletedAt).length,
+      candidates:
+        [...(data.jobs ?? [])].reverse().find((job) => job.candidates?.length)?.candidates.length ?? 0,
+      drafts: this.#pendingDrafts(data).length,
+    };
+  }
+
+  projectView() {
+    const data = this.data;
+    const active = this.#activeProject(data);
+    const summary = (project) => ({
+      id: project.id,
+      name: project.name,
+      status: project.status,
+      approved: Boolean(project.approved),
+      revision: Boolean(project.revision),
+      revisionNumber: project.revisionNumber ?? 0,
+      updatedAt: project.updatedAt ?? null,
+    });
+    return {
+      projects: data.projects.map(summary),
+      activeProjectId: data.activeProjectId ?? null,
+      project: active
+        ? {
+            ...summary(active),
+            createdAt: active.createdAt ?? null,
+            approvedAt: active.approvedAt ?? null,
+            legacy: Boolean(active.legacy),
+            plan: structuredClone(active.draftPlan),
+            draftPlan: structuredClone(active.draftPlan),
+            activePlan: active.activePlan ? structuredClone(active.activePlan) : null,
+          }
+        : null,
+      locked: !active?.approved,
+      counts: this.#projectCounts(data),
+    };
+  }
+
+  requireApprovedProject() {
+    const active = this.#activeProject();
+    if (!active?.approved)
+      throw projectError(
+        "project_locked",
+        "Database, Campaign, dan Chat terkunci sampai rencana project disetujui di menu Project.",
+      );
+    return active;
+  }
+
+  activeProjectContext() {
+    const active = this.#activeProject();
+    if (!active?.approved || !active.activePlan) return null;
+    const plan = active.activePlan;
+    return {
+      id: active.id,
+      name: active.name,
+      goal: plan.goal,
+      revision: Boolean(active.revision),
+      revisionNumber: active.revisionNumber ?? 0,
+      projectName: plan.projectName,
+      targetResult: plan.targetResult,
+      who: plan.who,
+      area: plan.area,
+      brief: plan.brief,
+      summary: structuredClone(plan.summary),
+      scenarios: structuredClone(plan.scenarios.filter((scenario) => scenario.active !== false)),
+      attachments: structuredClone(plan.attachments ?? []),
+      links: structuredClone(plan.links ?? []),
+      allowLinks: Boolean(plan.allowLinks),
+    };
+  }
+
+  #findProject(projectId, data = this.data) {
+    ensureLegacyProject(data, this.#now());
+    const project = data.projects.find((item) => item.id === String(projectId ?? ""));
+    if (!project) throw projectError("project_not_found", "Project tidak ditemukan. Muat ulang menu Project.");
+    return project;
+  }
+
+  async createProject(plan = null) {
+    const draftPlan = validateProjectPlan(
+      plan ? normalizeProjectPlan(plan) : defaultProjectPlan("pelanggan"),
+    );
+    const project = {
+      id: randomUUID(),
+      name: draftPlan.projectName || "Project Baru",
+      status: "draft",
+      approved: false,
+      revision: false,
+      revisionNumber: 0,
+      legacy: false,
+      createdAt: this.#now(),
+      updatedAt: this.#now(),
+      approvedAt: null,
+      draftPlan,
+      activePlan: null,
+    };
+    await this.#update((data) => {
+      data.projects.push(project);
+      data.activeProjectId = project.id;
+      this.#audit(data, "project_created", { projectId: project.id, goal: draftPlan.goal });
+    });
+    return this.projectView();
+  }
+
+  async selectProject(projectId) {
+    this.#findProject(projectId);
+    await this.#update((data) => {
+      data.activeProjectId = String(projectId);
+      this.#audit(data, "project_selected", { projectId: String(projectId) });
+    });
+    return this.projectView();
+  }
+
+  async saveProject(projectId, plan) {
+    const existing = this.#findProject(projectId);
+    if (!plan || typeof plan !== "object")
+      throw projectError("project_plan_invalid", "Rencana project belum benar. Periksa isian tujuan dan skenario.");
+    const draftPlan = validateProjectPlan(normalizeProjectPlan(plan, existing.draftPlan));
+    await this.#update((data) => {
+      const project = data.projects.find((item) => item.id === existing.id);
+      project.draftPlan = draftPlan;
+      project.name = draftPlan.projectName || project.name || "Project Baru";
+      project.updatedAt = this.#now();
+      this.#audit(data, "project_saved", { projectId: project.id, revision: Boolean(project.revision) });
+    });
+    return this.projectView();
+  }
+
+  async approveProject(projectId, { agree = false, plan = null } = {}) {
+    const existing = this.#findProject(projectId);
+    if (agree !== true)
+      throw projectError(
+        "project_agree_required",
+        "Centang persetujuan rencana dulu, lalu tekan Setujui rencana.",
+      );
+    const draftPlan = validateProjectPlan(
+      plan ? normalizeProjectPlan(plan, existing.draftPlan) : structuredClone(existing.draftPlan),
+      { approve: true },
+    );
+    const orphanAttachments = (existing.activePlan?.attachments ?? []).filter(
+      (item) => !(draftPlan.attachments ?? []).some((kept) => kept.id === item.id),
+    );
+    await this.#update((data) => {
+      const project = data.projects.find((item) => item.id === existing.id);
+      const changed =
+        !project.activePlan || JSON.stringify(project.activePlan) !== JSON.stringify(draftPlan);
+      project.draftPlan = structuredClone(draftPlan);
+      project.activePlan = structuredClone(draftPlan);
+      project.name = draftPlan.projectName || project.name;
+      project.approved = true;
+      project.status = "approved";
+      project.revision = false;
+      if (changed) project.revisionNumber = (project.revisionNumber ?? 0) + 1;
+      project.approvedAt = this.#now();
+      project.updatedAt = this.#now();
+      data.activeProjectId = project.id;
+      this.#audit(data, "project_approved", {
+        projectId: project.id,
+        revisionNumber: project.revisionNumber,
+      });
+    });
+    if (this.#dataDir) {
+      for (const attachment of orphanAttachments) {
+        let ext = "";
+        try {
+          ext = classifyAttachment(attachment.name, attachment.mime).ext;
+        } catch {
+          ext = "";
+        }
+        if (ext && /^[0-9a-f-]{36}$/i.test(attachment.id))
+          await rm(join(this.#dataDir, "project-attachments", existing.id, `${attachment.id}.${ext}`), {
+            force: true,
+          }).catch(() => {});
+      }
+    }
+    return this.projectView();
+  }
+
+  async addProjectAttachment(projectId, { filename = "", mime = "", contentBase64 = "" } = {}) {
+    const project = this.#findProject(projectId);
+    if (!this.#dataDir)
+      throw projectError("project_attachment_invalid", "Folder data project belum tersedia di perangkat ini.");
+    const classified = classifyAttachment(filename, mime);
+    const encoded = String(contentBase64 ?? "").replace(/\s/g, "");
+    if (!encoded || encoded.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))
+      throw projectError("project_attachment_invalid", "Berkas data pendukung tidak terbaca. Pilih berkas lagi.");
+    const buffer = Buffer.from(encoded, "base64");
+    if (!buffer.length)
+      throw projectError("project_attachment_invalid", "Berkas data pendukung kosong. Pilih berkas lain.");
+    if (buffer.length > MAX_ATTACHMENT_BYTES)
+      throw projectError("project_attachment_too_large", "Berkas data pendukung maksimal 25 MB.");
+    const attachment = {
+      id: randomUUID(),
+      name: classified.name,
+      kind: classified.kind,
+      size: buffer.length,
+      mime: classified.mime,
+    };
+    const dir = join(this.#dataDir, "project-attachments", project.id);
+    const filePath = join(dir, `${attachment.id}.${classified.ext}`);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    await writeFile(filePath, buffer, { mode: 0o600 });
+    try {
+      await this.#update((data) => {
+        const stored = data.projects.find((item) => item.id === project.id);
+        stored.draftPlan.attachments = [...(stored.draftPlan.attachments ?? []), attachment];
+        stored.updatedAt = this.#now();
+        this.#audit(data, "project_attachment_added", {
+          projectId: project.id,
+          attachmentId: attachment.id,
+          kind: attachment.kind,
+          size: attachment.size,
+        });
+      });
+    } catch (error) {
+      await rm(filePath, { force: true }).catch(() => {});
+      throw error;
+    }
+    return { attachment, ...this.projectView() };
+  }
+
+  async deleteProjectAttachment(projectId, attachmentId) {
+    const project = this.#findProject(projectId);
+    const attachment = (project.draftPlan.attachments ?? []).find(
+      (item) => item.id === String(attachmentId ?? ""),
+    );
+    if (!attachment)
+      throw projectError("project_attachment_invalid", "Berkas data pendukung tidak ditemukan di draf rencana.");
+    const inActive = (project.activePlan?.attachments ?? []).some((item) => item.id === attachment.id);
+    await this.#update((data) => {
+      const stored = data.projects.find((item) => item.id === project.id);
+      stored.draftPlan.attachments = (stored.draftPlan.attachments ?? []).filter(
+        (item) => item.id !== attachment.id,
+      );
+      stored.updatedAt = this.#now();
+      this.#audit(data, "project_attachment_deleted", {
+        projectId: project.id,
+        attachmentId: attachment.id,
+        keptForActivePlan: inActive,
+      });
+    });
+    if (!inActive && this.#dataDir) {
+      let ext = "";
+      try {
+        ext = classifyAttachment(attachment.name, attachment.mime).ext;
+      } catch {
+        ext = "";
+      }
+      if (ext && /^[0-9a-f-]{36}$/i.test(attachment.id))
+        await rm(join(this.#dataDir, "project-attachments", project.id, `${attachment.id}.${ext}`), {
+          force: true,
+        }).catch(() => {});
+    }
+    return { deleted: true, attachmentId: attachment.id, ...this.projectView() };
   }
 
   queueSettings() {
@@ -1114,6 +1393,7 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   #ensureWorkflowData(data) {
+    ensureLegacyProject(data, this.#now());
     data.workflows ??= [];
     data.workflowRuns ??= [];
     data.enrollments ??= [];
@@ -1280,8 +1560,118 @@ Lead: ${JSON.stringify(summary)}`,
     return task;
   }
 
+
+  #evaluateProjectScenarios(data, trigger, lead, project) {
+    if (lead.stage === "blokir" || this.#isSuppressed(lead, data)) return [];
+    const triggerMap = {
+      lead_created: "new",
+      reply_minat: "interested",
+      score_gte: "score",
+      segment_enter: "silent",
+    };
+    const cardTrigger = triggerMap[trigger];
+    if (!cardTrigger) return [];
+    const score = this.#scoreDetail(lead, {}, data).score;
+    const audienceMatches = (audience) => {
+      const value = String(audience ?? "").toLowerCase();
+      if (value.includes("serius")) return score >= 70;
+      if (value.includes("mungkin")) return score >= 40 && score <= 69;
+      if (value.includes("dingin")) return score < 40;
+      return true;
+    };
+    const lastActivity = Math.max(
+      Number(lead.createdAt ?? 0),
+      Number(lead.updatedAt ?? 0),
+      Number(lead.lastReplyAt ?? 0),
+      Number(lead.lastSentAt ?? 0),
+    );
+    for (const card of project.activePlan.scenarios ?? []) {
+      if (card.active === false || card.trigger !== cardTrigger) continue;
+      // A free extra condition cannot be checked honestly by the system.
+      // The card is skipped and the next priority gets its turn.
+      if (String(card.extraCondition ?? "").trim()) continue;
+      if (cardTrigger === "score" && score < Number(card.score ?? 70)) continue;
+      if (cardTrigger === "silent") {
+        if (!["cold", "tunda"].includes(lead.stage)) continue;
+        if (this.#now() - lastActivity < Number(card.days ?? 3) * 86_400_000) continue;
+      }
+      if (!audienceMatches(card.audience)) continue;
+      const runKey = `project:${project.id}:r${project.revisionNumber ?? 0}:${card.id}:${trigger}:${lead.id}`;
+      if (data.workflowRuns.some((run) => run.key === runKey)) return [];
+      let result = null;
+      if (card.action === "draft") {
+        if (lead.stage === "tidak_valid" || !leadHasContact(lead)) continue;
+        if (data.drafts.some((draft) => draft.leadId === lead.id && draft.state === "pending_approval"))
+          continue;
+        const offer = project.activePlan.summary?.offer ?? "";
+        const fallback = offer
+          ? `Halo {name}, ${offer} Boleh saya kirim detailnya?`
+          : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?";
+        data.drafts.push({
+          id: randomUUID(),
+          campaignId: null,
+          leadId: lead.id,
+          channel: "whatsapp",
+          text: this.#render(card.message || fallback, lead),
+          state: "pending_approval",
+          workflowId: null,
+          scenarioId: card.id,
+          projectId: project.id,
+          createdAt: this.#now(),
+        });
+        result = "draft_created";
+      } else if (card.action === "campaign") {
+        if (lead.stage === "tidak_valid" || !leadHasContact(lead)) continue;
+        const wanted = String(card.campaign ?? "").trim().toLowerCase();
+        const campaign = data.campaigns.find(
+          (item) =>
+            !item.deletedAt &&
+            (item.id === card.campaign || String(item.name ?? "").trim().toLowerCase() === wanted),
+        );
+        if (!campaign) continue;
+        if (
+          campaign.leadIds.includes(lead.id) ||
+          data.enrollments.some((item) => item.campaignId === campaign.id && item.leadId === lead.id)
+        )
+          continue;
+        campaign.leadIds.push(lead.id);
+        campaign.projectId ??= project.id;
+        this.#enrollCampaign(data, campaign, [lead.id]);
+        result = "enrolled";
+      } else {
+        const title =
+          card.action === "custom"
+            ? card.customAction || card.label
+            : `${card.label}${card.message ? `: ${card.message}` : ""}`;
+        this.#createTask(data, { leadId: lead.id, title, source: "project_scenario" });
+        result = "task_created";
+      }
+      data.workflowRuns.push({
+        key: runKey,
+        workflowId: null,
+        scenarioId: card.id,
+        projectId: project.id,
+        leadId: lead.id,
+        trigger,
+        result,
+        at: this.#now(),
+      });
+      this.#audit(data, "project_scenario_fired", {
+        projectId: project.id,
+        scenarioId: card.id,
+        trigger,
+        result,
+      });
+      return [{ workflowId: null, scenarioId: card.id, projectId: project.id, result }];
+    }
+    return [];
+  }
+
   #evaluateWorkflows(data, trigger, lead) {
     if (!lead || lead.deletedAt) return [];
+    const project = this.#activeProject(data);
+    if (project?.approved && project.activePlan)
+      return this.#evaluateProjectScenarios(data, trigger, lead, project);
     const fired = [];
     for (const workflow of data.workflows ?? []) {
       if (!workflow.active || workflow.trigger !== trigger) continue;
@@ -2521,16 +2911,22 @@ Lead: ${JSON.stringify(summary)}`,
           (!task.leadId || data.leads.some((lead) => lead.id === task.leadId && !lead.deletedAt)),
       ).length,
       workflowAnalytics: this.workflowAnalytics(),
+      project: this.projectView(),
     };
   }
 
   // ---- Leads / Database (R22) ------------------------------------------
   databaseCounts() {
+    const counts = this.#projectCounts();
     return {
-      scrapeCandidates: [...this.data.jobs].reverse().find((job) => job.candidates?.length)?.candidates.length ?? 0,
-      leads: this.data.leads.filter((l) => !l.deletedAt).length,
+      scrapeCandidates: counts.candidates,
+      candidates: counts.candidates,
+      leads: counts.leads,
       deletedLeads: this.data.leads.filter((l) => l.deletedAt).length,
-      databases: this.data.segments.filter((seg) => !seg.deletedAt).length,
+      databases: counts.databases,
+      campaigns: counts.campaigns,
+      drafts: counts.drafts,
+      project: this.projectView(),
     };
   }
 
@@ -2931,6 +3327,7 @@ Lead: ${JSON.stringify(summary)}`,
     if (members.length > 5000) throw new Error("bulk_too_many");
     const segment = {
       id: randomUUID(),
+      projectId: this.activeProjectContext()?.id ?? null,
       name: String(name ?? "Segmen").slice(0, 160),
       rule,
       dynamic,
@@ -2993,6 +3390,7 @@ Lead: ${JSON.stringify(summary)}`,
         };
         data.segments.push(segment);
       }
+      segment.projectId ??= this.#activeProject(data)?.approved ? data.activeProjectId : null;
       const before = new Set(this.#segmentLeadIds(segment, data));
       const stored = new Set(segment.leadIds);
       for (const id of valid) if (!stored.has(id)) segment.leadIds.push(id);
@@ -3002,6 +3400,7 @@ Lead: ${JSON.stringify(summary)}`,
       result = {
         segment: {
           id: segment.id,
+          projectId: segment.projectId ?? null,
           name: segment.name,
           programName: segment.programName,
           leadIds: liveLeadIds,
@@ -3101,12 +3500,22 @@ Lead: ${JSON.stringify(summary)}`,
     contactScope = "",
     contactQuery = "",
   } = {}) {
+    const project = this.requireApprovedProject();
+    const context = this.activeProjectContext();
     const channel = SCRAPE_CHANNELS[sourceChannel] ? sourceChannel : kind === "maps" ? "maps" : "google";
+    if (!String(query ?? "").trim() && !String(description ?? "").trim() && context) {
+      query = [context.who, context.area].filter(Boolean).join(" ");
+      description = context.summary.audience || context.summary.goal || query;
+    }
+    if (!String(city ?? "").trim() && context && (channel === "maps" || channel === "google"))
+      city = context.area;
     const catalog = SCRAPE_CHANNELS[channel];
     const settings = this.data.settings.scrape ?? {};
     const provider = settings.provider || (channel === "maps" ? settings.mapsProvider : settings.socialProvider) || "";
     const job = {
       id: randomUUID(),
+      projectId: project.id,
+      projectRevision: project.revisionNumber ?? 0,
       kind,
       query: String(query || description),
       city: String(city),
@@ -3662,6 +4071,8 @@ Lead: ${JSON.stringify(summary)}`,
     regenerateIndex = null,
     currentVariants = [],
   } = {}) {
+    this.requireApprovedProject();
+    const context = this.activeProjectContext();
     const cleanBrief = String(brief ?? "")
       .trim()
       .slice(0, 4000);
@@ -3679,10 +4090,13 @@ Lead: ${JSON.stringify(summary)}`,
     const system =
       "Tulis varian pesan campaign Bahasa Indonesia yang sopan, singkat, jelas, tanpa klaim palsu, tanpa markdown. " +
       "Pakai placeholder {name} untuk nama penerima bila sapaan personal cocok. Jangan mengarang harga, diskon, stok, atau janji yang tidak ada di brief.";
+    const projectContext = context
+      ? `\n\nKonteks project yang disetujui:\nTujuan: ${context.summary.goal}\nSasaran: ${context.summary.audience}\nPenawaran: ${context.summary.offer}\nBatasan: ${context.summary.limits}\nBrief project: ${String(context.brief ?? "").slice(0, 1200)}\nPanduan skenario: ${context.scenarios.map((scenario) => `${scenario.label}: ${scenario.message} Pengaman: ${scenario.guardrail}`).join(" | ")}`
+      : "";
     const prompt =
       index == null
-        ? `Brief campaign dari user:\n${cleanBrief}\n\nBuat tepat ${wanted} varian pesan yang berbeda sudut kalimatnya. Balas hanya JSON valid bentuk {"variants":[${Array.from({ length: wanted }, () => '{"text":"..."}').join(",")}]}.`
-        : `Brief campaign dari user:\n${cleanBrief}\n\nVarian lain yang sudah ada:\n${existing.map((text, i) => `${i + 1}. ${text}`).join("\n") || "-"}\n\nBuat satu varian pengganti untuk Varian ${index + 1}, berbeda dari varian lain. Balas hanya JSON valid bentuk {"text":"..."}.`;
+        ? `Brief campaign dari user:\n${cleanBrief}${projectContext}\n\nBuat tepat ${wanted} varian pesan yang berbeda sudut kalimatnya. Balas hanya JSON valid bentuk {"variants":[${Array.from({ length: wanted }, () => '{"text":"..."}').join(",")}]}.`
+        : `Brief campaign dari user:\n${cleanBrief}${projectContext}\n\nVarian lain yang sudah ada:\n${existing.map((text, i) => `${i + 1}. ${text}`).join("\n") || "-"}\n\nBuat satu varian pengganti untuk Varian ${index + 1}, berbeda dari varian lain. Balas hanya JSON valid bentuk {"text":"..."}.`;
     let result;
     try {
       result = await this.providerGenerate("campaign_variants", system, prompt, index == null ? 1800 : 500);
@@ -3823,6 +4237,12 @@ Lead: ${JSON.stringify(summary)}`,
       link,
       media: mediaName ? { filename: mediaName } : null,
       schedule,
+      project: (() => {
+        const context = this.activeProjectContext();
+        return context
+          ? { id: context.id, name: context.name, goal: context.goal, summary: context.summary }
+          : null;
+      })(),
       guardrails: [
         "Batch pertama selalu menunggu persetujuan manusia sebelum terkirim.",
         "Lead Blokir dan opt-out tidak dikirimi.",
@@ -3843,6 +4263,8 @@ Lead: ${JSON.stringify(summary)}`,
       autoSendApproved: Boolean(input.autoSendApproved),
       recipientCount: preview.recipientCount,
       eligibleCount: preview.eligibleCount,
+      project: preview.project,
+      projectRevision: this.activeProjectContext()?.revisionNumber ?? null,
     });
     return preview;
   }
@@ -3861,6 +4283,7 @@ Lead: ${JSON.stringify(summary)}`,
     message = null,
     previewHash = "",
   }) {
+    const project = this.requireApprovedProject();
     const draft = this.#campaignDraft({
       name,
       segmentId,
@@ -3904,6 +4327,8 @@ Lead: ${JSON.stringify(summary)}`,
     const normalizedSteps = draft.steps;
     const campaign = {
       id: randomUUID(),
+      projectId: project.id,
+      projectRevision: project.revisionNumber ?? 0,
       name: String(name ?? "Campaign"),
       segmentId,
       leadIds: [...ids],
@@ -4187,6 +4612,7 @@ Lead: ${JSON.stringify(summary)}`,
    * worker sends only through canSend + a connected channel.
    */
   async runCampaign(campaignId) {
+    this.requireApprovedProject();
     const campaign = this.data.campaigns.find((c) => c.id === campaignId);
     if (!campaign) throw new Error("campaign_not_found");
     if (this.data.killSwitch) throw new Error("kill_switch_active");
@@ -4303,6 +4729,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
   }
 
   async approveFirstBatch(campaignId, { viaUi } = {}) {
+    this.requireApprovedProject();
     if (!viaUi) throw new Error("first_batch_approval_ui_only");
     let approved = 0;
     await this.#update((data) => {
@@ -4438,6 +4865,8 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
   }
 
   async draftFollowup(leadId, text = null) {
+    this.requireApprovedProject();
+    const context = this.activeProjectContext();
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
     let generated = null;
@@ -4446,7 +4875,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
       generated = await this.providerGenerate(
         "chat_draft",
         "Tulis draf balasan WhatsApp singkat Bahasa Indonesia, sopan, membantu, satu ajakan jelas, tanpa klaim palsu, tanpa markdown.",
-        `Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.category || "-"}, tahap ${lead.stage}.
+        `Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.category || "-"}, tahap ${lead.stage}.\nKonteks project: tujuan ${context?.summary.goal ?? "-"} Penawaran ${context?.summary.offer ?? "-"} Batasan ${context?.summary.limits ?? "-"}
 Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(-5) ?? []))}`,
         260,
       );
@@ -4455,9 +4884,17 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     const draft = {
       id: randomUUID(),
       campaignId: null,
+      projectId: context?.id ?? null,
       leadId,
       channel: "whatsapp",
-      text: text ?? this.#render("", lead),
+      text:
+        text ??
+        this.#render(
+          context?.summary.offer
+            ? `Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`
+            : "",
+          lead,
+        ),
       state: "pending_approval",
       createdAt: this.#now(),
       provider: generated?.provider ?? null,
@@ -4539,6 +4976,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
    * Rules decide. The configured provider only helps when rules say
    * tidak_jelas, and its answer must be one known class. */
   async logReply(leadId, text, channel = "whatsapp") {
+    this.requireApprovedProject();
     const existing = this.data.leads.find((lead) => lead.id === leadId);
     if (!existing) throw new Error("lead_not_found");
     let classification = classifyReply(text);
@@ -4664,6 +5102,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async markClosing(leadId) {
+    this.requireApprovedProject();
     let lead = null;
     await this.#update((data) => {
       lead = data.leads.find((item) => item.id === leadId && !item.deletedAt) ?? null;
@@ -4962,6 +5401,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async sendDirect(channel, leadId, text) {
+    this.requireApprovedProject();
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
     const gate = this.canSend(lead, { channel, firstBatchApproved: true, direct: true });
@@ -4992,7 +5432,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   // ---- Worker -----------------------------------------------------------------
   /** One worker pass: send queued outbox through canSend; hold with reason. */
   async tick() {
-    if (this.#ticking) return { skipped: true };
+    if (this.#ticking) return { skipped: true, sent: 0, held: 0, failed: 0, queued: 0 };
     this.#ticking = true;
     let sent = 0;
     let held = 0;

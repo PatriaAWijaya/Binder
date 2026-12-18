@@ -119,6 +119,11 @@ async function linkedGoogle(options = {}) {
   return { google, secrets, mock, status, authUrl, setClock: (v) => (clock = v) };
 }
 
+async function approveProject(runtime) {
+  const created = await runtime.createProject();
+  await runtime.approveProject(created.activeProjectId, { agree: true });
+}
+
 test("oauth pkce consent, callback, status email, no secret in status", async () => {
   const { authUrl, status, secrets } = await linkedGoogle();
   const url = new URL(authUrl);
@@ -223,6 +228,7 @@ test("places api new scrape dedup through runtime, tier limits", async () => {
     secrets: { googleApiKey: "places-key" },
     fetchImpl: mock.fetchImpl,
   });
+  await approveProject(runtime);
   const job = await runtime.scrapeStart({ sourceChannel: "maps", query: "restoran", city: "Surabaya" });
   assert.equal(job.state, "done");
   assert.equal(job.added, 1);

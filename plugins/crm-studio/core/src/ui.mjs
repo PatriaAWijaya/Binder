@@ -190,11 +190,99 @@ dialog.crm-dialog button{min-height:44px}
 .acct-entries,.lead-scroll,.model-catalog,.unreplied-list{overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
+/* Project menu 19 Dec 2026: tujuan, skenario, tinjau, jalankan. */
+#page>.proj-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717;padding-right:4px}
+.proj-wrap::-webkit-scrollbar{width:12px}.proj-wrap::-webkit-scrollbar-track{background:#171717;border-radius:999px}.proj-wrap::-webkit-scrollbar-thumb{background:#8a8a92;border:3px solid #171717;border-radius:999px}
+.proj-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.proj-title{font-size:32px;margin:0;letter-spacing:-.02em}
+.proj-head p{margin:4px 0 0}
+.proj-status{margin-left:auto;text-align:right}.proj-status b{display:block;font-size:16px}.proj-status span{color:var(--muted);font-size:14px}
+.proj-selector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
+.proj-selector label{margin:0}.proj-selector select{width:auto;min-width:min(420px,100%);flex:1;max-width:560px}.proj-selector button{min-height:48px;margin:0}
+.proj-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.proj-stepbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:14px;min-height:64px;padding:10px 12px;text-align:left;font-weight:700;cursor:pointer;font-size:15px}
+.proj-stepbtn small{display:block;color:var(--muted);font-weight:550;font-size:13px;margin-top:2px}
+.proj-stepbtn.active{border-color:var(--accent);background:var(--out);color:#fff}
+.proj-stepbtn:disabled{opacity:.45;cursor:not-allowed}
+.proj-warn{background:#3a3324;border:1px solid var(--warm);color:#ffe1ae;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.proj-warn button{margin:0 0 0 10px}
+#projMsg{min-height:24px;margin:0 0 12px;font-weight:650}
+.proj-card{padding:22px}
+.proj-card h2{font-size:24px;margin:0 0 4px}
+.proj-card h3{font-size:19px;margin:18px 0 8px}
+.proj-templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+.proj-tpl{background:#353535;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;color:inherit;min-height:96px;cursor:pointer}
+.proj-tpl:hover{background:#3b3b3b}.proj-tpl.active{border-color:var(--accent);background:var(--out)}
+.proj-tpl b{display:block;font-size:17px;margin-bottom:4px}.proj-tpl span{color:#d8d8d8;font-size:14px}
+.proj-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.proj-brief{min-height:230px;line-height:1.6}
+.proj-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.proj-chip{background:#353535;border:1px solid var(--line);color:var(--text);border-radius:999px;min-height:44px;padding:9px 14px;font-size:14px;font-weight:650;cursor:pointer}
+.proj-chip:hover{border-color:var(--accent)}
+.proj-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+.proj-actions button.plain{margin:0;min-height:48px}
+.proj-actions button.primary{width:auto;margin:0;min-height:50px}
+.proj-support{border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:10px;background:#262626}
+.proj-support.drag{border-color:var(--accent);background:var(--out)}
+.proj-support .proj-actions{margin-top:12px}
+.proj-attach{display:flex;gap:12px;align-items:center;background:#353535;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-top:9px}
+.proj-attach p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.proj-attach small{display:block;color:var(--muted)}
+.proj-attach button{min-height:44px;margin:0;flex:none}
+.proj-kind{flex:none;background:var(--out);border:1px solid var(--accent);color:var(--accent);border-radius:9px;padding:4px 9px;font-size:13px;font-weight:800}
+.proj-linkrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.proj-linkrow input{flex:1;min-width:220px}.proj-linkrow button{margin:0;min-height:48px}
+.proj-agree{display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer;font-weight:600}
+.proj-agree input{width:24px;height:24px;min-height:auto;accent-color:#6ea8dc;flex:none;margin-top:1px}
+.proj-privacy{display:flex;gap:10px;background:#22382a;border:1px solid #4d6b4d;border-radius:14px;padding:14px 16px;margin-top:16px}
+.proj-understood{background:#262d36;border:1px solid var(--accent);border-radius:14px;padding:16px;margin-top:18px}
+.proj-understood h3{margin:0 0 4px}
+.proj-understood textarea{min-height:62px}
+.proj-quick{margin-top:18px;background:#22382a;border:1px solid #4d6b4d;border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.proj-quick p{margin:0;flex:1;min-width:240px}.proj-quick button{margin:0;min-height:50px}
+.proj-priority-note{background:#262d36;border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:14px 0 18px}
+.proj-scenario{background:#353535;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:44px 36px minmax(0,1fr) auto;gap:6px 10px;align-items:center;min-height:112px;transition:opacity .15s,border-color .15s}
+.proj-scenario-main{min-width:0}.proj-scenario-main p{margin:0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.proj-tag{display:block;color:var(--accent);font-size:13px;font-weight:800;margin-bottom:1px}
+.proj-scenario details{display:inline-block;margin-top:2px}.proj-scenario summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:44px;display:flex;align-items:center}
+.proj-scenario.inactive{opacity:.48;filter:grayscale(.55)}
+.proj-scenario.dragging{opacity:.45;border-color:var(--accent)}
+.proj-scenario.drag-before{box-shadow:0 -4px 0 var(--accent)}
+.proj-scenario.drag-after{box-shadow:0 4px 0 var(--accent)}
+.proj-drag{width:44px;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#262626;color:var(--text);font-size:22px;line-height:1;cursor:grab;touch-action:none}
+.proj-drag:active{cursor:grabbing}
+.proj-priority{width:36px;height:36px;border-radius:50%;background:var(--out);border:2px solid var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;line-height:1}
+.proj-scenario.inactive .proj-priority{background:#262626;border-color:var(--line);color:var(--muted)}
+.proj-scenario-actions{grid-column:4;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:380px}
+.proj-scenario-actions button{min-height:44px;margin:0;padding:6px 12px;font-size:14px;white-space:nowrap}
+.proj-scenario-actions button:disabled{opacity:.4;cursor:not-allowed}
+.proj-scenario-actions .proj-arrow{min-width:44px;min-height:44px;padding:0;font-size:19px;line-height:1}
+.proj-create{width:100%;margin-top:12px;background:#262d36;border:1px dashed var(--accent);color:var(--text);border-radius:14px;padding:16px 18px;text-align:left;min-height:72px;cursor:pointer}
+.proj-create b{display:block;font-size:18px;color:var(--accent);margin-bottom:2px}
+.proj-create:disabled{opacity:.45;cursor:not-allowed}
+.proj-editor{border:1px solid var(--accent);background:#262d36;border-radius:14px;padding:18px;margin:18px 0}
+.proj-editor h3{margin:0 0 4px;font-size:21px}
+.proj-sentence{background:#313131;border:1px solid var(--accent);border-radius:14px;padding:16px 18px;font-size:19px;font-weight:650;margin:0 0 18px;color:var(--accent)}
+.proj-guardrail{background:#22382a;border:1px solid #4d6b4d;border-radius:12px;padding:12px 14px;margin-top:16px}
+.proj-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.proj-block{background:#353535;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.proj-block b{display:block;color:var(--accent);margin-bottom:4px}
+.proj-block p{margin:0;overflow-wrap:anywhere}
+.proj-diff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.proj-diff>div{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.proj-diff b{color:var(--warm)}
+.proj-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0}
+.proj-count{background:#353535;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;min-height:118px}
+.proj-count .n{font-size:32px;font-weight:850;display:block}
+.proj-count .t{font-weight:750;display:block}
+.proj-count .d{color:var(--muted);font-size:13px;display:block;margin-top:3px}
+@media(max-width:1100px){.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:3;justify-content:flex-start;max-width:none}.proj-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-grid2,.proj-summary,.proj-diff{grid-template-columns:minmax(0,1fr)}.proj-status{margin-left:0;text-align:left}.proj-title{font-size:26px}.proj-card{padding:16px}}
+@media(max-width:700px){.proj-steps{grid-template-columns:minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:1/4}.proj-actions button.primary{width:100%}}
+
 `;
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>CRM Studio</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon-192x192.png" sizes="192x192"><link rel="apple-touch-icon" href="/icon-192x192.png"><style>${style}</style></head><body>
-<nav id="rail" aria-label="Menu CRM Studio"><button data-menu="dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span class="tip" aria-hidden="true">Dashboard</span></button><button data-menu="database" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="tip" aria-hidden="true">Database</span></button><button data-menu="campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg><span class="tip" aria-hidden="true">Campaign</span></button><button data-menu="chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="tip" aria-hidden="true">Chat</span></button><div class="spacer"></div><button data-menu="setting" aria-label="Setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="tip" aria-hidden="true">Setting</span></button></nav>
+<nav id="rail" aria-label="Menu CRM Studio"><button data-menu="project" aria-label="Project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span class="tip" aria-hidden="true">Project</span></button><button data-menu="dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span class="tip" aria-hidden="true">Dashboard</span></button><button data-menu="database" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="tip" aria-hidden="true">Database</span></button><button data-menu="campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg><span class="tip" aria-hidden="true">Campaign</span></button><button data-menu="chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="tip" aria-hidden="true">Chat</span></button><div class="spacer"></div><button data-menu="setting" aria-label="Setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="tip" aria-hidden="true">Setting</span></button></nav>
 <header><h1>CRM Studio</h1><p id="status" aria-live="polite">Memuat status…</p><div id="liveRegion" role="status" aria-live="polite"></div><button class="plain" id="logoutBtn" type="button" hidden>Log out</button></header>
 <main><div id="page"></div></main>
 <script>
@@ -208,9 +296,10 @@ window.__crmBootTimer=setTimeout(function(){
 },12000);
 </script>
 <script>
-var railIcons={dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',database:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>',campaign:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg>',chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>',setting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>'};
+var railIcons={project:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',database:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>',campaign:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg>',chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>',setting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>'};
 var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
-var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
+var menus=[["project","Project"],["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
+var projectState=null,projectLock=true,projectPlan=null,projectStep=1,projectVisited=false,projectDirty=false,projectEditor=null,projectAgree=false,projectMsg="",projectMsgClass="muted",projectLockedNotice="",projectLoadError="",projectDragIndex=-1,projectScrollTop=false,projectAutosaveTimer=null;
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
@@ -265,13 +354,14 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function maskPhoneUi(phone){var d=String(phone||"").replace(/\\D/g,"");return d.length>7?"+"+d.slice(0,3)+"•••"+d.slice(-4):d}
 function plainError(code){
-  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu",campaign_brief_missing:"isi brief untuk AI dulu",campaign_variants_invalid:"AI belum memberi varian yang valid, tidak ada varian yang dibuat, coba lagi atau lanjut Tulis Pesan Manual",campaign_preview_invalid:"preview campaign belum valid",campaign_preview_required:"lihat preview terbaru lalu setujui"};
+  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu",campaign_brief_missing:"isi brief untuk AI dulu",campaign_variants_invalid:"AI belum memberi varian yang valid, tidak ada varian yang dibuat, coba lagi atau lanjut Tulis Pesan Manual",campaign_preview_invalid:"preview campaign belum valid",campaign_preview_required:"lihat preview terbaru lalu setujui",project_not_found:"project tidak ditemukan, pilih project lain atau buat baru",project_plan_invalid:"rencana project belum valid, periksa isian Tujuan dan Skenario",project_goal_missing:"pilih tujuan project dulu",project_name_missing:"isi nama project dulu",project_target_missing:"isi target hasil dulu",project_who_missing:"isi siapa yang dicari dulu",project_area_missing:"isi wilayah atau kelompok dulu",project_scenarios_min:"minimal 3 skenario harus aktif",project_scenario_min_active:"minimal 3 skenario harus aktif",project_scenarios_max:"maksimal 20 kartu skenario",project_scenario_max:"maksimal 20 kartu skenario",project_scenario_invalid:"ada kartu skenario yang belum valid, periksa langkah Skenario",project_scenario_unsafe:"ada aturan skenario yang ditolak pengaman, ubah kartu itu dulu",project_not_approved:"rencana project belum disetujui, setujui di menu Project dulu",project_locked:"menu terkunci sampai rencana project disetujui",project_agree_required:"centang persetujuan rencana dulu",project_attachment_too_large:"berkas pendukung terlalu besar, pilih berkas yang lebih kecil",project_attachment_invalid:"berkas pendukung tidak terbaca, pilih berkas lain",project_attachment_not_found:"berkas pendukung tidak ditemukan",project_link_invalid:"link belum benar, tempel alamat lengkap yang diawali https://",project_revision_conflict:"rencana berubah di tempat lain, muat ulang Project lalu periksa lagi"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
   if(String(code).indexOf("first_batch")===0)return "batch pertama belum disetujui";
   if(String(code).indexOf("opt_out")===0)return "lead sudah minta berhenti dihubungi";
   if(String(code).indexOf("stage_")===0)return "tahapan lead tidak boleh dikirimi";
+  if(String(code).indexOf("project_")===0)return "rencana project belum bisa diproses, periksa isian Project lalu coba lagi";
   return "terjadi kesalahan, coba lagi";
 }
 
@@ -390,7 +480,7 @@ async function logout(){
   if(r.error){$("status").textContent="Log out gagal: "+plainError(r.error)+". Coba lagi.";say($("status").textContent);return}
   token="";ent=null;localStorage.removeItem("crmToken");$("logoutBtn").hidden=true;
   if(qrTimer){clearInterval(qrTimer);qrTimer=null}
-  page="dashboard";renderRail();$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth();markReady();
+  page="dashboard";projectState=null;projectLock=true;projectPlan=null;projectStep=1;projectVisited=false;projectDirty=false;projectEditor=null;projectLockedNotice="";renderRail();$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth();markReady();
 }
 async function api(path,opts){
   opts=opts||{};
@@ -414,13 +504,28 @@ async function api(path,opts){
 }
 function renderRail(){
   var html="";
-  menus.forEach(function(m,i){
-    var open=ent&&ent.menus[m[0]];
-    if(i===4)html+='<div class="spacer"></div>';
-    html+='<button data-menu="'+m[0]+'" class="'+(page===m[0]?"active":"")+(open?"":" locked")+'" aria-label="'+m[1]+(open?"":", terkunci")+'" aria-current="'+(page===m[0]?"page":"false")+'">'+railIcons[m[0]]+(open?"":lockBadge)+'<span class="tip" aria-hidden="true">'+m[1]+(open?"":" · terkunci")+"</span></button>";
+  menus.forEach(function(m){
+    var entitled=ent&&(ent.menus[m[0]]||(m[0]==="project"&&ent.menus.dashboard));
+    var projLocked=projectLock&&(m[0]==="database"||m[0]==="campaign"||m[0]==="chat");
+    var open=entitled&&!projLocked;
+    var reason=projLocked&&entitled?", terkunci, setujui rencana Project dulu":open?"":", terkunci";
+    if(m[0]==="setting")html+='<div class="spacer"></div>';
+    html+='<button data-menu="'+m[0]+'" class="'+(page===m[0]?"active":"")+(open?"":" locked")+'" aria-label="'+m[1]+reason+'" aria-current="'+(page===m[0]?"page":"false")+'">'+railIcons[m[0]]+(open?"":lockBadge)+'<span class="tip" aria-hidden="true">'+m[1]+(projLocked&&entitled?" · terkunci, setujui rencana Project dulu":open?"":" · terkunci")+"</span></button>";
   });
   $("rail").innerHTML=html;
-  document.querySelectorAll("#rail button").forEach(function(b){b.onclick=function(){page=b.dataset.menu;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderRail();renderPage()}});
+  document.querySelectorAll("#rail button").forEach(function(b){b.onclick=function(){
+    var menu=b.dataset.menu;
+    var entitled=ent&&(ent.menus[menu]||(menu==="project"&&ent.menus.dashboard));
+    if(projectLock&&entitled&&(menu==="database"||menu==="campaign"||menu==="chat")){
+      var label={database:"Database",campaign:"Campaign",chat:"Chat"}[menu];
+      projectLockedNotice=label+" terkunci. Setujui rencana di menu Project dulu, sesudah itu "+label+" terbuka.";
+      page="project";projectVisited=true;
+      if(qrTimer){clearInterval(qrTimer);qrTimer=null}
+      renderRail();renderPage();say(projectLockedNotice);
+      return;
+    }
+    page=menu;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderRail();renderPage()
+  }});
 }
 async function refresh(){
   renderRail();
@@ -429,14 +534,14 @@ async function refresh(){
     var r=await api("/v1/entitlement");
     if(r._status===401){expireSession();return}
     if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum terhubung. Coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
-    ent=r.entitlement;$("logoutBtn").hidden=false;renderRail();
+    ent=r.entitlement;$("logoutBtn").hidden=false;await fetchProjectState(false);renderRail();
     var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
     $("status").textContent="Masuk sebagai "+r.email+". "+stateLabel+".";
     if(ent.menus.dashboard)renderPage();else renderOrder();
   }catch(e){showRetry("CRM Studio belum bisa memuat status. Coba lagi.")}
   finally{markReady()}
 }
-var planFeatures=["Dashboard, Database, Campaign, Chat, Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, TikTok","Scrape dan pencarian leads, Simpan Leads, Hapus Batch","Skor lead transparan, segmen dinamis, sequence, klasifikasi balasan, analitik","Pekerjaan lengkapi data, validasi kontak 30 hari, sinyal toko dan teknologi","Plugin MCP untuk agen BINDER","Approval batch pertama, Jeda semua pengiriman, jam tenang, opt-out"];
+var planFeatures=["Project, Dashboard, Database, Campaign, Chat, Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, TikTok","Scrape dan pencarian leads, Simpan Leads, Hapus Batch","Skor lead transparan, segmen dinamis, sequence, klasifikasi balasan, analitik","Pekerjaan lengkapi data, validasi kontak 30 hari, sinyal toko dan teknologi","Plugin MCP untuk agen BINDER","Approval batch pertama, Jeda semua pengiriman, jam tenang, opt-out"];
 var plans=[
   {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel",quota:"Kuota pencarian leads 1.000 kredit per bulan"},
   {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",quota:"Kuota pencarian leads 5.000 kredit per bulan",featured:true},
@@ -536,13 +641,876 @@ function pageError(menu,r){
 }
 async function renderPage(){
   try{
-    if(!ent||!ent.menus[page]){if(ent&&ent.database!=="none"&&page==="database"){}else{renderOrder();return}}
-    if(page==="dashboard")await renderDashboard();
+    if(!ent||!ent.menus[page]){
+      var projectFallback=ent&&page==="project"&&ent.menus.dashboard;
+      var databaseRead=ent&&ent.database!=="none"&&page==="database";
+      if(!projectFallback&&!databaseRead){renderOrder();return}
+    }
+    await fetchProjectState(false);
+    renderRail();
+    if(projectLock&&(page==="database"||page==="campaign"||page==="chat")){
+      var lockedLabel={database:"Database",campaign:"Campaign",chat:"Chat"}[page];
+      projectLockedNotice=lockedLabel+" terkunci. Setujui rencana di menu Project dulu, sesudah itu "+lockedLabel+" terbuka.";
+      page="project";projectVisited=true;renderRail();
+      await renderProject(true);
+      say(projectLockedNotice);
+      return;
+    }
+    if(page==="project")await renderProject(true);
+    else if(page==="dashboard")await renderDashboard();
     else if(page==="database")await renderDatabase();
     else if(page==="campaign")await renderCampaign();
     else if(page==="chat")await renderChat();
     else if(page==="setting")await renderSetting();
-  }catch(e){if(window.console&&console.error)console.error("CRM render gagal",page,e);var labels={dashboard:"Dashboard",database:"Database",campaign:"Campaign",chat:"Chat",setting:"Setting"};showRetry((labels[page]||"Halaman")+" belum bisa ditampilkan karena tampilan gagal membaca data. Data tidak berubah. Tekan Coba lagi.")}
+  }catch(e){if(window.console&&console.error)console.error("CRM render gagal",page,e);var labels={project:"Project",dashboard:"Dashboard",database:"Database",campaign:"Campaign",chat:"Chat",setting:"Setting"};showRetry((labels[page]||"Halaman")+" belum bisa ditampilkan karena tampilan gagal membaca data. Data tidak berubah. Tekan Coba lagi.")}
+}
+
+/* Project menu: tujuan, skenario Jika maka, tinjau, jalankan.
+   Database Campaign Chat terkunci sampai rencana disetujui.
+   State modul dipertahankan saat pindah menu. */
+var projGoals={
+  pelanggan:{label:"Cari pelanggan",desc:"Temukan calon pembeli, sapa, lalu kejar sampai closing.",name:"Pelanggan Baru Surabaya",target:"15 pelanggan baru",who:"Pemilik usaha kecil dan menengah",area:"Surabaya dan sekitarnya"},
+  donatur:{label:"Kumpulkan donatur",desc:"Temukan calon donatur, bangun percaya, ajak berdonasi.",name:"Donatur Program Kebaikan",target:"50 donatur baru",who:"Profesional dan pemilik usaha yang peduli sosial",area:"Jawa Timur"},
+  peserta:{label:"Follow up peserta",desc:"Ingatkan peserta, jawab minat, pastikan hadir atau selesai.",name:"Follow Up Peserta Webinar",target:"80 peserta hadir",who:"Pendaftar webinar yang belum konfirmasi",area:"Semua pendaftar online"},
+  sendiri:{label:"Buat sendiri",desc:"Tulis tujuan Anda sendiri dari nol.",name:"",target:"",who:"",area:""}
+};
+var projBriefExamples={
+  pelanggan:{brief:"Latar belakang: Usaha kami membantu pemilik usaha kecil menaikkan penjualan lewat brand yang lebih dipercaya.\\nProduk atau program: Konsultasi brand 15 menit, gratis, tanpa kewajiban membeli.\\nKeunggulan: Pengalaman lebih dari 20 tahun di brand dan komunitas, bahasa sederhana, contoh nyata dari usaha lokal.\\nSiapa sasaran dan masalah mereka: Pemilik usaha kecil dan menengah di Surabaya yang penjualannya datar dan promosinya tidak konsisten.\\nPenawaran: Konsultasi gratis 15 menit, sesudah itu penawaran paket pendampingan bila cocok.\\nBatasan yang tidak boleh dilanggar: Jangan menjanjikan penjualan pasti naik. Jangan menekan. Berhenti bila menolak.\\nNada bicara: Hangat, singkat, seperti ngobrol, tanpa istilah teknis.\\nClosing dianggap berhasil bila: Lead setuju jadwal konsultasi dan hadir.",
+    sum:{goal:"Mendapatkan 15 pelanggan baru lewat konsultasi brand gratis 15 menit.",audience:"Pemilik usaha kecil dan menengah di Surabaya, penjualan datar, promosi tidak konsisten.",offer:"Konsultasi brand gratis 15 menit, tanpa kewajiban membeli.",limits:"Tanpa janji penjualan pasti. Tanpa tekanan. Berhenti bila menolak."}},
+  donatur:{brief:"Latar belakang: Program kebaikan untuk anak yatim dan keluarga dhuafa di Jawa Timur.\\nProduk atau program: Donasi bulanan mulai nominal kecil, laporan penyaluran berkala.\\nKeunggulan: Penyaluran terdokumentasi, laporan foto dan cerita penerima, lembaga tepercaya.\\nSiapa sasaran dan masalah mereka: Profesional dan pemilik usaha yang ingin berdonasi tetapi ragu penyalurannya.\\nPenawaran: Mulai donasi bulanan, bisa berhenti kapan saja.\\nBatasan yang tidak boleh dilanggar: Jangan memakai foto penerima tanpa izin. Jangan menjanjikan pahala dengan angka pasti.\\nNada bicara: Lembut, jujur, tidak memaksa.\\nClosing dianggap berhasil bila: Donatur menyelesaikan donasi pertama.",
+    sum:{goal:"Mendapatkan 50 donatur baru untuk program kebaikan.",audience:"Profesional dan pemilik usaha di Jawa Timur yang ragu soal penyaluran donasi.",offer:"Donasi bulanan nominal kecil, laporan penyaluran berkala, bisa berhenti kapan saja.",limits:"Foto penerima hanya dengan izin. Tanpa janji pahala berangka pasti."}},
+  peserta:{brief:"Latar belakang: Webinar gratis untuk pemilik usaha, pendaftaran sudah masuk tetapi banyak yang belum konfirmasi.\\nProduk atau program: Webinar 90 menit, materi praktis, sesi tanya jawab.\\nKeunggulan: Pembicara praktisi, contoh langsung, rekaman untuk yang hadir.\\nSiapa sasaran dan masalah mereka: Pendaftar yang sibuk dan mudah lupa jadwal.\\nPenawaran: Konfirmasi hadir, pengingat sebelum acara, rekaman sesudahnya.\\nBatasan yang tidak boleh dilanggar: Maksimal tiga pengingat. Berhenti bila minta berhenti.\\nNada bicara: Ramah dan membantu, tidak menggurui.\\nClosing dianggap berhasil bila: Peserta konfirmasi dan hadir saat webinar.",
+    sum:{goal:"Memastikan 80 peserta hadir di webinar.",audience:"Pendaftar webinar yang belum konfirmasi dan mudah lupa jadwal.",offer:"Konfirmasi hadir, pengingat, dan rekaman untuk yang hadir.",limits:"Maksimal tiga pengingat. Berhenti bila minta berhenti."}},
+  sendiri:{brief:"",sum:{goal:"",audience:"",offer:"",limits:""}}
+};
+var projBriefGuides=["Latar belakang","Produk atau program","Keunggulan","Siapa sasaran dan masalah mereka","Penawaran","Batasan yang tidak boleh dilanggar","Nada bicara","Closing dianggap berhasil bila"];
+var projTriggerText={new:"ada lead baru masuk",interested:"lead membalas dan tertarik",score:"nilai keseriusan lead mencapai",silent:"lead diam selama"};
+var projActionText={task:"beri saya tugas untuk menghubungi lead",draft:"siapkan pesan untuk saya cek dulu sebelum terkirim",campaign:"masukkan lead ke kampanye"};
+var projGuardrailDefault="Pesan hanya terkirim sesudah persetujuan saya. Lead yang berhenti atau opt out tidak dikirimi lagi.";
+function projDefaultScenarios(){
+  return [
+    {id:"sapa",active:true,custom:false,label:"Sapa lead baru",trigger:"new",customTrigger:"",extraCondition:"",action:"task",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Sapa dengan ramah, tanyakan kebutuhan utamanya.",guardrail:projGuardrailDefault},
+    {id:"balas",active:true,custom:false,label:"Balas yang tertarik",trigger:"interested",customTrigger:"",extraCondition:"",action:"draft",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Jawab pertanyaan, beri langkah berikutnya yang jelas.",guardrail:projGuardrailDefault},
+    {id:"kejar",active:true,custom:false,label:"Kejar yang serius",trigger:"score",customTrigger:"",extraCondition:"",action:"task",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Kelompok Serius saja",message:"Hubungi hari ini, tawarkan jadwal bicara.",guardrail:projGuardrailDefault},
+    {id:"diam",active:true,custom:false,label:"Sapa ulang yang diam",trigger:"silent",customTrigger:"",extraCondition:"",action:"campaign",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Kelompok Dingin saja",message:"Sapa ulang singkat, satu ajakan membalas.",guardrail:projGuardrailDefault},
+    {id:"sendiri",active:true,custom:true,label:"Aturan sendiri",trigger:"custom",customTrigger:"lead meminta hal khusus di luar pilihan lain",extraCondition:"",action:"custom",customAction:"buat tugas untuk saya periksa lalu siapkan draf jawaban untuk saya setujui",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Ubah kartu ini untuk menulis aturan bebas Anda.",guardrail:projGuardrailDefault}
+  ];
+}
+function projDefaultPlan(goalKey){
+  var key=projGoals[goalKey]?goalKey:"pelanggan",g=projGoals[key],ex=projBriefExamples[key];
+  return {goal:key,projectName:g.name,targetResult:g.target,who:g.who,area:g.area,brief:ex.brief,attachments:[],links:[],allowLinks:false,
+    summary:{goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits},scenarios:projDefaultScenarios()};
+}
+function projClone(v){try{return JSON.parse(JSON.stringify(v==null?null:v))}catch(e){return null}}
+function projNormalizeScenario(s,i){
+  s=s||{};
+  return {id:String(s.id||("kartu-"+(i+1))),active:s.active!==false,custom:!!s.custom,label:String(s.label||""),
+    trigger:String(s.trigger||"custom"),customTrigger:String(s.customTrigger||""),extraCondition:String(s.extraCondition||""),
+    action:String(s.action||"custom"),customAction:String(s.customAction||""),
+    score:Math.max(0,Math.min(100,Number(s.score)||70)),days:Math.max(1,Math.min(90,Number(s.days)||3)),
+    campaign:String(s.campaign||"Sapa Ulang"),audience:String(s.audience||"Semua lead project ini"),
+    message:String(s.message||""),guardrail:String(s.guardrail||projGuardrailDefault)};
+}
+function projNormalizePlan(raw,projectName){
+  var p=projClone(raw)||{};
+  var goal=projGoals[p.goal]?p.goal:"pelanggan";
+  var sum=p.summary||{};
+  var scenarios=Array.isArray(p.scenarios)?p.scenarios.map(projNormalizeScenario):[];
+  if(!scenarios.length)scenarios=projDefaultScenarios();
+  return {goal:goal,projectName:String(p.projectName||projectName||""),targetResult:String(p.targetResult||""),
+    who:String(p.who||""),area:String(p.area||""),brief:String(p.brief||""),
+    attachments:(Array.isArray(p.attachments)?p.attachments:[]).map(function(a){a=a||{};var k=String(a.kind||"").toLowerCase(),m=String(a.mime||"");var kind=(k==="image"||k==="gambar"||m.indexOf("image/")===0)?"image":(k==="video"||m.indexOf("video/")===0)?"video":"doc";return {id:String(a.id||""),name:String(a.name||a.filename||"Berkas"),kind:kind,size:Number(a.size)||0,mime:m}}),
+    links:(Array.isArray(p.links)?p.links:[]).map(function(l){return {url:String(typeof l==="string"?l:(l&&l.url)||"")}}).filter(function(l){return l.url}),
+    allowLinks:!!p.allowLinks,
+    summary:{goal:String(sum.goal||""),audience:String(sum.audience||""),offer:String(sum.offer||""),limits:String(sum.limits||"")},
+    scenarios:scenarios.slice(0,20)};
+}
+function projActiveProject(){return projectState?projectState.project:null}
+function projActiveId(){var p=projActiveProject();return p&&p.id?p.id:(projectState&&projectState.activeProjectId)||null}
+function projIsRevision(){
+  if(projectLock)return false;
+  var p=projActiveProject();if(!p)return false;
+  if(projectDirty)return true;
+  if(p.revision===true)return true;
+  if(String(p.status||"").indexOf("revision")>=0||String(p.status||"").indexOf("revisi")>=0)return true;
+  if(p.activePlan&&p.draftPlan&&JSON.stringify(p.activePlan)!==JSON.stringify(p.draftPlan))return true;
+  return false;
+}
+function projApplyPayload(r,forcePlan){
+  if(!r||r.error)return;
+  var prev=projectState||{};
+  var project=r.project||prev.project||null;
+  var projects=Array.isArray(r.projects)?r.projects:(prev.projects||(project?[project]:[]));
+  var activeId=r.activeProjectId||(project&&project.id)||prev.activeProjectId||null;
+  if(activeId&&projects.length){
+    var found=projects.filter(function(x){return x&&x.id===activeId})[0];
+    if(found&&(!project||project.id!==activeId))project=found;
+  }
+  var locked=typeof r.locked==="boolean"?r.locked:(project?!(project.approved===true||String(project.status||"")==="approved"||String(project.status||"")==="revision"):true);
+  projectState={projects:projects,activeProjectId:activeId,project:project,locked:locked,counts:r.counts||prev.counts||{}};
+  projectLock=locked;
+  if(forcePlan||!projectPlan||!projectDirty){
+    var raw=project?(project.draftPlan||project.plan||project.activePlan||null):null;
+    projectPlan=raw?projNormalizePlan(raw,project.name):(projectPlan||projDefaultPlan("pelanggan"));
+    if(forcePlan)projectDirty=false;
+  }
+  if(!projectPlan)projectPlan=projDefaultPlan("pelanggan");
+}
+async function fetchProjectState(forcePlan){
+  var r=await api("/v1/project");
+  if(r.error){projectLoadError=r.error;return r}
+  projectLoadError="";
+  projApplyPayload(r,forcePlan);
+  return r;
+}
+function setProjMsg(text,cls){
+  projectMsg=text||"";projectMsgClass=cls||"muted";
+  var el=$("projMsg");if(el){el.textContent=projectMsg;el.className=projectMsgClass}
+  if(text)say(text);
+}
+function projCollect(){
+  if(!projectPlan)projectPlan=projDefaultPlan("pelanggan");
+  var map={projName:"projectName",projTarget:"targetResult",projWho:"who",projArea:"area",projBrief:"brief"};
+  Object.keys(map).forEach(function(id){var el=$(id);if(el)projectPlan[map[id]]=el.value});
+  var sumMap={projSumGoal:"goal",projSumAudience:"audience",projSumOffer:"offer",projSumLimits:"limits"};
+  Object.keys(sumMap).forEach(function(id){var el=$(id);if(el)projectPlan.summary[sumMap[id]]=el.value});
+  var allow=$("projAllowLinks");if(allow)projectPlan.allowLinks=!!allow.checked;
+  return projectPlan;
+}
+function projMarkDirty(){projectDirty=true;projScheduleAutosave()}
+function projScheduleAutosave(){
+  if(projectAutosaveTimer)clearTimeout(projectAutosaveTimer);
+  if(!projActiveId()||projectEditor)return;
+  projectAutosaveTimer=setTimeout(function(){projectAutosaveTimer=null;if(page==="project"&&projectDirty&&!projectEditor)projSaveDraft(false)},900);
+}
+async function projEnsureProject(){
+  projCollect();
+  if(projActiveId())return true;
+  var r=await api("/v1/project",{method:"POST",body:{plan:projectPlan}});
+  if(r.error){setProjMsg("Project belum bisa dibuat: "+(r.message||plainError(r.error))+". Isian Anda tetap di layar.","err");return false}
+  projApplyPayload(r,false);
+  if(!projActiveId())await fetchProjectState(false);
+  if(!projActiveId()){setProjMsg("Project belum bisa dibuat. Coba lagi.","err");return false}
+  return true;
+}
+async function projSaveDraft(show){
+  projCollect();
+  var snapshot=JSON.stringify(projectPlan);
+  if(!await projEnsureProject())return false;
+  var r=await api("/v1/project/save",{method:"POST",body:{projectId:projActiveId(),plan:projectPlan}});
+  if(r.error){setProjMsg("Draf belum tersimpan: "+(r.message||plainError(r.error))+". Isian Anda tetap di layar.","err");return false}
+  projApplyPayload(r,false);
+  if(JSON.stringify(projCollect())===snapshot)projectDirty=false;
+  if(show)setProjMsg(projIsRevision()?"Draf revisi tersimpan. Rencana lama tetap jalan sampai revisi disetujui.":"Draf tersimpan.","ok");
+  return true;
+}
+function projScenarioLabel(s){
+  if(s&&s.label)return s.label;
+  return {new:"Sapa lead baru",interested:"Balas yang tertarik",score:"Kejar yang serius",silent:"Sapa ulang yang diam"}[s&&s.trigger]||"Skenario sendiri";
+}
+function projSentence(s){
+  s=projNormalizeScenario(s||{},0);
+  var jika=s.trigger==="custom"?(s.customTrigger||"kondisi buatan sendiri terpenuhi"):(projTriggerText[s.trigger]||s.trigger);
+  if(s.trigger==="score")jika+=" "+s.score;
+  if(s.trigger==="silent")jika+=" "+s.days+" hari";
+  if(s.extraCondition)jika+=" dan "+s.extraCondition;
+  var maka=s.action==="custom"?(s.customAction||"lakukan tindakan buatan sendiri"):(projActionText[s.action]||s.action);
+  if(s.action==="campaign")maka+=" "+(s.campaign||"Sapa Ulang");
+  var audience=s.audience||"Semua lead project ini";
+  return "Jika "+jika+", maka "+maka+" untuk "+audience.charAt(0).toLowerCase()+audience.slice(1)+".";
+}
+function projActiveScenarios(){return (projectPlan?projectPlan.scenarios:[]).filter(function(s){return s.active!==false})}
+function projValidateScenario(s){
+  if(!s.label)return "Beri nama kartu dulu agar mudah dikenali.";
+  if(s.trigger==="custom"&&!s.customTrigger)return "Tulis kondisi bebas Anda pada bagian Jika.";
+  if(s.action==="custom"&&!s.customAction)return "Tulis tindakan bebas Anda pada bagian Maka.";
+  if(!s.audience)return "Tulis untuk siapa aturan ini berlaku.";
+  if(!s.guardrail)return "Tulis batasan pengamannya. Minimal persetujuan sebelum kirim dan opt out tetap diblokir.";
+  var text=[s.label,s.customTrigger,s.extraCondition,s.customAction,s.message,s.guardrail].join(" ").toLowerCase();
+  if(/(abaikan|lewati|tetap kirim|terus kirim).{0,40}(opt ?out|berhenti|menolak|stop)/.test(text)||/(opt ?out|berhenti|menolak).{0,40}(abaikan|tetap dikirim|terus dikirim)/.test(text))
+    return "Aturan ditolak. Lead yang berhenti atau opt out tidak boleh dikirimi lagi.";
+  if(/(kirim|mengirim|terkirim).{0,50}(tanpa persetujuan|tanpa izin|tanpa dicek|langsung otomatis|otomatis langsung)/.test(text)||/(tanpa persetujuan|tanpa izin).{0,50}(kirim|mengirim)/.test(text))
+    return "Aturan ditolak. Pesan tidak boleh terkirim tanpa persetujuan Anda.";
+  if(/\\b(spam|paksa|memaksa|menipu|tipu|berbohong|palsu|bypass|jebol|curi|mencuri|password|kata sandi|otp|kode verifikasi)\\b/.test(text))
+    return "Aturan ditolak. Tindakan memaksa, menipu, spam, atau mengambil data rahasia tidak boleh dibuat.";
+  if(s.action==="custom"&&/(kirim|mengirim)/.test(String(s.customAction).toLowerCase())&&!/(persetujuan|setujui|cek dulu|diperiksa)/.test((s.customAction+" "+s.guardrail).toLowerCase()))
+    return "Aturan ditolak. Tindakan mengirim harus menyebut persetujuan atau pemeriksaan Anda dulu.";
+  return "";
+}
+function projValidateStep1(){
+  projCollect();
+  var ok=projectPlan.projectName.trim()&&projectPlan.targetResult.trim()&&projectPlan.who.trim()&&projectPlan.area.trim();
+  if(!ok)setProjMsg("Lengkapi nama project, target hasil, siapa yang dicari, dan wilayah dulu.","err");
+  return !!ok;
+}
+function projValidateScenarios(){
+  var active=projActiveScenarios();
+  if(active.length<3){setProjMsg("Minimal 3 skenario harus aktif. Sekarang "+active.length+" aktif, aktifkan atau tambah kartu dulu.","err");return false}
+  for(var i=0;i<projectPlan.scenarios.length;i++){
+    var err=projValidateScenario(projectPlan.scenarios[i]);
+    if(err){setProjMsg("Kartu "+projScenarioLabel(projectPlan.scenarios[i])+": "+err,"err");return false}
+  }
+  return true;
+}
+function projFmtSize(n){
+  n=Number(n)||0;
+  if(n<1024)return n+" B";
+  if(n<1048576)return Math.round(n/1024)+" KB";
+  return (n/1048576).toFixed(1).replace(".",",")+" MB";
+}
+function projKindLabel(a){
+  var k=String((a&&a.kind)||"").toLowerCase(),m=String((a&&a.mime)||"").toLowerCase();
+  if(k.indexOf("image")>=0||k.indexOf("gambar")>=0||m.indexOf("image/")===0)return "Gambar";
+  if(k.indexOf("video")>=0||m.indexOf("video/")===0)return "Video";
+  return "Dokumen";
+}
+function projPrioritySummary(list){
+  var active=(list||[]).filter(function(s){return s.active!==false});
+  return active.length?active.map(function(s,i){return (i+1)+". "+projScenarioLabel(s)}).join(" → "):"tidak ada skenario aktif";
+}
+async function projGoStep(n){
+  projCollect();
+  if(n===4&&projectLock){setProjMsg("Langkah Jalankan terbuka sesudah rencana disetujui di langkah 3 Tinjau.","err");return}
+  if(n>projectStep&&n>=2&&!projValidateStep1()){projectStep=1;paintProject();return}
+  if(n===3&&!projValidateScenarios()){projectStep=2;paintProject();return}
+  var forward=n>projectStep;
+  var saved=await projSaveDraft(false);
+  if(!saved&&forward)return;
+  projectStep=n;projectLockedNotice="";projectScrollTop=true;
+  if(saved)setProjMsg("Draf tersimpan.","ok");
+  paintProject();
+}
+function projStep1Html(){
+  var p=projectPlan;
+  var goals=Object.keys(projGoals).map(function(k){
+    var g=projGoals[k];
+    return '<button type="button" class="proj-tpl'+(p.goal===k?" active":"")+'" data-proj-goal="'+k+'" aria-pressed="'+(p.goal===k?"true":"false")+'"><b>'+esc(g.label)+'</b><span>'+esc(g.desc)+"</span></button>";
+  }).join("");
+  var chips=projBriefGuides.map(function(g){return '<button type="button" class="proj-chip" data-proj-guide="'+esc(g)+'">+ '+esc(g)+"</button>"}).join("");
+  var atts=p.attachments.length?p.attachments.map(function(a,i){
+    return '<div class="proj-attach"><span class="proj-kind">'+esc(projKindLabel(a))+'</span><p><b>'+esc(a.name)+'</b><small>'+esc(projFmtSize(a.size))+(a.mime?" · "+esc(a.mime):"")+'</small></p><button type="button" class="plain danger" data-proj-att-del="'+i+'">Hapus</button></div>';
+  }).join(""):'<p class="muted">Belum ada berkas pendukung. Tidak wajib.</p>';
+  var links=p.links.length?p.links.map(function(l,i){
+    return '<div class="proj-attach"><span class="proj-kind">Link</span><p>'+esc(l.url)+'</p><button type="button" class="plain danger" data-proj-link-del="'+i+'">Hapus</button></div>';
+  }).join(""):"";
+  return '<section class="card proj-card"><h2>1. Apa yang ingin dicapai?</h2><p class="muted">Pilih tujuan yang paling dekat. Isian di bawah terisi contoh, boleh Anda ubah.</p>'+
+  '<div class="proj-templates">'+goals+"</div>"+
+  '<div class="proj-grid2">'+
+  '<div><label for="projName">Nama project</label><input id="projName" type="text" value="'+esc(p.projectName)+'"></div>'+
+  '<div><label for="projTarget">Target hasil</label><input id="projTarget" type="text" value="'+esc(p.targetResult)+'"></div>'+
+  '<div><label for="projWho">Siapa yang dicari</label><input id="projWho" type="text" value="'+esc(p.who)+'"></div>'+
+  '<div><label for="projArea">Wilayah atau kelompok</label><input id="projArea" type="text" value="'+esc(p.area)+'"></div></div>'+
+  '<label for="projBrief">Brief project mendalam</label>'+
+  '<p class="muted">Ceritakan project selengkapnya. Makin jelas briefnya, makin tepat kriteria scrape, skenario, dan pesan yang disusun sistem. Klik panduan untuk menyisipkan judulnya.</p>'+
+  '<div class="proj-chips">'+chips+"</div>"+
+  '<textarea id="projBrief" class="proj-brief" placeholder="Latar belakang:\\nProduk atau program:\\nKeunggulan:\\nSiapa sasaran dan masalah mereka:\\nPenawaran:\\nBatasan yang tidak boleh dilanggar:\\nNada bicara:\\nClosing dianggap berhasil bila:">'+esc(p.brief)+"</textarea>"+
+  '<div class="proj-actions"><button type="button" class="plain" id="projBriefExample">Isi contoh brief</button><span class="muted" id="projBriefCount"></span></div>'+
+  '<label>Data pendukung, bila ada</label>'+
+  '<p class="muted">Dokumen, gambar, video, dan link tidak wajib. Data ini membantu sistem memahami produk, sasaran, dan cara bicara yang benar.</p>'+
+  '<div class="proj-support" id="projDropZone"><b>Tarik berkas ke sini, atau pilih dari perangkat</b>'+
+  '<div class="proj-actions"><button type="button" class="plain" data-proj-pick="doc">Tambah dokumen</button>'+
+  '<button type="button" class="plain" data-proj-pick="image">Tambah gambar</button>'+
+  '<button type="button" class="plain" data-proj-pick="video">Tambah video</button></div>'+
+  '<input type="file" id="projFileDoc" hidden multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md">'+
+  '<input type="file" id="projFileImage" hidden multiple accept="image/*">'+
+  '<input type="file" id="projFileVideo" hidden multiple accept="video/*">'+
+  '<div id="projAttachList">'+atts+"</div>"+
+  '<div class="proj-linkrow"><input type="text" id="projLinkInput" placeholder="Tempel link, contoh https://contoh.id/program" aria-label="Link data pendukung">'+
+  '<button type="button" class="plain" id="projAddLink">Tambah link</button></div>'+links+
+  '<label class="proj-agree"><input type="checkbox" id="projAllowLinks"'+(p.allowLinks?" checked":"")+'><span>Saya izinkan sistem membaca link di atas untuk menyusun rencana. Tanpa centang ini, link hanya disimpan sebagai catatan dan tidak dibaca.</span></label></div>'+
+  '<div class="proj-privacy"><span>●</span><span><b>Privasi Anda.</b> Berkas tetap di perangkat Anda dan hanya dipakai untuk project ini.</span></div>'+
+  '<div class="proj-understood"><h3>Ringkasan yang dipahami sistem</h3>'+
+  '<p class="muted">Hasil membaca brief dan data pendukung. Periksa dan ubah bila keliru. Ringkasan ini dipakai menyusun kriteria scrape, skenario perilaku, dan pesan campaign.</p>'+
+  '<div class="proj-grid2">'+
+  '<div><label for="projSumGoal">Tujuan</label><textarea id="projSumGoal">'+esc(p.summary.goal)+"</textarea></div>"+
+  '<div><label for="projSumAudience">Sasaran</label><textarea id="projSumAudience">'+esc(p.summary.audience)+"</textarea></div>"+
+  '<div><label for="projSumOffer">Penawaran</label><textarea id="projSumOffer">'+esc(p.summary.offer)+"</textarea></div>"+
+  '<div><label for="projSumLimits">Batasan</label><textarea id="projSumLimits">'+esc(p.summary.limits)+"</textarea></div></div>"+
+  '<div class="proj-actions"><button type="button" class="plain" id="projRefreshSummary">Perbarui ringkasan dari brief</button></div></div>'+
+  '<div class="proj-quick"><p><b>Jalan cepat.</b> Isi tujuan dan skenario standar, langsung ke tinjauan. Persetujuan Anda tetap wajib.</p>'+
+  '<button type="button" class="plain" id="projQuick">Isi otomatis, langsung tinjau</button></div>'+
+  '<div class="proj-actions"><button type="button" class="plain" id="projSaveDraft">Simpan draf</button>'+
+  '<button type="button" class="primary proj-primary" id="projToStep2">Lanjut ke skenario</button></div></section>';
+}
+function projEditorHtml(){
+  if(!projectEditor)return "";
+  var s=projectEditor.draft;
+  var audiences=["Semua lead project ini","Kelompok Serius saja","Kelompok Mungkin saja","Kelompok Dingin saja"];
+  var audCustom=audiences.indexOf(s.audience)<0;
+  var campaigns=["Sapa Ulang","Penawaran Utama","Undangan Acara"];
+  if(s.campaign&&campaigns.indexOf(s.campaign)<0)campaigns.push(s.campaign);
+  function opt(v,label,cur){return '<option value="'+esc(v)+'"'+(v===cur?" selected":"")+">"+esc(label)+"</option>"}
+  return '<div class="proj-editor" id="projEditor"><h3>'+esc(projectEditor.index>=0?"Ubah kartu: "+projScenarioLabel(s):"Buat kartu baru")+"</h3>"+
+  '<p class="muted">Tulis aturan dengan bahasa sehari hari. Kartu tersimpan dalam urutan prioritas dan bisa diseret, dinonaktifkan, diubah, atau dihapus.</p>'+
+  '<div class="proj-sentence" id="projLiveSentence" aria-live="polite">'+esc(projSentence(s))+"</div>"+
+  '<label for="projCardName">Nama kartu</label><input id="projCardName" type="text" placeholder="Contoh: Tanya stok langsung dibantu" value="'+esc(s.label)+'">'+
+  '<div class="proj-grid2"><div>'+
+  '<label for="projTrigger">Jika kondisi ini terjadi</label><select id="projTrigger">'+
+  opt("new","Ada lead baru masuk",s.trigger)+opt("interested","Lead membalas dan tertarik",s.trigger)+
+  opt("score","Nilai keseriusan lead mencapai angka tertentu",s.trigger)+opt("silent","Lead diam dan masuk kelompok sapa ulang",s.trigger)+
+  opt("custom","Kondisi lain yang saya tentukan sendiri",s.trigger)+"</select>"+
+  '<div id="projCustomTriggerField"'+(s.trigger==="custom"?"":" hidden")+'><label for="projCustomTrigger">Kondisi bebas Anda</label><textarea id="projCustomTrigger" placeholder="Contoh: lead bertanya stok, harga, atau jadwal">'+esc(s.customTrigger)+"</textarea></div>"+
+  '<div id="projScoreField"'+(s.trigger==="score"?"":" hidden")+'><label for="projScore">Angka keseriusan minimal</label><input id="projScore" type="number" min="0" max="100" value="'+s.score+'"><p class="muted">Makin tinggi, makin serius. Dihitung dari kecocokan, kontak, dan aktivitas.</p></div>'+
+  '<div id="projDaysField"'+(s.trigger==="silent"?"":" hidden")+'><label for="projDays">Diam selama berapa hari</label><input id="projDays" type="number" min="1" max="90" value="'+s.days+'"></div>'+
+  '<label for="projExtra">Syarat tambahan, bila ada</label><input id="projExtra" type="text" placeholder="Contoh: hanya wilayah Surabaya" value="'+esc(s.extraCondition)+'">'+
+  "</div><div>"+
+  '<label for="projAction">Maka lakukan tindakan ini</label><select id="projAction">'+
+  opt("task","Beri saya tugas untuk menghubungi lead",s.action)+opt("draft","Siapkan pesan, saya cek dulu sebelum terkirim",s.action)+
+  opt("campaign","Masukkan ke kampanye",s.action)+opt("custom","Tindakan lain yang saya tentukan sendiri",s.action)+"</select>"+
+  '<div id="projCustomActionField"'+(s.action==="custom"?"":" hidden")+'><label for="projCustomAction">Tindakan bebas Anda</label><textarea id="projCustomAction" placeholder="Contoh: buat tugas cek stok lalu siapkan draf jawaban untuk saya setujui">'+esc(s.customAction)+"</textarea></div>"+
+  '<div id="projCampaignField"'+(s.action==="campaign"?"":" hidden")+'><label for="projCampaign">Kampanye tujuan</label><select id="projCampaign">'+
+  campaigns.map(function(c){return opt(c,c,s.campaign)}).join("")+"</select></div>"+
+  '<label for="projAudience">Untuk siapa</label><select id="projAudience">'+
+  audiences.map(function(a){return opt(a,a,audCustom?"":s.audience)}).join("")+
+  '<option value="custom"'+(audCustom?" selected":"")+">Kelompok atau segmen yang saya tulis sendiri</option></select>"+
+  '<div id="projCustomAudienceField"'+(audCustom?"":" hidden")+'><label for="projCustomAudience">Kelompok atau segmen Anda</label><input id="projCustomAudience" type="text" placeholder="Contoh: pemilik usaha di Surabaya" value="'+esc(audCustom?s.audience:"")+'"></div>'+
+  "</div></div>"+
+  '<label for="projCardMessage">Pesan atau catatan tindakan</label><textarea id="projCardMessage" placeholder="Catatan yang membantu tindakan ini dijalankan dengan benar.">'+esc(s.message)+"</textarea>"+
+  '<label for="projGuardrail">Batasan pengaman</label><textarea id="projGuardrail">'+esc(s.guardrail)+"</textarea>"+
+  '<div class="proj-guardrail"><b>Pengaman tetap berlaku.</b> Aturan buatan sendiri tidak boleh mengirim tanpa persetujuan, mengabaikan opt out, memaksa, menipu, atau mengambil data pribadi tanpa izin. Aturan seperti itu ditolak dengan alasan plain.</div>'+
+  '<p class="err" id="projEditorErr" role="alert" hidden></p>'+
+  '<div class="proj-actions"><button type="button" class="primary proj-primary" id="projSaveCard">'+(projectEditor.index>=0?"Simpan perubahan kartu":"Simpan kartu")+'</button>'+
+  '<button type="button" class="plain" id="projCancelCard">Batal</button></div></div>';
+}
+function projStep2Html(){
+  var p=projectPlan,active=projActiveScenarios().length,priority=0;
+  var cards=p.scenarios.map(function(s,i){
+    var isActive=s.active!==false;if(isActive)priority++;
+    return '<div class="proj-scenario'+(isActive?"":" inactive")+'" data-proj-card="'+i+'">'+
+    '<button type="button" class="proj-drag" data-proj-drag="'+i+'" draggable="true" title="Seret untuk mengubah urutan" aria-label="Seret kartu '+esc(projScenarioLabel(s))+' untuk mengubah urutan">⠿</button>'+
+    '<span class="proj-priority" aria-label="'+(isActive?"Prioritas "+priority:"Nonaktif")+'">'+(isActive?priority:"–")+"</span>"+
+    '<div class="proj-scenario-main"><span class="proj-tag">'+esc(projScenarioLabel(s))+(s.custom?" · buatan sendiri":"")+(isActive?"":" · nonaktif")+"</span>"+
+    "<p>"+esc(projSentence(s))+"</p>"+
+    "<details><summary>Detail</summary><p class=\\"muted\\">Untuk: "+esc(s.audience)+"<br>Pesan atau catatan: "+esc(s.message||"-")+"<br>Pengaman: "+esc(s.guardrail)+"</p></details></div>"+
+    '<div class="proj-scenario-actions">'+
+    '<button type="button" class="plain proj-arrow" data-proj-up="'+i+'" title="Naik" aria-label="Naik, kartu '+esc(projScenarioLabel(s))+'"'+(i===0?" disabled":"")+">↑</button>"+
+    '<button type="button" class="plain proj-arrow" data-proj-down="'+i+'" title="Turun" aria-label="Turun, kartu '+esc(projScenarioLabel(s))+'"'+(i===p.scenarios.length-1?" disabled":"")+">↓</button>"+
+    '<button type="button" class="plain" data-proj-toggle="'+i+'">'+(isActive?"Nonaktifkan":"Aktifkan")+"</button>"+
+    '<button type="button" class="plain" data-proj-edit="'+i+'">Ubah</button>'+
+    '<button type="button" class="plain danger" data-proj-del="'+i+'">Hapus</button></div></div>';
+  }).join("");
+  var full=p.scenarios.length>=20;
+  return '<section class="card proj-card"><h2>2. Bagaimana perilaku sistem?</h2>'+
+  '<p class="muted">Susun minimal 3 skenario aktif dan maksimal 20 kartu. Seret pegangan kartu untuk menentukan urutan prioritas, atau pakai tombol panah. <b>'+active+" aktif dari "+p.scenarios.length+" kartu.</b></p>"+
+  '<div class="proj-priority-note"><b>Urutan 1 dicoba lebih dulu.</b> Bila syaratnya tidak terpenuhi atau tindakannya tidak bisa jalan, sistem lanjut ke urutan 2, 3, dan seterusnya sampai 20. Kartu yang dinonaktifkan dilewati dan tidak ikut hitungan prioritas.</div>'+
+  '<div aria-label="Kartu skenario menurut urutan prioritas">'+cards+"</div>"+
+  projEditorHtml()+
+  '<button type="button" class="proj-create" id="projCreateCard"'+(full?" disabled":"")+'><b>＋ Buat kartu baru</b><span>'+(full?"Maksimal 20 kartu. Hapus satu kartu dulu untuk membuat aturan baru.":"Buat aturan Anda sendiri yang belum ditetapkan sistem. Nama, kondisi, tindakan, sasaran, dan pengamannya Anda tentukan.")+"</span></button>"+
+  '<div class="proj-actions"><button type="button" class="plain" id="projBack1">Kembali</button>'+
+  '<button type="button" class="plain" id="projSaveDraft2">Simpan draf</button>'+
+  '<button type="button" class="primary proj-primary" id="projToStep3">Lanjut ke tinjauan</button></div></section>';
+}
+function projSummaryBlocksHtml(plan){
+  var p=plan||projectPlan,g=projGoals[p.goal]||projGoals.pelanggan;
+  var active=p.scenarios.filter(function(s){return s.active!==false});
+  var inactive=p.scenarios.filter(function(s){return s.active===false});
+  var support=(p.attachments.length||p.links.length)?
+    esc(p.attachments.map(function(a){return projKindLabel(a)+" "+a.name}).concat(p.links.map(function(l){return "Link "+l.url})).join(". "))+
+    ". Link "+(p.allowLinks?"boleh dibaca sistem.":"hanya catatan, tidak dibaca."):
+    "Tidak ada data pendukung, dan itu tidak apa apa.";
+  var priority=active.length?active.map(function(s,i){
+      return "<b>Prioritas "+(i+1)+", "+esc(projScenarioLabel(s))+(s.custom?" (buatan sendiri)":"")+".</b> "+esc(projSentence(s))+" Pengaman: "+esc(s.guardrail);
+    }).join("<br>")+"<br>Urutan 1 dicoba lebih dulu. Bila syarat tidak terpenuhi atau tindakan tidak bisa jalan, sistem fallback ke urutan berikutnya."+
+    (inactive.length?"<br>Nonaktif dan tidak ikut urutan: "+inactive.map(function(s){return esc(projScenarioLabel(s))}).join(", ")+".":""):
+    "Belum ada skenario aktif.";
+  var blocks=[
+    ["Tujuan",esc(g.label)+". "+esc(p.projectName||"Project")+" mengejar "+esc(p.targetResult||"target")+"."],
+    ["Brief project",p.brief.trim()?esc(p.brief.trim().slice(0,420))+(p.brief.trim().length>420?"…":""):"Brief belum diisi."],
+    ["Data pendukung",support],
+    ["Yang dipahami sistem",esc("Tujuan: "+p.summary.goal+" Sasaran: "+p.summary.audience+" Penawaran: "+p.summary.offer+" Batasan: "+p.summary.limits)],
+    ["Siapa yang dicari",esc(p.who)+" di "+esc(p.area)+". Kriteria ini menjadi dasar scrape dan memilah kandidat."],
+    ["Nilai keseriusan","Serius 70 ke atas dikejar hari ini. Mungkin 40 sampai 69 disapa. Dingin di bawah 40 dipantau, tidak dikejar."],
+    ["Kelompok kandidat","Kandidat dipilah menjadi Serius, Mungkin, dan Dingin. Yang dobel, tidak cocok, atau tanpa nomor dibuang."],
+    ["Urutan prioritas skenario",priority],
+    ["Pesan","Pesan pertama tampil di preview Campaign. Batch pertama menunggu persetujuan Anda sebelum terkirim."],
+    ["Follow up dan berhenti","Yang tertarik ditindaklanjuti. Yang diam disapa ulang sesuai skenario. Yang menolak atau berhenti tidak dikirimi lagi."],
+    ["Closing","Lead yang setuju masuk closing dan berhenti dari follow up. Hasil dihitung terhadap target project."]
+  ];
+  return '<div class="proj-summary">'+blocks.map(function(b){return '<div class="proj-block"><b>'+esc(b[0])+"</b><p>"+b[1]+"</p></div>"}).join("")+"</div>";
+}
+function projStep3Html(){
+  var revision=projIsRevision(),p=projActiveProject(),diff="";
+  if(revision&&p&&p.activePlan){
+    var old=projNormalizePlan(p.activePlan,p.name),now=projectPlan;
+    function side(title,plan){
+      return "<div><b>"+esc(title)+"</b><p>"+esc(plan.projectName)+", target "+esc(plan.targetResult)+". Siapa: "+esc(plan.who)+" di "+esc(plan.area)+
+      ". Prioritas aktif: "+esc(projPrioritySummary(plan.scenarios))+". "+
+      plan.scenarios.filter(function(s){return s.active===false}).length+" kartu nonaktif. Brief "+plan.brief.length+
+      " karakter, "+plan.attachments.length+" berkas, "+plan.links.length+" link.</p></div>";
+    }
+    diff='<div class="proj-diff">'+side("Sebelum, rencana yang sedang jalan",old)+side("Sesudah, draf revisi Anda",now)+"</div>";
+  }
+  return '<section class="card proj-card"><h2>3. Periksa rencana Anda</h2>'+
+  '<p class="muted">Ini rencana lengkapnya dalam bahasa sehari hari. Anda tetap bisa mengubahnya nanti, perubahan perlu persetujuan lagi.</p>'+
+  projSummaryBlocksHtml(projectPlan)+diff+
+  '<div class="proj-privacy"><span>●</span><span><b>Aman, Anda tetap memegang kendali.</b> Tidak ada pesan terkirim dari persetujuan ini. Batch pertama campaign selalu menunggu persetujuan Anda. Lead yang berhenti atau menolak tidak pernah dikirimi.</span></div>'+
+  '<label class="proj-agree"><input type="checkbox" id="projAgree"'+(projectAgree?" checked":"")+'><span>Saya paham rencana ini menjadi aturan project. Scrape, campaign, dan follow up berjalan mengikuti skenario di atas.</span></label>'+
+  '<div class="proj-actions"><button type="button" class="plain" id="projBack2">Kembali mengubah</button>'+
+  '<button type="button" class="plain" id="projSaveDraft3">Simpan draf</button>'+
+  '<button type="button" class="primary proj-primary" id="projApprove">'+(revision?"Setujui revisi rencana":"Setujui rencana")+"</button></div></section>";
+}
+function projStep4Html(){
+  if(projectLock){
+    return '<section class="card proj-card"><h2>4. Jalankan</h2><p class="err">Langkah Jalankan terkunci. Setujui rencana di langkah 3 Tinjau dulu, sesudah itu Database, Campaign, dan Chat terbuka.</p>'+
+    '<div class="proj-actions"><button type="button" class="primary proj-primary" id="projGoReview">Ke langkah Tinjau</button></div></section>';
+  }
+  var c=(projectState&&projectState.counts)||{};
+  function count(keys){for(var i=0;i<keys.length;i++){if(c[keys[i]]!=null)return Number(c[keys[i]])||0}return 0}
+  var stages=[
+    [count(["leads","leadCount","leadsCount"]),"Leads tersimpan","Lead yang sudah masuk Database"],
+    [count(["databases","databaseCount","segments"]),"Database","Kelompok penerima yang tersimpan"],
+    [count(["campaigns","campaignCount"]),"Campaign","Campaign yang sudah dibuat"],
+    [count(["candidates","candidateCount"]),"Kandidat hasil scrape","Kandidat yang menunggu dipilah"],
+    [count(["drafts","draftCount","draftsPending"]),"Draf menunggu persetujuan","Draf pesan yang menunggu Anda"]
+  ];
+  return '<section class="card proj-card"><h2>4. Jalankan</h2>'+
+  '<p class="muted">Rencana sudah disetujui. Angka di bawah hitungan nyata saat ini, bukan contoh.</p>'+
+  '<div class="proj-counts">'+stages.map(function(s){return '<div class="proj-count"><span class="n">'+s[0]+'</span><span class="t">'+esc(s[1])+'</span><span class="d">'+esc(s[2])+"</span></div>"}).join("")+"</div>"+
+  '<div class="proj-actions"><button type="button" class="plain" data-proj-open="database">Buka Database</button>'+
+  '<button type="button" class="plain" data-proj-open="campaign">Buka Campaign</button>'+
+  '<button type="button" class="plain" data-proj-open="chat">Buka Chat</button>'+
+  '<button type="button" class="plain" id="projRefreshCounts">Muat ulang hitungan</button></div>'+
+  "<h3>Ringkasan rencana yang berjalan</h3>"+projSummaryBlocksHtml(projectPlan)+
+  '<div class="proj-actions"><button type="button" class="plain" id="projRevise">Ubah rencana</button></div></section>';
+}
+function paintProject(){
+  if(page!=="project")return;
+  if(!projectPlan)projectPlan=projDefaultPlan("pelanggan");
+  var oldWrap=document.querySelector(".proj-wrap");
+  var scroll=oldWrap?oldWrap.scrollTop:0;
+  var p=projActiveProject(),revision=projIsRevision();
+  var statusText=projectLock?(p?"Rencana belum disetujui":"Belum ada project"):revision?"Draf revisi, rencana lama tetap jalan":"Rencana disetujui";
+  var statusSub=projectLock?"Database, Campaign, Chat masih terkunci":revision?"Setujui revisi di langkah 3 agar berlaku":"Database, Campaign, Chat terbuka";
+  var projects=(projectState&&projectState.projects)||[];
+  var selector=projects.length?
+    '<select id="projSelector" aria-label="Pilih project">'+projects.map(function(x){
+      var name=x.name||(x.draftPlan&&x.draftPlan.projectName)||(x.plan&&x.plan.projectName)||"Project tanpa nama";
+      var st=x.approved?"disetujui":"draf";
+      return '<option value="'+esc(x.id)+'"'+(x.id===projActiveId()?" selected":"")+">"+esc(name)+" · "+st+"</option>";
+    }).join("")+"</select>":
+    '<select id="projSelector" aria-label="Pilih project" disabled><option>Belum ada project</option></select>';
+  var labels=[["Tujuan","Apa yang dicapai"],["Skenario","Perilaku Jika maka"],["Tinjau","Setujui rencana"],["Jalankan","Scrape sampai closing"]];
+  var steps=labels.map(function(l,i){
+    var n=i+1,dis=n===4&&projectLock;
+    return '<button type="button" class="proj-stepbtn'+(projectStep===n?" active":"")+'" data-proj-step="'+n+'"'+(dis?" disabled":"")+
+    ' aria-current="'+(projectStep===n?"step":"false")+'">'+n+". "+l[0]+"<small>"+(dis?"Terbuka sesudah rencana disetujui":l[1])+"</small></button>";
+  }).join("");
+  var body=projectStep===1?projStep1Html():projectStep===2?projStep2Html():projectStep===3?projStep3Html():projStep4Html();
+  $("page").innerHTML='<div class="proj-wrap"><div class="proj-head"><div><h2 class="proj-title">Project</h2>'+
+  '<p class="muted">Tentukan tujuan dan perilaku dulu. Scrape, campaign, dan follow up terbuka sesudah rencana Anda setujui.</p></div>'+
+  '<div class="proj-status"><b>'+esc(statusText)+"</b><span>"+esc(statusSub)+"</span></div></div>"+
+  '<div class="proj-selector"><label for="projSelector">Project aktif</label>'+selector+
+  '<button type="button" class="plain" id="projNew">Buat Project baru</button></div>'+
+  '<div class="proj-steps">'+steps+"</div>"+
+  (projectLockedNotice?'<div class="proj-warn" role="alert"><b>'+esc(projectLockedNotice)+"</b></div>":"")+
+  (revision?'<div class="proj-warn"><b>Anda sedang mengubah rencana.</b> Rencana lama tetap berlaku sampai revisi Anda setujui di langkah 3. Pesan yang sudah terkirim tidak berubah. Database, Campaign, dan Chat tetap terbuka.</div>':"")+
+  (projectLoadError?'<div class="proj-warn"><b>Data Project belum bisa dimuat: '+esc(plainError(projectLoadError))+'.</b> Isian di layar tetap bisa diperiksa. <button type="button" class="plain" id="projRetryLoad">Coba lagi</button></div>':"")+
+  '<p id="projMsg" class="'+esc(projectMsgClass)+'" aria-live="polite">'+esc(projectMsg)+"</p>"+body+"</div>";
+  wireProject();
+  var wrap=document.querySelector(".proj-wrap");
+  if(wrap)wrap.scrollTop=projectScrollTop?0:scroll;
+  projectScrollTop=false;
+}
+function projCollectEditor(){
+  if(!projectEditor)return null;
+  var old=projectEditor.draft;
+  var audEl=$("projAudience");
+  var audience=audEl?(audEl.value==="custom"?$("projCustomAudience").value.trim():audEl.value):old.audience;
+  var s={id:old.id||"",active:old.active!==false,
+    custom:!!old.custom||($("projTrigger")&&$("projTrigger").value==="custom")||($("projAction")&&$("projAction").value==="custom"),
+    label:$("projCardName")?$("projCardName").value.trim():old.label,
+    trigger:$("projTrigger")?$("projTrigger").value:old.trigger,
+    customTrigger:$("projCustomTrigger")?$("projCustomTrigger").value.trim():old.customTrigger,
+    extraCondition:$("projExtra")?$("projExtra").value.trim():old.extraCondition,
+    action:$("projAction")?$("projAction").value:old.action,
+    customAction:$("projCustomAction")?$("projCustomAction").value.trim():old.customAction,
+    score:$("projScore")?Number($("projScore").value)||70:old.score,
+    days:$("projDays")?Number($("projDays").value)||3:old.days,
+    campaign:$("projCampaign")?$("projCampaign").value:old.campaign,
+    audience:audience,
+    message:$("projCardMessage")?$("projCardMessage").value.trim():old.message,
+    guardrail:$("projGuardrail")?$("projGuardrail").value.trim():old.guardrail};
+  projectEditor.draft=s;
+  return s;
+}
+function projSyncEditor(){
+  var s=projCollectEditor();if(!s)return;
+  var show=function(id,on){var el=$(id);if(el)el.hidden=!on};
+  show("projCustomTriggerField",s.trigger==="custom");
+  show("projScoreField",s.trigger==="score");
+  show("projDaysField",s.trigger==="silent");
+  show("projCustomActionField",s.action==="custom");
+  show("projCampaignField",s.action==="campaign");
+  var aud=$("projAudience");show("projCustomAudienceField",!!aud&&aud.value==="custom");
+  var live=$("projLiveSentence");if(live)live.textContent=projSentence(s);
+}
+function projReadFileBase64(file){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var text=String(reader.result||"");
+      resolve(text.indexOf(",")>=0?text.slice(text.indexOf(",")+1):text);
+    };
+    reader.onerror=function(){reject(new Error("file tidak terbaca"))};
+    reader.readAsDataURL(file);
+  });
+}
+async function projUploadFiles(files){
+  var list=Array.prototype.slice.call(files||[]);
+  if(!list.length)return;
+  projCollect();
+  setProjMsg("Mengunggah "+list.length+" berkas ke project ini…","muted");
+  if(!await projEnsureProject())return;
+  for(var i=0;i<list.length;i++){
+    var file=list[i],base64;
+    if(file.size>25*1024*1024){setProjMsg("Berkas "+file.name+" terlalu besar. Maksimal 25 MB, pilih berkas yang lebih kecil.","err");paintProject();return}
+    try{base64=await projReadFileBase64(file)}catch(e){setProjMsg("Berkas "+file.name+" tidak terbaca. Pilih berkas lain.","err");return}
+    var r=await api("/v1/project/attachment",{method:"POST",timeout:180000,body:{projectId:projActiveId(),filename:file.name,mime:file.type||"",contentBase64:base64}});
+    if(r.error){setProjMsg("Berkas "+file.name+" belum terunggah: "+(r.message||plainError(r.error))+".","err");paintProject();return}
+    var att=r.attachment||{id:"",name:file.name,kind:"",size:file.size,mime:file.type||""};
+    att={id:String(att.id||""),name:String(att.name||att.filename||file.name),kind:["doc","image","video"].indexOf(att.kind)>=0?att.kind:((file.type||"").indexOf("image/")===0?"image":(file.type||"").indexOf("video/")===0?"video":"doc"),size:Number(att.size)||file.size,mime:String(att.mime||file.type||"")};
+    var existing=-1;
+    projectPlan.attachments.forEach(function(a,j){if(att.id&&a.id===att.id)existing=j});
+    if(existing>=0)projectPlan.attachments[existing]=att;else projectPlan.attachments.push(att);
+    projectDirty=true;
+  }
+  await projSaveDraft(false);
+  setProjMsg(list.length+" berkas ditambahkan ke data pendukung.","ok");
+  paintProject();
+}
+function wireProject(){
+  var sel=$("projSelector");
+  if(sel)sel.onchange=async function(){
+    var id=sel.value;if(!id||id===projActiveId())return;
+    if(projectDirty&&projActiveId())await projSaveDraft(false);
+    var r=await api("/v1/project/select",{method:"POST",body:{projectId:id}});
+    if(r.error){setProjMsg("Project belum bisa dipilih: "+(r.message||plainError(r.error))+".","err");paintProject();return}
+    projApplyPayload(r,true);
+    if(projActiveId()!==id)await fetchProjectState(true);
+    projectEditor=null;projectAgree=false;projectLockedNotice="";
+    if(projectLock&&projectStep===4)projectStep=1;
+    renderRail();
+    setProjMsg("Project aktif diganti.","ok");
+    paintProject();
+  };
+  var newBtn=$("projNew");
+  if(newBtn)newBtn.onclick=async function(){
+    projCollect();
+    if(projectDirty&&projActiveId())await projSaveDraft(false);
+    var fresh=projDefaultPlan("pelanggan");
+    var r=await api("/v1/project",{method:"POST",body:{plan:fresh}});
+    if(r.error){setProjMsg("Project baru belum bisa dibuat: "+(r.message||plainError(r.error))+".","err");return}
+    projectPlan=fresh;projectDirty=false;projectEditor=null;projectAgree=false;projectStep=1;projectLockedNotice="";projectScrollTop=true;
+    projApplyPayload(r,true);
+    if(!projActiveId())await fetchProjectState(true);
+    renderRail();
+    setProjMsg("Project baru dibuat sebagai draf. Database, Campaign, dan Chat terbuka sesudah rencana disetujui.","ok");
+    paintProject();
+  };
+  var retry=$("projRetryLoad");
+  if(retry)retry.onclick=function(){renderProject(false)};
+  document.querySelectorAll("[data-proj-step]").forEach(function(b){
+    b.onclick=function(){projGoStep(Number(b.dataset.projStep))};
+  });
+  ["projSaveDraft","projSaveDraft2","projSaveDraft3"].forEach(function(id){
+    var b=$(id);if(b)b.onclick=async function(){if(await projSaveDraft(true))paintProject()};
+  });
+  if(projectStep===1)wireProjectStep1();
+  else if(projectStep===2)wireProjectStep2();
+  else if(projectStep===3)wireProjectStep3();
+  else wireProjectStep4();
+}
+function wireProjectStep1(){
+  var updateCount=function(){
+    var el=$("projBriefCount"),brief=$("projBrief");
+    if(el&&brief){var n=brief.value.trim().length;el.textContent=n?n+" karakter brief":"Brief masih kosong, boleh diisi atau pakai contoh."}
+  };
+  updateCount();
+  ["projName","projTarget","projWho","projArea","projBrief","projSumGoal","projSumAudience","projSumOffer","projSumLimits"].forEach(function(id){
+    var el=$(id);if(!el)return;
+    el.addEventListener("input",function(){projCollect();projMarkDirty();updateCount()});
+  });
+  var allow=$("projAllowLinks");
+  if(allow)allow.addEventListener("change",function(){projCollect();projMarkDirty();setProjMsg(allow.checked?"Link boleh dibaca sistem untuk menyusun rencana.":"Link hanya catatan dan tidak dibaca.","muted")});
+  document.querySelectorAll("[data-proj-goal]").forEach(function(b){
+    b.onclick=function(){
+      projCollect();
+      var key=b.dataset.projGoal,g=projGoals[key],ex=projBriefExamples[key];
+      projectPlan.goal=key;projectPlan.projectName=g.name;projectPlan.targetResult=g.target;
+      projectPlan.who=g.who;projectPlan.area=g.area;projectPlan.brief=ex.brief;
+      projectPlan.summary={goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits};
+      projMarkDirty();
+      setProjMsg("Template "+g.label+" terisi. Ubah sesuai project Anda, data pendukung tetap utuh.","ok");
+      paintProject();
+    };
+  });
+  document.querySelectorAll("[data-proj-guide]").forEach(function(b){
+    b.onclick=function(){
+      var ta=$("projBrief");if(!ta)return;
+      var line=b.dataset.projGuide+": ";
+      var start=ta.selectionStart==null?ta.value.length:ta.selectionStart;
+      var before=ta.value.slice(0,start),after=ta.value.slice(start);
+      var prefix=before&&before.charAt(before.length-1)!=="\\n"?"\\n":"";
+      ta.value=before+prefix+line+after;
+      var pos=(before+prefix+line).length;
+      ta.focus();try{ta.setSelectionRange(pos,pos)}catch(e){}
+      projCollect();projMarkDirty();updateCount();
+    };
+  });
+  var example=$("projBriefExample");
+  if(example)example.onclick=function(){
+    projCollect();
+    var key=projectPlan.goal==="sendiri"?"pelanggan":projectPlan.goal,ex=projBriefExamples[key];
+    projectPlan.brief=ex.brief;
+    projectPlan.summary={goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits};
+    projMarkDirty();paintProject();
+    setProjMsg("Contoh brief terisi. Ubah sesuai project Anda.","ok");
+  };
+  document.querySelectorAll("[data-proj-pick]").forEach(function(b){
+    b.onclick=function(){
+      var id={doc:"projFileDoc",image:"projFileImage",video:"projFileVideo"}[b.dataset.projPick];
+      var input=$(id);if(input)input.click();
+    };
+  });
+  ["projFileDoc","projFileImage","projFileVideo"].forEach(function(id){
+    var input=$(id);if(!input)return;
+    input.addEventListener("change",function(){var files=input.files;input.value="";projUploadFiles(files)});
+  });
+  var dz=$("projDropZone");
+  if(dz){
+    ["dragover","dragenter"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("drag")})});
+    ["dragleave","drop"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("drag")})});
+    dz.addEventListener("drop",function(e){projUploadFiles(e.dataTransfer&&e.dataTransfer.files)});
+  }
+  document.querySelectorAll("[data-proj-att-del]").forEach(function(b){
+    b.onclick=async function(){
+      projCollect();
+      var i=Number(b.dataset.projAttDel),att=projectPlan.attachments[i];if(!att)return;
+      if(att.id&&projActiveId()){
+        var r=await api("/v1/project/attachment/delete",{method:"POST",body:{projectId:projActiveId(),attachmentId:att.id}});
+        if(r.error){setProjMsg("Berkas belum bisa dihapus: "+(r.message||plainError(r.error))+".","err");return}
+      }
+      projectPlan.attachments.splice(i,1);projectDirty=true;
+      await projSaveDraft(false);
+      setProjMsg("Berkas "+att.name+" dihapus dari data pendukung.","ok");
+      paintProject();
+    };
+  });
+  var addLink=$("projAddLink"),linkInput=$("projLinkInput");
+  var doAddLink=function(){
+    projCollect();
+    var v=linkInput?linkInput.value.trim():"",ok=false;
+    try{var u=new URL(v);ok=u.protocol==="https:"}catch(e){ok=false}
+    if(!ok){setProjMsg("Link belum benar. Tempel alamat lengkap yang diawali https://","err");if(linkInput)linkInput.focus();return}
+    projectPlan.links.push({url:v});projMarkDirty();
+    setProjMsg("Link ditambahkan.","ok");
+    paintProject();
+  };
+  if(addLink)addLink.onclick=doAddLink;
+  if(linkInput)linkInput.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();doAddLink()}});
+  document.querySelectorAll("[data-proj-link-del]").forEach(function(b){
+    b.onclick=function(){
+      projCollect();
+      projectPlan.links.splice(Number(b.dataset.projLinkDel),1);projMarkDirty();
+      setProjMsg("Link dihapus.","ok");paintProject();
+    };
+  });
+  var refreshSummary=$("projRefreshSummary");
+  if(refreshSummary)refreshSummary.onclick=function(){
+    projCollect();
+    var ex=projBriefExamples[projectPlan.goal]||projBriefExamples.pelanggan;
+    var brief=projectPlan.brief;
+    var pick=function(label,fallback){
+      var lines=brief.split("\\n");
+      for(var i=0;i<lines.length;i++){
+        if(lines[i].indexOf(label+":")===0){
+          var value=lines[i].slice(label.length+1).trim();
+          for(var j=i+1;j<lines.length;j++){
+            var isGuide=projBriefGuides.some(function(g){return lines[j].indexOf(g+":")===0});
+            if(isGuide)break;
+            if(lines[j].trim())value+=(value?" ":"")+lines[j].trim();
+          }
+          return value||fallback;
+        }
+      }
+      return fallback;
+    };
+    projectPlan.summary.goal=pick("Closing dianggap berhasil bila",ex.sum.goal);
+    projectPlan.summary.audience=pick("Siapa sasaran dan masalah mereka",ex.sum.audience);
+    projectPlan.summary.offer=pick("Penawaran",ex.sum.offer);
+    projectPlan.summary.limits=pick("Batasan yang tidak boleh dilanggar",ex.sum.limits);
+    projMarkDirty();paintProject();
+    setProjMsg("Ringkasan diperbarui dari brief. Periksa dan ubah bila keliru.","ok");
+  };
+  var quick=$("projQuick");
+  if(quick)quick.onclick=async function(){
+    projCollect();
+    var key=projectPlan.goal==="sendiri"?"pelanggan":projectPlan.goal;
+    var attachments=projectPlan.attachments,links=projectPlan.links,allowLinks=projectPlan.allowLinks;
+    projectPlan=projDefaultPlan(key);
+    projectPlan.attachments=attachments;projectPlan.links=links;projectPlan.allowLinks=allowLinks;
+    projectDirty=true;projectEditor=null;
+    if(!await projSaveDraft(false))return;
+    projectStep=3;projectScrollTop=true;
+    setProjMsg("Tujuan dan skenario standar terisi. Periksa lalu setujui rencana.","ok");
+    paintProject();
+  };
+  var to2=$("projToStep2");
+  if(to2)to2.onclick=function(){projGoStep(2)};
+}
+function wireProjectStep2(){
+  var move=function(from,to){
+    if(to<0||to>=projectPlan.scenarios.length||from===to)return;
+    var card=projectPlan.scenarios.splice(from,1)[0];
+    projectPlan.scenarios.splice(to,0,card);
+    projMarkDirty();
+    setProjMsg("Urutan prioritas diperbarui. "+projPrioritySummary(projectPlan.scenarios)+".","ok");
+    paintProject();
+  };
+  document.querySelectorAll("[data-proj-up]").forEach(function(b){b.onclick=function(){var i=Number(b.dataset.projUp);move(i,i-1)}});
+  document.querySelectorAll("[data-proj-down]").forEach(function(b){b.onclick=function(){var i=Number(b.dataset.projDown);move(i,i+1)}});
+  document.querySelectorAll("[data-proj-toggle]").forEach(function(b){
+    b.onclick=function(){
+      var i=Number(b.dataset.projToggle),s=projectPlan.scenarios[i];if(!s)return;
+      if(s.active!==false&&projActiveScenarios().length<=3){
+        setProjMsg("Minimal 3 skenario harus aktif. Kartu ini tidak dinonaktifkan, aktifkan kartu lain dulu.","err");return;
+      }
+      s.active=s.active===false?true:false;projMarkDirty();
+      setProjMsg("Kartu "+projScenarioLabel(s)+(s.active?" aktif lagi.":" nonaktif dan dilewati dari urutan prioritas."),"ok");
+      paintProject();
+    };
+  });
+  document.querySelectorAll("[data-proj-del]").forEach(function(b){
+    b.onclick=function(){
+      var i=Number(b.dataset.projDel),s=projectPlan.scenarios[i];if(!s)return;
+      if(s.active!==false&&projActiveScenarios().length<=3){
+        setProjMsg("Minimal 3 skenario harus aktif. Kartu aktif ini tidak dihapus, aktifkan kartu lain dulu.","err");return;
+      }
+      projectPlan.scenarios.splice(i,1);
+      if(projectEditor&&projectEditor.index===i)projectEditor=null;
+      projMarkDirty();
+      setProjMsg("Kartu "+projScenarioLabel(s)+" dihapus dari draf rencana.","ok");
+      paintProject();
+    };
+  });
+  document.querySelectorAll("[data-proj-edit]").forEach(function(b){
+    b.onclick=function(){
+      var i=Number(b.dataset.projEdit);
+      projectEditor={index:i,draft:projNormalizeScenario(projClone(projectPlan.scenarios[i]),i)};
+      paintProject();
+      var ed=$("projEditor");if(ed&&ed.scrollIntoView)ed.scrollIntoView({block:"center"});
+    };
+  });
+  document.querySelectorAll("[data-proj-drag]").forEach(function(handle){
+    handle.addEventListener("dragstart",function(e){
+      projectDragIndex=Number(handle.dataset.projDrag);
+      if(e.dataTransfer){e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(projectDragIndex))}catch(err){}}
+      var card=handle.closest(".proj-scenario");if(card)card.classList.add("dragging");
+    });
+    handle.addEventListener("dragend",function(){
+      projectDragIndex=-1;
+      document.querySelectorAll(".proj-scenario").forEach(function(c){c.classList.remove("dragging","drag-before","drag-after")});
+    });
+  });
+  document.querySelectorAll("[data-proj-card]").forEach(function(card){
+    card.addEventListener("dragover",function(e){
+      if(projectDragIndex<0)return;
+      e.preventDefault();
+      var rect=card.getBoundingClientRect(),after=e.clientY>rect.top+rect.height/2;
+      card.classList.toggle("drag-after",after);card.classList.toggle("drag-before",!after);
+    });
+    card.addEventListener("dragleave",function(){card.classList.remove("drag-before","drag-after")});
+    card.addEventListener("drop",function(e){
+      e.preventDefault();
+      var target=Number(card.dataset.projCard),rect=card.getBoundingClientRect(),after=e.clientY>rect.top+rect.height/2;
+      var to=target+(after?1:0);if(projectDragIndex<to)to--;
+      var from=projectDragIndex;projectDragIndex=-1;
+      move(from,to);
+    });
+  });
+  if(projectEditor){
+    ["projCardName","projTrigger","projCustomTrigger","projExtra","projAction","projCustomAction","projScore","projDays","projCampaign","projAudience","projCustomAudience","projCardMessage","projGuardrail"].forEach(function(id){
+      var el=$(id);if(!el)return;
+      el.addEventListener("input",projSyncEditor);
+      el.addEventListener("change",projSyncEditor);
+    });
+    var saveCard=$("projSaveCard");
+    if(saveCard)saveCard.onclick=function(){
+      var s=projCollectEditor();
+      var err=projValidateScenario(s);
+      var errEl=$("projEditorErr");
+      if(err){if(errEl){errEl.textContent=err;errEl.hidden=false}setProjMsg(err,"err");return}
+      if(projectEditor.index<0&&projectPlan.scenarios.length>=20){setProjMsg("Maksimal 20 kartu skenario. Hapus satu kartu dulu untuk menambah.","err");return}
+      if(!s.id)s.id="kartu-"+Date.now()+"-"+Math.floor(Math.random()*100000);
+      if(projectEditor.index>=0)projectPlan.scenarios[projectEditor.index]=s;
+      else projectPlan.scenarios.push(s);
+      projectEditor=null;projMarkDirty();
+      setProjMsg("Kartu "+s.label+" tersimpan di draf rencana.","ok");
+      paintProject();
+    };
+    var cancel=$("projCancelCard");
+    if(cancel)cancel.onclick=function(){projectEditor=null;setProjMsg("Perubahan kartu dibatalkan.","muted");paintProject()};
+  }
+  var create=$("projCreateCard");
+  if(create)create.onclick=function(){
+    if(projectPlan.scenarios.length>=20){setProjMsg("Maksimal 20 kartu skenario. Hapus satu kartu dulu untuk membuat aturan baru.","err");return}
+    projectEditor={index:-1,draft:{id:"",active:true,custom:true,label:"",trigger:"custom",customTrigger:"",extraCondition:"",action:"custom",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"",guardrail:projGuardrailDefault}};
+    paintProject();
+    var ed=$("projEditor");if(ed&&ed.scrollIntoView)ed.scrollIntoView({block:"center"});
+    var name=$("projCardName");if(name)name.focus();
+  };
+  var back=$("projBack1");if(back)back.onclick=function(){projGoStep(1)};
+  var to3=$("projToStep3");if(to3)to3.onclick=function(){projGoStep(3)};
+}
+function wireProjectStep3(){
+  var agree=$("projAgree");
+  if(agree)agree.addEventListener("change",function(){projectAgree=!!agree.checked});
+  var back=$("projBack2");if(back)back.onclick=function(){projGoStep(2)};
+  var approve=$("projApprove");
+  if(approve)approve.onclick=async function(){
+    projCollect();
+    if(agree)projectAgree=!!agree.checked;
+    if(!projValidateStep1()){projectStep=1;paintProject();return}
+    if(!projValidateScenarios()){projectStep=2;paintProject();return}
+    if(!projectAgree){setProjMsg("Centang persetujuan dulu, lalu tekan Setujui rencana.","err");if(agree)agree.focus();return}
+    approve.disabled=true;
+    var wasRevision=projIsRevision();
+    if(!await projSaveDraft(false)){approve.disabled=false;return}
+    var r=await api("/v1/project/approve",{method:"POST",body:{projectId:projActiveId(),agree:true,plan:projectPlan}});
+    if(r.error){approve.disabled=false;setProjMsg("Rencana belum bisa disetujui: "+(r.message||plainError(r.error))+". Draf Anda tetap tersimpan.","err");return}
+    projApplyPayload(r,false);
+    await fetchProjectState(true);
+    projectDirty=false;projectAgree=false;projectLockedNotice="";projectStep=4;projectScrollTop=true;
+    renderRail();
+    setProjMsg(wasRevision?"Revisi rencana disetujui dan mulai berlaku. Database, Campaign, dan Chat tetap terbuka.":"Rencana disetujui. Database, Campaign, dan Chat sekarang terbuka. Belum ada pesan terkirim dari persetujuan ini.","ok");
+    paintProject();
+  };
+}
+function wireProjectStep4(){
+  document.querySelectorAll("[data-proj-open]").forEach(function(b){
+    b.onclick=function(){page=b.dataset.projOpen;renderRail();renderPage()};
+  });
+  var refreshCounts=$("projRefreshCounts");
+  if(refreshCounts)refreshCounts.onclick=function(){renderProject(false)};
+  var revise=$("projRevise");
+  if(revise)revise.onclick=function(){
+    projectStep=1;projectScrollTop=true;
+    setProjMsg("Ubah tujuan atau skenario. Rencana lama tetap jalan sampai revisi disetujui.","muted");
+    paintProject();
+  };
+  var goReview=$("projGoReview");
+  if(goReview)goReview.onclick=function(){projectStep=3;projectScrollTop=true;paintProject()};
+}
+async function renderProject(skipFetch){
+  if(!skipFetch)await fetchProjectState(false);
+  if(!projectPlan)projectPlan=projDefaultPlan("pelanggan");
+  if(!projectVisited){
+    projectVisited=true;
+    projectStep=projectLock?1:4;
+  }
+  if(projectLock&&projectStep===4)projectStep=1;
+  renderRail();
+  paintProject();
 }
 
 async function downloadExport(){
@@ -584,7 +1552,7 @@ async function renderDashboard(){
     return '<div><b>'+esc(p.name)+'</b> <span class="muted">'+esc(p.channel)+" · "+p.total+' penerima</span><div class="stack">'+
     ["cold","warm","hot"].map(function(s){return '<div title="'+stageLabels[s]+" "+p.stages[s]+'" style="background:'+stageColors[s]+";width:"+(p.stages[s]/total*100)+'%"></div>'}).join("")+"</div>"+
     '<span class="muted">Cold '+p.stages.cold+" · Warm "+p.stages.warm+" · Hot "+p.stages.hot+"</span></div>";
-  }).join(""):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database");
+  }).join(""):(projectLock?emptyHtml("Rencana Project belum disetujui. Tentukan tujuan dan skenario dulu, Database Campaign Chat terbuka sesudah rencana disetujui.","goProjectEmpty","Buka Project"):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database"));
   var maxDb=Math.max(1,...r.databasesByProject.map(function(d){return d.leadCount}));
   var databases=r.databasesByProject.length?r.databasesByProject.map(function(d){
     return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:#a5d8ff;width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
@@ -616,6 +1584,7 @@ async function renderDashboard(){
   '<p class="muted">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+" · "+(r.queueStatus?r.queueStatus.label:"")+"</p></section></div>";
   $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
   var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
+  var goProj=$("goProjectEmpty");if(goProj)goProj.onclick=function(){page="project";renderRail();renderPage()};
 }
 async function renderDatabase(){
   var viewState=null;
@@ -1272,19 +2241,8 @@ async function renderCampaign(){
   a.steps.map(function(st){return '<tr><td>'+(st.stepIndex+1)+' '+esc(st.type==="wait"?"Tunggu":st.type==="task"?"Tugas":"Pesan")+'</td><td class="num">'+st.entered+'</td><td class="num">'+st.sent+'</td><td class="num">'+st.replied+'</td><td class="num">'+st.interested+'</td><td class="num">'+st.stopped+'</td><td>'+esc(st.verdict)+'</td></tr>'}).join("")+
   '</tbody></table></div><p class="muted">'+a.variants.map(function(v){return esc(v.variant)+' terkirim '+v.sent+' minat '+v.interested}).join('. ')+'. '+esc(a.variantVerdict)+'</p>'}).join(""):'<div class="empty">Belum ada campaign. Hasil per langkah muncul sesudah campaign pertama berjalan.</div>')+"</div>";
   var tasksHtml='<div class="card" style="margin-top:16px"><h3>Tugas tindak lanjut</h3>'+
-  ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead dan workflow.</div>')+'<p id="taskMsg"></p></div>';
-  var workflowOpen=false;try{workflowOpen=localStorage.getItem("crmWorkflowOpen")==="1"}catch(e){}
-  var workflowHtml='<div class="card collapse-card" style="margin-top:16px"><button class="collapse-head" id="workflowToggle" type="button" aria-expanded="'+(workflowOpen?"true":"false")+'" aria-controls="workflowBody"><span class="collapse-title">Workflow pemicu dan aksi</span><span class="collapse-count">'+(r.workflows||[]).length+' workflow</span><span class="collapse-chev" aria-hidden="true">›</span></button><div class="collapse-body" id="workflowBody"'+(workflowOpen?"":" hidden")+'>'+
-  '<p class="muted">Aturan otomatis: saat pemicu terjadi pada lead, aksi yang dipilih dijalankan dengan pengaman persetujuan dan opt-out.</p>'+
-  '<label for="wfName">Nama workflow</label><input id="wfName" placeholder="Contoh: Lead berminat dibuatkan tugas">'+
-  '<label for="wfTrigger">Pemicu</label><select id="wfTrigger"><option value="lead_created">Lead baru masuk</option><option value="reply_minat">Lead membalas dengan minat</option><option value="score_gte">Skor lead mencapai batas</option><option value="segment_enter">Lead masuk segmen dinamis</option></select>'+
-  '<label for="wfAction">Aksi</label><select id="wfAction"><option value="create_task">Buat tugas tindak lanjut</option><option value="draft_followup">Buat draf menunggu persetujuan</option><option value="enroll_campaign">Masukkan ke campaign</option></select>'+
-  '<label for="wfThreshold">Batas skor</label><input id="wfThreshold" type="number" min="0" max="100" value="70">'+
-  '<label for="wfSegment">Segmen</label><select id="wfSegment">'+segOpts+'</select>'+
-  '<label for="wfCampaign">Campaign tujuan</label><select id="wfCampaign">'+(r.campaigns.length?r.campaigns.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join(""):'<option value="">Belum ada campaign</option>')+'</select>'+
-  '<label><input type="checkbox" id="wfApproved" style="width:auto;min-height:auto"> Saya setujui aturan ini berjalan otomatis</label>'+
-  '<button class="plain" id="addWorkflow">Simpan workflow</button><p id="wfMsg"></p>'+
-  ((r.workflows||[]).length?r.workflows.map(function(w){return '<div class="funnel-row"><span><b>'+esc(w.name)+'</b></span><span class="muted">'+esc(w.trigger)+' → '+esc(w.action)+'</span></div>'}).join(""):'<div class="empty">Belum ada workflow. Simpan satu aturan di atas, workflow berjalan saat pemicunya terjadi.</div>')+"</div></div>";
+  ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead dan aturan Project.</div>')+'<p id="taskMsg"></p></div>';
+  var workflowHtml='<div class="card" style="margin-top:16px"><h3>Aturan otomatis ada di Project</h3><p class="muted">Skenario perilaku Jika maka ditentukan dan disetujui di menu Project. Campaign menjalankan rencana yang sudah disetujui, bukan tempat menentukan perilakunya.</p><button class="plain" id="goProjectFromCampaign" type="button">Buka Project</button></div>';
   var previewHtml='<section class="preview-card" id="campaignPreview"><h3>Preview campaign</h3>';
   if(cf.preview){
     var pv=cf.preview;
@@ -1452,19 +2410,7 @@ async function renderCampaign(){
     if(res.error){$("taskMsg").textContent="Gagal: "+plainError(res.error);return}
     say("Tugas selesai.");renderCampaign();
   }});
-  $("workflowToggle").onclick=function(){
-    var body=$("workflowBody"),open=body.hidden;
-    body.hidden=!open;
-    $("workflowToggle").setAttribute("aria-expanded",open?"true":"false");
-    try{localStorage.setItem("crmWorkflowOpen",open?"1":"0")}catch(e){}
-  };
-  $("addWorkflow").onclick=async function(){
-    var name=$("wfName").value.trim();
-    if(!name){$("wfMsg").textContent="Isi Nama workflow dulu.";$("wfMsg").className="err";return}
-    var res=await api("/v1/campaign/workflow",{method:"POST",body:{name:name,trigger:$("wfTrigger").value,action:$("wfAction").value,threshold:Number($("wfThreshold").value||70),segmentId:$("wfSegment").value||null,campaignId:$("wfCampaign").value||null,approved:$("wfApproved").checked}});
-    if(res.error){$("wfMsg").textContent="Gagal: "+plainError(res.error);$("wfMsg").className="err";return}
-    say("Workflow tersimpan.");renderCampaign();
-  };
+  var goProjectBtn=$("goProjectFromCampaign");if(goProjectBtn)goProjectBtn.onclick=function(){page="project";renderRail();renderPage()};
   document.querySelectorAll("button[data-approve-post]").forEach(function(b){b.onclick=async function(){
     var res=await api("/v1/campaign/scheduled/"+b.dataset.approvePost+"/approve",{method:"POST",body:{}});
     if(res.error){$("campDelMsg").textContent="Gagal: "+plainError(res.error);say($("campDelMsg").textContent);return}

@@ -9,6 +9,12 @@
 const str = { type: "string" };
 const num = { type: "number" };
 const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: true });
+// Database, Campaign, and Chat mutations stay locked until the active
+// Project plan is approved. Read tools stay available.
+const gated = (runtime, run) => {
+  runtime.requireApprovedProject();
+  return run();
+};
 
 export const MCP_PLUGINS = Object.freeze({
   "crm-scrape": {
@@ -29,7 +35,7 @@ export const MCP_PLUGINS = Object.freeze({
         description:
           "Import leads from CSV text (name,phone,email,city,category,address,website). Dedupes, invalid rows become Tidak valid.",
         inputSchema: obj({ csv: str }, ["csv"]),
-        run: (runtime, args) => runtime.importCsv(String(args.csv ?? "")),
+        run: (runtime, args) => gated(runtime, () => runtime.importCsv(String(args.csv ?? ""))),
       },
       list_leads: {
         description:
@@ -67,13 +73,13 @@ export const MCP_PLUGINS = Object.freeze({
         }),
         run: (runtime, args) => {
           if (["apify", "force"].includes(args.mode)) throw new Error("discovery_risk_ack_ui_only");
-          return runtime.discoveryRun({ ...args, riskAck: false });
+          return gated(runtime, () => runtime.discoveryRun({ ...args, riskAck: false }));
         },
       },
       discovery_commit: {
         description: "Commit kept discovery candidates to database, segment, campaign draft approval, or export.",
         inputSchema: obj({ jobId: str, destination: str, segmentName: str, campaignName: str }, ["jobId"]),
-        run: (runtime, args) => runtime.discoveryCommit(args),
+        run: (runtime, args) => gated(runtime, () => runtime.discoveryCommit(args)),
       },
       capability_list: {
         description:
@@ -102,7 +108,7 @@ export const MCP_PLUGINS = Object.freeze({
           },
           ["capabilityId"],
         ),
-        run: (runtime, args) => runtime.capabilityJobCreate(args),
+        run: (runtime, args) => gated(runtime, () => runtime.capabilityJobCreate(args)),
       },
       capability_job_status: {
         description: "Capability job center: one job with plain verdict and progress, or recent jobs.",
@@ -134,7 +140,7 @@ export const MCP_PLUGINS = Object.freeze({
       segment_leads: {
         description: "Create a segment by rule: stage, city, category, minScore.",
         inputSchema: obj({ name: str, stage: str, city: str, category: str, minScore: num }, ["name"]),
-        run: (runtime, args) => runtime.segmentLeads(args),
+        run: (runtime, args) => gated(runtime, () => runtime.segmentLeads(args)),
       },
       save_leads_to_database: {
         description: "Save selected leads into a named database for a named program. Idempotent, duplicates skipped.",
@@ -143,7 +149,7 @@ export const MCP_PLUGINS = Object.freeze({
           "programName",
           "leadIds",
         ]),
-        run: (runtime, args) => runtime.saveLeadsToDatabase(args),
+        run: (runtime, args) => gated(runtime, () => runtime.saveLeadsToDatabase(args)),
       },
       list_segments: {
         description: "List segments with member lead ids.",
@@ -153,7 +159,7 @@ export const MCP_PLUGINS = Object.freeze({
       tag_lead: {
         description: "Add a tag to a lead.",
         inputSchema: obj({ leadId: str, tag: str }, ["leadId", "tag"]),
-        run: (runtime, args) => runtime.tagLead(args.leadId, args.tag),
+        run: (runtime, args) => gated(runtime, () => runtime.tagLead(args.leadId, args.tag)),
       },
       score_lead: {
         description: "Transparent lead score 0-100: fit, contact, decaying activity, plain reasons and missing data.",
@@ -189,7 +195,7 @@ export const MCP_PLUGINS = Object.freeze({
       advance_stage: {
         description: "Move a lead to a funnel stage: cold/warm/hot/tunda/blokir/tidak_valid.",
         inputSchema: obj({ leadId: str, stage: str }, ["leadId", "stage"]),
-        run: (runtime, args) => runtime.advanceStage(args.leadId, args.stage),
+        run: (runtime, args) => gated(runtime, () => runtime.advanceStage(args.leadId, args.stage)),
       },
       list_tasks: {
         description: "Pending follow-up tasks from replies, sequence manual steps, and workflows, earliest due first.",
@@ -377,7 +383,7 @@ export const MCP_PLUGINS = Object.freeze({
           },
           ["name", "trigger", "action"],
         ),
-        run: (runtime, args) => runtime.createWorkflow(args),
+        run: (runtime, args) => gated(runtime, () => runtime.createWorkflow(args)),
       },
       kill_switch_on: {
         description: "Turn Stop Sending on: all sends hold, running campaigns pause. Turning it off is UI-only.",

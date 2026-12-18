@@ -113,7 +113,20 @@ async function fixture(now = DAYTIME) {
     }
     return { isError: result.isError, data };
   };
-  return { daemon, api, signIn, mcp, call, setClock: (value) => (clock = value), dataDir };
+  const approveProject = async (token) => {
+    const created = await api("/v1/project", { method: "POST", token, body: {} });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.locked, true);
+    const approved = await api("/v1/project/approve", {
+      method: "POST",
+      token,
+      body: { projectId: created.body.activeProjectId, agree: true },
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body.locked, false);
+    return approved.body;
+  };
+  return { daemon, api, signIn, mcp, call, approveProject, setClock: (value) => (clock = value), dataDir };
 }
 
 test("quiet hours WIB boundaries", () => {
@@ -128,7 +141,7 @@ test("non-owner locked everywhere, MCP refused before entitlement", async () => 
   try {
     assert.equal((await api("/v1/dashboard")).status, 401);
     const token = await signIn("buyer@example.com");
-    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+    for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       assert.equal((await api(`/v1/${menu}`, { token })).status, 403, menu);
     }
     const refused = await mcp("crm-dashboard", "tools/list");
@@ -139,10 +152,12 @@ test("non-owner locked everywhere, MCP refused before entitlement", async () => 
 });
 
 test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP six plugins", async () => {
-  const { daemon, api, signIn, mcp, call } = await fixture();
+  const { daemon, api, signIn, mcp, call, approveProject } = await fixture();
   try {
     const token = await signIn("wijaya.patria@gmail.com");
     const empty = await api("/v1/dashboard", { token });
+    assert.equal((await api("/v1/database", { token })).status, 409);
+    await approveProject(token);
     assert.equal(empty.body.totals.leads, 0);
     assert.equal(empty.body.funnel.cold, 0);
 
@@ -302,9 +317,10 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
 });
 
 test("quiet hours hold sends even for owner", async () => {
-  const { daemon, api, signIn, call } = await fixture(NIGHT);
+  const { daemon, api, signIn, call, approveProject } = await fixture(NIGHT);
   try {
     const token = await signIn("wijaya.patria@gmail.com");
+    await approveProject(token);
     await api("/v1/database/import", {
       method: "POST",
       token,
@@ -416,6 +432,7 @@ test("local file import preview: csv, xlsx, empty, wrong columns, duplicates", a
   const f = await fixture();
   try {
     const token = await f.signIn("wijaya.patria@gmail.com");
+    await f.approveProject(token);
     const csv =
       "name,phone,email,city\nSatu,081234567890,satu@example.com,Surabaya\nDua,081234567890,dua@example.com,Surabaya\nRusak,123,bukan-email,Surabaya\n";
     let res = await f.api("/v1/database/import-preview", {
@@ -651,6 +668,8 @@ test("Hapus Batch hasil scrape termasuk kandidat tersimpan lead tetap ada", asyn
     };
   };
   const rt = await CrmRuntime.load(dir, { now: () => DAYTIME, fetchImpl });
+  const createdProject = await rt.createProject();
+  await rt.approveProject(createdProject.activeProjectId, { agree: true });
   const job = await rt.scrapeStart({ sourceChannel: "maps", query: "cafe ketintang surabaya", preview: true });
   assert.equal(job.candidates.length, 2);
   await rt.scrapeSaveLeads(job.id, [job.candidates[0].id]);

@@ -30,7 +30,7 @@ export const LEASE_MS = 30 * 24 * 60 * 60 * 1000;
  * closed BINDER does not lock the owner out mid-work. */
 export const OWNER_LEASE_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_DEVICE_MOVES_PER_YEAR = 2;
-export const MENUS = Object.freeze(["dashboard", "database", "campaign", "chat", "setting"]);
+export const MENUS = Object.freeze(["project", "dashboard", "database", "campaign", "chat", "setting"]);
 // Tax treatment is not decided yet. Keep the internal flag, do not invent
 // a tax rule and do not show tax text in the UI.
 export const TAX_MODE = "ppn_belum_divonis";
@@ -158,7 +158,7 @@ export function evaluateEntitlement({
   const locked = (state, reason) => ({
     state,
     reason,
-    menus: { dashboard: false, database: false, campaign: false, chat: false, setting: false },
+    menus: { project: false, dashboard: false, database: false, campaign: false, chat: false, setting: false },
     database: "none",
     runtime: false, // WAHA, worker, MCP, campaign runner, chat stay off
     tier: null,
@@ -180,7 +180,7 @@ export function evaluateEntitlement({
     return {
       state: "owner",
       reason: null,
-      menus: { dashboard: true, database: true, campaign: true, chat: true, setting: true },
+      menus: { project: true, dashboard: true, database: true, campaign: true, chat: true, setting: true },
       database: "read_write",
       runtime: true,
       tier: "premium",
@@ -206,7 +206,7 @@ export function evaluateEntitlement({
   const readOnly = (state, reason) => ({
     state,
     reason,
-    menus: { dashboard: false, database: true, campaign: false, chat: false, setting: false },
+    menus: { project: false, dashboard: false, database: true, campaign: false, chat: false, setting: false },
     database: "read_export",
     runtime: false,
     tier: claims.tier ?? null,
@@ -223,7 +223,7 @@ export function evaluateEntitlement({
   return {
     state: inGrace ? "grace" : inOfflineGrace ? "offline_grace" : "active",
     reason: inGrace ? "term_over_grace_running" : inOfflineGrace ? "lease_over_offline_grace" : null,
-    menus: { dashboard: true, database: true, campaign: true, chat: true, setting: true },
+    menus: { project: true, dashboard: true, database: true, campaign: true, chat: true, setting: true },
     database: "read_write",
     runtime: true,
     tier: claims.tier ?? null,

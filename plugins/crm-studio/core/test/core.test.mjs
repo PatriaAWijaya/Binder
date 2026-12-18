@@ -70,7 +70,19 @@ async function fixture() {
     return verified.body.token;
   };
   const adminToken = (await readFile(join(dataDir, "admin-token"), "utf8")).trim();
+  const approveProject = async (token) => {
+    const created = await api("/v1/project", { method: "POST", token, body: {} });
+    assert.equal(created.status, 201);
+    const approved = await api("/v1/project/approve", {
+      method: "POST",
+      token,
+      body: { projectId: created.body.activeProjectId, agree: true },
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body.locked, false);
+  };
   return {
+    approveProject,
     daemon,
     api,
     register,
@@ -124,7 +136,14 @@ test("menus and runtime stay locked before entitlement, open after verified tran
     assert.equal(res.status, 200);
     assert.equal(res.body.entitlement.state, "active");
     assert.equal(f.runtime().starts, 1);
-    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+    res = await f.api("/v1/project", { token });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.locked, true);
+    res = await f.api("/v1/database", { token });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error, "project_locked");
+    await f.approveProject(token);
+    for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       res = await f.api(`/v1/${menu}`, { token });
       assert.equal(res.status, 200, menu);
     }
@@ -300,7 +319,8 @@ test("owner activates from BINDER assertion without registration or payment", as
     res = await f.api("/v1/admin/owner-session", { method: "POST", admin: f.adminToken, body: {} });
     assert.equal(res.status, 200);
     const token = res.body.token;
-    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+    await f.approveProject(token);
+    for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       const menuRes = await f.api(`/v1/${menu}`, { token });
       assert.equal(menuRes.status, 200, menu);
     }
