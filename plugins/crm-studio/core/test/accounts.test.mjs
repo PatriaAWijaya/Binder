@@ -516,6 +516,12 @@ function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
       calls.push(`backup:${session}`);
       return { ok: true, files: 3, bytes: 300, copiedFiles: 3, copiedBytes: 300 };
     },
+    async listSessions() {
+      return [...sessions.keys()].map((name) => ({
+        name,
+        status: sessions.get(name).connected ? "WORKING" : "SCAN_QR_CODE",
+      }));
+    },
     async stopSession(session) {
       calls.push(`stop:${session}`);
       const row = sessions.get(session);

@@ -2169,6 +2169,14 @@ Lead: ${JSON.stringify(summary)}`,
         plainMessage: "Sesi baru sedang aktif. Kembali ke sesi lama dulu sebelum menghapusnya.",
       });
     const deleted = this.#waha.deleteSession ? await this.#waha.deleteSession(repair.newSession) : { ok: false };
+    // Clean orphan repair sessions from earlier failed starts so no QR
+    // session is left SCAN_QR_CODE behind the user's back.
+    if (this.#waha.listSessions && this.#waha.deleteSession) {
+      const sessions = await this.#waha.listSessions().catch(() => []);
+      for (const session of sessions)
+        if (session.name.startsWith("crm-studio-repair-") && session.name !== row.session)
+          await this.#waha.deleteSession(session.name).catch(() => null);
+    }
     await this.refreshWahaStatus().catch(() => null);
     const oldConnected = Boolean((this.#wahaStatuses[accountId] ?? this.#wahaStatus)?.connected);
     if (!oldConnected) {
