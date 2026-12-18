@@ -52,6 +52,7 @@ button.plain{padding:10px 16px;font-size:14px;border-radius:12px;border:1px soli
 button.plain:disabled{opacity:.55;cursor:not-allowed}
 .pane>button.primary,.pane>button.plain,.pane select+button,.pane input+button,.pane textarea+button{margin-top:24px}
 button.danger{border-color:#e8a0a0;color:#ffb3c1}
+.send-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:24px}.send-controls button.plain{width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.send-controls button.pause-send{background:#5a232b;border-color:#e8a0a0;color:#ffd7de}.send-controls button.resume-send{background:#1f4632;border-color:#8fd0a8;color:#c9f2d8}.send-controls button.plain:hover:not(:disabled){filter:brightness(1.14)}.send-controls button.plain:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.send-controls button.plain:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}
 button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid var(--save);background:var(--save);color:var(--save-text);cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
 button.save-pastel:hover:not(:disabled){background:#f6c9d4}
 button.save-pastel:focus-visible{outline:3px solid #ffd7e0;outline-offset:2px}
@@ -213,9 +214,10 @@ var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campai
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
-var campaignFormState={name:"",segmentId:"",channel:"",mode:"manual",manualText:"",brief:"",variantCount:5,variants:[],selectedVariantIds:[],link:"",mediaName:"",preview:null,previewStale:false,message:"",messageClass:"muted"};
+var campaignFormState={name:"",segmentId:"",channel:"",mode:"manual",manualText:"",brief:"",variantCount:5,variants:[],selectedVariantIds:[],link:"",mediaName:"",preview:null,previewStale:false,message:"",messageClass:"muted",postAccount:"",postText:"",postAt:"",postApproved:false,postMediaName:"",postMessage:"",postMessageClass:"muted"};
 try{var savedCampaignForm=JSON.parse(localStorage.getItem("crmCampaignForm")||"null");if(savedCampaignForm){campaignFormState=Object.assign(campaignFormState,savedCampaignForm,{preview:null,previewStale:false});delete campaignFormState.waitDays;delete campaignFormState.task;delete campaignFormState.step2;delete campaignFormState.autoSend;campaignFormState.variantCount=Math.max(1,Math.min(5,Math.floor(Number(campaignFormState.variantCount)||5)));campaignFormState.variants=(campaignFormState.variants||[]).slice(0,campaignFormState.variantCount);campaignFormState.selectedVariantIds=(campaignFormState.selectedVariantIds||[]).filter(function(id){return campaignFormState.variants.some(function(v){return v.id===id})})}}catch(e){}
 function campaignFormSave(){try{var copy=Object.assign({},campaignFormState);delete copy.preview;delete copy.waitDays;delete copy.task;delete copy.step2;delete copy.autoSend;copy.variantCount=Math.max(1,Math.min(5,Math.floor(Number(copy.variantCount)||5)));copy.variants=(copy.variants||[]).slice(0,copy.variantCount);localStorage.setItem("crmCampaignForm",JSON.stringify(copy))}catch(e){}}
+var scheduledMediaFile=null;
 function campaignPreviewInvalidate(){if(campaignFormState.preview)campaignFormState.previewStale=true;campaignFormSave()}
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
   var discFormState={keyword:"",location:"",niche:"",url:"",volume:"100",mode:"official",sources:null};
@@ -1228,16 +1230,20 @@ async function renderCampaign(){
     '<p id="campMsg" class="'+esc(cf.messageClass||"muted")+'">'+esc(cf.message||"")+'</p>'+
     '<button class="primary" id="previewCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Lihat preview campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
-  var postAccountOpts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0}).map(function(a){return '<option value="'+a.channel+"|"+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
+  var postAccounts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0});
+  if(!postAccounts.some(function(a){return a.channel+"|"+a.id===cf.postAccount})&&postAccounts.length)cf.postAccount=postAccounts[0].channel+"|"+postAccounts[0].id;
+  var postAccountOpts=postAccounts.map(function(a){var value=a.channel+"|"+a.id;return '<option value="'+value+'"'+(value===cf.postAccount?" selected":"")+'>'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var postState={awaiting_approval:"Menunggu persetujuan",queued:"Antre",held:"Tertahan",sent:"Terkirim"};
-  var scheduledHtml='<div class="card" style="margin-top:16px"><h3>Posting terjadwal</h3>'+
+  var scheduledOpen=false;try{scheduledOpen=localStorage.getItem("crmScheduledOpen")==="1"}catch(e){}
+  var scheduledHtml='<div class="card collapse-card" style="margin-top:16px"><button class="collapse-head" id="scheduledToggle" type="button" aria-expanded="'+(scheduledOpen?"true":"false")+'" aria-controls="scheduledBody"><span class="collapse-title">Posting terjadwal</span><span class="collapse-count">'+(r.scheduledPosts||[]).length+' antrean</span><span class="collapse-chev" aria-hidden="true">›</span></button><div class="collapse-body" id="scheduledBody"'+(scheduledOpen?"":" hidden")+'>'+
   '<label for="postAccount">Platform dan akun</label><select id="postAccount">'+postAccountOpts+"</select>"+
-  '<label for="postText">Teks</label><textarea id="postText"></textarea>'+
+  '<label for="postText">Teks</label><textarea id="postText">'+esc(cf.postText||"")+'</textarea>'+
   '<label for="postMedia">Media</label><input id="postMedia" type="file" accept="image/*,video/*">'+
-  '<label for="postAt">Waktu</label><input id="postAt" type="datetime-local">'+
-  '<label><input type="checkbox" id="postApproved" style="width:auto;min-height:auto"> Setujui posting</label>'+
-  '<button class="plain" id="addPost">Antrekan posting</button><p id="postMsg"></p>'+
-  ((r.scheduledPosts||[]).length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'<br><span class="muted">'+esc(new Date(p.at).toLocaleString("id-ID"))+(p.media&&p.media.filename?" · "+esc(p.media.filename):"")+(p.reason?" · "+esc(p.reason):"")+'</span></span><span>'+esc(postState[p.state]||p.state)+(p.state==="awaiting_approval"?' <button class="plain" data-approve-post="'+p.id+'">Setujui</button>':"")+"</span></div>"}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+"</div>";
+  (cf.postMediaName?'<p class="muted">Media dipilih: '+esc(cf.postMediaName)+'</p>':"")+
+  '<label for="postAt">Waktu</label><input id="postAt" type="datetime-local" value="'+esc(cf.postAt||"")+'">'+
+  '<label><input type="checkbox" id="postApproved" style="width:auto;min-height:auto"'+(cf.postApproved?" checked":"")+'> Setujui posting</label>'+
+  '<button class="plain" id="addPost">Antrekan posting</button><p id="postMsg" class="'+esc(cf.postMessageClass||"muted")+'">'+esc(cf.postMessage||"")+'</p>'+
+  ((r.scheduledPosts||[]).length?r.scheduledPosts.map(function(p){return '<div class="funnel-row"><span>'+esc(p.platform)+": "+esc(p.text)+'<br><span class="muted">'+esc(new Date(p.at).toLocaleString("id-ID"))+(p.media&&p.media.filename?" · "+esc(p.media.filename):"")+(p.reason?" · "+esc(p.reason):"")+'</span></span><span>'+esc(postState[p.state]||p.state)+(p.state==="awaiting_approval"?' <button class="plain" data-approve-post="'+p.id+'">Setujui</button>':"")+"</span></div>"}).join(""):'<p class="muted">Belum ada posting terjadwal.</p>')+"</div></div>";
   var rows=r.campaigns.map(function(c){
     var drafts=r.draftsPending.filter(function(d){return d.campaignId===c.id});
     return '<div class="card"><h3>'+esc(c.name)+'</h3><p>Status <b>'+esc(stateLabel[c.state]||c.state)+"</b> · "+esc(c.channel)+" · penerima "+c.stats.recipients+
@@ -1301,7 +1307,7 @@ async function renderCampaign(){
   previewHtml+='</section>';
   $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
   '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+campVerdict+previewHtml+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
-  '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Jeda semua pengiriman</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Lanjutkan pengiriman</button>"+
+  '<div class="send-controls"><button class="plain pause-send" id="killOn" aria-pressed="'+(r.killSwitch?"true":"false")+'"'+(r.killSwitch?" disabled":"")+'>Jeda semua pengiriman'+(r.killSwitch?" · aktif":"")+'</button><button class="plain resume-send" id="killOff" aria-pressed="'+(r.killSwitch?"false":"true")+'"'+(r.killSwitch?"":" disabled")+">Lanjutkan pengiriman"+(r.killSwitch?"":" · aktif")+"</button></div>"+
   (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi nama, database penerima, dan channel di panel kiri, lalu tekan Lihat preview campaign. Setujui preview dulu, draf batch pertama tetap menunggu persetujuanmu sebelum terkirim.</div>')+analyticsHtml+tasksHtml+workflowHtml+scheduledHtml+
   '<p id="campDelMsg"></p></section></div>';
   var syncCampaignForm=function(){
@@ -1406,19 +1412,40 @@ async function renderCampaign(){
   };
   $("killOn").onclick=async function(){if(!await askDialog("Jeda semua pengiriman?","Semua pengiriman di semua channel ditahan sampai kamu melanjutkan lagi. Campaign tidak dihapus.","Jeda semua pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Semua pengiriman dijeda.");renderCampaign()};
   $("killOff").onclick=async function(){if(!await askDialog("Lanjutkan pengiriman?","Pengiriman yang antre dapat berjalan lagi, tetap mengikuti jam tenang dan persetujuan batch pertama.","Lanjutkan pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Pengiriman dilanjutkan.");renderCampaign()};
+  var syncScheduledForm=function(){
+    cf.postAccount=$("postAccount").value;cf.postText=$("postText").value;cf.postAt=$("postAt").value;cf.postApproved=$("postApproved").checked;
+    if($("postMedia").files[0]){scheduledMediaFile=$("postMedia").files[0];cf.postMediaName=scheduledMediaFile.name}
+    campaignFormSave();
+  };
+  ["postAccount","postText","postAt","postApproved","postMedia"].forEach(function(id){
+    var el=$(id);if(!el)return;
+    el.addEventListener("input",syncScheduledForm);el.addEventListener("change",syncScheduledForm);
+  });
+  $("scheduledToggle").onclick=function(){
+    syncScheduledForm();
+    var body=$("scheduledBody"),open=body.hidden;
+    body.hidden=!open;
+    $("scheduledToggle").setAttribute("aria-expanded",open?"true":"false");
+    try{localStorage.setItem("crmScheduledOpen",open?"1":"0")}catch(e){}
+  };
   $("addPost").onclick=async function(){
-    var parts=$("postAccount").value.split("|"),text=$("postText").value.trim(),at=$("postAt").value?new Date($("postAt").value).getTime():Date.now();
-    if(!parts[0]||!text){$("postMsg").textContent="Isi platform, akun, dan teks dulu.";$("postMsg").className="err";return}
-    var media=null,file=$("postMedia").files[0];
+    syncScheduledForm();
+    var parts=cf.postAccount.split("|"),text=cf.postText.trim(),at=cf.postAt?new Date(cf.postAt).getTime():Date.now();
+    var setPostMsg=function(message,cls){cf.postMessage=message;cf.postMessageClass=cls;campaignFormSave();$("postMsg").textContent=message;$("postMsg").className=cls;say(message)};
+    if(!parts[0]||!text){setPostMsg("Isi platform, akun, dan teks dulu.","err");return}
+    var media=null,file=scheduledMediaFile;
     if(file){
-      if(file.size>2000000){$("postMsg").textContent="Media maksimal 2 MB.";$("postMsg").className="err";return}
+      if(file.size>2000000){setPostMsg("Media maksimal 2 MB.","err");return}
       var buf=new Uint8Array(await file.arrayBuffer()),binary="";
       buf.forEach(function(b){binary+=String.fromCharCode(b)});
       media={filename:file.name,mimetype:file.type||"",dataBase64:btoa(binary)};
+    }else if(cf.postMediaName){
+      setPostMsg("Pilih ulang media "+cf.postMediaName+" sesudah aplikasi dibuka lagi.","err");return;
     }
-    var res=await api("/v1/campaign/scheduled",{method:"POST",body:{platform:parts[0],accountId:parts[1],text:text,at:at,media:media,approved:$("postApproved").checked}});
-    if(res.error){$("postMsg").textContent="Gagal: "+plainError(res.error);$("postMsg").className="err";return}
-    renderCampaign();
+    var res=await api("/v1/campaign/scheduled",{method:"POST",body:{platform:parts[0],accountId:parts[1],text:text,at:at,media:media,approved:cf.postApproved}});
+    if(res.error){setPostMsg("Gagal: "+plainError(res.error),"err");return}
+    cf.postText="";cf.postAt="";cf.postApproved=false;cf.postMediaName="";cf.postMessage="Posting masuk antrean.";cf.postMessageClass="ok";scheduledMediaFile=null;campaignFormSave();
+    say(cf.postMessage);renderCampaign();
   };
   document.querySelectorAll("button[data-complete-task]").forEach(function(b){b.onclick=async function(){
     var res=await api("/v1/campaign/tasks/"+b.dataset.completeTask+"/complete",{method:"POST",body:{}});
