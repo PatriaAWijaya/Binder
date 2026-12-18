@@ -396,13 +396,14 @@ export class WahaManager {
       errors.contacts =
         "WhatsApp meminta scan QR lagi setelah penyimpanan kontak diaktifkan. Buka Setting Channel dan scan QR, lalu sinkronkan lagi.";
     const enc = encodeURIComponent(session);
-    const [contactsRes, groupsRes, channelsRes, lidsRes] = await Promise.all([
-      this.#requestResult(`/api/contacts/all?session=${enc}`),
+    const [contactsRes, groupsRes, channelsRes, lidsRes, chatsRes] = await Promise.all([
+      this.#requestResult(`/api/contacts/all?session=${enc}&limit=100000`),
       this.#requestResult(`/api/${enc}/groups`),
       this.#requestResult(`/api/${enc}/channels`),
       // Full LID to phone map: contacts are keyed by @lid without a
       // number, group participants alone cover only part of the map.
       this.#requestResult(`/api/${enc}/lids?limit=100000`),
+      this.#requestResult(`/api/${enc}/chats`),
     ]);
     let contacts = [];
     if (contactsRes.ok && Array.isArray(contactsRes.data)) {
@@ -412,13 +413,15 @@ export class WahaManager {
           const digits = rawId.includes("@lid") ? "" : rawId.replace(/\D/g, "");
           return {
             id: rawId || digits,
-            // WAHA: name is the saved address-book name, pushname and
-            // shortName are the person's own profile names. Keep both so
-            // the shared resolver can rank saved above profile.
+            lid: String(c.lid ?? (rawId.includes("@lid") ? rawId : "")),
+            // WAHA NOWEB: name is the saved address-book name (present
+            // after history sync on a fresh pairing), pushname is the
+            // person's own profile name. isMyContact is absent on NOWEB,
+            // so a present name is saved unless explicitly not mine.
             savedName: c.savedName ?? (c.isMyContact === false ? "" : (c.name ?? "")),
             profileName: c.pushname ?? c.pushName ?? c.verifiedName ?? c.shortName ?? "",
             name: c.name ?? c.pushname ?? c.pushName ?? c.verifiedName ?? c.shortName ?? "",
-            phone: digits || String(c.phoneNumber ?? c.number ?? "").replace(/\D/g, ""),
+            phone: String(c.phoneNumber ?? c.number ?? "").replace(/\D/g, "") || digits,
             email: "",
             handle: "",
             source: "whatsapp_contact",
@@ -461,7 +464,8 @@ export class WahaManager {
         const phone = String(participant.phoneNumber ?? "").replace(/\D/g, "");
         if (participant.id && phone) phoneByLid.set(String(participant.id), phone);
       }
-    for (const contact of contacts) if (!contact.phone) contact.phone = phoneByLid.get(contact.id) ?? "";
+    for (const contact of contacts)
+      if (!contact.phone) contact.phone = phoneByLid.get(contact.id) ?? phoneByLid.get(contact.lid) ?? "";
     const byPhone = new Map();
     for (const contact of contacts) {
       const key = contact.phone || contact.id;
@@ -474,6 +478,12 @@ export class WahaManager {
         if (byPhone.has(phone)) {
           const existing = byPhone.get(phone);
           if (participant.admin) existing.admin = true;
+          if (!existing.lid && participant.id) existing.lid = String(participant.id);
+          if (!existing.savedName) existing.savedName = participant.savedName ?? participant.name ?? "";
+          if (!existing.profileName)
+            existing.profileName =
+              participant.pushname ?? participant.pushName ?? participant.verifiedName ?? participant.shortName ?? "";
+          if (!existing.handle) existing.handle = participant.username ?? "";
           continue;
         }
         byPhone.set(phone, {
@@ -500,6 +510,33 @@ export class WahaManager {
           admin: Boolean(participant.admin),
         });
       }
+    }
+    // Chat rows carry the saved name for people the user chats with.
+    const chatsRaw = chatsRes.ok && Array.isArray(chatsRes.data) ? chatsRes.data : [];
+    for (const chat of chatsRaw) {
+      const chatId = String(chat.id ?? "");
+      if (!chatId || chatId.endsWith("@g.us") || chatId.endsWith("@newsletter")) continue;
+      const phone =
+        String(chat.phoneNumber ?? "").replace(/\D/g, "") ||
+        phoneByLid.get(chatId) ||
+        (chatId.includes("@lid") ? "" : chatId.replace(/\D/g, ""));
+      if (!phone) continue;
+      const existing = byPhone.get(phone);
+      if (existing) {
+        if (!existing.savedName && chat.name) existing.savedName = chat.name;
+        continue;
+      }
+      byPhone.set(phone, {
+        id: chatId,
+        lid: chatId.includes("@lid") ? chatId : "",
+        savedName: chat.name ?? "",
+        profileName: chat.pushname ?? chat.pushName ?? "",
+        handle: "",
+        name: chat.name ?? "",
+        phone,
+        email: "",
+        source: "whatsapp_chat",
+      });
     }
     contacts = [...byPhone.values()];
     const meRes = await this.#requestResult(`/api/sessions/${enc}`);
