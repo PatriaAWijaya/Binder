@@ -1397,7 +1397,7 @@ export async function createDaemon(options) {
             }
             if (method === "POST" && rest === "/whatsapp/unlink") {
               const body = await readJson(req).catch(() => ({}));
-              return json(res, 200, await waha.unlink(waSession(body.accountId)));
+              return json(res, 200, await runtime.unlinkWhatsapp(String(body.accountId ?? "whatsapp-1"), entitlement));
             }
             if (method === "POST" && rest === "/telegram/test") {
               const body = await readJson(req).catch(() => ({}));

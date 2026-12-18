@@ -614,7 +614,16 @@ export class WahaManager {
   async deleteSession(session) {
     const started = await this.ensureStarted();
     if (!started.ok) return { ok: false, reason: started.reason };
-    const res = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`, { method: "DELETE" });
+    // WAHA refuses DELETE while the session is SCAN_QR_CODE/WORKING.
+    await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}/stop`, {
+      method: "POST",
+      body: "{}",
+    }).catch(() => null);
+    let res = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`, { method: "DELETE" });
+    if (!res.ok && res.status !== 404) {
+      await new Promise((r) => setTimeout(r, 800));
+      res = await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}`, { method: "DELETE" });
+    }
     return { ok: res.ok || res.status === 404, status: res.status };
   }
 
@@ -690,11 +699,17 @@ export class WahaManager {
   }
 
   async unlink(session = WAHA_SESSION) {
-    if (this.running) {
-      await this.#request(`/api/sessions/${session}/logout`, { method: "POST", body: "{}" }).catch(() => null);
-      await this.#request(`/api/sessions/${session}/stop`, { method: "POST", body: "{}" }).catch(() => null);
-    }
-    return { ok: true, state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
+    if (!this.running) return { ok: true, state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
+    await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}/logout`, {
+      method: "POST",
+      body: "{}",
+    }).catch(() => null);
+    await this.#requestResult(`/api/sessions/${encodeURIComponent(session)}/stop`, {
+      method: "POST",
+      body: "{}",
+    }).catch(() => null);
+    const status = await this.status(session).catch(() => null);
+    return { ok: !status?.connected, state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
   }
 
   async sendText(phoneDigits, text, session = WAHA_SESSION) {
