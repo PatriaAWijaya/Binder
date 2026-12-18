@@ -43,6 +43,7 @@ main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px);min-height:0}
 .card h3{font-size:16px;margin:0 0 10px}
 label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
 input,select,textarea{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--field-line);background:var(--input);color:var(--text);min-height:44px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:44px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-repeat:no-repeat;background-size:6px 6px,6px 6px}
 textarea{min-height:96px;resize:vertical}
 .dropzone{border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;margin:12px 0}.dropzone.over{border-color:var(--accent)}
 button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:var(--primary);color:#101010;cursor:pointer;min-height:48px;width:100%}
@@ -66,16 +67,16 @@ button.save-pastel:disabled{background:#4a3a40;border-color:#4a3a40;color:#e8d5d
 .bulkbar label{margin:0}
 .bulkbar .count{font-weight:700;white-space:nowrap}
 .bulkbar button{margin:0;min-height:48px;padding:12px 16px;display:inline-flex;align-items:center;justify-content:center}
-.bulkbar select{width:auto;min-height:48px;padding:12px 16px}
+.bulkbar select{width:auto;min-height:48px;padding:12px 44px 12px 16px}
 input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-color:#a5d8ff}
 .pill{display:inline-block;background:#f5f5f7;color:#101010;border-radius:999px;padding:8px 18px;font-weight:700;margin:18px 0 4px}
 .muted{color:var(--muted)}.err{color:var(--err)}.ok{color:var(--ok)}
 table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .num{text-align:right}
-.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;gap:16px;height:100%;min-height:0;align-items:start;align-content:start;padding-bottom:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;grid-auto-rows:max-content;gap:16px;height:100%;min-height:0;align-items:start;align-content:start;padding-bottom:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
 .dash .wide{grid-column:1/3}
-.dash .pane{overflow:visible;height:auto}
+.dash>.pane{overflow:visible;height:auto;min-height:max-content;align-self:start}.dash>.pane>*{flex:none}
 .ringwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .ring{width:160px;height:160px;aspect-ratio:1/1;flex:none;display:block}
 .legend{flex:1;min-width:0}
@@ -179,7 +180,7 @@ dialog.crm-dialog button{min-height:44px}
 .empty button{margin-top:10px}
 .progress{height:14px;background:var(--input);border-radius:8px;overflow:hidden;margin:8px 0}
 .progress div{height:100%;background:var(--accent)}
-@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.split.read-mode{grid-template-rows:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.split.read-mode{grid-template-rows:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
 .acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:#ff9d9d}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
 .acct-list{max-height:none;overflow:visible}
@@ -212,6 +213,15 @@ var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blo
 var databaseTab=null,databaseMsg="";
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
 var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
+var candidateGateState=null;
+try{candidateGateState=JSON.parse(localStorage.getItem("crmCandidateGate")||"null")}catch(e){candidateGateState=null}
+function candidateGateSave(g){candidateGateState=g;try{localStorage.setItem("crmCandidateGate",JSON.stringify(g))}catch(e){}}
+function candidateSignature(){var ids=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).sort();return scrapeFormState.sourceChannel+":"+(scrapePicker.allFiltered?"all:"+scrapePicker.query:ids.join(","))}
+function candidatePending(sig){candidateGateSave({state:"pending",signature:sig||candidateSignature()})}
+function candidateDone(jobId,kind){candidateGateSave({state:"done",signature:candidateSignature(),jobId:jobId||"",kind:kind||"scrape"})}
+function candidateGatePending(){return !!(candidateGateState&&candidateGateState.state==="pending")}
+function candidateJobVisible(job){if(!candidateGateState)return true;if(candidateGateState.state!=="done")return false;return candidateGateState.kind==="scrape"&&!!job&&candidateGateState.jobId===job.id}
+function discoveryJobVisible(job){if(!candidateGateState)return true;if(candidateGateState.state!=="done")return false;return candidateGateState.kind==="discovery"&&!!job&&candidateGateState.jobId===job.id}
 function pickerKind(src){return src==="whatsapp_group"||src==="telegram"?"groups":src==="whatsapp_contacts"||src==="telegram_contacts"||src==="google_contacts"?"contacts":""}
 function pickerChannel(src){var chans=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];for(var i=0;i<chans.length;i++){if(src.indexOf(chans[i])===0)return chans[i]}return ""}
 var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted"};
@@ -509,7 +519,8 @@ async function renderDatabase(){
     return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td class="name">'+esc(l.name)+'</td><td>'+esc(contact)+"</td><td>"+esc(l.city||"-")+'</td><td><span class="stage-pill" style="background:'+(stageColors[l.stage]||"#d8d8d8")+'">'+esc(stageLabels[l.stage]||l.stage)+'</span></td><td class="num"><b>'+l.score+'</b><span class="score-word">'+scoreWord(l.score)+'</span></td><td><button class="plain" type="button" data-lead-detail="'+l.id+'" aria-expanded="false">Detail</button></td></tr>'+
     '<tr class="detail" id="leadDetail-'+l.id+'" hidden><td></td><td colspan="6">'+detail+' Skor '+l.score+' dari 100, '+scoreWord(l.score)+". "+esc(l.scoreDetail?l.scoreDetail.verdict:"")+(l.scoreDetail&&l.scoreDetail.reasons.length?" Alasan: "+esc(l.scoreDetail.reasons.join(" · "))+".":"")+((l.invalidReasons||[]).length?" <b>Kenapa tidak valid:</b> "+esc(l.invalidReasons.join("; "))+".":"")+(l.scoreDetail&&l.scoreDetail.missing.length?" Belum ada: "+esc(l.scoreDetail.missing.join(", "))+".":"")+'</td></tr>';
   }).join("");
-  var previewJob=r.jobs.slice().reverse().find(function(j){return j.candidates&&j.candidates.length});
+  var latestPreviewJob=r.jobs.slice().reverse().find(function(j){return j.candidates&&j.candidates.length});
+  var previewJob=candidateJobVisible(latestPreviewJob)?latestPreviewJob:null;
   var previewHtml="";
   if(previewJob){
     var unsaved=previewJob.candidates.filter(function(c){return !c.saved});
@@ -519,7 +530,7 @@ async function renderDatabase(){
       return '<tr><td><input type="checkbox" class="row-check scrapeCandidate" value="'+c.id+'" data-saved="'+(c.saved?"1":"0")+'"'+(c.saved?"":" checked")+' aria-label="Pilih '+esc(c.name||contact)+'"></td><td>'+esc(c.name||"-")+"</td><td>"+esc(place)+"</td><td>"+esc(contact)+'</td><td class="num">'+(c.score||0)+"</td><td>"+(c.saved?"Sudah tersimpan":"Belum disimpan")+"</td></tr>";
     }).join("");
     var noContact=previewJob.candidates.filter(function(c){return !c.phone&&!c.email&&!c.website}).length;
-    previewHtml=verdictHtml("Hasil scrape",
+    previewHtml='<div id="candidateResults">'+verdictHtml("Hasil scrape",
       previewJob.found+" ditemukan, "+unsaved.length+" belum disimpan, "+(previewJob.candidates.length-unsaved.length)+" sudah tersimpan, "+noContact+" tanpa kontak.",
       (previewJob.reason||"")+" Yang masuk ke Database hanya baris belum tersimpan yang kamu pilih. Duplikat tidak masuk dua kali.",
       unsaved.length?"Periksa barisnya, lalu tekan Simpan Leads.":"Semua kandidat sudah tersimpan. Scrape lagi untuk hasil baru.",
@@ -530,7 +541,7 @@ async function renderDatabase(){
     '<span class="count" id="scrapeSelCount">'+unsaved.length+' terpilih</span></div><div class="bulk-actions">'+
     '<button class="save-pastel" id="scrapeSaveBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>'+(unsaved.length?"Simpan "+unsaved.length+" Leads":"Sudah tersimpan")+'</button>'+
     '<button class="plain danger" id="scrapeDeleteBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Hapus Batch ('+unsaved.length+')</button></div></div>'+
-    '<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Nama</th><th scope="col">Alamat atau kota</th><th scope="col">Telepon atau email</th><th scope="col" class=num>Skor</th><th scope="col">Status</th></tr></thead><tbody>'+previewRows+"</tbody></table></div></div>";
+    '<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Nama</th><th scope="col">Alamat atau kota</th><th scope="col">Telepon atau email</th><th scope="col" class=num>Skor</th><th scope="col">Status</th></tr></thead><tbody>'+previewRows+"</tbody></table></div></div></div>";
   }
   var acctDataEarly=r.connectedAccounts||{accounts:[],limit:1};
   var pickKind=pickerKind(scrapeFormState.sourceChannel),pickChan=pickerChannel(scrapeFormState.sourceChannel);
@@ -616,7 +627,7 @@ async function renderDatabase(){
   left=acctPanel+left;
   var disc=r.discovery||{sources:[],candidates:[],jobs:[],usage:{creditsUsed:0}};
   var latestJob=disc.jobs&&disc.jobs[0];
-  var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
+  var discCandidates=latestJob&&discoveryJobVisible(latestJob)?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
   var discHtml='<div class="card" style="margin-bottom:18px"><h3>Pencarian leads</h3>'+
   '<p class="muted">Kredit pencarian bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+(disc.usage&&disc.usage.creditLimit?" dari "+disc.usage.creditLimit:"")+'.</p>'+
   '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+(["instagram","x","google_maps","web_public"].indexOf(src.id)>=0?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
@@ -642,6 +653,7 @@ async function renderDatabase(){
   '<label for="discSegmentName">Nama segmen atau campaign</label><input id="discSegmentName" placeholder="Discovery restoran Surabaya">'+
   '<button class="primary" id="discCommit">Masukkan kandidat</button>':"")+'</div>';
   var counts=r.counts||{scrapeCandidates:previewJob?previewJob.candidates.filter(function(c){return !c.saved}).length:0,leads:r.total||r.leads.length,databases:r.segments.length,deletedLeads:(r.deletedLeads||[]).length};
+  if(candidateGatePending())counts=Object.assign({},counts,{scrapeCandidates:0});
   if(!databaseTab)databaseTab=counts.scrapeCandidates?"scrape":"leads";
   var tabsHtml='<div class="db-tabs" role="tablist" aria-label="Menu Database">'+
   [["scrape","Hasil scrape",counts.scrapeCandidates],["leads","Leads",counts.leads],["database","Database",counts.databases]].map(function(t){
@@ -656,8 +668,9 @@ async function renderDatabase(){
   '<span class="count" id="segmentSelCount">0 terpilih</span></div><div class="bulk-actions">'+
   '<button class="plain danger" id="segmentDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div></div>';
   var pickerSelectedCount=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length;
-  var candidateEmptyHtml='<div class="empty" id="candidateEmpty"'+(pickerSelectedCount||scrapePicker.allFiltered?"":' hidden')+'>Kandidat kosong. Pilihan grup atau kontak aktif, tekan Scrape untuk memuat kandidat baru.</div>';
-  var scrapeTabHtml=candidateEmptyHtml+((pickerSelectedCount||scrapePicker.allFiltered)?"":previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
+  var candidateGateIsPending=candidateGatePending()||pickerSelectedCount>0||scrapePicker.allFiltered;
+  var candidateEmptyHtml='<div class="empty" id="candidateEmpty"'+(candidateGateIsPending?"":' hidden')+'>Kandidat kosong. Sumber atau target scrape aktif, tekan Scrape untuk memuat kandidat baru.</div>';
+  var scrapeTabHtml=candidateEmptyHtml+(candidateGateIsPending?"":previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
   var leadsTabHtml='<div class="filters">'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
@@ -731,6 +744,7 @@ async function renderDatabase(){
     scrapeFormState.description=$("scrapeDesc")?$("scrapeDesc").value:"";
     scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
     scrapeFormState.groupId="";scrapeFormState.groupIds=[];scrapeFormState.contactIds=[];scrapeFormState.contactScope="";scrapeFormState.groupChannel="";
+    candidatePending(scrapeFormState.sourceChannel+":");databaseTab="scrape";
     renderDatabase();
   };
   if(pickerKind(scrapeFormState.sourceChannel)&&scrapePicker.loadedFor.indexOf(scrapeFormState.sourceChannel+":")!==0&&!scrapePicker.loading){
@@ -755,17 +769,22 @@ async function renderDatabase(){
     scrapePicker.entries.forEach(function(e){scrapePicker.selected[e.id]=pickAll.checked});
     var c=$("pickCount");if(c)c.textContent=pickAll.checked?scrapePicker.total+" terpilih, semua hasil filter":Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
     document.querySelectorAll(".pick-check").forEach(function(x){x.checked=pickAll.checked});
-    var cp=$("candidatePanel");if(cp)cp.hidden=pickAll.checked;
-    var ce=$("candidateEmpty");if(ce)ce.hidden=!pickAll.checked;
+    candidatePending();
+    if(databaseTab!=="scrape"){databaseTab="scrape";renderDatabase();return}
+    var cp=$("candidateResults");if(cp)cp.hidden=true;
+    var ce=$("candidateEmpty");if(ce)ce.hidden=false;
+    var tb=document.querySelector('[data-db-tab="scrape"]');if(tb)tb.textContent="Hasil scrape (0)";
   };
   document.querySelectorAll(".pick-check").forEach(function(x){x.onchange=function(){
     scrapePicker.selected[x.value]=x.checked;
     if(!x.checked)scrapePicker.allFiltered=false;
     var pa=$("pickAll");if(pa)pa.checked=scrapePicker.allFiltered;
     var c=$("pickCount");if(c)c.textContent=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length+" terpilih";
-    var anySel=Object.keys(scrapePicker.selected).some(function(k){return scrapePicker.selected[k]})||scrapePicker.allFiltered;
-    var cp=$("candidatePanel");if(cp)cp.hidden=anySel;
-    var ce=$("candidateEmpty");if(ce)ce.hidden=!anySel;
+    candidatePending();
+    if(databaseTab!=="scrape"){databaseTab="scrape";renderDatabase();return}
+    var cp=$("candidateResults");if(cp)cp.hidden=true;
+    var ce=$("candidateEmpty");if(ce)ce.hidden=false;
+    var tb=document.querySelector('[data-db-tab="scrape"]');if(tb)tb.textContent="Hasil scrape (0)";
   }});
   $("scrapeBtn").onclick=async function(){
     var btn=$("scrapeBtn"),msg=$("scrapeMsg"),desc=$("scrapeDesc").value.trim();
@@ -786,7 +805,9 @@ async function renderDatabase(){
     var job=res.job;
     msg.textContent=job.state==="preview"?("Selesai: "+job.found+" ditemukan, "+job.invalid+" tanpa kontak. Periksa Hasil scrape lalu tekan Simpan Leads. "+(job.reason||"")):job.state==="done"?("Selesai: "+job.found+" ditemukan, "+job.added+" lead masuk, "+job.duplicates+" duplikat, "+job.invalid+" tanpa kontak. "+(job.reason||"")):((job.reason||"Scrape berhenti.")+" Form tetap tersimpan.");
     msg.className=job.state==="failed"?"err":"muted";
-    scrapeFormState.message=msg.textContent;scrapeFormState.messageClass=msg.className;databaseTab="scrape";scrapePicker.selected={};scrapePicker.allFiltered=false;
+    scrapeFormState.message=msg.textContent;scrapeFormState.messageClass=msg.className;databaseTab="scrape";
+    if(job.state==="preview"||job.state==="done")candidateDone(job.id,"scrape");else candidatePending();
+    scrapePicker.selected={};scrapePicker.allFiltered=false;
     await renderDatabase();
   };
 
@@ -821,6 +842,7 @@ async function renderDatabase(){
   }});
   var acctSearchBtn=$("acctSearchBtn");
   if(acctSearchBtn)acctSearchBtn.onclick=async function(){accountSel.query=$("acctSearch").value;await loadAccountDetail(accountSel.kind)};
+  document.querySelectorAll(".acct-contact-check").forEach(function(x){x.onchange=function(){candidatePending(accountSel.channel+":contacts:"+Array.from(document.querySelectorAll(".acct-contact-check:checked")).map(function(y){return y.value}).sort().join(","))}});
   var acctCandidatesBtn=$("acctCandidatesBtn");
   if(acctCandidatesBtn)acctCandidatesBtn.onclick=async function(){
     var ids=Array.from(document.querySelectorAll(".acct-contact-check:checked")).map(function(x){return x.value});
@@ -828,7 +850,7 @@ async function renderDatabase(){
     acctCandidatesBtn.disabled=true;acctCandidatesBtn.setAttribute("aria-busy","true");acctCandidatesBtn.textContent="Membuat kandidat…";
     var res=await api("/v1/database/accounts/contacts/candidates",{method:"POST",body:{channel:accountSel.channel,accountId:accountSel.accountId,contactIds:ids}});
     if(res.error){accountSel.msg="Gagal: "+(res.message||plainError(res.error));accountSel.msgClass="err";await renderDatabase();return}
-    accountSel.msg=res.verdict;accountSel.msgClass="muted";databaseTab="scrape";
+    accountSel.msg=res.verdict;accountSel.msgClass="muted";databaseTab="scrape";candidateDone(res.job?res.job.id:"","scrape");
     await renderDatabase();
   };
   document.querySelectorAll("[data-acct-choose]").forEach(function(row){
@@ -841,7 +863,7 @@ async function renderDatabase(){
       else source=accountSel.channel;
       scrapeFormState={sourceChannel:source,groupChannel:name,city:scrapeFormState.city||"",description:name,force:false,risk:false,accountId:accountSel.accountId,groupId:id,
         message:name+" terpilih sebagai target scrape. Periksa form lalu tekan Scrape.",messageClass:"muted"};
-      accountSel.msg=scrapeFormState.message;accountSel.msgClass="muted";
+      accountSel.msg=scrapeFormState.message;accountSel.msgClass="muted";candidatePending(source+":"+id);databaseTab="scrape";
       renderDatabase();
     };
     row.onclick=choose;
@@ -934,7 +956,7 @@ async function renderDatabase(){
   };
   function discInput(){return {sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value}),keyword:$("discKeyword").value.trim(),location:$("discLocation").value.trim(),niche:$("discNiche").value.trim(),url:$("discUrl").value.trim(),followersMin:$("discFollowersMin").value?Number($("discFollowersMin").value):null,followersMax:$("discFollowersMax").value?Number($("discFollowersMax").value):null,engagementMin:$("discEngagement").value?Number($("discEngagement").value):null,volumeTarget:Number($("discVolume").value||100),mode:$("discMode").value,enrichWebsite:$("discEnrich").checked,hasWebsite:$("discHasWebsite").checked,hasPhone:$("discHasPhone").checked,hasEmail:$("discHasEmail").checked,riskAck:$("discRisk").checked}}
   if($("discEstimateBtn"))$("discEstimateBtn").onclick=async function(){var res=await api("/v1/database/discovery/estimate",{method:"POST",body:discInput()});if(res.error){$("discEstimate").textContent="Gagal: "+plainError(res.error);return}var e=res.estimate;$("discEstimate").textContent="Estimasi "+e.volumeTarget+" per sumber, "+e.calls+" panggilan, "+e.credits+" kredit. Sisa "+e.creditsRemaining+" dari "+e.creditLimit+", sesudah jalan "+e.creditsAfter+". "+e.note};
-  if($("discRun"))$("discRun").onclick=async function(){$("discMsg").textContent="Mencari leads…";var res=await api("/v1/database/discovery/run",{method:"POST",body:discInput(),timeout:180000});if(res.error){$("discMsg").textContent="Gagal: "+(res.message||plainError(res.error));$("discMsg").className="err";return}$("discMsg").textContent="Selesai: "+res.candidates.length+" kandidat, "+res.job.duplicates+" duplikat, "+res.job.suppressed+" opt-out disaring.";setTimeout(renderDatabase,700)};
+  if($("discRun"))$("discRun").onclick=async function(){$("discMsg").textContent="Mencari leads…";var res=await api("/v1/database/discovery/run",{method:"POST",body:discInput(),timeout:180000});if(res.error){$("discMsg").textContent="Gagal: "+(res.message||plainError(res.error));$("discMsg").className="err";return}$("discMsg").textContent="Selesai: "+res.candidates.length+" kandidat, "+res.job.duplicates+" duplikat, "+res.job.suppressed+" opt-out disaring.";candidateDone(res.job.id,"discovery");setTimeout(renderDatabase,700)};
 
   function capInput(){return {capabilityId:$("capSelect").value,urls:$("capUrls").value.split(/\\n+/).map(function(x){return x.trim()}).filter(Boolean),csv:$("capCsv").value,idempotencyKey:"ui-"+Date.now()}}
   if($("capSelect"))$("capSelect").onchange=function(){var c=(r.capabilities.capabilities||[]).filter(function(x){return x.id===$("capSelect").value})[0];$("capPlain").textContent=c?c.plain:""};

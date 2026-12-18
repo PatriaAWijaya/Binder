@@ -773,6 +773,7 @@
 /* The company dashboard (B7, D18): the active company only. It fills the pane and scrolls
  * inside it, as the Companies page does. */
 .company-dashboard {
+  container-type: inline-size;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
@@ -782,7 +783,7 @@
 
 .company-dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--openbot-space-4);
   margin-top: var(--openbot-space-4);
 }
@@ -1021,7 +1022,7 @@
 
 .company-dashboard-agents {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: var(--openbot-space-4);
   list-style: none;
   margin: 0;
@@ -1156,8 +1157,10 @@
 /* The three dashboard charts sit side by side where the pane is wide, and stack where it is narrow (the attachment layout). */
 .company-dashboard-charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--openbot-space-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+  align-items: stretch;
 }
 
 .company-dashboard-charts .company-dashboard-section {
@@ -1241,8 +1244,10 @@
 
 .company-dashboard-lists {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--openbot-space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+  align-items: stretch;
 }
 
 .company-dashboard-feed {
@@ -1309,13 +1314,52 @@
 /* Visual-first dashboard row: donut, funnel, ranked bars. Cards size to content, page scrolls. */
 .company-dashboard-visuals {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--openbot-space-6);
-  margin-top: var(--openbot-space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+  align-items: stretch;
 }
-.company-dashboard-visuals .company-dashboard-section {
+.company-dashboard-visuals .company-dashboard-section,
+.company-dashboard-charts .company-dashboard-section,
+.company-dashboard-lists .company-dashboard-section,
+.company-dashboard-people > .company-dashboard-section {
   margin-top: 0;
   min-width: 0;
+  background: var(--openbot-bg-surface);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  padding: var(--openbot-space-4);
+}
+.company-dashboard-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--openbot-space-4);
+  margin-top: var(--openbot-space-4);
+  align-items: start;
+}
+@container (max-width: 900px) {
+  .company-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .company-dashboard-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .company-dashboard-people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 720px) {
+  .company-dashboard-visuals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .company-dashboard-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 520px) {
+  .company-dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .company-dashboard-verdict {
   font-weight: 600;
@@ -1410,9 +1454,6 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1100px) {
-  .company-dashboard-visuals {
-    grid-template-columns: 1fr;
-  }
   .company-dashboard-hbar-row {
     grid-template-columns: minmax(80px, 1fr) 1.4fr 40px;
   }
