@@ -494,10 +494,11 @@ function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
     async ensureSessionStarted(session) {
       calls.push(`ensure:${session}`);
       const row = sessions.get(session);
-      if (row) {
+      if (row && !row.pairingLost) {
         row.connected = true;
         row.stopped = false;
       }
+      if (row?.pairingLost) row.stopped = false;
       return this.status(session);
     },
     async link(session) {
@@ -514,6 +515,15 @@ function fakeRepairWaha({ savedNew = true, sameIdentity = true } = {}) {
     async backupSession(session) {
       calls.push(`backup:${session}`);
       return { ok: true, files: 3, bytes: 300, copiedFiles: 3, copiedBytes: 300 };
+    },
+    async stopSession(session) {
+      calls.push(`stop:${session}`);
+      const row = sessions.get(session);
+      if (row) {
+        row.connected = false;
+        row.stopped = true;
+      }
+      return { ok: true };
     },
     async unlink(session) {
       calls.push(`unlink:${session}`);
@@ -687,4 +697,26 @@ test("link cycle: start QR, cancel deletes repair only, start again, unlink synt
   const html = appHtml();
   assert.ok(html.includes("Tutup panel pairing"));
   assert.ok(html.includes("repairWaiting"));
+});
+
+test("cancel with old disconnected closes QR and restart state stays closed", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-cancel-close-"));
+  const waha = fakeRepairWaha();
+  const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
+  waha.sessions.get("crm-studio").connected = false;
+  waha.sessions.get("crm-studio").stopped = true;
+  waha.sessions.get("crm-studio").pairingLost = true;
+  const started = await runtime.startWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(started.repair.state, "waiting_qr");
+  const cancelled = await runtime.cancelWhatsappRepair("whatsapp-1", OWNER);
+  assert.equal(cancelled.repair.state, "cancelled");
+  assert.equal(cancelled.oldConnected, false);
+  assert.ok(waha.calls.includes("stop:crm-studio"));
+  const view = await runtime.channelAccountsView(OWNER);
+  const account = view.channels.whatsapp.accounts[0];
+  assert.equal(account.state, "stopped");
+  assert.match(account.label, /belum ditautkan/);
+  const view2 = await runtime.channelAccountsView(OWNER);
+  assert.equal(view2.channels.whatsapp.accounts[0].state, "stopped", "QR does not reopen on refresh");
 });

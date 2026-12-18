@@ -2171,6 +2171,16 @@ Lead: ${JSON.stringify(summary)}`,
     const deleted = this.#waha.deleteSession ? await this.#waha.deleteSession(repair.newSession) : { ok: false };
     await this.refreshWahaStatus().catch(() => null);
     const oldConnected = Boolean((this.#wahaStatuses[accountId] ?? this.#wahaStatus)?.connected);
+    if (!oldConnected) {
+      // Close the QR for good: stop the disconnected old session too and
+      // remember the user closed it, so refresh/restart never reopens QR.
+      if (this.#waha.stopSession) await this.#waha.stopSession(repair.oldSession).catch(() => null);
+      await this.#update((data) => {
+        data.whatsappUnlinked ??= {};
+        data.whatsappUnlinked[accountId] = true;
+      });
+      await this.refreshWahaStatus().catch(() => null);
+    }
     await this.#saveRepair(
       accountId,
       {
