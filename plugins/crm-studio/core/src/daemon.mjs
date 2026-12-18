@@ -963,6 +963,8 @@ export async function createDaemon(options) {
                 identity: runtime.identity(),
                 jobs: runtime.scrapeStatus().jobs,
                 discovery: runtime.discoverySourcesView(entitlement),
+                capabilities: runtime.capabilityCatalogView(entitlement),
+                validation: runtime.validationSummary(),
               });
             if (method === "GET" && rest === "/export") {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
@@ -1016,6 +1018,31 @@ export async function createDaemon(options) {
               res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
               return res.end(runtime.discoveryExportCsv(url.searchParams.get("jobId")));
             }
+
+            if (method === "POST" && rest === "/capabilities/estimate")
+              return json(res, 200, { estimate: runtime.capabilityEstimate(await readJson(req), entitlement) });
+            if (method === "POST" && rest === "/capabilities/jobs") {
+              try {
+                return json(res, 201, { job: await runtime.capabilityJobCreate(await readJson(req), entitlement) });
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            if (method === "GET" && rest === "/capabilities/jobs")
+              return json(res, 200, { jobs: runtime.capabilityJobList() });
+            const capJob = rest.match(/^\/capabilities\/jobs\/([0-9a-f-]+)(?:\/(cancel|resume|result\.csv))?$/);
+            if (capJob && method === "GET" && capJob[2] === "result.csv") {
+              res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" });
+              return res.end(runtime.capabilityJobResultCsv(capJob[1]));
+            }
+            if (capJob && method === "GET" && !capJob[2])
+              return json(res, 200, { job: runtime.capabilityJobGet(capJob[1]) });
+            if (capJob && method === "POST" && capJob[2] === "cancel")
+              return json(res, 200, { job: await runtime.capabilityJobCancel(capJob[1]) });
+            if (capJob && method === "POST" && capJob[2] === "resume")
+              return json(res, 200, { job: await runtime.capabilityJobResume(capJob[1]) });
+            if (method === "POST" && rest === "/contacts/revalidate")
+              return json(res, 200, await runtime.contactRevalidate((await readJson(req)).leadIds ?? null));
             if (method === "POST" && rest === "/scrape")
               return json(res, 201, { job: await runtime.scrapeStart(await readJson(req)) });
             if (method === "POST" && rest === "/scrape/delete-batch") {
@@ -1061,6 +1088,13 @@ export async function createDaemon(options) {
                 return json(res, 200, await runtime.scrapeSaveLeads(body.jobId, body.candidateIds ?? null));
               } catch (error) {
                 return json(res, 404, { error: error.message ?? "scrape_job_not_found" });
+              }
+            }
+            if (method === "POST" && rest === "/save-leads") {
+              try {
+                return json(res, 201, await runtime.saveLeadsToDatabase(await readJson(req)));
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
               }
             }
             if (method === "POST" && rest === "/segment/ai") {

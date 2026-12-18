@@ -20,6 +20,18 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
+  CAPABILITIES,
+  capabilityCatalog,
+  detectTechnographic,
+  estimateCapability,
+  extractTeam,
+  invalidReasons,
+  jobProgress,
+  jobVerdict,
+  validateContact,
+  validationState,
+} from "./capability.mjs";
+import {
   applyDiscoveryFilters,
   candidateKeys,
   DISCOVERY_SOURCES,
@@ -44,6 +56,7 @@ import {
   validProviderModel,
 } from "./provider.mjs";
 import { SocialLinks } from "./social.mjs";
+import { JsonStore } from "./store.mjs";
 import {
   analyticsVerdict,
   assignVariant,
@@ -52,14 +65,13 @@ import {
   leadContactKeys,
   normalizeSegmentRule,
   normalizeSequenceSteps,
-  priorityQueue as rankPriorityQueue,
   REPLY_CLASS_LABELS,
+  priorityQueue as rankPriorityQueue,
   replyStageAndTask,
   scoreLeadExplain,
   segmentRuleMatches,
   variantVerdict,
 } from "./workflow.mjs";
-import { JsonStore } from "./store.mjs";
 
 export const STAGES = Object.freeze(["cold", "warm", "hot", "tunda", "blokir", "tidak_valid"]);
 export const STAGE_LABELS = Object.freeze({
@@ -425,6 +437,8 @@ const INITIAL = {
   discoveryJobs: [],
   discoveryCandidates: [],
   discoveryUsage: { month: "", creditsUsed: 0 },
+  capabilityJobs: [],
+  creditLedger: [],
   socialEvents: [],
   optouts: [],
   workflows: [],
@@ -466,6 +480,7 @@ export class CrmRuntime {
   #providerCatalogCheck = null;
   #providerCatalogPromise = null;
   #providerCatalogStopped = false;
+  #capabilityRuns = new Map();
   #autoCheckProviderCatalogs = false;
 
   constructor(
@@ -519,6 +534,9 @@ export class CrmRuntime {
     await store.update((data) => {
       for (const item of data.outbox) {
         if (item.state === "sending") item.state = "unknown_needs_review";
+      }
+      for (const job of data.capabilityJobs ?? []) {
+        if (job.state === "running") job.state = "queued";
       }
     });
     return new CrmRuntime(store, { ...options, dataDir });
@@ -1484,7 +1502,14 @@ Lead: ${JSON.stringify(summary)}`,
       return true;
     });
     return {
-      leads: rows.slice(0, Math.min(limit, 500)).map((lead) => ({ ...lead, scoreDetail: this.#scoreDetail(lead) })),
+      leads: rows.slice(0, Math.min(limit, 500)).map((lead) => ({
+        ...lead,
+        scoreDetail: this.#scoreDetail(lead),
+        invalidReasons:
+          lead.stage === "tidak_valid" || lead.stage === "blokir"
+            ? invalidReasons(lead, { suppressed: this.#isSuppressed(lead) })
+            : [],
+      })),
       total: rows.length,
     };
   }
@@ -1697,7 +1722,29 @@ Lead: ${JSON.stringify(summary)}`,
         (!needle ||
           [lead.name, lead.phone, lead.email, lead.city, lead.category].join(" ").toLowerCase().includes(needle)),
     );
-    return toCsv(leads, ["name", "phone", "email", "city", "category", "address", "website", "stage", "source"]);
+    return toCsv(
+      leads.map((lead) => ({
+        ...lead,
+        validation_status: validationState(lead, this.#now()).state,
+        validation_checked_at: lead.validation?.checkedAt ? new Date(lead.validation.checkedAt).toISOString() : "",
+        technologies: (lead.technologies ?? []).map((t) => t.name).join("; "),
+        invalid_reasons: invalidReasons(lead, { suppressed: this.#isSuppressed(lead) }).join("; "),
+      })),
+      [
+        "name",
+        "phone",
+        "email",
+        "city",
+        "category",
+        "address",
+        "website",
+        "stage",
+        "source",
+        "validation_status",
+        "validation_checked_at",
+        "technologies",
+      ],
+    );
   }
 
   async advanceStage(leadId, stage) {
@@ -1866,6 +1913,68 @@ Lead: ${JSON.stringify(summary)}`,
       this.#audit(data, "segments_refreshed", { changed });
     });
     return { segments: this.listSegments(), changed };
+  }
+
+  async saveLeadsToDatabase({ name = "", programName = "", leadIds = [] } = {}) {
+    const cleanName = String(name).trim().slice(0, 160);
+    const cleanProgram = String(programName).trim().slice(0, 160);
+    if (!cleanName)
+      throw Object.assign(new Error("database_name_missing"), { plainMessage: "Isi nama database dulu." });
+    if (!cleanProgram)
+      throw Object.assign(new Error("program_name_missing"), { plainMessage: "Isi nama program terkait dulu." });
+    const wanted = [...new Set((Array.isArray(leadIds) ? leadIds : []).map(String))].slice(0, 5000);
+    if (!wanted.length)
+      throw Object.assign(new Error("bulk_ids_missing"), { plainMessage: "Tidak ada lead yang bisa disimpan." });
+    let result = null;
+    await this.#update((data) => {
+      const valid = wanted.filter((id) => data.leads.some((lead) => lead.id === id && !lead.deletedAt));
+      let segment = data.segments.find(
+        (item) =>
+          !item.deletedAt &&
+          item.name.toLowerCase() === cleanName.toLowerCase() &&
+          String(item.programName ?? "").toLowerCase() === cleanProgram.toLowerCase(),
+      );
+      const created = !segment;
+      if (!segment) {
+        segment = {
+          id: randomUUID(),
+          name: cleanName,
+          programName: cleanProgram,
+          rule: {},
+          dynamic: false,
+          leadIds: [],
+          createdAt: this.#now(),
+          updatedAt: this.#now(),
+        };
+        data.segments.push(segment);
+      }
+      const before = new Set(segment.leadIds);
+      for (const id of valid) if (!before.has(id)) segment.leadIds.push(id);
+      segment.updatedAt = this.#now();
+      const added = segment.leadIds.length - before.size;
+      result = {
+        segment: {
+          id: segment.id,
+          name: segment.name,
+          programName: segment.programName,
+          leadIds: [...segment.leadIds],
+        },
+        created,
+        added,
+        skipped: wanted.length - added,
+        total: segment.leadIds.length,
+        verdict: `${added} lead masuk database ${cleanName} untuk program ${cleanProgram}. ${wanted.length - added} dilewati karena sudah ada atau tidak ditemukan. Total isi database ${segment.leadIds.length} lead.`,
+      };
+      this.#audit(data, "leads_saved_to_database", {
+        segmentId: segment.id,
+        name: cleanName,
+        programName: cleanProgram,
+        added,
+        skipped: result.skipped,
+        created,
+      });
+    });
+    return result;
   }
 
   listSegments(includeDeleted = false) {
@@ -2228,6 +2337,7 @@ Lead: ${JSON.stringify(summary)}`,
     await this.#update((data) => {
       for (const lead of data.leads) {
         if (lead.deletedAt) continue;
+        lead.validation = validateContact(lead, this.#now());
         const ok = leadHasContact(lead);
         if (!ok && lead.stage !== "blokir") {
           lead.stage = "tidak_valid";
@@ -2559,6 +2669,12 @@ Lead: ${JSON.stringify(summary)}`,
     if (lead.deletedAt) return { ok: false, reason: "lead_deleted" };
     if (lead.stage === "blokir" || lead.stage === "tidak_valid") return { ok: false, reason: `stage_${lead.stage}` };
     if (!leadHasContact(lead)) return { ok: false, reason: "no_contact" };
+    const validation = validationState(lead, this.#now());
+    if (validation.blocksSend)
+      return {
+        ok: false,
+        reason: validation.state === "stale" ? "contact_validation_stale" : "contact_validation_invalid",
+      };
     if (this.#isSuppressed(lead)) return { ok: false, reason: "opt_out" };
     const queue = this.queueStatus();
     if (queue.quietHours) return { ok: false, reason: "quiet_hours" };
@@ -2780,9 +2896,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
       const inbound = thread.messages.filter((m) => m.direction === "in");
       if (!inbound.length) continue;
       const lastIn = inbound[inbound.length - 1];
-      const repliedAfter = thread.messages.some(
-        (m) => m.direction === "out" && m.at > lastIn.at,
-      );
+      const repliedAfter = thread.messages.some((m) => m.direction === "out" && m.at > lastIn.at);
       const approvedAfter = this.data.outbox.some(
         (o) =>
           o.leadId === lead.id &&
@@ -2790,9 +2904,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
           Number(o.createdAt ?? 0) >= Number(lastIn.at ?? 0),
       );
       if (repliedAfter || approvedAfter) continue;
-      const event = [...(this.data.replyEvents ?? [])]
-        .reverse()
-        .find((e) => e.leadId === lead.id);
+      const event = [...(this.data.replyEvents ?? [])].reverse().find((e) => e.leadId === lead.id);
       unreplied.push({
         leadId: lead.id,
         name: lead.name ?? lead.phone ?? "Lead",
@@ -2801,8 +2913,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
         at: lastIn.at,
         channel: lastIn.channel ?? thread.channel ?? "whatsapp",
         classification: event?.classification ?? null,
-        needsAttention:
-          lead.stage === "blokir" || event?.classification === "berhenti",
+        needsAttention: lead.stage === "blokir" || event?.classification === "berhenti",
       });
     }
     unreplied.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -2820,7 +2931,14 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
       leads: this.data.leads
         .filter((l) => !l.deletedAt)
         .slice(0, 500)
-        .map((l) => ({ ...l, scoreDetail: l.scoreDetail ?? this.#scoreDetail(l) })),
+        .map((l) => ({
+          ...l,
+          scoreDetail: l.scoreDetail ?? this.#scoreDetail(l),
+          invalidReasons:
+            l.stage === "tidak_valid" || l.stage === "blokir"
+              ? invalidReasons(l, { suppressed: this.#isSuppressed(l) })
+              : [],
+        })),
       killSwitch: this.data.killSwitch,
       quietHours: this.queueStatus().quietHours,
       queueStatus: this.queueStatus(),
@@ -3106,7 +3224,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async evaluateWorkflows() {
-    let fired = [];
+    const fired = [];
     await this.#update((data) => {
       for (const lead of data.leads.filter((item) => !item.deletedAt)) {
         fired.push(...this.#evaluateWorkflows(data, "score_gte", lead));
@@ -3514,6 +3632,353 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       estimate: estimateDiscovery({ sources: ["instagram"], volumeTarget: 100 }, this.#discoveryUsage(), entitlement),
       jobs: (this.data.discoveryJobs ?? []).slice(-20).reverse(),
       candidates: (this.data.discoveryCandidates ?? []).slice(-200).reverse(),
+    };
+  }
+
+  // ---- Capability catalog and job center -------------------------------
+  #capabilityReserved() {
+    return (this.data.capabilityJobs ?? [])
+      .filter((job) => ["queued", "running"].includes(job.state))
+      .reduce((sum, job) => sum + Math.max(0, (job.estimate?.maxCredits ?? 0) - jobProgress(job).chargedCredits), 0);
+  }
+
+  capabilityCatalogView(entitlement = null) {
+    return {
+      capabilities: capabilityCatalog(),
+      usage: this.#discoveryUsage(),
+      reserved: this.#capabilityReserved(),
+      jobs: this.capabilityJobList(),
+    };
+  }
+
+  #capabilityItems(capabilityId, input = {}) {
+    if (capabilityId === "contact_validation") {
+      const ids =
+        Array.isArray(input.leadIds) && input.leadIds.length
+          ? input.leadIds
+          : this.data.leads.filter((lead) => !lead.deletedAt).map((lead) => lead.id);
+      return ids.slice(0, 500).map((leadId) => ({ key: `lead:${leadId}`, leadId, status: "pending", charged: false }));
+    }
+    if (capabilityId === "csv_enrichment") {
+      const rows = Array.isArray(input.rows) ? input.rows : parseCsv(input.csv ?? "");
+      return rows.slice(0, 500).map((row, index) => ({
+        key: `row:${index}:${row.website ?? row.email ?? row.phone ?? row.name ?? ""}`,
+        row,
+        status: "pending",
+        charged: false,
+      }));
+    }
+    const urls = (Array.isArray(input.urls) ? input.urls : String(input.urls ?? input.url ?? "").split(/[\n,]+/))
+      .map((url) => String(url).trim())
+      .filter(Boolean)
+      .slice(0, 500);
+    return urls.map((url) => ({ key: `url:${url.toLowerCase()}`, url, status: "pending", charged: false }));
+  }
+
+  capabilityEstimate(input = {}, entitlement = null) {
+    const items = this.#capabilityItems(input.capabilityId, input);
+    return estimateCapability(
+      input.capabilityId,
+      items.length,
+      this.#discoveryUsage(),
+      entitlement,
+      this.#capabilityReserved(),
+    );
+  }
+
+  async capabilityJobCreate(input = {}, entitlement = null) {
+    const capabilityId = input.capabilityId;
+    if (!CAPABILITIES[capabilityId]) throw new Error("capability_unknown");
+    const idempotencyKey = String(input.idempotencyKey ?? "").slice(0, 120) || null;
+    if (idempotencyKey) {
+      const existing = (this.data.capabilityJobs ?? []).find((job) => job.idempotencyKey === idempotencyKey);
+      if (existing) return this.#capabilityJobView(existing);
+    }
+    const items = this.#capabilityItems(capabilityId, input);
+    if (!items.length) throw new Error("capability_items_empty");
+    const estimate = estimateCapability(
+      capabilityId,
+      items.length,
+      this.#discoveryUsage(),
+      entitlement,
+      this.#capabilityReserved(),
+    );
+    if (!estimate.withinQuota)
+      throw Object.assign(new Error("capability_quota_exceeded"), { plainMessage: estimate.verdict });
+    const job = {
+      id: randomUUID(),
+      capabilityId,
+      idempotencyKey,
+      state: "queued",
+      items,
+      estimate,
+      reason: null,
+      createdAt: this.#now(),
+      finishedAt: null,
+    };
+    await this.#update((data) => {
+      data.capabilityJobs ??= [];
+      data.capabilityJobs.push(job);
+      if (data.capabilityJobs.length > 100) data.capabilityJobs.splice(0, data.capabilityJobs.length - 100);
+      this.#audit(data, "capability_job_created", {
+        jobId: job.id,
+        capabilityId,
+        items: items.length,
+        maxCredits: estimate.maxCredits,
+      });
+    });
+    this.#kickCapabilityJob(job.id);
+    return this.#capabilityJobView(this.data.capabilityJobs.find((item) => item.id === job.id));
+  }
+
+  #capabilityJobView(job) {
+    if (!job) return null;
+    return { ...job, progress: jobProgress(job), verdict: jobVerdict(job) };
+  }
+
+  capabilityJobList() {
+    return (this.data.capabilityJobs ?? [])
+      .slice(-30)
+      .reverse()
+      .map((job) => this.#capabilityJobView(job));
+  }
+
+  capabilityJobGet(jobId) {
+    return this.#capabilityJobView((this.data.capabilityJobs ?? []).find((job) => job.id === jobId) ?? null);
+  }
+
+  async capabilityJobCancel(jobId) {
+    let job = null;
+    await this.#update((data) => {
+      job = (data.capabilityJobs ?? []).find((item) => item.id === jobId) ?? null;
+      if (job && ["queued", "running"].includes(job.state)) {
+        job.state = "cancelled";
+        job.finishedAt = this.#now();
+        this.#audit(data, "capability_job_cancelled", { jobId });
+      }
+    });
+    if (!job) throw new Error("capability_job_not_found");
+    return this.#capabilityJobView(job);
+  }
+
+  async capabilityJobResume(jobId) {
+    let job = null;
+    await this.#update((data) => {
+      job = (data.capabilityJobs ?? []).find((item) => item.id === jobId) ?? null;
+      if (job && ["cancelled", "failed", "partial"].includes(job.state)) {
+        for (const item of job.items) if (item.status === "error") item.status = "pending";
+        job.state = "queued";
+        job.finishedAt = null;
+        this.#audit(data, "capability_job_resumed", { jobId });
+      }
+    });
+    if (!job) throw new Error("capability_job_not_found");
+    this.#kickCapabilityJob(jobId);
+    return this.#capabilityJobView(job);
+  }
+
+  capabilityJobResultCsv(jobId) {
+    const job = (this.data.capabilityJobs ?? []).find((item) => item.id === jobId);
+    if (!job) throw new Error("capability_job_not_found");
+    const rows = job.items.map((item) => ({
+      ...(item.row ?? {}),
+      enr_status: item.status,
+      enr_name: item.result?.name ?? "",
+      enr_email: item.result?.emails?.[0] ?? item.result?.email ?? "",
+      enr_phone: item.result?.phones?.[0] ?? item.result?.phone ?? "",
+      enr_website: item.result?.website ?? item.url ?? "",
+      enr_team: (item.result?.team ?? []).map((person) => `${person.name} (${person.title})`).join("; "),
+      enr_technologies: (item.result?.technologies ?? []).map((tech) => tech.name).join("; "),
+      enr_validation: item.result?.validation?.status ?? "",
+      enr_checked_at: item.result?.validation?.checkedAt
+        ? new Date(item.result.validation.checkedAt).toISOString()
+        : "",
+    }));
+    const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    return toCsv(rows, columns.length ? columns : ["enr_status"]);
+  }
+
+  async contactRevalidate(leadIds = null) {
+    const wanted = Array.isArray(leadIds) && leadIds.length ? new Set(leadIds.slice(0, 500)) : null;
+    let checked = 0;
+    let stale = 0;
+    await this.#update((data) => {
+      for (const lead of data.leads) {
+        if (lead.deletedAt || (wanted && !wanted.has(lead.id))) continue;
+        lead.validation = validateContact(lead, this.#now());
+        checked += 1;
+      }
+      this.#audit(data, "contacts_revalidated", { checked });
+    });
+    stale = this.data.leads.filter(
+      (lead) => !lead.deletedAt && validationState(lead, this.#now()).state === "stale",
+    ).length;
+    return { checked, stale, verdict: `${checked} kontak dicek ulang. Status berlaku 30 hari.` };
+  }
+
+  validationSummary() {
+    const leads = this.data.leads.filter((lead) => !lead.deletedAt);
+    const states = leads.map((lead) => validationState(lead, this.#now()).state);
+    return {
+      total: leads.length,
+      fresh: states.filter((state) => ["valid", "risky"].includes(state)).length,
+      stale: states.filter((state) => state === "stale").length,
+      invalid: states.filter((state) => state === "invalid").length,
+      unchecked: states.filter((state) => state === "unchecked").length,
+    };
+  }
+
+  #kickCapabilityJob(jobId) {
+    this.#capabilityRuns ??= new Map();
+    if (this.#capabilityRuns.has(jobId)) return this.#capabilityRuns.get(jobId);
+    const run = this.#runCapabilityJob(jobId)
+      .catch(() => {})
+      .finally(() => this.#capabilityRuns.delete(jobId));
+    this.#capabilityRuns.set(jobId, run);
+    return run;
+  }
+
+  async capabilityJobWait(jobId) {
+    const run = this.#capabilityRuns?.get(jobId);
+    if (run) await run;
+    return this.capabilityJobGet(jobId);
+  }
+
+  async #runCapabilityJob(jobId) {
+    await this.#update((data) => {
+      const job = (data.capabilityJobs ?? []).find((item) => item.id === jobId);
+      if (job && job.state === "queued") job.state = "running";
+    });
+    for (;;) {
+      const job = (this.data.capabilityJobs ?? []).find((item) => item.id === jobId);
+      if (!job || job.state !== "running") return;
+      const item = job.items.find((entry) => entry.status === "pending");
+      if (!item) break;
+      let outcome;
+      try {
+        outcome = await this.#capabilityItem(job.capabilityId, item);
+      } catch (error) {
+        outcome = { status: "error", reason: error.plainMessage ?? String(error.message ?? error).slice(0, 160) };
+      }
+      await this.#update((data) => {
+        const stored = (data.capabilityJobs ?? []).find((entry) => entry.id === jobId);
+        const target = stored?.items.find((entry) => entry.key === item.key);
+        if (!stored || !target || target.status !== "pending") return;
+        target.status = outcome.status;
+        target.result = outcome.result ?? null;
+        target.reason = outcome.reason ?? null;
+        if (outcome.status === "done" && !target.charged) {
+          target.charged = true;
+          data.creditLedger ??= [];
+          const ledgerKey = `${jobId}:${target.key}`;
+          if (!data.creditLedger.some((entry) => entry.key === ledgerKey)) {
+            data.creditLedger.push({
+              key: ledgerKey,
+              jobId,
+              capabilityId: stored.capabilityId,
+              credits: CAPABILITIES[stored.capabilityId].creditPerFound,
+              at: this.#now(),
+            });
+            const usage = this.#discoveryUsage();
+            data.discoveryUsage = {
+              month: usage.month,
+              creditsUsed: usage.creditsUsed + CAPABILITIES[stored.capabilityId].creditPerFound,
+            };
+          }
+        }
+        if (outcome.leadPatch) {
+          const lead = data.leads.find((entry) => entry.id === outcome.leadPatch.id && !entry.deletedAt);
+          if (lead) {
+            for (const [field, value] of Object.entries(outcome.leadPatch.fields)) {
+              if (value && !lead[field]) lead[field] = value;
+            }
+            if (outcome.leadPatch.validation) lead.validation = outcome.leadPatch.validation;
+            if (outcome.leadPatch.technologies?.length) lead.technologies = outcome.leadPatch.technologies;
+            if (outcome.leadPatch.team?.length) lead.team = outcome.leadPatch.team;
+          }
+        }
+      });
+      if (outcome.importRow) await this.importRows([outcome.importRow], "csv_enrichment");
+    }
+    await this.#update((data) => {
+      const job = (data.capabilityJobs ?? []).find((item) => item.id === jobId);
+      if (!job || job.state !== "running") return;
+      const progress = jobProgress(job);
+      job.state = progress.errors && progress.done < progress.total ? "partial" : progress.errors ? "partial" : "done";
+      job.finishedAt = this.#now();
+      this.#audit(data, "capability_job_finished", { jobId, capabilityId: job.capabilityId, ...progress });
+    });
+  }
+
+  async #capabilityItem(capabilityId, item) {
+    if (capabilityId === "contact_validation") {
+      const lead = this.data.leads.find((entry) => entry.id === item.leadId && !entry.deletedAt);
+      if (!lead) return { status: "skipped", reason: "Lead tidak ditemukan." };
+      const validation = validateContact(lead, this.#now());
+      return {
+        status: validation.status === "unknown" ? "not_found" : "done",
+        result: { name: lead.name, email: lead.email, phone: lead.phone, validation },
+        leadPatch: { id: lead.id, fields: {}, validation },
+      };
+    }
+    const url = capabilityId === "csv_enrichment" ? item.row?.website : item.url;
+    if (!url) return { status: "not_found", reason: "Website belum ada." };
+    const page = await this.#fetchPublic(url);
+    const contacts = extractPublicContacts(page.html, page.url);
+    const team = extractTeam(page.html);
+    const tech = detectTechnographic(page.html, page.url);
+    const domain = (() => {
+      try {
+        return new URL(page.url).hostname.replace(/^www\./, "");
+      } catch {
+        return "";
+      }
+    })();
+    const lead = this.data.leads.find(
+      (entry) => !entry.deletedAt && domain && String(entry.website ?? "").includes(domain),
+    );
+    if (capabilityId === "website_contacts") {
+      if (!contacts.emails.length && !contacts.phones.length)
+        return { status: "not_found", reason: "Kontak tidak tertulis di halaman publik." };
+      return {
+        status: "done",
+        result: contacts,
+        leadPatch: lead
+          ? { id: lead.id, fields: { email: contacts.emails[0] ?? "", phone: contacts.phones[0] ?? "" } }
+          : null,
+      };
+    }
+    if (capabilityId === "company_team") {
+      if (!team.length) return { status: "not_found", reason: "Nama tim tidak dipublikasikan di halaman ini." };
+      return {
+        status: "done",
+        result: { website: page.url, team },
+        leadPatch: lead ? { id: lead.id, fields: {}, team } : null,
+      };
+    }
+    if (capabilityId === "store_technographic") {
+      if (!tech.technologies.length)
+        return { status: "not_found", reason: "Teknologi tidak terdeteksi dari tanda publik." };
+      return {
+        status: "done",
+        result: { website: page.url, ...tech },
+        leadPatch: lead ? { id: lead.id, fields: {}, technologies: tech.technologies } : null,
+      };
+    }
+    const enriched = {
+      ...item.row,
+      name: item.row.name || contacts.title,
+      email: item.row.email || contacts.emails[0] || "",
+      phone: item.row.phone || contacts.phones[0] || "",
+      website: item.row.website || page.url,
+    };
+    const found = Boolean(contacts.emails.length || contacts.phones.length || team.length || tech.technologies.length);
+    if (!found)
+      return { status: "not_found", reason: "Tidak ada data publik tambahan.", result: { website: page.url } };
+    return {
+      status: "done",
+      result: { ...contacts, team, technologies: tech.technologies },
+      importRow: enriched,
     };
   }
 

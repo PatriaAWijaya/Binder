@@ -1164,6 +1164,67 @@ for (let round = 1; round <= 3; round += 1) {
       dash.body.databasesByProject.length >= 0 && dash.body.accounts.length >= 1,
     );
 
+    const capEstimate = await api("/v1/database/capabilities/estimate", {
+      method: "POST",
+      token: owner,
+      body: { capabilityId: "website_contacts", urls: ["https://contoh.id"] },
+    });
+    R(
+      "Capability katalog estimasi hanya hasil ditemukan memakai kredit",
+      capEstimate.body.estimate.maxCredits === 1 &&
+        /Hanya yang ditemukan/.test(capEstimate.body.estimate.verdict) &&
+        html.includes("Pekerjaan dan lengkapi data"),
+    );
+    const capJob = await api("/v1/database/capabilities/jobs", {
+      method: "POST",
+      token: owner,
+      body: { capabilityId: "contact_validation", idempotencyKey: `audit-cap-${round}` },
+    });
+    R(
+      "Job center asinkron bisa ditinggal status plain",
+      capJob.status === 201 &&
+        ["queued", "running", "done"].includes(capJob.body.job.state) &&
+        Boolean(capJob.body.job.verdict),
+    );
+    const revalidate = await api("/v1/database/contacts/revalidate", { method: "POST", token: owner, body: {} });
+    R("Validasi kontak bercap waktu 30 hari", revalidate.body.checked >= 1 && /30 hari/.test(revalidate.body.verdict));
+    R(
+      "Kartu vonis channel hapus semua tab",
+      !html.includes("Tautkan dulu di kartu akun di bawah") && !html.includes("Satu aksi utama di tiap kartu akun"),
+    );
+
+    const saveDbLeads = await api("/v1/database", { token: owner });
+    const saveDb = await api("/v1/database/save-leads", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: `Database Audit ${round}`,
+        programName: "Program Audit",
+        leadIds: saveDbLeads.body.leads.slice(0, 2).map((lead) => lead.id),
+      },
+    });
+    const saveDbAgain = await api("/v1/database/save-leads", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: `Database Audit ${round}`,
+        programName: "Program Audit",
+        leadIds: saveDbLeads.body.leads.slice(0, 2).map((lead) => lead.id),
+      },
+    });
+    R(
+      "Simpan ke Database dua tombol nama program idempoten",
+      html.includes("Simpan ke Database") &&
+        html.includes("saveDbDialog") &&
+        saveDb.body.added >= 1 &&
+        saveDbAgain.body.added === 0,
+    );
+    R(
+      "Alasan tidak valid plain dan chevron lipat jelas",
+      html.includes("Kenapa tidak valid") &&
+        html.includes("lead-item summary::after") &&
+        html.includes("width:44px;height:44px"),
+    );
     // Admin + suspend + MCP
     const orders = await api("/v1/admin/orders", { admin: adminToken });
     R("Admin muat order", orders.status === 200 && orders.body.orders.length >= 3);
@@ -1178,10 +1239,10 @@ for (let round = 1; round <= 3; round += 1) {
     R("Manager suspend user", suspend.body.entitlement.state === "suspended");
     const health = await api("/health", { token: owner });
     R(
-      "Health owner runtime + enam MCP 42 tools",
+      "Health owner runtime + enam MCP 49 tools",
       health.body.entitlement === "owner" &&
         health.body.runtime === "running" &&
-        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 42,
+        Object.values(health.body.mcpToolCounts).reduce((a, b) => a + b, 0) === 49,
     );
     const nonOwner = await signIn(`audit-logout-${round}@example.com`);
     const nonOwnerLogout = await api("/v1/auth/logout", { method: "POST", token: nonOwner, body: {} });
