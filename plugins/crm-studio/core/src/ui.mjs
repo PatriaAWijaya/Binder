@@ -39,6 +39,7 @@ button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;
 button.primary:disabled{opacity:.45;cursor:not-allowed}
 button.plain{padding:10px 16px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;min-height:44px;margin:4px 4px 4px 0}
 button.plain:disabled{opacity:.55;cursor:not-allowed}
+.pane>button.primary,.pane>button.plain,.pane select+button,.pane input+button,.pane textarea+button{margin-top:24px}
 button.danger{border-color:#e8a0a0;color:#ffb3c1}
 button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid var(--save);background:var(--save);color:var(--save-text);cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
 button.save-pastel:hover:not(:disabled){background:#f6c9d4}
@@ -110,7 +111,7 @@ th{color:var(--muted);font-weight:600}
 .plan-body{padding:22px 24px;display:flex;flex-direction:column;flex:1}
 .plan-price{font-size:36px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .plan-price span{font-size:14px;font-weight:600;color:var(--muted)}
-.plan-accounts{font-size:17px;font-weight:700;margin:14px 0 4px}
+.plan-features{list-style:none;padding:0;margin:14px 0;text-align:left;line-height:1.55}.plan-features li{margin:6px 0}.plan-accounts{font-size:17px;font-weight:700;margin:14px 0 4px}
 .plan-card ul{list-style:none;padding:0;margin:14px 0 22px;color:var(--muted);line-height:1.45}
 .plan-card li{padding:5px 0 5px 24px;position:relative}
 .plan-card li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
@@ -292,12 +293,12 @@ async function refresh(){
   }catch(e){showRetry("CRM Studio belum bisa memuat status. Coba lagi.")}
   finally{markReady()}
 }
+var planFeatures=["Dashboard, Database, Campaign, Chat, Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, TikTok","Scrape dan pencarian leads, Simpan Leads, Hapus Batch","Skor lead transparan, segmen dinamis, sequence, klasifikasi balasan, analitik","Pekerjaan lengkapi data, validasi kontak 30 hari, sinyal toko dan teknologi","Plugin MCP untuk agen BINDER","Approval batch pertama, Jeda semua pengiriman, jam tenang, opt-out"];
 var plans=[
-  {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel"},
-  {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",featured:true},
-  {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel"}
+  {id:"basic",name:"Basic",price:"Rp600.000",accounts:"1 akun per tab channel",quota:"Kuota pencarian leads 1.000 kredit per bulan"},
+  {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",quota:"Kuota pencarian leads 5.000 kredit per bulan",featured:true},
+  {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel",quota:"Kuota pencarian leads 10.000 kredit per bulan"}
 ];
-var planBenefits=["Dashboard, Database, Campaign, Chat, dan Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, dan TikTok","Plugin MCP untuk agen BINDER","Guardrail approval batch pertama, Jeda semua pengiriman, jam tenang, dan opt-out"];
 function authHandlers(prefix){
   $(prefix+"Send").onclick=async function(){
     var r=await api("/v1/auth/start",{method:"POST",body:{email:$(prefix+"Email").value}});
@@ -314,10 +315,10 @@ function renderAuth(){
   var cards=plans.map(function(plan){
     return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+(plan.featured?' <span class="stage-pill" style="background:var(--accent)">Paling dipilih</span>':"")+'</h3></div>'+
     '<div class="plan-body"><div class="plan-price">'+plan.price+' <span>/ tahun</span></div>'+
-    '<p class="plan-accounts">'+plan.accounts+'</p>'+
+    '<p class="plan-accounts">'+plan.accounts+'<br>'+plan.quota+'</p><ul class="plan-features">'+planFeatures.map(function(f){return '<li>'+f+'</li>'}).join("")+'</ul>'+
     '<button class="primary" data-plan="'+plan.id+'" type="button">Pilih '+plan.name+'</button></div></article>';
   }).join("");
-  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2><p>Semua paket berisi: '+planBenefits.join(" · ")+'. Bedanya hanya jumlah akun per tab channel.</p></div>'+
+  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2></div>'+
   '<div class="plan-grid">'+cards+'</div>'+
   '<section class="existing-card"><h3>Sudah punya akun</h3>'+
   '<div class="existing-row"><div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>'+
@@ -335,7 +336,7 @@ function renderRegister(){
   '<button class="plain" id="regSend" type="button">Kirim kode verifikasi</button>'+
   '<label for="regCode">Kode verifikasi dari email</label><input id="regCode" inputmode="numeric" autocomplete="one-time-code">'+
   '<button class="primary" id="regVerify" type="button">Verifikasi dan lanjut pembayaran</button><p id="regMsg"></p></section>'+
-  '<section class="pane"><h2>Benefit '+plan.name+'</h2><ul>'+planBenefits.map(function(b){return "<li>"+b+"</li>"}).join("")+'</ul>'+
+  '<section class="pane"><h2>Benefit '+plan.name+'</h2><ul>'+[plan.accounts,plan.quota].concat(planFeatures).map(function(b){return "<li>✓ "+b+"</li>"}).join("")+'</ul>'+
   '<button class="plain" id="backPlans" type="button">Kembali ke pilihan paket</button></section></div>';
   $("backPlans").onclick=function(){$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth()};
   authHandlers("reg");

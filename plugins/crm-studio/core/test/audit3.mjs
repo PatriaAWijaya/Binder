@@ -1225,6 +1225,15 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("lead-item summary::after") &&
         html.includes("width:44px;height:44px"),
     );
+    R(
+      "Detail fitur di kartu paket dan jarak tombol form 24px",
+      !html.includes("Semua paket berisi") &&
+        html.includes("plan-features") &&
+        html.includes("Kuota pencarian leads 10.000 kredit per bulan") &&
+        html.includes("Pekerjaan lengkapi data, validasi kontak 30 hari") &&
+        html.includes(".pane select+button") &&
+        html.includes("margin-top:24px"),
+    );
     // Admin + suspend + MCP
     const orders = await api("/v1/admin/orders", { admin: adminToken });
     R("Admin muat order", orders.status === 200 && orders.body.orders.length >= 3);
