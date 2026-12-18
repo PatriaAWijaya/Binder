@@ -215,4 +215,7 @@ test("Dashboard tidak terpotong dan bar konteks dihapus", () => {
   assert.ok(!html.includes("Sumber: "));
   assert.ok(!html.includes("Tanpa centang itu"));
   assert.ok(!html.includes("Belum ada channel terhubung."));
+  assert.ok(!html.includes("Tahapan lead"));
+  assert.ok(!html.includes("chatFunnel"));
+  assert.ok(!html.includes('id="fStage"'));
 });
