@@ -197,6 +197,12 @@ export const messages = {
   "company.dashboard.taskQueued": "Menunggu",
   "company.dashboard.taskIdle": "Tidak ada aktivitas",
   "company.dashboard.taskClosed": "Selesai",
+  "company.dashboard.agentStates": "Keadaan agen",
+  "company.dashboard.taskPipeline": "Alur tugas",
+  "company.dashboard.workload": "Tugas terbuka per agen",
+  "company.dashboard.modelsInUse": "Model yang dipakai",
+  "company.dashboard.details": "Detail",
+  "company.dashboard.budgetUsed": "{percent} anggaran terpakai",
   // Tindakan menu company (B7, D18): dipindah dari server.ts, kunci diganti namanya dari
   // server.* menjadi company.* dengan nilai yang sama. Butir mulai ulang tetap ada (S12.3):
   // hanya kuncinya yang pindah.

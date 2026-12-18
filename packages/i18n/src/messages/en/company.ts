@@ -198,6 +198,12 @@ export const messages = defineMessages("company", {
   "company.dashboard.taskQueued": "Waiting",
   "company.dashboard.taskIdle": "Idle",
   "company.dashboard.taskClosed": "Done",
+  "company.dashboard.agentStates": "Agent states",
+  "company.dashboard.taskPipeline": "Task pipeline",
+  "company.dashboard.workload": "Open tasks per agent",
+  "company.dashboard.modelsInUse": "Models in use",
+  "company.dashboard.details": "Details",
+  "company.dashboard.budgetUsed": "{percent} of budget used",
   // The company menu actions (B7, D18): moved from server.ts, keys renamed from server.*
   // to company.* with the same values. The restart item stays (S12.3): only its key moved.
   "company.menu.layout": "Company layout",

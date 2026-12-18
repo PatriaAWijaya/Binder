@@ -1305,3 +1305,115 @@
   box-shadow: var(--openbot-focus-ring);
   border-radius: var(--openbot-radius-sm);
 }
+
+/* Visual-first dashboard row: donut, funnel, ranked bars. Cards size to content, page scrolls. */
+.company-dashboard-visuals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--openbot-space-6);
+  margin-top: var(--openbot-space-6);
+}
+.company-dashboard-visuals .company-dashboard-section {
+  margin-top: 0;
+  min-width: 0;
+}
+.company-dashboard-verdict {
+  font-weight: 600;
+  margin: 0 0 var(--openbot-space-3);
+  overflow-wrap: anywhere;
+}
+.company-dashboard-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-4);
+  flex-wrap: wrap;
+}
+.company-dashboard-donut {
+  flex: none;
+  aspect-ratio: 1 / 1;
+  color: var(--openbot-text-primary);
+}
+.company-dashboard-hbars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+}
+.company-dashboard-hbar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2fr 44px;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-height: 32px;
+}
+.company-dashboard-hbar-label {
+  overflow-wrap: anywhere;
+}
+.company-dashboard-hbar-track {
+  height: 18px;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-bg-control-hover);
+  overflow: hidden;
+}
+.company-dashboard-hbar-fill {
+  height: 100%;
+  border-radius: var(--openbot-radius-pill);
+  min-width: 0;
+}
+.company-dashboard-hbar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.company-dashboard-sparkline {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-top: var(--openbot-space-2);
+}
+.company-dashboard-budget {
+  height: 12px;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-bg-control-hover);
+  overflow: hidden;
+  margin-top: var(--openbot-space-2);
+}
+.company-dashboard-budget-fill {
+  height: 100%;
+  background: var(--openbot-warning);
+  border-radius: var(--openbot-radius-pill);
+}
+.company-dashboard-fold {
+  margin-top: var(--openbot-space-3);
+}
+.company-dashboard-fold > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.company-dashboard-fold > summary:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+  border-radius: var(--openbot-radius-sm);
+}
+.company-dashboard-detail-table {
+  border-collapse: collapse;
+  margin-top: var(--openbot-space-2);
+}
+.company-dashboard-detail-table th,
+.company-dashboard-detail-table td {
+  text-align: left;
+  padding: 6px 16px 6px 0;
+}
+.company-dashboard-detail-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+  .company-dashboard-visuals {
+    grid-template-columns: 1fr;
+  }
+  .company-dashboard-hbar-row {
+    grid-template-columns: minmax(80px, 1fr) 1.4fr 40px;
+  }
+}

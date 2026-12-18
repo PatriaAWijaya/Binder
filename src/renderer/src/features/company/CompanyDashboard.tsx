@@ -412,6 +412,30 @@ export function CompanyDashboard() {
     return { running, queued, idle, done };
   });
 
+  const workloadByAgent = createMemo(() => {
+    const counts = new Map<string, number>();
+    for (const task of load.tasks) {
+      if (task.state === "closed") continue;
+      counts.set(task.agentId, (counts.get(task.agentId) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([agentId, value]) => ({ label: agentById().get(agentId)?.name ?? agentId, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6);
+  });
+
+  const modelsInUse = createMemo(() => {
+    const counts = new Map<string, number>();
+    for (const agent of agentList()) {
+      const label = `${providerDisplayName(agent.provider)} · ${agent.model}`;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6);
+  });
+
   /** The day a finished run counts on: the day it finished, or the day it started. */
   function runDay(run: AgentRun): string {
     return analyticsDate(new Date(run.completedAt ?? run.startedAt), timeZone);
@@ -609,6 +633,10 @@ export function CompanyDashboard() {
                     queued: taskCounts().queued,
                   })}
                 </p>
+                <Sparkline
+                  days={completedByDay()}
+                  label={t("company.dashboard.tasksDoneTotal", { count: doneTotal() })}
+                />
               </article>
               <article class="company-dashboard-stat company-dashboard-stat-clickable" {...statCardProps("usage")}>
                 <h2>{t("company.dashboard.monthSpend")}</h2>
@@ -622,6 +650,25 @@ export function CompanyDashboard() {
                       ? t("company.dashboard.noBudget")
                       : t("company.dashboard.monthSpendBudget", { budget: usageCost(monthBudget(), text) })}
                 </p>
+                <Show when={monthBudget() !== null && (monthBudget() ?? 0) > 0 && monthSpend() !== null}>
+                  <div
+                    class="company-dashboard-budget"
+                    role="img"
+                    aria-label={t("company.dashboard.budgetUsed", {
+                      percent: format.percent(Math.min(1, (monthSpend() ?? 0) / (monthBudget() ?? 1))),
+                    })}
+                  >
+                    <div
+                      class="company-dashboard-budget-fill"
+                      style={{ width: `${Math.min(100, ((monthSpend() ?? 0) / (monthBudget() ?? 1)) * 100)}%` }}
+                    />
+                  </div>
+                  <p class="company-dashboard-stat-detail">
+                    {t("company.dashboard.budgetUsed", {
+                      percent: format.percent(Math.min(1, (monthSpend() ?? 0) / (monthBudget() ?? 1))),
+                    })}
+                  </p>
+                </Show>
               </article>
               <article class="company-dashboard-stat company-dashboard-stat-clickable" {...statCardProps("approvals")}>
                 <h2>{t("company.dashboard.pendingApprovals")}</h2>
@@ -634,6 +681,87 @@ export function CompanyDashboard() {
               </article>
             </div>
 
+            <div class="company-dashboard-visuals">
+              <section class="company-dashboard-section" aria-label={t("company.dashboard.agentStates")}>
+                <h2 class="company-dashboard-section-title">{t("company.dashboard.agentStates")}</h2>
+                <p class="company-dashboard-verdict">
+                  {t("company.dashboard.agentsEnabledDetail", {
+                    running: agentCounts().running,
+                    waiting: agentCounts().waiting,
+                    paused: agentCounts().paused,
+                  })}
+                </p>
+                <Show
+                  when={agentList().length > 0}
+                  fallback={<p class="companies-empty">{t("company.dashboard.noAgents")}</p>}
+                >
+                  <DonutChart
+                    total={agentList().length}
+                    detailsLabel={t("company.dashboard.details")}
+                    segments={[
+                      { label: t("company.dashboard.agentWorking"), value: agentCounts().running, tone: "success" },
+                      { label: t("company.dashboard.agentWaiting"), value: agentCounts().waiting, tone: "warning" },
+                      { label: t("company.dashboard.agentLimited"), value: agentCounts().paused, tone: "danger" },
+                      {
+                        label: t("company.dashboard.agentIdle"),
+                        value: Math.max(
+                          0,
+                          agentList().length - agentCounts().running - agentCounts().waiting - agentCounts().paused,
+                        ),
+                        tone: "muted",
+                      },
+                    ]}
+                  />
+                </Show>
+              </section>
+
+              <section class="company-dashboard-section" aria-label={t("company.dashboard.taskPipeline")}>
+                <h2 class="company-dashboard-section-title">{t("company.dashboard.taskPipeline")}</h2>
+                <p class="company-dashboard-verdict">
+                  {t("company.dashboard.tasksByStatusDetail", {
+                    running: taskStatusCounts().running,
+                    queued: taskStatusCounts().queued,
+                    idle: taskStatusCounts().idle,
+                    done: taskStatusCounts().done,
+                  })}
+                </p>
+                <Show
+                  when={load.tasks.length > 0}
+                  fallback={<p class="companies-empty">{t("company.dashboard.noTasks")}</p>}
+                >
+                  <FunnelChart
+                    detailsLabel={t("company.dashboard.details")}
+                    stages={[
+                      { label: t("company.dashboard.taskQueued"), value: taskStatusCounts().queued, tone: "warning" },
+                      { label: t("company.dashboard.taskRunning"), value: taskStatusCounts().running, tone: "accent" },
+                      { label: t("company.dashboard.taskIdle"), value: taskStatusCounts().idle, tone: "muted" },
+                      { label: t("company.dashboard.taskClosed"), value: taskStatusCounts().done, tone: "success" },
+                    ]}
+                  />
+                </Show>
+              </section>
+
+              <section class="company-dashboard-section" aria-label={t("company.dashboard.workload")}>
+                <h2 class="company-dashboard-section-title">{t("company.dashboard.workload")}</h2>
+                <Show
+                  when={workloadByAgent().length > 0}
+                  fallback={<p class="companies-empty">{t("company.dashboard.noTasks")}</p>}
+                >
+                  <HBarChart rows={workloadByAgent()} detailsLabel={t("company.dashboard.details")} />
+                </Show>
+              </section>
+
+              <section class="company-dashboard-section" aria-label={t("company.dashboard.modelsInUse")}>
+                <h2 class="company-dashboard-section-title">{t("company.dashboard.modelsInUse")}</h2>
+                <Show
+                  when={modelsInUse().length > 0}
+                  fallback={<p class="companies-empty">{t("company.dashboard.noAgents")}</p>}
+                >
+                  <HBarChart rows={modelsInUse()} detailsLabel={t("company.dashboard.details")} />
+                </Show>
+              </section>
+            </div>
+
             <DivisionModelSection />
 
             <section class="company-dashboard-section" aria-label={t("company.dashboard.agentsTitle")}>
@@ -642,62 +770,70 @@ export function CompanyDashboard() {
                 when={agentList().length > 0}
                 fallback={<p class="companies-empty">{t("company.dashboard.noAgents")}</p>}
               >
-                <ul class="company-dashboard-agents">
-                  <For each={agentList()}>
-                    {(agent) => {
-                      const task = () => lastTask(agent.id);
-                      return (
-                        <li>
-                          <article
-                            class="company-dashboard-agent"
-                            data-working={agentStates()[agent.id]?.kind === "working" ? "" : undefined}
-                          >
-                            <header class="company-dashboard-agent-identity">
-                              <h3 class="company-dashboard-agent-name" dir="auto">
-                                {agent.name}
-                              </h3>
-                              <p class="company-dashboard-agent-model">
-                                {providerDisplayName(agent.provider)} · {agent.model}
-                              </p>
-                            </header>
-                            <p class="company-dashboard-agent-status">
-                              {(() => {
-                                const state = agentStates()[agent.id];
-                                return state ? t(AGENT_STATE_LABELS[state.kind]) : t("company.dashboard.agentIdle");
-                              })()}
-                            </p>
-                            <Show
-                              when={task()}
-                              fallback={<p class="company-dashboard-agent-task">{t("company.dashboard.noTasks")}</p>}
+                <details class="company-dashboard-fold">
+                  <summary>{t("company.dashboard.details")}</summary>
+                  <ul class="company-dashboard-agents">
+                    <For each={agentList()}>
+                      {(agent) => {
+                        const task = () => lastTask(agent.id);
+                        return (
+                          <li>
+                            <article
+                              class="company-dashboard-agent"
+                              data-working={agentStates()[agent.id]?.kind === "working" ? "" : undefined}
                             >
-                              {(last) => (
-                                <p class="company-dashboard-agent-task">
-                                  <span class="company-dashboard-agent-task-label">
-                                    {t("company.dashboard.agentLastTask")}
-                                    {": "}
-                                  </span>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    class="company-dashboard-agent-task-button"
-                                    onClick={() => windowPage.openTasks(null, last().id)}
-                                  >
-                                    <span dir="auto">{last().title}</span>
-                                    {" · "}
-                                    {t(TASK_STATE_LABELS[last().state])}
-                                  </Button>
+                              <header class="company-dashboard-agent-identity">
+                                <h3 class="company-dashboard-agent-name" dir="auto">
+                                  {agent.name}
+                                </h3>
+                                <p class="company-dashboard-agent-model">
+                                  {providerDisplayName(agent.provider)} · {agent.model}
                                 </p>
-                              )}
-                            </Show>
-                            <Button type="button" size="sm" variant="ghost" onClick={() => windowPage.openTasks(null)}>
-                              {t("company.dashboard.viewAllTasks")}
-                            </Button>
-                          </article>
-                        </li>
-                      );
-                    }}
-                  </For>
-                </ul>
+                              </header>
+                              <p class="company-dashboard-agent-status">
+                                {(() => {
+                                  const state = agentStates()[agent.id];
+                                  return state ? t(AGENT_STATE_LABELS[state.kind]) : t("company.dashboard.agentIdle");
+                                })()}
+                              </p>
+                              <Show
+                                when={task()}
+                                fallback={<p class="company-dashboard-agent-task">{t("company.dashboard.noTasks")}</p>}
+                              >
+                                {(last) => (
+                                  <p class="company-dashboard-agent-task">
+                                    <span class="company-dashboard-agent-task-label">
+                                      {t("company.dashboard.agentLastTask")}
+                                      {": "}
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      class="company-dashboard-agent-task-button"
+                                      onClick={() => windowPage.openTasks(null, last().id)}
+                                    >
+                                      <span dir="auto">{last().title}</span>
+                                      {" · "}
+                                      {t(TASK_STATE_LABELS[last().state])}
+                                    </Button>
+                                  </p>
+                                )}
+                              </Show>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => windowPage.openTasks(null)}
+                              >
+                                {t("company.dashboard.viewAllTasks")}
+                              </Button>
+                            </article>
+                          </li>
+                        );
+                      }}
+                    </For>
+                  </ul>
+                </details>
               </Show>
               <Button type="button" size="sm" variant="ghost" onClick={() => windowPage.openWorkflows(null)}>
                 {t("company.dashboard.viewAllRuns")}
@@ -819,18 +955,21 @@ export function CompanyDashboard() {
                     when={activity().length > 0}
                     fallback={<p class="companies-empty">{t("company.dashboard.noActivity")}</p>}
                   >
-                    <ul class="company-dashboard-feed">
-                      <For each={activity()}>
-                        {(item) => (
-                          <FeedRow
-                            text={item.text}
-                            meta={`${item.meta} · ${timeOf(item.at)}`}
-                            taskId={item.taskId ?? null}
-                            onOpenTask={(taskId) => windowPage.openTasks(null, taskId)}
-                          />
-                        )}
-                      </For>
-                    </ul>
+                    <details class="company-dashboard-fold">
+                      <summary>{t("company.dashboard.details")}</summary>
+                      <ul class="company-dashboard-feed">
+                        <For each={activity()}>
+                          {(item) => (
+                            <FeedRow
+                              text={item.text}
+                              meta={`${item.meta} · ${timeOf(item.at)}`}
+                              taskId={item.taskId ?? null}
+                              onOpenTask={(taskId) => windowPage.openTasks(null, taskId)}
+                            />
+                          )}
+                        </For>
+                      </ul>
+                    </details>
                   </Show>
                 </Show>
               </section>
@@ -841,18 +980,21 @@ export function CompanyDashboard() {
                   when={recentTasks().length > 0}
                   fallback={<p class="companies-empty">{t("company.dashboard.noTasks")}</p>}
                 >
-                  <ul class="company-dashboard-feed">
-                    <For each={recentTasks()}>
-                      {(task) => (
-                        <FeedRow
-                          text={task.title}
-                          meta={`${agentById().get(task.agentId)?.name ?? task.agentId} · ${t(TASK_STATE_LABELS[task.state])} · ${timeOf(task.updatedAt)}`}
-                          taskId={task.id}
-                          onOpenTask={(taskId) => windowPage.openTasks(null, taskId)}
-                        />
-                      )}
-                    </For>
-                  </ul>
+                  <details class="company-dashboard-fold">
+                    <summary>{t("company.dashboard.details")}</summary>
+                    <ul class="company-dashboard-feed">
+                      <For each={recentTasks()}>
+                        {(task) => (
+                          <FeedRow
+                            text={task.title}
+                            meta={`${agentById().get(task.agentId)?.name ?? task.agentId} · ${t(TASK_STATE_LABELS[task.state])} · ${timeOf(task.updatedAt)}`}
+                            taskId={task.id}
+                            onOpenTask={(taskId) => windowPage.openTasks(null, taskId)}
+                          />
+                        )}
+                      </For>
+                    </ul>
+                  </details>
                 </Show>
               </section>
             </div>
@@ -860,6 +1002,194 @@ export function CompanyDashboard() {
         </section>
       )}
     </Show>
+  );
+}
+
+type ChartTone = "accent" | "success" | "warning" | "danger" | "muted";
+const TONE_COLORS: Record<ChartTone, string> = {
+  accent: "var(--openbot-accent)",
+  success: "var(--openbot-success)",
+  warning: "var(--openbot-warning)",
+  danger: "var(--openbot-danger)",
+  muted: "var(--openbot-text-muted)",
+};
+
+function DetailTable(props: { detailsLabel: string; rows: readonly { label: string; value: number }[] }) {
+  return (
+    <details class="company-dashboard-fold">
+      <summary>{props.detailsLabel}</summary>
+      <table class="company-dashboard-detail-table">
+        <tbody>
+          <For each={props.rows}>
+            {(row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                <td>{row.value}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+/** Donut of real counts. Zero segments draw nothing; the legend and folded table carry every label. */
+function DonutChart(props: {
+  total: number;
+  detailsLabel: string;
+  segments: readonly { label: string; value: number; tone: ChartTone }[];
+}) {
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const arcs = createMemo(() => {
+    let offset = 0;
+    return props.segments.map((segment) => {
+      const fraction = props.total > 0 ? segment.value / props.total : 0;
+      const arc = { ...segment, dash: fraction * C, offset: -offset * C };
+      offset += fraction;
+      return arc;
+    });
+  });
+  const summary = () => props.segments.map((segment) => `${segment.label}: ${segment.value}`).join(", ");
+  return (
+    <div>
+      <div class="company-dashboard-donut-wrap">
+        <svg
+          class="company-dashboard-donut"
+          viewBox="0 0 140 140"
+          width="140"
+          height="140"
+          role="img"
+          aria-label={summary()}
+        >
+          <circle cx="70" cy="70" r={R} fill="none" stroke="var(--openbot-border)" stroke-width="20" />
+          <For each={arcs()}>
+            {(arc) => (
+              <Show when={arc.value > 0}>
+                <circle
+                  cx="70"
+                  cy="70"
+                  r={R}
+                  fill="none"
+                  stroke={TONE_COLORS[arc.tone]}
+                  stroke-width="20"
+                  stroke-dasharray={`${Math.max(0, arc.dash - 2)} ${C - Math.max(0, arc.dash - 2)}`}
+                  stroke-dashoffset={arc.offset}
+                  transform="rotate(-90 70 70)"
+                />
+              </Show>
+            )}
+          </For>
+          <text
+            x="70"
+            y="70"
+            text-anchor="middle"
+            dominant-baseline="central"
+            fill="currentColor"
+            font-size="30"
+            font-weight="700"
+          >
+            {props.total}
+          </text>
+        </svg>
+        <ul class="company-dashboard-chart-legend">
+          <For each={props.segments}>
+            {(segment) => (
+              <li class="company-dashboard-chart-legend-item">
+                <span
+                  class="company-dashboard-chart-legend-dot"
+                  style={{ background: TONE_COLORS[segment.tone] }}
+                  aria-hidden="true"
+                />
+                {segment.label}: <b>{segment.value}</b>
+              </li>
+            )}
+          </For>
+        </ul>
+      </div>
+      <DetailTable detailsLabel={props.detailsLabel} rows={props.segments} />
+    </div>
+  );
+}
+
+/** Horizontal funnel: one bar per stage, width from the largest stage. */
+function FunnelChart(props: {
+  detailsLabel: string;
+  stages: readonly { label: string; value: number; tone: ChartTone }[];
+}) {
+  const max = createMemo(() => Math.max(1, ...props.stages.map((stage) => stage.value)));
+  const summary = () => props.stages.map((stage) => `${stage.label}: ${stage.value}`).join(", ");
+  return (
+    <div>
+      <div class="company-dashboard-hbars" role="img" aria-label={summary()}>
+        <For each={props.stages}>
+          {(stage) => (
+            <div class="company-dashboard-hbar-row">
+              <span class="company-dashboard-hbar-label">{stage.label}</span>
+              <div class="company-dashboard-hbar-track">
+                <div
+                  class="company-dashboard-hbar-fill"
+                  style={{ width: `${(stage.value / max()) * 100}%`, background: TONE_COLORS[stage.tone] }}
+                />
+              </div>
+              <b class="company-dashboard-hbar-value">{stage.value}</b>
+            </div>
+          )}
+        </For>
+      </div>
+      <DetailTable detailsLabel={props.detailsLabel} rows={props.stages} />
+    </div>
+  );
+}
+
+/** Horizontal bars for ranked real counts, longest first. */
+function HBarChart(props: { detailsLabel: string; rows: readonly { label: string; value: number }[] }) {
+  const max = createMemo(() => Math.max(1, ...props.rows.map((row) => row.value)));
+  const summary = () => props.rows.map((row) => `${row.label}: ${row.value}`).join(", ");
+  return (
+    <div>
+      <div class="company-dashboard-hbars" role="img" aria-label={summary()}>
+        <For each={props.rows}>
+          {(row) => (
+            <div class="company-dashboard-hbar-row">
+              <span class="company-dashboard-hbar-label" dir="auto">
+                {row.label}
+              </span>
+              <div class="company-dashboard-hbar-track">
+                <div
+                  class="company-dashboard-hbar-fill"
+                  style={{ width: `${(row.value / max()) * 100}%`, background: TONE_COLORS.accent }}
+                />
+              </div>
+              <b class="company-dashboard-hbar-value">{row.value}</b>
+            </div>
+          )}
+        </For>
+      </div>
+      <DetailTable detailsLabel={props.detailsLabel} rows={props.rows} />
+    </div>
+  );
+}
+
+/** Small real trend line for a stat card. All-zero days draw a flat line, never an invented shape. */
+function Sparkline(props: { days: readonly { date: string; value: number }[]; label: string }) {
+  const points = createMemo(() => {
+    const max = Math.max(1, ...props.days.map((day) => day.value));
+    return props.days
+      .map((day, index) => `${(index / Math.max(1, props.days.length - 1)) * 100},${26 - (day.value / max) * 22}`)
+      .join(" ");
+  });
+  return (
+    <svg
+      class="company-dashboard-sparkline"
+      viewBox="0 0 100 30"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={props.label}
+    >
+      <polyline points={points()} fill="none" stroke={TONE_COLORS.success} stroke-width="2" />
+    </svg>
   );
 }
 
