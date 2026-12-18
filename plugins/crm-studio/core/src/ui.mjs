@@ -815,7 +815,7 @@ async function renderDatabase(){
   (cap.jobs.length?cap.jobs.map(function(j){return '<div class="funnel-row"><span>'+esc(j.verdict)+'</span><span>'+(j.state==="running"||j.state==="queued"?'<button class="plain" data-cap-cancel="'+j.id+'">Berhenti</button>':"")+(j.state==="cancelled"||j.state==="partial"||j.state==="failed"?'<button class="plain" data-cap-resume="'+j.id+'">Lanjutkan</button>':"")+'<button class="plain" data-cap-csv="'+j.id+'">Unduh hasil CSV</button></span></div>'}).join(""):'<p class="muted">Belum ada pekerjaan. Pekerjaan bisa ditinggal, hasilnya tetap tersimpan.</p>')+'</div>';
   var databaseTabHtml='<div class="card"><h3>Database</h3>'+segmentBulkHtml+
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
-  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
+  (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+(seg.leadCount??seg.leadIds.length)+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
   var readMode=false;
   viewState=captureDatabaseView();
@@ -1192,13 +1192,13 @@ async function renderDatabase(){
 async function renderCampaign(){
   var r=await api("/v1/campaign");
   if(r.error){pageError("Campaign",r);return}
-  var segOpts=r.segments.length?r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+s.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
+  var segOpts=r.segments.length?r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+(s.leadCount??s.leadIds.length)+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   var channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var anyConnected=r.identity.accounts.some(function(a){return a.connected});
   var cf=campaignFormState;
   if(!cf.segmentId&&r.segments.length)cf.segmentId=r.segments[0].id;
   if(!cf.channel&&r.identity.accounts.length)cf.channel=(r.identity.accounts.find(function(a){return a.connected})||r.identity.accounts[0]).id;
-  segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+seg.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
+  segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+(seg.leadCount??seg.leadIds.length)+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===cf.channel?" selected":"")+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   cf.variantCount=Math.max(1,Math.min(5,Math.floor(Number(cf.variantCount)||5)));cf.variants=(cf.variants||[]).slice(0,cf.variantCount);cf.selectedVariantIds=(cf.selectedVariantIds||[]).filter(function(id){return cf.variants.some(function(v){return v.id===id})});
   var variantCards=cf.variants.length?cf.variants.map(function(v,index){

@@ -1198,6 +1198,63 @@ Lead: ${JSON.stringify(summary)}`,
     return changed;
   }
 
+  /** One live relation count for every menu. Stored ID arrays can retain
+   * soft-deleted leads for restore, but no surface may count them. */
+  #liveLeadIds(ids = [], data = this.data) {
+    const live = new Set((data.leads ?? []).filter((lead) => !lead.deletedAt).map((lead) => lead.id));
+    return [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((id) => live.has(id));
+  }
+
+  #segmentLeadIds(segment, data = this.data) {
+    if (!segment) return [];
+    if (!segment.dynamic) return this.#liveLeadIds(segment.leadIds, data);
+    const suppressed = this.#suppressedKeys(data);
+    return (data.leads ?? [])
+      .filter((lead) => segmentRuleMatches(lead, segment.rule, { suppressedKeys: suppressed }))
+      .map((lead) => lead.id);
+  }
+
+  #candidateSaved(candidate, data = this.data) {
+    if (!candidate?.saved) return false;
+    const phone = normalizePhone(candidate.phone);
+    const email = String(candidate.email ?? "")
+      .trim()
+      .toLowerCase();
+    const externalId = candidate.externalId ?? candidate.provenance?.externalId ?? null;
+    if (!phone && !email && !externalId) return true;
+    return (data.leads ?? []).some(
+      (lead) =>
+        !lead.deletedAt &&
+        ((phone && lead.phone === phone) ||
+          (email && String(lead.email ?? "").toLowerCase() === email) ||
+          (externalId && (lead.externalId === externalId || lead.provenance?.externalId === externalId))),
+    );
+  }
+
+  #jobView(job) {
+    if (!job) return job;
+    return {
+      ...job,
+      candidates: (job.candidates ?? []).map((candidate) => ({
+        ...candidate,
+        saved: this.#candidateSaved(candidate),
+      })),
+    };
+  }
+
+  #pendingDrafts(data = this.data) {
+    const liveLeadIds = new Set((data.leads ?? []).filter((lead) => !lead.deletedAt).map((lead) => lead.id));
+    const liveCampaignIds = new Set(
+      (data.campaigns ?? []).filter((campaign) => !campaign.deletedAt).map((campaign) => campaign.id),
+    );
+    return (data.drafts ?? []).filter(
+      (draft) =>
+        draft.state === "pending_approval" &&
+        liveLeadIds.has(draft.leadId) &&
+        (!draft.campaignId || liveCampaignIds.has(draft.campaignId)),
+    );
+  }
+
   #createTask(data, { leadId, title, dueHours = 24, source = "manual", enrollmentId = null, stepIndex = null }) {
     const existing = data.tasks.find(
       (task) =>
@@ -1322,13 +1379,13 @@ Lead: ${JSON.stringify(summary)}`,
     ];
     return {
       accounts: this.accounts(),
-      projects: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
+      projects: this.data.campaigns.filter((c) => !c.deletedAt).map((c) => ({ id: c.id, name: c.name })),
       databases: this.data.segments
         .filter((seg) => !seg.deletedAt)
         .map((seg) => ({
           id: seg.id,
           name: seg.name,
-          leadCount: seg.leadIds.filter((id) => this.data.leads.some((l) => l.id === id && !l.deletedAt)).length,
+          leadCount: this.#segmentLeadIds(seg).length,
         })),
       sources,
     };
@@ -1586,7 +1643,9 @@ Lead: ${JSON.stringify(summary)}`,
           capability: accountCapability(def.id),
           syncedAt: cache?.syncedAt ?? null,
           counts: {
-            ...(cache?.counts ?? { contacts: 0, groups: 0, channels: 0 }),
+            contacts: (cache?.contacts ?? []).length,
+            groups: (cache?.groups ?? []).length,
+            channels: (cache?.channels ?? []).length,
             outsideContacts: (cache?.contacts ?? []).filter((c) => c.source !== "whatsapp_group_participant").length,
           },
           errors: cache?.errors ?? {},
@@ -2409,31 +2468,46 @@ Lead: ${JSON.stringify(summary)}`,
       totals: {
         leads: data.leads.filter((l) => !l.deletedAt).length,
         segments: data.segments.filter((seg) => !seg.deletedAt).length,
-        campaigns: data.campaigns.length,
-        draftsPending: data.drafts.filter((d) => d.state === "pending_approval").length,
-        outboxQueued: data.outbox.filter((o) => o.state === "queued").length,
-        threads: data.threads.length,
+        campaigns: data.campaigns.filter((c) => !c.deletedAt).length,
+        draftsPending: this.#pendingDrafts(data).length,
+        outboxQueued: data.outbox.filter(
+          (o) =>
+            o.state === "queued" &&
+            data.leads.some((lead) => lead.id === o.leadId && !lead.deletedAt) &&
+            (!o.campaignId || data.campaigns.some((campaign) => campaign.id === o.campaignId && !campaign.deletedAt)),
+        ).length,
+        threads: data.threads.filter((thread) =>
+          data.leads.some((lead) => lead.id === thread.leadId && !lead.deletedAt),
+        ).length,
         jobs: data.jobs.length,
       },
-      campaigns: data.campaigns.map((c) => this.#campaignView(c)),
+      campaigns: data.campaigns.filter((c) => !c.deletedAt).map((c) => this.#campaignView(c)),
       accounts: this.accounts(),
-      projects: data.campaigns.map((c) => {
-        const stages = { cold: 0, warm: 0, hot: 0 };
-        for (const lead of data.leads)
-          if (!lead.deletedAt && lead.campaignId === c.id && stages[lead.stage] !== undefined) stages[lead.stage] += 1;
-        return { id: c.id, name: c.name, channel: c.channel, stages, total: c.leadIds.length };
-      }),
+      projects: data.campaigns
+        .filter((c) => !c.deletedAt)
+        .map((c) => {
+          const stages = { cold: 0, warm: 0, hot: 0 };
+          for (const lead of data.leads)
+            if (!lead.deletedAt && lead.campaignId === c.id && stages[lead.stage] !== undefined)
+              stages[lead.stage] += 1;
+          return {
+            id: c.id,
+            name: c.name,
+            channel: c.channel,
+            stages,
+            total: this.#liveLeadIds(c.leadIds, data).length,
+          };
+        }),
       databasesByProject: data.segments
         .filter((seg) => !seg.deletedAt)
         .map((seg) => ({
           id: seg.id,
           name: seg.name,
-          leadCount: seg.leadIds.filter((id) => data.leads.some((l) => l.id === id && !l.deletedAt)).length,
-          projects: data.campaigns.filter((c) => c.segmentId === seg.id).map((c) => c.name),
+          leadCount: this.#segmentLeadIds(seg, data).length,
+          projects: data.campaigns.filter((c) => c.segmentId === seg.id && !c.deletedAt).map((c) => c.name),
         })),
       inboxByFunnel: funnel,
-      inboxRecent: data.drafts
-        .filter((d) => d.state === "pending_approval" && data.leads.some((l) => l.id === d.leadId && !l.deletedAt))
+      inboxRecent: this.#pendingDrafts(data)
         .slice(-10)
         .map((d) => ({ ...d, lead: data.leads.find((l) => l.id === d.leadId) ?? null })),
       killSwitch: data.killSwitch,
@@ -2441,7 +2515,11 @@ Lead: ${JSON.stringify(summary)}`,
       queueStatus: this.queueStatus(),
       channels: this.channelStatus(),
       priorityQueue: this.priorityQueue(10),
-      tasksPending: (data.tasks ?? []).filter((task) => task.state === "pending").length,
+      tasksPending: (data.tasks ?? []).filter(
+        (task) =>
+          task.state === "pending" &&
+          (!task.leadId || data.leads.some((lead) => lead.id === task.leadId && !lead.deletedAt)),
+      ).length,
       workflowAnalytics: this.workflowAnalytics(),
     };
   }
@@ -2869,18 +2947,8 @@ Lead: ${JSON.stringify(summary)}`,
 
   #segmentView(segment) {
     if (!segment) return segment;
-    if (!segment.dynamic && !segment.rule) return { ...segment, leadCount: segment.leadIds.length };
-    if (!segment.dynamic)
-      return {
-        ...segment,
-        leadCount: segment.leadIds.filter((id) => this.data.leads.some((lead) => lead.id === id && !lead.deletedAt))
-          .length,
-      };
-    const suppressed = this.#suppressedKeys();
-    const leadIds = this.data.leads
-      .filter((lead) => segmentRuleMatches(lead, segment.rule, { suppressedKeys: suppressed }))
-      .map((lead) => lead.id);
-    return { ...segment, leadIds, leadCount: leadIds.length, dynamic: true };
+    const leadIds = this.#segmentLeadIds(segment);
+    return { ...segment, leadIds, leadCount: leadIds.length, dynamic: Boolean(segment.dynamic) };
   }
 
   async refreshSegments() {
@@ -2925,22 +2993,25 @@ Lead: ${JSON.stringify(summary)}`,
         };
         data.segments.push(segment);
       }
-      const before = new Set(segment.leadIds);
-      for (const id of valid) if (!before.has(id)) segment.leadIds.push(id);
+      const before = new Set(this.#segmentLeadIds(segment, data));
+      const stored = new Set(segment.leadIds);
+      for (const id of valid) if (!stored.has(id)) segment.leadIds.push(id);
       segment.updatedAt = this.#now();
-      const added = segment.leadIds.length - before.size;
+      const liveLeadIds = this.#segmentLeadIds(segment, data);
+      const added = liveLeadIds.filter((id) => !before.has(id)).length;
       result = {
         segment: {
           id: segment.id,
           name: segment.name,
           programName: segment.programName,
-          leadIds: [...segment.leadIds],
+          leadIds: liveLeadIds,
+          leadCount: liveLeadIds.length,
         },
         created,
         added,
         skipped: wanted.length - added,
-        total: segment.leadIds.length,
-        verdict: `${added} lead masuk database ${cleanName} untuk program ${cleanProgram}. ${wanted.length - added} dilewati karena sudah ada atau tidak ditemukan. Total isi database ${segment.leadIds.length} lead.`,
+        total: liveLeadIds.length,
+        verdict: `${added} lead masuk database ${cleanName} untuk program ${cleanProgram}. ${wanted.length - added} dilewati karena sudah ada atau tidak ditemukan. Total isi database ${liveLeadIds.length} lead.`,
       };
       this.#audit(data, "leads_saved_to_database", {
         segmentId: segment.id,
@@ -2962,7 +3033,7 @@ Lead: ${JSON.stringify(summary)}`,
     const segment = this.data.segments.find((seg) => seg.id === segmentId);
     if (!segment) throw new Error("segment_not_found");
     const impact = {
-      leads: segment.leadIds.length,
+      leads: this.#segmentLeadIds(segment).length,
       campaigns: this.data.campaigns.filter((c) => c.segmentId === segmentId && !c.deletedAt).length,
     };
     if (permanent) {
@@ -3404,8 +3475,8 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   scrapeStatus(jobId = null) {
-    if (jobId) return this.data.jobs.find((j) => j.id === jobId) ?? null;
-    return { jobs: this.data.jobs.slice(-50) };
+    if (jobId) return this.#jobView(this.data.jobs.find((j) => j.id === jobId) ?? null);
+    return { jobs: this.data.jobs.slice(-50).map((job) => this.#jobView(job)) };
   }
 
   async scrapeSaveLeads(jobId, candidateIds = null) {
@@ -3413,34 +3484,58 @@ Lead: ${JSON.stringify(summary)}`,
     const job = this.data.jobs.find((j) => j.id === jobId);
     if (!job || !Array.isArray(job.candidates)) throw new Error("scrape_job_not_found");
     const wanted = Array.isArray(candidateIds) ? new Set(candidateIds) : null;
-    const selected = job.candidates.filter((c) => !c.saved && (!wanted || wanted.has(c.id)));
+    const selected = job.candidates.filter((c) => !this.#candidateSaved(c) && (!wanted || wanted.has(c.id)));
     if (!selected.length) {
-      return { job, added: 0, duplicates: 0, invalid: 0, alreadySaved: true };
+      return { job: this.#jobView(job), added: 0, duplicates: 0, invalid: 0, alreadySaved: true };
     }
+    let restored = 0;
+    await this.#update((data) => {
+      for (const candidate of selected) {
+        const phone = normalizePhone(candidate.phone);
+        const email = String(candidate.email ?? "")
+          .trim()
+          .toLowerCase();
+        const externalId = candidate.externalId ?? candidate.provenance?.externalId ?? null;
+        const lead = data.leads.find(
+          (item) =>
+            item.deletedAt &&
+            ((phone && item.phone === phone) ||
+              (email && String(item.email ?? "").toLowerCase() === email) ||
+              (externalId && (item.externalId === externalId || item.provenance?.externalId === externalId))),
+        );
+        if (lead) {
+          lead.deletedAt = null;
+          restored += 1;
+        }
+      }
+      if (restored) this.#audit(data, "scrape_leads_restored", { jobId, restored });
+    });
     const imported = await this.importRows(selected, `scrape_${job.sourceChannel || job.kind || "maps"}`);
     let updated = null;
     await this.#update((data) => {
       const stored = data.jobs.find((j) => j.id === jobId);
       const ids = new Set(selected.map((c) => c.id));
       for (const candidate of stored.candidates) if (ids.has(candidate.id)) candidate.saved = true;
-      stored.added = (stored.added ?? 0) + imported.added;
-      stored.duplicates = (stored.duplicates ?? 0) + imported.duplicates;
-      if (stored.candidates.every((c) => c.saved)) {
+      stored.added = (stored.added ?? 0) + imported.added + restored;
+      stored.duplicates = (stored.duplicates ?? 0) + Math.max(0, imported.duplicates - restored);
+      if (stored.candidates.every((c) => this.#candidateSaved(c, data))) {
         stored.state = "saved";
         stored.savedAt = this.#now();
       }
       this.#audit(data, "scrape_leads_saved", {
         jobId,
         selected: selected.length,
-        added: imported.added,
-        duplicates: imported.duplicates,
+        added: imported.added + restored,
+        duplicates: Math.max(0, imported.duplicates - restored),
+        restored,
       });
       updated = stored;
     });
     return {
-      job: updated,
-      added: imported.added,
-      duplicates: imported.duplicates,
+      job: this.#jobView(updated),
+      added: imported.added + restored,
+      duplicates: Math.max(0, imported.duplicates - restored),
+      restored,
       invalid: imported.invalid,
       alreadySaved: false,
     };
@@ -3466,7 +3561,7 @@ Lead: ${JSON.stringify(summary)}`,
       this.#audit(data, "scrape_candidates_deleted", { jobId, requested: wanted.length, deleted, ...reasons });
     });
     return {
-      job: this.data.jobs.find((j) => j.id === jobId),
+      job: this.#jobView(this.data.jobs.find((j) => j.id === jobId)),
       requested: wanted.length,
       deleted,
       skipped: wanted.length - deleted,
@@ -3493,13 +3588,16 @@ Lead: ${JSON.stringify(summary)}`,
 
   // ---- Campaigns + guardrails --------------------------------------------
   #campaignView(campaign) {
-    const drafts = this.data.drafts.filter((d) => d.campaignId === campaign.id);
-    const outbox = this.data.outbox.filter((o) => o.campaignId === campaign.id);
+    const leadIds = this.#liveLeadIds(campaign.leadIds);
+    const live = new Set(leadIds);
+    const drafts = this.data.drafts.filter((d) => d.campaignId === campaign.id && live.has(d.leadId));
+    const outbox = this.data.outbox.filter((o) => o.campaignId === campaign.id && live.has(o.leadId));
     return {
       ...campaign,
+      leadIds,
       media: campaign.media ? { filename: campaign.media.filename, mimetype: campaign.media.mimetype } : null,
       stats: {
-        recipients: campaign.leadIds.length,
+        recipients: leadIds.length,
         draftsPending: drafts.filter((d) => d.state === "pending_approval").length,
         queued: outbox.filter((o) => o.state === "queued").length,
         sent: outbox.filter((o) => o.state === "sent").length,
@@ -3516,10 +3614,11 @@ Lead: ${JSON.stringify(summary)}`,
   async deleteCampaign(campaignId, { permanent = false, confirmName = "" } = {}) {
     const campaign = this.data.campaigns.find((c) => c.id === campaignId);
     if (!campaign) throw new Error("campaign_not_found");
+    const liveLeadIds = new Set(this.#liveLeadIds(campaign.leadIds));
     const impact = {
-      leads: campaign.leadIds.length,
-      drafts: this.data.drafts.filter((d) => d.campaignId === campaignId).length,
-      history: this.data.outbox.filter((o) => o.campaignId === campaignId).length,
+      leads: liveLeadIds.size,
+      drafts: this.data.drafts.filter((d) => d.campaignId === campaignId && liveLeadIds.has(d.leadId)).length,
+      history: this.data.outbox.filter((o) => o.campaignId === campaignId && liveLeadIds.has(o.leadId)).length,
     };
     if (permanent) {
       if (!campaign.deletedAt) throw new Error("soft_delete_first");
@@ -4309,14 +4408,17 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
     return {
       unreplied,
       funnel: this.dashboard().funnel,
-      threads: this.data.threads.map((thread) => ({
-        ...thread,
-        lead: this.data.leads.find((l) => l.id === thread.leadId) ?? null,
+      threads: this.data.threads
+        .filter((thread) => this.data.leads.some((lead) => lead.id === thread.leadId && !lead.deletedAt))
+        .map((thread) => ({
+          ...thread,
+          lead: this.data.leads.find((l) => l.id === thread.leadId) ?? null,
+        })),
+      draftsPending: this.#pendingDrafts().map((d) => ({
+        ...d,
+        lead: this.data.leads.find((l) => l.id === d.leadId) ?? null,
       })),
-      draftsPending: this.data.drafts
-        .filter((d) => d.state === "pending_approval")
-        .map((d) => ({ ...d, lead: this.data.leads.find((l) => l.id === d.leadId) ?? null })),
-      campaigns: this.data.campaigns.map((c) => ({ id: c.id, name: c.name })),
+      campaigns: this.data.campaigns.filter((c) => !c.deletedAt).map((c) => ({ id: c.id, name: c.name })),
       leads: this.data.leads
         .filter((l) => !l.deletedAt)
         .slice(0, 500)
@@ -4530,7 +4632,11 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
 
   listTasks(state = "pending") {
     return (this.data.tasks ?? [])
-      .filter((task) => !state || task.state === state)
+      .filter(
+        (task) =>
+          (!state || task.state === state) &&
+          (!task.leadId || this.data.leads.some((lead) => lead.id === task.leadId && !lead.deletedAt)),
+      )
       .map((task) => ({ ...task, lead: this.data.leads.find((lead) => lead.id === task.leadId) ?? null }))
       .sort((a, b) => a.dueAt - b.dueAt);
   }
@@ -4626,15 +4732,22 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   workflowAnalytics(campaignId = null) {
     const campaigns = this.data.campaigns.filter((item) => !item.deletedAt && (!campaignId || item.id === campaignId));
     const rows = campaigns.map((campaign) => {
-      const outbox = this.data.outbox.filter((item) => item.campaignId === campaign.id);
-      const replies = (this.data.replyEvents ?? []).filter((event) => event.campaignId === campaign.id);
-      const enrollments = (this.data.enrollments ?? []).filter((item) => item.campaignId === campaign.id);
+      const liveLeadIds = new Set(this.#liveLeadIds(campaign.leadIds));
+      const outbox = this.data.outbox.filter((item) => item.campaignId === campaign.id && liveLeadIds.has(item.leadId));
+      const replies = (this.data.replyEvents ?? []).filter(
+        (event) => event.campaignId === campaign.id && liveLeadIds.has(event.leadId),
+      );
+      const enrollments = (this.data.enrollments ?? []).filter(
+        (item) => item.campaignId === campaign.id && liveLeadIds.has(item.leadId),
+      );
       const sent = outbox.filter((item) => item.state === "sent").length;
       const interested = replies.filter((event) => ["minat", "tanya_harga", "jadwal"].includes(event.class)).length;
       const stopped = replies.filter((event) => event.class === "berhenti").length;
       const closing = this.data.leads.filter(
         (lead) =>
-          lead.closingAt && (lead.campaignId === campaign.id || enrollments.some((item) => item.leadId === lead.id)),
+          !lead.deletedAt &&
+          lead.closingAt &&
+          (lead.campaignId === campaign.id || enrollments.some((item) => item.leadId === lead.id)),
       ).length;
       const stepCount = Math.max((campaign.steps ?? []).length, 1);
       const steps = Array.from({ length: stepCount }, (_, stepIndex) => {
@@ -4650,7 +4763,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           type: campaign.steps?.[stepIndex]?.type ?? "message",
           entered:
             enrollments.filter((item) => item.stepIndex >= stepIndex || item.state === "done").length ||
-            campaign.leadIds.length,
+            liveLeadIds.size,
           queued: stepOutbox.filter((item) => item.state === "queued").length,
           sent: stepSent,
           failed: stepOutbox.filter((item) => item.state === "failed").length,
@@ -4683,7 +4796,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       return {
         campaignId: campaign.id,
         name: campaign.name,
-        entered: enrollments.length || campaign.leadIds.length,
+        entered: enrollments.length || liveLeadIds.size,
         queued: outbox.filter((item) => item.state === "queued").length,
         sent,
         replied: replies.length,
