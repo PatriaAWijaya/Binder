@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, mkdtemp, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -171,11 +171,7 @@ test("validasi skenario minimal 3 maksimal 20 dan aturan berbahaya ditolak", asy
       customAction: unsafeText,
       message: unsafeText,
     };
-    await assert.rejects(
-      () => rt.saveProject(created.activeProjectId, unsafe),
-      /project_scenario_unsafe/,
-      unsafeText,
-    );
+    await assert.rejects(() => rt.saveProject(created.activeProjectId, unsafe), /project_scenario_unsafe/, unsafeText);
   }
   assert.deepEqual(Object.keys(GOAL_TEMPLATES), ["pelanggan", "donatur", "peserta", "sendiri"]);
 });
@@ -221,10 +217,7 @@ test("attachment tersimpan lokal, traversal aman, executable html svg dan terlal
       }),
     /project_attachment_too_large/,
   );
-  await assert.rejects(
-    () => rt.deleteProjectAttachment(projectId, "../../etc/passwd"),
-    /project_attachment_invalid/,
-  );
+  await assert.rejects(() => rt.deleteProjectAttachment(projectId, "../../etc/passwd"), /project_attachment_invalid/);
   await access(storedPath);
 
   // Attachment in the active plan keeps its file when removed from draft.
@@ -244,9 +237,7 @@ test("attachment tersimpan lokal, traversal aman, executable html svg dan terlal
   });
   assert.equal(image.attachment.kind, "image");
   await rt.deleteProjectAttachment(projectId, image.attachment.id);
-  await assert.rejects(
-    () => access(join(dir, "project-attachments", projectId, `${image.attachment.id}.jpg`)),
-  );
+  await assert.rejects(() => access(join(dir, "project-attachments", projectId, `${image.attachment.id}.jpg`)));
 });
 
 test("skenario prioritas fallback satu pemenang dan kartu custom tidak jalan sendiri", async () => {
@@ -272,7 +263,10 @@ test("skenario prioritas fallback satu pemenang dan kartu custom tidak jalan sen
   await rt.logReply(lead.id, "Saya tertarik, lanjut");
   assert.equal(rt.data.workflowRuns.filter((run) => run.trigger === "reply_minat").length, 1);
   await rt.evaluateWorkflows();
-  assert.equal(rt.data.workflowRuns.some((run) => run.scenarioId === "sendiri"), false);
+  assert.equal(
+    rt.data.workflowRuns.some((run) => run.scenarioId === "sendiri"),
+    false,
+  );
 });
 
 test("skenario diam fallback saat campaign tujuan belum ada", async () => {
@@ -363,4 +357,22 @@ test("menu project mengikuti dashboard pada entitlement", () => {
   assert.equal(expired.database, "read_export");
   assert.equal(expired.menus.project, false);
   assert.equal(expired.menus.database, true);
+});
+
+test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () => {
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  for (const text of [
+    "Hasil membaca brief dan data pendukung",
+    "Dokumen, gambar, video, dan link tidak wajib",
+    "Ceritakan project selengkapnya",
+    "Isian di bawah terisi contoh, boleh Anda ubah",
+    "Anda sedang mengubah rencana",
+    "Draf revisi, rencana lama tetap jalan",
+    "Setujui revisi di langkah 3 agar berlaku",
+    "Tentukan tujuan dan perilaku dulu",
+    "Owner, akses penuh",
+  ])
+    assert.equal(ui.includes(text), false, text);
+  for (const heading of ["Brief project mendalam", "Data pendukung, bila ada", "Ringkasan yang dipahami sistem"])
+    assert.equal(ui.includes(heading), true, heading);
 });
