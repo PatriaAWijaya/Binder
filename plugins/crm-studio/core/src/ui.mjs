@@ -269,27 +269,31 @@ function plainError(code){
 
 
 var repairTimer=null;
-function repairPanelHtml(accountId,repair,prefix){
+function repairPanelHtml(accountId,repair,prefix,open){
   var id=prefix+"-"+accountId;
-  if(!repair||["cancelled","failed"].includes(repair.state))
-    return '<div id="'+id+'"><h3>Pairing ulang untuk nama kontak</h3><p class="muted">Nama kontak tersimpan belum masuk dari sesi lama. Pairing ulang membuat sesi baru, sesi lama tetap aman dan tetap terhubung sampai kamu beralih.</p>'+(repair&&repair.verdict?'<p class="muted">'+esc(repair.verdict)+'</p><button class="plain" type="button" data-repair-close="'+accountId+'" data-repair-prefix="'+prefix+'">Tutup panel pairing</button>':"")+'</div>';
+  var state=repair?repair.state:"";
+  var statusLine=repair&&repair.verdict?'<span class="muted">'+esc(repair.verdict)+'</span>':"";
   var actions="";
-  if(repair.state==="ready_to_switch")actions='<button class="primary" type="button" data-repair-switch="'+accountId+'" data-repair-prefix="'+prefix+'">Beralih ke sesi baru</button>';
-  if(repair.state==="no_improvement"||repair.state==="identity_mismatch"||repair.state==="cleanup_pending"||repair.state==="rolled_back")
+  if(state==="ready_to_switch")actions='<button class="primary" type="button" data-repair-switch="'+accountId+'" data-repair-prefix="'+prefix+'">Beralih ke sesi baru</button>';
+  else if(["no_improvement","identity_mismatch","cleanup_pending","rolled_back"].includes(state))
     actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Muat QR lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Hapus sesi baru</button>';
-  else if(repair.state==="switched")actions='<button class="plain" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Kembali ke sesi lama</button>';
-  else if(repair.state==="waiting_qr"||repair.state==="syncing"||repair.state==="preparing")
+  else if(state==="switched")actions='<button class="plain" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Kembali ke sesi lama</button>';
+  else if(["waiting_qr","syncing","preparing"].includes(state))
     actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Muat QR lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Batalkan pairing ulang</button>';
-  return '<div id="'+id+'" aria-live="polite"><h3>Pairing ulang untuk nama kontak</h3><p><b>'+esc(repair.verdict||"Pairing ulang berjalan.")+'</b></p>'+
-    (repair.state==="waiting_qr"?'<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat. QR diperbarui otomatis.</p><div data-repair-qr="'+accountId+'"></div>':"")+
-    actions+'</div>';
+  else actions='<button class="plain" type="button" data-repair-start="'+accountId+'" data-repair-prefix="'+prefix+'">Mulai pairing ulang</button>';
+  return '<div id="'+id+'" aria-live="polite"><button class="plain" type="button" data-repair-toggle="'+accountId+'" data-repair-prefix="'+prefix+'" aria-expanded="'+(open?"true":"false")+'" style="width:100%;display:flex;justify-content:space-between;align-items:center;min-height:48px"><span>Pairing ulang untuk nama kontak</span><span aria-hidden="true" data-repair-chev>'+(open?"⌄":"›")+'</span></button>'+
+    '<div data-repair-body'+(open?"":" hidden")+'>'+statusLine+
+    (state==="waiting_qr"?'<div data-repair-qr="'+accountId+'"><p class="muted">Memuat QR…</p></div>':"")+
+    actions+'</div></div>';
 }
 function wireRepairPanel(prefix,accountId,rerender){
   var box=$(prefix+"-"+accountId);if(!box)return;
   var show=function(res){
     if(!document.contains(box))return;
     if(res.error){box.innerHTML='<p class="err">Gagal: '+esc(res.message||plainError(res.error))+'</p>';return}
-    box.outerHTML=repairPanelHtml(accountId,res.repair,prefix);
+    var wasOpen=box.querySelector("[data-repair-body]")&&!box.querySelector("[data-repair-body]").hidden;
+    var keepOpen=res.repair&&["waiting_qr","syncing","preparing","ready_to_switch"].includes(res.repair.state)?true:wasOpen&&res.repair&&res.repair.state!=="cancelled";
+    box.outerHTML=repairPanelHtml(accountId,res.repair,prefix,keepOpen);
     box=$(prefix+"-"+accountId);
     if(res.qr){var q=box.querySelector("[data-repair-qr]");if(q)q.innerHTML='<img class="qr" alt="Kode QR pairing ulang WhatsApp" src="'+res.qr+'">'}
     wireRepairButtons(prefix,accountId,rerender);
@@ -308,7 +312,15 @@ function wireRepairPanel(prefix,accountId,rerender){
     }
   };
   var wireRepairButtons=function(){
-    document.querySelectorAll('button[data-repair-close="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=function(){var el=$(prefix+"-"+accountId);if(el)el.innerHTML='<h3>Pairing ulang untuk nama kontak</h3><p class="muted">Panel ditutup. Tekan Pairing ulang untuk nama kontak untuk mulai lagi.</p>'}});
+    document.querySelectorAll('button[data-repair-toggle="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=async function(){
+      var el=$(prefix+"-"+accountId);var body=el&&el.querySelector("[data-repair-body]");if(!body)return;
+      var opening=body.hidden;body.hidden=!opening;b.setAttribute("aria-expanded",opening?"true":"false");
+      var chev=b.querySelector("[data-repair-chev]");if(chev)chev.textContent=opening?"⌄":"›";
+      if(opening&&body.querySelector("[data-repair-qr]")&&!body.querySelector("img.qr")){
+        show(await api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:accountId},timeout:180000}));
+      }
+    }});
+    document.querySelectorAll('button[data-repair-start="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=function(){startRepair(prefix,accountId,rerender)}});
     document.querySelectorAll('button[data-repair-switch="'+accountId+'"][data-repair-prefix="'+prefix+'"]').forEach(function(b){b.onclick=async function(){
       var res=await api("/v1/setting/whatsapp/repair/switch",{method:"POST",body:{accountId:accountId},timeout:180000});
       show(res);if(!res.error&&rerender)setTimeout(rerender,800);
@@ -327,7 +339,7 @@ function wireRepairPanel(prefix,accountId,rerender){
 }
 async function startRepair(prefix,accountId,rerender){
   var show=wireRepairPanel(prefix,accountId,rerender);
-  var box=$(prefix+"-"+accountId);if(box)box.innerHTML='<p>Menyiapkan backup dan sesi baru. Sesi lama tetap terhubung…</p>';
+  var box=$(prefix+"-"+accountId);if(box){var body=box.querySelector("[data-repair-body]");if(body){body.hidden=false;body.innerHTML='<p class="muted">Menyiapkan QR…</p>'}}
   var res=await api("/v1/setting/whatsapp/repair/start",{method:"POST",body:{accountId:accountId},timeout:180000});
   if(show)show(res);
 }

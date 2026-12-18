@@ -661,7 +661,7 @@ test("repair waiting: stopped old session auto-starts and Setting card shows bot
   assert.equal(account.repair.state, "waiting_qr");
   assert.ok(waha.calls.includes("ensure:crm-studio"));
   const html = appHtml();
-  assert.ok(html.includes("<h3>Pairing ulang untuk nama kontak</h3>"));
+  assert.ok(html.includes("Pairing ulang untuk nama kontak"));
   assert.ok(html.includes("data-repair-state"));
   assert.ok(html.includes("Memuat QR pairing ulang"));
 });
@@ -703,7 +703,7 @@ test("link cycle: start QR, cancel deletes repair only, start again, unlink synt
   assert.ok(waha.calls.includes("unlink:crm-studio"));
   assert.ok(!waha.calls.includes("delete:crm-studio"), "unlink never deletes old session");
   const html = appHtml();
-  assert.ok(html.includes("Tutup panel pairing"));
+  assert.ok(html.includes("data-repair-toggle") && !html.includes("Tutup panel pairing"));
   assert.ok(html.includes("repairWaiting"));
 });
 
