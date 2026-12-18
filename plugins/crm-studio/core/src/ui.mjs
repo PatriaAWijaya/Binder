@@ -535,8 +535,8 @@ async function refresh(){
     if(r._status===401){expireSession();return}
     if(r.error){ent=null;renderRail();showRetry(r._status===0?"CRM Studio belum terhubung. Coba lagi.":"Status lisensi belum bisa dimuat: "+plainError(r.error)+". Coba lagi.");return}
     ent=r.entitlement;$("logoutBtn").hidden=false;await fetchProjectState(false);renderRail();
-    var stateLabel=ent.state==="owner"?"Owner, akses penuh":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
-    $("status").textContent="Masuk sebagai "+r.email+". "+stateLabel+".";
+    var stateLabel=ent.state==="owner"?"":ent.state==="active"?"Lisensi aktif":ent.state==="grace"?"Masa tenggang lisensi":ent.state==="expired"?"Lisensi berakhir, Database bisa dibaca dan diekspor":ent.state==="suspended"?"Akun ditangguhkan admin, hubungi admin":"Lisensi belum aktif";
+    $("status").textContent="Masuk sebagai "+r.email+"."+(stateLabel?" "+stateLabel+".":"");
     if(ent.menus.dashboard)renderPage();else renderOrder();
   }catch(e){showRetry("CRM Studio belum bisa memuat status. Coba lagi.")}
   finally{markReady()}
@@ -669,10 +669,10 @@ async function renderPage(){
    Database Campaign Chat terkunci sampai rencana disetujui.
    State modul dipertahankan saat pindah menu. */
 var projGoals={
-  pelanggan:{label:"Cari pelanggan",desc:"Temukan calon pembeli, sapa, lalu kejar sampai closing.",name:"Pelanggan Baru Surabaya",target:"15 pelanggan baru",who:"Pemilik usaha kecil dan menengah",area:"Surabaya dan sekitarnya"},
-  donatur:{label:"Kumpulkan donatur",desc:"Temukan calon donatur, bangun percaya, ajak berdonasi.",name:"Donatur Program Kebaikan",target:"50 donatur baru",who:"Profesional dan pemilik usaha yang peduli sosial",area:"Jawa Timur"},
-  peserta:{label:"Follow up peserta",desc:"Ingatkan peserta, jawab minat, pastikan hadir atau selesai.",name:"Follow Up Peserta Webinar",target:"80 peserta hadir",who:"Pendaftar webinar yang belum konfirmasi",area:"Semua pendaftar online"},
-  sendiri:{label:"Buat sendiri",desc:"Tulis tujuan Anda sendiri dari nol.",name:"",target:"",who:"",area:""}
+  pelanggan:{label:"Cari pelanggan",name:"Pelanggan Baru Surabaya",target:"15 pelanggan baru",who:"Pemilik usaha kecil dan menengah",area:"Surabaya dan sekitarnya"},
+  donatur:{label:"Kumpulkan donatur",name:"Donatur Program Kebaikan",target:"50 donatur baru",who:"Profesional dan pemilik usaha yang peduli sosial",area:"Jawa Timur"},
+  peserta:{label:"Follow up peserta",name:"Follow Up Peserta Webinar",target:"80 peserta hadir",who:"Pendaftar webinar yang belum konfirmasi",area:"Semua pendaftar online"},
+  sendiri:{label:"Buat sendiri",name:"",target:"",who:"",area:""}
 };
 var projBriefExamples={
   pelanggan:{brief:"Latar belakang: Usaha kami membantu pemilik usaha kecil menaikkan penjualan lewat brand yang lebih dipercaya.\\nProduk atau program: Konsultasi brand 15 menit, gratis, tanpa kewajiban membeli.\\nKeunggulan: Pengalaman lebih dari 20 tahun di brand dan komunitas, bahasa sederhana, contoh nyata dari usaha lokal.\\nSiapa sasaran dan masalah mereka: Pemilik usaha kecil dan menengah di Surabaya yang penjualannya datar dan promosinya tidak konsisten.\\nPenawaran: Konsultasi gratis 15 menit, sesudah itu penawaran paket pendampingan bila cocok.\\nBatasan yang tidak boleh dilanggar: Jangan menjanjikan penjualan pasti naik. Jangan menekan. Berhenti bila menolak.\\nNada bicara: Hangat, singkat, seperti ngobrol, tanpa istilah teknis.\\nClosing dianggap berhasil bila: Lead setuju jadwal konsultasi dan hadir.",
@@ -801,7 +801,7 @@ async function projSaveDraft(show){
   if(r.error){setProjMsg("Draf belum tersimpan: "+(r.message||plainError(r.error))+". Isian Anda tetap di layar.","err");return false}
   projApplyPayload(r,false);
   if(JSON.stringify(projCollect())===snapshot)projectDirty=false;
-  if(show)setProjMsg(projIsRevision()?"Draf revisi tersimpan. Rencana lama tetap jalan sampai revisi disetujui.":"Draf tersimpan.","ok");
+  if(show)setProjMsg(projIsRevision()?"Draf revisi tersimpan.":"Draf tersimpan.","ok");
   return true;
 }
 function projScenarioLabel(s){
@@ -884,16 +884,16 @@ function projStep1Html(){
   var p=projectPlan;
   var goals=Object.keys(projGoals).map(function(k){
     var g=projGoals[k];
-    return '<button type="button" class="proj-tpl'+(p.goal===k?" active":"")+'" data-proj-goal="'+k+'" aria-pressed="'+(p.goal===k?"true":"false")+'"><b>'+esc(g.label)+'</b><span>'+esc(g.desc)+"</span></button>";
+    return '<button type="button" class="proj-tpl'+(p.goal===k?" active":"")+'" data-proj-goal="'+k+'" aria-pressed="'+(p.goal===k?"true":"false")+'"><b>'+esc(g.label)+"</b></button>";
   }).join("");
   var chips=projBriefGuides.map(function(g){return '<button type="button" class="proj-chip" data-proj-guide="'+esc(g)+'">+ '+esc(g)+"</button>"}).join("");
   var atts=p.attachments.length?p.attachments.map(function(a,i){
     return '<div class="proj-attach"><span class="proj-kind">'+esc(projKindLabel(a))+'</span><p><b>'+esc(a.name)+'</b><small>'+esc(projFmtSize(a.size))+(a.mime?" · "+esc(a.mime):"")+'</small></p><button type="button" class="plain danger" data-proj-att-del="'+i+'">Hapus</button></div>';
-  }).join(""):'<p class="muted">Belum ada berkas pendukung. Tidak wajib.</p>';
+  }).join(""):'<p class="muted">Belum ada berkas pendukung.</p>';
   var links=p.links.length?p.links.map(function(l,i){
     return '<div class="proj-attach"><span class="proj-kind">Link</span><p>'+esc(l.url)+'</p><button type="button" class="plain danger" data-proj-link-del="'+i+'">Hapus</button></div>';
   }).join(""):"";
-  return '<section class="card proj-card"><h2>1. Apa yang ingin dicapai?</h2><p class="muted">Pilih tujuan yang paling dekat. Isian di bawah terisi contoh, boleh Anda ubah.</p>'+
+  return '<section class="card proj-card"><h2>1. Apa yang ingin dicapai?</h2>'+
   '<div class="proj-templates">'+goals+"</div>"+
   '<div class="proj-grid2">'+
   '<div><label for="projName">Nama project</label><input id="projName" type="text" value="'+esc(p.projectName)+'"></div>'+
@@ -901,12 +901,10 @@ function projStep1Html(){
   '<div><label for="projWho">Siapa yang dicari</label><input id="projWho" type="text" value="'+esc(p.who)+'"></div>'+
   '<div><label for="projArea">Wilayah atau kelompok</label><input id="projArea" type="text" value="'+esc(p.area)+'"></div></div>'+
   '<label for="projBrief">Brief project mendalam</label>'+
-  '<p class="muted">Ceritakan project selengkapnya. Makin jelas briefnya, makin tepat kriteria scrape, skenario, dan pesan yang disusun sistem. Klik panduan untuk menyisipkan judulnya.</p>'+
   '<div class="proj-chips">'+chips+"</div>"+
   '<textarea id="projBrief" class="proj-brief" placeholder="Latar belakang:\\nProduk atau program:\\nKeunggulan:\\nSiapa sasaran dan masalah mereka:\\nPenawaran:\\nBatasan yang tidak boleh dilanggar:\\nNada bicara:\\nClosing dianggap berhasil bila:">'+esc(p.brief)+"</textarea>"+
   '<div class="proj-actions"><button type="button" class="plain" id="projBriefExample">Isi contoh brief</button><span class="muted" id="projBriefCount"></span></div>'+
   '<label>Data pendukung, bila ada</label>'+
-  '<p class="muted">Dokumen, gambar, video, dan link tidak wajib. Data ini membantu sistem memahami produk, sasaran, dan cara bicara yang benar.</p>'+
   '<div class="proj-support" id="projDropZone"><b>Tarik berkas ke sini, atau pilih dari perangkat</b>'+
   '<div class="proj-actions"><button type="button" class="plain" data-proj-pick="doc">Tambah dokumen</button>'+
   '<button type="button" class="plain" data-proj-pick="image">Tambah gambar</button>'+
@@ -917,17 +915,15 @@ function projStep1Html(){
   '<div id="projAttachList">'+atts+"</div>"+
   '<div class="proj-linkrow"><input type="text" id="projLinkInput" placeholder="Tempel link, contoh https://contoh.id/program" aria-label="Link data pendukung">'+
   '<button type="button" class="plain" id="projAddLink">Tambah link</button></div>'+links+
-  '<label class="proj-agree"><input type="checkbox" id="projAllowLinks"'+(p.allowLinks?" checked":"")+'><span>Saya izinkan sistem membaca link di atas untuk menyusun rencana. Tanpa centang ini, link hanya disimpan sebagai catatan dan tidak dibaca.</span></label></div>'+
-  '<div class="proj-privacy"><span>●</span><span><b>Privasi Anda.</b> Berkas tetap di perangkat Anda dan hanya dipakai untuk project ini.</span></div>'+
+  '<label class="proj-agree"><input type="checkbox" id="projAllowLinks"'+(p.allowLinks?" checked":"")+'><span>Saya izinkan sistem membaca link di atas untuk menyusun rencana.</span></label></div>'+
   '<div class="proj-understood"><h3>Ringkasan yang dipahami sistem</h3>'+
-  '<p class="muted">Hasil membaca brief dan data pendukung. Periksa dan ubah bila keliru. Ringkasan ini dipakai menyusun kriteria scrape, skenario perilaku, dan pesan campaign.</p>'+
   '<div class="proj-grid2">'+
   '<div><label for="projSumGoal">Tujuan</label><textarea id="projSumGoal">'+esc(p.summary.goal)+"</textarea></div>"+
   '<div><label for="projSumAudience">Sasaran</label><textarea id="projSumAudience">'+esc(p.summary.audience)+"</textarea></div>"+
   '<div><label for="projSumOffer">Penawaran</label><textarea id="projSumOffer">'+esc(p.summary.offer)+"</textarea></div>"+
   '<div><label for="projSumLimits">Batasan</label><textarea id="projSumLimits">'+esc(p.summary.limits)+"</textarea></div></div>"+
   '<div class="proj-actions"><button type="button" class="plain" id="projRefreshSummary">Perbarui ringkasan dari brief</button></div></div>'+
-  '<div class="proj-quick"><p><b>Jalan cepat.</b> Isi tujuan dan skenario standar, langsung ke tinjauan. Persetujuan Anda tetap wajib.</p>'+
+  '<div class="proj-quick">'+
   '<button type="button" class="plain" id="projQuick">Isi otomatis, langsung tinjau</button></div>'+
   '<div class="proj-actions"><button type="button" class="plain" id="projSaveDraft">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projToStep2">Lanjut ke skenario</button></div></section>';
@@ -941,7 +937,6 @@ function projEditorHtml(){
   if(s.campaign&&campaigns.indexOf(s.campaign)<0)campaigns.push(s.campaign);
   function opt(v,label,cur){return '<option value="'+esc(v)+'"'+(v===cur?" selected":"")+">"+esc(label)+"</option>"}
   return '<div class="proj-editor" id="projEditor"><h3>'+esc(projectEditor.index>=0?"Ubah kartu: "+projScenarioLabel(s):"Buat kartu baru")+"</h3>"+
-  '<p class="muted">Tulis aturan dengan bahasa sehari hari. Kartu tersimpan dalam urutan prioritas dan bisa diseret, dinonaktifkan, diubah, atau dihapus.</p>'+
   '<div class="proj-sentence" id="projLiveSentence" aria-live="polite">'+esc(projSentence(s))+"</div>"+
   '<label for="projCardName">Nama kartu</label><input id="projCardName" type="text" placeholder="Contoh: Tanya stok langsung dibantu" value="'+esc(s.label)+'">'+
   '<div class="proj-grid2"><div>'+
@@ -950,7 +945,7 @@ function projEditorHtml(){
   opt("score","Nilai keseriusan lead mencapai angka tertentu",s.trigger)+opt("silent","Lead diam dan masuk kelompok sapa ulang",s.trigger)+
   opt("custom","Kondisi lain yang saya tentukan sendiri",s.trigger)+"</select>"+
   '<div id="projCustomTriggerField"'+(s.trigger==="custom"?"":" hidden")+'><label for="projCustomTrigger">Kondisi bebas Anda</label><textarea id="projCustomTrigger" placeholder="Contoh: lead bertanya stok, harga, atau jadwal">'+esc(s.customTrigger)+"</textarea></div>"+
-  '<div id="projScoreField"'+(s.trigger==="score"?"":" hidden")+'><label for="projScore">Angka keseriusan minimal</label><input id="projScore" type="number" min="0" max="100" value="'+s.score+'"><p class="muted">Makin tinggi, makin serius. Dihitung dari kecocokan, kontak, dan aktivitas.</p></div>'+
+  '<div id="projScoreField"'+(s.trigger==="score"?"":" hidden")+'><label for="projScore">Angka keseriusan minimal</label><input id="projScore" type="number" min="0" max="100" value="'+s.score+'"></div>'+
   '<div id="projDaysField"'+(s.trigger==="silent"?"":" hidden")+'><label for="projDays">Diam selama berapa hari</label><input id="projDays" type="number" min="1" max="90" value="'+s.days+'"></div>'+
   '<label for="projExtra">Syarat tambahan, bila ada</label><input id="projExtra" type="text" placeholder="Contoh: hanya wilayah Surabaya" value="'+esc(s.extraCondition)+'">'+
   "</div><div>"+
@@ -967,7 +962,6 @@ function projEditorHtml(){
   "</div></div>"+
   '<label for="projCardMessage">Pesan atau catatan tindakan</label><textarea id="projCardMessage" placeholder="Catatan yang membantu tindakan ini dijalankan dengan benar.">'+esc(s.message)+"</textarea>"+
   '<label for="projGuardrail">Batasan pengaman</label><textarea id="projGuardrail">'+esc(s.guardrail)+"</textarea>"+
-  '<div class="proj-guardrail"><b>Pengaman tetap berlaku.</b> Aturan buatan sendiri tidak boleh mengirim tanpa persetujuan, mengabaikan opt out, memaksa, menipu, atau mengambil data pribadi tanpa izin. Aturan seperti itu ditolak dengan alasan plain.</div>'+
   '<p class="err" id="projEditorErr" role="alert" hidden></p>'+
   '<div class="proj-actions"><button type="button" class="primary proj-primary" id="projSaveCard">'+(projectEditor.index>=0?"Simpan perubahan kartu":"Simpan kartu")+'</button>'+
   '<button type="button" class="plain" id="projCancelCard">Batal</button></div></div>';
@@ -991,11 +985,10 @@ function projStep2Html(){
   }).join("");
   var full=p.scenarios.length>=20;
   return '<section class="card proj-card"><h2>2. Bagaimana perilaku sistem?</h2>'+
-  '<p class="muted">Susun minimal 3 skenario aktif dan maksimal 20 kartu. Seret pegangan kartu untuk menentukan urutan prioritas, atau pakai tombol panah. <b>'+active+" aktif dari "+p.scenarios.length+" kartu.</b></p>"+
-  '<div class="proj-priority-note"><b>Urutan 1 dicoba lebih dulu.</b> Bila syaratnya tidak terpenuhi atau tindakannya tidak bisa jalan, sistem lanjut ke urutan 2, 3, dan seterusnya sampai 20. Kartu yang dinonaktifkan dilewati dan tidak ikut hitungan prioritas.</div>'+
+  '<p class="muted"><b>'+active+" aktif dari "+p.scenarios.length+" kartu.</b></p>"+
   '<div aria-label="Kartu skenario menurut urutan prioritas">'+cards+"</div>"+
   projEditorHtml()+
-  '<button type="button" class="proj-create" id="projCreateCard"'+(full?" disabled":"")+'><b>＋ Buat kartu baru</b><span>'+(full?"Maksimal 20 kartu. Hapus satu kartu dulu untuk membuat aturan baru.":"Buat aturan Anda sendiri yang belum ditetapkan sistem. Nama, kondisi, tindakan, sasaran, dan pengamannya Anda tentukan.")+"</span></button>"+
+  '<button type="button" class="proj-create" id="projCreateCard"'+(full?" disabled":"")+'><b>＋ Buat kartu baru</b><span>'+(full?"Maksimal 20 kartu.":"")+"</span></button>"+
   '<div class="proj-actions"><button type="button" class="plain" id="projBack1">Kembali</button>'+
   '<button type="button" class="plain" id="projSaveDraft2">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projToStep3">Lanjut ke tinjauan</button></div></section>';
@@ -1007,7 +1000,7 @@ function projSummaryBlocksHtml(plan){
   var support=(p.attachments.length||p.links.length)?
     esc(p.attachments.map(function(a){return projKindLabel(a)+" "+a.name}).concat(p.links.map(function(l){return "Link "+l.url})).join(". "))+
     ". Link "+(p.allowLinks?"boleh dibaca sistem.":"hanya catatan, tidak dibaca."):
-    "Tidak ada data pendukung, dan itu tidak apa apa.";
+    "Tidak ada data pendukung.";
   var priority=active.length?active.map(function(s,i){
       return "<b>Prioritas "+(i+1)+", "+esc(projScenarioLabel(s))+(s.custom?" (buatan sendiri)":"")+".</b> "+esc(projSentence(s))+" Pengaman: "+esc(s.guardrail);
     }).join("<br>")+"<br>Urutan 1 dicoba lebih dulu. Bila syarat tidak terpenuhi atau tindakan tidak bisa jalan, sistem fallback ke urutan berikutnya."+
@@ -1038,20 +1031,18 @@ function projStep3Html(){
       plan.scenarios.filter(function(s){return s.active===false}).length+" kartu nonaktif. Brief "+plan.brief.length+
       " karakter, "+plan.attachments.length+" berkas, "+plan.links.length+" link.</p></div>";
     }
-    diff='<div class="proj-diff">'+side("Sebelum, rencana yang sedang jalan",old)+side("Sesudah, draf revisi Anda",now)+"</div>";
+    diff='<div class="proj-diff">'+side("Sebelum",old)+side("Sesudah",now)+"</div>";
   }
   return '<section class="card proj-card"><h2>3. Periksa rencana Anda</h2>'+
-  '<p class="muted">Ini rencana lengkapnya dalam bahasa sehari hari. Anda tetap bisa mengubahnya nanti, perubahan perlu persetujuan lagi.</p>'+
   projSummaryBlocksHtml(projectPlan)+diff+
-  '<div class="proj-privacy"><span>●</span><span><b>Aman, Anda tetap memegang kendali.</b> Tidak ada pesan terkirim dari persetujuan ini. Batch pertama campaign selalu menunggu persetujuan Anda. Lead yang berhenti atau menolak tidak pernah dikirimi.</span></div>'+
-  '<label class="proj-agree"><input type="checkbox" id="projAgree"'+(projectAgree?" checked":"")+'><span>Saya paham rencana ini menjadi aturan project. Scrape, campaign, dan follow up berjalan mengikuti skenario di atas.</span></label>'+
+  '<label class="proj-agree"><input type="checkbox" id="projAgree"'+(projectAgree?" checked":"")+'><span>Saya paham rencana ini menjadi aturan project.</span></label>'+
   '<div class="proj-actions"><button type="button" class="plain" id="projBack2">Kembali mengubah</button>'+
   '<button type="button" class="plain" id="projSaveDraft3">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projApprove">'+(revision?"Setujui revisi rencana":"Setujui rencana")+"</button></div></section>";
 }
 function projStep4Html(){
   if(projectLock){
-    return '<section class="card proj-card"><h2>4. Jalankan</h2><p class="err">Langkah Jalankan terkunci. Setujui rencana di langkah 3 Tinjau dulu, sesudah itu Database, Campaign, dan Chat terbuka.</p>'+
+    return '<section class="card proj-card"><h2>4. Jalankan</h2><p class="err">Langkah Jalankan terkunci.</p>'+
     '<div class="proj-actions"><button type="button" class="primary proj-primary" id="projGoReview">Ke langkah Tinjau</button></div></section>';
   }
   var c=(projectState&&projectState.counts)||{};
@@ -1064,7 +1055,6 @@ function projStep4Html(){
     [count(["drafts","draftCount","draftsPending"]),"Draf menunggu persetujuan","Draf pesan yang menunggu Anda"]
   ];
   return '<section class="card proj-card"><h2>4. Jalankan</h2>'+
-  '<p class="muted">Rencana sudah disetujui. Angka di bawah hitungan nyata saat ini, bukan contoh.</p>'+
   '<div class="proj-counts">'+stages.map(function(s){return '<div class="proj-count"><span class="n">'+s[0]+'</span><span class="t">'+esc(s[1])+'</span><span class="d">'+esc(s[2])+"</span></div>"}).join("")+"</div>"+
   '<div class="proj-actions"><button type="button" class="plain" data-proj-open="database">Buka Database</button>'+
   '<button type="button" class="plain" data-proj-open="campaign">Buka Campaign</button>'+
@@ -1079,8 +1069,8 @@ function paintProject(){
   var oldWrap=document.querySelector(".proj-wrap");
   var scroll=oldWrap?oldWrap.scrollTop:0;
   var p=projActiveProject(),revision=projIsRevision();
-  var statusText=projectLock?(p?"Rencana belum disetujui":"Belum ada project"):revision?"Draf revisi, rencana lama tetap jalan":"Rencana disetujui";
-  var statusSub=projectLock?"Database, Campaign, Chat masih terkunci":revision?"Setujui revisi di langkah 3 agar berlaku":"Database, Campaign, Chat terbuka";
+  var statusText=projectLock?(p?"Rencana belum disetujui":"Belum ada project"):revision?"Draf revisi":"Rencana disetujui";
+  var statusSub=projectLock?"Database, Campaign, Chat masih terkunci":revision?"":"Database, Campaign, Chat terbuka";
   var projects=(projectState&&projectState.projects)||[];
   var selector=projects.length?
     '<select id="projSelector" aria-label="Pilih project">'+projects.map(function(x){
@@ -1089,21 +1079,20 @@ function paintProject(){
       return '<option value="'+esc(x.id)+'"'+(x.id===projActiveId()?" selected":"")+">"+esc(name)+" · "+st+"</option>";
     }).join("")+"</select>":
     '<select id="projSelector" aria-label="Pilih project" disabled><option>Belum ada project</option></select>';
-  var labels=[["Tujuan","Apa yang dicapai"],["Skenario","Perilaku Jika maka"],["Tinjau","Setujui rencana"],["Jalankan","Scrape sampai closing"]];
+  var labels=["Tujuan","Skenario","Tinjau","Jalankan"];
   var steps=labels.map(function(l,i){
     var n=i+1,dis=n===4&&projectLock;
     return '<button type="button" class="proj-stepbtn'+(projectStep===n?" active":"")+'" data-proj-step="'+n+'"'+(dis?" disabled":"")+
-    ' aria-current="'+(projectStep===n?"step":"false")+'">'+n+". "+l[0]+"<small>"+(dis?"Terbuka sesudah rencana disetujui":l[1])+"</small></button>";
+    ' aria-current="'+(projectStep===n?"step":"false")+'">'+n+". "+l+(dis?"<small>Terbuka sesudah rencana disetujui</small>":"")+"</button>";
   }).join("");
   var body=projectStep===1?projStep1Html():projectStep===2?projStep2Html():projectStep===3?projStep3Html():projStep4Html();
   $("page").innerHTML='<div class="proj-wrap"><div class="proj-head"><div><h2 class="proj-title">Project</h2>'+
-  '<p class="muted">Tentukan tujuan dan perilaku dulu. Scrape, campaign, dan follow up terbuka sesudah rencana Anda setujui.</p></div>'+
+  '</div>'+
   '<div class="proj-status"><b>'+esc(statusText)+"</b><span>"+esc(statusSub)+"</span></div></div>"+
   '<div class="proj-selector"><label for="projSelector">Project aktif</label>'+selector+
   '<button type="button" class="plain" id="projNew">Buat Project baru</button></div>'+
   '<div class="proj-steps">'+steps+"</div>"+
   (projectLockedNotice?'<div class="proj-warn" role="alert"><b>'+esc(projectLockedNotice)+"</b></div>":"")+
-  (revision?'<div class="proj-warn"><b>Anda sedang mengubah rencana.</b> Rencana lama tetap berlaku sampai revisi Anda setujui di langkah 3. Pesan yang sudah terkirim tidak berubah. Database, Campaign, dan Chat tetap terbuka.</div>':"")+
   (projectLoadError?'<div class="proj-warn"><b>Data Project belum bisa dimuat: '+esc(plainError(projectLoadError))+'.</b> Isian di layar tetap bisa diperiksa. <button type="button" class="plain" id="projRetryLoad">Coba lagi</button></div>':"")+
   '<p id="projMsg" class="'+esc(projectMsgClass)+'" aria-live="polite">'+esc(projectMsg)+"</p>"+body+"</div>";
   wireProject();
@@ -1552,7 +1541,7 @@ async function renderDashboard(){
     return '<div><b>'+esc(p.name)+'</b> <span class="muted">'+esc(p.channel)+" · "+p.total+' penerima</span><div class="stack">'+
     ["cold","warm","hot"].map(function(s){return '<div title="'+stageLabels[s]+" "+p.stages[s]+'" style="background:'+stageColors[s]+";width:"+(p.stages[s]/total*100)+'%"></div>'}).join("")+"</div>"+
     '<span class="muted">Cold '+p.stages.cold+" · Warm "+p.stages.warm+" · Hot "+p.stages.hot+"</span></div>";
-  }).join(""):(projectLock?emptyHtml("Rencana Project belum disetujui. Tentukan tujuan dan skenario dulu, Database Campaign Chat terbuka sesudah rencana disetujui.","goProjectEmpty","Buka Project"):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database"));
+  }).join(""):(projectLock?emptyHtml("Rencana Project belum disetujui.","goProjectEmpty","Buka Project"):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database"));
   var maxDb=Math.max(1,...r.databasesByProject.map(function(d){return d.leadCount}));
   var databases=r.databasesByProject.length?r.databasesByProject.map(function(d){
     return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:#a5d8ff;width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
