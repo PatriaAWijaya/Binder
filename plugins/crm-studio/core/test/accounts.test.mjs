@@ -588,6 +588,7 @@ test("repair pairing: QR wait, compare, switch, resolver, rollback, old never de
   assert.ok(html.includes("Pairing ulang untuk nama kontak"));
   assert.ok(html.includes("data-acct-repair") && html.includes("data-repair-wa"));
   assert.ok(html.includes("Beralih ke sesi baru") && html.includes("Batalkan pairing ulang"));
+  assert.ok(html.includes("Muat QR lagi") && html.includes("pollQr(accountId)"));
 });
 
 test("repair pairing: cancel while waiting and identity mismatch never switch", async () => {

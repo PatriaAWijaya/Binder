@@ -276,10 +276,10 @@ function repairPanelHtml(accountId,repair,prefix){
   var actions="";
   if(repair.state==="ready_to_switch")actions='<button class="primary" type="button" data-repair-switch="'+accountId+'" data-repair-prefix="'+prefix+'">Beralih ke sesi baru</button>';
   if(repair.state==="no_improvement"||repair.state==="identity_mismatch"||repair.state==="cleanup_pending"||repair.state==="rolled_back")
-    actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Periksa lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Hapus sesi baru</button>';
+    actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Muat QR lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Hapus sesi baru</button>';
   else if(repair.state==="switched")actions='<button class="plain" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Kembali ke sesi lama</button>';
   else if(repair.state==="waiting_qr"||repair.state==="syncing"||repair.state==="preparing")
-    actions='<button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Batalkan pairing ulang</button>';
+    actions='<button class="plain" type="button" data-repair-status="'+accountId+'" data-repair-prefix="'+prefix+'">Muat QR lagi</button><button class="plain danger" type="button" data-repair-cancel="'+accountId+'" data-repair-prefix="'+prefix+'">Batalkan pairing ulang</button>';
   return '<div id="'+id+'" aria-live="polite"><p><b>'+esc(repair.verdict||"Pairing ulang berjalan.")+'</b></p>'+
     (repair.state==="waiting_qr"?'<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat. QR diperbarui otomatis.</p><div data-repair-qr="'+accountId+'"></div>':"")+
     actions+'</div>';
@@ -1404,7 +1404,7 @@ async function renderSetting(){
     chan.accounts.map(function(a){
       var actions="";
       if(a.overLimit)actions='<p class="err">'+esc(a.nextStep)+"</p>";
-      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button>'+(a.connected?'<button class="plain" data-repair-wa="'+a.id+'">Pairing ulang untuk nama kontak</button>':"")+'<button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>'+(a.connected?repairPanelHtml(a.id,a.repair,"repairBoxSet"):"");
+      else if(channelTab==="whatsapp")actions='<div id="qrBox-'+a.id+'"></div><button class="plain" data-link-wa="'+a.id+'">Tautkan WhatsApp</button>'+'<button class="plain" data-repair-wa="'+a.id+'">Pairing ulang untuk nama kontak</button>'+'<button class="plain danger" data-unlink-wa="'+a.id+'">Putuskan tautan</button><p id="waMsg-'+a.id+'"></p>'+repairPanelHtml(a.id,a.repair,"repairBoxSet");
       else if(channelTab==="telegram")actions='<label for="tgToken-'+a.id+'">Token bot Telegram</label><input id="tgToken-'+a.id+'" type="password" placeholder="'+(a.tokenSet?"Token tersimpan, isi untuk mengganti":"Tempel token dari BotFather")+'"><button class="plain" data-save-tg="'+a.id+'">Simpan token Telegram</button><button class="plain" data-test-tg="'+a.id+'">Tes koneksi Telegram</button><p id="tgMsg-'+a.id+'"></p>';
       else if(channelTab==="google")actions=
         '<details><summary>Panduan Google Cloud</summary><p class="muted">1. Buka Google Cloud Console, buat proyek. 2. Aktifkan Gmail API, Drive API, Docs API, Sheets API, Calendar API, People API. 3. OAuth consent screen: External, tambahkan emailmu sebagai test user, atau Publish untuk produksi. 4. Credentials, Create OAuth client ID, tipe Desktop app. Untuk tipe Web, daftarkan redirect URI persis: '+esc(r.googleRedirectUri||"")+' 5. Salin Client ID dan Secret ke form ini. Secret tersegel di perangkat, tidak tampil lagi.</p></details>'+
@@ -1563,24 +1563,31 @@ async function renderSetting(){
     var box=$("qrBox-"+accountId),msg=$("waMsg-"+accountId);
     if(!box)return;
     if(res.connected){box.innerHTML='<p class="ok">WhatsApp terhubung.</p>';return}
-    if(res.qr)box.innerHTML='<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat.</p><img class="qr" alt="Kode QR tautan WhatsApp" src="'+res.qr+'">';
+    box.innerHTML=(res.qr?'<p>Scan QR ini dengan WhatsApp di ponsel: Pengaturan, Perangkat tertaut, Tautkan perangkat. QR diperbarui otomatis.</p><img class="qr" alt="Kode QR tautan WhatsApp" src="'+res.qr+'">':'<p class="err">'+esc(res.reason||"QR belum muncul.")+'</p>')+'<button class="plain" type="button" data-qr-reload="'+accountId+'">Muat QR lagi</button>';
+    var reload=box.querySelector("[data-qr-reload]");
+    if(reload)reload.onclick=async function(){showQr(accountId,await api("/v1/setting/whatsapp/qr?accountId="+encodeURIComponent(accountId),{timeout:90000}))};
     if(msg)msg.textContent=res.label||"Menunggu scan QR dari ponsel.";
+  }
+  function pollQr(accountId){
+    if(qrTimer)clearInterval(qrTimer);
+    qrTimer=setInterval(async function(){
+      var q=await api("/v1/setting/whatsapp/qr?accountId="+encodeURIComponent(accountId),{timeout:90000});
+      if(q.connected){clearInterval(qrTimer);qrTimer=null;renderSetting();return}
+      showQr(accountId,q);
+    },3000);
   }
   document.querySelectorAll("button[data-link-wa]").forEach(function(b){b.onclick=async function(){
     var accountId=b.dataset.linkWa;
     $("waMsg-"+accountId).textContent="Menyiapkan WhatsApp…";
-    var res=await api("/v1/setting/whatsapp/link",{method:"POST",body:{accountId:accountId},timeout:90000});
-    if(res.error||res.ok===false){$("waMsg-"+accountId).textContent="Gagal: "+(res.reason||plainError(res.error||""));$("waMsg-"+accountId).className="err";return}
+    var res=await api("/v1/setting/whatsapp/link",{method:"POST",body:{accountId:accountId},timeout:120000});
     showQr(accountId,res);
-    if(qrTimer)clearInterval(qrTimer);
-    qrTimer=setInterval(async function(){
-      var q=await api("/v1/setting/whatsapp/qr?accountId="+encodeURIComponent(accountId));
-      if(q.connected){clearInterval(qrTimer);qrTimer=null;renderSetting();return}
-      if(q.qr)showQr(accountId,q);
-    },3000);
+    if(!res.connected)pollQr(accountId);
   }});
+  (chan.accounts||[]).filter(function(a){return channelTab==="whatsapp"&&a.state==="waiting_qr"}).forEach(function(a){
+    api("/v1/setting/whatsapp/qr?accountId="+encodeURIComponent(a.id),{timeout:90000}).then(function(res){showQr(a.id,res);if(!res.connected)pollQr(a.id)});
+  });
   document.querySelectorAll("button[data-repair-wa]").forEach(function(b){b.onclick=function(){startRepair("repairBoxSet",b.dataset.repairWa,renderSetting)}});
-  (chan.accounts||[]).filter(function(a){return channelTab==="whatsapp"&&a.connected&&a.repair}).forEach(function(a){
+  (chan.accounts||[]).filter(function(a){return channelTab==="whatsapp"&&a.repair}).forEach(function(a){
     var show=wireRepairPanel("repairBoxSet",a.id,renderSetting);
     if(["waiting_qr","syncing","preparing"].includes(a.repair.state))
       api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:a.id},timeout:180000}).then(function(res){if(show)show(res)});
