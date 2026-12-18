@@ -318,7 +318,7 @@ export class WahaManager {
     const enc = encodeURIComponent(session);
     const [contactsRes, groupsRes, channelsRes] = await Promise.all([
       this.#requestResult(`/api/contacts/all?session=${enc}`),
-      this.#requestResult(`/api/${enc}/groups?exclude=participants`),
+      this.#requestResult(`/api/${enc}/groups`),
       this.#requestResult(`/api/${enc}/channels`),
     ]);
     let contacts = [];
@@ -348,6 +348,30 @@ export class WahaManager {
       : [];
     if (!groupsRes.ok)
       errors.groups = "Daftar grup WhatsApp gagal dibaca. Periksa tautan WhatsApp lalu sinkronkan lagi.";
+    // Address-book contacts only accumulate after the store is enabled.
+    // Group participants are the other real contact source of the linked
+    // account, merged by phone with their source labelled.
+    const byPhone = new Map();
+    for (const contact of contacts) {
+      const key = contact.phone || contact.id;
+      if (key && !byPhone.has(key)) byPhone.set(key, contact);
+    }
+    for (const group of groupsRaw) {
+      for (const participant of group.participants ?? []) {
+        const phone = String(participant.phoneNumber ?? "").replace(/\D/g, "");
+        if (!phone || byPhone.has(phone)) continue;
+        byPhone.set(phone, {
+          id: String(participant.id ?? `${phone}@c.us`),
+          name: "",
+          phone,
+          email: "",
+          handle: "",
+          source: "whatsapp_group_participant",
+          admin: Boolean(participant.admin),
+        });
+      }
+    }
+    contacts = [...byPhone.values()];
     const groups = groupsRaw
       .map((g) => ({
         id: String(g.id ?? ""),

@@ -124,7 +124,17 @@ test("WAHA new session enables NOWEB store and existing session migrates without
     if (path.includes("/restart")) return json({ ok: true });
     if (path.includes("/api/contacts/all")) return json([{ id: "6281200001111@c.us", name: "Kontak Satu" }]);
     if (path.includes("/groups"))
-      return json({ "120363@g.us": { id: "120363@g.us", subject: "Grup Sintetis", size: 3 } });
+      return json({
+        "120363@g.us": {
+          id: "120363@g.us",
+          subject: "Grup Sintetis",
+          size: 3,
+          participants: [
+            { id: "6281200001111@c.us", phoneNumber: "6281200001111" },
+            { id: "6281200002222@c.us", phoneNumber: "6281200002222", admin: true },
+          ],
+        },
+      });
     if (path.includes("/channels")) return json([]);
     return json({}, false, 404);
   };
@@ -135,7 +145,7 @@ test("WAHA new session enables NOWEB store and existing session migrates without
   Object.defineProperty(waha, "running", { get: () => true });
   Object.defineProperty(waha, "baseUrl", { get: () => "http://127.0.0.1:9" });
   const directory = await waha.directory();
-  assert.equal(directory.contacts.length, 1);
+  assert.equal(directory.contacts.length, 2);
   assert.equal(directory.groups.length, 1);
   assert.equal(directory.channels.length, 0);
   assert.equal(config.noweb.store.enabled, true);
