@@ -76,11 +76,16 @@ import { JsonStore } from "./store.mjs";
 import {
   analyticsVerdict,
   assignVariant,
+  assignVariantIndex,
+  campaignPreviewHash,
   channelHealth,
   classifyReply,
   leadContactKeys,
+  normalizeCampaignMessage,
   normalizeSegmentRule,
   normalizeSequenceSteps,
+  parseCampaignVariant,
+  parseCampaignVariants,
   REPLY_CLASS_LABELS,
   priorityQueue as rankPriorityQueue,
   replyStageAndTask,
@@ -3551,6 +3556,188 @@ Lead: ${JSON.stringify(summary)}`,
     return { restored: true };
   }
 
+  async generateCampaignVariants({ brief = "", regenerateIndex = null, currentVariants = [] } = {}) {
+    const cleanBrief = String(brief ?? "")
+      .trim()
+      .slice(0, 4000);
+    if (!cleanBrief)
+      throw Object.assign(new Error("campaign_brief_missing"), {
+        plainMessage: "Isi brief untuk AI dulu.",
+      });
+    const index = regenerateIndex == null ? null : Math.max(0, Math.min(4, Math.floor(Number(regenerateIndex) || 0)));
+    const existing = (Array.isArray(currentVariants) ? currentVariants : [])
+      .slice(0, 5)
+      .map((variant) => String(variant?.text ?? variant ?? "").trim())
+      .filter(Boolean);
+    const system =
+      "Tulis varian pesan campaign Bahasa Indonesia yang sopan, singkat, jelas, tanpa klaim palsu, tanpa markdown. " +
+      "Pakai placeholder {name} untuk nama penerima bila sapaan personal cocok. Jangan mengarang harga, diskon, stok, atau janji yang tidak ada di brief.";
+    const prompt =
+      index == null
+        ? `Brief campaign dari user:\n${cleanBrief}\n\nBuat tepat 5 varian pesan yang berbeda sudut kalimatnya. Balas hanya JSON valid bentuk {"variants":[{"text":"..."},{"text":"..."},{"text":"..."},{"text":"..."},{"text":"..."}]}.`
+        : `Brief campaign dari user:\n${cleanBrief}\n\nVarian lain yang sudah ada:\n${existing.map((text, i) => `${i + 1}. ${text}`).join("\n") || "-"}\n\nBuat satu varian pengganti untuk Varian ${index + 1}, berbeda dari varian lain. Balas hanya JSON valid bentuk {"text":"..."}.`;
+    let result;
+    try {
+      result = await this.providerGenerate("campaign_variants", system, prompt, index == null ? 1800 : 500);
+    } catch (error) {
+      await this.#update((data) =>
+        this.#audit(data, "campaign_variants_generation_failed", {
+          error: error.message,
+          regenerateIndex: index,
+        }),
+      ).catch(() => {});
+      throw error;
+    }
+    let variants;
+    try {
+      variants = index == null ? parseCampaignVariants(result.text, 5) : [parseCampaignVariant(result.text, index)];
+    } catch (error) {
+      await this.#update((data) =>
+        this.#audit(data, "campaign_variants_generation_failed", {
+          error: error.message,
+          regenerateIndex: index,
+        }),
+      ).catch(() => {});
+      throw Object.assign(error, {
+        plainMessage:
+          "AI belum memberi varian yang valid. Tidak ada varian yang dibuat. Coba lagi atau lanjut Tulis Pesan Manual.",
+      });
+    }
+    await this.#update((data) =>
+      this.#audit(data, "campaign_variants_generated", {
+        count: variants.length,
+        regenerateIndex: index,
+        provider: result.provider,
+        model: result.model,
+      }),
+    );
+    return {
+      variants,
+      provider: result.provider,
+      model: result.model,
+      brief: cleanBrief,
+    };
+  }
+
+  #campaignDraft(input = {}) {
+    const segment = input.segmentId ? this.data.segments.find((item) => item.id === input.segmentId) : null;
+    const segmentIds = segment ? this.#segmentView(segment).leadIds : [];
+    const ids = [...new Set(input.leadIds ?? segmentIds)].filter((id) =>
+      this.data.leads.some((lead) => lead.id === id && !lead.deletedAt),
+    );
+    const message = normalizeCampaignMessage(input.message ?? {}, input.template ?? "");
+    const followSteps = normalizeSequenceSteps(input.followSteps ?? []);
+    const steps =
+      input.message && message.selectedVariants.length
+        ? normalizeSequenceSteps([
+            {
+              type: "message",
+              text: message.selectedVariants[0].text,
+              variants: message.selectedVariants,
+            },
+            ...followSteps,
+          ])
+        : normalizeSequenceSteps(input.steps ?? []);
+    const channelAccount = this.accounts().find((account) => account.id === input.channel) ?? null;
+    const channel = channelAccount?.channel ?? String(input.channel ?? "whatsapp");
+    return { segment, ids, message, steps, channel, channelAccount };
+  }
+
+  previewCampaign(input = {}) {
+    const draft = this.#campaignDraft(input);
+    const leads = draft.ids.map((id) => this.data.leads.find((lead) => lead.id === id)).filter(Boolean);
+    const eligible = leads.filter(
+      (lead) => !["blokir", "tidak_valid"].includes(lead.stage) && leadHasContact(lead) && !this.#isSuppressed(lead),
+    );
+    const sample = eligible[0] ?? leads[0] ?? null;
+    const maskName = (name) => {
+      const clean = String(name ?? "").trim();
+      return clean ? `${clean.slice(0, 1)}***` : "Bapak/Ibu";
+    };
+    const maskContact = (lead) => {
+      if (!lead) return "-";
+      if (lead.phone) {
+        const digits = String(lead.phone).replace(/\D/g, "");
+        return digits.length > 7 ? `+${digits.slice(0, 3)}•••${digits.slice(-4)}` : "Nomor tersamar";
+      }
+      return lead.email ? maskEmail(lead.email) : "-";
+    };
+    const link = String(input.link ?? "").trim();
+    const mediaName = String(input.media?.filename ?? "").trim();
+    const errors = [];
+    if (!String(input.name ?? "").trim()) errors.push("Isi Nama Campaign dulu.");
+    if (!draft.segment && !input.leadIds?.length) errors.push("Pilih database penerima dulu.");
+    if (!leads.length) errors.push("Database penerima masih kosong.");
+    if (!eligible.length) errors.push("Tidak ada penerima layak kirim. Periksa kontak, status Blokir, dan opt-out.");
+    if (!draft.channelAccount?.connected) errors.push("Channel pengirim belum terhubung.");
+    if (draft.message.mode === "ai" && !draft.message.brief) errors.push("Isi brief untuk AI dulu.");
+    if (draft.message.mode === "ai" && draft.message.variants.length !== 5)
+      errors.push("Generate Varian Pesan 1 sampai 5 dulu.");
+    if (!draft.message.selectedVariants.length)
+      errors.push(draft.message.mode === "ai" ? "Pilih minimal satu varian pesan." : "Tulis pesan manual dulu.");
+    if (link && !/^https?:\/\/\S+$/i.test(link)) errors.push("Link harus diawali http:// atau https://.");
+    const queue = this.queueSettings();
+    const schedule = draft.steps.map((step, index) => ({
+      stepIndex: index,
+      type: step.type,
+      label:
+        step.type === "wait"
+          ? `Tunggu ${step.waitDays} hari${step.waitHours ? ` ${step.waitHours} jam` : ""}`
+          : step.type === "task"
+            ? `Tugas manual: ${step.taskTitle}`
+            : index === 0
+              ? "Pesan pertama sesudah persetujuan batch pertama"
+              : `Pesan lanjutan: ${step.text}`,
+    }));
+    const preview = {
+      valid: errors.length === 0,
+      errors,
+      name: String(input.name ?? "").trim(),
+      mode: draft.message.mode,
+      brief: draft.message.brief,
+      channel: draft.channel,
+      channelLabel: draft.channelAccount
+        ? `${draft.channelAccount.name} — ${draft.channelAccount.label}`
+        : draft.channel,
+      databaseName: draft.segment?.name ?? "Penerima terpilih",
+      recipientCount: leads.length,
+      eligibleCount: eligible.length,
+      excludedCount: Math.max(0, leads.length - eligible.length),
+      sampleRecipient: sample ? { name: maskName(sample.name), contact: maskContact(sample) } : null,
+      variants: draft.message.selectedVariants.map((variant) => ({
+        id: variant.id,
+        label: variant.label,
+        text:
+          this.#render(variant.text, sample ?? { name: "Bapak/Ibu", city: "", category: "" }) +
+          (link ? `\n${link}` : ""),
+      })),
+      link,
+      media: mediaName ? { filename: mediaName } : null,
+      schedule,
+      guardrails: [
+        "Batch pertama selalu menunggu persetujuan manusia sebelum terkirim.",
+        "Lead Blokir dan opt-out tidak dikirimi.",
+        `Jam tenang ${queue.quietStart.replace(":", ".")} sampai ${queue.quietEnd.replace(":", ".")} WIB.`,
+        `Interval antar pesan ${queue.intervalMinSeconds} sampai ${queue.intervalMaxSeconds} detik.`,
+        this.data.killSwitch ? "Jeda semua pengiriman sedang aktif." : "Jeda semua pengiriman mati.",
+      ],
+    };
+    preview.hash = campaignPreviewHash({
+      name: preview.name,
+      segmentId: input.segmentId ?? null,
+      leadIds: draft.ids,
+      channel: input.channel ?? draft.channel,
+      message: draft.message,
+      link,
+      mediaName,
+      steps: draft.steps,
+      autoSendApproved: Boolean(input.autoSendApproved),
+      recipientCount: preview.recipientCount,
+      eligibleCount: preview.eligibleCount,
+    });
+    return preview;
+  }
+
   async createCampaign({
     name,
     segmentId = null,
@@ -3560,22 +3747,62 @@ Lead: ${JSON.stringify(summary)}`,
     link = "",
     media = null,
     steps = null,
+    followSteps = null,
     autoSendApproved = false,
+    message = null,
+    previewHash = "",
   }) {
-    const segment = segmentId ? this.data.segments.find((item) => item.id === segmentId) : null;
-    const segmentIds = segment ? this.#segmentView(segment).leadIds : [];
-    const ids = [...new Set(leadIds ?? segmentIds)].filter((id) =>
-      this.data.leads.some((lead) => lead.id === id && !lead.deletedAt),
-    );
+    const draft = this.#campaignDraft({
+      name,
+      segmentId,
+      leadIds,
+      channel,
+      template,
+      link,
+      media,
+      steps,
+      followSteps,
+      autoSendApproved,
+      message,
+    });
+    const ids = draft.ids;
     if (ids.length > 5000) throw new Error("bulk_too_many");
-    const normalizedSteps = normalizeSequenceSteps(steps);
+    let approvedPreview = null;
+    if (message) {
+      const preview = this.previewCampaign({
+        name,
+        segmentId,
+        leadIds,
+        channel,
+        template,
+        link,
+        media,
+        steps,
+        followSteps,
+        autoSendApproved,
+        message,
+      });
+      if (!preview.valid)
+        throw Object.assign(new Error("campaign_preview_invalid"), {
+          plainMessage: preview.errors[0] ?? "Preview campaign belum valid.",
+        });
+      if (!previewHash || previewHash !== preview.hash)
+        throw Object.assign(new Error("campaign_preview_required"), {
+          plainMessage: "Lihat preview terbaru lalu tekan Setujui dan jalankan campaign.",
+        });
+      approvedPreview = { ...preview, approvedAt: this.#now() };
+    }
+    const normalizedSteps = draft.steps;
     const campaign = {
       id: randomUUID(),
       name: String(name ?? "Campaign"),
       segmentId,
       leadIds: [...ids],
-      channel,
-      template: String(template),
+      channel: draft.channel,
+      channelAccountId: draft.channelAccount?.id ?? null,
+      template: draft.message.selectedVariants[0]?.text ?? String(template),
+      message: message ? draft.message : null,
+      preview: approvedPreview,
       link: String(link ?? ""),
       media:
         media && media.dataBase64
@@ -3594,7 +3821,14 @@ Lead: ${JSON.stringify(summary)}`,
     await this.#update((data) => {
       data.campaigns.push(campaign);
       for (const lead of data.leads) if (ids.includes(lead.id)) lead.campaignId = campaign.id;
-      this.#audit(data, "campaign_created", { recipients: ids.length });
+      this.#audit(data, "campaign_created", {
+        recipients: ids.length,
+        mode: draft.message.mode,
+        brief: draft.message.brief || null,
+        selectedVariantIds: draft.message.selectedVariantIds,
+        previewHash: approvedPreview?.hash ?? null,
+        previewApprovedAt: approvedPreview?.approvedAt ?? null,
+      });
     });
     return this.#campaignView(campaign);
   }
@@ -3718,8 +3952,16 @@ Lead: ${JSON.stringify(summary)}`,
           tasks += 1;
           break;
         }
-        const variant = assignVariant(campaign.id, lead.id, step.id, Boolean(step.variantB));
-        const template = variant === "B" ? step.variantB : step.text;
+        const stepVariants = Array.isArray(step.variants) ? step.variants.filter((item) => item.text) : [];
+        const variantIndex = stepVariants.length
+          ? assignVariantIndex(campaign.id, lead.id, step.id, stepVariants.length)
+          : null;
+        const variant =
+          variantIndex == null
+            ? assignVariant(campaign.id, lead.id, step.id, Boolean(step.variantB))
+            : stepVariants[variantIndex].label;
+        const template =
+          variantIndex == null ? (variant === "B" ? step.variantB : step.text) : stepVariants[variantIndex].text;
         const text = this.#render(template, lead) + (campaign.link ? `\n${campaign.link}` : "");
         const channel = step.channel || campaign.channel;
         const firstMessage =
@@ -4414,7 +4656,14 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           }),
         };
       });
-      const variants = ["A", "B"].map((variant) => {
+      const variantLabels = [
+        ...new Set([
+          ...(campaign.message?.selectedVariants ?? []).map((variant) => variant.label),
+          ...outbox.map((item) => item.variant ?? "A"),
+          ...replies.map((event) => event.variant ?? "A"),
+        ]),
+      ];
+      const variants = (variantLabels.length ? variantLabels : ["A"]).map((variant) => {
         const variantSent = outbox.filter((item) => item.state === "sent" && (item.variant ?? "A") === variant).length;
         const variantInterested = replies.filter(
           (event) => (event.variant ?? "A") === variant && ["minat", "tanya_harga", "jadwal"].includes(event.class),
@@ -4441,7 +4690,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         ),
         steps,
         variants,
-        variantVerdict: variantVerdict(variants[0], variants[1]),
+        variantVerdict:
+          variants.length > 1 ? variantVerdict(variants[0], variants[1]) : "Satu varian dipakai, tidak ada pembanding.",
         verdict: analyticsVerdict({ sent, replied: replies.length, interested, stopped }),
       };
     });

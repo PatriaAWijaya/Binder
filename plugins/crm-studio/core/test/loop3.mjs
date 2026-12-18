@@ -240,7 +240,10 @@ for (let round = 1; round <= 3; round += 1) {
       appServed.includes("grid-template-columns:minmax(0,1fr) minmax(0,2fr)") &&
         appServed.includes("Akun terhubung") &&
         appServed.includes("Scrape Data") &&
-        appServed.includes("Buat dan jalankan campaign") &&
+        appServed.includes("Tulis Pesan Manual") &&
+        appServed.includes("Generate AI") &&
+        appServed.includes("Preview campaign") &&
+        !appServed.includes("Varian B") &&
         appServed.includes("Tautkan WhatsApp") &&
         !appServed.includes("URL WAHA") &&
         !appServed.includes("not_configured") &&

@@ -102,13 +102,21 @@ for (let round = 1; round <= 3; round += 1) {
         const body = JSON.parse(init.body || "{}");
         const prompt = body.messages?.[1]?.content ?? "";
         const leadId = prompt.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/)?.[0];
-        const text = prompt.includes("Tujuan:")
-          ? JSON.stringify({ name: "Segmen AI Audit", leadIds: [leadId, "id-karangan"] })
-          : prompt.includes("Campaign:")
-            ? "Halo, draf campaign AI audit."
-            : prompt.includes("Percakapan terakhir")
-              ? "Terima kasih, draf chat AI audit."
-              : "OK";
+        const text = prompt.includes("Brief campaign dari user")
+          ? prompt.includes("satu varian pengganti")
+            ? JSON.stringify({ text: "Halo {name}, varian pengganti audit." })
+            : JSON.stringify({
+                variants: [1, 2, 3, 4, 5].map((n) => ({
+                  text: `Halo {name}, varian ${n} audit.`,
+                })),
+              })
+          : prompt.includes("Tujuan:")
+            ? JSON.stringify({ name: "Segmen AI Audit", leadIds: [leadId, "id-karangan"] })
+            : prompt.includes("Campaign:")
+              ? "Halo, draf campaign AI audit."
+              : prompt.includes("Percakapan terakhir")
+                ? "Terima kasih, draf chat AI audit."
+                : "OK";
         return {
           ok: true,
           status: 200,
@@ -639,6 +647,90 @@ for (let round = 1; round <= 3; round += 1) {
       },
     });
     R("Run Campaign buat campaign + link", camp.status === 201 && camp.body.campaign.link === "https://example.com");
+    R(
+      "Campaign radio manual AI brief 5 varian preview tanpa Varian B",
+      [
+        "Tulis Pesan Manual",
+        "Generate AI",
+        "Brief untuk AI",
+        "Generate 5 varian",
+        "Preview campaign",
+        "Setujui dan jalankan campaign",
+        "Ubah pesan",
+      ].every((t) => html.includes(t)) &&
+        !html.includes("Varian B") &&
+        !html.includes("Buat dan jalankan campaign"),
+    );
+    await api("/v1/setting", {
+      method: "PUT",
+      token: owner,
+      body: {
+        tab: "provider",
+        values: {
+          source: "manual",
+          provider: "custom",
+          model: "model-audit",
+          baseUrl: "https://provider.example/v1",
+          apiKey: "synthetic-audit-key",
+          monthlyBudgetUsd: 10,
+          inputPricePerMillionUsd: 1,
+          outputPricePerMillionUsd: 2,
+        },
+      },
+    });
+    const genVariants = await api("/v1/campaign/variants/generate", {
+      method: "POST",
+      token: owner,
+      body: { brief: "Ajak resto audit mencoba konsultasi." },
+    });
+    const regenVariant = await api("/v1/campaign/variants/generate", {
+      method: "POST",
+      token: owner,
+      body: {
+        brief: "Ajak resto audit mencoba konsultasi.",
+        regenerateIndex: 0,
+        currentVariants: genVariants.body.variants,
+      },
+    });
+    R(
+      "Generate AI 5 varian dan generate ulang per varian",
+      genVariants.status === 200 &&
+        genVariants.body.variants.length === 5 &&
+        regenVariant.body.variants[0].text.includes("pengganti"),
+    );
+    const aiMessage = {
+      mode: "ai",
+      brief: "Ajak resto audit mencoba konsultasi.",
+      variants: genVariants.body.variants,
+      selectedVariantIds: ["varian-1", "varian-2"],
+    };
+    const campPreview = await api("/v1/campaign/preview", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: "Preview Audit",
+        segmentId: segId,
+        channel: "whatsapp-1",
+        message: aiMessage,
+      },
+    });
+    const noPreviewCamp = await api("/v1/campaign", {
+      method: "POST",
+      token: owner,
+      body: {
+        name: "Tanpa Preview",
+        segmentId: segId,
+        channel: "whatsapp-1",
+        message: aiMessage,
+      },
+    });
+    R(
+      "Preview kanan wajib dan campaign tanpa persetujuan preview ditolak",
+      campPreview.status === 200 &&
+        campPreview.body.preview.variants.length === 2 &&
+        campPreview.body.preview.guardrails.length >= 4 &&
+        noPreviewCamp.status === 400,
+    );
     const campId = camp.body.campaign.id;
     const run = await api(`/v1/campaign/${campId}/run`, { method: "POST", token: owner, body: {} });
     R("Campaign Run buat draf batch pertama", run.status === 200);
@@ -889,7 +981,9 @@ for (let round = 1; round <= 3; round += 1) {
           "Tes koneksi",
           "Segmentasi AI",
           "Buat draf",
-          "kosongkan untuk draf AI",
+          "Tulis Pesan Manual",
+          "Generate AI",
+          "Brief untuk AI",
         ].every((t) => html.includes(t)),
     );
     const aiSegment = await api("/v1/database/segment/ai", {
