@@ -591,15 +591,25 @@ export class WahaManager {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) await walk(path);
         else if (entry.isFile()) {
-          files += 1;
-          bytes += (await stat(path)).size;
+          try {
+            files += 1;
+            bytes += (await stat(path)).size;
+          } catch {
+            files -= 1;
+          }
         }
       }
     };
     try {
       await walk(source);
-    } catch {
-      return { ok: false, reason: "folder sesi lama tidak ditemukan", files: 0, bytes: 0, path: target };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: `folder sesi lama tidak terbaca (${error.code ?? "error"})`,
+        files,
+        bytes,
+        path: target,
+      };
     }
     await cp(source, target, { recursive: true, force: true });
     let copiedFiles = 0;
@@ -609,8 +619,12 @@ export class WahaManager {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) await walkCopy(path);
         else if (entry.isFile()) {
-          copiedFiles += 1;
-          copiedBytes += (await stat(path)).size;
+          try {
+            copiedFiles += 1;
+            copiedBytes += (await stat(path)).size;
+          } catch {
+            copiedFiles -= 1;
+          }
         }
       }
     };
