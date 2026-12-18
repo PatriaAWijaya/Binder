@@ -598,13 +598,11 @@ test("repair pairing: QR wait, compare, switch, resolver, rollback, old never de
   assert.ok(waiting.qr.includes("QR2"), "expired QR refreshes");
   waha.sessions.get(started.repair.newSession).connected = true;
   const compared = await runtime.whatsappRepairStatus("whatsapp-1", OWNER);
-  assert.equal(compared.repair.state, "ready_to_switch");
+  assert.equal(compared.repair.state, "switched", "link auto-checks names and switches without a button");
   assert.equal(compared.repair.metricsOld.saved, 0);
   assert.equal(compared.repair.metricsNew.saved, 1);
   assert.equal(compared.repair.metricsNew.candidateAnonymousAfter, 0);
-  assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, "crm-studio", "no switch before confirm");
-  const switched = await runtime.switchWhatsappRepair("whatsapp-1", OWNER);
-  assert.equal(switched.repair.state, "switched");
+  assert.match(compared.repair.verdict, /bernama/);
   assert.equal(runtime.channelAccount("whatsapp", "whatsapp-1").session, started.repair.newSession);
   assert.equal(
     runtime.data.jobs.at(-1).candidates[0].name,
@@ -619,12 +617,13 @@ test("repair pairing: QR wait, compare, switch, resolver, rollback, old never de
   assert.ok(!waha.calls.includes("delete:crm-studio"), "old session never deleted");
   assert.ok(waha.calls.some((c) => c.startsWith("delete:crm-studio-repair-")));
   const html = appHtml();
-  assert.ok(html.includes("Pairing ulang untuk nama kontak"));
-  assert.ok(html.includes("data-acct-repair") && html.includes("data-repair-wa"));
+  assert.ok(!html.includes("Pairing ulang"), "no pairing ulang button anywhere");
+  assert.ok(!html.includes("data-acct-repair") && !html.includes("data-repair-wa") && !html.includes("data-link-wa"));
   assert.ok(!html.includes("repairBoxDb"), "pairing panel only in Setting, not Database");
   assert.ok(html.includes("pickerSelectedEarly"), "tab count matches gated candidate list");
-  assert.ok(html.includes("Beralih ke sesi baru") && html.includes("Batalkan pairing ulang"));
-  assert.ok(html.includes("Muat QR lagi") && html.includes("pollQr(accountId)"));
+  assert.ok(!html.includes("Beralih ke sesi baru"), "switch is automatic");
+  assert.ok(html.includes("Batalkan tautan") && html.includes("Muat QR lagi"));
+  assert.ok(html.includes("Tautkan WhatsApp") && html.includes("data-repair-toggle"));
 });
 
 test("repair pairing: cancel while waiting and identity mismatch never switch", async () => {
@@ -661,9 +660,8 @@ test("repair waiting: stopped old session auto-starts and Setting card shows bot
   assert.equal(account.repair.state, "waiting_qr");
   assert.ok(waha.calls.includes("ensure:crm-studio"));
   const html = appHtml();
-  assert.ok(html.includes("Pairing ulang untuk nama kontak"));
-  assert.ok(html.includes("data-repair-state"));
-  assert.ok(html.includes("Memuat QR pairing ulang"));
+  assert.ok(!html.includes("Pairing ulang"));
+  assert.ok(html.includes("Tautkan WhatsApp"));
 });
 
 test("repair start still shows QR when old session already disconnected", async () => {

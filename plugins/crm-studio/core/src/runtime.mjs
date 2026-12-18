@@ -529,6 +529,7 @@ export class CrmRuntime {
   #capabilityRuns = new Map();
   #dataDir = null;
   #repairLocks = new Set();
+  #autoSyncAt = new Map();
   #autoCheckProviderCatalogs = false;
 
   constructor(
@@ -1352,6 +1353,18 @@ Lead: ${JSON.stringify(summary)}`,
         this.#wahaStatuses[account.id] = status;
       }
       this.#wahaStatus = this.#wahaStatuses["whatsapp-1"] ?? this.#wahaStatus;
+      // Automatic thorough name check: a connected WhatsApp account whose
+      // directory is stale (or never synced) resyncs in the background,
+      // merging saved contact names into candidates and generic leads.
+      for (const account of this.#channelAccountRows("whatsapp")) {
+        if (!this.#wahaStatuses[account.id]?.connected) continue;
+        const syncedAt = this.data.accountDirectory?.[account.id]?.syncedAt ?? 0;
+        const lastTry = this.#autoSyncAt.get(account.id) ?? 0;
+        if (this.#now() - syncedAt > 6 * 3600_000 && this.#now() - lastTry > 3600_000) {
+          this.#autoSyncAt.set(account.id, this.#now());
+          this.syncConnectedAccount("whatsapp", account.id, { state: "owner" }).catch(() => null);
+        }
+      }
     }
     return this.#wahaStatus;
   }
@@ -1428,13 +1441,13 @@ Lead: ${JSON.stringify(summary)}`,
               state: "connected",
               connected: true,
               label: "Sesi lama terhubung · sesi baru menunggu scan QR",
-              nextStep: "Scan QR pada panel Pairing ulang untuk nama kontak di bawah.",
+              nextStep: "Buka Tautkan WhatsApp di bawah, lalu scan QR.",
             }
           : {
               state: "waiting_qr",
               connected: false,
               label: "Sesi baru menunggu scan QR",
-              nextStep: "Scan QR pada panel Pairing ulang untuk nama kontak di bawah.",
+              nextStep: "Buka Tautkan WhatsApp di bawah, lalu scan QR.",
             };
       if (wa?.connected) return { state: "connected", connected: true, label: "WhatsApp terhubung", nextStep: null };
       if (wa?.state === "waiting_qr")
@@ -1988,8 +2001,7 @@ Lead: ${JSON.stringify(summary)}`,
           {
             state: "failed",
             backup: { ...backup, crm: crmBackup },
-            verdict:
-              "Backup sesi lama belum terbukti, pairing ulang dihentikan. Sesi lama tetap terhubung dan tidak diubah.",
+            verdict: "Backup sesi lama belum terbukti, tautan dihentikan. Sesi lama tetap terhubung dan tidak diubah.",
           },
           "whatsapp_repair_backup_failed",
         );
@@ -2081,17 +2093,35 @@ Lead: ${JSON.stringify(summary)}`,
         repair.metricsOld ?? this.#repairMetrics(this.data.accountDirectory?.[accountId]?.contacts ?? [], accountId);
       const improved =
         metricsNew.saved > metricsOld.saved && metricsNew.candidateAnonymousAfter <= metricsOld.candidateAnonymous;
+      const oldStatus = await this.#waha.status(repair.oldSession).catch(() => null);
+      // Every link runs the full name check automatically: merge the new
+      // directory names into Anonymous candidates and generic leads now,
+      // then switch automatically when names improved or the old session
+      // is no longer connected. No extra button.
+      let nameUpdates = { candidates: 0, leads: 0 };
+      await this.#update((data) => {
+        nameUpdates = this.#applyDirectoryNames(data, "whatsapp", accountId, directory.contacts ?? []);
+      });
+      const after = this.#repairMetrics(directory.contacts, accountId, directory.nameCounts ?? null);
+      if (improved || !oldStatus?.connected) {
+        await this.#saveRepair(accountId, { state: "ready_to_switch", metricsOld, metricsNew });
+        const switched = await this.switchWhatsappRepair(accountId, entitlement);
+        await this.#saveRepair(accountId, {
+          nameUpdates,
+          verdict: `WhatsApp terhubung. Nama diperiksa otomatis: ${after.candidateNamed} kandidat bernama, ${after.candidateAnonymous} Anonymous.`,
+        });
+        return { ok: true, repair: this.whatsappRepairView(accountId), qr: null, switched: true, sync: switched.sync };
+      }
       await this.#saveRepair(
         accountId,
         {
-          state: improved ? "ready_to_switch" : "no_improvement",
+          state: "no_improvement",
           metricsOld,
           metricsNew,
-          verdict: improved
-            ? `Nama tersimpan membaik: ${metricsOld.saved} menjadi ${metricsNew.saved}. Kandidat Anonymous ${metricsOld.candidateAnonymous} menjadi ${metricsNew.candidateAnonymousAfter}. Tekan Beralih ke sesi baru bila siap. Sesi lama tidak dihapus.`
-            : `Nama tersimpan belum membaik: lama ${metricsOld.saved}, baru ${metricsNew.saved}. Tidak beralih. Tunggu sinkron lalu periksa lagi, atau batalkan sesi baru. Sesi lama tetap aktif.`,
+          nameUpdates,
+          verdict: `WhatsApp terhubung, nama diperiksa otomatis: ${after.candidateNamed} kandidat bernama, ${after.candidateAnonymous} Anonymous. Sesi lama tetap aktif.`,
         },
-        improved ? "whatsapp_repair_ready" : "whatsapp_repair_no_improvement",
+        "whatsapp_repair_no_improvement",
       );
       return { ok: true, repair: this.whatsappRepairView(accountId), qr: null };
     } catch (error) {
@@ -2195,9 +2225,9 @@ Lead: ${JSON.stringify(summary)}`,
         state: deleted.ok ? "cancelled" : "cleanup_pending",
         verdict: deleted.ok
           ? oldConnected
-            ? "Pairing ulang dibatalkan. Sesi baru dihapus, sesi lama tetap terhubung."
-            : "Pairing ulang dibatalkan. Sesi baru dihapus. Sesi lama belum terhubung, tekan Tautkan WhatsApp untuk QR baru."
-          : "Pairing ulang dibatalkan tetapi sesi baru belum terhapus. Tekan Hapus sesi baru untuk coba lagi.",
+            ? "Tautan dibatalkan. Sesi baru dihapus, sesi lama tetap terhubung."
+            : "Tautan dibatalkan. Sesi baru dihapus. Tekan Tautkan WhatsApp untuk QR baru."
+          : "Tautan dibatalkan tetapi sesi baru belum terhapus. Tekan Hapus sesi baru untuk coba lagi.",
       },
       "whatsapp_repair_cancelled",
     );
