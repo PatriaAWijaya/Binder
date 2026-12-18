@@ -24,10 +24,10 @@ nav .lock svg{width:10px;height:10px}
 nav .tip{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 nav button:hover .tip,nav button:focus-visible .tip{opacity:1;transform:translateY(-50%) translateX(0)}
 nav .spacer{flex:1}
-main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px)}
-#page{height:100%}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:100%}
-.pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:24px;overflow-y:auto;min-height:0;display:flex;flex-direction:column}
+main{grid-area:main;overflow-y:auto;overflow-x:hidden;padding:clamp(16px,2vw,32px)}
+#page{min-height:100%;height:auto}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:auto;align-items:start}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:24px;overflow:visible;min-height:0;height:auto;display:flex;flex-direction:column}
 .pane h2{font-size:20px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .card h3{font-size:16px;margin:0 0 10px}
@@ -62,13 +62,13 @@ input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-col
 table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .num{text-align:right}
-.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;height:100%}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;gap:16px;height:auto;align-items:start;padding-bottom:8px}
 .dash .wide{grid-column:1/3}
-.dash .pane{overflow-y:auto}
-.ringwrap{display:flex;gap:16px;align-items:center}
+.dash .pane{overflow:visible;height:auto}
+.ringwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .ring{width:160px;height:160px;aspect-ratio:1/1;flex:none;display:block}
 .legend{flex:1;min-width:0}
-.legend .acct{color:var(--muted);font-size:13px;margin-top:4px}
+.legend .acct{color:var(--muted);font-size:13px;margin-top:4px}.legend .accts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 14px}
 .legend div{margin:6px 0}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
 .stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#171717;margin:6px 0 14px}
@@ -137,8 +137,6 @@ button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;heig
 .verdict.warn{border-left-color:var(--warm)}
 .verdict.bad{border-left-color:var(--err)}
 .verdict.good{border-left-color:var(--ok)}
-.ctxbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:14px}
-.ctxbar b{font-size:15px}
 .split.read-mode{grid-template-columns:minmax(0,1fr)}
 .split.read-mode>.pane:first-child{display:none}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
@@ -161,7 +159,7 @@ dialog.crm-dialog button{min-height:44px}
 .empty button{margin-top:10px}
 .progress{height:14px;background:var(--input);border-radius:8px;overflow:hidden;margin:8px 0}
 .progress div{height:100%;background:var(--accent)}
-@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:46vh}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:visible}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
@@ -404,13 +402,7 @@ async function downloadExport(){
   setTimeout(function(){URL.revokeObjectURL(url)},1000);
 }
 function wireExport(){var b=$("exportCsv");if(b)b.onclick=downloadExport}
-function identityPanel(identity,tabLabel,extra){
-  var acc=identity.accounts.map(function(a){return esc(a.name)+" — "+esc(a.label)}).join(" · ")||"Belum ada akun";
-  var proj=identity.projects.length?identity.projects.map(function(p){return esc(p.name)}).join(", "):"Belum ada project";
-  var db=identity.databases.length?identity.databases.map(function(d){return esc(d.name)+" ("+d.leadCount+" lead)"}).join(", "):"Belum ada database";
-  var src=identity.sources.length?identity.sources.map(esc).join(", "):"Belum ada sumber";
-  return '<div class="ctxbar" aria-label="Konteks saat ini"><b>'+esc(tabLabel)+'</b><span>Akun: '+acc+'</span><span>Project: '+proj+'</span><span>Database: '+db+'</span><span>Sumber: '+src+'</span></div>'+extra;
-}
+function identityPanel(identity,tabLabel,extra){return extra;}
 function ringChart(accounts){
   var connected=accounts.filter(function(a){return a.connected}).length;
   var waiting=accounts.filter(function(a){return !a.connected&&a.state!=="unavailable"}).length;
@@ -430,7 +422,7 @@ function ringChart(accounts){
   '<text x="80" y="80" text-anchor="middle" dominant-baseline="central" fill="#f5f5f7" font-size="28" font-weight="700">'+connected+"/"+accounts.length+"</text></svg>";
   return '<div class="ringwrap">'+svg+
   '<div class="legend"><div><span class="dot" style="background:#a8e6cf"></span>Terhubung: <b>'+connected+'</b></div><div><span class="dot" style="background:#f2c48d"></span>Perlu ditautkan: <b>'+waiting+'</b></div><div><span class="dot" style="background:#9a9a9a"></span>Belum tersedia: <b>'+unavailable+"</b></div>"+
-  accounts.map(function(a){return '<div class="acct">'+esc(a.name)+": "+esc(a.label)+"</div>"}).join("")+"</div></div>";
+  '<div class="accts">'+accounts.map(function(a){return '<div class="acct">'+esc(a.name)+": "+esc(a.label)+"</div>"}).join("")+"</div></div></div>";
 }
 async function renderDashboard(){
   var r=await api("/v1/dashboard");
@@ -521,7 +513,7 @@ async function renderDatabase(){
   var latestJob=disc.jobs&&disc.jobs[0];
   var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
   var discHtml='<div class="card" style="margin-bottom:18px"><h3>Pencarian leads</h3>'+
-  '<p class="muted">Kredit pencarian bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+(disc.usage&&disc.usage.creditLimit?" dari "+disc.usage.creditLimit:"")+'. Perkirakan dulu sebelum mencari supaya kredit tidak habis tanpa sadar.</p>'+
+  '<p class="muted">Kredit pencarian bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+(disc.usage&&disc.usage.creditLimit?" dari "+disc.usage.creditLimit:"")+'.</p>'+
   '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+(["instagram","x","google_maps","web_public"].indexOf(src.id)>=0?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
   '<label for="discKeyword">Kata kunci atau niche</label><input id="discKeyword" placeholder="Contoh: restoran, klinik kecantikan, @username">'+
   '<label for="discLocation">Lokasi</label><input id="discLocation" placeholder="Surabaya">'+
@@ -758,8 +750,7 @@ async function renderCampaign(){
     '<label for="campTask">Tugas manual sesudah tunggu</label><input id="campTask" placeholder="Contoh: Telepon lead yang belum membalas">'+
     '<label for="campStep2">Pesan lanjutan sesudah tugas</label><textarea id="campStep2" placeholder="Kosongkan bila cukup satu pesan."></textarea>'+
     '<label><input type="checkbox" id="campAutoSend" style="width:auto;min-height:auto"> Setujui aturan kirim otomatis langkah lanjutan</label>'+
-    '<p class="muted">Tanpa centang itu, pesan lanjutan jadi draf dan menunggu persetujuanmu. Balasan apa pun menghentikan langkah berikutnya.</p>'+
-    '<p id="campMsg" class="muted">'+(anyConnected?"":"Belum ada channel terhubung.")+'</p>'+
+    '<p id="campMsg" class="muted"></p>'+
     '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Buat dan jalankan campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
   var postAccountOpts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0}).map(function(a){return '<option value="'+a.channel+"|"+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
