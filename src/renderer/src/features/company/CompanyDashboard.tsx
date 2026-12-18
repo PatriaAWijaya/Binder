@@ -745,7 +745,12 @@ export function CompanyDashboard() {
                 <h2 class="company-dashboard-section-title">{t("company.dashboard.workload")}</h2>
                 <Show
                   when={workloadByAgent().length > 0}
-                  fallback={<p class="companies-empty">{t("company.dashboard.noTasks")}</p>}
+                  fallback={
+                    <HBarChart
+                      rows={[{ label: t("company.dashboard.noTasks"), value: 0 }]}
+                      detailsLabel={t("company.dashboard.details")}
+                    />
+                  }
                 >
                   <HBarChart rows={workloadByAgent()} detailsLabel={t("company.dashboard.details")} />
                 </Show>
@@ -858,10 +863,7 @@ export function CompanyDashboard() {
                   when={!load.runsFailed && !load.runsUnavailable}
                   fallback={<p class="companies-empty">{t("company.dashboard.sectionUnavailable")}</p>}
                 >
-                  <Show
-                    when={runResultCounts().total > 0}
-                    fallback={<p class="companies-empty">{t("company.dashboard.noRuns")}</p>}
-                  >
+                  <Show when={true}>
                     <StackedBarChart
                       days={runActivityByDay()}
                       total={t("company.dashboard.runsTotal", { count: runResultCounts().total })}
@@ -891,10 +893,7 @@ export function CompanyDashboard() {
                 <h2 class="company-dashboard-section-title">
                   {t("company.dashboard.tasksByStatusChart")} · {t("company.dashboard.chartDays")}
                 </h2>
-                <Show
-                  when={doneTotal() > 0}
-                  fallback={<p class="companies-empty">{t("company.dashboard.noTasksDone")}</p>}
-                >
+                <Show when={true}>
                   <BarChart
                     days={completedByDay()}
                     tone="success"
@@ -918,15 +917,16 @@ export function CompanyDashboard() {
                   when={!load.runsFailed && !load.runsUnavailable}
                   fallback={<p class="companies-empty">{t("company.dashboard.sectionUnavailable")}</p>}
                 >
-                  <Show
-                    when={runResultCounts().total > 0}
-                    fallback={<p class="companies-empty">{t("company.dashboard.noRuns")}</p>}
-                  >
+                  <Show when={true}>
                     <BarChart
                       days={successRateByDay()}
                       tone="warning"
                       scaleMax={1}
-                      total={format.percent(runResultCounts().succeeded / runResultCounts().total)}
+                      total={
+                        runResultCounts().total > 0
+                          ? format.percent(runResultCounts().succeeded / runResultCounts().total)
+                          : format.percent(0)
+                      }
                       detail={t("company.dashboard.successRateDetail", {
                         succeeded: runResultCounts().succeeded,
                         total: runResultCounts().total,
