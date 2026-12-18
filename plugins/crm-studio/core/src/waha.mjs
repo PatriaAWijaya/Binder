@@ -329,8 +329,13 @@ export class WahaManager {
           const digits = rawId.includes("@lid") ? "" : rawId.replace(/\D/g, "");
           return {
             id: rawId || digits,
+            // WAHA: name is the saved address-book name, pushname and
+            // shortName are the person's own profile names. Keep both so
+            // the shared resolver can rank saved above profile.
+            savedName: c.savedName ?? (c.isMyContact === false ? "" : (c.name ?? "")),
+            profileName: c.pushname ?? c.pushName ?? c.shortName ?? "",
             name: c.name ?? c.pushname ?? c.pushName ?? c.shortName ?? "",
-            phone: digits,
+            phone: digits || String(c.phoneNumber ?? c.number ?? "").replace(/\D/g, ""),
             email: "",
             handle: "",
             source: "whatsapp_contact",
@@ -362,7 +367,16 @@ export class WahaManager {
         if (!phone || byPhone.has(phone)) continue;
         byPhone.set(phone, {
           id: String(participant.id ?? `${phone}@c.us`),
-          name: "",
+          savedName: participant.savedName ?? participant.name ?? "",
+          profileName:
+            participant.pushname ?? participant.pushName ?? participant.shortName ?? participant.profileName ?? "",
+          name:
+            participant.savedName ??
+            participant.name ??
+            participant.pushname ??
+            participant.pushName ??
+            participant.shortName ??
+            "",
           phone,
           email: "",
           handle: "",
@@ -442,7 +456,14 @@ export class WahaManager {
       const phone =
         String(p.phoneNumber ?? "").replace(/\D/g, "") ||
         (String(p.id ?? "").includes("@lid") ? "" : String(p.id ?? "").replace(/\D/g, ""));
-      return { id: String(p.id ?? phone), phone, admin: Boolean(p.admin) };
+      return {
+        id: String(p.id ?? phone),
+        phone,
+        admin: Boolean(p.admin),
+        savedName: p.savedName ?? p.name ?? "",
+        profileName: p.pushname ?? p.pushName ?? p.shortName ?? p.profileName ?? "",
+        name: p.savedName ?? p.name ?? p.pushname ?? p.pushName ?? p.shortName ?? "",
+      };
     });
     const self = participants.find((p) => p.phone && p.phone === meDigits);
     return { participants, selfAdmin: Boolean(self?.admin) };

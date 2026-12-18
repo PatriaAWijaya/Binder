@@ -132,11 +132,156 @@ export function maskEmail(value) {
   return `${local.slice(0, 1)}•••${text.slice(at)}`;
 }
 
+// One name resolver for every channel. Saved address-book name wins, then
+// official profile name, then username, then a masked generic label. A
+// user-edited name is never overwritten by a later sync.
+export const CONTACT_NAME_RANK = Object.freeze({ generic: 0, username: 1, profile: 2, saved: 3, user: 4 });
+
+export function cleanContactName(value) {
+  const text = [...String(value ?? "")]
+    .map((ch) => (ch.codePointAt(0) < 32 || ch.codePointAt(0) === 127 ? " " : ch))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  if (!text || /^[+\d][\d\s().-]*$/.test(text)) return "";
+  if (/^(tanpa nama|kontak tanpa nama|unknown|anggota grup(?:\s|$)|peserta grup(?:\s|$))/i.test(text)) return "";
+  return text;
+}
+
+export function isGenericContactName(value) {
+  return !cleanContactName(value);
+}
+
+export function normalizeIdentityPhone(value) {
+  let digits = String(value ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
+  return digits;
+}
+
+export function resolveContactName(entry = {}, genericLabel = "Kontak tanpa nama") {
+  const saved = cleanContactName(entry.savedName ?? entry.saved_name);
+  if (saved) return { name: saved, nameSource: "saved", rank: CONTACT_NAME_RANK.saved };
+  const profile = cleanContactName(
+    entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.shortName ?? entry.displayName,
+  );
+  if (profile) return { name: profile, nameSource: "profile", rank: CONTACT_NAME_RANK.profile };
+  // Directory rows created before saved/profile were separated carry one
+  // name. Their source tells us which rank that name deserves.
+  const legacy = cleanContactName(entry.name);
+  if (legacy) {
+    const source = String(entry.source ?? "");
+    const savedSources = ["whatsapp_contact", "google_contact", "facebook_page"];
+    const nameSource = savedSources.includes(source) ? "saved" : "profile";
+    return { name: legacy, nameSource, rank: CONTACT_NAME_RANK[nameSource] };
+  }
+  const username = cleanContactName(entry.username ?? entry.handle);
+  if (username)
+    return {
+      name: username.startsWith("@") ? username : `@${username}`,
+      nameSource: "username",
+      rank: CONTACT_NAME_RANK.username,
+    };
+  return { name: genericLabel, nameSource: "generic", rank: CONTACT_NAME_RANK.generic };
+}
+
+export function enrichDirectoryContact(entry = {}, channel = "") {
+  const resolved = resolveContactName(entry);
+  return {
+    ...entry,
+    channel: entry.channel ?? channel,
+    savedName: cleanContactName(entry.savedName) || (resolved.nameSource === "saved" ? resolved.name : ""),
+    profileName:
+      cleanContactName(entry.profileName ?? entry.pushName ?? entry.pushname ?? entry.shortName) ||
+      (resolved.nameSource === "profile" ? resolved.name : ""),
+    username: String(entry.username ?? entry.handle ?? "").replace(/^@/, ""),
+    name: resolved.nameSource === "generic" ? "" : resolved.name,
+    nameSource: resolved.nameSource,
+  };
+}
+
+export function contactIdentityKeys(entry = {}, channel = "") {
+  const keys = new Set();
+  const phone = normalizeIdentityPhone(entry.phone ?? entry.phoneNumber ?? entry.number);
+  if (phone) keys.add(`phone:${phone}`);
+  const email = String(entry.email ?? "")
+    .trim()
+    .toLowerCase();
+  if (email) keys.add(`email:${email}`);
+  const handle = String(entry.username ?? entry.handle ?? "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+  if (handle) keys.add(`handle:${channel}:${handle}`);
+  const ids = [entry.id, entry.externalId, entry.provenance?.externalId];
+  for (const raw of ids) {
+    const id = String(raw ?? "").trim();
+    if (!id) continue;
+    keys.add(`id:${channel}:${id.toLowerCase()}`);
+    const bare = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+    keys.add(`id:${channel}:${bare.toLowerCase()}`);
+    if (!bare.includes("@lid")) {
+      const idPhone = normalizeIdentityPhone(bare);
+      if (idPhone.length >= 9) keys.add(`phone:${idPhone}`);
+    }
+  }
+  return [...keys];
+}
+
+export function buildContactNameIndex(contacts = [], channel = "") {
+  const index = new Map();
+  for (const raw of contacts) {
+    const entry = enrichDirectoryContact(raw, channel);
+    const resolved = resolveContactName(entry);
+    if (resolved.nameSource === "generic") continue;
+    for (const key of contactIdentityKeys(entry, channel)) {
+      const prev = index.get(key);
+      if (!prev || resolved.rank > prev.rank) index.set(key, { ...resolved, entry });
+    }
+  }
+  return index;
+}
+
+export function lookupContactName(index, entry = {}, channel = "") {
+  let best = null;
+  for (const key of contactIdentityKeys(entry, channel)) {
+    const hit = index?.get(key);
+    if (hit && (!best || hit.rank > best.rank)) best = hit;
+  }
+  return best;
+}
+
+export function currentNameRank(target = {}) {
+  if (target.nameSource && CONTACT_NAME_RANK[target.nameSource] !== undefined)
+    return CONTACT_NAME_RANK[target.nameSource];
+  if (isGenericContactName(target.name)) return CONTACT_NAME_RANK.generic;
+  const handle = String(target.handle ?? "")
+    .trim()
+    .toLowerCase();
+  if (handle && String(target.name).trim().toLowerCase() === handle) return CONTACT_NAME_RANK.username;
+  // Legacy non-generic names may be user edits. Protect them.
+  return CONTACT_NAME_RANK.user;
+}
+
+/** Apply a resolved name only when it outranks the current one. Leads use
+ * genericOnly so sync never replaces a real lead name, only a generic. */
+export function applyResolvedContactName(target, resolved, { genericOnly = false } = {}) {
+  if (!target || !resolved || resolved.nameSource === "generic") return false;
+  const current = currentNameRank(target);
+  if (current >= CONTACT_NAME_RANK.user) return false;
+  if (genericOnly && current > CONTACT_NAME_RANK.generic) return false;
+  if (resolved.rank < current) return false;
+  if (resolved.rank === current && cleanContactName(target.name) === resolved.name) return false;
+  target.name = resolved.name;
+  target.nameSource = resolved.nameSource;
+  return true;
+}
+
 export function directoryEntryView(entry, kind) {
   if (kind === "contacts") {
     return {
       id: entry.id,
-      name: entry.name || "Tanpa nama",
+      name: resolveContactName(entry, "Tanpa nama").name,
       contactMasked: maskPhone(entry.phone) || maskEmail(entry.email) || entry.handle || "",
       hasPhone: Boolean(entry.phone),
       hasEmail: Boolean(entry.email),

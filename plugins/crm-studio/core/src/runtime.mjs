@@ -19,7 +19,18 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
-import { ACCOUNT_KINDS, accountCapability, directoryEntryView, maskEmail, maskPhone } from "./accounts.mjs";
+import {
+  ACCOUNT_KINDS,
+  accountCapability,
+  applyResolvedContactName,
+  buildContactNameIndex,
+  directoryEntryView,
+  enrichDirectoryContact,
+  lookupContactName,
+  maskEmail,
+  maskPhone,
+  resolveContactName,
+} from "./accounts.mjs";
 import {
   CAPABILITIES,
   capabilityCatalog,
@@ -444,6 +455,15 @@ export const SCRAPE_CHANNELS = Object.freeze({
   },
 });
 
+const ACCOUNT_CHANNEL_OF_SOURCE = Object.freeze({
+  whatsapp_group: "whatsapp",
+  whatsapp_contacts: "whatsapp",
+  whatsapp_channel: "whatsapp",
+  telegram_contacts: "telegram",
+  google_contacts: "google",
+  maps: "google",
+});
+
 const INITIAL = {
   leads: [],
   segments: [],
@@ -561,7 +581,11 @@ export class CrmRuntime {
         if (job.state === "running") job.state = "queued";
       }
     });
-    return new CrmRuntime(store, { ...options, dataDir });
+    const runtime = new CrmRuntime(store, { ...options, dataDir });
+    // Old unsaved candidates gain saved contact names from the last sync
+    // cache on startup, without rescraping the group.
+    await runtime.refreshNamesFromDirectory().catch(() => null);
+    return runtime;
   }
 
   get data() {
@@ -1544,9 +1568,12 @@ Lead: ${JSON.stringify(summary)}`,
       if (from?.id && !from.is_bot)
         contacts.set(String(from.id), {
           id: String(from.id),
+          savedName: "",
+          profileName: [from.first_name, from.last_name].filter(Boolean).join(" "),
           name: [from.first_name, from.last_name].filter(Boolean).join(" "),
           phone: "",
           email: "",
+          username: from.username ?? "",
           handle: from.username ? `@${from.username}` : "",
           source: "telegram_bot_contact",
         });
@@ -1568,6 +1595,69 @@ Lead: ${JSON.stringify(summary)}`,
       channels: [...channels.values()],
       errors: {},
     };
+  }
+
+  /** Merge synced contact names into unsaved candidates and generic
+   * leads of the same account. Saved name, then profile, then username.
+   * User-edited and other real lead names are never overwritten. */
+  #applyDirectoryNames(data, channel, accountId, contacts) {
+    const index = buildContactNameIndex(contacts, channel);
+    if (!index.size) return { candidates: 0, leads: 0 };
+    const channelOf = (target, job = null) => {
+      const source = String(job?.sourceChannel ?? target.provenance?.source ?? target.source ?? "");
+      return ACCOUNT_CHANNEL_OF_SOURCE[source] ?? source.replace(/^scrape_/, "").replace(/_contacts$/, "");
+    };
+    const accountOf = (target, job = null) => String(target.provenance?.accountId ?? job?.accountId ?? "");
+    let candidates = 0;
+    let leads = 0;
+    for (const job of data.jobs ?? []) {
+      for (const candidate of job.candidates ?? []) {
+        if (candidate.saved) continue;
+        if (channelOf(candidate, job) !== channel) continue;
+        const acct = accountOf(candidate, job);
+        if (acct && accountId && acct !== accountId) continue;
+        const hit = lookupContactName(index, candidate, channel);
+        if (hit && applyResolvedContactName(candidate, hit)) candidates += 1;
+      }
+    }
+    for (const candidate of data.discoveryCandidates ?? []) {
+      if (candidate.state === "imported") continue;
+      if (channelOf(candidate) !== channel) continue;
+      const acct = accountOf(candidate);
+      if (acct && accountId && acct !== accountId) continue;
+      const hit = lookupContactName(index, candidate, channel);
+      if (hit && applyResolvedContactName(candidate, hit)) candidates += 1;
+    }
+    for (const lead of data.leads ?? []) {
+      if (lead.deletedAt) continue;
+      if (channelOf(lead) !== channel) continue;
+      const acct = accountOf(lead);
+      if (acct && accountId && acct !== accountId) continue;
+      const hit = lookupContactName(index, lead, channel);
+      if (hit && applyResolvedContactName(lead, hit, { genericOnly: true })) leads += 1;
+    }
+    return { candidates, leads };
+  }
+
+  /** Refresh names from every synced directory cache, or one account. */
+  async refreshNamesFromDirectory(channel = null, accountId = null) {
+    const totals = { candidates: 0, leads: 0 };
+    const caches = Object.entries(this.data.accountDirectory ?? {}).filter(
+      ([id, cache]) => (!channel || cache.channel === channel) && (!accountId || id === accountId),
+    );
+    if (!caches.length) return totals;
+    await this.#update((data) => {
+      for (const [id, cache] of caches) {
+        const contacts = (cache.contacts ?? []).map((c) => enrichDirectoryContact(c, cache.channel));
+        if (data.accountDirectory?.[id]) data.accountDirectory[id].contacts = contacts;
+        const got = this.#applyDirectoryNames(data, cache.channel, id, contacts);
+        totals.candidates += got.candidates;
+        totals.leads += got.leads;
+      }
+      if (totals.candidates || totals.leads)
+        this.#audit(data, "contact_names_refreshed", { channel, accountId, ...totals });
+    });
+    return totals;
   }
 
   /** Sync one connected account directory. Read-only: nothing is sent. */
@@ -1614,7 +1704,7 @@ Lead: ${JSON.stringify(summary)}`,
       };
     }
     const capList = (list, max) => (Array.isArray(list) ? list.slice(0, max) : []);
-    const contacts = capList(result.contacts, 50000);
+    const contacts = capList(result.contacts, 50000).map((c) => enrichDirectoryContact(c, channel));
     const groups = capList(result.groups, 1000);
     const channels = capList(result.channels, 1000);
     const errors = result.errors ?? {};
@@ -1626,6 +1716,7 @@ Lead: ${JSON.stringify(summary)}`,
       `${def.name} tersinkron: ${counts.contacts} kontak, ${counts.groups} grup, ${counts.channels} channel.` +
       (errors.contacts ? ` Kontak belum lengkap: ${errors.contacts}` : "") +
       (unsupported.length ? " Daftar yang tidak disediakan API resmi ditandai apa adanya pada tabnya." : "");
+    let nameUpdates = { candidates: 0, leads: 0 };
     await this.#update((data) => {
       data.accountDirectory ??= {};
       data.accountDirectory[accountId] = {
@@ -1638,7 +1729,8 @@ Lead: ${JSON.stringify(summary)}`,
         errors,
         verdict,
       };
-      this.#audit(data, "account_directory_synced", { channel, accountId, ...counts });
+      nameUpdates = this.#applyDirectoryNames(data, channel, accountId, contacts);
+      this.#audit(data, "account_directory_synced", { channel, accountId, ...counts, nameUpdates });
     });
     return {
       ok: true,
@@ -1647,6 +1739,7 @@ Lead: ${JSON.stringify(summary)}`,
       verdict,
       counts,
       errors,
+      nameUpdates,
       syncedAt: this.data.accountDirectory[accountId].syncedAt,
     };
   }
@@ -1723,8 +1816,10 @@ Lead: ${JSON.stringify(summary)}`,
       const key = phone || email || String(contact.id);
       if (seen.has(key)) continue;
       seen.add(key);
+      const resolved = resolveContactName(contact);
       rows.push({
-        name: contact.name || contact.handle || "Kontak tanpa nama",
+        name: resolved.name,
+        nameSource: resolved.nameSource,
         phone,
         email,
         handle: contact.handle ?? "",
@@ -1889,6 +1984,7 @@ Lead: ${JSON.stringify(summary)}`,
     const lead = {
       id: randomUUID(),
       name,
+      nameSource: "user",
       phone,
       email: String(input.email ?? "")
         .trim()
@@ -2008,6 +2104,16 @@ Lead: ${JSON.stringify(summary)}`,
           .join("|");
         if ((key && seen.has(key)) || (placeKey !== "|" && seenPlaces.has(placeKey))) {
           duplicates += 1;
+          const existing = data.leads.find(
+            (l) =>
+              (phone && l.phone === phone) ||
+              (email && String(l.email).toLowerCase() === email) ||
+              (row.externalId && l.externalId === row.externalId),
+          );
+          if (existing)
+            applyResolvedContactName(existing, resolveContactName({ ...row, name: row.name ?? row.nama ?? "" }), {
+              genericOnly: true,
+            });
           continue;
         }
         if (key) seen.add(key);
@@ -2018,6 +2124,7 @@ Lead: ${JSON.stringify(summary)}`,
         data.leads.push({
           id: randomUUID(),
           name: row.name ?? row.nama ?? row.business ?? row.usaha ?? "",
+          nameSource: row.nameSource ?? (row.name || row.nama || row.business || row.usaha ? "profile" : "generic"),
           phone,
           email,
           city: row.city ?? row.kota ?? "",
@@ -2418,6 +2525,23 @@ Lead: ${JSON.stringify(summary)}`,
       createdAt: this.#now(),
     };
     const finish = async (state, reason, rows = []) => {
+      // One resolver for every scrape channel: merge each row identity
+      // into the synced contacts of the same account before preview.
+      const acctChannel = ACCOUNT_CHANNEL_OF_SOURCE[channel] ?? channel;
+      const caches = Object.entries(this.data.accountDirectory ?? {}).filter(
+        ([id, cache]) => cache.channel === acctChannel && (!accountId || id === accountId),
+      );
+      if (caches.length && rows.length) {
+        const index = buildContactNameIndex(
+          caches.flatMap(([, cache]) => cache.contacts ?? []),
+          acctChannel,
+        );
+        for (const row of rows) {
+          const hit = lookupContactName(index, row, acctChannel);
+          if (hit) applyResolvedContactName(row, hit);
+          else if (!row.nameSource) row.nameSource = resolveContactName(row).nameSource;
+        }
+      }
       let imported = { added: 0, duplicates: 0, invalid: 0 };
       const previewMode = Boolean(preview) && state === "done" && rows.length > 0;
       if (rows.length && !previewMode) imported = await this.importRows(rows, `scrape_${channel}`);
@@ -2437,6 +2561,7 @@ Lead: ${JSON.stringify(summary)}`,
         job.candidates = rows.map((row) => ({
           id: randomUUID(),
           name: row.name ?? row.nama ?? "",
+          nameSource: row.nameSource ?? resolveContactName(row).nameSource,
           phone: row.phone ?? "",
           email: row.email ?? "",
           website: row.website ?? "",
@@ -2588,8 +2713,14 @@ Lead: ${JSON.stringify(summary)}`,
           if (!from || seen.has(chatKey)) continue;
           seen.add(chatKey);
           const chat = update.message?.chat ?? update.channel_post?.chat ?? {};
+          const resolved = resolveContactName({
+            profileName: [from.first_name, from.last_name].filter(Boolean).join(" "),
+            username: from.username ?? "",
+          });
           rows.push({
-            name: [from.first_name, from.last_name].filter(Boolean).join(" "),
+            id: String(from.id ?? ""),
+            name: resolved.name,
+            nameSource: resolved.nameSource,
             phone: "",
             email: "",
             category: "telegram",
@@ -2654,8 +2785,10 @@ Lead: ${JSON.stringify(summary)}`,
           const key = phone || email || String(contact.id);
           if (seen.has(key)) continue;
           seen.add(key);
+          const resolved = resolveContactName(contact);
           rows.push({
-            name: contact.name || contact.handle || "Kontak tanpa nama",
+            name: resolved.name,
+            nameSource: resolved.nameSource,
             phone,
             email,
             category: SCRAPE_CHANNELS[channel].name,
@@ -2694,6 +2827,7 @@ Lead: ${JSON.stringify(summary)}`,
           const seenPhones = new Set();
           const rows = [];
           const cacheGroups = this.data.accountDirectory?.[account.id]?.groups ?? [];
+          const nameIndex = buildContactNameIndex(this.data.accountDirectory?.[account.id]?.contacts ?? [], "whatsapp");
           for (const targetId of targetIds) {
             const { participants, selfAdmin } = await this.#waha.groupParticipants(
               targetId,
@@ -2708,8 +2842,12 @@ Lead: ${JSON.stringify(summary)}`,
             for (const participant of participants) {
               if (!participant.phone || seenPhones.has(participant.phone)) continue;
               seenPhones.add(participant.phone);
+              const resolved =
+                lookupContactName(nameIndex, participant, "whatsapp") ??
+                resolveContactName(participant, `Anggota grup ${maskPhone(participant.phone)}`);
               rows.push({
-                name: `Anggota grup ${maskPhone(participant.phone)}`,
+                name: resolved.name,
+                nameSource: resolved.nameSource,
                 phone: participant.phone,
                 email: "",
                 category: "WhatsApp grup",
@@ -2745,6 +2883,7 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   async scrapeSaveLeads(jobId, candidateIds = null) {
+    await this.refreshNamesFromDirectory().catch(() => null);
     const job = this.data.jobs.find((j) => j.id === jobId);
     if (!job || !Array.isArray(job.candidates)) throw new Error("scrape_job_not_found");
     const wanted = Array.isArray(candidateIds) ? new Set(candidateIds) : null;
