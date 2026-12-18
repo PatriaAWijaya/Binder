@@ -1216,6 +1216,13 @@ for (let round = 1; round <= 3; round += 1) {
         !html.includes("chatFunnel"),
     );
     R(
+      "Detail Leads collapsible scroll dan Inbox belum dibalas",
+      html.includes("Detail Leads") &&
+        html.includes("lead-scroll") &&
+        html.includes("Inbox belum dibalas") &&
+        html.includes("unreplied-item"),
+    );
+    R(
       "Tidak ada error mentah/status palsu di UI",
       !html.includes("not_configured") &&
         !html.includes("provider_not_configured") &&

@@ -218,4 +218,24 @@ test("Dashboard tidak terpotong dan bar konteks dihapus", () => {
   assert.ok(!html.includes("Tahapan lead"));
   assert.ok(!html.includes("chatFunnel"));
   assert.ok(!html.includes('id="fStage"'));
+  assert.ok(!html.includes("(stage?"));
+  assert.ok(html.includes("Detail Leads"));
+  assert.ok(html.includes("Inbox belum dibalas"));
+  assert.ok(html.includes("lead-scroll"));
+});
+
+test("Inbox belum dibalas tampil lalu hilang sesudah draf disetujui, opt-out perlu perhatian", async () => {
+  const rt = await runtime();
+  const a = await rt.addLead({ name: "Inbox A", phone: "081200000101", category: "restoran", city: "Surabaya" });
+  const b = await rt.addLead({ name: "Inbox B", phone: "081200000102", category: "restoran", city: "Surabaya" });
+  await rt.logReply(a.id, "Saya tertarik, kirim detailnya");
+  await rt.logReply(b.id, "STOP jangan hubungi lagi");
+  let inbox = rt.inbox();
+  assert.equal(inbox.unreplied.length, 2);
+  assert.equal(inbox.unreplied.find((u) => u.leadId === b.id).needsAttention, true);
+  const draft = await rt.draftFollowup(a.id, "Baik, ini detailnya.");
+  await rt.decideDraft(draft.id, true, { viaUi: true });
+  inbox = rt.inbox();
+  assert.equal(inbox.unreplied.some((u) => u.leadId === a.id), false);
+  assert.equal(inbox.unreplied.length, 1);
 });
