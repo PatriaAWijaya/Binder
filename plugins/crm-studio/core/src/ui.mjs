@@ -213,6 +213,7 @@ var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blo
 var databaseTab=null,databaseMsg="";
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
 var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
+var pickerSearchTimer=null,accountSearchTimer=null,pickerLoadSeq=0,accountLoadSeq=0;
 var candidateGateState=null;
 try{candidateGateState=JSON.parse(localStorage.getItem("crmCandidateGate")||"null")}catch(e){candidateGateState=null}
 function candidateGateSave(g){candidateGateState=g;try{localStorage.setItem("crmCandidateGate",JSON.stringify(g))}catch(e){}}
@@ -224,7 +225,32 @@ function candidateJobVisible(job){if(!candidateGateState)return true;if(candidat
 function discoveryJobVisible(job){if(!candidateGateState)return true;if(candidateGateState.state!=="done")return false;return candidateGateState.kind==="discovery"&&!!job&&candidateGateState.jobId===job.id}
 function pickerKind(src){return src==="whatsapp_group"||src==="telegram"?"groups":src==="whatsapp_contacts"||src==="telegram_contacts"||src==="google_contacts"?"contacts":""}
 function pickerChannel(src){var chans=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];for(var i=0;i<chans.length;i++){if(src.indexOf(chans[i])===0)return chans[i]}return ""}
-var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted"};
+var accountSel={channel:"",accountId:"",kind:"contacts",query:"",detail:null,msg:"",msgClass:"muted",selectedContacts:{}};
+/* Re-render must not throw the user back to the top or steal the caret:
+   capture pane scroll, list scroll, focus and caret, restore after render. */
+function captureDatabaseView(){
+  var panes=Array.from(document.querySelectorAll("#page .split>.pane")).map(function(p){return p.scrollTop});
+  var lists=Array.from(document.querySelectorAll("#page .acct-entries")).map(function(p){return p.scrollTop});
+  var a=document.activeElement,focus=null;
+  if(a&&a.id&&document.getElementById("page").contains(a)){
+    focus={id:a.id,start:null,end:null};
+    try{focus.start=a.selectionStart;focus.end=a.selectionEnd}catch(e){}
+  }
+  return {panes:panes,lists:lists,focus:focus,winY:window.scrollY};
+}
+function restoreDatabaseView(v){
+  if(!v)return;
+  document.querySelectorAll("#page .split>.pane").forEach(function(p,i){if(v.panes[i]!=null)p.scrollTop=v.panes[i]});
+  document.querySelectorAll("#page .acct-entries").forEach(function(p,i){if(v.lists[i]!=null)p.scrollTop=v.lists[i]});
+  if(v.winY)window.scrollTo(0,v.winY);
+  if(v.focus){
+    var el=document.getElementById(v.focus.id);
+    if(el&&document.activeElement!==el){
+      el.focus({preventScroll:true});
+      if(v.focus.start!=null&&el.setSelectionRange){try{el.setSelectionRange(v.focus.start,v.focus.end)}catch(e){}}
+    }
+  }
+}
 var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTier="business",page="dashboard",settingTab="channel",channelTab="whatsapp",chatLeadId=null,qrTimer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -508,6 +534,7 @@ async function renderDashboard(){
   var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
 }
 async function renderDatabase(){
+  var viewState=null;
   var camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
   var q="?" +(camp?"campaignId="+encodeURIComponent(camp)+"&":"")+(search?"search="+encodeURIComponent(search):"");
   var r=await api("/v1/database"+q);
@@ -564,7 +591,7 @@ async function renderDatabase(){
         return '<label class="acct-entry"><input type="checkbox" class="row-check pick-check" value="'+esc(e.id)+'" data-pick-name="'+esc(e.name)+'"'+(scrapePicker.selected[e.id]?" checked":"")+' aria-label="Pilih '+esc(e.name)+'"><span class="grow"><span class="nm">'+esc(e.name)+'</span><br><span class="mt">'+esc(meta)+"</span></span></label>";
       }).join("");
       pickerHtml='<div class="card" style="margin:14px 0"><h3>'+pickTitle+" ("+scrapePicker.total+")</h3>"+
-      '<label for="pickSearch">Cari '+(pickKind==="groups"?"grup":"kontak")+'</label><input id="pickSearch" value="'+esc(scrapePicker.query)+'" placeholder="Nama '+(pickKind==="groups"?"grup":"kontak")+'">'+
+      '<label for="pickSearch">Cari '+(pickKind==="groups"?"grup":"kontak")+'</label><input id="pickSearch" type="search" autocomplete="off" value="'+esc(scrapePicker.query)+'" placeholder="Nama '+(pickKind==="groups"?"grup":"kontak")+'">'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="plain" type="button" id="pickSearchBtn">Cari</button><button class="plain" type="button" id="pickSyncBtn">Sinkronkan '+(pickKind==="groups"?"grup":"kontak")+'</button></div>'+
       '<label><input type="checkbox" id="pickAll" style="width:auto;min-height:auto"'+(scrapePicker.allFiltered?" checked":"")+'> Pilih semua hasil filter ('+scrapePicker.total+')</label>'+
       '<p class="muted" id="pickCount" aria-live="polite">'+(scrapePicker.allFiltered?scrapePicker.total+" terpilih, semua hasil filter":selCount+" terpilih")+"</p>"+
@@ -606,13 +633,13 @@ async function renderDatabase(){
     var cap=d.capability||{};
     var entryRows=(d.entries||[]).map(function(e){
       var meta=d.kind==="contacts"?(e.contactMasked||"Belum ada nomor atau email"):(e.memberCount!=null?e.memberCount+" anggota":e.followerCount!=null?e.followerCount+" pengikut":e.description||"");
-      var check=d.kind==="contacts"?'<input type="checkbox" class="row-check acct-contact-check" value="'+esc(e.id)+'" aria-label="Pilih kontak '+esc(e.name)+'">':"";
+      var check=d.kind==="contacts"?'<input type="checkbox" class="row-check acct-contact-check" value="'+esc(e.id)+'"'+(accountSel.selectedContacts[e.id]?" checked":"")+' aria-label="Pilih kontak '+esc(e.name)+'">':"";
       var choose=d.kind!=="contacts"?'<span class="chev" aria-hidden="true">›</span>':"";
       return '<div class="acct-entry" '+(d.kind!=="contacts"?'role="button" tabindex="0" data-acct-choose="'+esc(e.id)+'" data-acct-name="'+esc(e.name)+'"':"")+'>'+check+'<span class="grow"><span class="nm">'+esc(e.name)+'</span><br><span class="mt">'+esc(meta)+"</span></span>"+choose+"</div>";
     }).join("");
     acctDetailHtml='<div class="acct-detail"><h3>'+esc(d.channelName||d.channel)+" · "+kindLabels[d.kind]+" ("+d.total+")</h3>"+
     '<div class="acct-kind-tabs">'+["contacts","groups","channels"].map(function(kind){return '<button type="button" data-acct-kind="'+kind+'" data-acct-channel="'+d.channel+'" data-acct-id="'+d.accountId+'" class="'+(d.kind===kind?"active":"")+'">'+kindLabels[kind]+"</button>"}).join("")+"</div>"+
-    '<label for="acctSearch">Cari</label><input id="acctSearch" value="'+esc(accountSel.query)+'" placeholder="Nama grup, channel, atau kontak">'+
+    '<label for="acctSearch">Cari</label><input id="acctSearch" type="search" autocomplete="off" value="'+esc(accountSel.query)+'" placeholder="Nama grup, channel, atau kontak">'+
     '<button class="plain" type="button" id="acctSearchBtn">Cari</button>'+
     (cap.note?'<p class="muted">'+esc(cap.note)+(cap.nextStep?" "+esc(cap.nextStep):"")+"</p>":"")+
     (d.error?'<p class="err">'+esc(d.error)+"</p>":"")+
@@ -707,6 +734,7 @@ async function renderDatabase(){
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
   var readMode=false;
+  viewState=captureDatabaseView();
   $("page").innerHTML='<div class="split'+(readMode?" read-mode":"")+'"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
   '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml+capHtml:leadsTabHtml)+"</section></div>";
   document.querySelectorAll("button[data-lead-detail]").forEach(function(b){b.onclick=function(){var row=$("leadDetail-"+b.dataset.leadDetail);var open=row.hidden;row.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Tutup detail":"Detail"}});
@@ -727,8 +755,10 @@ async function renderDatabase(){
     var acct=(acctData.accounts||[]).filter(function(a){return a.channel===chan&&a.connected})[0];
     if(!acct)return;
     scrapePicker.loading=true;
+    var seq=++pickerLoadSeq,queryAtStart=scrapePicker.query||"";
     var scope=kind==="contacts"?"&scope=outside_group":"";
-    var res=await api("/v1/database/accounts/"+chan+"/"+encodeURIComponent(acct.id)+"/"+kind+"?q="+encodeURIComponent(scrapePicker.query||"")+"&limit=500"+scope);
+    var res=await api("/v1/database/accounts/"+chan+"/"+encodeURIComponent(acct.id)+"/"+kind+"?q="+encodeURIComponent(queryAtStart)+"&limit=500"+scope);
+    if(seq!==pickerLoadSeq)return;
     scrapePicker.loading=false;
     if(res.error){scrapePicker.msg="Gagal memuat daftar: "+(res.message||plainError(res.error));await renderDatabase();return}
     scrapePicker.entries=res.entries||[];scrapePicker.total=res.total||0;
@@ -739,6 +769,7 @@ async function renderDatabase(){
   }
   var sourceSel=$("sourceChannel");
   if(sourceSel)sourceSel.onchange=function(){
+    if(pickerSearchTimer){clearTimeout(pickerSearchTimer);pickerSearchTimer=null}
     scrapeFormState.sourceChannel=sourceSel.value;
     scrapeFormState.city=$("scrapeCity")?$("scrapeCity").value:(scrapeFormState.city||"");
     scrapeFormState.description=$("scrapeDesc")?$("scrapeDesc").value:"";
@@ -751,8 +782,29 @@ async function renderDatabase(){
     var pickAcctNow=(acctData.accounts||[]).filter(function(a){return a.channel===pickerChannel(scrapeFormState.sourceChannel)&&a.connected})[0];
     if(pickAcctNow)setTimeout(loadScrapePicker,0);
   }
-  var pickSearchBtn=$("pickSearchBtn");
-  if(pickSearchBtn)pickSearchBtn.onclick=function(){scrapePicker.query=$("pickSearch").value;scrapePicker.loadedFor="";loadScrapePicker()};
+  var pickSearchBtn=$("pickSearchBtn"),pickSearch=$("pickSearch");
+  var runPickSearch=function(){
+    if(pickerSearchTimer){clearTimeout(pickerSearchTimer);pickerSearchTimer=null}
+    var q=pickSearch?pickSearch.value:"";
+    if(q!==scrapePicker.query&&scrapePicker.allFiltered){
+      /* "All filtered" belonged to the old keyword. Keep the explicit
+         checks, drop the all-filtered flag so counts stay true. */
+      scrapePicker.allFiltered=false;
+    }
+    scrapePicker.query=q;scrapePicker.loadedFor="";loadScrapePicker();
+  };
+  if(pickSearchBtn)pickSearchBtn.onclick=runPickSearch;
+  if(pickSearch){
+    pickSearch.oninput=function(){
+      if(pickSearch.value!==scrapePicker.query&&scrapePicker.allFiltered)scrapePicker.allFiltered=false;
+      scrapePicker.query=pickSearch.value;
+      if(pickerSearchTimer)clearTimeout(pickerSearchTimer);
+      pickerSearchTimer=setTimeout(runPickSearch,250);
+    };
+    pickSearch.onkeydown=function(ev){
+      if(ev.key==="Enter"){ev.preventDefault();runPickSearch()}
+    };
+  }
   var pickSyncBtn=$("pickSyncBtn");
   if(pickSyncBtn)pickSyncBtn.onclick=async function(){
     var chan=pickerChannel(scrapeFormState.sourceChannel);
@@ -828,7 +880,9 @@ async function renderDatabase(){
     await renderDatabase();
   }});
   async function loadAccountDetail(kind,skipRender){
+    var seq=++accountLoadSeq;
     var res=await api("/v1/database/accounts/"+accountSel.channel+"/"+encodeURIComponent(accountSel.accountId)+"/"+kind+"?q="+encodeURIComponent(accountSel.query||"")+"&limit=500");
+    if(seq!==accountLoadSeq)return;
     if(res.error){accountSel.msg="Gagal: "+(res.message||plainError(res.error));accountSel.msgClass="err";await renderDatabase();return}
     var acct=(acctData.accounts||[]).find(function(a){return a.id===accountSel.accountId});
     res.channelName=acct?acct.channelName:res.channel;
@@ -836,16 +890,35 @@ async function renderDatabase(){
     await renderDatabase();
   }
   document.querySelectorAll("button[data-acct-kind]").forEach(function(b){b.onclick=async function(){
+    if(accountSel.channel!==b.dataset.acctChannel||accountSel.accountId!==b.dataset.acctId)accountSel.selectedContacts={};
     accountSel.channel=b.dataset.acctChannel;accountSel.accountId=b.dataset.acctId;accountSel.query="";
     b.disabled=true;b.setAttribute("aria-busy","true");
     await loadAccountDetail(b.dataset.acctKind);
   }});
-  var acctSearchBtn=$("acctSearchBtn");
-  if(acctSearchBtn)acctSearchBtn.onclick=async function(){accountSel.query=$("acctSearch").value;await loadAccountDetail(accountSel.kind)};
-  document.querySelectorAll(".acct-contact-check").forEach(function(x){x.onchange=function(){candidatePending(accountSel.channel+":contacts:"+Array.from(document.querySelectorAll(".acct-contact-check:checked")).map(function(y){return y.value}).sort().join(","))}});
+  var acctSearchBtn=$("acctSearchBtn"),acctSearch=$("acctSearch");
+  var runAcctSearch=function(){
+    if(accountSearchTimer){clearTimeout(accountSearchTimer);accountSearchTimer=null}
+    accountSel.query=acctSearch?acctSearch.value:"";
+    loadAccountDetail(accountSel.kind);
+  };
+  if(acctSearchBtn)acctSearchBtn.onclick=runAcctSearch;
+  if(acctSearch){
+    acctSearch.oninput=function(){
+      accountSel.query=acctSearch.value;
+      if(accountSearchTimer)clearTimeout(accountSearchTimer);
+      accountSearchTimer=setTimeout(runAcctSearch,250);
+    };
+    acctSearch.onkeydown=function(ev){
+      if(ev.key==="Enter"){ev.preventDefault();runAcctSearch()}
+    };
+  }
+  document.querySelectorAll(".acct-contact-check").forEach(function(x){x.onchange=function(){
+    accountSel.selectedContacts[x.value]=x.checked;
+    candidatePending(accountSel.channel+":contacts:"+Object.keys(accountSel.selectedContacts).filter(function(k){return accountSel.selectedContacts[k]}).sort().join(","));
+  }});
   var acctCandidatesBtn=$("acctCandidatesBtn");
   if(acctCandidatesBtn)acctCandidatesBtn.onclick=async function(){
-    var ids=Array.from(document.querySelectorAll(".acct-contact-check:checked")).map(function(x){return x.value});
+    var ids=Object.keys(accountSel.selectedContacts).filter(function(k){return accountSel.selectedContacts[k]});
     if(!ids.length){accountSel.msg="Pilih kontak dulu, lalu tekan Jadikan kandidat.";accountSel.msgClass="err";await renderDatabase();return}
     acctCandidatesBtn.disabled=true;acctCandidatesBtn.setAttribute("aria-busy","true");acctCandidatesBtn.textContent="Membuat kandidat…";
     var res=await api("/v1/database/accounts/contacts/candidates",{method:"POST",body:{channel:accountSel.channel,accountId:accountSel.accountId,contactIds:ids}});
@@ -1014,6 +1087,7 @@ async function renderDatabase(){
   if(zone)zone.ondragover=function(e){e.preventDefault();zone.classList.add("over")};
   if(zone)zone.ondragleave=function(){zone.classList.remove("over")};
   if(zone)zone.ondrop=function(e){e.preventDefault();zone.classList.remove("over");readLocalFile(e.dataTransfer.files[0])};
+  restoreDatabaseView(viewState);
 }
 async function renderCampaign(){
   var r=await api("/v1/campaign");

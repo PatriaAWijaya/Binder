@@ -113,6 +113,16 @@ test("capability catalog covers all channels honestly", () => {
   assert.equal(uiFns.maskPhoneUi("+62 812-0000-1111"), "+628•••1111");
   assert.equal(uiFns.maskPhoneUi(""), "");
   assert.ok(!html.includes("Halaman belum bisa dimuat. Coba lagi."));
+  // Regression 18 Dec 2026: group search needed the Cari button, clearing
+  // the keyword kept the old filter, and re-render jumped the left column
+  // to the top. Search now runs on typing and Enter, scroll and focus are
+  // captured before re-render and restored after it.
+  assert.ok(html.includes("pickSearch.oninput"), "picker search follows typing");
+  assert.ok(html.includes("acctSearch.oninput"), "account search follows typing");
+  assert.ok(html.includes('ev.key==="Enter"'), "Enter runs the search");
+  assert.ok(html.includes("captureDatabaseView()"), "view captured before re-render");
+  assert.ok(html.includes("restoreDatabaseView(viewState)"), "view restored after re-render");
+  assert.ok(html.includes("selectedContacts"), "contact checks survive filtering");
 });
 
 test("WAHA new session enables NOWEB store and existing session migrates without logout", async () => {
