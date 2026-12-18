@@ -1211,7 +1211,9 @@ for (let round = 1; round <= 3; round += 1) {
         !html.includes("ctxbar") &&
         !html.includes("Konteks saat ini") &&
         !html.includes("Tanpa centang itu") &&
-        !html.includes("Belum ada channel terhubung."),
+        !html.includes("Belum ada channel terhubung.") &&
+        !html.includes("Tahapan lead") &&
+        !html.includes("chatFunnel"),
     );
     R(
       "Tidak ada error mentah/status palsu di UI",

@@ -393,8 +393,7 @@ async function renderPage(){
 }
 
 async function downloadExport(){
-  var q=new URLSearchParams();var st=$("fStage"),cp=$("fCampaign"),sr=$("fSearch");
-  if(st&&st.value)q.set("stage",st.value);if(cp&&cp.value)q.set("campaignId",cp.value);if(sr&&sr.value)q.set("search",sr.value);
+  var q=new URLSearchParams();var cp=$("fCampaign"),sr=$("fSearch");if(cp&&cp.value)q.set("campaignId",cp.value);if(sr&&sr.value)q.set("search",sr.value);
   var res=await fetch("/v1/database/export?"+q.toString(),{headers:token?{authorization:"Bearer "+token}:{}});
   if(!res.ok){databaseMsg="Ekspor gagal. Masuk lagi lalu coba.";say(databaseMsg);renderDatabase();return}
   var blob=await res.blob();var url=URL.createObjectURL(blob);
@@ -457,7 +456,7 @@ async function renderDashboard(){
   '<button class="plain" id="goSetting">Tautkan akun di Setting</button></section>'+
   '<section class="pane"><h2>Project</h2>'+projects+"</section>"+
   '<section class="pane wide"><h2>Database per project</h2>'+databases+"</section>"+
-  '<section class="pane"><h2>Tahapan lead</h2>'+inboxBars+"</section>"+
+  '<section class="pane"><h2>Funnel lead</h2>'+inboxBars+"</section>"+
   '<section class="pane"><h2>Prioritas dihubungi</h2>'+((r.priorityQueue||[]).length?r.priorityQueue.map(function(q){return '<div class="funnel-row"><span><b>'+esc(q.name)+'</b><br><span class="muted">'+esc(q.verdict)+'</span></span><b class="num">'+q.score+'</b></div>'}).join(""):'<div class="empty">Belum ada lead yang bisa dihubungi. Lengkapi kontak lead di Database.</div>')+
   '<p class="muted">'+esc(r.workflowAnalytics?r.workflowAnalytics.verdict:"")+' Tugas tindak lanjut menunggu: '+(r.tasksPending||0)+'.</p></section>'+
   '<section class="pane"><h2>Draf menunggu persetujuanmu</h2>'+inboxList+
@@ -466,12 +465,10 @@ async function renderDashboard(){
   var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
 }
 async function renderDatabase(){
-  var stage=$("fStage")?$("fStage").value:"",camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
+  var camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
   var q="?"+(stage?"stage="+encodeURIComponent(stage)+"&":"")+(camp?"campaignId="+encodeURIComponent(camp)+"&":"")+(search?"search="+encodeURIComponent(search):"");
   var r=await api("/v1/database"+q);
-  if(r.error){pageError("Database",r);return}
-  var stageOpts='<option value="">Semua tahapan</option>'+Object.keys(stageLabels).map(function(s){return '<option value="'+s+'"'+(s===stage?" selected":"")+">"+stageLabels[s]+"</option>"}).join("");
-  var campOpts='<option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===camp?" selected":"")+">"+esc(c.name)+"</option>"}).join("");
+  if(r.error){pageError("Database",r);return}  var campOpts='<option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===camp?" selected":"")+">"+esc(c.name)+"</option>"}).join("");
   var rows=r.leads.map(function(l){
     var handling=r.campaigns.find(function(c){return c.id===l.campaignId});
     var contact=l.phone||l.email||"Belum ada kontak";
@@ -551,7 +548,7 @@ async function renderDatabase(){
   '<span class="count" id="segmentSelCount">0 terpilih</span></div><div class="bulk-actions">'+
   '<button class="plain danger" id="segmentDeleteBatchBtn" type="button" disabled>Hapus Batch (0)</button></div></div>';
   var scrapeTabHtml=(previewHtml||'<div class="empty">Belum ada hasil scrape. Jalankan scrape di panel kiri.</div>')+discHtml;
-  var leadsTabHtml='<div class="filters"><div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+'</select></div>'+
+  var leadsTabHtml='<div class="filters">'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
   '<button class="plain" id="applyFilter">Terapkan filter</button><button class="plain" type="button" id="exportCsv">Ekspor Database</button></div>'+leadsBulkHtml+
@@ -884,10 +881,8 @@ async function renderChat(){
   var r=await api("/v1/chat");
   if(r.error){pageError("Chat",r);return}
   var campFilter=$("chatCampaign")?$("chatCampaign").value:"";
-  var funnelFilter=$("chatFunnel")?$("chatFunnel").value:"";
   var leads=r.leads.filter(function(l){
     if(campFilter&&l.campaignId!==campFilter)return false;
-    if(funnelFilter&&l.stage!==funnelFilter)return false;
     return true;
   });
   if(!chatLeadId&&leads.length)chatLeadId=leads[0].id;
@@ -896,7 +891,7 @@ async function renderChat(){
   var drafts=lead?r.draftsPending.filter(function(d){return d.leadId===lead.id}):[];
   var left=identityPanel(r.identity,"Inbox",
     '<label for="chatCampaign">Nama Campaign</label><select id="chatCampaign"><option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===campFilter?" selected":"")+">"+esc(c.name)+"</option>"}).join("")+"</select>"+
-    '<label for="chatFunnel">Tahapan lead</label><select id="chatFunnel"><option value="">Semua funnel</option>'+Object.keys(stageLabels).map(function(s){return '<option value="'+s+'"'+(s===funnelFilter?" selected":"")+">"+stageLabels[s]+"</option>"}).join("")+"</select>"+
+
     Object.keys(stageLabels).map(function(s){
       return '<div class="funnel-row"><span><span class="dot" style="background:'+stageColors[s]+'"></span>'+stageLabels[s]+'</span><b>'+r.funnel[s]+"</b></div>";
     }).join("")+
@@ -915,7 +910,6 @@ async function renderChat(){
   '<label for="replyText">Tulis draf balasan</label><textarea id="replyText" placeholder="Balasan masuk draf dulu, tidak langsung terkirim"></textarea>'+
   '<button class="plain" id="makeDraft"'+(lead?"":" disabled title=\\"Belum ada lead\\"")+'>Buat draf</button><p id="chatMsg" aria-live="polite"></p></section></div>';
   $("chatCampaign").onchange=renderChat;
-  $("chatFunnel").onchange=renderChat;
   document.querySelectorAll("button[data-chat-lead]").forEach(function(b){b.onclick=function(){chatLeadId=b.dataset.chatLead;renderChat()}});
   var goDbChat=$("goDatabaseChat");if(goDbChat)goDbChat.onclick=function(){page="database";renderRail();renderPage()};
   var make=$("makeDraft");
