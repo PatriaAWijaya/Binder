@@ -411,12 +411,13 @@ function parseJsonObject(value) {
   }
 }
 
-/** Strict provider result: exactly five distinct, non-empty variants. */
+/** Strict provider result: exactly the chosen 1-5 distinct, non-empty variants. */
 export function parseCampaignVariants(value, count = 5) {
+  const wanted = Math.max(1, Math.min(5, Math.floor(Number(count) || 5)));
   const parsed = parseJsonObject(value);
   const rows = Array.isArray(parsed.variants) ? parsed.variants : [];
   const variants = rows.map((row) => text(row?.text ?? row)).filter(Boolean);
-  if (variants.length !== count || new Set(variants.map(lower)).size !== count)
+  if (variants.length !== wanted || new Set(variants.map(lower)).size !== wanted)
     throw new Error("campaign_variants_invalid");
   return variants.map((variantText, index) => ({
     id: `varian-${index + 1}`,
@@ -451,7 +452,12 @@ export function normalizeCampaignMessage(input = {}, template = "") {
   const manualText = text(input?.manualText ?? input?.manual?.text ?? template).slice(0, 4000);
   const brief = text(input?.brief ?? input?.ai?.brief).slice(0, 4000);
   const rawVariants = Array.isArray(input?.variants) ? input.variants : input?.ai?.variants;
-  const variants = (Array.isArray(rawVariants) ? rawVariants : []).slice(0, 5).map((variant, index) => ({
+  const rawVariantCount = input?.variantCount ?? input?.count ?? input?.ai?.variantCount ?? input?.ai?.count;
+  const variantCount = Math.max(
+    1,
+    Math.min(5, Math.floor(Number(rawVariantCount) || (Array.isArray(rawVariants) ? rawVariants.length : 5) || 5)),
+  );
+  const variants = (Array.isArray(rawVariants) ? rawVariants : []).slice(0, variantCount).map((variant, index) => ({
     id: text(variant?.id) || `varian-${index + 1}`,
     label: `Varian ${index + 1}`,
     text: text(variant?.text ?? variant).slice(0, 4000),
@@ -477,6 +483,7 @@ export function normalizeCampaignMessage(input = {}, template = "") {
     mode,
     manualText,
     brief,
+    variantCount,
     variants,
     selectedVariantIds: selectedVariants.map((variant) => variant.id),
     selectedVariants,

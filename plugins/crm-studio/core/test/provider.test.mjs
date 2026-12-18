@@ -153,8 +153,8 @@ test("runtime provider draft segment campaign and sealed key", async () => {
               text: "Halo {name}, varian pengganti hasil brief.",
             })
           : JSON.stringify({
-              variants: [1, 2, 3, 4, 5].map((n) => ({
-                text: `Halo {name}, varian ${n} hasil brief.`,
+              variants: Array.from({ length: Number(prompt.match(/tepat (\d+) varian/)?.[1] || 5) }, (_, i) => ({
+                text: `Halo {name}, varian ${i + 1} hasil brief.`,
               })),
             })
         : prompt.includes("Tujuan:")
@@ -209,9 +209,18 @@ test("runtime provider draft segment campaign and sealed key", async () => {
   assert.equal(draft.provider, "custom");
   assert.equal(draft.model, "model-a");
 
+  for (const count of [1, 3, 5]) {
+    const byCount = await runtime.generateCampaignVariants({
+      brief: "Ajak resto mencoba konsultasi brand.",
+      count,
+    });
+    assert.equal(byCount.variantCount, count);
+    assert.equal(byCount.variants.length, count);
+  }
   const generated = await runtime.generateCampaignVariants({
     brief: "Ajak resto mencoba konsultasi brand.",
   });
+  assert.equal(generated.variantCount, 5);
   assert.equal(generated.variants.length, 5);
   assert.deepEqual(
     generated.variants.map((variant) => variant.label),
@@ -242,9 +251,19 @@ test("runtime provider draft segment campaign and sealed key", async () => {
       mode: "ai",
       brief: "Ajak resto mencoba konsultasi brand.",
       variants: generated.variants,
+      variantCount: 5,
       selectedVariantIds: ["varian-1", "varian-2"],
     },
   };
+  const trimmedPreview = runtime.previewCampaign({
+    ...aiPayload,
+    message: { ...aiPayload.message, variantCount: 3, selectedVariantIds: ["varian-1", "varian-4", "varian-5"] },
+  });
+  assert.equal(trimmedPreview.valid, true, trimmedPreview.errors);
+  assert.deepEqual(
+    trimmedPreview.variants.map((variant) => variant.id),
+    ["varian-1"],
+  );
   const preview = runtime.previewCampaign(aiPayload);
   assert.equal(preview.valid, true, preview.errors);
   assert.equal(preview.variants.length, 2);

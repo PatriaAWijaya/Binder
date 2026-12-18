@@ -10,6 +10,7 @@ import {
   assignVariantIndex,
   channelHealth,
   classifyReply,
+  normalizeCampaignMessage,
   parseCampaignVariants,
   scoreLeadExplain,
   segmentRuleMatches,
@@ -256,13 +257,14 @@ test("Inbox belum dibalas tampil lalu hilang sesudah draf disetujui, opt-out per
   );
   assert.equal(inbox.unreplied.length, 1);
 });
-test("campaign manual AI radio preview gate tanpa Varian B", () => {
+test("campaign manual AI dropdown 1-5 preview gate tanpa Varian B dan Langkah lanjutan", () => {
   const html = appHtml();
   for (const label of [
     "Tulis Pesan Manual",
     "Generate AI",
     "Brief untuk AI",
-    "Generate 5 varian",
+    "Jumlah varian",
+    "campVariantCount",
     "Varian Pesan ",
     "Preview campaign",
     "Setujui dan jalankan campaign",
@@ -270,8 +272,35 @@ test("campaign manual AI radio preview gate tanpa Varian B", () => {
   ])
     assert.ok(html.includes(label), label);
   assert.ok(!html.includes("Varian B"));
+  for (const gone of [
+    "Langkah lanjutan",
+    "Tugas manual",
+    "Pesan lanjutan",
+    "campWaitDays",
+    "campTask",
+    "campStep2",
+    "campAutoSend",
+  ])
+    assert.ok(!html.includes(gone), gone);
   assert.ok(!html.includes("Buat dan jalankan campaign"));
   assert.equal(assignVariantIndex("c", "l", "s", 5), assignVariantIndex("c", "l", "s", 5));
   assert.ok(assignVariantIndex("c", "l", "s", 5) >= 0 && assignVariantIndex("c", "l", "s", 5) < 5);
   assert.throws(() => parseCampaignVariants('{"variants":[{"text":"satu"}]}', 5), /campaign_variants_invalid/);
+  for (const count of [1, 3, 5]) {
+    const parsed = parseCampaignVariants(
+      JSON.stringify({ variants: Array.from({ length: count }, (_, i) => ({ text: `varian ${i + 1}` })) }),
+      count,
+    );
+    assert.equal(parsed.length, count);
+  }
+  const trimmed = normalizeCampaignMessage({
+    mode: "ai",
+    brief: "brief",
+    variantCount: 3,
+    variants: [1, 2, 3, 4, 5].map((n) => ({ id: `varian-${n}`, text: `teks ${n}` })),
+    selectedVariantIds: ["varian-1", "varian-4", "varian-5"],
+  });
+  assert.equal(trimmed.variantCount, 3);
+  assert.equal(trimmed.variants.length, 3);
+  assert.deepEqual(trimmed.selectedVariantIds, ["varian-1"]);
 });

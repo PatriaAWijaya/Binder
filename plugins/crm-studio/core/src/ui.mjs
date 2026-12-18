@@ -212,9 +212,9 @@ var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campai
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
-var campaignFormState={name:"",segmentId:"",channel:"",mode:"manual",manualText:"",brief:"",variants:[],selectedVariantIds:[],link:"",mediaName:"",waitDays:"2",task:"",step2:"",autoSend:false,preview:null,previewStale:false,message:"",messageClass:"muted"};
-try{var savedCampaignForm=JSON.parse(localStorage.getItem("crmCampaignForm")||"null");if(savedCampaignForm)campaignFormState=Object.assign(campaignFormState,savedCampaignForm,{preview:null,previewStale:false})}catch(e){}
-function campaignFormSave(){try{var copy=Object.assign({},campaignFormState);delete copy.preview;localStorage.setItem("crmCampaignForm",JSON.stringify(copy))}catch(e){}}
+var campaignFormState={name:"",segmentId:"",channel:"",mode:"manual",manualText:"",brief:"",variantCount:5,variants:[],selectedVariantIds:[],link:"",mediaName:"",preview:null,previewStale:false,message:"",messageClass:"muted"};
+try{var savedCampaignForm=JSON.parse(localStorage.getItem("crmCampaignForm")||"null");if(savedCampaignForm){campaignFormState=Object.assign(campaignFormState,savedCampaignForm,{preview:null,previewStale:false});delete campaignFormState.waitDays;delete campaignFormState.task;delete campaignFormState.step2;delete campaignFormState.autoSend;campaignFormState.variantCount=Math.max(1,Math.min(5,Math.floor(Number(campaignFormState.variantCount)||5)));campaignFormState.variants=(campaignFormState.variants||[]).slice(0,campaignFormState.variantCount);campaignFormState.selectedVariantIds=(campaignFormState.selectedVariantIds||[]).filter(function(id){return campaignFormState.variants.some(function(v){return v.id===id})})}}catch(e){}
+function campaignFormSave(){try{var copy=Object.assign({},campaignFormState);delete copy.preview;delete copy.waitDays;delete copy.task;delete copy.step2;delete copy.autoSend;copy.variantCount=Math.max(1,Math.min(5,Math.floor(Number(copy.variantCount)||5)));copy.variants=(copy.variants||[]).slice(0,copy.variantCount);localStorage.setItem("crmCampaignForm",JSON.stringify(copy))}catch(e){}}
 function campaignPreviewInvalidate(){if(campaignFormState.preview)campaignFormState.previewStale=true;campaignFormSave()}
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
   var discFormState={keyword:"",location:"",niche:"",url:"",volume:"100",mode:"official",sources:null};
@@ -1200,11 +1200,12 @@ async function renderCampaign(){
   if(!cf.channel&&r.identity.accounts.length)cf.channel=(r.identity.accounts.find(function(a){return a.connected})||r.identity.accounts[0]).id;
   segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+seg.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===cf.channel?" selected":"")+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
+  cf.variantCount=Math.max(1,Math.min(5,Math.floor(Number(cf.variantCount)||5)));cf.variants=(cf.variants||[]).slice(0,cf.variantCount);cf.selectedVariantIds=(cf.selectedVariantIds||[]).filter(function(id){return cf.variants.some(function(v){return v.id===id})});
   var variantCards=cf.variants.length?cf.variants.map(function(v,index){
     var checked=cf.selectedVariantIds.indexOf(v.id)>=0;
     return '<div class="variant-card"><div class="variant-head"><input type="checkbox" id="campVariantPick-'+index+'" data-variant-pick="'+index+'"'+(checked?" checked":"")+'><label for="campVariantPick-'+index+'">Pakai Varian '+(index+1)+'</label><button class="plain" type="button" data-variant-regenerate="'+index+'">Generate ulang</button></div>'+
     '<label for="campVariant-'+index+'">Varian Pesan '+(index+1)+'</label><textarea id="campVariant-'+index+'" data-variant-text="'+index+'">'+esc(v.text)+'</textarea></div>';
-  }).join(""):'<div class="empty">Belum ada varian. Isi brief lalu tekan Generate 5 varian.</div>';
+  }).join(""):'<div class="empty">Belum ada varian. Isi brief lalu tekan Generate '+cf.variantCount+' varian.</div>';
   var left=identityPanel(r.identity,"Campaign",
     '<label for="campName">Nama Campaign</label><input id="campName" placeholder="Contoh: Promo restoran Surabaya" value="'+esc(cf.name)+'">'+
     '<label for="campSegment">Database penerima</label><select id="campSegment">'+segOpts+'</select>'+
@@ -1217,16 +1218,12 @@ async function renderCampaign(){
     '<p class="muted">Pakai {name} untuk nama penerima, {city} untuk kota, {category} untuk kategori.</p></div>'+
     '<div id="campAiBox"'+(cf.mode==="ai"?"":" hidden")+'>'+
     '<label for="campBrief">Brief untuk AI</label><textarea id="campBrief" placeholder="Contoh: Ajak pemilik restoran Surabaya mencoba konsultasi brand gratis 15 menit, nada hangat, satu ajakan balas YA.">'+esc(cf.brief)+'</textarea>'+
-    '<button class="plain" type="button" id="generateVariants">Generate 5 varian</button>'+
+    '<label for="campVariantCount">Jumlah varian</label><select id="campVariantCount">'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===cf.variantCount?' selected':'')+'>'+n+'</option>'}).join("")+'</select>'+
+    '<button class="plain" type="button" id="generateVariants">Generate '+cf.variantCount+' varian</button>'+
     '<div id="campVariants">'+variantCards+'</div></div>'+
     '<label for="campMedia">Lampiran media</label><input id="campMedia" type="file" accept="image/*">'+
     (cf.mediaName?'<p class="muted">Lampiran dipilih: '+esc(cf.mediaName)+'</p>':"")+
     '<label for="campLink">Link</label><input id="campLink" type="url" placeholder="https://" value="'+esc(cf.link)+'">'+
-    '<h3>Langkah lanjutan</h3>'+
-    '<label for="campWaitDays">Tunggu sebelum langkah berikutnya (hari)</label><input id="campWaitDays" type="number" min="0" max="30" value="'+esc(cf.waitDays)+'">'+
-    '<label for="campTask">Tugas manual sesudah tunggu</label><input id="campTask" placeholder="Contoh: Telepon lead yang belum membalas" value="'+esc(cf.task)+'">'+
-    '<label for="campStep2">Pesan lanjutan sesudah tugas</label><textarea id="campStep2" placeholder="Kosongkan bila cukup satu pesan.">'+esc(cf.step2)+'</textarea>'+
-    '<label><input type="checkbox" id="campAutoSend" style="width:auto;min-height:auto"'+(cf.autoSend?" checked":"")+'> Setujui aturan kirim otomatis langkah lanjutan</label>'+
     '<p id="campMsg" class="'+esc(cf.messageClass||"muted")+'">'+esc(cf.message||"")+'</p>'+
     '<button class="primary" id="previewCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Lihat preview campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
@@ -1265,10 +1262,10 @@ async function renderCampaign(){
   var analytics=r.analytics||{campaigns:[],verdict:"Belum ada hasil campaign."};
   var analyticsHtml='<div class="card" style="margin-top:16px"><h3>Hasil langkah campaign</h3><p><b>'+esc(analytics.verdict)+'</b></p>'+
   (analytics.campaigns.length?analytics.campaigns.map(function(a){return '<p><b>'+esc(a.name)+'</b> masuk '+a.entered+' · terkirim '+a.sent+' · dibalas '+a.replied+' · minat '+a.interested+' · closing '+a.closing+' · minta berhenti '+a.stopped+'</p><div class="tablewrap"><table><thead><tr><th>Langkah</th><th class="num">Masuk</th><th class="num">Terkirim</th><th class="num">Dibalas</th><th class="num">Minat</th><th class="num">Berhenti</th><th>Vonis</th></tr></thead><tbody>'+
-  a.steps.map(function(st){return '<tr><td>'+(st.stepIndex+1)+' '+esc(st.type==="wait"?"Tunggu":st.type==="task"?"Tugas manual":"Pesan")+'</td><td class="num">'+st.entered+'</td><td class="num">'+st.sent+'</td><td class="num">'+st.replied+'</td><td class="num">'+st.interested+'</td><td class="num">'+st.stopped+'</td><td>'+esc(st.verdict)+'</td></tr>'}).join("")+
+  a.steps.map(function(st){return '<tr><td>'+(st.stepIndex+1)+' '+esc(st.type==="wait"?"Tunggu":st.type==="task"?"Tugas":"Pesan")+'</td><td class="num">'+st.entered+'</td><td class="num">'+st.sent+'</td><td class="num">'+st.replied+'</td><td class="num">'+st.interested+'</td><td class="num">'+st.stopped+'</td><td>'+esc(st.verdict)+'</td></tr>'}).join("")+
   '</tbody></table></div><p class="muted">'+a.variants.map(function(v){return esc(v.variant)+' terkirim '+v.sent+' minat '+v.interested}).join('. ')+'. '+esc(a.variantVerdict)+'</p>'}).join(""):'<div class="empty">Belum ada campaign. Hasil per langkah muncul sesudah campaign pertama berjalan.</div>')+"</div>";
   var tasksHtml='<div class="card" style="margin-top:16px"><h3>Tugas tindak lanjut</h3>'+
-  ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead, langkah manual, dan workflow.</div>')+'<p id="taskMsg"></p></div>';
+  ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead dan workflow.</div>')+'<p id="taskMsg"></p></div>';
   var workflowHtml='<div class="card" style="margin-top:16px"><h3>Workflow pemicu dan aksi</h3>'+
   '<label for="wfName">Nama workflow</label><input id="wfName" placeholder="Contoh: Lead berminat dibuatkan tugas">'+
   '<label for="wfTrigger">Pemicu</label><select id="wfTrigger"><option value="lead_created">Lead baru masuk</option><option value="reply_minat">Lead membalas dengan minat</option><option value="score_gte">Skor lead mencapai batas</option><option value="segment_enter">Lead masuk segmen dinamis</option></select>'+
@@ -1308,8 +1305,8 @@ async function renderCampaign(){
     cf.name=$("campName").value;cf.segmentId=$("campSegment").value;cf.channel=$("campChannel").value;
     var mode=document.querySelector('input[name="campMode"]:checked');cf.mode=mode?mode.value:"manual";
     cf.manualText=$("campTemplate").value;cf.brief=$("campBrief").value;cf.link=$("campLink").value;
-    cf.waitDays=$("campWaitDays").value;cf.task=$("campTask").value;cf.step2=$("campStep2").value;
-    cf.autoSend=$("campAutoSend").checked;
+    var countEl=$("campVariantCount");if(countEl)cf.variantCount=Math.max(1,Math.min(5,Math.floor(Number(countEl.value)||5)));
+    cf.variants=(cf.variants||[]).slice(0,cf.variantCount);
     document.querySelectorAll("[data-variant-text]").forEach(function(el){
       var index=Number(el.dataset.variantText);
       if(cf.variants[index]&&cf.variants[index].text!==el.value){cf.variants[index].text=el.value;cf.variants[index].edited=true}
@@ -1333,30 +1330,25 @@ async function renderCampaign(){
     }else if(cf.mediaName){
       media={filename:cf.mediaName,mimetype:"image/jpeg",dataBase64:""};
     }
-    var followSteps=[];
-    if(cf.step2.trim()||cf.task.trim()){
-      followSteps.push({type:"wait",waitDays:Number(cf.waitDays||2)});
-      if(cf.task.trim())followSteps.push({type:"task",taskTitle:cf.task.trim()});
-      if(cf.step2.trim())followSteps.push({type:"message",text:cf.step2.trim()});
-    }
     return {
       name:cf.name.trim(),segmentId:cf.segmentId||null,channel:cf.channel,
       template:cf.mode==="manual"?cf.manualText.trim():"",
-      link:cf.link.trim(),media:media,followSteps:followSteps,autoSendApproved:cf.autoSend,
-      message:{mode:cf.mode,manualText:cf.manualText,brief:cf.brief,variants:cf.variants,selectedVariantIds:cf.selectedVariantIds}
+      link:cf.link.trim(),media:media,followSteps:[],autoSendApproved:false,
+      message:{mode:cf.mode,manualText:cf.manualText,brief:cf.brief,variantCount:cf.variantCount,variants:cf.variants.slice(0,cf.variantCount),selectedVariantIds:cf.selectedVariantIds.filter(function(id){return cf.variants.slice(0,cf.variantCount).some(function(v){return v.id===id})})}
     };
   };
   var setCampMsg=function(text,cls){cf.message=text;cf.messageClass=cls||"muted";campaignFormSave();var el=$("campMsg");if(el){el.textContent=text;el.className=cf.messageClass}say(text)};
   document.querySelectorAll('input[name="campMode"]').forEach(function(el){el.onchange=function(){
     syncCampaignForm();campaignPreviewInvalidate();
     $("campManualBox").hidden=cf.mode!=="manual";$("campAiBox").hidden=cf.mode!=="ai";
-    setCampMsg(cf.mode==="ai"?"Mode Generate AI. Isi brief lalu generate 5 varian.":"Mode Tulis Pesan Manual.","muted");
+    setCampMsg(cf.mode==="ai"?"Mode Generate AI. Isi brief lalu generate "+cf.variantCount+" varian.":"Mode Tulis Pesan Manual.","muted");
   }});
-  ["campName","campSegment","campChannel","campTemplate","campBrief","campLink","campWaitDays","campTask","campStep2","campAutoSend"].forEach(function(id){
+  ["campName","campSegment","campChannel","campTemplate","campBrief","campLink"].forEach(function(id){
     var el=$(id);if(!el)return;
     el.addEventListener("input",function(){syncCampaignForm();campaignPreviewInvalidate()});
     el.addEventListener("change",function(){syncCampaignForm();campaignPreviewInvalidate()});
   });
+  var variantCountEl=$("campVariantCount");if(variantCountEl)variantCountEl.addEventListener("change",function(){syncCampaignForm();campaignPreviewInvalidate();setCampMsg("Jumlah varian "+cf.variantCount+". Tekan Generate "+cf.variantCount+" varian.","muted");renderCampaign();setTimeout(function(){var el=$("campVariantCount");if(el)el.focus()},50)});
   $("campMedia").addEventListener("change",function(){cf.mediaName=$("campMedia").files[0]?$("campMedia").files[0].name:"";campaignPreviewInvalidate()});
   document.querySelectorAll("[data-variant-text],[data-variant-pick]").forEach(function(el){
     el.addEventListener("input",function(){syncCampaignForm();campaignPreviewInvalidate()});
@@ -1366,18 +1358,18 @@ async function renderCampaign(){
   if(generateBtn)generateBtn.onclick=async function(){
     syncCampaignForm();
     if(!cf.brief.trim()){setCampMsg("Isi brief untuk AI dulu.","err");$("campBrief").focus();return}
-    setCampMsg("AI sedang membuat Varian Pesan 1 sampai 5…","muted");
-    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief},timeout:120000});
+    setCampMsg("AI sedang membuat "+cf.variantCount+" varian…","muted");
+    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief,count:cf.variantCount,variantCount:cf.variantCount},timeout:120000});
     if(res.error){setCampMsg("Generate AI gagal: "+(res.message||plainError(res.error))+". Tidak ada varian yang dibuat. Kamu bisa lanjut Tulis Pesan Manual.","err");return}
-    cf.variants=res.variants;cf.selectedVariantIds=res.variants.map(function(v){return v.id});
+    cf.variants=(res.variants||[]).slice(0,cf.variantCount);cf.selectedVariantIds=cf.variants.map(function(v){return v.id});
     cf.preview=null;cf.previewStale=false;
-    setCampMsg("5 varian selesai dari brief kamu. Edit atau pilih varian, lalu lihat preview.","ok");
+    setCampMsg(cf.variantCount+" varian selesai dari brief kamu. Edit atau pilih varian, lalu lihat preview.","ok");
     renderCampaign();
   };
   document.querySelectorAll("[data-variant-regenerate]").forEach(function(b){b.onclick=async function(){
     syncCampaignForm();var index=Number(b.dataset.variantRegenerate);
     setCampMsg("AI sedang membuat ulang Varian "+(index+1)+"…","muted");
-    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief,regenerateIndex:index,currentVariants:cf.variants},timeout:120000});
+    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief,count:cf.variantCount,variantCount:cf.variantCount,regenerateIndex:index,currentVariants:cf.variants.slice(0,cf.variantCount)},timeout:120000});
     if(res.error){setCampMsg("Generate ulang gagal: "+(res.message||plainError(res.error))+". Varian lama tetap utuh.","err");return}
     cf.variants[index]=res.variants[0];campaignPreviewInvalidate();
     setCampMsg("Varian "+(index+1)+" sudah dibuat ulang. Lihat preview lagi sebelum menyetujui.","ok");

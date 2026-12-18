@@ -648,17 +648,22 @@ for (let round = 1; round <= 3; round += 1) {
     });
     R("Run Campaign buat campaign + link", camp.status === 201 && camp.body.campaign.link === "https://example.com");
     R(
-      "Campaign radio manual AI brief 5 varian preview tanpa Varian B",
+      "Campaign radio manual AI dropdown 1-5 preview tanpa Varian B dan Langkah lanjutan",
       [
         "Tulis Pesan Manual",
         "Generate AI",
         "Brief untuk AI",
-        "Generate 5 varian",
+        "Jumlah varian",
+        "campVariantCount",
         "Preview campaign",
         "Setujui dan jalankan campaign",
         "Ubah pesan",
       ].every((t) => html.includes(t)) &&
         !html.includes("Varian B") &&
+        !html.includes("Langkah lanjutan") &&
+        !html.includes("Tugas manual") &&
+        !html.includes("Pesan lanjutan") &&
+        !html.includes("campWaitDays") &&
         !html.includes("Buat dan jalankan campaign"),
     );
     await api("/v1/setting", {
