@@ -86,6 +86,11 @@ function fakeWaha() {
   };
 }
 
+async function approveProject(runtime) {
+  const created = await runtime.createProject();
+  await runtime.approveProject(created.activeProjectId, { agree: true });
+}
+
 test("capability catalog covers all channels honestly", () => {
   assert.deepEqual(Object.keys(ACCOUNT_CAPABILITIES), [
     "whatsapp",
@@ -192,6 +197,7 @@ test("WAHA new session enables NOWEB store and existing session migrates without
 test("sync, masked directory, candidates dedupe, group scrape preview", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crm-accounts-"));
   const runtime = await CrmRuntime.load(dir, { waha: fakeWaha(), secrets: {} });
+  await approveProject(runtime);
   const before = await runtime.connectedAccounts(OWNER);
   assert.equal(before.accounts.length, 8);
   assert.equal(before.accounts[0].statusLabel, "Terhubung");
@@ -339,6 +345,7 @@ test("group scrape merges saved names, old candidates and generic leads update o
     },
   };
   const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await approveProject(runtime);
   await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
   const scrape = await runtime.scrapeStart({
     sourceChannel: "whatsapp_group",
@@ -584,6 +591,7 @@ test("repair pairing: QR wait, compare, switch, resolver, rollback, old never de
   const dir = await mkdtemp(join(tmpdir(), "crm-repair-"));
   const waha = fakeRepairWaha();
   const runtime = await CrmRuntime.load(dir, { waha, secrets: {} });
+  await approveProject(runtime);
   await runtime.syncConnectedAccount("whatsapp", "whatsapp-1", OWNER);
   const scrape = await runtime.scrapeStart({
     sourceChannel: "whatsapp_group",

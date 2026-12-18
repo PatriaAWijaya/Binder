@@ -20,7 +20,7 @@ const scriptsOf = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].
 async function waitFor(fn) {
   for (let i = 0; i < 200; i += 1) {
     if (fn()) return true;
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   return fn();
 }
@@ -175,7 +175,24 @@ for (let round = 1; round <= 3; round += 1) {
     const activated = await api("/v1/entitlement/activate", { method: "POST", token, body: { orderId: order.id } });
     check("activate", activated.body.entitlement?.state === "active");
     check("runtime started once", starts === 1);
-    for (const menu of ["dashboard", "database", "campaign", "chat", "setting"]) {
+    check(
+      "project gate locks database campaign chat before approval",
+      (await api("/v1/project", { token })).body.locked === true &&
+        (await api("/v1/database", { token })).status === 409 &&
+        (await api("/v1/campaign", { token })).status === 409 &&
+        (await api("/v1/chat", { token })).status === 409,
+    );
+    const projectCreated = await api("/v1/project", { method: "POST", token, body: {} });
+    const projectApproved = await api("/v1/project/approve", {
+      method: "POST",
+      token,
+      body: { projectId: projectCreated.body.project.id, agree: true },
+    });
+    check(
+      "project approve unlocks menus",
+      projectCreated.status === 201 && projectApproved.body.locked === false && projectApproved.body.project.approved === true,
+    );
+    for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       check(`menu ${menu} open`, (await api(`/v1/${menu}`, { token })).status === 200);
     }
     // Runtime + MCP proof each round: synthetic import, six plugins list.
@@ -329,7 +346,7 @@ for (let round = 1; round <= 3; round += 1) {
     });
     const ownerToken = (await api("/v1/admin/owner-session", { method: "POST", admin, body: {} })).body.token;
     ui = runUi(appServed, { token: ownerToken, fetchImpl: realFetch });
-    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
     check(
       "owner cold start: Dashboard/Database/Campaign/Chat/Setting open",
       ["Dashboard", "Database", "Campaign", "Chat", "Setting"].every((m) => ui.els.rail.innerHTML.includes(m)) &&
@@ -361,7 +378,7 @@ for (let round = 1; round <= 3; round += 1) {
     );
     dead = false;
     ui.els.retryLoad.onclick();
-    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
     check(
       "retry after daemon back opens owner menus",
       !ui.els.rail.innerHTML.includes("terkunci") && ui.els.status.textContent.includes("Owner"),
@@ -411,7 +428,7 @@ for (let round = 1; round <= 3; round += 1) {
     });
     const afterBody = await afterRestart.json();
     ui = runUi(appServed, { token: ownerToken, fetchImpl: (path, opts) => fetch(`${daemon.url}${path}`, opts) });
-    await waitFor(() => ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
     check(
       "session persists across daemon/app restart, no login screen",
       afterRestart.status === 200 &&

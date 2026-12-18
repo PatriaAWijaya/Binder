@@ -213,6 +213,70 @@ for (let round = 1; round <= 3; round += 1) {
       "Owner existing akun langsung menu penuh",
       ent.body.entitlement.state === "owner" && ent.body.runtime === "running",
     );
+    const projectLocked = await api("/v1/project", { token: owner });
+    const databaseLocked = await api("/v1/database", { token: owner });
+    const projectCreated = await api("/v1/project", { method: "POST", token: owner, body: {} });
+    const projectNoAgree = await api("/v1/project/approve", {
+      method: "POST",
+      token: owner,
+      body: { projectId: projectCreated.body.activeProjectId },
+    });
+    const projectApproved = await api("/v1/project/approve", {
+      method: "POST",
+      token: owner,
+      body: { projectId: projectCreated.body.activeProjectId, agree: true },
+    });
+    R(
+      "Project terkunci sebelum setuju lalu Database Campaign Chat terbuka",
+      projectLocked.status === 200 &&
+        projectLocked.body.locked === true &&
+        projectLocked.body.project === null &&
+        databaseLocked.status === 409 &&
+        databaseLocked.body.error === "project_locked" &&
+        projectCreated.status === 201 &&
+        projectCreated.body.project.plan.scenarios.length === 5 &&
+        projectNoAgree.status === 400 &&
+        projectNoAgree.body.error === "project_agree_required" &&
+        projectApproved.status === 200 &&
+        projectApproved.body.locked === false,
+    );
+    const attachment = await api("/v1/project/attachment", {
+      method: "POST",
+      token: owner,
+      body: {
+        projectId: projectCreated.body.activeProjectId,
+        filename: "profil-audit.pdf",
+        mime: "application/pdf",
+        contentBase64: Buffer.from("pdf audit sintetis").toString("base64"),
+      },
+    });
+    const attachmentDeleted = await api("/v1/project/attachment/delete", {
+      method: "POST",
+      token: owner,
+      body: {
+        projectId: projectCreated.body.activeProjectId,
+        attachmentId: attachment.body.attachment?.id,
+      },
+    });
+    R(
+      "Data pendukung project tersimpan lokal dan bisa dihapus dari draf",
+      attachment.status === 201 &&
+        attachment.body.attachment.kind === "doc" &&
+        attachmentDeleted.status === 200 &&
+        attachmentDeleted.body.project.draftPlan.attachments.length === 0 &&
+        attachmentDeleted.body.project.revision === false,
+    );
+    const projectReapproved = await api("/v1/project/approve", {
+      method: "POST",
+      token: owner,
+      body: { projectId: projectCreated.body.activeProjectId, agree: true },
+    });
+    R(
+      "Revisi project disetujui lagi tanpa mengunci menu",
+      projectReapproved.status === 200 &&
+        projectReapproved.body.locked === false &&
+        projectReapproved.body.project.revision === false,
+    );
     await api("/v1/auth/start", { method: "POST", body: { email: "wijaya.patria@gmail.com" } });
     const wrong = await api("/v1/auth/verify", {
       method: "POST",

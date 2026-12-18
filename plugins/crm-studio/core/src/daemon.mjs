@@ -55,19 +55,19 @@ function json(res, status, body) {
   res.end(payload);
 }
 
-async function readBody(req) {
+async function readBody(req, maxBytes = MAX_BODY_BYTES) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new Error("body_too_large");
+    if (size > maxBytes) throw new Error("body_too_large");
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
 }
 
-async function readJson(req) {
-  const raw = await readBody(req);
+async function readJson(req, maxBytes = MAX_BODY_BYTES) {
+  const raw = await readBody(req, maxBytes);
   if (raw.length === 0) return {};
   return JSON.parse(raw.toString("utf8"));
 }
@@ -934,7 +934,7 @@ export async function createDaemon(options) {
       }
 
       // Gated menu surfaces with real runtime data. Daemon enforces.
-      const menuMatch = path.match(/^\/v1\/(dashboard|database|campaign|chat|setting)(\/.*)?$/);
+      const menuMatch = path.match(/^\/v1\/(project|dashboard|database|campaign|chat|setting)(\/.*)?$/);
       if (menuMatch) {
         if (!email) return json(res, 401, { error: "not_signed_in" });
         const entitlement = await syncRuntime(email);
@@ -948,8 +948,75 @@ export async function createDaemon(options) {
         if (isExport && entitlement.database === "none") {
           return json(res, 403, { error: "entitlement_locked", state: entitlement.state, menu });
         }
+        const expiredReadOnly = entitlement.database === "read_export" && menu === "database" && method === "GET";
+        if (["database", "campaign", "chat"].includes(menu) && !expiredReadOnly && runtime.projectView().locked) {
+          return json(res, 409, {
+            error: "project_locked",
+            message: "Database, Campaign, dan Chat terkunci sampai rencana project disetujui di menu Project.",
+            menu,
+            project: runtime.projectView(),
+          });
+        }
         try {
           await runtime.refreshWahaStatus();
+          if (menu === "project") {
+            try {
+              if (method === "GET" && rest === "")
+                return json(res, 200, { menu, state: entitlement.state, ...runtime.projectView() });
+              if (method === "POST" && rest === "") {
+                const body = await readJson(req);
+                return json(res, 201, { menu, ...(await runtime.createProject(body.plan ?? null)) });
+              }
+              if (method === "POST" && rest === "/select") {
+                const body = await readJson(req);
+                return json(res, 200, { menu, ...(await runtime.selectProject(body.projectId)) });
+              }
+              if (method === "POST" && rest === "/save") {
+                const body = await readJson(req);
+                return json(res, 200, { menu, ...(await runtime.saveProject(body.projectId, body.plan)) });
+              }
+              if (method === "POST" && rest === "/approve") {
+                const body = await readJson(req);
+                return json(res, 200, {
+                  menu,
+                  ...(await runtime.approveProject(body.projectId, {
+                    agree: body.agree,
+                    plan: body.plan ?? null,
+                  })),
+                });
+              }
+              if (method === "POST" && rest === "/attachment") {
+                const body = await readJson(req, 40 * 1024 * 1024);
+                return json(res, 201, {
+                  menu,
+                  ...(await runtime.addProjectAttachment(body.projectId, {
+                    filename: body.filename,
+                    mime: body.mime,
+                    contentBase64: body.contentBase64,
+                  })),
+                });
+              }
+              if (method === "POST" && rest === "/attachment/delete") {
+                const body = await readJson(req);
+                return json(res, 200, {
+                  menu,
+                  ...(await runtime.deleteProjectAttachment(body.projectId, body.attachmentId)),
+                });
+              }
+            } catch (error) {
+              const code =
+                error?.message === "body_too_large" ? "project_attachment_too_large" : error?.message;
+              const status =
+                code === "project_not_found"
+                  ? 404
+                  : code === "project_locked"
+                    ? 409
+                    : code === "project_attachment_too_large"
+                      ? 413
+                      : 400;
+              return json(res, status, { error: code, message: error?.plainMessage ?? null, menu });
+            }
+          }
           if (menu === "dashboard" && method === "GET" && rest === "")
             return json(res, 200, { menu, state: entitlement.state, runtime: runtimeState, ...runtime.dashboard() });
           if (menu === "database") {
@@ -965,6 +1032,7 @@ export async function createDaemon(options) {
                 }),
                 campaigns: runtime.listCampaigns(),
                 counts: runtime.databaseCounts(),
+                project: runtime.projectView(),
                 deletedLeads: runtime.data.leads.filter((l) => l.deletedAt),
                 segments: runtime.listSegments(),
                 deletedSegments: runtime.listSegments(true).filter((seg) => seg.deletedAt),
@@ -1205,6 +1273,7 @@ export async function createDaemon(options) {
             if (method === "GET" && rest === "")
               return json(res, 200, {
                 menu,
+                project: runtime.projectView(),
                 campaigns: runtime.listCampaigns(),
                 deletedCampaigns: runtime.listCampaigns(true).filter((c) => c.deletedAt),
                 segments: runtime.listSegments(),
@@ -1563,7 +1632,9 @@ export async function createDaemon(options) {
             }
           }
         } catch (error) {
-          return json(res, 400, { error: String(error?.message ?? error) });
+          const code = String(error?.message ?? error);
+          const status = code === "project_locked" ? 409 : code === "project_not_found" ? 404 : 400;
+          return json(res, status, { error: code, message: error?.plainMessage ?? null });
         }
         return json(res, 404, { error: "not_found", menu, path });
       }

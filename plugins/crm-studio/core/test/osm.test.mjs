@@ -60,6 +60,11 @@ function osmFetch(calls = [], failFirstOverpass = false) {
   };
 }
 
+async function approveProject(runtime) {
+  const created = await runtime.createProject();
+  await runtime.approveProject(created.activeProjectId, { agree: true });
+}
+
 test("natural Maps query parses category and area", () => {
   assert.deepEqual(parseOsmQuery("cafe daerah ketintang, surabaya"), {
     category: "cafe",
@@ -84,6 +89,7 @@ test("OSM fallback returns attributed rows", async () => {
 test("force checkboxes do not block Maps query, leads dedupe", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crm-osm-"));
   const runtime = await CrmRuntime.load(dir, { fetchImpl: osmFetch(), now: () => 123456 });
+  await approveProject(runtime);
   const first = await runtime.scrapeStart({
     sourceChannel: "maps",
     description: "cafe daerah ketintang, surabaya",
@@ -291,6 +297,7 @@ test("final map error is plain busy without unreadable wording", async () => {
 test("UI scrape preview saves selected leads only, idempotent, survives restart", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crm-osm-preview-"));
   const runtime = await CrmRuntime.load(dir, { fetchImpl: osmFetch(), now: () => 6_000_000 });
+  await approveProject(runtime);
   const before = runtime.data.leads.length;
   const job = await runtime.scrapeStart({
     sourceChannel: "maps",
