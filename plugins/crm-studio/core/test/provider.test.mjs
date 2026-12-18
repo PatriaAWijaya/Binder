@@ -136,7 +136,7 @@ test("budget and provider errors stop plainly", async () => {
 
 test("runtime provider draft segment campaign and sealed key", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-"));
-  const secrets = {};
+  const secrets = { telegramBotToken: "synthetic-telegram-token" };
   const calls = [];
   const runtime = await CrmRuntime.load(dataDir, {
     now: () => NOW,
@@ -147,13 +147,23 @@ test("runtime provider draft segment campaign and sealed key", async () => {
       const body = JSON.parse(init.body);
       const prompt = body.messages?.[1]?.content ?? "";
       const leadId = prompt.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/)?.[0];
-      const text = prompt.includes("Tujuan:")
-        ? JSON.stringify({ name: "Segmen AI Audit", leadIds: [leadId, "id-karangan"] })
-        : prompt.includes("Campaign:")
-          ? "Halo, ada penawaran untuk usaha Anda."
-          : prompt.includes("Percakapan terakhir")
-            ? "Terima kasih, kami bantu tindak lanjuti."
-            : "OK";
+      const text = prompt.includes("Brief campaign dari user")
+        ? prompt.includes("satu varian pengganti")
+          ? JSON.stringify({
+              text: "Halo {name}, varian pengganti hasil brief.",
+            })
+          : JSON.stringify({
+              variants: [1, 2, 3, 4, 5].map((n) => ({
+                text: `Halo {name}, varian ${n} hasil brief.`,
+              })),
+            })
+        : prompt.includes("Tujuan:")
+          ? JSON.stringify({ name: "Segmen AI Audit", leadIds: [leadId, "id-karangan"] })
+          : prompt.includes("Campaign:")
+            ? "Halo, ada penawaran untuk usaha Anda."
+            : prompt.includes("Percakapan terakhir")
+              ? "Terima kasih, kami bantu tindak lanjuti."
+              : "OK";
       return jsonResponse({
         choices: [{ message: { content: text } }],
         usage: { prompt_tokens: 50, completion_tokens: 10 },
@@ -198,6 +208,60 @@ test("runtime provider draft segment campaign and sealed key", async () => {
   assert.equal(draft.text, "Terima kasih, kami bantu tindak lanjuti.");
   assert.equal(draft.provider, "custom");
   assert.equal(draft.model, "model-a");
+
+  const generated = await runtime.generateCampaignVariants({
+    brief: "Ajak resto mencoba konsultasi brand.",
+  });
+  assert.equal(generated.variants.length, 5);
+  assert.deepEqual(
+    generated.variants.map((variant) => variant.label),
+    ["Varian 1", "Varian 2", "Varian 3", "Varian 4", "Varian 5"],
+  );
+  const regenerated = await runtime.generateCampaignVariants({
+    brief: "Ajak resto mencoba konsultasi brand.",
+    regenerateIndex: 1,
+    currentVariants: generated.variants,
+  });
+  generated.variants[1] = regenerated.variants[0];
+  generated.variants[0] = {
+    ...generated.variants[0],
+    text: "Halo {name}, hasil edit user.",
+    edited: true,
+  };
+  const aiPayload = {
+    name: "Campaign Varian AI",
+    segmentId: segment.segment.id,
+    channel: "telegram-1",
+    link: "https://example.com",
+    media: { filename: "promo.png", mimetype: "image/png", dataBase64: "" },
+    followSteps: [
+      { type: "wait", waitDays: 2 },
+      { type: "task", taskTitle: "Telepon manual" },
+    ],
+    message: {
+      mode: "ai",
+      brief: "Ajak resto mencoba konsultasi brand.",
+      variants: generated.variants,
+      selectedVariantIds: ["varian-1", "varian-2"],
+    },
+  };
+  const preview = runtime.previewCampaign(aiPayload);
+  assert.equal(preview.valid, true, preview.errors);
+  assert.equal(preview.variants.length, 2);
+  assert.match(preview.sampleRecipient.contact, /•••/);
+  assert.ok(!JSON.stringify(preview).includes(lead.phone));
+  await assert.rejects(runtime.createCampaign(aiPayload), /campaign_preview_required/);
+  const aiCampaign = await runtime.createCampaign({
+    ...aiPayload,
+    previewHash: preview.hash,
+  });
+  assert.equal(aiCampaign.message.mode, "ai");
+  assert.equal(aiCampaign.preview.hash, preview.hash);
+  const aiRun = await runtime.runCampaign(aiCampaign.id);
+  assert.equal(aiRun.drafted, 1);
+  assert.equal(aiRun.queued, 0);
+  assert.equal(runtime.data.outbox.filter((item) => item.campaignId === aiCampaign.id).length, 0);
+  assert.ok(runtime.data.audit.some((row) => row.event === "campaign_created" && row.previewHash === preview.hash));
 
   const campaign = await runtime.createCampaign({
     name: "Campaign AI",

@@ -5,7 +5,15 @@ import { join } from "node:path";
 import test from "node:test";
 import { CrmRuntime } from "../src/runtime.mjs";
 import { appHtml } from "../src/ui.mjs";
-import { assignVariant, channelHealth, classifyReply, scoreLeadExplain, segmentRuleMatches } from "../src/workflow.mjs";
+import {
+  assignVariant,
+  assignVariantIndex,
+  channelHealth,
+  classifyReply,
+  parseCampaignVariants,
+  scoreLeadExplain,
+  segmentRuleMatches,
+} from "../src/workflow.mjs";
 
 const DAYTIME = Date.UTC(2026, 11, 18, 3, 0, 0); // 10.00 WIB
 async function runtime(now = () => DAYTIME) {
@@ -247,4 +255,23 @@ test("Inbox belum dibalas tampil lalu hilang sesudah draf disetujui, opt-out per
     false,
   );
   assert.equal(inbox.unreplied.length, 1);
+});
+test("campaign manual AI radio preview gate tanpa Varian B", () => {
+  const html = appHtml();
+  for (const label of [
+    "Tulis Pesan Manual",
+    "Generate AI",
+    "Brief untuk AI",
+    "Generate 5 varian",
+    "Varian Pesan ",
+    "Preview campaign",
+    "Setujui dan jalankan campaign",
+    "Ubah pesan",
+  ])
+    assert.ok(html.includes(label), label);
+  assert.ok(!html.includes("Varian B"));
+  assert.ok(!html.includes("Buat dan jalankan campaign"));
+  assert.equal(assignVariantIndex("c", "l", "s", 5), assignVariantIndex("c", "l", "s", 5));
+  assert.ok(assignVariantIndex("c", "l", "s", 5) >= 0 && assignVariantIndex("c", "l", "s", 5) < 5);
+  assert.throws(() => parseCampaignVariants('{"variants":[{"text":"satu"}]}', 5), /campaign_variants_invalid/);
 });

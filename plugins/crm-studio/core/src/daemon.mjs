@@ -1220,8 +1220,38 @@ export async function createDaemon(options) {
                 workflows: runtime.listWorkflows(),
                 priorityQueue: runtime.priorityQueue(10),
               });
-            if (method === "POST" && rest === "")
-              return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+            if (method === "POST" && rest === "/variants/generate") {
+              try {
+                return json(res, 200, await runtime.generateCampaignVariants(await readJson(req)));
+              } catch (error) {
+                return json(res, 400, {
+                  error: error.message,
+                  message: error.plainMessage ?? null,
+                });
+              }
+            }
+            if (method === "POST" && rest === "/preview") {
+              try {
+                return json(res, 200, {
+                  preview: runtime.previewCampaign(await readJson(req)),
+                });
+              } catch (error) {
+                return json(res, 400, {
+                  error: error.message,
+                  message: error.plainMessage ?? null,
+                });
+              }
+            }
+            if (method === "POST" && rest === "") {
+              try {
+                return json(res, 201, { campaign: await runtime.createCampaign(await readJson(req)) });
+              } catch (error) {
+                return json(res, 400, {
+                  error: error.message,
+                  message: error.plainMessage ?? null,
+                });
+              }
+            }
             if (method === "POST" && rest === "/workflow") {
               try {
                 return json(res, 201, { workflow: await runtime.createWorkflow(await readJson(req)) });

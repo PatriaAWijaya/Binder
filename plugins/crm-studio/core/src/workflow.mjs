@@ -3,6 +3,7 @@
 // A/B variant assignment, send-health guard and funnel analytics.
 // Pure functions only. No data is invented: a missing field scores zero
 // and is named in `missing` with a plain Indonesian reason.
+import { createHash } from "node:crypto";
 
 const DAY = 86_400_000;
 
@@ -316,18 +317,28 @@ export function normalizeSequenceSteps(steps) {
     if (!SEQUENCE_STEP_TYPES.includes(type)) throw new Error("sequence_step_type_invalid");
     const waitDays = Math.max(0, Math.min(30, Number(step?.waitDays ?? (type === "wait" ? 2 : 0)) || 0));
     const waitHours = Math.max(0, Math.min(720, Number(step?.waitHours ?? 0) || 0));
+    const variants = (Array.isArray(step?.variants) ? step.variants : [])
+      .slice(0, 5)
+      .map((variant, variantIndex) => ({
+        id: text(variant?.id) || `varian-${variantIndex + 1}`,
+        label: text(variant?.label) || `Varian ${variantIndex + 1}`,
+        text: text(variant?.text ?? variant),
+      }))
+      .filter((variant) => variant.text);
     const normalized = {
       id: text(step?.id) || `step-${index + 1}`,
       type,
       channel: text(step?.channel) || null,
-      text: text(step?.text),
+      text: text(step?.text) || variants[0]?.text || "",
       variantB: text(step?.variantB),
+      variants,
       waitDays,
       waitHours,
       taskTitle: text(step?.taskTitle) || (type === "task" ? "Tindak lanjut manual" : ""),
       condition: text(step?.condition) || "tanpa_balasan",
     };
-    if (type === "message" && !normalized.text && !normalized.variantB) throw new Error("sequence_message_empty");
+    if (type === "message" && !normalized.text && !normalized.variantB && !variants.length)
+      throw new Error("sequence_message_empty");
     if (type === "wait" && waitDays === 0 && waitHours === 0) throw new Error("sequence_wait_empty");
     return normalized;
   });
@@ -380,4 +391,98 @@ export function variantVerdict(a, b) {
   const rateB = b.interested / b.sent;
   if (Math.abs(rateA - rateB) < 0.05) return "Belum ada pemenang. Selisih minat kedua varian masih kecil.";
   return `Varian ${rateA > rateB ? "A" : "B"} lebih banyak menghasilkan minat. Kamu yang memutuskan memakainya.`;
+} /** Deterministic sticky assignment across 1-5 selected message variants. */
+export function assignVariantIndex(campaignId, leadId, stepId, count) {
+  const total = Math.max(1, Math.min(5, Math.floor(Number(count) || 1)));
+  return hashCode(`${campaignId}:${leadId}:${stepId}:variants`) % total;
+}
+
+function parseJsonObject(value) {
+  const raw = text(value)
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("campaign_variants_invalid");
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    throw new Error("campaign_variants_invalid");
+  }
+}
+
+/** Strict provider result: exactly five distinct, non-empty variants. */
+export function parseCampaignVariants(value, count = 5) {
+  const parsed = parseJsonObject(value);
+  const rows = Array.isArray(parsed.variants) ? parsed.variants : [];
+  const variants = rows.map((row) => text(row?.text ?? row)).filter(Boolean);
+  if (variants.length !== count || new Set(variants.map(lower)).size !== count)
+    throw new Error("campaign_variants_invalid");
+  return variants.map((variantText, index) => ({
+    id: `varian-${index + 1}`,
+    label: `Varian ${index + 1}`,
+    text: variantText,
+    source: "ai",
+    edited: false,
+  }));
+}
+
+export function parseCampaignVariant(value, index = 0) {
+  let variantText = "";
+  try {
+    const parsed = parseJsonObject(value);
+    variantText = text(parsed.text ?? parsed.variant ?? parsed.variants?.[0]?.text ?? parsed.variants?.[0]);
+  } catch {
+    variantText = text(value);
+  }
+  if (!variantText || variantText.length > 4000) throw new Error("campaign_variants_invalid");
+  return {
+    id: `varian-${index + 1}`,
+    label: `Varian ${index + 1}`,
+    text: variantText,
+    source: "ai",
+    edited: false,
+  };
+}
+
+/** Normalize manual/AI campaign message input without inventing AI text. */
+export function normalizeCampaignMessage(input = {}, template = "") {
+  const mode = input?.mode === "ai" ? "ai" : "manual";
+  const manualText = text(input?.manualText ?? input?.manual?.text ?? template).slice(0, 4000);
+  const brief = text(input?.brief ?? input?.ai?.brief).slice(0, 4000);
+  const rawVariants = Array.isArray(input?.variants) ? input.variants : input?.ai?.variants;
+  const variants = (Array.isArray(rawVariants) ? rawVariants : []).slice(0, 5).map((variant, index) => ({
+    id: text(variant?.id) || `varian-${index + 1}`,
+    label: `Varian ${index + 1}`,
+    text: text(variant?.text ?? variant).slice(0, 4000),
+    source: "ai",
+    edited: Boolean(variant?.edited),
+  }));
+  const selectedIds = new Set((Array.isArray(input?.selectedVariantIds) ? input.selectedVariantIds : []).map(String));
+  const selectedVariants =
+    mode === "ai"
+      ? variants.filter((variant, index) => selectedIds.has(variant.id) || selectedIds.has(String(index + 1)))
+      : manualText
+        ? [
+            {
+              id: "manual",
+              label: "Pesan manual",
+              text: manualText,
+              source: "manual",
+              edited: false,
+            },
+          ]
+        : [];
+  return {
+    mode,
+    manualText,
+    brief,
+    variants,
+    selectedVariantIds: selectedVariants.map((variant) => variant.id),
+    selectedVariants,
+  };
+}
+
+export function campaignPreviewHash(value) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }

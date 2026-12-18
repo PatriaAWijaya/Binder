@@ -107,6 +107,7 @@ th{color:var(--muted);font-weight:600}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted)}
 .guard{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card);font-size:14px}
+fieldset{border:0;padding:0;margin:14px 0 0}fieldset legend{font-weight:700;margin-bottom:8px}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}.mode-card{display:flex;gap:10px;align-items:center;min-height:56px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;font-weight:700}.mode-card:has(input:checked){border-color:var(--accent);background:var(--out)}.mode-card input{width:auto;min-height:auto;margin:0}.variant-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--card)}.variant-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.variant-head label{margin:0;flex:1}.variant-head input{width:auto;min-height:auto}.preview-card{border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:16px;background:var(--card)}.preview-msg{white-space:pre-wrap;background:var(--out);border-radius:14px;padding:14px;margin:10px 0}.preview-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.preview-meta div{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:10px}
 .auth{height:100%;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 .auth-head{width:min(100%,1680px);margin:0 auto 20px}
 .auth-head h2{font-size:32px;margin:0 0 8px}
@@ -211,6 +212,10 @@ var menus=[["dashboard","Dashboard"],["database","Database"],["campaign","Campai
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
+var campaignFormState={name:"",segmentId:"",channel:"",mode:"manual",manualText:"",brief:"",variants:[],selectedVariantIds:[],link:"",mediaName:"",waitDays:"2",task:"",step2:"",autoSend:false,preview:null,previewStale:false,message:"",messageClass:"muted"};
+try{var savedCampaignForm=JSON.parse(localStorage.getItem("crmCampaignForm")||"null");if(savedCampaignForm)campaignFormState=Object.assign(campaignFormState,savedCampaignForm,{preview:null,previewStale:false})}catch(e){}
+function campaignFormSave(){try{var copy=Object.assign({},campaignFormState);delete copy.preview;localStorage.setItem("crmCampaignForm",JSON.stringify(copy))}catch(e){}}
+function campaignPreviewInvalidate(){if(campaignFormState.preview)campaignFormState.previewStale=true;campaignFormSave()}
 var scrapeFormState={sourceChannel:"maps",groupChannel:"",city:"",description:"",force:false,risk:false,message:"",messageClass:"muted",accountId:"",groupId:"",groupIds:[],contactIds:[],contactScope:""};
   var discFormState={keyword:"",location:"",niche:"",url:"",volume:"100",mode:"official",sources:null};
 var scrapePicker={loadedFor:"",entries:[],total:0,query:"",selected:{},allFiltered:false,msg:"",loading:false};
@@ -257,7 +262,7 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function maskPhoneUi(phone){var d=String(phone||"").replace(/\\D/g,"");return d.length>7?"+"+d.slice(0,3)+"•••"+d.slice(-4):d}
 function plainError(code){
-  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu"};
+  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu",campaign_brief_missing:"isi brief untuk AI dulu",campaign_variants_invalid:"AI belum memberi varian yang valid, tidak ada varian yang dibuat, coba lagi atau lanjut Tulis Pesan Manual",campaign_preview_invalid:"preview campaign belum valid",campaign_preview_required:"lihat preview terbaru lalu setujui"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
@@ -1190,21 +1195,40 @@ async function renderCampaign(){
   var segOpts=r.segments.length?r.segments.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+" ("+s.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
   var channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var anyConnected=r.identity.accounts.some(function(a){return a.connected});
+  var cf=campaignFormState;
+  if(!cf.segmentId&&r.segments.length)cf.segmentId=r.segments[0].id;
+  if(!cf.channel&&r.identity.accounts.length)cf.channel=(r.identity.accounts.find(function(a){return a.connected})||r.identity.accounts[0]).id;
+  segOpts=r.segments.length?r.segments.map(function(seg){return '<option value="'+seg.id+'"'+(seg.id===cf.segmentId?" selected":"")+">"+esc(seg.name)+" ("+seg.leadIds.length+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
+  channelOpts=r.identity.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===cf.channel?" selected":"")+(a.connected?"":" disabled")+">"+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
+  var variantCards=cf.variants.length?cf.variants.map(function(v,index){
+    var checked=cf.selectedVariantIds.indexOf(v.id)>=0;
+    return '<div class="variant-card"><div class="variant-head"><input type="checkbox" id="campVariantPick-'+index+'" data-variant-pick="'+index+'"'+(checked?" checked":"")+'><label for="campVariantPick-'+index+'">Pakai Varian '+(index+1)+'</label><button class="plain" type="button" data-variant-regenerate="'+index+'">Generate ulang</button></div>'+
+    '<label for="campVariant-'+index+'">Varian Pesan '+(index+1)+'</label><textarea id="campVariant-'+index+'" data-variant-text="'+index+'">'+esc(v.text)+'</textarea></div>';
+  }).join(""):'<div class="empty">Belum ada varian. Isi brief lalu tekan Generate 5 varian.</div>';
   var left=identityPanel(r.identity,"Campaign",
-    '<label for="campName">Nama Campaign</label><input id="campName" placeholder="Contoh: Promo restoran Surabaya">'+
+    '<label for="campName">Nama Campaign</label><input id="campName" placeholder="Contoh: Promo restoran Surabaya" value="'+esc(cf.name)+'">'+
     '<label for="campSegment">Database penerima</label><select id="campSegment">'+segOpts+'</select>'+
     '<label for="campChannel">Channel pengirim</label><select id="campChannel">'+channelOpts+"</select>"+
-    '<label for="campTemplate">Perintah dan deskripsi yang ingin dicapai dalam campaign</label><textarea id="campTemplate" placeholder="Tulis pesan, atau kosongkan untuk draf AI."></textarea>'+
+    '<fieldset><legend>Cara membuat pesan</legend><div class="mode-grid">'+
+    '<label class="mode-card"><input type="radio" name="campMode" value="manual"'+(cf.mode==="manual"?" checked":"")+'>Tulis Pesan Manual</label>'+
+    '<label class="mode-card"><input type="radio" name="campMode" value="ai"'+(cf.mode==="ai"?" checked":"")+'>Generate AI</label></div></fieldset>'+
+    '<div id="campManualBox"'+(cf.mode==="manual"?"":" hidden")+'>'+
+    '<label for="campTemplate">Pesan manual</label><textarea id="campTemplate" placeholder="Halo {name}, ...">'+esc(cf.manualText)+'</textarea>'+
+    '<p class="muted">Pakai {name} untuk nama penerima, {city} untuk kota, {category} untuk kategori.</p></div>'+
+    '<div id="campAiBox"'+(cf.mode==="ai"?"":" hidden")+'>'+
+    '<label for="campBrief">Brief untuk AI</label><textarea id="campBrief" placeholder="Contoh: Ajak pemilik restoran Surabaya mencoba konsultasi brand gratis 15 menit, nada hangat, satu ajakan balas YA.">'+esc(cf.brief)+'</textarea>'+
+    '<button class="plain" type="button" id="generateVariants">Generate 5 varian</button>'+
+    '<div id="campVariants">'+variantCards+'</div></div>'+
     '<label for="campMedia">Lampiran media</label><input id="campMedia" type="file" accept="image/*">'+
-    '<label for="campLink">Link</label><input id="campLink" type="url" placeholder="https://">'+
+    (cf.mediaName?'<p class="muted">Lampiran dipilih: '+esc(cf.mediaName)+'</p>':"")+
+    '<label for="campLink">Link</label><input id="campLink" type="url" placeholder="https://" value="'+esc(cf.link)+'">'+
     '<h3>Langkah lanjutan</h3>'+
-    '<label for="campVariantB">Varian B pesan pertama</label><textarea id="campVariantB" placeholder="Kosongkan bila tidak menguji dua varian."></textarea>'+
-    '<label for="campWaitDays">Tunggu sebelum langkah berikutnya (hari)</label><input id="campWaitDays" type="number" min="0" max="30" value="2">'+
-    '<label for="campTask">Tugas manual sesudah tunggu</label><input id="campTask" placeholder="Contoh: Telepon lead yang belum membalas">'+
-    '<label for="campStep2">Pesan lanjutan sesudah tugas</label><textarea id="campStep2" placeholder="Kosongkan bila cukup satu pesan."></textarea>'+
-    '<label><input type="checkbox" id="campAutoSend" style="width:auto;min-height:auto"> Setujui aturan kirim otomatis langkah lanjutan</label>'+
-    '<p id="campMsg" class="muted"></p>'+
-    '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Buat dan jalankan campaign</button>");
+    '<label for="campWaitDays">Tunggu sebelum langkah berikutnya (hari)</label><input id="campWaitDays" type="number" min="0" max="30" value="'+esc(cf.waitDays)+'">'+
+    '<label for="campTask">Tugas manual sesudah tunggu</label><input id="campTask" placeholder="Contoh: Telepon lead yang belum membalas" value="'+esc(cf.task)+'">'+
+    '<label for="campStep2">Pesan lanjutan sesudah tugas</label><textarea id="campStep2" placeholder="Kosongkan bila cukup satu pesan.">'+esc(cf.step2)+'</textarea>'+
+    '<label><input type="checkbox" id="campAutoSend" style="width:auto;min-height:auto"'+(cf.autoSend?" checked":"")+'> Setujui aturan kirim otomatis langkah lanjutan</label>'+
+    '<p id="campMsg" class="'+esc(cf.messageClass||"muted")+'">'+esc(cf.message||"")+'</p>'+
+    '<button class="primary" id="previewCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Lihat preview campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
   var postAccountOpts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0}).map(function(a){return '<option value="'+a.channel+"|"+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var postState={awaiting_approval:"Menunggu persetujuan",queued:"Antre",held:"Tertahan",sent:"Terkirim"};
@@ -1242,7 +1266,7 @@ async function renderCampaign(){
   var analyticsHtml='<div class="card" style="margin-top:16px"><h3>Hasil langkah campaign</h3><p><b>'+esc(analytics.verdict)+'</b></p>'+
   (analytics.campaigns.length?analytics.campaigns.map(function(a){return '<p><b>'+esc(a.name)+'</b> masuk '+a.entered+' · terkirim '+a.sent+' · dibalas '+a.replied+' · minat '+a.interested+' · closing '+a.closing+' · minta berhenti '+a.stopped+'</p><div class="tablewrap"><table><thead><tr><th>Langkah</th><th class="num">Masuk</th><th class="num">Terkirim</th><th class="num">Dibalas</th><th class="num">Minat</th><th class="num">Berhenti</th><th>Vonis</th></tr></thead><tbody>'+
   a.steps.map(function(st){return '<tr><td>'+(st.stepIndex+1)+' '+esc(st.type==="wait"?"Tunggu":st.type==="task"?"Tugas manual":"Pesan")+'</td><td class="num">'+st.entered+'</td><td class="num">'+st.sent+'</td><td class="num">'+st.replied+'</td><td class="num">'+st.interested+'</td><td class="num">'+st.stopped+'</td><td>'+esc(st.verdict)+'</td></tr>'}).join("")+
-  '</tbody></table></div><p class="muted">Varian A terkirim '+a.variants[0].sent+' minat '+a.variants[0].interested+'. Varian B terkirim '+a.variants[1].sent+' minat '+a.variants[1].interested+'. '+esc(a.variantVerdict)+'</p>'}).join(""):'<div class="empty">Belum ada campaign. Hasil per langkah muncul sesudah campaign pertama berjalan.</div>')+"</div>";
+  '</tbody></table></div><p class="muted">'+a.variants.map(function(v){return esc(v.variant)+' terkirim '+v.sent+' minat '+v.interested}).join('. ')+'. '+esc(a.variantVerdict)+'</p>'}).join(""):'<div class="empty">Belum ada campaign. Hasil per langkah muncul sesudah campaign pertama berjalan.</div>')+"</div>";
   var tasksHtml='<div class="card" style="margin-top:16px"><h3>Tugas tindak lanjut</h3>'+
   ((r.tasks||[]).length?r.tasks.map(function(t){return '<div class="funnel-row"><span><b>'+esc(t.title)+'</b><br><span class="muted">'+esc(t.lead?t.lead.name:"Lead")+' · batas '+esc(new Date(t.dueAt).toLocaleString("id-ID"))+'</span></span><button class="plain" data-complete-task="'+t.id+'">Selesai</button></div>'}).join(""):'<div class="empty">Tidak ada tugas menunggu. Tugas muncul dari balasan lead, langkah manual, dan workflow.</div>')+'<p id="taskMsg"></p></div>';
   var workflowHtml='<div class="card" style="margin-top:16px"><h3>Workflow pemicu dan aksi</h3>'+
@@ -1255,36 +1279,135 @@ async function renderCampaign(){
   '<label><input type="checkbox" id="wfApproved" style="width:auto;min-height:auto"> Saya setujui aturan ini berjalan otomatis</label>'+
   '<button class="plain" id="addWorkflow">Simpan workflow</button><p id="wfMsg"></p>'+
   ((r.workflows||[]).length?r.workflows.map(function(w){return '<div class="funnel-row"><span><b>'+esc(w.name)+'</b></span><span class="muted">'+esc(w.trigger)+' → '+esc(w.action)+'</span></div>'}).join(""):'<div class="empty">Belum ada workflow. Simpan satu aturan di atas, workflow berjalan saat pemicunya terjadi.</div>')+"</div>";
+  var previewHtml='<section class="preview-card" id="campaignPreview"><h3>Preview campaign</h3>';
+  if(cf.preview){
+    var pv=cf.preview;
+    previewHtml+='<p><b>'+(pv.valid?"Preview siap disetujui.":"Preview belum bisa dijalankan.")+'</b> '+
+    esc(pv.databaseName)+' · '+pv.eligibleCount+' dari '+pv.recipientCount+' penerima layak kirim · '+esc(pv.channelLabel)+'.</p>'+
+    (cf.previewStale?'<p class="err">Form berubah sesudah preview. Lihat preview lagi sebelum menyetujui.</p>':"")+
+    (pv.errors&&pv.errors.length?'<p class="err">'+pv.errors.map(esc).join("<br>")+'</p>':"")+
+    '<div class="preview-meta"><div><b>Contoh penerima</b><br>'+esc(pv.sampleRecipient?pv.sampleRecipient.name:"-")+'<br><span class="muted">'+esc(pv.sampleRecipient?pv.sampleRecipient.contact:"-")+'</span></div>'+
+    '<div><b>Channel</b><br>'+esc(pv.channelLabel)+'</div><div><b>Database</b><br>'+esc(pv.databaseName)+'<br><span class="muted">'+pv.eligibleCount+' layak, '+pv.excludedCount+' dikecualikan</span></div>'+
+    '<div><b>Lampiran dan link</b><br>'+esc(pv.media?pv.media.filename:"Tanpa lampiran")+(pv.link?'<br>'+esc(pv.link):"")+'</div></div>'+
+    pv.variants.map(function(v){return '<h4>'+esc(v.label)+'</h4><div class="preview-msg">'+esc(v.text)+'</div>'}).join("")+
+    '<h4>Jadwal langkah</h4><ul>'+pv.schedule.map(function(step){return '<li>'+esc(step.label)+'</li>'}).join("")+'</ul>'+
+    '<h4>Pengaman pengiriman</h4><ul>'+pv.guardrails.map(function(g){return '<li>'+esc(g)+'</li>'}).join("")+'</ul>'+
+    '<button class="primary" id="approveCampaignPreview"'+(pv.valid&&!cf.previewStale?"":" disabled")+'>Setujui dan jalankan campaign</button> '+
+    '<button class="plain" id="editCampaignPreview">Ubah pesan</button>';
+  }else{
+    previewHtml+='<p class="muted">Isi form di kiri, lalu tekan Lihat preview campaign. Pesan final tampil di sini sebelum campaign dijalankan.</p>'+
+    '<button class="primary" id="approveCampaignPreview" disabled>Setujui dan jalankan campaign</button>';
+  }
+  previewHtml+='</section>';
   $("page").innerHTML='<div class="split"><section class="pane" tabindex="0" aria-label="Kolom kiri">'+left+"</section>"+
-  '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+campVerdict+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
+  '<section class="pane" tabindex="0" aria-label="Kolom kanan">'+campVerdict+previewHtml+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
   '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Jeda semua pengiriman</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Lanjutkan pengiriman</button>"+
-  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi nama, database penerima, dan channel di panel kiri, lalu tekan Buat dan jalankan campaign. Draf batch pertama menunggu persetujuanmu sebelum terkirim.</div>')+analyticsHtml+tasksHtml+workflowHtml+scheduledHtml+
+  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi nama, database penerima, dan channel di panel kiri, lalu tekan Lihat preview campaign. Setujui preview dulu, draf batch pertama tetap menunggu persetujuanmu sebelum terkirim.</div>')+analyticsHtml+tasksHtml+workflowHtml+scheduledHtml+
   '<p id="campDelMsg"></p></section></div>';
-  $("runCampaign").onclick=async function(){
-    var name=$("campName").value.trim(),template=$("campTemplate").value.trim();
-    if(!name){$("campMsg").textContent="Isi Nama Campaign dulu.";$("campMsg").className="err";return}
+  var syncCampaignForm=function(){
+    cf.name=$("campName").value;cf.segmentId=$("campSegment").value;cf.channel=$("campChannel").value;
+    var mode=document.querySelector('input[name="campMode"]:checked');cf.mode=mode?mode.value:"manual";
+    cf.manualText=$("campTemplate").value;cf.brief=$("campBrief").value;cf.link=$("campLink").value;
+    cf.waitDays=$("campWaitDays").value;cf.task=$("campTask").value;cf.step2=$("campStep2").value;
+    cf.autoSend=$("campAutoSend").checked;
+    document.querySelectorAll("[data-variant-text]").forEach(function(el){
+      var index=Number(el.dataset.variantText);
+      if(cf.variants[index]&&cf.variants[index].text!==el.value){cf.variants[index].text=el.value;cf.variants[index].edited=true}
+    });
+    cf.selectedVariantIds=[];
+    document.querySelectorAll("[data-variant-pick]").forEach(function(el){
+      var index=Number(el.dataset.variantPick);
+      if(el.checked&&cf.variants[index])cf.selectedVariantIds.push(cf.variants[index].id);
+    });
+    campaignFormSave();
+  };
+  var campaignPayload=async function(){
+    syncCampaignForm();
     var media=null,file=$("campMedia").files[0];
     if(file){
-      if(file.size>2000000){$("campMsg").textContent="Media maksimal 2 MB.";$("campMsg").className="err";return}
+      if(file.size>2000000)throw new Error("Media maksimal 2 MB.");
       var buf=new Uint8Array(await file.arrayBuffer());var binary="";
       buf.forEach(function(b){binary+=String.fromCharCode(b)});
       media={filename:file.name,mimetype:file.type||"image/jpeg",dataBase64:btoa(binary)};
+      cf.mediaName=file.name;
+    }else if(cf.mediaName){
+      media={filename:cf.mediaName,mimetype:"image/jpeg",dataBase64:""};
     }
-    var step2=$("campStep2").value.trim(),taskTitle=$("campTask").value.trim(),variantB=$("campVariantB").value.trim();
-    var steps=null;
-    if(step2||taskTitle){
-      if(!template){$("campMsg").textContent="Isi pesan pertama dulu untuk langkah lanjutan.";$("campMsg").className="err";return}
-      steps=[{type:"message",text:template,variantB:variantB},{type:"wait",waitDays:Number($("campWaitDays").value||2)}];
-      if(taskTitle)steps.push({type:"task",taskTitle:taskTitle});
-      if(step2)steps.push({type:"message",text:step2});
-    } else if(variantB&&template){
-      steps=[{type:"message",text:template,variantB:variantB}];
+    var followSteps=[];
+    if(cf.step2.trim()||cf.task.trim()){
+      followSteps.push({type:"wait",waitDays:Number(cf.waitDays||2)});
+      if(cf.task.trim())followSteps.push({type:"task",taskTitle:cf.task.trim()});
+      if(cf.step2.trim())followSteps.push({type:"message",text:cf.step2.trim()});
     }
-    var res=await api("/v1/campaign",{method:"POST",body:{name:name,segmentId:$("campSegment").value||null,channel:$("campChannel").value,template:template,link:$("campLink").value.trim(),media:media,steps:steps,autoSendApproved:$("campAutoSend").checked}});
-    if(res.error){$("campMsg").textContent="Gagal: "+plainError(res.error);$("campMsg").className="err";return}
+    return {
+      name:cf.name.trim(),segmentId:cf.segmentId||null,channel:cf.channel,
+      template:cf.mode==="manual"?cf.manualText.trim():"",
+      link:cf.link.trim(),media:media,followSteps:followSteps,autoSendApproved:cf.autoSend,
+      message:{mode:cf.mode,manualText:cf.manualText,brief:cf.brief,variants:cf.variants,selectedVariantIds:cf.selectedVariantIds}
+    };
+  };
+  var setCampMsg=function(text,cls){cf.message=text;cf.messageClass=cls||"muted";campaignFormSave();var el=$("campMsg");if(el){el.textContent=text;el.className=cf.messageClass}say(text)};
+  document.querySelectorAll('input[name="campMode"]').forEach(function(el){el.onchange=function(){
+    syncCampaignForm();campaignPreviewInvalidate();
+    $("campManualBox").hidden=cf.mode!=="manual";$("campAiBox").hidden=cf.mode!=="ai";
+    setCampMsg(cf.mode==="ai"?"Mode Generate AI. Isi brief lalu generate 5 varian.":"Mode Tulis Pesan Manual.","muted");
+  }});
+  ["campName","campSegment","campChannel","campTemplate","campBrief","campLink","campWaitDays","campTask","campStep2","campAutoSend"].forEach(function(id){
+    var el=$(id);if(!el)return;
+    el.addEventListener("input",function(){syncCampaignForm();campaignPreviewInvalidate()});
+    el.addEventListener("change",function(){syncCampaignForm();campaignPreviewInvalidate()});
+  });
+  $("campMedia").addEventListener("change",function(){cf.mediaName=$("campMedia").files[0]?$("campMedia").files[0].name:"";campaignPreviewInvalidate()});
+  document.querySelectorAll("[data-variant-text],[data-variant-pick]").forEach(function(el){
+    el.addEventListener("input",function(){syncCampaignForm();campaignPreviewInvalidate()});
+    el.addEventListener("change",function(){syncCampaignForm();campaignPreviewInvalidate()});
+  });
+  var generateBtn=$("generateVariants");
+  if(generateBtn)generateBtn.onclick=async function(){
+    syncCampaignForm();
+    if(!cf.brief.trim()){setCampMsg("Isi brief untuk AI dulu.","err");$("campBrief").focus();return}
+    setCampMsg("AI sedang membuat Varian Pesan 1 sampai 5…","muted");
+    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief},timeout:120000});
+    if(res.error){setCampMsg("Generate AI gagal: "+(res.message||plainError(res.error))+". Tidak ada varian yang dibuat. Kamu bisa lanjut Tulis Pesan Manual.","err");return}
+    cf.variants=res.variants;cf.selectedVariantIds=res.variants.map(function(v){return v.id});
+    cf.preview=null;cf.previewStale=false;
+    setCampMsg("5 varian selesai dari brief kamu. Edit atau pilih varian, lalu lihat preview.","ok");
+    renderCampaign();
+  };
+  document.querySelectorAll("[data-variant-regenerate]").forEach(function(b){b.onclick=async function(){
+    syncCampaignForm();var index=Number(b.dataset.variantRegenerate);
+    setCampMsg("AI sedang membuat ulang Varian "+(index+1)+"…","muted");
+    var res=await api("/v1/campaign/variants/generate",{method:"POST",body:{brief:cf.brief,regenerateIndex:index,currentVariants:cf.variants},timeout:120000});
+    if(res.error){setCampMsg("Generate ulang gagal: "+(res.message||plainError(res.error))+". Varian lama tetap utuh.","err");return}
+    cf.variants[index]=res.variants[0];campaignPreviewInvalidate();
+    setCampMsg("Varian "+(index+1)+" sudah dibuat ulang. Lihat preview lagi sebelum menyetujui.","ok");
+    renderCampaign();
+  }});
+  $("previewCampaign").onclick=async function(){
+    var payload;
+    try{payload=await campaignPayload()}catch(e){setCampMsg(e.message,"err");return}
+    var res=await api("/v1/campaign/preview",{method:"POST",body:payload});
+    if(res.error){setCampMsg("Preview gagal: "+(res.message||plainError(res.error)),"err");return}
+    cf.preview=res.preview;cf.previewStale=false;
+    setCampMsg(res.preview.valid?"Preview siap di kolom kanan. Periksa lalu setujui.":"Preview belum valid: "+res.preview.errors.join(" "),res.preview.valid?"ok":"err");
+    renderCampaign();
+    setTimeout(function(){var box=$("campaignPreview");if(box&&box.scrollIntoView)box.scrollIntoView({block:"start"})},50);
+  };
+  var editPreview=$("editCampaignPreview");
+  if(editPreview)editPreview.onclick=function(){campaignPreviewInvalidate();renderCampaign();setTimeout(function(){var el=cf.mode==="ai"?$("campBrief"):$("campTemplate");if(el)el.focus()},50)};
+  var approvePreview=$("approveCampaignPreview");
+  if(approvePreview)approvePreview.onclick=async function(){
+    if(!cf.preview||cf.previewStale||!cf.preview.valid){setCampMsg("Lihat preview terbaru dulu sebelum menyetujui.","err");return}
+    var payload;
+    try{payload=await campaignPayload()}catch(e){setCampMsg(e.message,"err");return}
+    payload.previewHash=cf.preview.hash;
+    var res=await api("/v1/campaign",{method:"POST",body:payload});
+    if(res.error){setCampMsg("Campaign belum dibuat: "+(res.message||plainError(res.error)),"err");return}
     var run=await api("/v1/campaign/"+res.campaign.id+"/run",{method:"POST",body:{}});
-    $("campMsg").textContent=run.error?("Campaign dibuat, menjalankan gagal: "+plainError(run.error)):"Campaign dibuat. Periksa draf batch pertama di kanan, lalu setujui.";
-    setTimeout(renderCampaign,900);
+    if(run.error){setCampMsg("Campaign dibuat, menjalankan gagal: "+plainError(run.error),"err");return}
+    cf.preview=null;cf.previewStale=false;
+    setCampMsg("Campaign dijalankan. Draf batch pertama menunggu persetujuanmu, belum ada pesan terkirim.","ok");
+    renderCampaign();
   };
   $("killOn").onclick=async function(){if(!await askDialog("Jeda semua pengiriman?","Semua pengiriman di semua channel ditahan sampai kamu melanjutkan lagi. Campaign tidak dihapus.","Jeda semua pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Semua pengiriman dijeda.");renderCampaign()};
   $("killOff").onclick=async function(){if(!await askDialog("Lanjutkan pengiriman?","Pengiriman yang antre dapat berjalan lagi, tetap mengikuti jam tenang dan persetujuan batch pertama.","Lanjutkan pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Pengiriman dilanjutkan.");renderCampaign()};
