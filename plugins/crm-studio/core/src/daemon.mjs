@@ -1073,6 +1073,7 @@ export async function createDaemon(options) {
                       query: url.searchParams.get("q") ?? "",
                       limit: url.searchParams.get("limit") ?? 200,
                       offset: url.searchParams.get("offset") ?? 0,
+                      scope: url.searchParams.get("scope") ?? "",
                     },
                     entitlement,
                   ),
