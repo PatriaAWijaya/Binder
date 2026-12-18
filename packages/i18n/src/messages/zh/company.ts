@@ -171,6 +171,12 @@ export const messages = {
   "company.dashboard.taskQueued": "等待中",
   "company.dashboard.taskIdle": "空闲",
   "company.dashboard.taskClosed": "已完成",
+  "company.dashboard.agentStates": "智能体状态",
+  "company.dashboard.taskPipeline": "任务流程",
+  "company.dashboard.workload": "每位智能体的未完成任务",
+  "company.dashboard.modelsInUse": "正在使用的模型",
+  "company.dashboard.details": "详情",
+  "company.dashboard.budgetUsed": "已使用预算的 {percent}",
   // 公司菜单操作（B7，D18）：从 server.ts 移入，键名由 server.* 改为 company.*，值不变。
   // 重启条目保留（S12.3）：仅键名移动。
   "company.menu.layout": "公司布局",
