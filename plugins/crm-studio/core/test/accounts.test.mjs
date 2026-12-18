@@ -621,6 +621,8 @@ test("repair pairing: QR wait, compare, switch, resolver, rollback, old never de
   const html = appHtml();
   assert.ok(html.includes("Pairing ulang untuk nama kontak"));
   assert.ok(html.includes("data-acct-repair") && html.includes("data-repair-wa"));
+  assert.ok(!html.includes("repairBoxDb"), "pairing panel only in Setting, not Database");
+  assert.ok(html.includes("pickerSelectedEarly"), "tab count matches gated candidate list");
   assert.ok(html.includes("Beralih ke sesi baru") && html.includes("Batalkan pairing ulang"));
   assert.ok(html.includes("Muat QR lagi") && html.includes("pollQr(accountId)"));
 });

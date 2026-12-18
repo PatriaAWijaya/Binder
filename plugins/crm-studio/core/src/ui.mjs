@@ -691,7 +691,7 @@ async function renderDatabase(){
     '<div class="acct-actions">'+buttons+
     '<button class="plain" type="button" data-acct-sync="'+a.id+'" data-acct-channel="'+a.channel+'">Sinkronkan</button>'+
     (a.channel==="whatsapp"?'<button class="plain" type="button" data-acct-import="'+a.id+'" data-acct-channel="'+a.channel+'">Impor kontak ponsel</button><button class="plain" type="button" data-acct-repair="'+a.id+'">Pairing ulang untuk nama kontak</button>':"")+
-    "</div>"+(a.channel==="whatsapp"?repairPanelHtml(a.id,a.repair,"repairBoxDb"):"")+"</div>";
+    "</div></div>";
   }).join("");
   var acctDetailHtml="";
   if(accountSel.detail){
@@ -747,7 +747,8 @@ async function renderDatabase(){
   '<label for="discSegmentName">Nama segmen atau campaign</label><input id="discSegmentName" placeholder="Discovery restoran Surabaya">'+
   '<button class="primary" id="discCommit">Masukkan kandidat</button>':"")+'</div>';
   var counts=r.counts||{scrapeCandidates:previewJob?previewJob.candidates.filter(function(c){return !c.saved}).length:0,leads:r.total||r.leads.length,databases:r.segments.length,deletedLeads:(r.deletedLeads||[]).length};
-  if(candidateGatePending())counts=Object.assign({},counts,{scrapeCandidates:0});
+  var pickerSelectedEarly=Object.keys(scrapePicker.selected).filter(function(k){return scrapePicker.selected[k]}).length;
+  if(candidateGatePending()||pickerSelectedEarly>0||scrapePicker.allFiltered)counts=Object.assign({},counts,{scrapeCandidates:0});
   if(!databaseTab)databaseTab=counts.scrapeCandidates?"scrape":"leads";
   var tabsHtml='<div class="db-tabs" role="tablist" aria-label="Menu Database">'+
   [["scrape","Hasil scrape",counts.scrapeCandidates],["leads","Leads",counts.leads],["database","Database",counts.databases]].map(function(t){
@@ -962,12 +963,7 @@ async function renderDatabase(){
     };
     input.click();
   }});
-  document.querySelectorAll("button[data-acct-repair]").forEach(function(b){b.onclick=function(){startRepair("repairBoxDb",b.dataset.acctRepair,renderDatabase)}});
-  acctData.accounts.filter(function(a){return a.channel==="whatsapp"&&a.repair&&["waiting_qr","syncing","preparing"].includes(a.repair.state)}).forEach(function(a){
-    var show=wireRepairPanel("repairBoxDb",a.id,renderDatabase);
-    api("/v1/setting/whatsapp/repair/status",{method:"POST",body:{accountId:a.id},timeout:180000}).then(function(res){if(show)show(res)});
-  });
-  acctData.accounts.filter(function(a){return a.channel==="whatsapp"&&a.repair&&!["waiting_qr","syncing","preparing"].includes(a.repair.state)}).forEach(function(a){wireRepairPanel("repairBoxDb",a.id,renderDatabase)});
+  document.querySelectorAll("button[data-acct-repair]").forEach(function(b){b.onclick=function(){page="setting";settingTab="channel";channelTab="whatsapp";renderRail();renderPage()}});
   async function loadAccountDetail(kind,skipRender){
     var seq=++accountLoadSeq;
     var res=await api("/v1/database/accounts/"+accountSel.channel+"/"+encodeURIComponent(accountSel.accountId)+"/"+kind+"?q="+encodeURIComponent(accountSel.query||"")+"&limit=500");
