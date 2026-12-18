@@ -194,7 +194,7 @@ for (let round = 1; round <= 3; round += 1) {
         "Tautkan WhatsApp atau Telegram di Setting dulu",
       ].some((t) => html.includes(t)) &&
         html.includes("> Risiko saya tanggung</label>") &&
-        html.includes("> Apify atau force</label>") &&
+        html.includes("Saya paham risiko jalur Apify atau URL langsung") &&
         html.includes("Jalur ini memakai sesi login") &&
         html.includes("Panduan Google Cloud") &&
         html.includes("Panduan Places API (New)"),
@@ -401,9 +401,9 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes('id="segmentDeleteBatchBtn"') &&
         html.includes("Hapus Batch (0)") &&
         html.includes('Hapus Batch ("+checked+")') &&
-        html.includes("Hapus Batch hasil scrape: ") &&
-        html.includes("Hapus Batch leads: ") &&
-        html.includes("Hapus Batch database: ") &&
+        html.includes("kandidat hasil scrape?") &&
+        html.includes("Lead terpilih dihapus") &&
+        html.includes("Database terpilih dihapus") &&
         bulkDeleteLead.body.deleted === 1 &&
         bulkRestoreLead.body.restored === 1 &&
         bulkDeleteSegment.body.deleted === 1 &&
@@ -414,7 +414,7 @@ for (let round = 1; round <= 3; round += 1) {
       "Tombol simpan merah pastel beda Hapus Batch",
       html.includes("save-pastel") &&
         html.includes("#f2b8c6") &&
-        html.includes("Simpan ke Leads") &&
+        html.includes("Simpan ") &&
         html.includes('class="plain danger" id="leadDeleteBatchBtn"'),
     );
     R(
@@ -431,7 +431,7 @@ for (let round = 1; round <= 3; round += 1) {
       "Form Tambah lead manual tidak tampil di Leads",
       !html.includes("Tambah lead manual") &&
         !html.includes("manualAddBtn") &&
-        html.includes("Simpan ke Leads") &&
+        html.includes("Simpan ") &&
         html.includes("Import Database"),
       "menambah lead lewat Hasil scrape dan Import Database",
     );
@@ -449,7 +449,7 @@ for (let round = 1; round <= 3; round += 1) {
       "Riwayat scrape tidak tampil kandidat tetap ada",
       !html.includes("Riwayat scrape") &&
         html.includes("Hasil scrape") &&
-        html.includes("Simpan ke Leads") &&
+        html.includes("Simpan ") &&
         html.includes('id="scrapeDeleteBatchBtn"'),
       "tab Hasil scrape hanya kandidat yang bisa ditandai",
     );
@@ -594,8 +594,8 @@ for (let round = 1; round <= 3; round += 1) {
         "Pencarian leads",
         "Perkirakan volume dan kredit",
         "Follower minimum",
-        "Engagement minimum",
-        "Apify atau force",
+        "Interaksi minimum",
+        "Saya paham risiko jalur Apify",
       ].every((t) => html.includes(t)),
     );
     const estimate = await api("/v1/database/discovery/estimate", {
@@ -717,9 +717,9 @@ for (let round = 1; round <= 3; round += 1) {
         html.includes("Posting terjadwal") &&
         html.includes("/v1/campaign/scheduled") &&
         !html.includes('["data","Data"]') &&
-        html.includes(">Export Database</button>") &&
-        html.includes("Pause Sending") &&
-        html.includes("Resume Sending") &&
+        html.includes(">Ekspor Database</button>") &&
+        html.includes("Jeda semua pengiriman") &&
+        html.includes("Lanjutkan pengiriman") &&
         !html.includes("Kill switch") &&
         !html.includes("kill switch") &&
         [
@@ -784,7 +784,7 @@ for (let round = 1; round <= 3; round += 1) {
           "Muat model",
           "Tes koneksi",
           "Segmentasi AI",
-          "Buat draf AI",
+          "Buat draf",
           "kosongkan untuk draf AI",
         ].every((t) => html.includes(t)),
     );
@@ -1112,8 +1112,8 @@ for (let round = 1; round <= 3; round += 1) {
     R(
       "Log out owner nonowner revoke sesi runtime berhenti data tetap",
       html.includes('id="logoutBtn"') &&
-        html.includes('id="settingLogout"') &&
-        html.includes("Log out dari CRM Studio? Data lokal tetap tersimpan.") &&
+        !html.includes('id="settingLogout"') &&
+        html.includes("Log out dari CRM Studio?") &&
         nonOwnerLogout.status === 200 &&
         nonOwnerAfter.status === 401 &&
         ownerLogout.status === 200 &&

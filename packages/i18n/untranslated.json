@@ -5812,6 +5812,8 @@
     "zh"
   ],
   "plugin.crmStudio.installGuide": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "plugin.crmStudio.managerOwnerBody": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "plugin.crmStudio.managerOwnerTitle": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "plugin.crmStudio.mcpConnected": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "plugin.crmStudio.mcpDisconnected": [
     "ar",
@@ -5862,6 +5864,8 @@
     "zh"
   ],
   "plugin.crmStudio.retry": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "plugin.crmStudio.verdictNotReady": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "plugin.crmStudio.verdictReady": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "provider.claudeKey.description": ["zh"],
   "provider.clineKey.description": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],
   "provider.clineKey.label": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr"],

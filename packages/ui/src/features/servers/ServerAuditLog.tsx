@@ -352,7 +352,7 @@ export function ServerAuditLogPanel(props: ServerAuditLogPanelProps) {
             <Input
               size="sm"
               type="search"
-              placeholder={t("common.search")}
+              placeholder={t("common.search")} aria-label={t("common.search")}
               value={search()}
               onValueChange={setSearch}
             />

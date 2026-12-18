@@ -30,15 +30,18 @@ const AGENT_STATUS_KEY = {
 export function CrmStudioConnectionSection() {
   const { t } = useText();
   const [status, setStatus] = createSignal<CrmStudioStatus | null>(null);
-  const [busy, setBusy] = createSignal(false);
+  const [busy, setBusy] = createSignal<"refresh" | "download" | "open" | null>(null);
   const [savingAgent, setSavingAgent] = createSignal<string | null>(null);
   const [saveFailed, setSaveFailed] = createSignal(false);
 
-  const refresh = async () => {
+  const refresh = async (manual = false) => {
+    if (manual) setBusy("refresh");
     try {
       setStatus(await appPort().checkCrmStudio());
     } catch {
       setStatus({ state: "failed", reason: "unknown" });
+    } finally {
+      if (manual) setBusy(null);
     }
   };
   onSettled(() => {
@@ -56,23 +59,23 @@ export function CrmStudioConnectionSection() {
 
   const connection = () => status()?.connection;
   const downloadStandalone = async () => {
-    setBusy(true);
+    setBusy("download");
     try {
       await appPort().openUrl(CRM_STUDIO_DOWNLOAD_URL);
     } catch {
       setStatus({ state: "failed", reason: "unknown" });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const openStandalone = async () => {
-    setBusy(true);
+    setBusy("open");
     try {
       setStatus(await appPort().openCrmStudio());
     } catch {
       await refresh();
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   // Main gates the choice on entitlement and applies it to the agents'
@@ -97,16 +100,36 @@ export function CrmStudioConnectionSection() {
   return (
     <section aria-label={t("plugin.crmStudio.connectionTitle")}>
       <h3>{t("plugin.crmStudio.connectionTitle")}</h3>
+      <p aria-live="polite">
+        {connection()?.daemonRunning && connection()?.mcpConnected
+          ? t("plugin.crmStudio.verdictReady")
+          : t("plugin.crmStudio.verdictNotReady")}
+      </p>
       <p>{t("plugin.crmStudio.connectionBody")}</p>
       <Show
         when={connection()}
         fallback={
           <>
             <p>{status()?.state === "failed" ? t("plugin.crmStudio.installGuide") : t("plugin.crmStudio.checking")}</p>
-            <Button type="button" variant="default" disabled={busy()} onClick={() => void downloadStandalone()}>
+            <Button
+              type="button"
+              variant="default"
+              size="lg"
+              loading={busy() === "download"}
+              loadingLabel={t("plugin.crmStudio.checking")}
+              disabled={busy() !== null}
+              onClick={() => void downloadStandalone()}
+            >
               {t("plugin.crmStudio.downloadStandalone")}
             </Button>
-            <Button type="button" variant="outline" disabled={busy()} onClick={() => void refresh()}>
+            <Button
+              type="button"
+              variant="outline"
+              loading={busy() === "refresh"}
+              loadingLabel={t("plugin.crmStudio.checking")}
+              disabled={busy() !== null}
+              onClick={() => void refresh(true)}
+            >
               {t("plugin.crmStudio.retry")}
             </Button>
           </>
@@ -151,17 +174,40 @@ export function CrmStudioConnectionSection() {
               fallback={
                 <>
                   <p>{t("plugin.crmStudio.installGuide")}</p>
-                  <Button type="button" variant="default" disabled={busy()} onClick={() => void downloadStandalone()}>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="lg"
+                    loading={busy() === "download"}
+                    loadingLabel={t("plugin.crmStudio.checking")}
+                    disabled={busy() !== null}
+                    onClick={() => void downloadStandalone()}
+                  >
                     {t("plugin.crmStudio.downloadStandalone")}
                   </Button>
                 </>
               }
             >
-              <Button type="button" variant="default" disabled={busy()} onClick={() => void openStandalone()}>
+              <Button
+                type="button"
+                variant="default"
+                size="lg"
+                loading={busy() === "open"}
+                loadingLabel={t("plugin.crmStudio.checking")}
+                disabled={busy() !== null}
+                onClick={() => void openStandalone()}
+              >
                 {t("plugin.crmStudio.openStandalone")}
               </Button>
             </Show>
-            <Button type="button" variant="outline" disabled={busy()} onClick={() => void refresh()}>
+            <Button
+              type="button"
+              variant="outline"
+              loading={busy() === "refresh"}
+              loadingLabel={t("plugin.crmStudio.checking")}
+              disabled={busy() !== null}
+              onClick={() => void refresh(true)}
+            >
               {t("plugin.crmStudio.retry")}
             </Button>
           </>
