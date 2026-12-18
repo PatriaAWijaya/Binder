@@ -188,11 +188,61 @@ export class WahaManager {
       storeEnabled: Boolean(sessionInfo?.config?.noweb?.store?.enabled),
       fullSync: Boolean(sessionInfo?.config?.noweb?.store?.fullSync),
     };
-    if (raw === "WORKING") return { state: "connected", label: "WhatsApp terhubung", connected: true, ...account };
-    if (raw === "SCAN_QR_CODE") return { state: "waiting_qr", label: "Menunggu scan QR dari ponsel", connected: false };
-    if (raw === "STARTING") return { state: "starting", label: "WhatsApp sedang menyiapkan sesi", connected: false };
-    if (raw === "FAILED") return { state: "failed", label: "Sesi WhatsApp gagal, tautkan ulang", connected: false };
-    return { state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
+    if (raw === "WORKING")
+      return { state: "connected", rawState: raw, label: "WhatsApp terhubung", connected: true, ...account };
+    if (raw === "SCAN_QR_CODE")
+      return {
+        state: "waiting_qr",
+        rawState: raw,
+        label: "Menunggu scan QR dari ponsel",
+        connected: false,
+        ...account,
+      };
+    if (raw === "STARTING")
+      return {
+        state: "starting",
+        rawState: raw,
+        label: "WhatsApp sedang menyiapkan sesi",
+        connected: false,
+        ...account,
+      };
+    if (raw === "FAILED")
+      return {
+        state: "failed",
+        rawState: raw,
+        label: "Sesi WhatsApp gagal, tautkan ulang",
+        connected: false,
+        ...account,
+      };
+    return {
+      state: "stopped",
+      rawState: raw || "STOPPED",
+      label: "WhatsApp belum ditautkan",
+      connected: false,
+      ...account,
+    };
+  }
+
+  /** Start an existing stopped session without unlinking it. A gateway
+   * restart leaves linked sessions STOPPED; the saved pairing resumes. */
+  async ensureSessionStarted(session = WAHA_SESSION) {
+    const started = await this.ensureStarted();
+    if (!started.ok) return { ok: false, reason: started.reason };
+    let status = await this.status(session);
+    if (status.connected || status.state === "waiting_qr" || status.state === "starting")
+      return { ok: true, ...status };
+    const existing = await this.#request(`/api/sessions/${encodeURIComponent(session)}`).catch(() => null);
+    if (!existing || existing.httpStatus === 404) return { ok: false, ...status };
+    const action = existing.status === "FAILED" ? "restart" : "start";
+    await this.#request(`/api/sessions/${encodeURIComponent(session)}/${action}`, { method: "POST", body: "{}" }).catch(
+      () => null,
+    );
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      status = await this.status(session);
+      if (status.connected || status.state === "waiting_qr" || status.state === "failed") break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    return { ok: status.connected || status.state === "waiting_qr", ...status };
   }
 
   /** Button action: start gateway, create session, return QR payload.

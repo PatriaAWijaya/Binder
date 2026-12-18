@@ -1335,8 +1335,23 @@ Lead: ${JSON.stringify(summary)}`,
       this.#wahaStatus = await this.#waha.status().catch(() => null);
       this.#wahaStatuses = {};
       for (const account of this.#channelAccountRows("whatsapp")) {
-        this.#wahaStatuses[account.id] = await this.#waha.status(account.session).catch(() => null);
+        let status = await this.#waha.status(account.session).catch(() => null);
+        const repair = this.data.whatsappRepairs?.[account.id];
+        const cache = this.data.accountDirectory?.[account.id];
+        const wasLinked = Boolean(
+          cache?.counts?.groups || cache?.counts?.contacts || repair?.oldSession === account.session,
+        );
+        if (
+          status &&
+          !status.connected &&
+          ["stopped", "failed"].includes(status.state) &&
+          wasLinked &&
+          this.#waha.ensureSessionStarted
+        )
+          status = await this.#waha.ensureSessionStarted(account.session).catch(() => status);
+        this.#wahaStatuses[account.id] = status;
       }
+      this.#wahaStatus = this.#wahaStatuses["whatsapp-1"] ?? this.#wahaStatus;
     }
     return this.#wahaStatus;
   }
@@ -1362,8 +1377,9 @@ Lead: ${JSON.stringify(summary)}`,
   }
 
   /** Account cards for every channel tab, limit enforced by entitlement. */
-  async channelAccountsView(entitlement) {
+  async channelAccountsView(entitlement, { refresh = true } = {}) {
     await this.#ensureChannelAccounts();
+    if (refresh) await this.refreshWahaStatus().catch(() => null);
     const limit = channelAccountLimit(entitlement);
     const channels = {};
     for (const def of CHANNEL_DEFS) {
@@ -1405,6 +1421,21 @@ Lead: ${JSON.stringify(summary)}`,
           label: "Gateway WhatsApp belum terbundle di instalasi ini",
           nextStep: "Pasang ulang CRM Studio dari installer terbaru.",
         };
+      const repair = this.data.whatsappRepairs?.[row.id];
+      if (repair?.state === "waiting_qr")
+        return wa?.connected
+          ? {
+              state: "connected",
+              connected: true,
+              label: "Sesi lama terhubung · sesi baru menunggu scan QR",
+              nextStep: "Scan QR pada panel Pairing ulang untuk nama kontak di bawah.",
+            }
+          : {
+              state: "waiting_qr",
+              connected: false,
+              label: "Sesi baru menunggu scan QR",
+              nextStep: "Scan QR pada panel Pairing ulang untuk nama kontak di bawah.",
+            };
       if (wa?.connected) return { state: "connected", connected: true, label: "WhatsApp terhubung", nextStep: null };
       if (wa?.state === "waiting_qr")
         return {
@@ -1495,7 +1526,7 @@ Lead: ${JSON.stringify(summary)}`,
    * last sync cache with its timestamp. */
   async connectedAccounts(entitlement) {
     await this.refreshWahaStatus().catch(() => null);
-    const view = await this.channelAccountsView(entitlement);
+    const view = await this.channelAccountsView(entitlement, { refresh: false });
     const accounts = [];
     for (const def of CHANNEL_DEFS) {
       const channel = view.channels[def.id];
