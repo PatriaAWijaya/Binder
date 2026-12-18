@@ -30,8 +30,8 @@
   --openbot-bg-sheet: #ffffff;
   --openbot-bg-sheet-inset: #f0f0f2;
   --openbot-bg-grouped: #ffffff;
-  --openbot-text-grouped-secondary: #6b6b70;
-  --openbot-border-grouped: #e3e3e6;
+  --openbot-text-grouped-secondary: #5c5c62;
+  --openbot-border-grouped: #d4d4d8;
   --openbot-marketplace-detail-bg: #ececee;
   --openbot-bg-surface: #ffffff;
   --openbot-bg-surface-raised: #fcfcfc;
@@ -51,20 +51,20 @@
   --openbot-glass-shadow: transparent;
   --openbot-scroll-edge-overlay: rgba(245, 245, 246, 0.72);
 
-  --openbot-border: rgba(20, 20, 20, 0.07);
-  --openbot-border-strong: rgba(20, 20, 20, 0.1);
+  --openbot-border: rgba(20, 20, 20, 0.16);
+  --openbot-border-strong: rgba(20, 20, 20, 0.28);
   --openbot-image-outline: rgba(20, 20, 20, 0.1);
   --openbot-hover: rgba(20, 20, 20, 0.05);
 
-  /* Contrast on the canvas: primary 17:1, secondary 10:1, muted 4.9:1, dim 5.0:1. Dim takes the
+  /* Contrast on the canvas: primary 17:1, secondary 10:1, muted and dim pass 4.5:1 on active #e8e8eb too, measured 18 Dec 2026: muted #5c5c62 5.43:1, dim #62626a 4.94:1, accent text #2a639e 5.09:1, success text #1a6b3c 5.35:1. Dim takes the
      dark palette's old value, so it keeps 4.5:1 on the canvas (5.0:1), the surface (5.4:1) and a
      raised surface (5.3:1). In this theme dim and muted are near the same grey; no dimmer grey
      passes 4.5:1 on every light surface, because muted itself is 4.9:1 on the canvas. */
   --openbot-text-primary: #141414;
   --openbot-text-secondary: #3a3a3c;
-  --openbot-text-muted: #6b6b70;
-  --openbot-text-dim: #6a6a6a;
-  --openbot-text-placeholder: #5c5c61;
+  --openbot-text-muted: #5c5c62;
+  --openbot-text-dim: #62626a;
+  --openbot-text-placeholder: #5c5c62;
   --openbot-text-readable: rgba(20, 20, 20, 0.6);
   --openbot-settings-text-muted: rgba(20, 20, 20, 0.6);
 
@@ -80,7 +80,7 @@
      in both themes; text and hover go darker for contrast (accent-text 5.3:1 on the canvas). */
   --openbot-accent: #4a739e;
   --openbot-accent-hover: #466e96;
-  --openbot-accent-text: #3f6fa8;
+  --openbot-accent-text: #2a639e;
   --openbot-accent-soft: rgba(74, 115, 158, 0.12);
   --openbot-accent-strong: rgba(74, 115, 158, 0.26);
   --openbot-button-primary: #4a739e;
@@ -99,7 +99,7 @@
 
   /* Status fills keep their hue. Status text is darker, for AA on white. */
   --openbot-success: #4c7a52;
-  --openbot-success-text: #3d7a56;
+  --openbot-success-text: #1a6b3c;
   --openbot-success-soft: rgba(76, 122, 82, 0.12);
   --openbot-success-wash: rgba(76, 122, 82, 0.06);
   --openbot-warning: #8f7046;
@@ -148,8 +148,8 @@
   --openbot-file-default: #3f6fa8;
   --openbot-file-default-soft: rgba(74, 115, 158, 0.12);
 
-  --openbot-data-table-border: #e3e3e6;
-  --openbot-data-table-header-text: #6b6b70;
+  --openbot-data-table-border: #d4d4d8;
+  --openbot-data-table-header-text: #5c5c62;
   --openbot-data-table-text: #1c1c1e;
   --openbot-data-table-outer-border: rgba(20, 20, 20, 0);
   --openbot-data-table-ring: rgba(20, 20, 20, 0.1);

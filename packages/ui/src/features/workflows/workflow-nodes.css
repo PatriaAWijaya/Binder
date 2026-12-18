@@ -16,8 +16,8 @@
   --wfn-glass: color-mix(in srgb, var(--openbot-bg-surface-raised) 75%, transparent);
   --wfn-glass-blur: blur(40px) saturate(1.4);
   --wfn-radius-card: calc(var(--openbot-radius-lg) + var(--openbot-space-1));
-  --wfn-small: calc(var(--openbot-text-sm) - 1px);
-  --wfn-tiny: calc(var(--openbot-text-sm) - 2px);
+  --wfn-small: var(--openbot-text-sm);
+  --wfn-tiny: var(--openbot-text-sm);
   /* Ten pixels: one step over the control radius, so a row sits concentric in its menu. */
   --wfn-radius-row: calc(var(--openbot-radius-sm) + var(--openbot-space-1));
   --wfn-radius-run: calc(var(--openbot-radius-md) + 2px);
@@ -135,8 +135,8 @@
   align-items: center;
   margin: 0;
   color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
-  line-height: var(--openbot-leading-sm);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
 }
 
 .wfn-task-status > svg {

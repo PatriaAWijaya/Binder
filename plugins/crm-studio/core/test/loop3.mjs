@@ -238,9 +238,9 @@ for (let round = 1; round <= 3; round += 1) {
     check(
       "sketch layout markers, no manual WAHA URL, no raw codes",
       appServed.includes("grid-template-columns:minmax(0,1fr) minmax(0,2fr)") &&
-        appServed.includes("List Connected Account") &&
+        appServed.includes("Akun terhubung") &&
         appServed.includes("Scrape Data") &&
-        appServed.includes("Run Campaign") &&
+        appServed.includes("Buat dan jalankan campaign") &&
         appServed.includes("Tautkan WhatsApp") &&
         !appServed.includes("URL WAHA") &&
         !appServed.includes("not_configured") &&

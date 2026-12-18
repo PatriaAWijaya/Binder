@@ -393,6 +393,28 @@
   --openbot-control-md: 32px;
   --openbot-control-lg: 36px;
   --openbot-control-xl: 40px;
+  /* Owner order 18 Dec 2026, tiered controls: 44 for the main action, forms and
+     dialogs, 36 for secondary and dense toolbars, 32 minimum for a row icon.
+     13px text is meta only, body text starts at 14px. See DESIGN-CONTRACT.md. */
+  --openbot-control-2xl: 44px;
+  --openbot-control-primary: var(--openbot-control-2xl);
+  --openbot-control-secondary: var(--openbot-control-lg);
+  --openbot-control-row-icon: var(--openbot-control-md);
+  /* Aliases for names older surfaces already read. Each one points at the
+     semantic token that owns the role, so no declaration falls back to inherit. */
+  --openbot-chart-1: var(--openbot-accent);
+  --openbot-chart-grid: var(--openbot-border);
+  --openbot-chat-background-dark: var(--openbot-bg-canvas);
+  --openbot-chat-background-light: var(--openbot-bg-canvas);
+  --openbot-duration-zoom: var(--openbot-duration-normal);
+  --openbot-font-size-md: var(--openbot-text-md);
+  --openbot-leading-xs: var(--openbot-leading-sm);
+  --openbot-radius-full: var(--openbot-radius-pill);
+  --openbot-space-5: 20px;
+  --openbot-surface: var(--openbot-bg-surface);
+  --openbot-text: var(--openbot-text-primary);
+  --openbot-text-tertiary: var(--openbot-text-dim);
+  --openbot-text-xs: var(--openbot-text-sm);
   /* The switch follows the same compact pill proportions across desktop and web.
    * Keep its geometry named so the motion code can measure the same inset and travel
    * that CSS paints. */
@@ -455,7 +477,7 @@
   --openbot-shadow-raised: 0 12px 32px var(--openbot-shadow-popover-ambient);
   --openbot-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
   --openbot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.48);
-  --openbot-focus-ring: 0 0 0 1px var(--openbot-border-focus);
+  --openbot-focus-ring: 0 0 0 2px var(--openbot-bg-canvas), 0 0 0 4px var(--openbot-accent);
   --openbot-layer-dropdown: 40;
   --openbot-layer-popover: 60;
   --openbot-layer-dialog: 100;

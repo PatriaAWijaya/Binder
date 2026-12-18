@@ -4,14 +4,14 @@
 // data arrays, never UI colour or labels. No dummy rows: empty stays
 // empty. Status text is plain Indonesian, never raw backend codes.
 const style = `
-:root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#454545;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1}
+:root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#5f5f5f;--field-line:#767676;--input:#171717;--rail:#0d0d0d;--out:#33506e;--primary:#7fb8e8;--save:#f2b8c6;--save-text:#3d0a14;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1}
 *{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:72px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh}
 header{grid-area:head;display:flex;align-items:center;gap:16px;padding:8px 24px;border-bottom:1px solid var(--line)}
 header h1{font-size:32px;margin:0;font-weight:700}
 #status{color:var(--muted);margin:0}
 #logoutBtn{margin-left:auto}
-nav{grid-area:rail;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:#0d0d0d;position:relative;z-index:20}
+nav{grid-area:rail;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--rail);position:relative;z-index:20}
 nav button{position:relative;width:48px;height:48px;min-width:48px;min-height:48px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 nav button svg{width:24px;height:24px;flex:none}
 nav button:hover{background:#1c1c1c;color:var(--text)}
@@ -21,7 +21,7 @@ nav button.active::before{content:"";position:absolute;left:-9px;top:12px;width:
 nav button.locked{opacity:.45}
 nav .lock{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#0d0d0d;display:flex;align-items:center;justify-content:center}
 nav .lock svg{width:10px;height:10px}
-nav .tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+nav .tip{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 nav button:hover .tip,nav button:focus-visible .tip{opacity:1;transform:translateY(-50%) translateX(0)}
 nav .spacer{flex:1}
 main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px)}
@@ -32,18 +32,18 @@ main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .card h3{font-size:16px;margin:0 0 10px}
 label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
-input,select,textarea{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--line);background:#171717;color:var(--text);min-height:44px}
+input,select,textarea{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--field-line);background:var(--input);color:var(--text);min-height:44px}
 textarea{min-height:96px;resize:vertical}
 .dropzone{border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;margin:12px 0}.dropzone.over{border-color:var(--accent)}
-button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:#7fb8e8;color:#101010;cursor:pointer;min-height:48px;width:100%}
+button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:var(--primary);color:#101010;cursor:pointer;min-height:48px;width:100%}
 button.primary:disabled{opacity:.45;cursor:not-allowed}
 button.plain{padding:10px 16px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;min-height:44px;margin:4px 4px 4px 0}
 button.plain:disabled{opacity:.55;cursor:not-allowed}
 button.danger{border-color:#e8a0a0;color:#ffb3c1}
-button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid #f2b8c6;background:#f2b8c6;color:#3d0a14;cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
+button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid var(--save);background:var(--save);color:var(--save-text);cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
 button.save-pastel:hover:not(:disabled){background:#f6c9d4}
 button.save-pastel:focus-visible{outline:3px solid #ffd7e0;outline-offset:2px}
-button.save-pastel:disabled{background:#6e5560;border-color:#6e5560;color:#d8c9ce;cursor:not-allowed}
+button.save-pastel:disabled{background:#4a3a40;border-color:#4a3a40;color:#e8d5da;cursor:not-allowed}
 .db-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .db-tabs button{min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
 .db-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}
@@ -90,7 +90,7 @@ th{color:var(--muted);font-weight:600}
 .add-row{display:flex;justify-content:flex-start;margin-top:16px}
 .funnel-row{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}
 .msg{max-width:78%;padding:12px 16px;border-radius:16px;margin:8px 0;background:var(--card)}
-.msg.out{margin-left:auto;background:#33506e}
+.msg.out{margin-left:auto;background:var(--out)}
 .qr{width:260px;height:260px;background:#fff;border-radius:16px;padding:12px}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted)}
 .guard{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -104,11 +104,11 @@ th{color:var(--muted);font-weight:600}
 .plan-card:hover,.plan-card:focus-within{transform:scale(1.03) translateY(-4px);box-shadow:0 24px 60px rgba(0,0,0,.45);border-color:#7fb8e8;z-index:2}
 @media(prefers-reduced-motion:reduce){.plan-card{transition:none}.plan-card:hover,.plan-card:focus-within{transform:none}}
 .plan-card.featured{border-color:#7fb8e8}
-.plan-top{background:linear-gradient(135deg,#174a8b,#101d33);padding:22px 24px;border-bottom:1px solid var(--line)}
+.plan-top{background:#22344a;padding:22px 24px;border-bottom:1px solid var(--line)}
 .plan-top h3{font-size:22px;margin:0 0 6px}
 .plan-top p{color:#c7d8ee;margin:0;font-size:14px}
 .plan-body{padding:22px 24px;display:flex;flex-direction:column;flex:1}
-.plan-price{font-size:clamp(30px,2.4vw,42px);font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.plan-price{font-size:36px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .plan-price span{font-size:14px;font-weight:600;color:var(--muted)}
 .plan-accounts{font-size:17px;font-weight:700;margin:14px 0 4px}
 .plan-card ul{list-style:none;padding:0;margin:14px 0 22px;color:var(--muted);line-height:1.45}
@@ -122,14 +122,55 @@ th{color:var(--muted);font-weight:600}
 .existing-row button{margin:0;white-space:nowrap}
 .existing-row button.primary{width:auto;margin-top:0}
 @media(max-width:980px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-card{min-height:0}.existing-row{grid-template-columns:minmax(0,1fr)}.existing-row button{width:100%}}
-.model-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 6px}.model-catalog-head label{margin:0}.model-catalog-count{color:var(--muted);font-size:13px}.model-catalog{height:min(46vh,440px);min-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:#171717;padding:6px;scrollbar-gutter:stable}.model-catalog.expanded{height:min(68vh,680px)}.model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font-size:14px}.model-row:hover{background:var(--card)}.model-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.model-row[aria-selected="true"]{background:#33506e;border-color:var(--accent)}.model-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.model-id{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.model-badge{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:12px;white-space:nowrap}.model-badge.installed{color:var(--ok)}.model-badge.pullable{color:var(--warm)}.model-badge.deprecated{color:var(--err)}.model-empty{padding:18px;color:var(--muted)}
+.model-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 6px}.model-catalog-head label{margin:0}.model-catalog-count{color:var(--muted);font-size:13px}.model-catalog{height:min(46vh,440px);min-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:#171717;padding:6px;scrollbar-gutter:stable}.model-catalog.expanded{height:min(68vh,680px)}.model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font-size:14px}.model-row:hover{background:var(--card)}.model-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.model-row[aria-selected="true"]{background:var(--out);border-color:var(--accent)}.model-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.model-id{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.model-badge{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:13px;white-space:nowrap}.model-badge.installed{color:var(--ok)}.model-badge.pullable{color:var(--warm)}.model-badge.deprecated{color:var(--err)}.model-empty{padding:18px;color:var(--muted)}
+
+/* 18 Dec 2026 all phases: plain verdict first, busy, dialog, read mode, 960. */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font-family:inherit}
+button[aria-busy="true"]{cursor:progress;opacity:.75}
+button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:crm-spin .8s linear infinite}
+@keyframes crm-spin{to{transform:rotate(360deg)}}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;padding:16px 20px;margin-bottom:16px}
+.verdict h2,.verdict h3{margin:0 0 6px;font-size:20px}
+.verdict p{margin:4px 0;color:var(--muted)}
+.verdict .next{color:var(--text);font-weight:700}
+.verdict.warn{border-left-color:var(--warm)}
+.verdict.bad{border-left-color:var(--err)}
+.verdict.good{border-left-color:var(--ok)}
+.ctxbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:14px}
+.ctxbar b{font-size:15px}
+.split.read-mode{grid-template-columns:minmax(0,1fr)}
+.split.read-mode>.pane:first-child{display:none}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+.tablewrap table{min-width:0}
+thead th{position:sticky;top:0;background:var(--pane);z-index:2}
+td.name{font-weight:700;min-width:180px}
+tr.detail td{background:var(--pane);color:var(--muted);font-size:14px}
+.stage-pill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;color:#101010;white-space:nowrap}
+.score-word{color:var(--muted);font-size:13px;display:block}
+dialog.crm-dialog{background:var(--pane);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:480px;width:calc(100% - 32px)}
+dialog.crm-dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog.crm-dialog h2{font-size:20px;margin:0 0 10px}
+dialog.crm-dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+dialog.crm-dialog button{min-height:44px}
+#liveRegion{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sticky-actions{position:sticky;bottom:0;background:var(--pane);padding:12px 0 4px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px}
+.inbox-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.inbox-list button{min-height:48px;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:15px;cursor:pointer}
+.inbox-list button.active{background:var(--card);border-color:var(--accent);font-weight:700}
+.empty button{margin-top:10px}
+.progress{height:14px;background:var(--input);border-radius:8px;overflow:hidden;margin:8px 0}
+.progress div{height:100%;background:var(--accent)}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.split>.pane:first-child{max-height:46vh}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
+@media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 `;
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>CRM Studio</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon-192x192.png" sizes="192x192"><link rel="apple-touch-icon" href="/icon-192x192.png"><style>${style}</style></head><body>
 <nav id="rail" aria-label="Menu CRM Studio"><button data-menu="dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span class="tip" aria-hidden="true">Dashboard</span></button><button data-menu="database" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="tip" aria-hidden="true">Database</span></button><button data-menu="campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg><span class="tip" aria-hidden="true">Campaign</span></button><button data-menu="chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="tip" aria-hidden="true">Chat</span></button><div class="spacer"></div><button data-menu="setting" aria-label="Setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="tip" aria-hidden="true">Setting</span></button></nav>
-<header><h1>CRM Studio</h1><p id="status">Memuat status…</p><button class="plain" id="logoutBtn" type="button" hidden>Log out</button></header>
+<header><h1>CRM Studio</h1><p id="status" aria-live="polite">Memuat status…</p><div id="liveRegion" role="status" aria-live="polite"></div><button class="plain" id="logoutBtn" type="button" hidden>Log out</button></header>
 <main><div id="page"></div></main>
 <script>
 window.__crmReady=false;
@@ -153,7 +194,7 @@ var token=localStorage.getItem("crmToken")||"",orderId=null,ent=null,selectedTie
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function plainError(code){
-  var map={daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Stop Sending sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Stop Sending hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Stop Sending aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan"};
+  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
@@ -162,6 +203,33 @@ function plainError(code){
   if(String(code).indexOf("stage_")===0)return "tahapan lead tidak boleh dikirimi";
   return "terjadi kesalahan, coba lagi";
 }
+
+function say(message){var el=$("liveRegion");if(el)el.textContent=message}
+function scoreWord(score){return score>=70?"siap dihubungi":score>=40?"cukup baik":"perlu dilengkapi"}
+function verdictHtml(title,state,why,next,tone){
+  return '<section class="verdict '+(tone||"")+'"><h2>'+esc(title)+'</h2><p><b>'+esc(state)+'</b></p>'+(why?'<p>'+esc(why)+'</p>':"")+(next?'<p class="next">'+esc(next)+'</p>':"")+'</section>';
+}
+function emptyHtml(text,buttonId,buttonLabel){
+  return '<div class="empty"><p>'+esc(text)+'</p>'+(buttonId?'<button class="plain" type="button" id="'+buttonId+'">'+esc(buttonLabel)+'</button>':"")+'</div>';
+}
+/* Own dialog for risky actions. Focus starts on Batal, returns to the trigger. */
+function askDialog(title,body,yesLabel){
+  return new Promise(function(resolve){
+    var trigger=document.activeElement;
+    var d=document.createElement("dialog");d.className="crm-dialog";
+    d.innerHTML='<h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="row"><button class="plain" type="button" data-v="0">Batal</button><button class="plain danger" type="button" data-v="1">'+esc(yesLabel)+'</button></div>';
+    document.body.appendChild(d);
+    var done=function(v){d.close();d.remove();if(trigger&&trigger.focus)trigger.focus();resolve(v)};
+    d.querySelectorAll("button").forEach(function(b){b.onclick=function(){done(b.dataset.v==="1")}});
+    d.addEventListener("cancel",function(e){e.preventDefault();done(false)});
+    d.showModal();d.querySelector('[data-v="0"]').focus();
+  });
+}
+var lastClickedButton=null,lastClickAt=0;
+if(document.addEventListener)document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(b){lastClickedButton=b;lastClickAt=Date.now()}
+},true);
 function markReady(){window.__crmReady=true;if(window.__crmBootTimer)clearTimeout(window.__crmBootTimer)}
 function showRetry(message){
   $("status").textContent=message;
@@ -171,15 +239,19 @@ function showRetry(message){
 }
 function expireSession(){token="";localStorage.removeItem("crmToken");$("logoutBtn").hidden=true;$("status").textContent="Sesi tidak berlaku, masuk lagi.";renderAuth();markReady()}
 async function logout(){
-  if(!confirm("Log out dari CRM Studio? Data lokal tetap tersimpan."))return;
+  if(!await askDialog("Log out dari CRM Studio?","Data lokal tetap tersimpan di perangkat ini.","Log out"))return;
   var r=await api("/v1/auth/logout",{method:"POST",body:{}});
-  if(r.error){alert("Log out gagal: "+plainError(r.error));return}
+  if(r.error){$("status").textContent="Log out gagal: "+plainError(r.error)+". Coba lagi.";say($("status").textContent);return}
   token="";ent=null;localStorage.removeItem("crmToken");$("logoutBtn").hidden=true;
   if(qrTimer){clearInterval(qrTimer);qrTimer=null}
   page="dashboard";renderRail();$("status").textContent="Pilih paket, atau masuk dengan akun yang sudah ada.";renderAuth();markReady();
 }
 async function api(path,opts){
   opts=opts||{};
+  var busyBtn=(lastClickedButton&&Date.now()-lastClickAt<1500&&document.contains(lastClickedButton))?lastClickedButton:null;
+  if(busyBtn&&busyBtn.getAttribute("aria-busy")==="true")return {error:"busy",_status:0};
+  var busyWasDisabled=false;
+  if(busyBtn){busyWasDisabled=busyBtn.disabled;busyBtn.disabled=true;busyBtn.setAttribute("aria-busy","true");lastClickedButton=null}
   var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
   var timer=ctrl?setTimeout(function(){ctrl.abort()},opts.timeout||8000):null;
   try{
@@ -187,7 +259,7 @@ async function api(path,opts){
     var body=await r.json().catch(function(){return {error:"bad_response"}});
     body._status=r.status;return body;
   }catch(e){return {error:(e&&e.name==="AbortError")?"timeout":"daemon_unreachable",_status:0}}
-  finally{if(timer)clearTimeout(timer)}
+  finally{if(timer)clearTimeout(timer);if(busyBtn&&document.contains(busyBtn)){busyBtn.removeAttribute("aria-busy");if(!busyWasDisabled)busyBtn.disabled=false}}
 }
 function renderRail(){
   var html="";
@@ -218,7 +290,7 @@ var plans=[
   {id:"business",name:"Business",price:"Rp1.000.000",accounts:"5 akun per tab channel",featured:true},
   {id:"premium",name:"Premium",price:"Rp1.500.000",accounts:"10 akun per tab channel"}
 ];
-var planBenefits=["Dashboard, Database, Campaign, Chat, dan Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, dan TikTok","Plugin MCP untuk agen BINDER","Guardrail approval batch pertama, Stop Sending, jam tenang, dan opt-out"];
+var planBenefits=["Dashboard, Database, Campaign, Chat, dan Setting","Channel WhatsApp, Telegram, Google, Instagram, Facebook, Threads, LinkedIn, dan TikTok","Plugin MCP untuk agen BINDER","Guardrail approval batch pertama, Jeda semua pengiriman, jam tenang, dan opt-out"];
 function authHandlers(prefix){
   $(prefix+"Send").onclick=async function(){
     var r=await api("/v1/auth/start",{method:"POST",body:{email:$(prefix+"Email").value}});
@@ -233,12 +305,12 @@ function authHandlers(prefix){
 }
 function renderAuth(){
   var cards=plans.map(function(plan){
-    return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+'</h3></div>'+
+    return '<article class="plan-card'+(plan.featured?" featured":"")+'"><div class="plan-top"><h3>'+plan.name+(plan.featured?' <span class="stage-pill" style="background:var(--accent)">Paling dipilih</span>':"")+'</h3></div>'+
     '<div class="plan-body"><div class="plan-price">'+plan.price+' <span>/ tahun</span></div>'+
-    '<p class="plan-accounts">'+plan.accounts+'</p><ul>'+planBenefits.map(function(b){return "<li>"+b+"</li>"}).join("")+'</ul>'+
+    '<p class="plan-accounts">'+plan.accounts+'</p>'+
     '<button class="primary" data-plan="'+plan.id+'" type="button">Pilih '+plan.name+'</button></div></article>';
   }).join("");
-  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2></div>'+
+  $("page").innerHTML='<div class="auth"><div class="auth-head"><h2>Pilih paket CRM Studio</h2><p>Semua paket berisi: '+planBenefits.join(" · ")+'. Bedanya hanya jumlah akun per tab channel.</p></div>'+
   '<div class="plan-grid">'+cards+'</div>'+
   '<section class="existing-card"><h3>Sudah punya akun</h3>'+
   '<div class="existing-row"><div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>'+
@@ -268,11 +340,14 @@ function renderOrder(){
   '<button class="primary" id="createOrder">Buat order transfer bank</button></section>'+
   '<section class="pane"><h2>Pembayaran</h2><div id="orderView"><p class="muted">Belum ada order.</p></div>'+
   '<label for="proof">Bukti transfer (gambar atau PDF)</label><input id="proof" type="file" accept="image/*,.pdf">'+
-  '<button class="plain" id="sendProof">Kirim bukti transfer</button> <button class="plain" id="activate">Aktivasi lisensi</button><p id="orderMsg"></p></section></div>';
+  '<button class="plain" id="sendProof" disabled>Kirim bukti transfer</button> <button class="plain" id="activate" disabled>Aktivasi lisensi</button><p id="orderMsg" aria-live="polite">Buat order dulu, lalu kirim bukti transfer. Aktivasi sesudah admin memverifikasi.</p></section></div>';
   $("tier").value=selectedTier;
   api("/v1/orders").then(function(r){
     if(r.error||!r.orders||!r.orders.length)return;
     var latest=r.orders[r.orders.length-1];orderId=latest.id;$("tier").value=latest.tier;
+    if($("sendProof"))$("sendProof").disabled=false;
+    if($("activate"))$("activate").disabled=latest.state!=="verified";
+    if($("orderMsg")&&latest.state==="verified")$("orderMsg").textContent="Pembayaran terverifikasi. Tekan Aktivasi lisensi.";
     var labels={pending_payment:"menunggu transfer",proof_submitted:"bukti terkirim, menunggu verifikasi admin",verified:"pembayaran terverifikasi, siap aktivasi",activated:"aktif",expired:"order kedaluwarsa, buat order baru",cancelled:"order dibatalkan",rejected:"pembayaran ditolak admin",refund_pending:"refund menunggu proses",refunded:"sudah direfund"};
     $("orderView").innerHTML="<p>Status pembayaran terakhir: <b>"+esc(labels[latest.state]||"belum aktif")+"</b>. Paket "+esc(latest.tier)+", channel "+esc(latest.channel)+".</p>";
   });
@@ -280,6 +355,7 @@ function renderOrder(){
     var r=await api("/v1/orders",{method:"POST",body:{tier:$("tier").value,channel:$("channel").value,idempotencyKey:crypto.randomUUID()}});
     if(r.error){$("orderMsg").textContent="Gagal: "+plainError(r.error);$("orderMsg").className="err";return}
     orderId=r.order.id;var p=r.order.payment;
+    $("sendProof").disabled=false;$("orderMsg").textContent="Order dibuat. Transfer tepat sejumlah ini, lalu kirim bukti transfer.";
     $("orderView").innerHTML="<p>Order berlaku 24 jam. Transfer ke <b>"+esc(p.bank)+"</b>"+
       (p.accountNumber?(" nomor <b>"+esc(p.accountNumber)+"</b> atas nama "+esc(p.accountName||"")):" (rekening belum dikonfigurasi admin)")+
       " sebesar <b>Rp"+p.totalIdr.toLocaleString("id-ID")+"</b>. Transfer tepat sejumlah ini.</p>";
@@ -291,7 +367,7 @@ function renderOrder(){
     var digest=await crypto.subtle.digest("SHA-256",buf);
     var sha=Array.from(new Uint8Array(digest)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
     var r=await api("/v1/orders/"+orderId+"/proof",{method:"POST",body:{fileName:f.name,sha256:sha,sizeBytes:f.size}});
-    $("orderMsg").textContent=r.error?("Gagal: "+plainError(r.error)):"Bukti terkirim. Admin memverifikasi mutasi, lalu aktivasi bisa jalan.";
+    $("orderMsg").textContent=r.error?("Gagal: "+plainError(r.error)):"Bukti terkirim. Admin memverifikasi mutasi, lalu aktivasi bisa jalan.";say($("orderMsg").textContent);
     $("orderMsg").className=r.error?"err":"ok";
   };
   $("activate").onclick=async function(){
@@ -304,7 +380,8 @@ function renderOrder(){
 function pageError(menu,r){
   if(r._status===401){expireSession();return true}
   if(r._status===0){showRetry("CRM Studio belum terhubung. Coba lagi.");return true}
-  $("page").innerHTML='<section class="card"><h2>'+esc(menu)+'</h2><p class="err">'+esc(plainError(r.error||""))+'</p></section>';return true;
+  $("page").innerHTML='<section class="card"><h2>'+esc(menu)+' belum bisa dimuat</h2><p class="err">'+esc(plainError(r.error||""))+'. Data tidak berubah.</p><button class="plain" type="button" id="pageRetry">Coba lagi</button></section>';
+  $("pageRetry").onclick=function(){$("status").textContent="Memuat lagi…";renderPage()};return true;
 }
 async function renderPage(){
   try{
@@ -321,22 +398,18 @@ async function downloadExport(){
   var q=new URLSearchParams();var st=$("fStage"),cp=$("fCampaign"),sr=$("fSearch");
   if(st&&st.value)q.set("stage",st.value);if(cp&&cp.value)q.set("campaignId",cp.value);if(sr&&sr.value)q.set("search",sr.value);
   var res=await fetch("/v1/database/export?"+q.toString(),{headers:token?{authorization:"Bearer "+token}:{}});
-  if(!res.ok){alert("Ekspor gagal. Masuk lagi lalu coba.");return}
+  if(!res.ok){databaseMsg="Ekspor gagal. Masuk lagi lalu coba.";say(databaseMsg);renderDatabase();return}
   var blob=await res.blob();var url=URL.createObjectURL(blob);
   var a=document.createElement("a");a.href=url;a.download="crm-studio-database.csv";a.click();
   setTimeout(function(){URL.revokeObjectURL(url)},1000);
 }
 function wireExport(){var b=$("exportCsv");if(b)b.onclick=downloadExport}
 function identityPanel(identity,tabLabel,extra){
-  var acc=identity.accounts.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
-  var proj=identity.projects.length?identity.projects.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+"</option>"}).join(""):'<option value="">Belum ada project</option>';
-  var db=identity.databases.length?identity.databases.map(function(d){return '<option value="'+d.id+'">'+esc(d.name)+" ("+d.leadCount+" lead)</option>"}).join(""):'<option value="">Belum ada database</option>';
-  var src=identity.sources.length?identity.sources.map(function(s){return '<option>'+esc(s)+"</option>"}).join(""):'<option value="">Belum ada sumber</option>';
-  return '<label for="idAccount">Nama akun</label><select id="idAccount" disabled title="Informasi akun dan database saat ini">'+acc+'</select>'+
-  '<label for="idProject">Nama project</label><select id="idProject" disabled title="Informasi akun dan database saat ini">'+proj+'</select>'+
-  '<label for="idDatabase">Nama database</label><select id="idDatabase" disabled title="Informasi akun dan database saat ini">'+db+'</select>'+
-  '<label for="idSource">Sumber database</label><select id="idSource" disabled title="Informasi akun dan database saat ini">'+src+'</select>'+
-  '<div><span class="pill">'+esc(tabLabel)+"</span></div>"+extra;
+  var acc=identity.accounts.map(function(a){return esc(a.name)+" — "+esc(a.label)}).join(" · ")||"Belum ada akun";
+  var proj=identity.projects.length?identity.projects.map(function(p){return esc(p.name)}).join(", "):"Belum ada project";
+  var db=identity.databases.length?identity.databases.map(function(d){return esc(d.name)+" ("+d.leadCount+" lead)"}).join(", "):"Belum ada database";
+  var src=identity.sources.length?identity.sources.map(esc).join(", "):"Belum ada sumber";
+  return '<div class="ctxbar" aria-label="Konteks saat ini"><b>'+esc(tabLabel)+'</b><span>Akun: '+acc+'</span><span>Project: '+proj+'</span><span>Database: '+db+'</span><span>Sumber: '+src+'</span></div>'+extra;
 }
 function ringChart(accounts){
   var connected=accounts.filter(function(a){return a.connected}).length;
@@ -367,27 +440,36 @@ async function renderDashboard(){
     return '<div><b>'+esc(p.name)+'</b> <span class="muted">'+esc(p.channel)+" · "+p.total+' penerima</span><div class="stack">'+
     ["cold","warm","hot"].map(function(s){return '<div title="'+stageLabels[s]+" "+p.stages[s]+'" style="background:'+stageColors[s]+";width:"+(p.stages[s]/total*100)+'%"></div>'}).join("")+"</div>"+
     '<span class="muted">Cold '+p.stages.cold+" · Warm "+p.stages.warm+" · Hot "+p.stages.hot+"</span></div>";
-  }).join(""):'<div class="empty">Belum ada project.</div>';
+  }).join(""):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database");
   var maxDb=Math.max(1,...r.databasesByProject.map(function(d){return d.leadCount}));
   var databases=r.databasesByProject.length?r.databasesByProject.map(function(d){
     return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:#a5d8ff;width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
-  }).join(""):'<div class="empty">Belum ada database.</div>';
+  }).join(""):emptyHtml("Belum ada database. Scrape atau impor file untuk membuat database pertama.","goDatabaseEmpty","Buka Database");
   var maxInbox=Math.max(1,...Object.values(r.inboxByFunnel));
   var inboxBars=Object.keys(stageLabels).map(function(s){
     return '<div class="bar-row"><span>'+stageLabels[s]+'</span><div class="bar-track"><div class="bar-fill" style="background:'+stageColors[s]+";width:"+(r.inboxByFunnel[s]/maxInbox*100)+'%"></div></div><b class="num">'+r.inboxByFunnel[s]+"</b></div>";
   }).join("");
   var inboxList=r.inboxRecent.length?r.inboxRecent.map(function(d){
     return '<div class="funnel-row"><span>'+esc(d.lead?d.lead.name:"Lead")+'</span><span class="muted">draf menunggu persetujuan</span></div>';
-  }).join(""):'<div class="empty">Belum ada inbox.</div>';
-  $("page").innerHTML='<div class="dash">'+
-  '<section class="pane"><h2>List Connected Account</h2>'+ringChart(r.accounts)+
+  }).join(""):'<div class="empty">Tidak ada draf menunggu. Draf baru muncul di Chat untuk kamu setujui.</div>';
+  var totalLeads=Object.values(r.inboxByFunnel).reduce(function(a,b){return a+b},0);
+  var ready=(r.inboxByFunnel.hot||0)+(r.inboxByFunnel.warm||0);
+  var connected=r.accounts.filter(function(a){return a.connected}).length;
+  var dashVerdict=verdictHtml("Keadaan CRM kamu",
+    totalLeads+" lead tercatat, "+ready+" siap dihubungi, "+connected+" dari "+r.accounts.length+" akun terhubung.",
+    "Cold belum dihubungi, Warm pernah merespons, Hot siap closing, Blokir jangan dihubungi, Tunda tunggu waktu. Jeda semua pengiriman "+(r.killSwitch?"aktif, tidak ada pesan terkirim":"mati")+". "+(r.queueStatus?r.queueStatus.label:""),
+    totalLeads?"Buka Database untuk memilih lead berikutnya.":"Mulai dari Database: scrape atau impor file, lead pertama masuk dari sana.",
+    r.killSwitch?"warn":"good");
+  $("page").innerHTML=dashVerdict+'<div class="dash">'+
+  '<section class="pane"><h2>Akun terhubung</h2>'+ringChart(r.accounts)+
   '<button class="plain" id="goSetting">Tautkan akun di Setting</button></section>'+
   '<section class="pane"><h2>Project</h2>'+projects+"</section>"+
-  '<section class="pane wide"><h2>List Database by Project</h2>'+databases+"</section>"+
-  '<section class="pane"><h2>List Inbox</h2>'+inboxBars+"</section>"+
-  '<section class="pane"><h2>List Inbox</h2>'+inboxList+
-  '<p class="muted">Stop Sending '+(r.killSwitch?"aktif":"mati")+" · "+esc(r.queueStatus?r.queueStatus.label:"")+"</p></section></div>";
+  '<section class="pane wide"><h2>Database per project</h2>'+databases+"</section>"+
+  '<section class="pane"><h2>Tahapan lead</h2>'+inboxBars+"</section>"+
+  '<section class="pane"><h2>Draf menunggu persetujuanmu</h2>'+inboxList+
+  '<p class="muted">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+" · "+(r.queueStatus?r.queueStatus.label:"")+"</p></section></div>";
   $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
+  var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
 }
 async function renderDatabase(){
   var stage=$("fStage")?$("fStage").value:"",camp=$("fCampaign")?$("fCampaign").value:"",search=$("fSearch")?$("fSearch").value:"";
@@ -398,7 +480,10 @@ async function renderDatabase(){
   var campOpts='<option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===camp?" selected":"")+">"+esc(c.name)+"</option>"}).join("");
   var rows=r.leads.map(function(l){
     var handling=r.campaigns.find(function(c){return c.id===l.campaignId});
-    return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td>'+esc(l.name)+"</td><td>"+esc(l.phone)+"</td><td>"+esc(l.email)+"</td><td>"+esc(l.city)+"</td><td>"+esc(l.category)+"</td><td>"+esc(l.address)+"</td><td>"+esc(stageLabels[l.stage]||l.stage)+"</td><td>"+esc(handling?handling.name:"-")+"</td><td>"+esc(l.source)+'</td><td class="num">'+l.score+"</td></tr>";
+    var contact=l.phone||l.email||"Belum ada kontak";
+    var detail=[["Telepon",l.phone],["Email",l.email],["Alamat",l.address],["Kategori",l.category],["Campaign",handling?handling.name:""],["Sumber",l.source]].filter(function(x){return x[1]}).map(function(x){return x[0]+": "+esc(x[1])}).join(" · ")||"Tidak ada detail tambahan.";
+    return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td class="name">'+esc(l.name)+'</td><td>'+esc(contact)+"</td><td>"+esc(l.city||"-")+'</td><td><span class="stage-pill" style="background:'+(stageColors[l.stage]||"#d8d8d8")+'">'+esc(stageLabels[l.stage]||l.stage)+'</span></td><td class="num"><b>'+l.score+'</b><span class="score-word">'+scoreWord(l.score)+'</span></td><td><button class="plain" type="button" data-lead-detail="'+l.id+'" aria-expanded="false">Detail</button></td></tr>'+
+    '<tr class="detail" id="leadDetail-'+l.id+'" hidden><td></td><td colspan="6">'+detail+' Skor '+l.score+' dari 100, '+scoreWord(l.score)+(l.phone||l.email?". Ada kontak, bisa dihubungi.":". Belum ada telepon atau email, lengkapi kontak dulu sebelum campaign.")+'</td></tr>';
   }).join("");
   var previewJob=r.jobs.slice().reverse().find(function(j){return j.candidates&&j.candidates.length});
   var previewHtml="";
@@ -409,20 +494,23 @@ async function renderDatabase(){
       var place=c.address||c.city||"-";
       return '<tr><td><input type="checkbox" class="row-check scrapeCandidate" value="'+c.id+'" data-saved="'+(c.saved?"1":"0")+'"'+(c.saved?"":" checked")+' aria-label="Pilih '+esc(c.name||contact)+'"></td><td>'+esc(c.name||"-")+"</td><td>"+esc(place)+"</td><td>"+esc(contact)+'</td><td class="num">'+(c.score||0)+"</td><td>"+(c.saved?"Sudah tersimpan":"Belum disimpan")+"</td></tr>";
     }).join("");
-    previewHtml='<div class="card" style="margin-bottom:18px"><h3>Hasil scrape</h3>'+
-    '<p class="muted">'+previewJob.found+' ditemukan. Periksa hasil, pilih baris, lalu simpan ke Database.</p>'+
-    (previewJob.reason?'<p class="muted">'+esc(previewJob.reason)+"</p>":"")+
+    var noContact=previewJob.candidates.filter(function(c){return !c.phone&&!c.email&&!c.website}).length;
+    previewHtml=verdictHtml("Hasil scrape",
+      previewJob.found+" ditemukan, "+unsaved.length+" belum disimpan, "+(previewJob.candidates.length-unsaved.length)+" sudah tersimpan, "+noContact+" tanpa kontak.",
+      (previewJob.reason||"")+" Yang masuk ke Database hanya baris belum tersimpan yang kamu pilih. Duplikat tidak masuk dua kali.",
+      unsaved.length?"Periksa barisnya, lalu tekan Simpan Leads.":"Semua kandidat sudah tersimpan. Scrape lagi untuk hasil baru.",
+      unsaved.length?"":"good")+
+    '<div class="card" style="margin-bottom:18px"><h3>Kandidat</h3>'+
     '<p id="scrapeSaveMsg" class="muted" aria-live="polite">'+(unsaved.length?"":previewJob.added+" lead masuk, "+previewJob.duplicates+" duplikat.")+'</p>'+
-    '<button class="save-pastel" id="scrapeSaveBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+">"+(unsaved.length?"Simpan Leads":"Sudah tersimpan")+"</button>"+
     '<div class="bulkbar"><div class="bulk-left"><label class="bulk-select"><input type="checkbox" class="row-check" id="scrapeSelectAll"'+(unsaved.length===previewJob.candidates.length?" checked":"")+'> Pilih semua</label>'+
     '<span class="count" id="scrapeSelCount">'+unsaved.length+' terpilih</span></div><div class="bulk-actions">'+
-    '<button class="save-pastel" id="scrapeSaveBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Simpan ke Leads</button>'+
+    '<button class="save-pastel" id="scrapeSaveBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>'+(unsaved.length?"Simpan "+unsaved.length+" Leads":"Sudah tersimpan")+'</button>'+
     '<button class="plain danger" id="scrapeDeleteBatchBtn" type="button" data-job="'+previewJob.id+'"'+(unsaved.length?"":" disabled")+'>Hapus Batch ('+unsaved.length+')</button></div></div>'+
-    "<table><tr><th>Pilih</th><th>Nama</th><th>Alamat atau kota</th><th>Telepon atau email</th><th class=num>Skor</th><th>Status</th></tr>"+previewRows+"</table></div>";
+    '<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Nama</th><th scope="col">Alamat atau kota</th><th scope="col">Telepon atau email</th><th scope="col" class=num>Skor</th><th scope="col">Status</th></tr></thead><tbody>'+previewRows+"</tbody></table></div></div>";
   }
   var left=identityPanel(r.identity,"Scrape Data",
-    '<label for="sourceChannel">Source Channel</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
-    '<label for="groupChannel">Grup Channel</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
+    '<label for="sourceChannel">Sumber scrape</label><select id="sourceChannel"><option value="maps"'+(scrapeFormState.sourceChannel==="maps"?" selected":"")+'>Google Maps</option><option value="whatsapp_group"'+(scrapeFormState.sourceChannel==="whatsapp_group"?" selected":"")+'>WhatsApp grup</option><option value="telegram"'+(scrapeFormState.sourceChannel==="telegram"?" selected":"")+'>Telegram</option><option value="google"'+(scrapeFormState.sourceChannel==="google"?" selected":"")+'>Google</option><option value="instagram"'+(scrapeFormState.sourceChannel==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(scrapeFormState.sourceChannel==="facebook"?" selected":"")+'>Facebook</option><option value="threads"'+(scrapeFormState.sourceChannel==="threads"?" selected":"")+'>Threads</option><option value="linkedin"'+(scrapeFormState.sourceChannel==="linkedin"?" selected":"")+'>LinkedIn (manual bookmarklet)</option><option value="tiktok"'+(scrapeFormState.sourceChannel==="tiktok"?" selected":"")+'>TikTok</option></select>'+
+    '<label for="groupChannel">Grup atau kota</label><input id="groupChannel" value="'+esc(scrapeFormState.groupChannel)+'" placeholder="Nama grup atau kota, bila perlu">'+
     '<label for="scrapeDesc">Perintah dan deskripsi yang akan discrape</label><textarea id="scrapeDesc" placeholder="Contoh: cafe daerah Ketintang Surabaya">'+esc(scrapeFormState.description)+'</textarea>'+
     '<label><input type="checkbox" id="scrapeForce" style="width:auto;min-height:auto"'+(scrapeFormState.force?" checked":"")+'> Force scrape langsung dari URL publik</label>'+
     '<label><input type="checkbox" id="scrapeRisk" style="width:auto;min-height:auto"'+(scrapeFormState.risk?" checked":"")+'> Risiko saya tanggung</label>'+
@@ -431,7 +519,7 @@ async function renderDatabase(){
   var latestJob=disc.jobs&&disc.jobs[0];
   var discCandidates=latestJob?disc.candidates.filter(function(c){return c.jobId===latestJob.id}):[];
   var discHtml='<div class="card" style="margin-bottom:18px"><h3>Pencarian leads</h3>'+
-  '<p class="muted">Kredit bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+'.</p>'+
+  '<p class="muted">Kredit pencarian bulan ini terpakai '+(disc.usage?disc.usage.creditsUsed:0)+(disc.usage&&disc.usage.creditLimit?" dari "+disc.usage.creditLimit:"")+'. Perkirakan dulu sebelum mencari supaya kredit tidak habis tanpa sadar.</p>'+
   '<fieldset><legend>Sumber</legend>'+disc.sources.map(function(src){return '<label><input type="checkbox" class="discSrc" value="'+src.id+'" style="width:auto;min-height:auto"'+(["instagram","x","google_maps","web_public"].indexOf(src.id)>=0?" checked":"")+'> '+esc(src.name)+' <span class="muted">'+esc(src.label)+'</span></label>'}).join("")+'</fieldset>'+
   '<label for="discKeyword">Kata kunci atau niche</label><input id="discKeyword" placeholder="Contoh: restoran, klinik kecantikan, @username">'+
   '<label for="discLocation">Lokasi</label><input id="discLocation" placeholder="Surabaya">'+
@@ -439,15 +527,15 @@ async function renderDatabase(){
   '<label for="discUrl">URL publik untuk web publik atau force</label><input id="discUrl" type="url" placeholder="https://">'+
   '<label for="discFollowersMin">Follower minimum</label><input id="discFollowersMin" type="number" min="0">'+
   '<label for="discFollowersMax">Follower maksimum</label><input id="discFollowersMax" type="number" min="0">'+
-  '<label for="discEngagement">Engagement minimum persen</label><input id="discEngagement" type="number" min="0" step="0.1">'+
-  '<label for="discVolume">Target volume per sumber</label><input id="discVolume" type="number" value="100" min="1" max="5000">'+
-  '<label for="discMode">Jalur</label><select id="discMode"><option value="official">Resmi API atau akun tertaut</option><option value="apify">Apify token dan actor milik saya</option><option value="force">Force URL publik</option><option value="manual">Manual tempel CSV</option></select>'+
-  '<label for="discManual">CSV manual</label><textarea id="discManual" placeholder="name,phone,email,website,handle,followers"></textarea>'+
-  '<label><input type="checkbox" id="discEnrich" style="width:auto;min-height:auto" checked> Perkaya dari website publik lead</label>'+
+  '<label for="discEngagement">Interaksi minimum (persen)</label><input id="discEngagement" type="number" min="0" step="0.1">'+
+  '<label for="discVolume">Target jumlah per sumber</label><input id="discVolume" type="number" value="100" min="1" max="5000">'+
+  '<label for="discMode">Jalur</label><select id="discMode"><option value="official">Resmi, API atau akun tertaut</option><option value="apify">Apify dengan token saya</option><option value="force">URL publik langsung</option></select>'+
+
+  '<label><input type="checkbox" id="discEnrich" style="width:auto;min-height:auto" checked> Lengkapi kontak dari website publik lead</label>'+
   '<label><input type="checkbox" id="discHasWebsite" style="width:auto;min-height:auto"> Hanya yang punya website</label>'+
   '<label><input type="checkbox" id="discHasPhone" style="width:auto;min-height:auto"> Hanya yang punya telepon</label>'+
   '<label><input type="checkbox" id="discHasEmail" style="width:auto;min-height:auto"> Hanya yang punya email</label>'+
-  '<label><input type="checkbox" id="discRisk" style="width:auto;min-height:auto"> Apify atau force</label>'+
+  '<label><input type="checkbox" id="discRisk" style="width:auto;min-height:auto"> Saya paham risiko jalur Apify atau URL langsung</label>'+
   '<p id="discEstimate" class="muted"></p><button class="plain" id="discEstimateBtn">Perkirakan volume dan kredit</button> <button class="primary" id="discRun">Cari leads</button><p id="discMsg"></p>'+
   (latestJob?'<p class="muted">Job terakhir: '+esc(latestJob.state)+' · mentah '+latestJob.raw+' · kandidat '+latestJob.kept+' · duplikat '+latestJob.duplicates+' · opt-out disaring '+latestJob.suppressed+' · kredit '+latestJob.creditsUsed+'</p>'+(latestJob.reasons||[]).map(function(x){return '<p class="muted">'+esc(x.source)+': '+esc(x.reason)+'</p>'}).join(""):"")+
   (discCandidates.length?'<table><tr><th>Nama</th><th>Kontak</th><th>Sumber</th><th>Follower</th><th class=num>Skor</th><th>Status</th><th>Aksi</th></tr>'+discCandidates.map(function(c){return '<tr><td>'+esc(c.name||c.handle)+'</td><td>'+esc(c.phone||c.email||c.website)+'</td><td>'+esc(c.source)+'</td><td>'+esc(c.followers==null?"-":c.followers)+'</td><td class=num>'+c.score+'</td><td>'+esc(c.state)+'</td><td><button class="plain" data-disc-keep="'+c.id+'">Simpan</button><button class="plain danger" data-disc-reject="'+c.id+'">Tolak</button></td></tr>'}).join("")+'</table>'+
@@ -472,9 +560,9 @@ async function renderDatabase(){
   var leadsTabHtml='<div class="filters"><div><label for="fStage">Tahapan</label><select id="fStage">'+stageOpts+'</select></div>'+
   '<div><label for="fCampaign">Campaign penangan</label><select id="fCampaign">'+campOpts+'</select></div>'+
   '<div><label for="fSearch">Cari lead</label><input id="fSearch" value="'+esc(search)+'"></div>'+
-  '<button class="plain" id="applyFilter">Terapkan filter</button><button class="plain" type="button" id="exportCsv">Export Database</button></div>'+leadsBulkHtml+
-  (rows?"<table><tr><th>Pilih</th><th>Nama</th><th>Telepon</th><th>Email</th><th>Kota</th><th>Kategori</th><th>Alamat</th><th>Tahapan</th><th>Campaign</th><th>Sumber</th><th class=num>Skor</th></tr>"+rows+"</table>":
-    '<div class="empty">Belum ada lead pada filter ini.</div>')+
+  '<button class="plain" id="applyFilter">Terapkan filter</button><button class="plain" type="button" id="exportCsv">Ekspor Database</button></div>'+leadsBulkHtml+
+  (rows?'<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Nama</th><th scope="col">Telepon atau email</th><th scope="col">Kota</th><th scope="col">Tahapan</th><th scope="col" class=num>Skor</th><th scope="col">Detail</th></tr></thead><tbody>'+rows+"</tbody></table></div>":
+    emptyHtml("Belum ada lead pada filter ini. Ubah filter, atau scrape dan impor dari tab Hasil scrape.","clearLeadFilter","Hapus filter"))+
   '<div class="card" style="margin-top:18px"><h3>Import Database</h3>'+
   '<div class="dropzone" id="dropZone"><p>Tarik file CSV atau XLSX ke sini</p>'+
   '<input type="file" id="csvFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-hidden="true" tabindex="-1">'+
@@ -485,14 +573,17 @@ async function renderDatabase(){
   '<div class="card"><h3>Segmentasi AI</h3><label for="aiSegmentGoal">Tujuan segmen</label><input id="aiSegmentGoal" placeholder="Lead paling siap dihubungi"><button class="plain" id="aiSegmentBtn" type="button">Buat segmen AI</button><p id="aiSegmentMsg"></p></div>'+
   (r.segments.length?r.segments.map(function(seg){return '<div class="funnel-row"><span><label style="display:inline;margin:0"><input type="checkbox" class="row-check segment-check" value="'+seg.id+'" aria-label="Pilih database '+esc(seg.name)+'"> '+esc(seg.name)+'</label> · '+seg.leadIds.length+' lead</span><button class="plain danger" data-del-seg="'+seg.id+'" data-name="'+esc(seg.name)+'">Hapus database</button></div>'}).join(""):'<p class="muted">Belum ada database.</p>')+
   '<p id="segMsg"></p></div>';
-  $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
-  '<section class="pane">'+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml:leadsTabHtml)+"</section></div>";
+  var readMode=databaseTab!=="scrape";
+  $("page").innerHTML='<div class="split'+(readMode?" read-mode":"")+'"><section class="pane">'+left+"</section>"+
+  '<section class="pane">'+(readMode?identityPanel(r.identity,databaseTab==="leads"?"Leads":"Database",""):"")+tabsHtml+(databaseTab==="scrape"?scrapeTabHtml:databaseTab==="database"?databaseTabHtml:leadsTabHtml)+"</section></div>";
+  document.querySelectorAll("button[data-lead-detail]").forEach(function(b){b.onclick=function(){var row=$("leadDetail-"+b.dataset.leadDetail);var open=row.hidden;row.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Tutup detail":"Detail"}});
+  var clearF=$("clearLeadFilter");if(clearF)clearF.onclick=function(){databaseMsg="Filter dihapus.";renderDatabase()};
   document.querySelectorAll("button[data-db-tab]").forEach(function(b){b.onclick=function(){databaseTab=b.dataset.dbTab;databaseMsg="";renderDatabase()}});
   if($("applyFilter"))$("applyFilter").onclick=function(){databaseMsg="Pilihan dibersihkan karena filter berubah.";renderDatabase()};
   wireExport();
   var aiSeg=$("aiSegmentBtn");if(aiSeg)aiSeg.onclick=async function(){aiSeg.disabled=true;$("aiSegmentMsg").textContent="Membuat segmen…";var res=await api("/v1/database/segment/ai",{method:"POST",body:{goal:$("aiSegmentGoal").value},timeout:90000});if(res.error){$("aiSegmentMsg").textContent="Gagal: "+plainError(res.error);$("aiSegmentMsg").className="err";aiSeg.disabled=false;return}renderDatabase()};
   document.querySelectorAll("button[data-del-seg]").forEach(function(b){b.onclick=async function(){
-    if(!confirm("Hapus database "+b.dataset.name+"? Lead tetap ada. Campaign yang memakai database ini tetap tercatat."))return;
+    if(!await askDialog("Hapus database "+b.dataset.name+"?","Lead tetap ada. Campaign yang memakai database ini tetap tercatat.","Hapus database"))return;
     var res=await api("/v1/database/segment/"+b.dataset.delSeg+"/delete",{method:"POST",body:{}});
     if(res.error){$("segMsg").textContent="Gagal: "+plainError(res.error);return}
     renderDatabase();
@@ -519,9 +610,8 @@ async function renderDatabase(){
       var checked=document.querySelectorAll(".scrapeCandidate:checked").length;
       var checkedUnsaved=document.querySelectorAll('.scrapeCandidate:checked[data-saved="0"]').length;
       scrapeSaveBtn.disabled=checkedUnsaved===0;
-      scrapeSaveBtn.textContent=checkedUnsaved===0&&document.querySelectorAll('.scrapeCandidate[data-saved="0"]').length===0?"Sudah tersimpan":"Simpan Leads";
-      if($("scrapeSelCount"))$("scrapeSelCount").textContent=checked+" terpilih";
-      if($("scrapeSaveBatchBtn"))$("scrapeSaveBatchBtn").disabled=checkedUnsaved===0;
+      scrapeSaveBtn.textContent=checkedUnsaved===0?(document.querySelectorAll('.scrapeCandidate[data-saved="0"]').length===0?"Sudah tersimpan":"Pilih kandidat dulu"):"Simpan "+checkedUnsaved+" Leads";
+      if($("scrapeSelCount"))$("scrapeSelCount").textContent=checked+" terpilih"+(checkedUnsaved===0&&checked>0?" (sudah tersimpan, hanya bisa dihapus batch)":"");
       if($("scrapeDeleteBatchBtn")){$("scrapeDeleteBatchBtn").disabled=checked===0;$("scrapeDeleteBatchBtn").textContent="Hapus Batch ("+checked+")"}
       var all=$("scrapeSelectAll");
       if(all)all.checked=checked>0&&checked===document.querySelectorAll(".scrapeCandidate").length;
@@ -538,17 +628,16 @@ async function renderDatabase(){
       scrapeSaveBtn.disabled=true;scrapeSaveBtn.textContent="Menyimpan…";
       var saveMsg=$("scrapeSaveMsg");if(saveMsg)saveMsg.textContent="Menyimpan lead terpilih ke Database…";
       var res=await api("/v1/database/scrape/save",{method:"POST",body:{jobId:scrapeSaveBtn.dataset.job,candidateIds:ids}});
-      if(res.error){if(saveMsg){saveMsg.textContent="Gagal: "+plainError(res.error);saveMsg.className="err"}scrapeSaveBtn.disabled=false;scrapeSaveBtn.textContent="Simpan Leads";return}
+      if(res.error){if(saveMsg){saveMsg.textContent="Gagal: "+plainError(res.error);saveMsg.className="err"}scrapeSaveBtn.disabled=false;syncSaveBtn();return}
       scrapeFormState.message="Tersimpan: "+res.added+" lead masuk, "+res.duplicates+" duplikat.";
       scrapeFormState.messageClass="muted";databaseMsg=scrapeFormState.message;
       await renderDatabase();
     };
     scrapeSaveBtn.onclick=saveSelectedScrape;
-    if($("scrapeSaveBatchBtn"))$("scrapeSaveBatchBtn").onclick=saveSelectedScrape;
     if($("scrapeDeleteBatchBtn"))$("scrapeDeleteBatchBtn").onclick=async function(){
       var ids=Array.from(document.querySelectorAll(".scrapeCandidate:checked")).map(function(box){return box.value});
       if(!ids.length)return;
-      if(!confirm("Hapus Batch hasil scrape: "+ids.length+" kandidat terpilih dihapus dari hasil scrape. Lead yang sudah tersimpan tidak ikut terhapus."))return;
+      if(!await askDialog("Hapus "+ids.length+" kandidat hasil scrape?","Kandidat terpilih dihapus dari hasil scrape. Lead yang sudah tersimpan tidak ikut terhapus.","Hapus "+ids.length+" kandidat"))return;
       var btn=$("scrapeDeleteBatchBtn");btn.disabled=true;
       var res=await api("/v1/database/scrape/delete-batch",{method:"POST",body:{jobId:btn.dataset.job,candidateIds:ids}});
       if(res.error){databaseMsg="Gagal: "+plainError(res.error);btn.disabled=false;return}
@@ -581,7 +670,7 @@ async function renderDatabase(){
   var selectedSegments=wireBulk("segment-check","segmentSelectAll","segmentSelCount",["segmentDeleteBatchBtn"]);
   if($("leadDeleteBatchBtn"))$("leadDeleteBatchBtn").onclick=async function(){
     var ids=selectedLeads();if(!ids.length)return;
-    if(!confirm("Hapus Batch leads: "+ids.length+" lead terpilih dihapus. Pesan antre untuk lead ini ditahan."))return;
+    if(!await askDialog("Hapus "+ids.length+" lead?","Lead terpilih dihapus. Pesan antre untuk lead ini ditahan.","Hapus "+ids.length+" lead"))return;
     var res=await api("/v1/database/leads/delete-batch",{method:"POST",body:{ids:ids}});
     databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch leads selesai: "+res.deleted+" lead terhapus, "+res.skipped+" dilewati.";
     await renderDatabase();
@@ -595,12 +684,12 @@ async function renderDatabase(){
   };
   if($("segmentDeleteBatchBtn"))$("segmentDeleteBatchBtn").onclick=async function(){
     var ids=selectedSegments();if(!ids.length)return;
-    if(!confirm("Hapus Batch database: "+ids.length+" database terpilih dihapus. Lead tetap ada."))return;
+    if(!await askDialog("Hapus "+ids.length+" database?","Database terpilih dihapus. Lead tetap ada.","Hapus "+ids.length+" database"))return;
     var res=await api("/v1/database/segment/delete-batch",{method:"POST",body:{ids:ids}});
     databaseMsg=res.error?"Gagal: "+plainError(res.error):"Hapus Batch database selesai: "+res.deleted+" database terhapus, "+res.skipped+" dilewati. Lead tetap ada.";
     await renderDatabase();
   };
-  function discInput(){return {sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value}),keyword:$("discKeyword").value.trim(),location:$("discLocation").value.trim(),niche:$("discNiche").value.trim(),url:$("discUrl").value.trim(),followersMin:$("discFollowersMin").value?Number($("discFollowersMin").value):null,followersMax:$("discFollowersMax").value?Number($("discFollowersMax").value):null,engagementMin:$("discEngagement").value?Number($("discEngagement").value):null,volumeTarget:Number($("discVolume").value||100),mode:$("discMode").value,manualCsv:$("discManual").value,enrichWebsite:$("discEnrich").checked,hasWebsite:$("discHasWebsite").checked,hasPhone:$("discHasPhone").checked,hasEmail:$("discHasEmail").checked,riskAck:$("discRisk").checked}}
+  function discInput(){return {sources:Array.from(document.querySelectorAll(".discSrc:checked")).map(function(x){return x.value}),keyword:$("discKeyword").value.trim(),location:$("discLocation").value.trim(),niche:$("discNiche").value.trim(),url:$("discUrl").value.trim(),followersMin:$("discFollowersMin").value?Number($("discFollowersMin").value):null,followersMax:$("discFollowersMax").value?Number($("discFollowersMax").value):null,engagementMin:$("discEngagement").value?Number($("discEngagement").value):null,volumeTarget:Number($("discVolume").value||100),mode:$("discMode").value,enrichWebsite:$("discEnrich").checked,hasWebsite:$("discHasWebsite").checked,hasPhone:$("discHasPhone").checked,hasEmail:$("discHasEmail").checked,riskAck:$("discRisk").checked}}
   if($("discEstimateBtn"))$("discEstimateBtn").onclick=async function(){var res=await api("/v1/database/discovery/estimate",{method:"POST",body:discInput()});if(res.error){$("discEstimate").textContent="Gagal: "+plainError(res.error);return}var e=res.estimate;$("discEstimate").textContent="Estimasi "+e.volumeTarget+" per sumber, "+e.calls+" panggilan, "+e.credits+" kredit. Sisa "+e.creditsRemaining+" dari "+e.creditLimit+", sesudah jalan "+e.creditsAfter+". "+e.note};
   if($("discRun"))$("discRun").onclick=async function(){$("discMsg").textContent="Mencari leads…";var res=await api("/v1/database/discovery/run",{method:"POST",body:discInput(),timeout:180000});if(res.error){$("discMsg").textContent="Gagal: "+(res.message||plainError(res.error));$("discMsg").className="err";return}$("discMsg").textContent="Selesai: "+res.candidates.length+" kandidat, "+res.job.duplicates+" duplikat, "+res.job.suppressed+" opt-out disaring.";setTimeout(renderDatabase,700)};
   document.querySelectorAll("button[data-disc-keep]").forEach(function(b){b.onclick=async function(){await api("/v1/database/discovery/candidates/"+b.dataset.discKeep+"/keep",{method:"POST",body:{}});renderDatabase()}});
@@ -657,12 +746,12 @@ async function renderCampaign(){
   var left=identityPanel(r.identity,"Campaign",
     '<label for="campName">Nama Campaign</label><input id="campName" placeholder="Contoh: Promo restoran Surabaya">'+
     '<label for="campSegment">Database penerima</label><select id="campSegment">'+segOpts+'</select>'+
-    '<label for="campChannel">Nama Channel</label><select id="campChannel">'+channelOpts+"</select>"+
+    '<label for="campChannel">Channel pengirim</label><select id="campChannel">'+channelOpts+"</select>"+
     '<label for="campTemplate">Perintah dan deskripsi yang ingin dicapai dalam campaign</label><textarea id="campTemplate" placeholder="Tulis pesan, atau kosongkan untuk draf AI."></textarea>'+
-    '<label for="campMedia">Attach Media</label><input id="campMedia" type="file" accept="image/*">'+
+    '<label for="campMedia">Lampiran media</label><input id="campMedia" type="file" accept="image/*">'+
     '<label for="campLink">Link</label><input id="campLink" type="url" placeholder="https://">'+
     '<p id="campMsg" class="muted">'+(anyConnected?"":"Belum ada channel terhubung.")+'</p>'+
-    '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Run Campaign</button>");
+    '<button class="primary" id="runCampaign"'+(r.segments.length?"":" disabled title=\\"Buat database dulu di menu Database\\"")+">Buat dan jalankan campaign</button>");
   var stateLabel={draft:"Draf",awaiting_approval:"Menunggu persetujuan batch pertama",running:"Berjalan",paused:"Jeda",stopped:"Berhenti",done:"Selesai"};
   var postAccountOpts=r.identity.accounts.filter(function(a){return ["instagram","facebook","threads","linkedin","tiktok"].indexOf(a.channel)>=0}).map(function(a){return '<option value="'+a.channel+"|"+a.id+'">'+esc(a.name)+" — "+esc(a.label)+"</option>"}).join("");
   var postState={awaiting_approval:"Menunggu persetujuan",queued:"Antre",held:"Tertahan",sent:"Terkirim"};
@@ -680,16 +769,26 @@ async function renderCampaign(){
     " · draf menunggu "+c.stats.draftsPending+" · antre "+c.stats.queued+" · terkirim "+c.stats.sent+" · gagal "+c.stats.failed+" · tertahan "+c.stats.held+"</p>"+
     (c.media?'<p class="muted">Media: '+esc(c.media.filename)+"</p>":"")+(c.link?'<p class="muted">Link: '+esc(c.link)+"</p>":"")+
     drafts.map(function(d){return '<div class="msg">'+esc(d.text)+'<br><span class="muted">untuk '+esc(d.lead?d.lead.name:"lead")+"</span></div>"}).join("")+
-    '<button class="plain" data-act="run" data-id="'+c.id+'">Run</button>'+
-    (c.firstBatchApproved?"":'<button class="plain" data-act="approve-first-batch" data-id="'+c.id+'"'+(drafts.length?"":" disabled title=\\"Run dulu untuk membuat draf batch pertama\\"")+">Setujui batch pertama</button>")+
-    '<button class="plain" data-act="pause" data-id="'+c.id+'">Pause</button>'+
-    '<button class="plain danger" data-act="stop" data-id="'+c.id+'">Stop</button>'+
+    '<button class="plain" data-act="run" data-id="'+c.id+'">Jalankan campaign ini</button>'+
+    (c.firstBatchApproved?"":'<button class="plain" data-act="approve-first-batch" data-id="'+c.id+'"'+(drafts.length?"":" disabled title=\\"Jalankan dulu untuk membuat draf batch pertama\\"")+">Setujui batch pertama</button>")+
+    '<button class="plain" data-act="pause" data-id="'+c.id+'">Jeda campaign ini</button>'+
+    '<button class="plain danger" data-act="stop" data-id="'+c.id+'">Hentikan campaign ini</button>'+
     '<button class="plain danger" data-del-camp="'+c.id+'" data-name="'+esc(c.name)+'">Hapus campaign</button></div>';
   }).join("");
+  var running=r.campaigns.filter(function(c){return c.state==="running"}).length;
+  var waiting=r.campaigns.filter(function(c){return c.state==="awaiting_approval"}).length;
+  var sentTotal=r.campaigns.reduce(function(a,c){return a+(c.stats.sent||0)},0);
+  var recipTotal=r.campaigns.reduce(function(a,c){return a+(c.stats.recipients||0)},0);
+  var campVerdict=verdictHtml("Keadaan campaign",
+    r.campaigns.length+" campaign, "+running+" berjalan, "+waiting+" menunggu persetujuanmu, "+sentTotal+" dari "+recipTotal+" pesan terkirim.",
+    r.killSwitch?"Jeda semua pengiriman aktif, tidak ada pesan terkirim ke channel mana pun.":(r.queueStatus?r.queueStatus.label:"")+" Batch pertama selalu menunggu persetujuan manusia. Lead Blokir dan opt-out tidak dikirimi.",
+    waiting?"Periksa draf batch pertama di bawah, lalu setujui atau jangan.":r.campaigns.length?"Jeda campaign ini menghentikan satu campaign. Jeda semua pengiriman menahan semua channel.":"Buat campaign pertama dari panel kiri, penerima dari database yang sudah ada.",
+    r.killSwitch?"warn":waiting?"warn":"good")+
+    (recipTotal?'<div class="progress" role="progressbar" aria-valuenow="'+sentTotal+'" aria-valuemax="'+recipTotal+'" aria-label="Pesan terkirim"><div style="width:'+Math.min(100,Math.round(sentTotal/recipTotal*100))+'%"></div></div>':"");
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
-  '<section class="pane"><div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+esc(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Stop Sending '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
-  '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Pause Sending</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Resume Sending</button>"+
-  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign.</div>')+scheduledHtml+
+  '<section class="pane">'+campVerdict+'<div class="guard"><span class="chip">Persetujuan batch pertama wajib manusia</span><span class="chip">'+(r.queueStatus?r.queueStatus.label:"")+'</span><span class="chip">Opt-out otomatis blokir</span><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+"</span></div>"+
+  '<button class="plain danger" id="killOn"'+(r.killSwitch?" disabled":"")+'>Jeda semua pengiriman</button><button class="plain" id="killOff"'+(r.killSwitch?"":" disabled")+">Lanjutkan pengiriman</button>"+
+  (rows||'<div class="empty" style="margin-top:16px">Belum ada campaign. Isi nama, database penerima, dan channel di panel kiri, lalu tekan Buat dan jalankan campaign. Draf batch pertama menunggu persetujuanmu sebelum terkirim.</div>')+scheduledHtml+
   '<p id="campDelMsg"></p></section></div>';
   $("runCampaign").onclick=async function(){
     var name=$("campName").value.trim(),template=$("campTemplate").value.trim();
@@ -704,11 +803,11 @@ async function renderCampaign(){
     var res=await api("/v1/campaign",{method:"POST",body:{name:name,segmentId:$("campSegment").value||null,channel:$("campChannel").value,template:template,link:$("campLink").value.trim(),media:media}});
     if(res.error){$("campMsg").textContent="Gagal: "+plainError(res.error);$("campMsg").className="err";return}
     var run=await api("/v1/campaign/"+res.campaign.id+"/run",{method:"POST",body:{}});
-    $("campMsg").textContent=run.error?("Campaign dibuat, Run gagal: "+plainError(run.error)):"Campaign dibuat. Periksa draf batch pertama di kanan, lalu setujui.";
+    $("campMsg").textContent=run.error?("Campaign dibuat, menjalankan gagal: "+plainError(run.error)):"Campaign dibuat. Periksa draf batch pertama di kanan, lalu setujui.";
     setTimeout(renderCampaign,900);
   };
-  $("killOn").onclick=async function(){if(!confirm("Pause Sending? Semua pengiriman ditahan."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
-  $("killOff").onclick=async function(){if(!confirm("Resume Sending? Pengiriman dapat berjalan lagi."))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error)alert("Gagal: "+plainError(r.error));renderCampaign()};
+  $("killOn").onclick=async function(){if(!await askDialog("Jeda semua pengiriman?","Semua pengiriman di semua channel ditahan sampai kamu melanjutkan lagi. Campaign tidak dihapus.","Jeda semua pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:true}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Semua pengiriman dijeda.");renderCampaign()};
+  $("killOff").onclick=async function(){if(!await askDialog("Lanjutkan pengiriman?","Pengiriman yang antre dapat berjalan lagi, tetap mengikuti jam tenang dan persetujuan batch pertama.","Lanjutkan pengiriman"))return;var r=await api("/v1/campaign/kill-switch",{method:"POST",body:{on:false}});if(r.error){$("campDelMsg").textContent="Gagal: "+plainError(r.error);say($("campDelMsg").textContent);return}say("Pengiriman dilanjutkan.");renderCampaign()};
   $("addPost").onclick=async function(){
     var parts=$("postAccount").value.split("|"),text=$("postText").value.trim(),at=$("postAt").value?new Date($("postAt").value).getTime():Date.now();
     if(!parts[0]||!text){$("postMsg").textContent="Isi platform, akun, dan teks dulu.";$("postMsg").className="err";return}
@@ -725,18 +824,20 @@ async function renderCampaign(){
   };
   document.querySelectorAll("button[data-approve-post]").forEach(function(b){b.onclick=async function(){
     var res=await api("/v1/campaign/scheduled/"+b.dataset.approvePost+"/approve",{method:"POST",body:{}});
-    if(res.error)alert("Gagal: "+plainError(res.error));
+    if(res.error){$("campDelMsg").textContent="Gagal: "+plainError(res.error);say($("campDelMsg").textContent);return}
     renderCampaign();
   }});
   document.querySelectorAll("button[data-del-camp]").forEach(function(b){b.onclick=async function(){
-    if(!confirm("Hapus campaign "+b.dataset.name+"? Antrean kirim ditahan, lead tetap ada, draf dan riwayat tetap tercatat."))return;
+    if(!await askDialog("Hapus campaign "+b.dataset.name+"?","Antrean kirim ditahan, lead tetap ada, draf dan riwayat tetap tercatat.","Hapus campaign"))return;
     var res=await api("/v1/campaign/"+b.dataset.delCamp+"/delete",{method:"POST",body:{}});
     if(res.error){$("campDelMsg").textContent="Gagal: "+plainError(res.error);return}
     renderCampaign();
   }});
   document.querySelectorAll("button[data-act]").forEach(function(b){b.onclick=async function(){
+    if(b.dataset.act==="stop"&&!await askDialog("Hentikan campaign ini?","Campaign ini berhenti dan antreannya ditahan. Campaign lain dan channel lain tidak terpengaruh.","Hentikan campaign ini"))return;
     var res=await api("/v1/campaign/"+b.dataset.id+"/"+b.dataset.act,{method:"POST",body:{}});
-    if(res.error)alert("Gagal: "+plainError(res.error));
+    if(res.error){$("campDelMsg").textContent="Gagal: "+plainError(res.error);say($("campDelMsg").textContent);return}
+    say(b.dataset.act==="run"?"Campaign dijalankan. Draf batch pertama menunggu persetujuanmu.":b.dataset.act==="pause"?"Campaign ini dijeda.":"Campaign ini dihentikan.");
     renderCampaign();
   }});
 }
@@ -756,38 +857,40 @@ async function renderChat(){
   var drafts=lead?r.draftsPending.filter(function(d){return d.leadId===lead.id}):[];
   var left=identityPanel(r.identity,"Inbox",
     '<label for="chatCampaign">Nama Campaign</label><select id="chatCampaign"><option value="">Semua campaign</option>'+r.campaigns.map(function(c){return '<option value="'+c.id+'"'+(c.id===campFilter?" selected":"")+">"+esc(c.name)+"</option>"}).join("")+"</select>"+
-    '<label for="chatFunnel">Status Funnel</label><select id="chatFunnel"><option value="">Semua funnel</option>'+Object.keys(stageLabels).map(function(s){return '<option value="'+s+'"'+(s===funnelFilter?" selected":"")+">"+stageLabels[s]+"</option>"}).join("")+"</select>"+
+    '<label for="chatFunnel">Tahapan lead</label><select id="chatFunnel"><option value="">Semua funnel</option>'+Object.keys(stageLabels).map(function(s){return '<option value="'+s+'"'+(s===funnelFilter?" selected":"")+">"+stageLabels[s]+"</option>"}).join("")+"</select>"+
     Object.keys(stageLabels).map(function(s){
       return '<div class="funnel-row"><span><span class="dot" style="background:'+stageColors[s]+'"></span>'+stageLabels[s]+'</span><b>'+r.funnel[s]+"</b></div>";
     }).join("")+
-    '<label for="chatLead">Lead</label><select id="chatLead">'+(leads.length?leads.map(function(l){return '<option value="'+l.id+'"'+(lead&&l.id===lead.id?" selected":"")+">"+esc(l.name||l.phone)+" · "+stageLabels[l.stage]+"</option>"}).join(""):'<option value="">Belum ada lead</option>')+"</select>");
+    '<label>Lead</label><div class="inbox-list" role="listbox" aria-label="Daftar lead">'+(leads.length?leads.map(function(l){var pend=r.draftsPending.filter(function(d){return d.leadId===l.id}).length;return '<button type="button" role="option" aria-selected="'+(lead&&l.id===lead.id)+'" class="'+(lead&&l.id===lead.id?"active":"")+'" data-chat-lead="'+l.id+'">'+esc(l.name||l.phone)+' <span class="stage-pill" style="background:'+stageColors[l.stage]+'">'+stageLabels[l.stage]+"</span>"+(pend?' <span class="muted">'+pend+" draf menunggu</span>":"")+"</button>"}).join(""):'<p class="muted">Belum ada lead.</p>')+"</div>");
   var messages=thread&&thread.messages.length?thread.messages.map(function(m){
     return '<div class="msg'+(m.direction==="out"?" out":"")+'">'+esc(m.text)+'<br><span class="muted">'+(m.direction==="in"?"Masuk":"Keluar")+"</span></div>";
-  }).join(""):'<div class="empty">Belum ada percakapan.</div>';
+  }).join(""):emptyHtml(lead?"Belum ada percakapan dengan lead ini. Buat draf di bawah, draf tidak terkirim sebelum kamu setujui.":"Belum ada lead. Scrape atau impor lead dulu di Database.",lead?"":"goDatabaseChat",lead?"":"Buka Database");
   var draftHtml=drafts.length?drafts.map(function(d){
     return '<div class="card"><h3>Draf menunggu persetujuan</h3><p>'+esc(d.text)+'</p><button class="plain" data-draft="'+d.id+'" data-decide="approve">Setujui dan antrekan</button><button class="plain danger" data-draft="'+d.id+'" data-decide="discard">Buang draf</button></div>';
   }).join(""):'<p class="muted">Tidak ada draf menunggu.</p>';
   $("page").innerHTML='<div class="split"><section class="pane">'+left+"</section>"+
   '<section class="pane"><h2>'+(lead?esc(lead.name||lead.phone):"Belum ada lead")+"</h2>"+
   (lead?'<p class="muted">'+esc(lead.phone)+" · "+esc(stageLabels[lead.stage])+"</p>":"")+
-  '<div class="guard"><span class="chip">Stop Sending '+(r.killSwitch?"aktif":"mati")+'</span><span class="chip">'+(r.quietHours?"Jam tenang sekarang":"Di luar jam tenang")+'</span><span class="chip">WhatsApp: '+esc(r.channels.whatsapp.label)+"</span></div>"+
+  '<div class="guard"><span class="chip">Jeda semua pengiriman '+(r.killSwitch?"aktif":"mati")+'</span><span class="chip">'+(r.quietHours?"Jam tenang sekarang":"Di luar jam tenang")+'</span><span class="chip">WhatsApp: '+esc(r.channels.whatsapp.label)+"</span></div>"+
   messages+draftHtml+
   '<label for="replyText">Tulis draf balasan</label><textarea id="replyText" placeholder="Balasan masuk draf dulu, tidak langsung terkirim"></textarea>'+
-  '<button class="plain" id="makeDraft"'+(lead?"":" disabled title=\\"Belum ada lead\\"")+'>Buat draf AI</button><p id="chatMsg"></p></section></div>';
+  '<button class="plain" id="makeDraft"'+(lead?"":" disabled title=\\"Belum ada lead\\"")+'>Buat draf</button><p id="chatMsg" aria-live="polite"></p></section></div>';
   $("chatCampaign").onchange=renderChat;
   $("chatFunnel").onchange=renderChat;
-  $("chatLead").onchange=function(){chatLeadId=$("chatLead").value;renderChat()};
+  document.querySelectorAll("button[data-chat-lead]").forEach(function(b){b.onclick=function(){chatLeadId=b.dataset.chatLead;renderChat()}});
+  var goDbChat=$("goDatabaseChat");if(goDbChat)goDbChat.onclick=function(){page="database";renderRail();renderPage()};
   var make=$("makeDraft");
   if(make)make.onclick=async function(){
     var text=$("replyText").value.trim();
-    $("chatMsg").textContent=text?"Membuat draf…":"Membuat draf AI…";
+    $("chatMsg").textContent=text?"Menyimpan draf saya…":"Membuat draf AI…";
     var res=await api("/v1/chat/draft",{method:"POST",body:{leadId:lead.id,text:text||null},timeout:90000});
-    $("chatMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Draf dibuat. Setujui untuk mengantrekan kirim.";
+    $("chatMsg").textContent=res.error?("Gagal: "+plainError(res.error)):"Draf dibuat. Belum terkirim. Setujui untuk mengantrekan kirim.";say($("chatMsg").textContent);
     setTimeout(renderChat,700);
   };
   document.querySelectorAll("button[data-draft]").forEach(function(b){b.onclick=async function(){
+    if(b.dataset.decide==="discard"&&!await askDialog("Buang draf ini?","Draf dibuang dan tidak terkirim. Percakapan tetap ada.","Buang draf"))return;
     var r=await api("/v1/chat/drafts/"+b.dataset.draft+"/"+b.dataset.decide,{method:"POST",body:{}});
-    if(r.error)$("chatMsg").textContent="Gagal: "+plainError(r.error);else renderChat();
+    if(r.error){$("chatMsg").textContent="Gagal: "+plainError(r.error);say($("chatMsg").textContent)}else{say(b.dataset.decide==="approve"?"Draf disetujui dan diantrekan.":"Draf dibuang.");renderChat()}
   }});
 }
 async function renderSetting(){
@@ -799,7 +902,8 @@ async function renderSetting(){
     var ca=r.channelAccounts||{limit:1,channels:{}};
     var chanOrder=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];
     var chan=ca.channels[channelTab]||{name:channelTab,accounts:[],canAdd:false,limit:ca.limit};
-    body='<h2>Channel</h2><div class="chan-tabs" role="tablist">'+
+    var chanConnected=chan.accounts.filter(function(a){return a.connected}).length;
+    body='<h2>Channel</h2>'+verdictHtml(chan.name+" "+(chanConnected?"terhubung":"belum terhubung"),chanConnected+" dari "+chan.accounts.length+" akun terhubung, batas "+chan.limit+" akun.",chanConnected?"Pengiriman memakai akun terhubung ini, tetap mengikuti jam tenang dan jeda semua pengiriman.":"Tautkan dulu di kartu akun di bawah. Detail developer dilipat di dalam kartu.","Satu aksi utama di tiap kartu akun. Putuskan tautan selalu minta konfirmasi.",chanConnected?"good":"warn")+'<div class="chan-tabs" role="tablist">'+
     chanOrder.map(function(id){var c=ca.channels[id];return '<button role="tab" data-chan="'+id+'" class="'+(channelTab===id?"active":"")+'" aria-selected="'+(channelTab===id)+'">'+esc(c?c.name:id)+"</button>"}).join("")+"</div>"+
     '<div class="acct-grid">'+
     chan.accounts.map(function(a){
@@ -853,7 +957,7 @@ async function renderSetting(){
         '<button class="plain" data-session-social="'+a.id+'">Aktifkan jalur sesi</button>'+
         '<button class="plain" data-pair-social="'+a.id+'">Buat kode pairing extension</button>'+
         '<button class="plain" data-session-action="'+a.id+'">Antrekan aksi sesi</button>'+
-        '<button class="plain danger" data-kill-social="'+a.id+'">Stop Sending akun</button>'+
+        '<button class="plain danger" data-kill-social="'+a.id+'">Jeda semua pengiriman akun</button>'+
         '<button class="plain danger" data-delete-session="'+a.id+'">Matikan dan hapus sesi</button></details>'+
         '<p id="socMsg-'+a.id+'"></p><pre id="socOut-'+a.id+'" style="white-space:pre-wrap;word-break:break-word"></pre>';
       }
@@ -898,24 +1002,24 @@ async function renderSetting(){
       '<button class="plain" id="localPullBtn-'+runtimeId+'" data-local-pull="'+runtimeId+'" type="button">Tarik model</button>'+
       '<button class="plain" id="localRefreshBtn-'+runtimeId+'" data-local-refresh="'+runtimeId+'" type="button">Periksa lagi</button><p id="localModelMsg-'+runtimeId+'"></p></div>';
     }).join("");
-    body='<h2>Provider</h2><p class="status" id="providerStatusLabel">'+esc(ps.label||"")+'</p>'+
-    '<p class="muted">Biaya bulan ini USD '+Number(ps.usage&&ps.usage.spentUsd||0).toFixed(4)+' dari USD '+Number(pv.monthlyBudgetUsd||0).toFixed(2)+'. Sisa USD '+Number(ps.remainingUsd||0).toFixed(4)+'.</p>'+
+    body='<h2>Provider</h2>'+verdictHtml("Model yang menjawab",(ps.label||"Provider belum dipilih."),"Model aktif "+esc(pv.model||"belum dipilih")+(binderSource?", tersinkron dari agen BINDER. Ganti model di BINDER.":", dipilih manual di sini."),"Pilih model dari katalog, tekan Simpan provider di bawah, lalu Tes koneksi.",pv.model?"good":"warn")+'<p class="status" id="providerStatusLabel">'+esc(ps.label||"")+'</p>'+
+    '<p class="muted">Biaya bulan ini USD '+Number(ps.usage&&ps.usage.spentUsd||0).toFixed(2)+' dari batas USD '+Number(pv.monthlyBudgetUsd||0).toFixed(2)+'. Sisa USD '+Number(ps.remainingUsd||0).toFixed(2)+'.</p>'+
     '<label for="providerSource">Sumber provider</label><select id="providerSource"><option value="manual"'+(!binderSource?" selected":"")+'>Manual</option><option value="binder"'+(binderSource?" selected":"")+(pv.binder?"":" disabled")+'>Sinkron dari BINDER</option></select>'+
     '<label for="providerId">Provider</label><select id="providerId"'+disabled+'>'+providerOptions+'</select>'+
     '<label for="providerModelSearch">Cari model</label><input id="providerModelSearch" type="search" placeholder="Ketik nama model" autocomplete="off">'+
     '<div class="model-catalog-head"><label id="providerCatalogLabel">Katalog model</label><span class="model-catalog-count" id="providerCatalogCount">'+catalogEntries.length+' model</span><button class="plain" id="providerCatalogExpand" type="button" aria-expanded="false">Perbesar daftar</button></div><div class="model-catalog" id="providerCatalog" role="listbox" aria-labelledby="providerCatalogLabel" tabindex="0">'+catalogOptions+'</div>'+
     '<p class="muted" id="providerCatalogStatus">'+esc(activeCatalog.label||"")+(catalogCheckLabel?" "+esc(catalogCheckLabel):"")+'</p>'+
     '<label for="providerModel">Model aktif atau kustom</label><input id="providerModel" list="providerModels" value="'+esc(pv.model||"")+'" autocomplete="off" placeholder="Pilih dari katalog atau ketik model kustom"'+disabled+'><datalist id="providerModels">'+modelOptions+'</datalist>'+
-    '<label for="providerBaseUrl">Base URL</label><input id="providerBaseUrl" type="url" value="'+esc(pv.baseUrl||"")+'" placeholder="Otomatis untuk provider terpilih" autocomplete="off"'+disabled+'>'+
+    '<div id="providerBaseUrlRow"><label for="providerBaseUrl">Base URL</label><input id="providerBaseUrl" type="url" value="'+esc(pv.baseUrl||"")+'" placeholder="Otomatis untuk provider terpilih" autocomplete="off"'+disabled+'>'+
     '<label for="providerApiKey">API key</label><input id="providerApiKey" type="password" autocomplete="off" placeholder="'+esc(keyPlaceholder)+'"'+disabled+'>'+
-    '<label><input type="checkbox" id="providerDeleteKey" style="width:auto;min-height:auto"'+disabled+'> Hapus API key tersimpan</label>'+
+    '<label><input type="checkbox" id="providerDeleteKey" style="width:auto;min-height:auto"'+disabled+'> Hapus API key tersimpan</label></div>'+
     localHtml+
     '<label for="providerBudget">Batas biaya per bulan (USD)</label><input id="providerBudget" type="number" min="0" step="0.01" value="'+esc(pv.monthlyBudgetUsd==null?10:pv.monthlyBudgetUsd)+'">'+
     '<label for="providerInputPrice">Harga input per 1 juta token (USD)</label><input id="providerInputPrice" type="number" min="0" step="0.0001" value="'+esc(pv.inputPricePerMillionUsd||0)+'">'+
     '<label for="providerOutputPrice">Harga output per 1 juta token (USD)</label><input id="providerOutputPrice" type="number" min="0" step="0.0001" value="'+esc(pv.outputPricePerMillionUsd||0)+'">'+
     '<label for="providerMaxTokens">Maksimum token jawaban</label><input id="providerMaxTokens" type="number" min="16" max="8000" value="'+esc(pv.maxOutputTokens||500)+'">'+
-    '<label for="providerTemp">Temperature</label><input id="providerTemp" type="number" min="0" max="2" step="0.1" value="'+esc(pv.temperature==null?0.4:pv.temperature)+'">'+
-     '<button class="plain" id="saveSetting" type="button">Simpan</button><button class="plain" id="providerModelsBtn" type="button">Muat model</button><button class="plain" id="providerRefreshBtn" type="button">Perbarui model</button><button class="plain" id="providerTestBtn" type="button">Tes koneksi</button><p id="providerMsg"></p>';
+    '<label for="providerTemp">Temperature (kreativitas jawaban)</label><input id="providerTemp" type="number" min="0" max="2" step="0.1" value="'+esc(pv.temperature==null?0.4:pv.temperature)+'">'+
+     '<div class="sticky-actions"><button class="primary" style="width:auto;margin-top:0" id="saveSetting" type="button">Simpan provider</button><button class="plain" id="providerModelsBtn" type="button">Muat model</button><button class="plain" id="providerRefreshBtn" type="button">Perbarui model</button><button class="plain" id="providerTestBtn" type="button">Tes koneksi</button></div><p id="providerMsg" aria-live="polite"></p>';
   }else if(settingTab==="scrape"){
     body='<h2>Scrape</h2><div class="card"><h3>Google Scrape</h3><details><summary>Panduan Places API (New)</summary><p class="muted">Google Cloud Console: aktifkan Places API (New) dan billing, buat API key, batasi hanya Places API (New), tempel di sini.</p></details>'+
     '<label for="googleApiKey">Kunci API Google Scrape</label><input id="googleApiKey" type="password" placeholder="'+(r.settings.scrape.googleApiKeySet?"Tersimpan, isi untuk mengganti":"Tempel kunci API Google")+'">'+
@@ -923,12 +1027,12 @@ async function renderSetting(){
     '<label for="scrapeProvider">Jalur scrape</label><select id="scrapeProvider"><option value="">API resmi</option><option value="apify"'+(r.settings.scrape.provider==="apify"?" selected":"")+'>Apify</option></select>'+
     '<label for="apifyToken">Token Apify</label><input id="apifyToken" type="password" placeholder="'+(r.settings.scrape.apifyTokenSet?"Tersimpan, isi untuk mengganti":"Tempel token Apify")+'">'+
     '<label for="scrapeActor">Nama actor Apify umum</label><input id="scrapeActor" value="'+esc(r.settings.scrape.actor||"")+'" placeholder="username/actor">'+
-    '<label for="xBearerToken">Bearer Token X resmi</label><input id="xBearerToken" type="password" placeholder="'+(r.settings.scrape.xBearerTokenSet?"Tersimpan, isi untuk mengganti":"Tempel Bearer Token X")+'">'+
+    '<label for="xBearerToken">Token X resmi (Bearer)</label><input id="xBearerToken" type="password" placeholder="'+(r.settings.scrape.xBearerTokenSet?"Tersimpan, isi untuk mengganti":"Tempel Bearer Token X")+'">'+
     ["instagram","x","facebook","threads","tiktok"].map(function(src){return '<label for="actor-'+src+'">Actor Apify '+src+'</label><input id="actor-'+src+'" value="'+esc(r.settings.scrape["actor_"+src]||"")+'" placeholder="username/actor">'}).join("")+
     '<button class="plain" id="saveSetting">Simpan</button>';
   }else if(settingTab==="queue"){
     var q=r.settings.queue;
-    body='<h2>Antrean dan campaign</h2><p class="status">'+esc(r.queueStatus?r.queueStatus.label:"")+'</p>'+
+    body='<h2>Antrean dan campaign</h2>'+verdictHtml("Jadwal kirim",(r.queueStatus?r.queueStatus.label:""),"Kirim jam kerja "+esc(q.workStart)+" sampai "+esc(q.workEnd)+" WIB, tenang "+esc(q.quietStart)+" sampai "+esc(q.quietEnd)+" WIB, jeda acak "+esc(q.intervalMinSeconds)+" sampai "+esc(q.intervalMaxSeconds)+" detik antar pesan, batch pertama "+esc(q.batchSize)+", batas "+esc(q.dailyCapPerChannel)+" per channel per hari.","Ubah angka di bawah lalu tekan Simpan. Perubahan berlaku untuk antrean berikutnya.","")+'<p class="status">'+(r.queueStatus?r.queueStatus.label:"")+'</p>'+
     '<label for="workStart">Jam mulai kerja (WIB)</label><input id="workStart" type="time" value="'+esc(q.workStart)+'">'+
     '<label for="workEnd">Jam selesai kerja (WIB)</label><input id="workEnd" type="time" value="'+esc(q.workEnd)+'">'+
     '<label for="quietStart">Jam mulai tenang (WIB)</label><input id="quietStart" type="time" value="'+esc(q.quietStart)+'">'+
@@ -944,10 +1048,9 @@ async function renderSetting(){
   }
   $("page").innerHTML='<div class="split"><section class="pane"><div class="tabs">'+
   tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(settingTab===t[0]?"active":"")+'">'+t[1]+"</button>"}).join("")+
-  '</div><button class="plain danger" id="settingLogout" type="button" style="margin-top:auto">Log out</button></section><section class="pane">'+body+'<p id="setMsg"></p></section></div>';
+  '</div></section><section class="pane">'+body+'<p id="setMsg" aria-live="polite"></p></section></div>';
   document.querySelectorAll("button[data-tab]").forEach(function(b){b.onclick=function(){settingTab=b.dataset.tab;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
   wireExport();
-  $("settingLogout").onclick=logout;
   document.querySelectorAll("button[data-chan]").forEach(function(b){b.onclick=function(){channelTab=b.dataset.chan;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
   var addAcct=$("addAcct");
   if(addAcct)addAcct.onclick=async function(){
@@ -956,6 +1059,7 @@ async function renderSetting(){
     renderSetting();
   };
   document.querySelectorAll("button[data-remove-acct]").forEach(function(b){b.onclick=async function(){
+    if(!await askDialog("Hapus akun kosong ini?","Akun kosong dihapus dari daftar. Akun terhubung tidak bisa dihapus.","Hapus akun kosong"))return;
     var res=await api("/v1/setting/channel/"+channelTab+"/accounts/"+b.dataset.removeAcct+"/remove",{method:"POST",body:{}});
     if(res.error){$("chanMsg").textContent="Gagal: "+plainError(res.error);$("chanMsg").className="err";return}
     renderSetting();
@@ -981,6 +1085,7 @@ async function renderSetting(){
     },3000);
   }});
   document.querySelectorAll("button[data-unlink-wa]").forEach(function(b){b.onclick=async function(){
+    if(!await askDialog("Putuskan tautan WhatsApp?","Pengiriman WhatsApp berhenti sampai ditautkan lagi lewat QR. Lead dan riwayat tetap ada.","Putuskan tautan"))return;
     var r=await api("/v1/setting/whatsapp/unlink",{method:"POST",body:{accountId:b.dataset.unlinkWa}});
     if(r.error){$("chanMsg").textContent="Gagal: "+plainError(r.error);$("chanMsg").className="err";return}
     renderSetting();
@@ -1020,6 +1125,7 @@ async function renderSetting(){
     $("gMsg-"+id).textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):res.label;$("gMsg-"+id).className=res.error?"err":"ok";
   }});
   document.querySelectorAll("button[data-unlink-google]").forEach(function(b){b.onclick=async function(){
+    if(!await askDialog("Putuskan tautan Google?","Fungsi Google berhenti sampai ditautkan lagi. Data lokal tetap ada.","Putuskan tautan"))return;
     var id=b.dataset.unlinkGoogle;var res=await api("/v1/setting/google/unlink",{method:"POST",body:{accountId:id}});
     if(res.error){$("gMsg-"+id).textContent="Gagal: "+(res.message||plainError(res.error));return}renderSetting();
   }});
@@ -1038,13 +1144,13 @@ async function renderSetting(){
   document.querySelectorAll("button[data-save-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.saveSocial;var res=await api("/v1/setting/social/"+channelTab+"/credentials",{method:"POST",body:{accountId:id,appId:$("socAppId-"+id).value,appSecret:$("socSecret-"+id).value,redirectUri:$("socRedirect-"+id).value,relayUrl:$("socRelay-"+id).value,webhookSecret:$("socWebhookSecret-"+id).value,reviewState:$("socReview-"+id).value,pageId:$("socPage-"+id).value,igUserId:$("socPage-"+id).value,organizationId:$("socPage-"+id).value}});socMsg(id,res,"Kredensial tersegel di perangkat.");if(!res.error)setTimeout(renderSetting,600)}});
   document.querySelectorAll("button[data-link-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.linkSocial;var res=await api("/v1/setting/social/"+channelTab+"/link/start",{method:"POST",body:{accountId:id,redirectUri:$("socRedirect-"+id).value}});if(res.error){socMsg(id,res);return}window.open(res.result.authUrl,"_blank");socMsg(id,res,"Setujui di halaman resmi platform, lalu kembali. Status diperiksa saat halaman dimuat ulang.")}});
   document.querySelectorAll("button[data-test-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.testSocial;socMsg(id,await api("/v1/setting/social/"+channelTab+"/test",{method:"POST",body:{accountId:id}}),"Koneksi resmi bekerja.")}});
-  document.querySelectorAll("button[data-unlink-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.unlinkSocial;var res=await api("/v1/setting/social/"+channelTab+"/unlink",{method:"POST",body:{accountId:id}});socMsg(id,res,"Tautan diputuskan.");if(!res.error)setTimeout(renderSetting,600)}});
+  document.querySelectorAll("button[data-unlink-social]").forEach(function(b){b.onclick=async function(){if(!await askDialog("Putuskan tautan channel ini?","Fungsi resmi channel berhenti sampai ditautkan lagi. Data lokal tetap ada.","Putuskan tautan"))return;var id=b.dataset.unlinkSocial;var res=await api("/v1/setting/social/"+channelTab+"/unlink",{method:"POST",body:{accountId:id}});socMsg(id,res,"Tautan diputuskan.");if(!res.error)setTimeout(renderSetting,600)}});
   document.querySelectorAll("button[data-run-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.runSocial;var action=$("socAction-"+id).value;var res=await api("/v1/setting/social/"+channelTab+"/action",{method:"POST",body:{accountId:id,action:action,params:{text:$("socText-"+id).value,targetId:$("socTarget-"+id).value,recipientId:$("socTarget-"+id).value,postId:$("socTarget-"+id).value}},timeout:60000});socMsg(id,res,"Fungsi resmi selesai.")}});
   document.querySelectorAll("button[data-manual-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.manualSocial;var res=await api("/v1/setting/social/"+channelTab+"/manual",{method:"POST",body:{accountId:id,action:$("socAction-"+id).value,text:$("socText-"+id).value}});socMsg(id,res,"Jalur manual siap. Buka platform resmi dan tekan kirim sendiri.");if(res.result&&res.result.url)window.open(res.result.url,"_blank")}});
   document.querySelectorAll("button[data-session-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.sessionSocial;var res=await api("/v1/setting/social/"+channelTab+"/session",{method:"POST",body:{accountId:id,ack:$("socRisk-"+id).checked,cookie:$("socCookie-"+id).value,ttlDays:30,ratePerHour:Number($("socRateHour-"+id).value),ratePerDay:Number($("socRateDay-"+id).value)}});socMsg(id,res,"Jalur sesi aktif dengan persetujuan risiko tercatat maksimal 30 hari.");if(!res.error)setTimeout(renderSetting,600)}});
   document.querySelectorAll("button[data-pair-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.pairSocial;socMsg(id,await api("/v1/setting/social/"+channelTab+"/pairing",{method:"POST",body:{accountId:id}}),"Kode pairing extension dibuat, berlaku singkat.")}});
   document.querySelectorAll("button[data-session-action]").forEach(function(b){b.onclick=async function(){var id=b.dataset.sessionAction;var res=await api("/v1/setting/social/"+channelTab+"/action",{method:"POST",body:{accountId:id,action:"session",params:{action:$("socAction-"+id).value,text:$("socText-"+id).value,target:$("socTarget-"+id).value}}});socMsg(id,res,"Aksi sesi diantrekan untuk extension, belum diklaim terkirim.")}});
-  document.querySelectorAll("button[data-kill-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.killSocial;socMsg(id,await api("/v1/setting/social/"+channelTab+"/kill",{method:"POST",body:{accountId:id}}),"Stop Sending akun aktif, sesi dimatikan.")}});
+  document.querySelectorAll("button[data-kill-social]").forEach(function(b){b.onclick=async function(){var id=b.dataset.killSocial;socMsg(id,await api("/v1/setting/social/"+channelTab+"/kill",{method:"POST",body:{accountId:id}}),"Jeda semua pengiriman akun aktif, sesi dimatikan.")}});
   document.querySelectorAll("button[data-delete-session]").forEach(function(b){b.onclick=async function(){var id=b.dataset.deleteSession;var res=await api("/v1/setting/social/"+channelTab+"/session/delete",{method:"POST",body:{accountId:id}});socMsg(id,res,"Sesi dihapus dari perangkat.");if(!res.error)setTimeout(renderSetting,600)}});
   var testGs=$("testGoogleScrape");
   if(testGs)testGs.onclick=async function(){
@@ -1118,6 +1224,7 @@ async function renderSetting(){
     $("providerDeleteKey").checked=false;
     if($("providerStatusLabel"))$("providerStatusLabel").textContent=row.name+" · "+($("providerModel").value||"model belum dipilih")+". Tekan Simpan.";
     ["ollama","opencode"].forEach(function(runtimeId){var card=$("localCard-"+runtimeId);if(card)card.hidden=providerIdEl.value!==runtimeId});
+    var keyRow=$("providerBaseUrlRow");if(keyRow)keyRow.hidden=Boolean(row.local);
     if(row.local&&$("providerMsg"))$("providerMsg").textContent=local?local.label:"Tekan Pasang.";
   };
   if($("providerCatalog")){

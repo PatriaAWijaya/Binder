@@ -1,4 +1,5 @@
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
+import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
 import { useAgents } from "../agents/agents-context";
 import { serverCanAdminister } from "../servers/server-capabilities";
@@ -12,6 +13,7 @@ import { desktopCrmHost } from "./crm-port";
  * anyone else and for a joined server without `crm-v1`. No switch hides it from the owner.
  */
 export function CrmPage(props: { serverId: string }) {
+  const { t } = useText();
   const { servers } = useServers();
   const { agentList } = useAgents();
   const usage = useUsage();
@@ -22,7 +24,16 @@ export function CrmPage(props: { serverId: string }) {
       CRM_CAPABILITY,
     );
   return (
-    <Show when={allowed() ? props.serverId : null} keyed>
+    <Show
+      when={allowed() ? props.serverId : null}
+      keyed
+      fallback={
+        <section aria-label={t("plugin.crmStudio.managerOwnerTitle")}>
+          <h2>{t("plugin.crmStudio.managerOwnerTitle")}</h2>
+          <p>{t("plugin.crmStudio.managerOwnerBody")}</p>
+        </section>
+      }
+    >
       {(serverId) => (
         <CrmScreen
           serverId={serverId}

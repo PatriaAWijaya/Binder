@@ -590,7 +590,7 @@ export function VaultPanel(props: VaultPanelProps) {
                   <Input
                     size="sm"
                     type="search"
-                    placeholder={t("vault.search")}
+                    placeholder={t("vault.search")} aria-label={t("vault.search")}
                     value={query()}
                     onValueChange={setQuery}
                   />

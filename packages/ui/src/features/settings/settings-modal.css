@@ -29,7 +29,8 @@
   position: relative;
   width: 100%;
   height: auto;
-  min-height: var(--openbot-control-md);
+  min-height: var(--openbot-control-2xl);
+  font-size: var(--openbot-text-md);
   display: grid;
   grid-template-columns: var(--openbot-icon-md) minmax(0, 1fr) auto;
   align-items: center;

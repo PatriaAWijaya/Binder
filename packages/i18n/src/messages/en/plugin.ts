@@ -40,6 +40,11 @@ export const messages = defineMessages("plugin", {
     "CRM Studio app opened. Finish registration and payment there; the six MCP tools connect here once the licence is active.",
   "plugin.crmStudio.installGuide":
     "CRM Studio app is not installed on this computer yet. Install the standalone CRM Studio app, then come back here. Registration and payment finish inside that app before its menu opens.",
+  "plugin.crmStudio.verdictReady": "CRM Studio is connected and ready for your agents.",
+  "plugin.crmStudio.verdictNotReady": "CRM Studio is not ready yet. The line below says why and what to press next.",
+  "plugin.crmStudio.managerOwnerTitle": "CRM Studio Manager is for the owner account",
+  "plugin.crmStudio.managerOwnerBody":
+    "Your account cannot open the Manager, so there is nothing to press here. Ask the owner to open it, or use CRM Studio in its standalone app.",
   "plugin.askPrompt": "Ask {name}: {prompt}",
   "plugin.section.skills": "Skills",
   "plugin.section.information": "Information",

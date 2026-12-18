@@ -41,6 +41,11 @@ export const messages = {
     "Aplikasi CRM Studio dibuka. Selesaikan registrasi dan pembayaran di sana; enam MCP tools terhubung di sini sesudah lisensi aktif.",
   "plugin.crmStudio.installGuide":
     "Aplikasi CRM Studio belum terpasang di komputer ini. Pasang aplikasi standalone CRM Studio, lalu kembali ke sini. Registrasi dan pembayaran selesai di aplikasi itu sebelum menunya terbuka.",
+  "plugin.crmStudio.verdictReady": "CRM Studio terhubung dan siap dipakai agenmu.",
+  "plugin.crmStudio.verdictNotReady": "CRM Studio belum siap. Baris di bawah menyebut sebabnya dan tombol berikutnya.",
+  "plugin.crmStudio.managerOwnerTitle": "CRM Studio Manager khusus akun owner",
+  "plugin.crmStudio.managerOwnerBody":
+    "Akunmu tidak bisa membuka Manager, jadi tidak ada yang perlu ditekan di sini. Minta owner membukanya, atau pakai CRM Studio di aplikasi standalone.",
   "plugin.askPrompt": "Tanya {name}: {prompt}",
   "plugin.section.skills": "Skill",
   "plugin.section.information": "Informasi",

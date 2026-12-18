@@ -127,15 +127,15 @@
 }
 
 :where(.ui-button-size-xs) {
-  height: var(--openbot-control-xs);
+  height: var(--openbot-control-md);
   padding-inline: var(--openbot-space-2);
-  font-size: var(--openbot-text-sm);
+  font-size: var(--openbot-text-md);
 }
 
 :where(.ui-button-size-sm) {
-  height: var(--openbot-control-md);
+  height: var(--openbot-control-lg);
   padding-inline: var(--openbot-space-3);
-  font-size: var(--openbot-text-sm);
+  font-size: var(--openbot-text-md);
 }
 
 :where(.ui-button-size-default) {
@@ -143,7 +143,7 @@
 }
 
 :where(.ui-button-size-lg) {
-  height: var(--openbot-control-xl);
+  height: var(--openbot-control-2xl);
   padding-inline: var(--openbot-space-6);
 }
 
@@ -252,8 +252,8 @@
 
 :where(.ui-button):disabled,
 :where(.ui-button)[data-disabled] {
-  cursor: default;
-  opacity: 0.42;
+  cursor: not-allowed;
+  opacity: 0.55;
   pointer-events: none;
 }
 
@@ -266,8 +266,8 @@
 }
 
 :where(.ui-button-size-icon-xs) {
-  width: var(--openbot-control-xs);
-  height: var(--openbot-control-xs);
+  width: var(--openbot-control-md);
+  height: var(--openbot-control-md);
   padding: 0;
 }
 
@@ -284,8 +284,8 @@
 }
 
 :where(.ui-button-size-icon-lg) {
-  width: var(--openbot-control-xl);
-  height: var(--openbot-control-xl);
+  width: var(--openbot-control-2xl);
+  height: var(--openbot-control-2xl);
   padding: 0;
 }
 
@@ -561,17 +561,17 @@
 }
 
 :where(.ui-input, .ui-native-select)[data-size="sm"] {
-  height: var(--openbot-control-sm);
+  height: var(--openbot-control-md);
   padding-inline: var(--openbot-space-2);
 }
 
 :where(.ui-input, .ui-native-select)[data-size="md"] {
-  height: var(--openbot-control-md);
+  height: var(--openbot-control-lg);
   padding-inline: var(--openbot-space-3);
 }
 
 :where(.ui-input, .ui-native-select)[data-size="lg"] {
-  height: var(--openbot-control-lg);
+  height: var(--openbot-control-2xl);
   padding-inline: var(--openbot-space-3);
 }
 
@@ -700,12 +700,12 @@ html.ui-textarea-resizing {
 }
 
 .ui-select-trigger[data-size="sm"] {
-  height: var(--openbot-control-md);
-  font-size: var(--openbot-text-sm);
+  height: var(--openbot-control-lg);
+  font-size: var(--openbot-text-md);
 }
 
 .ui-select-trigger[data-size="md"] {
-  height: var(--openbot-control-lg);
+  height: var(--openbot-control-2xl);
 }
 
 .ui-select-trigger[data-expanded] {
@@ -864,8 +864,9 @@ html.ui-textarea-resizing {
   padding-block: var(--openbot-space-1-5);
   padding-inline: var(--openbot-space-2) var(--openbot-space-8);
   color: var(--openbot-text-primary);
-  font-size: var(--openbot-text-sm);
-  line-height: var(--openbot-leading-sm);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
+  min-height: var(--openbot-control-lg);
   transition:
     background-color var(--openbot-duration-hover) ease,
     color var(--openbot-duration-hover) ease;
@@ -947,9 +948,9 @@ html.ui-textarea-resizing {
 
 .ui-label {
   color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
+  font-size: var(--openbot-text-md);
   font-weight: var(--openbot-weight-medium);
-  line-height: var(--openbot-leading-sm);
+  line-height: var(--openbot-leading-md);
 }
 
 .ui-field-required,
@@ -963,8 +964,8 @@ html.ui-textarea-resizing {
 
 .ui-field-description,
 .ui-field-error {
-  font-size: var(--openbot-text-sm);
-  line-height: var(--openbot-leading-sm);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
 }
 
 .ui-field-description {
