@@ -140,7 +140,7 @@ test("WAHA new session enables NOWEB store and existing session migrates without
       return json({ ok: true });
     }
     if (path.includes("/restart")) return json({ ok: true });
-    if (path.includes("/api/contacts/all")) return json([{ id: "6281200001111@c.us", name: "Kontak Satu" }]);
+    if (path.includes("/api/contacts/all")) return json([{ id: "999111@lid", pushname: "Kontak Satu" }]);
     if (path.includes("/groups"))
       return json({
         "120363@g.us": {
@@ -148,7 +148,7 @@ test("WAHA new session enables NOWEB store and existing session migrates without
           subject: "Grup Sintetis",
           size: 3,
           participants: [
-            { id: "6281200001111@c.us", phoneNumber: "6281200001111" },
+            { id: "999111@lid", phoneNumber: "6281200001111" },
             { id: "6281200002222@c.us", phoneNumber: "6281200002222", admin: true },
           ],
         },
@@ -164,6 +164,8 @@ test("WAHA new session enables NOWEB store and existing session migrates without
   Object.defineProperty(waha, "baseUrl", { get: () => "http://127.0.0.1:9" });
   const directory = await waha.directory();
   assert.equal(directory.contacts.length, 2);
+  const lidContact = directory.contacts.find((c) => c.phone === "6281200001111");
+  assert.equal(lidContact.profileName, "Kontak Satu", "LID contact name bridges to participant phone");
   assert.equal(directory.groups.length, 1);
   assert.equal(directory.channels.length, 0);
   assert.equal(config.noweb.store.enabled, true);
