@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { CrmRuntime } from "../src/runtime.mjs";
+import { appHtml } from "../src/ui.mjs";
 import { assignVariant, channelHealth, classifyReply, scoreLeadExplain, segmentRuleMatches } from "../src/workflow.mjs";
 
 const DAYTIME = Date.UTC(2026, 11, 18, 3, 0, 0); // 10.00 WIB
@@ -200,4 +201,18 @@ test("workflow pemicu aksi idempoten dan A/B sticky", async () => {
   await rt.markClosing(lead.id);
   await rt.markClosing(lead.id);
   assert.ok(rt.data.leads.find((item) => item.id === lead.id).closingAt);
+});
+
+test("Dashboard tidak terpotong dan bar konteks dihapus", () => {
+  const html = appHtml();
+  assert.ok(html.includes("main{grid-area:main;overflow-y:auto"));
+  assert.ok(
+    html.includes(".dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none"),
+  );
+  assert.ok(html.includes(".dash .pane{overflow:visible;height:auto}"));
+  assert.ok(!html.includes("ctxbar"));
+  assert.ok(!html.includes("Konteks saat ini"));
+  assert.ok(!html.includes("Sumber: "));
+  assert.ok(!html.includes("Tanpa centang itu"));
+  assert.ok(!html.includes("Belum ada channel terhubung."));
 });

@@ -1205,6 +1205,15 @@ for (let round = 1; round <= 3; round += 1) {
         databaseAfterLogin.body.leads.length > 0,
     );
     R(
+      "Dashboard scroll penuh kartu tidak terpotong bar konteks hapus termasuk Inbox Chat Campaign Database",
+      html.includes("overflow-y:auto;overflow-x:hidden") &&
+        html.includes("grid-template-rows:none") &&
+        !html.includes("ctxbar") &&
+        !html.includes("Konteks saat ini") &&
+        !html.includes("Tanpa centang itu") &&
+        !html.includes("Belum ada channel terhubung."),
+    );
+    R(
       "Tidak ada error mentah/status palsu di UI",
       !html.includes("not_configured") &&
         !html.includes("provider_not_configured") &&
