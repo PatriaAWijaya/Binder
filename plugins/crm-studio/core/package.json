@@ -1,6 +1,7 @@
 {
   "bin": {
-    "crm-studio-daemon": "bin/crm-studio-daemon.mjs"
+    "crm-studio-daemon": "bin/crm-studio-daemon.mjs",
+    "crm-studio-capability": "bin/crm-studio-capability.mjs"
   },
   "description": "CRM Studio isolated core: entitlement, bank-transfer orders, one daemon for standalone shell and BINDER plugin.",
   "engines": {
@@ -12,7 +13,7 @@
   "scripts": {
     "loop3": "node test/loop3.mjs",
     "start": "node bin/crm-studio-daemon.mjs",
-    "test": "node --test test/core.test.mjs test/runtime.test.mjs test/google.test.mjs test/discovery.test.mjs test/social.test.mjs test/provider.test.mjs test/osm.test.mjs test/local-model.test.mjs test/workflow.test.mjs"
+    "test": "node --test test/core.test.mjs test/runtime.test.mjs test/google.test.mjs test/discovery.test.mjs test/social.test.mjs test/provider.test.mjs test/osm.test.mjs test/local-model.test.mjs test/workflow.test.mjs test/capability.test.mjs"
   },
   "type": "module",
   "version": "0.2.0"

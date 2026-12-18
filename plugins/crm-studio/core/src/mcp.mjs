@@ -75,6 +75,52 @@ export const MCP_PLUGINS = Object.freeze({
         inputSchema: obj({ jobId: str, destination: str, segmentName: str, campaignName: str }, ["jobId"]),
         run: (runtime, args) => runtime.discoveryCommit(args),
       },
+      capability_list: {
+        description:
+          "One capability catalog shared by UI, MCP, and CLI: website contacts, company team, store technographic, CSV enrichment, contact validation with per-found credits.",
+        inputSchema: obj({}),
+        run: (runtime) => runtime.capabilityCatalogView(),
+      },
+      capability_estimate: {
+        description: "Estimate maximum internal credits for a capability job. Only found results use credits.",
+        inputSchema: obj(
+          { capabilityId: str, urls: { type: "array", items: str }, csv: str, leadIds: { type: "array", items: str } },
+          ["capabilityId"],
+        ),
+        run: (runtime, args) => runtime.capabilityEstimate(args),
+      },
+      capability_run: {
+        description:
+          "Start an async capability job that can be left and resumed. Public websites only, robots respected, no personal email guessing.",
+        inputSchema: obj(
+          {
+            capabilityId: str,
+            urls: { type: "array", items: str },
+            csv: str,
+            leadIds: { type: "array", items: str },
+            idempotencyKey: str,
+          },
+          ["capabilityId"],
+        ),
+        run: (runtime, args) => runtime.capabilityJobCreate(args),
+      },
+      capability_job_status: {
+        description: "Capability job center: one job with plain verdict and progress, or recent jobs.",
+        inputSchema: obj({ jobId: str }),
+        run: (runtime, args) =>
+          args.jobId ? runtime.capabilityJobGet(args.jobId) : { jobs: runtime.capabilityJobList() },
+      },
+      capability_job_control: {
+        description: "Cancel or resume a capability job. Resume never double charges found items.",
+        inputSchema: obj({ jobId: str, action: str }, ["jobId", "action"]),
+        run: (runtime, args) =>
+          args.action === "resume" ? runtime.capabilityJobResume(args.jobId) : runtime.capabilityJobCancel(args.jobId),
+      },
+      contact_revalidate: {
+        description: "Revalidate lead contacts and stamp the check time. Validation is fresh for 30 days.",
+        inputSchema: obj({ leadIds: { type: "array", items: str } }),
+        run: (runtime, args) => runtime.contactRevalidate(args.leadIds ?? null),
+      },
       scrape_validate: {
         description: "Revalidate lead phone/email; invalid leads move to Tidak valid.",
         inputSchema: obj({}),
@@ -89,6 +135,15 @@ export const MCP_PLUGINS = Object.freeze({
         description: "Create a segment by rule: stage, city, category, minScore.",
         inputSchema: obj({ name: str, stage: str, city: str, category: str, minScore: num }, ["name"]),
         run: (runtime, args) => runtime.segmentLeads(args),
+      },
+      save_leads_to_database: {
+        description: "Save selected leads into a named database for a named program. Idempotent, duplicates skipped.",
+        inputSchema: obj({ name: str, programName: str, leadIds: { type: "array", items: str } }, [
+          "name",
+          "programName",
+          "leadIds",
+        ]),
+        run: (runtime, args) => runtime.saveLeadsToDatabase(args),
       },
       list_segments: {
         description: "List segments with member lead ids.",
