@@ -195,7 +195,10 @@ export class WahaManager {
     return { state: "stopped", label: "WhatsApp belum ditautkan", connected: false };
   }
 
-  /** Button action: start gateway, create session, return QR payload. */
+  /** Button action: start gateway, create session, return QR payload.
+   * A stopped or failed existing session is restarted, then we wait
+   * long enough for SCAN_QR_CODE and fetch the QR image with retries.
+   * Returning qr:null while waiting was the bug Patria pressed. */
   async link(session = WAHA_SESSION) {
     const started = await this.ensureStarted();
     if (!started.ok) return { ok: false, reason: started.reason };
@@ -209,28 +212,54 @@ export class WahaManager {
           config: { noweb: { store: { enabled: true, fullSync: true } } },
         }),
       }).catch(() => null);
-    } else if (existing.status === "STOPPED" || existing.status === "FAILED") {
+    } else if (existing.status === "STOPPED") {
       await this.#request(`/api/sessions/${session}/start`, { method: "POST", body: "{}" }).catch(() => null);
+    } else if (existing.status === "FAILED") {
+      await this.#request(`/api/sessions/${session}/restart`, { method: "POST", body: "{}" }).catch(() => null);
     }
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
       const status = await this.status(session);
       if (status.connected) return { ok: true, ...status, qr: null };
       if (status.state === "waiting_qr") {
         const qr = await this.#qrImage(session);
         if (qr) return { ok: true, ...status, qr };
       }
+      if (status.state === "failed" && attempt === 20)
+        await this.#request(`/api/sessions/${session}/restart`, { method: "POST", body: "{}" }).catch(() => null);
       await new Promise((r) => setTimeout(r, 700));
     }
     const status = await this.status(session);
-    return { ok: status.state !== "failed", ...status, qr: null };
+    const qr = status.state === "waiting_qr" ? await this.#qrImage(session) : null;
+    return {
+      ok: Boolean(qr) || status.connected,
+      ...status,
+      qr,
+      reason: qr || status.connected ? undefined : "QR belum muncul. Tekan Muat QR lagi.",
+    };
   }
 
   async qr(session = WAHA_SESSION) {
-    if (!this.running) return { ok: false, reason: "WhatsApp belum ditautkan" };
-    const status = await this.status(session);
+    const started = await this.ensureStarted();
+    if (!started.ok) return { ok: false, reason: started.reason, qr: null };
+    let status = await this.status(session);
+    if (status.connected) return { ok: true, ...status, qr: null };
+    if (status.state === "stopped" || status.state === "failed") {
+      const action = status.state === "failed" ? "restart" : "start";
+      await this.#request(`/api/sessions/${session}/${action}`, { method: "POST", body: "{}" }).catch(() => null);
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        status = await this.status(session);
+        if (status.connected || status.state === "waiting_qr") break;
+        await new Promise((r) => setTimeout(r, 700));
+      }
+    }
     if (status.connected) return { ok: true, ...status, qr: null };
     const qr = await this.#qrImage(session);
-    return { ok: Boolean(qr), ...status, qr };
+    return {
+      ok: Boolean(qr),
+      ...status,
+      qr,
+      reason: qr ? undefined : "QR belum muncul. Tekan Muat QR lagi.",
+    };
   }
 
   async #qrImage(session = WAHA_SESSION) {

@@ -1918,10 +1918,6 @@ Lead: ${JSON.stringify(summary)}`,
     try {
       const oldSession = row.session ?? "crm-studio";
       const oldStatus = await this.#waha.status(oldSession);
-      if (!oldStatus.connected)
-        throw Object.assign(new Error("whatsapp_not_connected"), {
-          plainMessage: "WhatsApp lama belum terhubung. Tautkan dulu, lalu pairing ulang untuk nama kontak.",
-        });
       const repairId = randomUUID().slice(0, 8);
       const newSession = `crm-studio-repair-${repairId}`;
       const oldContacts = this.data.accountDirectory?.[accountId]?.contacts ?? [];
@@ -2005,7 +2001,13 @@ Lead: ${JSON.stringify(summary)}`,
         "whatsapp_repair_waiting_qr",
       );
       if (newStatus.connected) return this.whatsappRepairStatus(accountId, entitlement);
-      return { ok: true, repair: this.whatsappRepairView(accountId), qr: linked.qr ?? null, oldConnected: true };
+      if (!linked.qr) linked.qr = (await this.#waha.qr(newSession)).qr;
+      return {
+        ok: true,
+        repair: this.whatsappRepairView(accountId),
+        qr: linked.qr ?? null,
+        oldConnected: oldAfter.connected,
+      };
     } finally {
       this.#repairLocks.delete(accountId);
     }
