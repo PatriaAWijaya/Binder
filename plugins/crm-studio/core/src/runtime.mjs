@@ -655,6 +655,123 @@ export class CrmRuntime {
     };
   }
 
+  // Project step 4 is a control room over the same data and send engine:
+  // batches are derived from campaigns, drafts, outbox, and threads, never
+  // copied into a second store. Reply handling already updates lead stage
+  // and score in Database; the updates list below is that same record.
+  #projectRunView(data = this.data) {
+    const leads = new Map((data.leads ?? []).filter((l) => !l.deletedAt).map((l) => [l.id, l]));
+    const mask = (phone) => {
+      const d = String(phone ?? "").replace(/\D/g, "");
+      return d.length > 7 ? `+${d.slice(0, 3)}•••${d.slice(-4)}` : d;
+    };
+    const resultOf = (lead, items) => {
+      if (lead.closingAt) return "Menang, closing tercatat";
+      if (lead.stage === "blokir") return "Berhenti, tidak dikirimi lagi";
+      if (lead.lastReplyClass) return REPLY_CLASS_LABELS[lead.lastReplyClass] ?? lead.lastReplyClass;
+      if (items.some((i) => i.state === "pending_approval")) return "Menunggu persetujuan batch pertama";
+      if (items.some((i) => i.state === "sent")) return "Terkirim, menunggu balasan";
+      if (items.some((i) => i.state === "queued")) return "Antre kirim";
+      if (items.some((i) => i.state === "held")) return "Ditahan pengaman";
+      return "Belum dihubungi";
+    };
+    const batches = [];
+    for (const campaign of (data.campaigns ?? []).filter((c) => !c.deletedAt)) {
+      const drafts = (data.drafts ?? []).filter((d) => d.campaignId === campaign.id && leads.has(d.leadId));
+      const outbox = (data.outbox ?? []).filter((o) => o.campaignId === campaign.id && leads.has(o.leadId));
+      const byLead = new Map();
+      for (const item of [...drafts, ...outbox]) {
+        if (!byLead.has(item.leadId)) byLead.set(item.leadId, []);
+        byLead.get(item.leadId).push(item);
+      }
+      const batchSize = Math.max(1, Number(data.settings?.queue?.batchSize ?? 20));
+      const ordered = [...byLead.entries()].sort(
+        (a, b) => Math.min(...a[1].map((i) => i.createdAt ?? 0)) - Math.min(...b[1].map((i) => i.createdAt ?? 0)),
+      );
+      for (let start = 0, n = 1; start < ordered.length; start += batchSize, n += 1) {
+        const slice = ordered.slice(start, start + batchSize);
+        batches.push({
+          id: `${campaign.id}:${n}`,
+          number: n,
+          campaignId: campaign.id,
+          campaignName: campaign.name,
+          channel: campaign.channel ?? "whatsapp",
+          state: campaign.state ?? "draft",
+          recipients: slice.map(([leadId, items]) => {
+            const lead = leads.get(leadId);
+            const thread = (data.threads ?? []).find((t) => t.leadId === leadId);
+            const history = [
+              ...items.map((i) => ({
+                at: i.sentAt ?? i.createdAt ?? null,
+                kind:
+                  i.state === "pending_approval"
+                    ? "Draf menunggu persetujuan"
+                    : i.state === "sent"
+                      ? "Pesan terkirim"
+                      : `Pesan ${i.state}`,
+                text: i.text ?? "",
+              })),
+              ...(thread?.messages ?? []).map((m) => ({
+                at: m.at ?? null,
+                kind: m.direction === "in" ? "Balasan masuk" : "Balasan manual",
+                text: m.text ?? "",
+              })),
+            ].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+            return {
+              leadId,
+              name: lead.name || "Anonymous",
+              contactMasked: mask(lead.phone) || lead.email || "",
+              channel: campaign.channel ?? "whatsapp",
+              city: lead.city ?? "",
+              stage: lead.stage,
+              stageLabel: STAGE_LABELS[lead.stage] ?? lead.stage,
+              score: this.#scoreDetail(lead, {}, data).score,
+              result: resultOf(lead, items),
+              history,
+            };
+          }),
+        });
+      }
+    }
+    const updateEvents = {
+      scrape_leads_saved: "Leads tersimpan ke Database",
+      campaign_run: "Batch campaign disiapkan",
+      first_batch_approved: "Batch pertama disetujui, antre kirim",
+      reply_classified: "Balasan tercatat, status dan skor Database diperbarui",
+      lead_stage_changed: "Status lead diperbarui di Database",
+      project_scenario_fired: "Skenario berjalan",
+      kill_switch_on: "Jeda semua pengiriman aktif",
+      kill_switch_off: "Pengiriman dilanjutkan",
+    };
+    const updates = (data.audit ?? [])
+      .filter((a) => updateEvents[a.event])
+      .slice(-30)
+      .reverse()
+      .map((a) => ({
+        at: a.at,
+        event: a.event,
+        label: updateEvents[a.event],
+        leadName: a.leadId ? (leads.get(a.leadId)?.name ?? null) : null,
+      }));
+    const active = this.#activeProject(data);
+    const latestJob = [...(data.jobs ?? [])].reverse()[0] ?? null;
+    return {
+      approved: Boolean(active?.approved),
+      killSwitch: Boolean(data.killSwitch),
+      campaignState: [...(data.campaigns ?? [])].reverse().find((c) => !c.deletedAt)?.state ?? null,
+      scrape: latestJob
+        ? {
+            state: latestJob.state,
+            found: latestJob.found ?? 0,
+            added: latestJob.added ?? 0,
+            query: latestJob.query ?? "",
+          }
+        : null,
+      batches,
+      updates,
+    };
+  }
+
   projectView() {
     const data = this.data;
     const active = this.#activeProject(data);
@@ -685,6 +802,7 @@ export class CrmRuntime {
       campaignLocked: !active?.approved,
       massSendLocked: !active?.approved,
       counts: this.#projectCounts(data),
+      run: this.#projectRunView(data),
     };
   }
 
@@ -820,6 +938,40 @@ export class CrmRuntime {
       }
     }
     return this.projectView();
+  }
+
+  // Step 4 controls drive the existing campaign engine and scrape job.
+  // No second send path: start runs the latest campaign (first batch still
+  // waits for human approval), or scrapes from the approved brief when no
+  // campaign exists yet so leads land in the same Database.
+  async projectRunControl(action) {
+    this.requireApprovedProject();
+    const campaigns = this.data.campaigns.filter((c) => !c.deletedAt);
+    const latest = [...campaigns].reverse()[0] ?? null;
+    if (action === "start" || action === "resume") {
+      if (this.data.killSwitch) await this.setKillSwitch(false, { viaUi: true });
+      if (latest && latest.state !== "done") {
+        const result = await this.runCampaign(latest.id);
+        return { action, ...result, ...this.projectView() };
+      }
+      const job = await this.scrapeStart({ kind: "maps", preview: false });
+      return {
+        action,
+        scrape: { state: job.state, found: job.found, added: job.added, reason: job.reason ?? null },
+        note: "Leads hasil scrape masuk Database. Buat campaign di menu Campaign, lalu Jalankan mengawasi batchnya di sini.",
+        ...this.projectView(),
+      };
+    }
+    if (action === "pause") {
+      if (latest && latest.state === "running") await this.setCampaignState(latest.id, "paused");
+      await this.setKillSwitch(true, { viaUi: true });
+      return { action, ...this.projectView() };
+    }
+    if (action === "stop") {
+      if (latest && latest.state !== "done") await this.setCampaignState(latest.id, "stopped");
+      return { action, ...this.projectView() };
+    }
+    throw projectError("project_run_action_invalid", "Perintah Jalankan tidak dikenal. Muat ulang menu Project.");
   }
 
   async addProjectAttachment(projectId, { filename = "", mime = "", contentBase64 = "" } = {}) {

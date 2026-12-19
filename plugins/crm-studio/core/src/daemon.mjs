@@ -988,6 +988,10 @@ export async function createDaemon(options) {
                   })),
                 });
               }
+              if (method === "POST" && rest === "/run") {
+                const body = await readJson(req);
+                return json(res, 200, { menu, ...(await runtime.projectRunControl(body.action)) });
+              }
               if (method === "POST" && rest === "/attachment") {
                 const body = await readJson(req, 40 * 1024 * 1024);
                 return json(res, 201, {

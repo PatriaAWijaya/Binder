@@ -559,3 +559,41 @@ test("Dashboard paling atas rail dan default home, tetap terbuka saat Project te
   assert.match(ui, /var projLocked=projectLock&&m\[0\]==="campaign";/);
   assert.match(ui, /if\(projectLock&&page==="campaign"\)/);
 });
+
+test("Jalankan detail batch penerima status hasil riwayat, update Database otomatis", async () => {
+  const { rt } = await runtime();
+  const created = await rt.createProject();
+  await assert.rejects(() => rt.projectRunControl("start"), /project_locked/);
+  await rt.approveProject(created.activeProjectId, { agree: true });
+  const lead = await rt.addLead({ name: "Penerima Batch", phone: "081200000777", city: "Surabaya" });
+  const campaign = await rt.createCampaign({
+    name: "Batch Jalankan",
+    leadIds: [lead.id],
+    template: "Halo {name}, penawaran untuk Anda.",
+  });
+  const started = await rt.projectRunControl("start");
+  assert.equal(started.drafted, 1);
+  assert.equal(started.run.batches.length, 1);
+  const recipient = started.run.batches[0].recipients[0];
+  assert.equal(recipient.name, "Penerima Batch");
+  assert.match(recipient.contactMasked, /•••/);
+  assert.equal(recipient.contactMasked.includes("081200000777"), false);
+  assert.ok(recipient.score >= 1 && recipient.score <= 10);
+  assert.equal(recipient.result, "Menunggu persetujuan batch pertama");
+  assert.match(recipient.history[0].text, /Halo Penerima Batch/);
+  await rt.approveFirstBatch(campaign.id, { viaUi: true });
+  await rt.logReply(lead.id, "Saya tertarik, kirim detailnya");
+  const view = rt.projectView();
+  const after = view.run.batches[0].recipients[0];
+  assert.ok(["warm", "hot"].includes(after.stage));
+  assert.match(after.result, /[Mm]inat/);
+  assert.ok(after.history.some((h) => h.kind === "Balasan masuk"));
+  assert.ok(view.run.updates.some((u) => u.event === "reply_classified" && u.leadName === "Penerima Batch"));
+  const dbLead = rt.listLeads().leads.find((l) => l.id === lead.id);
+  assert.equal(dbLead.stage, after.stage);
+  assert.equal(dbLead.lastReplyClass, "minat");
+  const paused = await rt.projectRunControl("pause");
+  assert.equal(paused.run.killSwitch, true);
+  const stopped = await rt.projectRunControl("stop");
+  assert.equal(stopped.run.campaignState, "done");
+});
