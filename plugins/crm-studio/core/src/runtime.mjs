@@ -882,30 +882,119 @@ export class CrmRuntime {
       ],
     ];
     const detail = {
-      maps: ["Puluhan usaha per wilayah dan kategori, tergantung kelengkapan OpenStreetMap.", "Tidak ada syarat. Isi kategori dan wilayah dari brief."],
-      web: ["Tergantung situs publik yang ditemukan, kontak hanya bila diterbitkan.", "URL publik. Force melewati robots hanya dengan persetujuan risiko Anda."],
-      whatsapp_group: ["Seluruh anggota grup sendiri yang dipilih, nama tersimpan ikut terbaca.", "WhatsApp tertaut dan grup milik atau diikuti Anda, dasar izin jelas."],
+      maps: [
+        "Puluhan usaha per wilayah dan kategori, tergantung kelengkapan OpenStreetMap.",
+        "Tidak ada syarat. Isi kategori dan wilayah dari brief.",
+      ],
+      web: [
+        "Tergantung situs publik yang ditemukan, kontak hanya bila diterbitkan.",
+        "URL publik. Force melewati robots hanya dengan persetujuan risiko Anda.",
+      ],
+      whatsapp_group: [
+        "Seluruh anggota grup sendiri yang dipilih, nama tersimpan ikut terbaca.",
+        "WhatsApp tertaut dan grup milik atau diikuti Anda, dasar izin jelas.",
+      ],
       whatsapp_contacts: ["Kontak tersimpan di luar grup pada akun Anda.", "WhatsApp tertaut."],
-      google: ["Hasil Places untuk kategori dan wilayah sasaran.", "Kunci Places API dan billing, atau Apify. Tanpa itu pakai Maps dan web crawler."],
+      google: [
+        "Hasil Places untuk kategori dan wilayah sasaran.",
+        "Kunci Places API dan billing, atau Apify. Tanpa itu pakai Maps dan web crawler.",
+      ],
       google_contacts: ["Kontak Google Anda sendiri beserta labelnya.", "Google tertaut dan izin Kontak disetujui."],
       telegram: ["Grup, channel, dan kontak yang berinteraksi dengan bot Anda.", "Token bot Telegram terisi."],
-      instagram: ["Akun bisnis dan kreator, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
-      facebook: ["Page dan komunitas, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
+      instagram: [
+        "Akun bisnis dan kreator, hanya lewat jalur resmi atau Apify.",
+        "Aplikasi Meta dan review, atau token Apify.",
+      ],
+      facebook: [
+        "Page dan komunitas, hanya lewat jalur resmi atau Apify.",
+        "Aplikasi Meta dan review, atau token Apify.",
+      ],
       threads: ["Akun Threads, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
-      linkedin: ["Profesional dan perusahaan dari hasil manual Anda.", "Bookmarklet manual di browser Anda, lalu impor CSV."],
-      tiktok: ["Kreator TikTok, hanya lewat jalur resmi atau Apify.", "Aplikasi developer dan audit, atau token Apify."],
+      linkedin: [
+        "Profesional dan perusahaan dari hasil manual Anda.",
+        "Bookmarklet manual di browser Anda, lalu impor CSV.",
+      ],
+      tiktok: [
+        "Kreator TikTok, hanya lewat jalur resmi atau Apify.",
+        "Aplikasi developer dan audit, atau token Apify.",
+      ],
     };
     const selected = new Set(plan.targetChannels ?? ["maps", "web"]);
+    const selectedGroups = Array.isArray(plan.targetGroups) ? plan.targetGroups : [];
+    const groupKindsFor = (id, accountChannel, cache) => {
+      const counts = {
+        groups: (cache?.groups ?? []).length,
+        channels: (cache?.channels ?? []).length,
+      };
+      if (id === "whatsapp_group") return ["groups"];
+      if (id === "whatsapp_contacts") return [];
+      if (id === "google_contacts") return ["groups"];
+      if (id === "telegram") return ["groups", "channels"];
+      if (id === "facebook") return counts.groups ? ["groups", "channels"] : ["channels"];
+      if (accountChannel && (counts.groups || counts.channels))
+        return ["groups", "channels"].filter((kind) => counts[kind] > 0);
+      return [];
+    };
+    const kindLabel = (id, kind) =>
+      id === "google_contacts" && kind === "groups"
+        ? "Label kontak"
+        : id === "facebook" && kind === "channels"
+          ? "Facebook Page"
+          : kind === "channels"
+            ? "Channel"
+            : "Grup";
     return defs.map(([id, name, recommended, reason, accountChannel, generalNote]) => {
-      const account = accountChannel ? linked(accountChannel) : null;
+      const linkedAccounts = accountChannel
+        ? accounts
+            .filter((account) => account.channel === accountChannel && account.connected)
+            .map((account) => {
+              const cache = data.accountDirectory?.[account.id] ?? null;
+              const counts = {
+                contacts: (cache?.contacts ?? []).length,
+                groups: (cache?.groups ?? []).length,
+                channels: (cache?.channels ?? []).length,
+              };
+              return {
+                id: account.id,
+                channel: accountChannel,
+                label: this.#maskedAccountLabel(accountChannel, account),
+                counts,
+                syncedAt: cache?.syncedAt ?? null,
+                groupKinds: groupKindsFor(id, accountChannel, cache).map((kind) => ({
+                  kind,
+                  label: kindLabel(id, kind),
+                  count: counts[kind],
+                  capability: accountCapability(accountChannel)[kind] ?? null,
+                })),
+              };
+            })
+        : [];
+      const account = linkedAccounts[0] ?? null;
+      const groups = selectedGroups.filter((item) => item.channelId === id);
       return {
         id,
         name,
         recommended: Boolean(recommended),
         reason,
         needsAccount: Boolean(accountChannel),
-        connected: accountChannel ? Boolean(account) : null,
-        accountLabel: account ? account.name : null,
+        accountChannel,
+        settingChannel: accountChannel,
+        settingTab: id === "google" ? "scrape" : accountChannel ? "channel" : null,
+        googleApiKeySet: id === "google" ? Boolean(this.#secrets.googleApiKey || this.#secrets.mapsApiKey) : null,
+        connected: accountChannel ? linkedAccounts.length > 0 : null,
+        linkedCount: linkedAccounts.length,
+        linkedAccounts,
+        accountLabel: account ? account.label : null,
+        selectedGroups: structuredClone(groups),
+        selectedGroupCount: groups.length,
+        groupNote:
+          id === "facebook"
+            ? "API resmi Facebook tidak memberi daftar grup dan anggotanya. Dropdown hanya menampilkan grup nyata yang sudah ada di data akun bila tersedia, dan Facebook Page yang Anda kelola."
+            : id === "telegram"
+              ? "Dropdown hanya grup dan channel yang pernah terlihat aktivitasnya oleh bot."
+              : id === "google_contacts"
+                ? "Dropdown menampilkan label kontak Google yang tersinkron."
+                : "",
         generalScrape: id === "maps" || id === "web",
         generalNote,
         estimate: detail[id]?.[0] ?? "",
@@ -977,6 +1066,7 @@ export class CrmRuntime {
       brief: plan.brief,
       summary: structuredClone(plan.summary),
       targetChannels: structuredClone(plan.targetChannels ?? ["maps", "web"]),
+      targetGroups: structuredClone(plan.targetGroups ?? []),
       scenarios: structuredClone(plan.scenarios.filter((scenario) => scenario.active !== false)),
       attachments: structuredClone(plan.attachments ?? []),
       links: structuredClone(plan.links ?? []),
@@ -1047,6 +1137,23 @@ export class CrmRuntime {
       plan ? normalizeProjectPlan(plan, existing.draftPlan) : structuredClone(existing.draftPlan),
       { approve: true },
     );
+    const targetView = this.#projectTargets({
+      ...this.data,
+      projects: this.data.projects.map((item) => (item.id === existing.id ? { ...item, draftPlan } : item)),
+      activeProjectId: existing.id,
+    });
+    for (const target of targetView) {
+      if (!draftPlan.targetChannels.includes(target.id)) continue;
+      const available = (target.linkedAccounts ?? []).reduce(
+        (sum, account) => sum + (account.groupKinds ?? []).reduce((inner, kind) => inner + (kind.count || 0), 0),
+        0,
+      );
+      if (available > 0 && !(draftPlan.targetGroups ?? []).some((item) => item.channelId === target.id))
+        throw projectError(
+          "project_target_group_required",
+          `Pilih minimal satu grup atau channel target pada ${target.name} di langkah Target dulu. Jalankan hanya mengerjakan pilihan itu.`,
+        );
+    }
     const orphanAttachments = (existing.activePlan?.attachments ?? []).filter(
       (item) => !(draftPlan.attachments ?? []).some((kept) => kept.id === item.id),
     );
@@ -1099,18 +1206,75 @@ export class CrmRuntime {
         const result = await this.runCampaign(latest.id);
         return { action, ...result, ...this.projectView() };
       }
-      const selected = this.#activeProject()?.activePlan?.targetChannels ?? ["maps", "web"];
-      if (!selected.includes("maps") && !selected.includes("web"))
+      const activePlan = this.#activeProject()?.activePlan ?? {};
+      const selected = activePlan.targetChannels ?? ["maps", "web"];
+      const selectedGroups = (activePlan.targetGroups ?? []).filter((item) => selected.includes(item.channelId));
+      const jobs = [];
+      const notes = [];
+      const byAccount = new Map();
+      for (const item of selectedGroups) {
+        const key = `${item.channelId}|${item.accountId}|${item.kind}`;
+        if (!byAccount.has(key)) byAccount.set(key, []);
+        byAccount.get(key).push(item);
+      }
+      for (const items of byAccount.values()) {
+        const first = items[0];
+        if (first.channelId === "whatsapp_group") {
+          const job = await this.scrapeStart({
+            sourceChannel: "whatsapp_group",
+            accountId: first.accountId,
+            groupIds: items.map((item) => item.itemId),
+            preview: false,
+          });
+          jobs.push(job);
+          notes.push(
+            job.state === "waiting_risk_ack"
+              ? "Grup WhatsApp terpilih yang bukan admin menunggu centang Risiko saya tanggung di Database. Tidak ada grup lain yang dikerjakan."
+              : `${items.length} grup WhatsApp terpilih dikerjakan. Grup lain tidak disentuh.`,
+          );
+        } else if (first.channelId === "telegram") {
+          for (const item of items) {
+            const job = await this.scrapeStart({
+              sourceChannel: "telegram",
+              accountId: first.accountId,
+              groupId: item.itemId,
+              preview: false,
+            });
+            jobs.push(job);
+          }
+          notes.push(`${items.length} grup atau channel Telegram terpilih dikerjakan. Yang lain tidak disentuh.`);
+        } else {
+          notes.push(
+            `${items.map((item) => item.name).join(", ")} tercatat sebagai target terpilih. Jalur resmi channel ini tidak membaca anggota grup atau Page menjadi leads, jadi tidak ada scrape grup lain yang dijalankan.`,
+          );
+        }
+      }
+      if (selected.includes("maps") || selected.includes("web")) {
+        const job = await this.scrapeStart({ kind: "maps", preview: false });
+        jobs.push(job);
+        notes.push("Leads hasil scrape Maps masuk Database.");
+      }
+      if (!jobs.length && !notes.length)
         return {
           action,
           note: `Channel tercentang (${selected.join(", ")}) dikerjakan dari daftar akun di Database, karena butuh pilihan grup, kontak, atau jalur manual. Jalankan mengawasi batchnya di sini sesudah campaign dibuat.`,
           ...this.projectView(),
         };
-      const job = await this.scrapeStart({ kind: "maps", preview: false });
+      const lastJob = jobs.at(-1) ?? null;
       return {
         action,
-        scrape: { state: job.state, found: job.found, added: job.added, reason: job.reason ?? null },
-        note: "Leads hasil scrape masuk Database. Buat campaign di menu Campaign, lalu Jalankan mengawasi batchnya di sini.",
+        scrape: lastJob
+          ? { state: lastJob.state, found: lastJob.found, added: lastJob.added, reason: lastJob.reason ?? null }
+          : null,
+        scrapes: jobs.map((job) => ({
+          state: job.state,
+          found: job.found,
+          added: job.added,
+          reason: job.reason ?? null,
+          sourceChannel: job.sourceChannel,
+        })),
+        targetGroups: structuredClone(selectedGroups),
+        note: `${notes.join(" ")} Buat campaign di menu Campaign, lalu Jalankan mengawasi batchnya di sini.`,
         ...this.projectView(),
       };
     }
@@ -2061,6 +2225,21 @@ Lead: ${JSON.stringify(summary)}`,
     if (data.audit.length > 1000) data.audit.splice(0, data.audit.length - 1000);
   }
 
+  /** Masked account identity for Target and Akun Terhubung. Never returns
+   * a full phone number or full email address. */
+  #maskedAccountLabel(channel, account) {
+    if (channel === "whatsapp") {
+      const wa = this.#wahaStatuses[account.id] ?? this.#wahaStatus;
+      return [wa?.accountName, wa?.accountMasked].filter(Boolean).join(" · ") || "WhatsApp terhubung";
+    }
+    if (channel === "google" && account.email) return maskEmail(account.email);
+    if (account.profile?.username) return `@${account.profile.username}`;
+    if (account.profile?.name) return account.profile.name;
+    if (account.profile?.email) return maskEmail(account.profile.email);
+    if (channel === "telegram") return "Bot Telegram terhubung";
+    return account.label?.replace(/\s+terhubung.*$/i, "") || account.name || "Akun terhubung";
+  }
+
   /** Connected accounts from real channel state, plain labels only. */
   accounts() {
     const out = [];
@@ -2328,13 +2507,7 @@ Lead: ${JSON.stringify(summary)}`,
       const channel = view.channels[def.id];
       for (const account of channel.accounts) {
         const cache = this.data.accountDirectory?.[account.id] ?? null;
-        let accountLabel = account.label;
-        if (def.id === "whatsapp" && account.connected) {
-          const wa = this.#wahaStatuses[account.id] ?? this.#wahaStatus;
-          accountLabel = [wa?.accountName, wa?.accountMasked].filter(Boolean).join(" · ") || "WhatsApp terhubung";
-        } else if (def.id === "google" && account.email) accountLabel = maskEmail(account.email);
-        else if (account.profile?.username) accountLabel = `@${account.profile.username}`;
-        else if (account.profile?.name) accountLabel = account.profile.name;
+        const accountLabel = account.connected ? this.#maskedAccountLabel(def.id, account) : account.label;
         accounts.push({
           id: account.id,
           channel: def.id,

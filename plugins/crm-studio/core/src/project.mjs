@@ -307,6 +307,7 @@ function templatePlan(goal) {
     allowLinks: false,
     summary: { ...template.summary },
     targetChannels: ["maps", "web"],
+    targetGroups: [],
     scenarios: defaultScenarios(goal),
   };
 }
@@ -404,6 +405,40 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
   const targetChannels = [
     ...new Set((targetSource ?? ["maps", "web"]).map((c) => text(c, 40)).filter((c) => TARGET_CHANNELS.includes(c))),
   ];
+  const targetGroupSource = Array.isArray(source.targetGroups) ? source.targetGroups : base.targetGroups;
+  const targetGroupSeen = new Set();
+  const targetGroups = (targetGroupSource ?? [])
+    .map((item) => {
+      const row = item && typeof item === "object" ? item : {};
+      return {
+        channelId: text(row.channelId, 40),
+        accountChannel: text(row.accountChannel, 40),
+        accountId: text(row.accountId, 160),
+        kind: ["groups", "channels"].includes(row.kind) ? row.kind : "groups",
+        itemId: text(row.itemId, 300),
+        name: text(row.name, 300),
+        memberCount:
+          Number.isFinite(Number(row.memberCount)) && row.memberCount != null
+            ? Math.max(0, Math.round(Number(row.memberCount)))
+            : null,
+        isAdmin: Boolean(row.isAdmin),
+      };
+    })
+    .filter((item) => {
+      if (
+        !TARGET_CHANNELS.includes(item.channelId) ||
+        !item.accountChannel ||
+        !item.accountId ||
+        !item.itemId ||
+        !item.name
+      )
+        return false;
+      const key = `${item.channelId}|${item.accountId}|${item.kind}|${item.itemId}`;
+      if (targetGroupSeen.has(key)) return false;
+      targetGroupSeen.add(key);
+      return true;
+    })
+    .slice(0, 500);
   const attachmentsSource = Array.isArray(source.attachments) ? source.attachments : base.attachments;
   const linksSource = Array.isArray(source.links) ? source.links : base.links;
   return {
@@ -427,6 +462,7 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
       limits: text(summarySource.limits ?? summaryBase.limits, 1000),
     },
     targetChannels: targetChannels.length ? targetChannels : ["maps", "web"],
+    targetGroups,
     scenarios,
   };
 }
