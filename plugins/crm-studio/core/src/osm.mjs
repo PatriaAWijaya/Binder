@@ -331,7 +331,7 @@ async function photonSearch(parsed, place, lat, lon, radius, { fetchImpl, now, p
           externalId,
           latitude: elat,
           longitude: elon,
-          score: Math.min(100, 20 + (address ? 10 : 0)),
+          score: Math.max(1, Math.min(10, Math.round((20 + (address ? 10 : 0)) / 10))),
           provenance: {
             provider: "photon",
             source: "openstreetmap",
@@ -439,7 +439,13 @@ export async function searchOpenStreetMap(
       externalId: `osm:${element.type}/${element.id}`,
       latitude: Number.isFinite(elat) ? elat : null,
       longitude: Number.isFinite(elon) ? elon : null,
-      score: Math.min(100, 35 + (phone ? 30 : 0) + (website ? 15 : 0) + (address ? 10 : 0) + (email ? 10 : 0)),
+      score: Math.max(
+        1,
+        Math.min(
+          10,
+          Math.round((35 + (phone ? 30 : 0) + (website ? 15 : 0) + (address ? 10 : 0) + (email ? 10 : 0)) / 10),
+        ),
+      ),
       provenance: {
         provider: "openstreetmap",
         externalId: `osm:${element.type}/${element.id}`,

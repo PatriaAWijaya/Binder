@@ -140,8 +140,13 @@ test("menus and runtime stay locked before entitlement, open after verified tran
     assert.equal(res.status, 200);
     assert.equal(res.body.locked, true);
     res = await f.api("/v1/database", { token });
+    assert.equal(res.status, 200);
+    res = await f.api("/v1/chat", { token });
+    assert.equal(res.status, 200);
+    res = await f.api("/v1/campaign", { token });
     assert.equal(res.status, 409);
     assert.equal(res.body.error, "project_locked");
+    assert.match(res.body.message, /Kirim massal Campaign terkunci/);
     await f.approveProject(token);
     for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       res = await f.api(`/v1/${menu}`, { token });

@@ -62,7 +62,7 @@ test("manual discovery filters dedup score commit segment campaign optout", asyn
   assert.equal(result.candidates.length, 1);
   assert.equal(result.job.duplicates, 2);
   assert.equal(result.job.suppressed, 1);
-  assert.ok(result.candidates[0].score >= 80);
+  assert.ok(result.candidates[0].score >= 8 && result.candidates[0].score <= 10);
   const committed = await rt.discoveryCommit({
     jobId: result.job.id,
     destination: "campaign",

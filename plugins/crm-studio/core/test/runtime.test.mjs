@@ -156,8 +156,11 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
   try {
     const token = await signIn("wijaya.patria@gmail.com");
     const empty = await api("/v1/dashboard", { token });
-    assert.equal((await api("/v1/database", { token })).status, 409);
+    assert.equal((await api("/v1/database", { token })).status, 200);
+    assert.equal((await api("/v1/chat", { token })).status, 200);
+    assert.equal((await api("/v1/campaign", { token })).status, 409);
     await approveProject(token);
+    assert.equal((await api("/v1/campaign", { token })).status, 200);
     assert.equal(empty.body.totals.leads, 0);
     assert.equal(empty.body.funnel.cold, 0);
 
@@ -216,7 +219,7 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
     const leads = (await call("crm-scrape", "list_leads", { stage: "cold" })).data.leads;
     assert.equal(leads.length, 4);
     const scored = (await call("crm-segment", "score_lead", { leadId: leads[0].id })).data;
-    assert.ok(scored.score >= 40);
+    assert.ok(scored.score >= 4 && scored.score <= 10);
     const segment = (
       await call("crm-segment", "segment_leads", { name: "Resto Surabaya sintetis", city: "Surabaya", stage: "cold" })
     ).data;
