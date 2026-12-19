@@ -306,6 +306,7 @@ function templatePlan(goal) {
     links: [],
     allowLinks: false,
     summary: { ...template.summary },
+    targetChannels: ["maps", "web"],
     scenarios: defaultScenarios(goal),
   };
 }
@@ -385,6 +386,24 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
     if (seenIds.has(scenario.id)) scenario.id = `${scenario.id}-${seenIds.size + 1}`;
     seenIds.add(scenario.id);
   }
+  const TARGET_CHANNELS = [
+    "maps",
+    "web",
+    "whatsapp_group",
+    "whatsapp_contacts",
+    "google",
+    "google_contacts",
+    "telegram",
+    "instagram",
+    "facebook",
+    "threads",
+    "linkedin",
+    "tiktok",
+  ];
+  const targetSource = Array.isArray(source.targetChannels) ? source.targetChannels : base.targetChannels;
+  const targetChannels = [
+    ...new Set((targetSource ?? ["maps", "web"]).map((c) => text(c, 40)).filter((c) => TARGET_CHANNELS.includes(c))),
+  ];
   const attachmentsSource = Array.isArray(source.attachments) ? source.attachments : base.attachments;
   const linksSource = Array.isArray(source.links) ? source.links : base.links;
   return {
@@ -407,6 +426,7 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
       offer: text(summarySource.offer ?? summaryBase.offer, 1000),
       limits: text(summarySource.limits ?? summaryBase.limits, 1000),
     },
+    targetChannels: targetChannels.length ? targetChannels : ["maps", "web"],
     scenarios,
   };
 }
@@ -491,6 +511,8 @@ export function validateProjectPlan(plan, { approve = false } = {}) {
       throw projectError("project_attachment_too_large", "Berkas data pendukung maksimal 25 MB.");
   }
   if (!approve) return plan;
+  if (!(plan.targetChannels ?? []).length)
+    throw projectError("project_plan_invalid", "Centang minimal satu channel target di langkah Target dulu.");
   if (!plan.projectName || !plan.targetResult || !plan.who || !plan.area)
     throw projectError(
       "project_plan_invalid",

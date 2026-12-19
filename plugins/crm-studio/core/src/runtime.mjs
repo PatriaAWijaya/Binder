@@ -772,6 +772,133 @@ export class CrmRuntime {
     };
   }
 
+  // Step 2 Target: where to look for leads, per the approved brief.
+  // Honest per channel: linked account state from real channel state, and
+  // whether a general scrape without API, Apify, or another connector is
+  // possible. Force scrape always stays the user's explicit risk choice.
+  #projectTargets(data = this.data) {
+    const active = this.#activeProject(data);
+    const plan = active?.draftPlan ?? {};
+    const brief =
+      `${plan.who ?? ""} ${plan.area ?? ""} ${plan.brief ?? ""} ${plan.summary?.audience ?? ""}`.toLowerCase();
+    const accounts = this.accounts();
+    const linked = (channel) => accounts.find((a) => a.channel === channel && a.connected) ?? null;
+    const defs = [
+      [
+        "maps",
+        "Google Maps",
+        true,
+        "Usaha dan tempat di wilayah sasaran paling mudah ditemukan di Maps.",
+        null,
+        "Bisa. Tanpa API dan tanpa Apify, pencarian memakai OpenStreetMap. Places API dipakai bila kuncinya terisi.",
+      ],
+      [
+        "web",
+        "Web crawler",
+        true,
+        "Situs publik usaha dan komunitas memuat kontak yang bisa dibaca.",
+        null,
+        "Bisa. URL publik dibaca tanpa API dan tanpa Apify, robots.txt dihormati. Force melewati robots hanya dengan persetujuan risiko Anda.",
+      ],
+      [
+        "whatsapp_group",
+        "WhatsApp grup",
+        /grup|komunitas|anggota/.test(brief),
+        "Anggota grup sendiri yang relevan dengan sasaran.",
+        "whatsapp",
+        "Tidak bisa tanpa akun tertaut. Hanya grup sendiri dengan dasar izin, tidak ada scrape umum.",
+      ],
+      [
+        "whatsapp_contacts",
+        "WhatsApp kontak",
+        false,
+        "Kontak tersimpan di luar grup.",
+        "whatsapp",
+        "Tidak bisa tanpa akun tertaut. Kontak hanya dari akun Anda sendiri.",
+      ],
+      [
+        "google",
+        "Google",
+        false,
+        "Hasil pencarian Google untuk kategori dan wilayah sasaran.",
+        null,
+        "Tidak bisa scrape umum yang sah tanpa kunci Places API atau Apify. Alternatif tanpa API adalah Google Maps dan web crawler di atas.",
+      ],
+      [
+        "google_contacts",
+        "Google kontak",
+        false,
+        "Kontak Google Anda sendiri.",
+        "google",
+        "Tidak bisa tanpa akun tertaut dan izin Kontak.",
+      ],
+      [
+        "telegram",
+        "Telegram",
+        /telegram/.test(brief),
+        "Grup dan channel Telegram yang bot Anda ikuti.",
+        "telegram",
+        "Tidak bisa tanpa token bot. Bot hanya membaca grup dan kontak yang berinteraksi dengannya.",
+      ],
+      [
+        "instagram",
+        "Instagram",
+        /instagram|ig\b|kreator|influencer/.test(brief),
+        "Akun bisnis dan kreator sesuai sasaran.",
+        "instagram",
+        "Tidak bisa scrape umum yang sah tanpa aplikasi Meta dan review, atau Apify. Force berisiko akun diblokir dan melanggar ketentuan platform.",
+      ],
+      [
+        "facebook",
+        "Facebook",
+        /facebook|fb\b|page|halaman/.test(brief),
+        "Page dan komunitas Facebook sesuai sasaran.",
+        "facebook",
+        "Tidak bisa scrape umum yang sah tanpa aplikasi Meta dan review, atau Apify. Force berisiko akun diblokir.",
+      ],
+      [
+        "threads",
+        "Threads",
+        /threads/.test(brief),
+        "Akun Threads sesuai sasaran.",
+        "threads",
+        "Tidak bisa scrape umum yang sah tanpa aplikasi Meta dan review, atau Apify.",
+      ],
+      [
+        "linkedin",
+        "LinkedIn",
+        /linkedin|profesional|kantor|perusahaan|b2b/.test(brief),
+        "Profesional dan perusahaan sesuai sasaran.",
+        "linkedin",
+        "Tidak bisa. Server tidak pernah meminta linkedin.com. Jalur manual di browser Anda sendiri lalu impor CSV.",
+      ],
+      [
+        "tiktok",
+        "TikTok",
+        /tiktok|kreator|video/.test(brief),
+        "Kreator TikTok sesuai sasaran.",
+        "tiktok",
+        "Tidak bisa scrape umum yang sah tanpa aplikasi developer dan audit, atau Apify.",
+      ],
+    ];
+    const selected = new Set(plan.targetChannels ?? ["maps", "web"]);
+    return defs.map(([id, name, recommended, reason, accountChannel, generalNote]) => {
+      const account = accountChannel ? linked(accountChannel) : null;
+      return {
+        id,
+        name,
+        recommended: Boolean(recommended),
+        reason,
+        needsAccount: Boolean(accountChannel),
+        connected: accountChannel ? Boolean(account) : null,
+        accountLabel: account ? account.name : null,
+        generalScrape: id === "maps" || id === "web",
+        generalNote,
+        selected: selected.has(id),
+      };
+    });
+  }
+
   projectView() {
     const data = this.data;
     const active = this.#activeProject(data);
@@ -803,6 +930,7 @@ export class CrmRuntime {
       massSendLocked: !active?.approved,
       counts: this.#projectCounts(data),
       run: this.#projectRunView(data),
+      targets: this.#projectTargets(data),
     };
   }
 
@@ -832,6 +960,7 @@ export class CrmRuntime {
       area: plan.area,
       brief: plan.brief,
       summary: structuredClone(plan.summary),
+      targetChannels: structuredClone(plan.targetChannels ?? ["maps", "web"]),
       scenarios: structuredClone(plan.scenarios.filter((scenario) => scenario.active !== false)),
       attachments: structuredClone(plan.attachments ?? []),
       links: structuredClone(plan.links ?? []),
@@ -954,6 +1083,13 @@ export class CrmRuntime {
         const result = await this.runCampaign(latest.id);
         return { action, ...result, ...this.projectView() };
       }
+      const selected = this.#activeProject()?.activePlan?.targetChannels ?? ["maps", "web"];
+      if (!selected.includes("maps") && !selected.includes("web"))
+        return {
+          action,
+          note: `Channel tercentang (${selected.join(", ")}) dikerjakan dari daftar akun di Database, karena butuh pilihan grup, kontak, atau jalur manual. Jalankan mengawasi batchnya di sini sesudah campaign dibuat.`,
+          ...this.projectView(),
+        };
       const job = await this.scrapeStart({ kind: "maps", preview: false });
       return {
         action,

@@ -599,3 +599,38 @@ test("Jalankan detail batch penerima status hasil riwayat, update Database otoma
   const stopped = await rt.projectRunControl("stop");
   assert.equal(stopped.run.campaignState, "done");
 });
+
+test("tahap Target rekomendasi channel status akun scrape umum jujur pilihan tersimpan", async () => {
+  const { rt } = await runtime();
+  const created = await rt.createProject();
+  const view = rt.projectView();
+  const maps = view.targets.find((t) => t.id === "maps");
+  const web = view.targets.find((t) => t.id === "web");
+  const wa = view.targets.find((t) => t.id === "whatsapp_group");
+  const ig = view.targets.find((t) => t.id === "instagram");
+  const li = view.targets.find((t) => t.id === "linkedin");
+  assert.equal(maps.recommended, true);
+  assert.equal(maps.generalScrape, true);
+  assert.match(maps.generalNote, /OpenStreetMap/);
+  assert.equal(web.generalScrape, true);
+  assert.match(web.generalNote, /robots/);
+  assert.equal(wa.needsAccount, true);
+  assert.equal(wa.connected, false);
+  assert.equal(wa.generalScrape, false);
+  assert.equal(ig.generalScrape, false);
+  assert.match(ig.generalNote, /Apify/);
+  assert.match(li.generalNote, /tidak pernah meminta linkedin/);
+  assert.deepEqual(view.project.plan.targetChannels, ["maps", "web"]);
+  const plan = structuredClone(view.project.draftPlan);
+  plan.targetChannels = ["whatsapp_group"];
+  await rt.saveProject(created.activeProjectId, plan);
+  assert.deepEqual(rt.projectView().project.plan.targetChannels, ["whatsapp_group"]);
+  assert.equal(rt.projectView().targets.find((t) => t.id === "whatsapp_group").selected, true);
+  await rt.approveProject(created.activeProjectId, { agree: true });
+  const run = await rt.projectRunControl("start");
+  assert.match(run.note, /whatsapp_group/);
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, /2\. Target, cari leads di mana/);
+  assert.match(ui, /"Tujuan","Target","Skenario","Tinjau","Jalankan"/);
+  assert.match(ui, /data-proj-target/);
+});
