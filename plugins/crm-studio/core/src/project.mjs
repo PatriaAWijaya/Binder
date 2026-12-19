@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 
 export const MIN_ACTIVE_SCENARIOS = 3;
 export const MAX_SCENARIOS = 20;
+export const MAX_NEW_SCENARIOS = 10;
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 export const DEFAULT_GUARDRAIL =
   "Pesan hanya terkirim sesudah persetujuan saya. Lead yang berhenti atau opt out tidak dikirimi lagi.";
@@ -18,56 +19,72 @@ const GUARDRAIL = DEFAULT_GUARDRAIL;
 
 export const GOAL_TEMPLATES = Object.freeze({
   pelanggan: {
-    label: "Cari pelanggan",
-    desc: "Temukan calon pembeli, sapa, lalu kejar sampai closing.",
-    projectName: "Pelanggan Baru Surabaya",
-    targetResult: "15 pelanggan baru",
+    label: "Cari Leads Baru",
+    desc: "Temukan lead baru yang cocok, sapa, lalu tindak lanjuti.",
+    projectName: "Cari Leads Baru Surabaya",
+    targetResult: "100 leads baru yang cocok",
     who: "Pemilik usaha kecil dan menengah",
     area: "Surabaya dan sekitarnya",
     brief:
       "Latar belakang: Usaha kami membantu pemilik usaha kecil menaikkan penjualan lewat brand yang lebih dipercaya.\nProduk atau program: Konsultasi brand 15 menit, gratis, tanpa kewajiban membeli.\nKeunggulan: Pengalaman lebih dari 20 tahun di brand dan komunitas, bahasa sederhana, contoh nyata dari usaha lokal.\nSiapa sasaran dan masalah mereka: Pemilik usaha kecil dan menengah di Surabaya yang penjualannya datar dan promosinya tidak konsisten.\nPenawaran: Konsultasi gratis 15 menit, sesudah itu penawaran paket pendampingan bila cocok.\nBatasan yang tidak boleh dilanggar: Jangan menjanjikan penjualan pasti naik. Jangan menekan. Berhenti bila menolak.\nNada bicara: Hangat, singkat, seperti ngobrol, tanpa istilah teknis.\nClosing dianggap berhasil bila: Lead setuju jadwal konsultasi dan hadir.",
     summary: {
-      goal: "Mendapatkan 15 pelanggan baru lewat konsultasi brand gratis 15 menit.",
+      goal: "Mendapatkan 100 leads baru yang cocok dan siap ditindaklanjuti.",
       audience: "Pemilik usaha kecil dan menengah di Surabaya, penjualan datar, promosi tidak konsisten.",
       offer: "Konsultasi brand gratis 15 menit, tanpa kewajiban membeli.",
       limits: "Tanpa janji penjualan pasti. Tanpa tekanan. Berhenti bila menolak.",
     },
   },
   donatur: {
-    label: "Kumpulkan donatur",
-    desc: "Temukan calon donatur, bangun percaya, ajak berdonasi.",
-    projectName: "Donatur Program Kebaikan",
-    targetResult: "50 donatur baru",
-    who: "Profesional dan pemilik usaha yang peduli sosial",
+    label: "Kumpulkan Prospek",
+    desc: "Kumpulkan prospek yang cocok dan punya kebutuhan nyata.",
+    projectName: "Kumpulkan Prospek Surabaya",
+    targetResult: "50 prospek berkualitas",
+    who: "Pemilik usaha dan pengambil keputusan yang punya kebutuhan nyata",
     area: "Jawa Timur",
     brief:
-      "Latar belakang: Program kebaikan untuk anak yatim dan keluarga dhuafa di Jawa Timur.\nProduk atau program: Donasi bulanan mulai nominal kecil, laporan penyaluran berkala.\nKeunggulan: Penyaluran terdokumentasi, laporan foto dan cerita penerima, lembaga tepercaya.\nSiapa sasaran dan masalah mereka: Profesional dan pemilik usaha yang ingin berdonasi tetapi ragu penyalurannya.\nPenawaran: Mulai donasi bulanan, bisa berhenti kapan saja.\nBatasan yang tidak boleh dilanggar: Jangan memakai foto penerima tanpa izin. Jangan menjanjikan pahala dengan angka pasti.\nNada bicara: Lembut, jujur, tidak memaksa.\nClosing dianggap berhasil bila: Donatur menyelesaikan donasi pertama.",
+      "Latar belakang: Kami membutuhkan daftar prospek yang benar benar cocok, bukan sekadar banyak nama.\nProduk atau program: Penawaran utama yang jelas manfaat, harga awal, dan langkah berikutnya.\nKeunggulan: Pengalaman nyata, bukti hasil, bahasa sederhana, dan tindak lanjut yang rapi.\nSiapa sasaran dan masalah mereka: Pemilik usaha dan pengambil keputusan yang punya kebutuhan nyata tetapi belum menemukan solusi yang dipercaya.\nPenawaran: Konsultasi singkat atau materi pengantar yang membantu prospek menilai kecocokan.\nBatasan yang tidak boleh dilanggar: Jangan mengarang kebutuhan prospek. Jangan menekan. Berhenti bila menolak.\nNada bicara: Hangat, singkat, jelas, tanpa istilah teknis.\nClosing dianggap berhasil bila: Prospek masuk daftar berkualitas dan setuju ditindaklanjuti.",
     summary: {
-      goal: "Mendapatkan 50 donatur baru untuk program kebaikan.",
-      audience: "Profesional dan pemilik usaha di Jawa Timur yang ragu soal penyaluran donasi.",
-      offer: "Donasi bulanan nominal kecil, laporan penyaluran berkala, bisa berhenti kapan saja.",
-      limits: "Foto penerima hanya dengan izin. Tanpa janji pahala berangka pasti.",
+      goal: "Mengumpulkan 50 prospek berkualitas yang setuju ditindaklanjuti.",
+      audience: "Pemilik usaha dan pengambil keputusan dengan kebutuhan nyata.",
+      offer: "Konsultasi singkat atau materi pengantar untuk menilai kecocokan.",
+      limits: "Tanpa mengarang kebutuhan. Tanpa tekanan. Berhenti bila menolak.",
     },
   },
   peserta: {
-    label: "Follow up peserta",
-    desc: "Ingatkan peserta, jawab minat, pastikan hadir atau selesai.",
-    projectName: "Follow Up Peserta Webinar",
-    targetResult: "80 peserta hadir",
-    who: "Pendaftar webinar yang belum konfirmasi",
-    area: "Semua pendaftar online",
+    label: "Follow Up Prospek",
+    desc: "Tindak lanjuti prospek, jawab minat, jaga percakapan tetap jalan.",
+    projectName: "Follow Up Prospek",
+    targetResult: "80 prospek membalas atau lanjut ke langkah berikutnya",
+    who: "Prospek yang sudah masuk tetapi belum mengambil langkah berikutnya",
+    area: "Semua prospek yang sudah tersimpan",
     brief:
-      "Latar belakang: Webinar gratis untuk pemilik usaha, pendaftaran sudah masuk tetapi banyak yang belum konfirmasi.\nProduk atau program: Webinar 90 menit, materi praktis, sesi tanya jawab.\nKeunggulan: Pembicara praktisi, contoh langsung, rekaman untuk yang hadir.\nSiapa sasaran dan masalah mereka: Pendaftar yang sibuk dan mudah lupa jadwal.\nPenawaran: Konfirmasi hadir, pengingat sebelum acara, rekaman sesudahnya.\nBatasan yang tidak boleh dilanggar: Maksimal tiga pengingat. Berhenti bila minta berhenti.\nNada bicara: Ramah dan membantu, tidak menggurui.\nClosing dianggap berhasil bila: Peserta konfirmasi dan hadir saat webinar.",
+      "Latar belakang: Prospek sudah masuk tetapi banyak yang belum membalas atau belum mengambil langkah berikutnya.\nProduk atau program: Penawaran utama dengan langkah berikutnya yang mudah dipilih.\nKeunggulan: Tindak lanjut personal, jawaban cepat, dan pengingat yang tidak mengganggu.\nSiapa sasaran dan masalah mereka: Prospek yang sibuk, ragu, atau lupa, tetapi masih punya kebutuhan yang relevan.\nPenawaran: Bantuan memilih jadwal, menjawab pertanyaan, atau menerima ringkasan penawaran.\nBatasan yang tidak boleh dilanggar: Maksimal tiga follow up. Berhenti bila minta berhenti. Jangan mengulang pesan yang sama.\nNada bicara: Ramah, membantu, singkat, tidak menggurui.\nClosing dianggap berhasil bila: Prospek membalas, memilih jadwal, atau lanjut ke langkah berikutnya.",
     summary: {
-      goal: "Memastikan 80 peserta hadir di webinar.",
-      audience: "Pendaftar webinar yang belum konfirmasi dan mudah lupa jadwal.",
-      offer: "Konfirmasi hadir, pengingat, dan rekaman untuk yang hadir.",
-      limits: "Maksimal tiga pengingat. Berhenti bila minta berhenti.",
+      goal: "Membuat 80 prospek membalas atau lanjut ke langkah berikutnya.",
+      audience: "Prospek tersimpan yang belum membalas atau belum mengambil langkah berikutnya.",
+      offer: "Bantuan memilih jadwal, menjawab pertanyaan, atau menerima ringkasan penawaran.",
+      limits: "Maksimal tiga follow up. Berhenti bila minta berhenti. Tanpa pengulangan pesan yang sama.",
+    },
+  },
+  konversi: {
+    label: "Konversi Prospek Untuk Action",
+    desc: "Ubah minat prospek menjadi action yang jelas.",
+    projectName: "Konversi Prospek Untuk Action",
+    targetResult: "30 prospek melakukan action",
+    who: "Prospek yang sudah tertarik tetapi belum melakukan action",
+    area: "Semua prospek aktif yang sudah tersimpan",
+    brief:
+      "Latar belakang: Prospek sudah mengenal penawaran dan menunjukkan minat, tetapi belum melakukan action yang diharapkan.\nProduk atau program: Penawaran utama dengan satu action yang jelas, misalnya memilih jadwal, mengisi formulir, mencoba layanan, atau menyelesaikan pembayaran.\nKeunggulan: Langkah action mudah, bantuan personal, bukti nyata, dan jawaban cepat atas keraguan.\nSiapa sasaran dan masalah mereka: Prospek yang tertarik tetapi ragu soal manfaat, biaya, waktu, atau langkah berikutnya.\nPenawaran: Satu action utama yang spesifik, batas waktu yang jujur bila ada, dan bantuan sampai action selesai.\nBatasan yang tidak boleh dilanggar: Jangan membuat urgensi palsu. Jangan menjanjikan hasil pasti. Berhenti bila menolak atau opt out.\nNada bicara: Jelas, hangat, percaya diri, satu ajakan pada satu waktu.\nClosing dianggap berhasil bila: Prospek menyelesaikan action utama dan hasilnya tercatat.",
+    summary: {
+      goal: "Membuat 30 prospek menyelesaikan satu action utama.",
+      audience: "Prospek aktif yang sudah tertarik tetapi belum melakukan action.",
+      offer: "Satu action spesifik yang mudah dilakukan, dengan bantuan personal sampai selesai.",
+      limits: "Tanpa urgensi palsu. Tanpa janji hasil pasti. Berhenti bila menolak atau opt out.",
     },
   },
   sendiri: {
-    label: "Buat sendiri",
-    desc: "Tulis tujuan Anda sendiri dari nol.",
+    label: "Buat Skenario Baru",
+    desc: "Tulis tujuan dan skenario Anda sendiri dari nol.",
     projectName: "",
     targetResult: "",
     who: "",
@@ -78,7 +95,102 @@ export const GOAL_TEMPLATES = Object.freeze({
 });
 export const PROJECT_GOAL_TEMPLATES = GOAL_TEMPLATES;
 
-export function defaultScenarios() {
+export function defaultScenarios(goal = "") {
+  if (goal === "konversi") {
+    return [
+      {
+        id: "konversi-tertarik",
+        active: true,
+        custom: false,
+        label: "Ajak action saat tertarik",
+        desc: "Minat prospek diarahkan ke satu action utama.",
+        trigger: "interested",
+        customTrigger: "",
+        extraCondition: "",
+        action: "draft",
+        customAction: "",
+        score: 70,
+        days: 2,
+        campaign: "",
+        audience: "Prospek aktif yang belum melakukan action",
+        message: "Jawab minatnya, lalu ajak satu action utama yang paling mudah dilakukan sekarang.",
+        guardrail: GUARDRAIL,
+      },
+      {
+        id: "konversi-siap",
+        active: true,
+        custom: false,
+        label: "Kejar prospek siap action",
+        desc: "Nilai keseriusan 70 ke atas dibantu sampai action selesai.",
+        trigger: "score",
+        customTrigger: "",
+        extraCondition: "",
+        action: "task",
+        customAction: "",
+        score: 70,
+        days: 2,
+        campaign: "",
+        audience: "Kelompok Serius saja",
+        message: "Hubungi hari ini, bantu pilih langkah action dan selesaikan hambatannya.",
+        guardrail: GUARDRAIL,
+      },
+      {
+        id: "konversi-ragu",
+        active: true,
+        custom: true,
+        label: "Bantu prospek yang ragu",
+        desc: "Keraguan dijawab sebelum ajakan action diulang.",
+        trigger: "custom",
+        customTrigger: "prospek bertanya manfaat, biaya, waktu, atau cara memulai",
+        extraCondition: "",
+        action: "custom",
+        customAction:
+          "buat tugas untuk saya periksa lalu siapkan draf jawaban yang menjawab keraguan dan menawarkan satu action",
+        score: 70,
+        days: 2,
+        campaign: "",
+        audience: "Prospek aktif yang belum melakukan action",
+        message: "Jawab satu keraguan utama dengan bukti nyata, jangan menekan.",
+        guardrail: GUARDRAIL,
+      },
+      {
+        id: "konversi-diam",
+        active: true,
+        custom: false,
+        label: "Ingatkan yang belum action",
+        desc: "Diam 2 hari masuk kampanye pengingat action.",
+        trigger: "silent",
+        customTrigger: "",
+        extraCondition: "",
+        action: "campaign",
+        customAction: "",
+        score: 70,
+        days: 2,
+        campaign: "Konversi Prospek",
+        audience: "Prospek aktif yang belum melakukan action",
+        message: "Ingatkan manfaat utamanya dan beri satu tautan atau pilihan action yang jelas.",
+        guardrail: GUARDRAIL,
+      },
+      {
+        id: "konversi-hasil",
+        active: true,
+        custom: true,
+        label: "Catat hasil action",
+        desc: "Action selesai atau penolakan menghentikan follow up.",
+        trigger: "custom",
+        customTrigger: "prospek sudah menyelesaikan action atau menyatakan tidak lanjut",
+        extraCondition: "",
+        action: "custom",
+        customAction: "buat tugas mencatat hasil action dan hentikan follow up konversi untuk prospek itu",
+        score: 70,
+        days: 2,
+        campaign: "",
+        audience: "Semua lead project ini",
+        message: "Catat hasil akhirnya agar prospek tidak diingatkan lagi.",
+        guardrail: GUARDRAIL,
+      },
+    ];
+  }
   return [
     {
       id: "sapa",
@@ -176,7 +288,7 @@ export const DEFAULT_SCENARIOS = Object.freeze(defaultScenarios());
 
 function text(value, max = 500) {
   return String(value ?? "")
-    .replace(/\u0000/g, "")
+    .replaceAll("\u0000", "")
     .trim()
     .slice(0, max);
 }
@@ -194,7 +306,7 @@ function templatePlan(goal) {
     links: [],
     allowLinks: false,
     summary: { ...template.summary },
-    scenarios: defaultScenarios(),
+    scenarios: defaultScenarios(goal),
   };
 }
 
@@ -219,6 +331,7 @@ export function normalizeScenario(input = {}, index = 0) {
     id: text(input.id, 120) || `skenario-${index + 1}`,
     active: input.active !== false,
     custom: Boolean(input.custom) || trigger === "custom" || action === "custom",
+    userCreated: Boolean(input.userCreated),
     label: text(input.label, 160),
     desc: text(input.desc, 300),
     trigger,
@@ -259,9 +372,7 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
   const base = basePlan ? structuredClone(basePlan) : templatePlan(goal);
   // A goal change with no other fields means the template for that goal.
   const onlyGoal =
-    !basePlan &&
-    Object.keys(source).every((key) => key === "goal" || source[key] == null) &&
-    source.goal;
+    !basePlan && Object.keys(source).every((key) => key === "goal" || source[key] == null) && source.goal;
   const merged = onlyGoal ? base : { ...base, ...source, goal };
   const summarySource = source.summary && typeof source.summary === "object" ? source.summary : {};
   const summaryBase = base.summary ?? { goal: "", audience: "", offer: "", limits: "" };
@@ -283,7 +394,7 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
     who: text(merged.who, 300),
     area: text(merged.area, 300),
     brief: String(merged.brief ?? "")
-      .replace(/\u0000/g, "")
+      .replaceAll("\u0000", "")
       .slice(0, 20000),
     attachments: (attachmentsSource ?? []).map(normalizeAttachment),
     links: (linksSource ?? []).map((link) => ({
@@ -334,9 +445,7 @@ export function scenarioSafetyError(scenario) {
   if (
     scenario.action === "custom" &&
     /(kirim|mengirim)/.test(String(scenario.customAction ?? "").toLowerCase()) &&
-    !/(persetujuan|setujui|cek dulu|diperiksa)/.test(
-      `${scenario.customAction} ${scenario.guardrail}`.toLowerCase(),
-    )
+    !/(persetujuan|setujui|cek dulu|diperiksa)/.test(`${scenario.customAction} ${scenario.guardrail}`.toLowerCase())
   )
     return "Aturan ditolak. Tindakan mengirim harus menyebut persetujuan atau pemeriksaan Anda dulu.";
   return "";
@@ -348,6 +457,12 @@ export function validateProjectPlan(plan, { approve = false } = {}) {
     throw projectError(
       "project_scenarios_max",
       `Maksimal ${MAX_SCENARIOS} kartu skenario. Hapus satu kartu dulu untuk menambah.`,
+    );
+  const newScenarios = scenarios.filter((scenario) => scenario.userCreated).length;
+  if (newScenarios > MAX_NEW_SCENARIOS)
+    throw projectError(
+      "project_scenarios_new_max",
+      `Maksimal ${MAX_NEW_SCENARIOS} skenario baru buatan Anda. Hapus satu skenario baru dulu untuk menambah.`,
     );
   const active = scenarios.filter((scenario) => scenario.active !== false).length;
   if (active < MIN_ACTIVE_SCENARIOS)
@@ -366,7 +481,7 @@ export function validateProjectPlan(plan, { approve = false } = {}) {
     } catch {
       url = null;
     }
-    if (!url || url.protocol !== "https:")
+    if (url?.protocol !== "https:")
       throw projectError("project_plan_invalid", "Link data pendukung harus alamat https yang benar.");
   }
   for (const attachment of plan.attachments ?? []) {
@@ -382,14 +497,12 @@ export function validateProjectPlan(plan, { approve = false } = {}) {
       "Lengkapi nama project, target hasil, siapa yang dicari, dan wilayah dulu.",
     );
   for (const scenario of scenarios) {
-    if (!scenario.label)
-      throw projectError("project_plan_invalid", "Beri nama kartu dulu agar mudah dikenali.");
+    if (!scenario.label) throw projectError("project_plan_invalid", "Beri nama kartu dulu agar mudah dikenali.");
     if (scenario.trigger === "custom" && !scenario.customTrigger)
       throw projectError("project_plan_invalid", "Tulis kondisi bebas Anda pada bagian Jika.");
     if (scenario.action === "custom" && !scenario.customAction)
       throw projectError("project_plan_invalid", "Tulis tindakan bebas Anda pada bagian Maka.");
-    if (!scenario.audience)
-      throw projectError("project_plan_invalid", "Tulis untuk siapa aturan ini berlaku.");
+    if (!scenario.audience) throw projectError("project_plan_invalid", "Tulis untuk siapa aturan ini berlaku.");
     if (!scenario.guardrail)
       throw projectError(
         "project_plan_invalid",
@@ -400,13 +513,50 @@ export function validateProjectPlan(plan, { approve = false } = {}) {
 }
 
 const DOC_EXTS = new Set([
-  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "rtf", "odt", "ods", "odp",
+  "pdf",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "ppt",
+  "pptx",
+  "txt",
+  "md",
+  "csv",
+  "rtf",
+  "odt",
+  "ods",
+  "odp",
 ]);
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif", "avif"]);
 const VIDEO_EXTS = new Set(["mp4", "mov", "webm", "mkv", "avi", "m4v"]);
 const BLOCKED_EXTS = new Set([
-  "exe", "bat", "cmd", "sh", "ps1", "msi", "dll", "com", "scr", "jar", "html", "htm", "svg", "js", "mjs",
-  "php", "py", "rb", "pl", "app", "dmg", "pkg", "deb", "rpm", "apk", "ipa",
+  "exe",
+  "bat",
+  "cmd",
+  "sh",
+  "ps1",
+  "msi",
+  "dll",
+  "com",
+  "scr",
+  "jar",
+  "html",
+  "htm",
+  "svg",
+  "js",
+  "mjs",
+  "php",
+  "py",
+  "rb",
+  "pl",
+  "app",
+  "dmg",
+  "pkg",
+  "deb",
+  "rpm",
+  "apk",
+  "ipa",
 ]);
 const MIME_KIND = new Map([
   ["application/pdf", ["doc", "pdf"]],
@@ -503,8 +653,7 @@ export function ensureLegacyProject(data, now = Date.now(), makeId = () => rando
       project.updatedAt ??= now;
     }
     if (!data.projects.some((project) => project.id === data.activeProjectId))
-      data.activeProjectId =
-        data.projects.find((project) => project.approved)?.id ?? data.projects[0].id;
+      data.activeProjectId = data.projects.find((project) => project.approved)?.id ?? data.projects[0].id;
     return false;
   }
   const hasExisting =

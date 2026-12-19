@@ -110,7 +110,7 @@ test("capability catalog covers all channels honestly", () => {
   // Unconnected accounts start collapsed: red status, chevron head, hidden body.
   assert.ok(html.includes("data-acct-toggle"));
   assert.ok(html.includes('aria-expanded="false"'));
-  assert.ok(html.includes(".acct-status.off{color:#ff9d9d}"));
+  assert.ok(html.includes(".acct-status.off{color:var(--err)}"));
   assert.ok(html.includes("acct-body"));
   assert.ok(html.includes("body.hidden=open"));
   // Regression 18 Dec 2026: esc was spliced into maskPhoneUi, so Database
