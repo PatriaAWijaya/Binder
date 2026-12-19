@@ -769,7 +769,7 @@ function projApplyPayload(r,forcePlan){
     if(found&&(!project||project.id!==activeId))project=found;
   }
   var locked=typeof r.locked==="boolean"?r.locked:(project?!(project.approved===true||String(project.status||"")==="approved"||String(project.status||"")==="revision"):true);
-  projectState={projects:projects,activeProjectId:activeId,project:project,locked:locked,counts:r.counts||prev.counts||{}};
+  projectState={projects:projects,activeProjectId:activeId,project:project,locked:locked,counts:r.counts||prev.counts||{},targets:Array.isArray(r.targets)?r.targets:(prev.targets||[]),run:r.run||prev.run||null,campaignLocked:typeof r.campaignLocked==="boolean"?r.campaignLocked:locked,massSendLocked:typeof r.massSendLocked==="boolean"?r.massSendLocked:locked};
   projectLock=locked;
   if(forcePlan||!projectPlan||!projectDirty){
     var raw=project?(project.draftPlan||project.plan||project.activePlan||null):null;
@@ -1000,23 +1000,30 @@ function projTargetHtml(){
   var rows=targets.map(function(t){
     var account=t.needsAccount?(t.connected?'<span class="stage-pill">Akun tertaut'+(t.accountLabel?" · "+esc(t.accountLabel):"")+'</span>':'<span class="stage-pill">Belum tertaut</span>'):'<span class="stage-pill">Tanpa akun</span>';
     return '<div class="proj-target"><label class="proj-agree"><input type="checkbox" data-proj-target="'+esc(t.id)+'"'+(selected.has(t.id)?" checked":"")+'><span><b>'+esc(t.name)+"</b>"+(t.recommended?' <span class="proj-tag">Rekomendasi sistem</span>':"")+"</span></label>"+
-    "<p>"+esc(t.reason)+"</p><p>"+account+"</p>"+
-    '<p class="muted"><b>'+(t.generalScrape?"Scrape umum bisa":"Scrape umum tidak bisa")+'.</b> '+esc(t.generalNote)+"</p></div>";
+    "<p><b>Alasan:</b> "+esc(t.reason)+"</p>"+
+    "<p><b>Perkiraan hasil:</b> "+esc(t.estimate||"-")+"</p>"+
+    "<p>"+account+"</p>"+
+    '<p class="muted"><b>'+(t.generalScrape?"Scrape umum bisa, tanpa API, tanpa Apify, tanpa konektor lain":"Scrape umum tidak bisa")+'.</b> '+esc(t.generalNote)+"</p>"+
+    "<p><b>Syarat:</b> "+esc(t.requirement||"-")+"</p></div>";
   }).join("");
+  if(!targets.length)rows='<p class="err" role="alert">Daftar channel belum termuat. Tekan Muat ulang daftar channel.</p><div class="proj-actions"><button type="button" class="plain" id="projReloadTargets">Muat ulang daftar channel</button></div>';
   return '<section class="card proj-card"><h2>2. Target, cari leads di mana?</h2>'+
   '<p class="muted">Rekomendasi dari brief Anda: '+esc(projectPlan.who||"sasaran")+" di "+esc(projectPlan.area||"wilayah")+'. Centang channel yang akan dikerjakan. Jalankan hanya mengerjakan channel tercentang.</p>'+
+  '<p><b id="projTargetCount">'+selected.size+' channel tercentang.</b> Minimal satu channel untuk lanjut.</p>'+
   rows+
+  '<p class="err" id="projTargetErr" role="alert" hidden></p>'+
   '<div class="proj-actions"><button type="button" class="plain" id="projBackTarget">Kembali</button>'+
   '<button type="button" class="plain" id="projSaveDraftTarget">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projToScenarios">Lanjut ke skenario</button></div></section>';
 }
 function wireProjectTarget(){
   document.querySelectorAll("[data-proj-target]").forEach(function(b){
-    b.addEventListener("change",function(){projCollect();projMarkDirty()});
+    b.addEventListener("change",function(){projCollect();projMarkDirty();var c=$("projTargetCount");if(c)c.textContent=(projectPlan.targetChannels||[]).length+" channel tercentang.";var e=$("projTargetErr");if(e)e.hidden=true});
   });
+  var reload=$("projReloadTargets");if(reload)reload.onclick=async function(){await fetchProjectState(false);paintProject()};
   var back=$("projBackTarget");if(back)back.onclick=function(){projGoStep(1)};
   var save=$("projSaveDraftTarget");if(save)save.onclick=async function(){if(await projSaveDraft(true))paintProject()};
-  var next=$("projToScenarios");if(next)next.onclick=function(){projGoStep(3)};
+  var next=$("projToScenarios");if(next)next.onclick=function(){projCollect();if(!(projectPlan.targetChannels||[]).length){var e=$("projTargetErr");if(e){e.textContent="Centang minimal satu channel target dulu.";e.hidden=false}setProjMsg("Centang minimal satu channel target dulu.","err");return}projGoStep(3)};
 }
 function projStep2Html(){
   var p=projectPlan,active=projActiveScenarios().length,priority=0;
@@ -1064,7 +1071,7 @@ function projSummaryBlocksHtml(plan){
     ["Data pendukung",support],
     ["Yang dipahami sistem",esc("Tujuan: "+p.summary.goal+" Sasaran: "+p.summary.audience+" Penawaran: "+p.summary.offer+" Batasan: "+p.summary.limits)],
     ["Siapa yang dicari",esc(p.who)+" di "+esc(p.area)+". Kriteria ini menjadi dasar scrape dan memilah kandidat."],
-    ["Channel target",esc(((p.targetChannels||["maps","web"]).join(", ")))+". Jalankan hanya mengerjakan channel tercentang."],
+    ["Channel target",esc(((p.targetChannels||["maps","web"]).map(function(id){var t=((projectState&&projectState.targets)||[]).filter(function(x){return x.id===id})[0];return t?t.name:id}).join(", ")))+". Jalankan hanya mengerjakan channel tercentang."],
     ["Nilai keseriusan","Serius 7 ke atas dikejar hari ini. Mungkin 4 sampai 6 disapa. Dingin di bawah 4 dipantau, tidak dikejar."],
     ["Kelompok kandidat","Kandidat dipilah menjadi Serius, Mungkin, dan Dingin. Yang dobel, tidak cocok, atau tanpa nomor dibuang."],
     ["Urutan prioritas skenario",priority],

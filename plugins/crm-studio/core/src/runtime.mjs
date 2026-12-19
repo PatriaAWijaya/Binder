@@ -881,6 +881,20 @@ export class CrmRuntime {
         "Tidak bisa scrape umum yang sah tanpa aplikasi developer dan audit, atau Apify.",
       ],
     ];
+    const detail = {
+      maps: ["Puluhan usaha per wilayah dan kategori, tergantung kelengkapan OpenStreetMap.", "Tidak ada syarat. Isi kategori dan wilayah dari brief."],
+      web: ["Tergantung situs publik yang ditemukan, kontak hanya bila diterbitkan.", "URL publik. Force melewati robots hanya dengan persetujuan risiko Anda."],
+      whatsapp_group: ["Seluruh anggota grup sendiri yang dipilih, nama tersimpan ikut terbaca.", "WhatsApp tertaut dan grup milik atau diikuti Anda, dasar izin jelas."],
+      whatsapp_contacts: ["Kontak tersimpan di luar grup pada akun Anda.", "WhatsApp tertaut."],
+      google: ["Hasil Places untuk kategori dan wilayah sasaran.", "Kunci Places API dan billing, atau Apify. Tanpa itu pakai Maps dan web crawler."],
+      google_contacts: ["Kontak Google Anda sendiri beserta labelnya.", "Google tertaut dan izin Kontak disetujui."],
+      telegram: ["Grup, channel, dan kontak yang berinteraksi dengan bot Anda.", "Token bot Telegram terisi."],
+      instagram: ["Akun bisnis dan kreator, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
+      facebook: ["Page dan komunitas, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
+      threads: ["Akun Threads, hanya lewat jalur resmi atau Apify.", "Aplikasi Meta dan review, atau token Apify."],
+      linkedin: ["Profesional dan perusahaan dari hasil manual Anda.", "Bookmarklet manual di browser Anda, lalu impor CSV."],
+      tiktok: ["Kreator TikTok, hanya lewat jalur resmi atau Apify.", "Aplikasi developer dan audit, atau token Apify."],
+    };
     const selected = new Set(plan.targetChannels ?? ["maps", "web"]);
     return defs.map(([id, name, recommended, reason, accountChannel, generalNote]) => {
       const account = accountChannel ? linked(accountChannel) : null;
@@ -894,6 +908,8 @@ export class CrmRuntime {
         accountLabel: account ? account.name : null,
         generalScrape: id === "maps" || id === "web",
         generalNote,
+        estimate: detail[id]?.[0] ?? "",
+        requirement: detail[id]?.[1] ?? "",
         selected: selected.has(id),
       };
     });

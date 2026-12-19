@@ -633,4 +633,11 @@ test("tahap Target rekomendasi channel status akun scrape umum jujur pilihan ter
   assert.match(ui, /2\. Target, cari leads di mana/);
   assert.match(ui, /"Tujuan","Target","Skenario","Tinjau","Jalankan"/);
   assert.match(ui, /data-proj-target/);
+  assert.equal(view.targets.length, 12);
+  for (const t of view.targets) {
+    assert.ok(t.reason && t.estimate && t.requirement && t.generalNote, t.id);
+  }
+  assert.match(ui, /targets:Array\.isArray\(r\.targets\)/);
+  assert.match(ui, /Perkiraan hasil/);
+  assert.match(ui, /Centang minimal satu channel target dulu/);
 });
