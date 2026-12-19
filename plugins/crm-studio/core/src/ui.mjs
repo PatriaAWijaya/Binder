@@ -4,7 +4,8 @@
 // data arrays, never UI colour or labels. No dummy rows: empty stays
 // empty. Status text is plain Indonesian, never raw backend codes.
 const style = `
-:root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#5f5f5f;--field-line:#767676;--input:#171717;--rail:#0d0d0d;--out:#33506e;--primary:#7fb8e8;--save:#f2b8c6;--save-text:#3d0a14;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1}
+:root{color-scheme:dark;--canvas:#101010;--card:#2b2b2b;--pane:#1c1c1c;--line:#5f5f5f;--field-line:#767676;--input:#171717;--rail:#0d0d0d;--out:#33506e;--on-out:#ffffff;--primary:#7fb8e8;--primary-text:#101010;--save:#f2b8c6;--save-hover:#f6c9d4;--save-disabled:#4a3a40;--save-disabled-text:#e8d5da;--save-text:#3d0a14;--text:#f5f5f7;--muted:#b4b4ba;--accent:#a5d8ff;--cold:#8fb8e8;--warm:#f2c48d;--hot:#e8a0a0;--tunda:#c9b8e8;--blokir:#9a9a9a;--invalid:#d8d8d8;--ok:#a8e6cf;--err:#ffb3c1;--surface-2:#353535;--surface-3:#3b3b3b;--surface-soft:#262626;--surface-blue:#262d36;--surface-green:#22382a;--surface-warn:#3a3324;--warn-text:#ffe1ae;--green-line:#4d6b4d;--scroll-track:#171717;--scroll-thumb:#8a8a92;--scroll-thumb-hover:#b4b4ba;--danger-bg:#5a232b;--danger-line:#e8a0a0;--danger-text:#ffd7de;--success-bg:#1f4632;--success-line:#8fd0a8;--success-text:#c9f2d8;--inverse-bg:#f5f5f7;--inverse-text:#101010;--plan-top:#22344a;--plan-top-text:#c7d8ee;--shadow:rgba(0,0,0,.45);--stage-text:#101010}
+html[data-theme="light"]{color-scheme:light;--canvas:#f2f2f7;--card:#f7f7fa;--pane:#ffffff;--line:#c7c7cc;--field-line:#8e8e93;--input:#ffffff;--rail:#ececf1;--out:#dbeafe;--on-out:#102a43;--primary:#005fb8;--primary-text:#ffffff;--save:#f7c8d3;--save-hover:#f3b3c4;--save-disabled:#e5e5ea;--save-disabled-text:#636366;--save-text:#5c1020;--text:#1c1c1e;--muted:#5f5f66;--accent:#005fb8;--cold:#005fb8;--warm:#9a5b00;--hot:#b42318;--tunda:#6941c6;--blokir:#5f5f66;--invalid:#3a3a3c;--ok:#137547;--err:#b42318;--surface-2:#ececf1;--surface-3:#e2e2e8;--surface-soft:#f2f2f7;--surface-blue:#e8f1fc;--surface-green:#e6f4ea;--surface-warn:#fff4d6;--warn-text:#7a4a00;--green-line:#8fbc94;--scroll-track:#ececf1;--scroll-thumb:#8e8e93;--scroll-thumb-hover:#636366;--danger-bg:#fde8e8;--danger-line:#d92d20;--danger-text:#8f1d14;--success-bg:#e6f4ea;--success-line:#2e7d4f;--success-text:#14532d;--inverse-bg:#1c1c1e;--inverse-text:#ffffff;--plan-top:#e8f1fc;--plan-top-text:#334155;--shadow:rgba(0,0,0,.18);--stage-text:#101010}
 *{box-sizing:border-box}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;margin:0;background:var(--canvas);color:var(--text);display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:72px minmax(0,1fr);grid-template-areas:"rail head" "rail main";height:100vh;height:100dvh}
@@ -15,14 +16,14 @@ header h1{font-size:32px;margin:0;font-weight:700}
 nav{grid-area:rail;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--rail);position:relative;z-index:20}
 nav button{position:relative;width:48px;height:48px;min-width:48px;min-height:48px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 nav button svg{width:24px;height:24px;flex:none}
-nav button:hover{background:#1c1c1c;color:var(--text)}
+nav button:hover{background:var(--pane);color:var(--text)}
 nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--text)}
 nav button.active{background:var(--card);border-color:var(--line);color:var(--accent)}
 nav button.active::before{content:"";position:absolute;left:-9px;top:12px;width:3px;height:24px;border-radius:2px;background:var(--accent)}
 nav button.locked{opacity:.45}
-nav .lock{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#0d0d0d;display:flex;align-items:center;justify-content:center}
+nav .lock{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:var(--rail);display:flex;align-items:center;justify-content:center}
 nav .lock svg{width:10px;height:10px}
-nav .tip{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;transform:translateY(-50%) translateX(-4px);background:#2b2b2b;border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+nav .tip{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;transform:translateY(-50%) translateX(-4px);background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 24px var(--shadow)}
 nav button:hover .tip,nav button:focus-visible .tip{opacity:1;transform:translateY(-50%) translateX(0)}
 nav .spacer{flex:1}
 main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px);min-height:0}
@@ -31,32 +32,32 @@ main{grid-area:main;overflow:hidden;padding:clamp(16px,2vw,32px);min-height:0}
 #page>.verdict{flex:none}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;height:100%;min-height:0;align-items:stretch}
 .pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:24px;overflow:visible;min-height:0;height:auto;display:flex;flex-direction:column}
-.split>.pane{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
+.split>.pane{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 .split>.pane>*{flex:none}
 .split>.pane:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .split>.pane::-webkit-scrollbar,.dash::-webkit-scrollbar,.auth::-webkit-scrollbar,.acct-list::-webkit-scrollbar,.acct-entries::-webkit-scrollbar,.lead-scroll::-webkit-scrollbar,.model-catalog::-webkit-scrollbar{width:12px;height:12px}
-.split>.pane::-webkit-scrollbar-track,.dash::-webkit-scrollbar-track,.auth::-webkit-scrollbar-track,.acct-list::-webkit-scrollbar-track,.acct-entries::-webkit-scrollbar-track,.lead-scroll::-webkit-scrollbar-track,.model-catalog::-webkit-scrollbar-track{background:#171717;border-radius:999px}
-.split>.pane::-webkit-scrollbar-thumb,.dash::-webkit-scrollbar-thumb,.auth::-webkit-scrollbar-thumb,.acct-list::-webkit-scrollbar-thumb,.acct-entries::-webkit-scrollbar-thumb,.lead-scroll::-webkit-scrollbar-thumb,.model-catalog::-webkit-scrollbar-thumb{background:#8a8a92;border:3px solid #171717;border-radius:999px}
-.split>.pane::-webkit-scrollbar-thumb:hover,.dash::-webkit-scrollbar-thumb:hover,.auth::-webkit-scrollbar-thumb:hover{background:#b4b4ba}
+.split>.pane::-webkit-scrollbar-track,.dash::-webkit-scrollbar-track,.auth::-webkit-scrollbar-track,.acct-list::-webkit-scrollbar-track,.acct-entries::-webkit-scrollbar-track,.lead-scroll::-webkit-scrollbar-track,.model-catalog::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:999px}
+.split>.pane::-webkit-scrollbar-thumb,.dash::-webkit-scrollbar-thumb,.auth::-webkit-scrollbar-thumb,.acct-list::-webkit-scrollbar-thumb,.acct-entries::-webkit-scrollbar-thumb,.lead-scroll::-webkit-scrollbar-thumb,.model-catalog::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:3px solid var(--scroll-track);border-radius:999px}
+.split>.pane::-webkit-scrollbar-thumb:hover,.dash::-webkit-scrollbar-thumb:hover,.auth::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)}
 .pane h2{font-size:20px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .card h3{font-size:16px;margin:0 0 10px}
-label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
+label{display:block;margin:20px 0 8px;font-weight:600;font-size:14px;line-height:1.35}
 input,select,textarea{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--field-line);background:var(--input);color:var(--text);min-height:44px}
 select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:44px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-repeat:no-repeat;background-size:6px 6px,6px 6px}
 textarea{min-height:96px;resize:vertical}
 .dropzone{border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;margin:12px 0}.dropzone.over{border-color:var(--accent)}
-button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:var(--primary);color:#101010;cursor:pointer;min-height:48px;width:100%}
+button.primary{margin-top:auto;padding:14px 22px;font-size:15px;font-weight:700;border-radius:12px;border:0;background:var(--primary);color:var(--primary-text);cursor:pointer;min-height:48px;width:100%}
 button.primary:disabled{opacity:.45;cursor:not-allowed}
 button.plain{padding:10px 16px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;min-height:44px;margin:4px 4px 4px 0}
 button.plain:disabled{opacity:.55;cursor:not-allowed}
 .pane>button.primary,.pane>button.plain,.pane select+button,.pane input+button,.pane textarea+button{margin-top:24px}
-button.danger{border-color:#e8a0a0;color:#ffb3c1}
-.send-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:24px}.send-controls button.plain{width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.send-controls button.pause-send{background:#5a232b;border-color:#e8a0a0;color:#ffd7de}.send-controls button.resume-send{background:#1f4632;border-color:#8fd0a8;color:#c9f2d8}.send-controls button.plain:hover:not(:disabled){filter:brightness(1.14)}.send-controls button.plain:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.send-controls button.plain:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}
+button.danger{border-color:var(--danger-line);color:var(--err)}
+.send-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:24px}.send-controls button.plain{width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.send-controls button.pause-send{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger-text)}.send-controls button.resume-send{background:var(--success-bg);border-color:var(--success-line);color:var(--success-text)}.send-controls button.plain:hover:not(:disabled){filter:brightness(1.14)}.send-controls button.plain:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.send-controls button.plain:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}
 button.save-pastel{padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;border:1px solid var(--save);background:var(--save);color:var(--save-text);cursor:pointer;min-height:48px;margin:4px 4px 4px 0}
-button.save-pastel:hover:not(:disabled){background:#f6c9d4}
+button.save-pastel:hover:not(:disabled){background:var(--save-hover)}
 button.save-pastel:focus-visible{outline:3px solid #ffd7e0;outline-offset:2px}
-button.save-pastel:disabled{background:#4a3a40;border-color:#4a3a40;color:#e8d5da;cursor:not-allowed}
+button.save-pastel:disabled{background:var(--save-disabled);border-color:var(--save-disabled);color:var(--save-disabled-text);cursor:not-allowed}
 .db-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .db-tabs button{min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
 .db-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}
@@ -69,13 +70,13 @@ button.save-pastel:disabled{background:#4a3a40;border-color:#4a3a40;color:#e8d5d
 .bulkbar .count{font-weight:700;white-space:nowrap}
 .bulkbar button{margin:0;min-height:48px;padding:12px 16px;display:inline-flex;align-items:center;justify-content:center}
 .bulkbar select{width:auto;min-height:48px;padding:12px 44px 12px 16px}
-input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-color:#a5d8ff}
-.pill{display:inline-block;background:#f5f5f7;color:#101010;border-radius:999px;padding:8px 18px;font-weight:700;margin:18px 0 4px}
+input[type=checkbox].row-check{width:22px;height:22px;min-height:auto;accent-color:var(--accent)}
+.pill{display:inline-block;background:#f5f5f7;color:var(--primary-text);border-radius:999px;padding:8px 18px;font-weight:700;margin:18px 0 4px}
 .muted{color:var(--muted)}.err{color:var(--err)}.ok{color:var(--ok)}
 table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .num{text-align:right}
-.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;grid-auto-rows:max-content;gap:16px;height:100%;min-height:0;align-items:start;align-content:start;padding-bottom:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:none;grid-auto-rows:max-content;gap:16px;height:100%;min-height:0;align-items:start;align-content:start;padding-bottom:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 .dash .wide{grid-column:1/3}
 .dash>.pane{overflow:visible;height:auto;min-height:max-content;align-self:start}.dash>.pane>*{flex:none}
 .ringwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
@@ -84,12 +85,12 @@ th{color:var(--muted);font-weight:600}
 .legend .acct{color:var(--muted);font-size:13px;margin-top:4px}.legend .accts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 14px}
 .legend div{margin:6px 0}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
-.stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#171717;margin:6px 0 14px}
+.stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--scroll-track);margin:6px 0 14px}
 .stack div{min-width:0;flex:none}
 .bar-row{display:grid;grid-template-columns:170px minmax(0,1fr) 48px;gap:12px;align-items:center;margin:10px 0}
-.bar-track{height:22px;background:#171717;border-radius:8px;overflow:hidden}
+.bar-track{height:22px;background:var(--scroll-track);border-radius:8px;overflow:hidden}
 .bar-fill{height:100%;border-radius:8px}
-.filters{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;margin-bottom:14px}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;margin:20px 0}
 .tabs{display:flex;flex-direction:column;gap:6px}
 .tabs button{min-height:48px;text-align:left;padding:12px 16px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:15px;cursor:pointer}
 .tabs button.active{background:var(--card);border-color:var(--line);font-weight:700}
@@ -108,19 +109,19 @@ th{color:var(--muted);font-weight:600}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted)}
 .guard{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card);font-size:14px}
-fieldset{border:0;padding:0;margin:14px 0 0}fieldset legend{font-weight:700;margin-bottom:8px}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}.mode-card{display:flex;gap:10px;align-items:center;min-height:56px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;font-weight:700}.mode-card:has(input:checked){border-color:var(--accent);background:var(--out)}.mode-card input{width:auto;min-height:auto;margin:0}.variant-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--card)}.variant-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.variant-head label{margin:0;flex:1}.variant-head input{width:auto;min-height:auto}.preview-card{border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:16px;background:var(--card)}.preview-msg{white-space:pre-wrap;background:var(--out);border-radius:14px;padding:14px;margin:10px 0}.preview-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.preview-meta div{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:10px}
+fieldset{border:0;padding:0;margin:20px 0 0}fieldset legend{font-weight:700;margin-bottom:8px;padding:0}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px}.mode-card{display:flex;gap:10px;align-items:center;min-height:56px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;font-weight:700}.mode-card:has(input:checked){border-color:var(--accent);background:var(--out)}.mode-card input{width:auto;min-height:auto;margin:0}.variant-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin:20px 0 0;background:var(--card)}.variant-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.variant-head label{margin:0;flex:1}.variant-head input{width:auto;min-height:auto}.preview-card{border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:16px;background:var(--card)}.preview-msg{white-space:pre-wrap;background:var(--out);border-radius:14px;padding:14px;margin:10px 0}.preview-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.preview-meta div{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:10px}
 .auth{height:100%;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 .auth-head{width:min(100%,1680px);margin:0 auto 20px}
 .auth-head h2{font-size:32px;margin:0 0 8px}
 .auth-head p{color:var(--muted);margin:0;font-size:16px}
 .plan-grid{display:grid;grid-template-columns:repeat(3,minmax(260px,1fr));gap:clamp(14px,1.6vw,24px);width:min(100%,1680px);margin:0 auto;padding:10px 0;align-items:stretch}
 .plan-card{background:var(--pane);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-height:500px;min-width:0;position:relative;z-index:0;transform:scale(1);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;will-change:transform}
-.plan-card:hover,.plan-card:focus-within{transform:scale(1.03) translateY(-4px);box-shadow:0 24px 60px rgba(0,0,0,.45);border-color:#7fb8e8;z-index:2}
+.plan-card:hover,.plan-card:focus-within{transform:scale(1.03) translateY(-4px);box-shadow:0 24px 60px var(--shadow);border-color:var(--primary);z-index:2}
 @media(prefers-reduced-motion:reduce){.plan-card{transition:none}.plan-card:hover,.plan-card:focus-within{transform:none}}
-.plan-card.featured{border-color:#7fb8e8}
-.plan-top{background:#22344a;padding:22px 24px;border-bottom:1px solid var(--line)}
+.plan-card.featured{border-color:var(--primary)}
+.plan-top{background:var(--plan-top);padding:22px 24px;border-bottom:1px solid var(--line)}
 .plan-top h3{font-size:22px;margin:0 0 6px}
-.plan-top p{color:#c7d8ee;margin:0;font-size:14px}
+.plan-top p{color:var(--plan-top-text);margin:0;font-size:14px}
 .plan-body{padding:22px 24px;display:flex;flex-direction:column;flex:1}
 .plan-price{font-size:36px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .plan-price span{font-size:14px;font-weight:600;color:var(--muted)}
@@ -132,11 +133,11 @@ fieldset{border:0;padding:0;margin:14px 0 0}fieldset legend{font-weight:700;marg
 .existing-card{width:min(100%,1680px);margin:16px auto 0;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
 .existing-card h3{font-size:17px;margin:0 0 4px}
 .existing-row{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,.8fr) auto;gap:12px;align-items:end}
-.existing-row label{margin-top:8px}
+.existing-row label{margin:0 0 8px}
 .existing-row button{margin:0;white-space:nowrap}
 .existing-row button.primary{width:auto;margin-top:0}
 @media(max-width:980px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-card{min-height:0}.existing-row{grid-template-columns:minmax(0,1fr)}.existing-row button{width:100%}}
-.model-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 6px}.model-catalog-head label{margin:0}.model-catalog-count{color:var(--muted);font-size:13px}.model-catalog{height:min(46vh,440px);min-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:#171717;padding:6px;scrollbar-gutter:stable}.model-catalog.expanded{height:min(68vh,680px)}.model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font-size:14px}.model-row:hover{background:var(--card)}.model-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.model-row[aria-selected="true"]{background:var(--out);border-color:var(--accent)}.model-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.model-id{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.model-badge{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:13px;white-space:nowrap}.model-badge.installed{color:var(--ok)}.model-badge.pullable{color:var(--warm)}.model-badge.deprecated{color:var(--err)}.model-empty{padding:18px;color:var(--muted)}
+.model-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}.model-catalog-head label{margin:0}.model-catalog-count{color:var(--muted);font-size:13px}.model-catalog{height:min(46vh,440px);min-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--scroll-track);padding:6px;scrollbar-gutter:stable}.model-catalog.expanded{height:min(68vh,680px)}.model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font-size:14px}.model-row:hover{background:var(--card)}.model-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.model-row[aria-selected="true"]{background:var(--out);border-color:var(--accent)}.model-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.model-id{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.model-badge{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:13px;white-space:nowrap}.model-badge.installed{color:var(--ok)}.model-badge.pullable{color:var(--warm)}.model-badge.deprecated{color:var(--err)}.model-empty{padding:18px;color:var(--muted)}
 
 /* 18 Dec 2026 all phases: plain verdict first, busy, dialog, read mode, 960. */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -158,7 +159,7 @@ button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;heig
 thead th{position:sticky;top:0;background:var(--pane);z-index:2}
 td.name{font-weight:700;min-width:180px}
 tr.detail td{background:var(--pane);color:var(--muted);font-size:14px}
-.stage-pill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;color:#101010;white-space:nowrap}
+.stage-pill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;color:var(--stage-text);white-space:nowrap}
 .score-word{color:var(--muted);font-size:13px;display:block}
 dialog.crm-dialog{background:var(--pane);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:480px;width:calc(100% - 32px)}
 dialog.crm-dialog::backdrop{background:rgba(0,0,0,.65)}
@@ -171,12 +172,12 @@ dialog.crm-dialog button{min-height:44px}
 .lead-scroll{max-height:52vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}
 .lead-item{border:1px solid transparent;border-radius:10px;padding:4px 8px}
 .lead-item[open]{background:var(--card);border-color:var(--line)}
-.lead-item summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;list-style:none;position:relative;padding-right:56px}.lead-item summary::-webkit-details-marker{display:none}.lead-item summary::after{content:'⌄';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:28px;line-height:1;background:var(--raised,#353535);border:1px solid var(--line,#666);border-radius:12px;color:var(--text,#fff)}.lead-item[open] summary::after{content:'⌃'}details>summary{min-height:44px;cursor:pointer}details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lead-item summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;list-style:none;position:relative;padding-right:56px}.lead-item summary::-webkit-details-marker{display:none}.lead-item summary::after{content:'⌄';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:28px;line-height:1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:var(--text)}.lead-item[open] summary::after{content:'⌃'}details>summary{min-height:44px;cursor:pointer}details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lead-item summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lead-detail{color:var(--muted);font-size:14px;padding:4px 2px 10px}
 .unreplied-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;max-height:40vh;overflow-y:auto}
 .unreplied-item{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);cursor:pointer;min-height:56px;width:100%}
-.unreplied-item.attention{border-color:#e8a0a0}
+.unreplied-item.attention{border-color:var(--danger-line)}
 .inbox-list button{min-height:48px;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font-size:15px;cursor:pointer}
 .inbox-list button.active{background:var(--card);border-color:var(--accent);font-weight:700}
 .empty button{margin-top:10px}
@@ -184,63 +185,63 @@ dialog.crm-dialog button{min-height:44px}
 .progress div{height:100%;background:var(--accent)}
 @media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.split.read-mode{grid-template-rows:minmax(0,1fr)}.split>.pane:first-child{max-height:none}.dash{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow-y:auto}.dash .wide{grid-column:auto}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar-row{grid-template-columns:120px minmax(0,1fr) 44px}main{padding:16px}}
 @media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr)}.bulkbar{flex-direction:column;align-items:stretch}.bulk-actions{margin-left:0;justify-content:flex-start}}
-.acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:#ff9d9d}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
+.acct-panel{margin-bottom:20px}.acct-panel h2{font-size:20px;margin:0 0 6px}.acct-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}.acct-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-row .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.acct-row .name{font-weight:700}.acct-row .sub{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.acct-status{font-weight:700;white-space:nowrap}.acct-status.on{color:var(--ok)}.acct-status.off{color:var(--err)}.acct-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acct-actions button{min-height:44px;margin:0}.acct-detail{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.acct-kind-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.acct-kind-tabs button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;cursor:pointer}.acct-kind-tabs button.active{background:var(--card);color:var(--text);border-color:var(--accent)}.acct-entries{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:6px;scrollbar-gutter:stable}.acct-entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;color:var(--text);padding:10px;min-height:52px;cursor:pointer;font-size:14px}.acct-entry:hover{background:var(--card)}.acct-entry .grow{flex:1;min-width:0}.acct-entry .nm{font-weight:700;overflow-wrap:anywhere}.acct-entry .mt{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.acct-entry .chev{font-size:24px;color:var(--muted)}.acct-row.off{padding:0}.acct-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left;border-radius:14px}.acct-head .name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}.acct-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.acct-head[aria-expanded="true"] .acct-chev{transform:rotate(90deg)}.acct-body{padding:0 12px 12px}.acct-body .sub{color:var(--muted);font-size:13px;margin:2px 0 8px;overflow-wrap:anywhere}
 .collapse-card{padding:0;overflow:hidden}.collapse-head{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;background:none;border:0;color:var(--text);cursor:pointer;font:inherit;text-align:left}.collapse-head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.collapse-title{font-size:17px;font-weight:700;flex:1;min-width:0}.collapse-count{color:var(--muted);font-size:14px;white-space:nowrap}.collapse-chev{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;color:var(--muted);transition:transform .15s ease}.collapse-head[aria-expanded="true"] .collapse-chev{transform:rotate(90deg)}.collapse-body{padding:0 16px 16px;border-top:1px solid var(--line)}
 .acct-list{max-height:none;overflow:visible}
-.acct-entries,.lead-scroll,.model-catalog,.unreplied-list{overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717}
+.acct-entries,.lead-scroll,.model-catalog,.unreplied-list{overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:700px){header{padding:8px 14px;gap:10px}header h1{font-size:24px;white-space:nowrap}#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auth-head h2{font-size:26px}}
 /* Project menu 19 Dec 2026: tujuan, skenario, tinjau, jalankan. */
-#page>.proj-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8a8a92 #171717;padding-right:4px}
-.proj-wrap::-webkit-scrollbar{width:12px}.proj-wrap::-webkit-scrollbar-track{background:#171717;border-radius:999px}.proj-wrap::-webkit-scrollbar-thumb{background:#8a8a92;border:3px solid #171717;border-radius:999px}
+#page>.proj-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track);padding-right:4px}
+.proj-wrap::-webkit-scrollbar{width:12px}.proj-wrap::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:999px}.proj-wrap::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:3px solid var(--scroll-track);border-radius:999px}
 .proj-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .proj-title{font-size:32px;margin:0;letter-spacing:-.02em}
 .proj-head p{margin:4px 0 0}
 .proj-status{margin-left:auto;text-align:right}.proj-status b{display:block;font-size:16px}.proj-status span{color:var(--muted);font-size:14px}
-.proj-selector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
+.proj-selector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:20px}
 .proj-selector label{margin:0}.proj-selector select{width:auto;min-width:min(420px,100%);flex:1;max-width:560px}.proj-selector button{min-height:48px;margin:0}
 .proj-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
 .proj-stepbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:14px;min-height:64px;padding:10px 12px;text-align:left;font-weight:700;cursor:pointer;font-size:15px}
 .proj-stepbtn small{display:block;color:var(--muted);font-weight:550;font-size:13px;margin-top:2px}
-.proj-stepbtn.active{border-color:var(--accent);background:var(--out);color:#fff}
+.proj-stepbtn.active{border-color:var(--accent);background:var(--out);color:var(--on-out)}
 .proj-stepbtn:disabled{opacity:.45;cursor:not-allowed}
-.proj-warn{background:#3a3324;border:1px solid var(--warm);color:#ffe1ae;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.proj-warn{background:var(--surface-warn);border:1px solid var(--warm);color:var(--warn-text);border-radius:14px;padding:14px 16px;margin-bottom:16px}
 .proj-warn button{margin:0 0 0 10px}
 #projMsg{min-height:24px;margin:0 0 12px;font-weight:650}
 .proj-card{padding:22px}
 .proj-card h2{font-size:24px;margin:0 0 4px}
 .proj-card h3{font-size:19px;margin:18px 0 8px}
-.proj-templates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
-.proj-tpl{display:flex;align-items:center;background:#353535;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:left;color:inherit;min-height:60px;cursor:pointer;font:inherit}
-.proj-tpl:hover{background:#3b3b3b}.proj-tpl.active{border-color:var(--accent);background:var(--out);box-shadow:inset 0 0 0 1px var(--accent)}
-.proj-tpl b{display:block;font-size:16px;line-height:1.25;margin:0}.proj-tpl span{color:#d8d8d8;font-size:14px}
-.proj-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.proj-templates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.proj-tpl{display:flex;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:left;color:inherit;min-height:60px;cursor:pointer;font:inherit}
+.proj-tpl:hover{background:var(--surface-3)}.proj-tpl.active{border-color:var(--accent);background:var(--out);box-shadow:inset 0 0 0 1px var(--accent)}
+.proj-tpl b{display:block;font-size:16px;line-height:1.25;margin:0}.proj-tpl span{color:var(--muted);font-size:14px}
+.proj-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px}
 .proj-brief{min-height:230px;line-height:1.6}
-.proj-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
-.proj-chip{background:#353535;border:1px solid var(--line);color:var(--text);border-radius:999px;min-height:44px;padding:9px 14px;font-size:14px;font-weight:650;cursor:pointer}
+.proj-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.proj-chip{background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:999px;min-height:44px;padding:9px 14px;font-size:14px;font-weight:650;cursor:pointer}
 .proj-chip:hover{border-color:var(--accent)}
 .proj-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
 .proj-actions button.plain{margin:0;min-height:48px}
 .proj-actions button.primary{width:auto;margin:0;min-height:50px}
-.proj-support{border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:10px;background:#262626}
+.proj-support{border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:0;background:var(--surface-soft)}
 .proj-support.drag{border-color:var(--accent);background:var(--out)}
 .proj-support .proj-actions{margin-top:12px}
-.proj-attach{display:flex;gap:12px;align-items:center;background:#353535;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-top:9px}
+.proj-attach{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-top:9px}
 .proj-attach p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .proj-attach small{display:block;color:var(--muted)}
 .proj-attach button{min-height:44px;margin:0;flex:none}
 .proj-kind{flex:none;background:var(--out);border:1px solid var(--accent);color:var(--accent);border-radius:9px;padding:4px 9px;font-size:13px;font-weight:800}
 .proj-linkrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.proj-linkrow input{flex:1;min-width:220px}.proj-linkrow button{margin:0;min-height:48px}
-.proj-agree{display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer;font-weight:600}
-.proj-agree input{width:24px;height:24px;min-height:auto;accent-color:#6ea8dc;flex:none;margin-top:1px}
-.proj-privacy{display:flex;gap:10px;background:#22382a;border:1px solid #4d6b4d;border-radius:14px;padding:14px 16px;margin-top:16px}
-.proj-understood{background:#262d36;border:1px solid var(--accent);border-radius:14px;padding:16px;margin-top:18px}
+.proj-agree{display:flex;gap:12px;align-items:flex-start;margin-top:20px;cursor:pointer;font-weight:600}
+.proj-agree input{width:24px;height:24px;min-height:auto;accent-color:var(--accent);flex:none;margin-top:1px}
+.proj-privacy{display:flex;gap:10px;background:var(--surface-green);border:1px solid var(--green-line);border-radius:14px;padding:14px 16px;margin-top:16px}
+.proj-understood{background:var(--surface-blue);border:1px solid var(--accent);border-radius:14px;padding:16px;margin-top:20px}
 .proj-understood h3{margin:0 0 4px}
 .proj-understood textarea{min-height:62px}
-.proj-quick{margin-top:18px;background:#22382a;border:1px solid #4d6b4d;border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.proj-quick{margin-top:20px;background:var(--surface-green);border:1px solid var(--green-line);border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .proj-quick p{margin:0;flex:1;min-width:240px}.proj-quick button{margin:0;min-height:50px}
-.proj-priority-note{background:#262d36;border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:14px 0 18px}
-.proj-scenario{background:#353535;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:44px 36px minmax(0,1fr) auto;gap:6px 10px;align-items:center;min-height:112px;transition:opacity .15s,border-color .15s}
+.proj-priority-note{background:var(--surface-blue);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:14px 0 18px}
+.proj-scenario{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:44px 36px minmax(0,1fr) auto;gap:6px 10px;align-items:center;min-height:112px;transition:opacity .15s,border-color .15s}
 .proj-scenario-main{min-width:0}.proj-scenario-main p{margin:0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .proj-tag{display:block;color:var(--accent);font-size:13px;font-weight:800;margin-bottom:1px}
 .proj-scenario details{display:inline-block;margin-top:2px}.proj-scenario summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:44px;display:flex;align-items:center}
@@ -248,40 +249,42 @@ dialog.crm-dialog button{min-height:44px}
 .proj-scenario.dragging{opacity:.45;border-color:var(--accent)}
 .proj-scenario.drag-before{box-shadow:0 -4px 0 var(--accent)}
 .proj-scenario.drag-after{box-shadow:0 4px 0 var(--accent)}
-.proj-drag{width:44px;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#262626;color:var(--text);font-size:22px;line-height:1;cursor:grab;touch-action:none}
+.proj-drag{width:44px;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--text);font-size:22px;line-height:1;cursor:grab;touch-action:none}
 .proj-drag:active{cursor:grabbing}
-.proj-priority{width:36px;height:36px;border-radius:50%;background:var(--out);border:2px solid var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;line-height:1}
-.proj-scenario.inactive .proj-priority{background:#262626;border-color:var(--line);color:var(--muted)}
+.proj-priority{width:36px;height:36px;border-radius:50%;background:var(--out);border:2px solid var(--accent);color:var(--on-out);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;line-height:1}
+.proj-scenario.inactive .proj-priority{background:var(--surface-soft);border-color:var(--line);color:var(--muted)}
 .proj-scenario-actions{grid-column:4;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:380px}
 .proj-scenario-actions button{min-height:44px;margin:0;padding:6px 12px;font-size:14px;white-space:nowrap}
 .proj-scenario-actions button:disabled{opacity:.4;cursor:not-allowed}
 .proj-scenario-actions .proj-arrow{min-width:44px;min-height:44px;padding:0;font-size:19px;line-height:1}
-.proj-create{width:100%;margin-top:12px;background:#262d36;border:1px dashed var(--accent);color:var(--text);border-radius:12px;padding:10px 16px;text-align:left;min-height:60px;cursor:pointer;font:inherit}
+.proj-create{width:100%;margin-top:12px;background:var(--surface-blue);border:1px dashed var(--accent);color:var(--text);border-radius:12px;padding:10px 16px;text-align:left;min-height:60px;cursor:pointer;font:inherit}
 .proj-create b{display:block;font-size:16px;color:var(--accent);margin:0}
 .proj-create:disabled{opacity:.45;cursor:not-allowed}
-.proj-editor{border:1px solid var(--accent);background:#262d36;border-radius:14px;padding:18px;margin:18px 0}
+.proj-editor{border:1px solid var(--accent);background:var(--surface-blue);border-radius:14px;padding:18px;margin:20px 0}
 .proj-editor h3{margin:0 0 4px;font-size:21px}
-.proj-sentence{background:#313131;border:1px solid var(--accent);border-radius:14px;padding:16px 18px;font-size:19px;font-weight:650;margin:0 0 18px;color:var(--accent)}
-.proj-guardrail{background:#22382a;border:1px solid #4d6b4d;border-radius:12px;padding:12px 14px;margin-top:16px}
+.proj-sentence{background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;padding:16px 18px;font-size:19px;font-weight:650;margin:0;color:var(--accent)}
+.proj-guardrail{background:var(--surface-green);border:1px solid var(--green-line);border-radius:12px;padding:12px 14px;margin-top:16px}
 .proj-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
-.proj-block{background:#353535;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.proj-block{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
 .proj-block b{display:block;color:var(--accent);margin-bottom:4px}
 .proj-block p{margin:0;overflow-wrap:anywhere}
 .proj-diff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
 .proj-diff>div{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 .proj-diff b{color:var(--warm)}
 .proj-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0}
-.proj-count{background:#353535;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;min-height:118px}
+.proj-count{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;min-height:118px}
 .proj-count .n{font-size:32px;font-weight:850;display:block}
 .proj-count .t{font-weight:750;display:block}
 .proj-count .d{color:var(--muted);font-size:13px;display:block;margin-top:3px}
 @media(max-width:1100px){.proj-templates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:3;justify-content:flex-start;max-width:none}.proj-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-grid2,.proj-summary,.proj-diff{grid-template-columns:minmax(0,1fr)}.proj-status{margin-left:0;text-align:left}.proj-title{font-size:26px}.proj-card{padding:16px}}
 @media(max-width:700px){.proj-steps{grid-template-columns:minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:1/4}.proj-actions button.primary{width:100%}}
 
+
+.theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}.theme-card{display:flex;align-items:center;gap:10px;min-height:60px;margin:0;padding:12px 14px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:16px}.theme-card:has(input:checked){background:var(--out);border-color:var(--accent);color:var(--on-out)}.theme-card input{width:22px;height:22px;min-height:auto;margin:0;accent-color:var(--accent)}@media(max-width:1100px){.theme-options{grid-template-columns:minmax(0,1fr)}}
 `;
 export function appHtml() {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
-<title>CRM Studio</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon-192x192.png" sizes="192x192"><link rel="apple-touch-icon" href="/icon-192x192.png"><style>${style}</style></head><body>
+<title>CRM Studio</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon-192x192.png" sizes="192x192"><link rel="apple-touch-icon" href="/icon-192x192.png"><script>(function(){var p="system";try{p=localStorage.getItem("crmTheme")||"system"}catch(e){}if(["system","dark","light"].indexOf(p)<0)p="system";var dark=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light";document.documentElement.dataset.themePreference=p;})();</script><style>${style}</style></head><body>
 <nav id="rail" aria-label="Menu CRM Studio"><button data-menu="project" aria-label="Project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span class="tip" aria-hidden="true">Project</span></button><button data-menu="dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span class="tip" aria-hidden="true">Dashboard</span></button><button data-menu="database" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="tip" aria-hidden="true">Database</span></button><button data-menu="campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg><span class="tip" aria-hidden="true">Campaign</span></button><button data-menu="chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="tip" aria-hidden="true">Chat</span></button><div class="spacer"></div><button data-menu="setting" aria-label="Setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="tip" aria-hidden="true">Setting</span></button></nav>
 <header><h1>CRM Studio</h1><p id="status" aria-live="polite">Memuat status…</p><div id="liveRegion" role="status" aria-live="polite"></div><button class="plain" id="logoutBtn" type="button" hidden>Log out</button></header>
 <main><div id="page"></div></main>
@@ -299,6 +302,13 @@ window.__crmBootTimer=setTimeout(function(){
 var railIcons={project:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',database:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>',campaign:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5v3h3l10.5 4.5v-12L7 10.5H4z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-2.6"/><path d="M20.5 9.5a4 4 0 0 1 0 5"/></svg>',chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l1.3-3.4A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>',setting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>'};
 var lockBadge='<span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 var menus=[["project","Project"],["dashboard","Dashboard"],["database","Database"],["campaign","Campaign"],["chat","Chat"],["setting","Setting"]];
+var themePreference=document.documentElement.dataset.themePreference||"system";
+var themeMedia=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+function effectiveTheme(){return themePreference==="dark"||themePreference==="light"?themePreference:(themeMedia&&themeMedia.matches?"dark":"light")}
+function applyTheme(){document.documentElement.dataset.theme=effectiveTheme();document.documentElement.dataset.themePreference=themePreference;var st=document.getElementById("themeStatus");if(st)st.textContent="Tema sekarang: "+(effectiveTheme()==="dark"?"Gelap":"Terang")+"." }
+function setThemePreference(value){themePreference=["system","dark","light"].indexOf(value)>=0?value:"system";try{localStorage.setItem("crmTheme",themePreference)}catch(e){}applyTheme()}
+applyTheme();
+if(themeMedia){var onThemeMedia=function(){if(themePreference==="system")applyTheme()};if(themeMedia.addEventListener)themeMedia.addEventListener("change",onThemeMedia);else if(themeMedia.addListener)themeMedia.addListener(onThemeMedia)}
 var projectState=null,projectLock=true,projectPlan=null,projectStep=1,projectVisited=false,projectDirty=false,projectEditor=null,projectAgree=false,projectMsg="",projectMsgClass="muted",projectLockedNotice="",projectLoadError="",projectDragIndex=-1,projectScrollTop=false,projectAutosaveTimer=null;
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
@@ -354,7 +364,7 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function maskPhoneUi(phone){var d=String(phone||"").replace(/\\D/g,"");return d.length>7?"+"+d.slice(0,3)+"•••"+d.slice(-4):d}
 function plainError(code){
-  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu",campaign_brief_missing:"isi brief untuk AI dulu",campaign_variants_invalid:"AI belum memberi varian yang valid, tidak ada varian yang dibuat, coba lagi atau lanjut Tulis Pesan Manual",campaign_preview_invalid:"preview campaign belum valid",campaign_preview_required:"lihat preview terbaru lalu setujui",project_not_found:"project tidak ditemukan, pilih project lain atau buat baru",project_plan_invalid:"rencana project belum valid, periksa isian Tujuan dan Skenario",project_goal_missing:"pilih tujuan project dulu",project_name_missing:"isi nama project dulu",project_target_missing:"isi target hasil dulu",project_who_missing:"isi siapa yang dicari dulu",project_area_missing:"isi wilayah atau kelompok dulu",project_scenarios_min:"minimal 3 skenario harus aktif",project_scenario_min_active:"minimal 3 skenario harus aktif",project_scenarios_max:"maksimal 20 kartu skenario",project_scenario_max:"maksimal 20 kartu skenario",project_scenario_invalid:"ada kartu skenario yang belum valid, periksa langkah Skenario",project_scenario_unsafe:"ada aturan skenario yang ditolak pengaman, ubah kartu itu dulu",project_not_approved:"rencana project belum disetujui, setujui di menu Project dulu",project_locked:"menu terkunci sampai rencana project disetujui",project_agree_required:"centang persetujuan rencana dulu",project_attachment_too_large:"berkas pendukung terlalu besar, pilih berkas yang lebih kecil",project_attachment_invalid:"berkas pendukung tidak terbaca, pilih berkas lain",project_attachment_not_found:"berkas pendukung tidak ditemukan",project_link_invalid:"link belum benar, tempel alamat lengkap yang diawali https://",project_revision_conflict:"rencana berubah di tempat lain, muat ulang Project lalu periksa lagi"};
+  var map={busy:"tombol sedang bekerja, tunggu hasilnya",daemon_unreachable:"CRM Studio belum terhubung",timeout:"CRM Studio tidak menjawab",not_signed_in:"sesi tidak berlaku",email_not_verified:"email belum terverifikasi",bad_response:"jawaban CRM Studio tidak terbaca",login_unavailable:"kode masuk belum bisa dikirim, coba lagi",invalid_email:"alamat email tidak valid",resend_cooldown:"tunggu sebentar sebelum meminta kode lagi",code_expired:"kode sudah kedaluwarsa, minta kode baru",code_mismatch:"kode tidak cocok",too_many_attempts:"terlalu banyak percobaan, minta kode baru",entitlement_locked:"menu terkunci sampai lisensi aktif",channel_account_limit:"batas akun per tab untuk paket ini tercapai",channel_account_last:"akun terakhir tidak bisa dihapus",channel_account_connected:"putuskan tautan dulu sebelum menghapus akun",unknown_channel:"channel tidak dikenal",kill_switch_active:"Jeda semua pengiriman sedang aktif, matikan dulu di Campaign",campaign_not_found:"campaign tidak ditemukan",lead_not_found:"lead tidak ditemukan",draft_not_found:"draf tidak ditemukan",draft_approval_ui_only:"persetujuan draf hanya dari aplikasi ini",kill_switch_off_ui_only:"Jeda semua pengiriman hanya bisa dimatikan dari aplikasi ini",file_empty:"file kosong, tidak ada baris data",wrong_columns:"kolom tidak dikenal, pakai name phone email city category address website",file_too_large:"file terlalu besar, maksimum 5 MB",file_invalid:"file tidak terbaca, pilih CSV atau XLSX yang benar",xlsx_invalid:"file XLSX tidak terbaca",segment_not_found:"database tidak ditemukan",bulk_ids_missing:"pilih minimal satu baris dulu",bulk_too_many:"pilihan terlalu banyak, maksimal 500 baris",lead_name_missing:"isi nama lead dulu",lead_opted_out:"lead sudah minta berhenti, status tidak diubah",scrape_job_not_found:"hasil scrape tidak ditemukan, jalankan scrape lagi",soft_delete_first:"hapus dulu sebelum permanen",confirm_name_mismatch:"nama konfirmasi tidak sama",google_client_id_missing:"isi Client ID Google dulu",google_client_secret_missing:"isi Client Secret Google dulu",google_credentials_missing:"simpan Client ID dan Secret Google dulu",google_oauth_failed:"Google menolak kredensial, periksa Client ID Secret dan redirect URI",google_needs_reauth:"sesi Google berakhir, tautkan ulang",google_needs_consent:"izin layanan Google belum disetujui, centang layanan lalu tautkan ulang",google_not_connected:"Google belum ditautkan pada kartu ini",google_param_missing:"isi kolom fungsi Google yang dibutuhkan",google_scrape_key_missing:"isi kunci API Google Scrape dulu",google_scrape_failed:"Google Places menolak, periksa kunci API Places API New dan billing",google_unreachable:"Google belum bisa dihubungi, periksa internet",discovery_source_missing:"pilih minimal satu sumber discovery",discovery_risk_ack_required:"setujui peringatan risiko dulu",discovery_quota_exceeded:"kredit discovery tidak cukup, turunkan volume",discovery_no_candidates:"belum ada kandidat terpilih",social_credentials_missing:"simpan App ID dan Secret dulu",social_not_connected:"akun belum ditautkan resmi",social_needs_review:"menunggu review atau izin platform",social_unsupported:"fungsi ini tidak tersedia resmi di platform itu",social_risk_ack_required:"baca dan setujui layar risiko sesi dulu",social_session_expired:"persetujuan sesi kedaluwarsa, setujui ulang",social_halted:"otomasi berhenti karena captcha atau checkpoint",social_rate_limited:"batas laju sesi tercapai",social_quiet_hours:"jam tenang sekarang",outside_work_hours:"di luar jam kerja",interval_wait:"menunggu interval antar pesan",queue_time_invalid:"jam harus format 24 jam",queue_interval_invalid:"interval harus 0 sampai 86400 detik",queue_interval_min_gt_max:"interval minimum tidak boleh lebih besar dari maksimum",social_kill_switch:"Jeda semua pengiriman aktif",provider_model_missing:"pilih model dulu",provider_key_missing:"isi API key provider dulu",provider_base_url_missing:"isi Base URL provider dulu",provider_key_rejected:"API key provider ditolak",provider_model_not_found:"model tidak ditemukan di provider",provider_rate_limited:"provider membatasi laju, coba lagi nanti",provider_budget_exceeded:"batas biaya provider bulan ini tercapai",provider_empty_response:"provider tidak memberi jawaban",provider_unreachable:"provider belum bisa dihubungi",provider_binder_not_synced:"BINDER belum terhubung. Buka BINDER lalu pilih agen CRM Studio",provider_binder_agent_missing:"agen BINDER belum dipilih untuk CRM Studio",provider_binder_unreachable:"BINDER belum terhubung. Buka BINDER lalu coba lagi",provider_binder_busy:"agen BINDER sedang dipakai, coba lagi sebentar",provider_binder_rejected:"agen BINDER menolak permintaan, periksa provider dan model agen",provider_binder_provider_unavailable:"provider agen BINDER belum siap, buka BINDER lalu periksa agen terpilih",provider_binder_model_unavailable:"model agen BINDER tidak tersedia, pilih model lain di BINDER",provider_binder_usage_limit:"batas pemakaian akun agen BINDER tercapai, coba lagi nanti",provider_binder_generation_failed:"agen BINDER gagal menjawab, coba lagi atau periksa provider agen",local_runtime_not_installed:"model lokal belum terpasang, tekan Pasang",local_model_missing:"model lokal belum diunduh, tekan Tarik model",local_download_failed:"unduhan model lokal gagal",local_verify_failed:"verifikasi unduhan model lokal gagal",local_install_failed:"pemasangan model lokal gagal",local_opencode_tools_blocked:"OpenCode berhenti karena alat tidak boleh jalan",sequence_steps_too_many:"langkah sequence maksimal 7",sequence_message_empty:"isi teks pesan sequence dulu",sequence_wait_empty:"isi lama tunggu sequence dulu",workflow_trigger_invalid:"pilih pemicu workflow yang benar",workflow_action_invalid:"pilih aksi workflow yang benar",workflow_approval_required:"centang persetujuan aturan dulu untuk memasukkan lead otomatis",task_not_found:"tugas tidak ditemukan",capability_unknown:"pekerjaan tidak dikenal",capability_items_empty:"isi website, CSV, atau pilih lead dulu",capability_quota_exceeded:"kredit bulan ini tidak cukup, kurangi daftar",capability_job_not_found:"pekerjaan tidak ditemukan",database_name_missing:"isi nama database dulu",program_name_missing:"isi nama program terkait dulu",campaign_brief_missing:"isi brief untuk AI dulu",campaign_variants_invalid:"AI belum memberi varian yang valid, tidak ada varian yang dibuat, coba lagi atau lanjut Tulis Pesan Manual",campaign_preview_invalid:"preview campaign belum valid",campaign_preview_required:"lihat preview terbaru lalu setujui",project_not_found:"project tidak ditemukan, pilih project lain atau buat baru",project_plan_invalid:"rencana project belum valid, periksa isian Tujuan dan Skenario",project_goal_missing:"pilih tujuan project dulu",project_name_missing:"isi nama project dulu",project_target_missing:"isi target hasil dulu",project_who_missing:"isi siapa yang dicari dulu",project_area_missing:"isi wilayah atau kelompok dulu",project_scenarios_min:"minimal 3 skenario harus aktif",project_scenario_min_active:"minimal 3 skenario harus aktif",project_scenarios_max:"maksimal 20 kartu skenario",project_scenarios_new_max:"maksimal 10 skenario baru buatan Anda",project_scenario_max:"maksimal 20 kartu skenario",project_scenario_invalid:"ada kartu skenario yang belum valid, periksa langkah Skenario",project_scenario_unsafe:"ada aturan skenario yang ditolak pengaman, ubah kartu itu dulu",project_not_approved:"rencana project belum disetujui, setujui di menu Project dulu",project_locked:"menu terkunci sampai rencana project disetujui",project_agree_required:"centang persetujuan rencana dulu",project_attachment_too_large:"berkas pendukung terlalu besar, pilih berkas yang lebih kecil",project_attachment_invalid:"berkas pendukung tidak terbaca, pilih berkas lain",project_attachment_not_found:"berkas pendukung tidak ditemukan",project_link_invalid:"link belum benar, tempel alamat lengkap yang diawali https://",project_revision_conflict:"rencana berubah di tempat lain, muat ulang Project lalu periksa lagi"};
   if(map[code])return map[code];
   if(String(code).indexOf("channel_disconnected")===0)return "channel belum terhubung";
   if(String(code).indexOf("quiet_hours")===0)return "jam tenang sekarang, pengiriman ditahan";
@@ -669,25 +679,35 @@ async function renderPage(){
    Database Campaign Chat terkunci sampai rencana disetujui.
    State modul dipertahankan saat pindah menu. */
 var projGoals={
-  pelanggan:{label:"Cari pelanggan",name:"Pelanggan Baru Surabaya",target:"15 pelanggan baru",who:"Pemilik usaha kecil dan menengah",area:"Surabaya dan sekitarnya"},
-  donatur:{label:"Kumpulkan donatur",name:"Donatur Program Kebaikan",target:"50 donatur baru",who:"Profesional dan pemilik usaha yang peduli sosial",area:"Jawa Timur"},
-  peserta:{label:"Follow up peserta",name:"Follow Up Peserta Webinar",target:"80 peserta hadir",who:"Pendaftar webinar yang belum konfirmasi",area:"Semua pendaftar online"},
-  sendiri:{label:"Buat sendiri",name:"",target:"",who:"",area:""}
+  pelanggan:{label:"Cari Leads Baru",name:"Cari Leads Baru Surabaya",target:"100 leads baru yang cocok",who:"Pemilik usaha kecil dan menengah",area:"Surabaya dan sekitarnya"},
+  donatur:{label:"Kumpulkan Prospek",name:"Kumpulkan Prospek Surabaya",target:"50 prospek berkualitas",who:"Pemilik usaha dan pengambil keputusan yang punya kebutuhan nyata",area:"Jawa Timur"},
+  peserta:{label:"Follow Up Prospek",name:"Follow Up Prospek",target:"80 prospek membalas atau lanjut ke langkah berikutnya",who:"Prospek yang sudah masuk tetapi belum mengambil langkah berikutnya",area:"Semua prospek yang sudah tersimpan"},
+  konversi:{label:"Konversi Prospek Untuk Action",name:"Konversi Prospek Untuk Action",target:"30 prospek melakukan action",who:"Prospek yang sudah tertarik tetapi belum melakukan action",area:"Semua prospek aktif yang sudah tersimpan"},
+  sendiri:{label:"Buat Skenario Baru",name:"",target:"",who:"",area:""}
 };
 var projBriefExamples={
   pelanggan:{brief:"Latar belakang: Usaha kami membantu pemilik usaha kecil menaikkan penjualan lewat brand yang lebih dipercaya.\\nProduk atau program: Konsultasi brand 15 menit, gratis, tanpa kewajiban membeli.\\nKeunggulan: Pengalaman lebih dari 20 tahun di brand dan komunitas, bahasa sederhana, contoh nyata dari usaha lokal.\\nSiapa sasaran dan masalah mereka: Pemilik usaha kecil dan menengah di Surabaya yang penjualannya datar dan promosinya tidak konsisten.\\nPenawaran: Konsultasi gratis 15 menit, sesudah itu penawaran paket pendampingan bila cocok.\\nBatasan yang tidak boleh dilanggar: Jangan menjanjikan penjualan pasti naik. Jangan menekan. Berhenti bila menolak.\\nNada bicara: Hangat, singkat, seperti ngobrol, tanpa istilah teknis.\\nClosing dianggap berhasil bila: Lead setuju jadwal konsultasi dan hadir.",
-    sum:{goal:"Mendapatkan 15 pelanggan baru lewat konsultasi brand gratis 15 menit.",audience:"Pemilik usaha kecil dan menengah di Surabaya, penjualan datar, promosi tidak konsisten.",offer:"Konsultasi brand gratis 15 menit, tanpa kewajiban membeli.",limits:"Tanpa janji penjualan pasti. Tanpa tekanan. Berhenti bila menolak."}},
-  donatur:{brief:"Latar belakang: Program kebaikan untuk anak yatim dan keluarga dhuafa di Jawa Timur.\\nProduk atau program: Donasi bulanan mulai nominal kecil, laporan penyaluran berkala.\\nKeunggulan: Penyaluran terdokumentasi, laporan foto dan cerita penerima, lembaga tepercaya.\\nSiapa sasaran dan masalah mereka: Profesional dan pemilik usaha yang ingin berdonasi tetapi ragu penyalurannya.\\nPenawaran: Mulai donasi bulanan, bisa berhenti kapan saja.\\nBatasan yang tidak boleh dilanggar: Jangan memakai foto penerima tanpa izin. Jangan menjanjikan pahala dengan angka pasti.\\nNada bicara: Lembut, jujur, tidak memaksa.\\nClosing dianggap berhasil bila: Donatur menyelesaikan donasi pertama.",
-    sum:{goal:"Mendapatkan 50 donatur baru untuk program kebaikan.",audience:"Profesional dan pemilik usaha di Jawa Timur yang ragu soal penyaluran donasi.",offer:"Donasi bulanan nominal kecil, laporan penyaluran berkala, bisa berhenti kapan saja.",limits:"Foto penerima hanya dengan izin. Tanpa janji pahala berangka pasti."}},
-  peserta:{brief:"Latar belakang: Webinar gratis untuk pemilik usaha, pendaftaran sudah masuk tetapi banyak yang belum konfirmasi.\\nProduk atau program: Webinar 90 menit, materi praktis, sesi tanya jawab.\\nKeunggulan: Pembicara praktisi, contoh langsung, rekaman untuk yang hadir.\\nSiapa sasaran dan masalah mereka: Pendaftar yang sibuk dan mudah lupa jadwal.\\nPenawaran: Konfirmasi hadir, pengingat sebelum acara, rekaman sesudahnya.\\nBatasan yang tidak boleh dilanggar: Maksimal tiga pengingat. Berhenti bila minta berhenti.\\nNada bicara: Ramah dan membantu, tidak menggurui.\\nClosing dianggap berhasil bila: Peserta konfirmasi dan hadir saat webinar.",
-    sum:{goal:"Memastikan 80 peserta hadir di webinar.",audience:"Pendaftar webinar yang belum konfirmasi dan mudah lupa jadwal.",offer:"Konfirmasi hadir, pengingat, dan rekaman untuk yang hadir.",limits:"Maksimal tiga pengingat. Berhenti bila minta berhenti."}},
+    sum:{goal:"Mendapatkan 100 leads baru yang cocok dan siap ditindaklanjuti.",audience:"Pemilik usaha kecil dan menengah di Surabaya, penjualan datar, promosi tidak konsisten.",offer:"Konsultasi brand gratis 15 menit, tanpa kewajiban membeli.",limits:"Tanpa janji penjualan pasti. Tanpa tekanan. Berhenti bila menolak."}},
+  donatur:{brief:"Latar belakang: Kami membutuhkan daftar prospek yang benar benar cocok, bukan sekadar banyak nama.\\nProduk atau program: Penawaran utama yang jelas manfaat, harga awal, dan langkah berikutnya.\\nKeunggulan: Pengalaman nyata, bukti hasil, bahasa sederhana, dan tindak lanjut yang rapi.\\nSiapa sasaran dan masalah mereka: Pemilik usaha dan pengambil keputusan yang punya kebutuhan nyata tetapi belum menemukan solusi yang dipercaya.\\nPenawaran: Konsultasi singkat atau materi pengantar yang membantu prospek menilai kecocokan.\\nBatasan yang tidak boleh dilanggar: Jangan mengarang kebutuhan prospek. Jangan menekan. Berhenti bila menolak.\\nNada bicara: Hangat, singkat, jelas, tanpa istilah teknis.\\nClosing dianggap berhasil bila: Prospek masuk daftar berkualitas dan setuju ditindaklanjuti.",
+    sum:{goal:"Mengumpulkan 50 prospek berkualitas yang setuju ditindaklanjuti.",audience:"Pemilik usaha dan pengambil keputusan dengan kebutuhan nyata.",offer:"Konsultasi singkat atau materi pengantar untuk menilai kecocokan.",limits:"Tanpa mengarang kebutuhan. Tanpa tekanan. Berhenti bila menolak."}},
+  peserta:{brief:"Latar belakang: Prospek sudah masuk tetapi banyak yang belum membalas atau belum mengambil langkah berikutnya.\\nProduk atau program: Penawaran utama dengan langkah berikutnya yang mudah dipilih.\\nKeunggulan: Tindak lanjut personal, jawaban cepat, dan pengingat yang tidak mengganggu.\\nSiapa sasaran dan masalah mereka: Prospek yang sibuk, ragu, atau lupa, tetapi masih punya kebutuhan yang relevan.\\nPenawaran: Bantuan memilih jadwal, menjawab pertanyaan, atau menerima ringkasan penawaran.\\nBatasan yang tidak boleh dilanggar: Maksimal tiga follow up. Berhenti bila minta berhenti. Jangan mengulang pesan yang sama.\\nNada bicara: Ramah, membantu, singkat, tidak menggurui.\\nClosing dianggap berhasil bila: Prospek membalas, memilih jadwal, atau lanjut ke langkah berikutnya.",
+    sum:{goal:"Membuat 80 prospek membalas atau lanjut ke langkah berikutnya.",audience:"Prospek tersimpan yang belum membalas atau belum mengambil langkah berikutnya.",offer:"Bantuan memilih jadwal, menjawab pertanyaan, atau menerima ringkasan penawaran.",limits:"Maksimal tiga follow up. Berhenti bila minta berhenti. Tanpa pengulangan pesan yang sama."}},
+  konversi:{brief:"Latar belakang: Prospek sudah mengenal penawaran dan menunjukkan minat, tetapi belum melakukan action yang diharapkan.\\nProduk atau program: Penawaran utama dengan satu action yang jelas, misalnya memilih jadwal, mengisi formulir, mencoba layanan, atau menyelesaikan pembayaran.\\nKeunggulan: Langkah action mudah, bantuan personal, bukti nyata, dan jawaban cepat atas keraguan.\\nSiapa sasaran dan masalah mereka: Prospek yang tertarik tetapi ragu soal manfaat, biaya, waktu, atau langkah berikutnya.\\nPenawaran: Satu action utama yang spesifik, batas waktu yang jujur bila ada, dan bantuan sampai action selesai.\\nBatasan yang tidak boleh dilanggar: Jangan membuat urgensi palsu. Jangan menjanjikan hasil pasti. Berhenti bila menolak atau opt out.\\nNada bicara: Jelas, hangat, percaya diri, satu ajakan pada satu waktu.\\nClosing dianggap berhasil bila: Prospek menyelesaikan action utama dan hasilnya tercatat.",
+    sum:{goal:"Membuat 30 prospek menyelesaikan satu action utama.",audience:"Prospek aktif yang sudah tertarik tetapi belum melakukan action.",offer:"Satu action spesifik yang mudah dilakukan, dengan bantuan personal sampai selesai.",limits:"Tanpa urgensi palsu. Tanpa janji hasil pasti. Berhenti bila menolak atau opt out."}},
   sendiri:{brief:"",sum:{goal:"",audience:"",offer:"",limits:""}}
 };
 var projBriefGuides=["Latar belakang","Produk atau program","Keunggulan","Siapa sasaran dan masalah mereka","Penawaran","Batasan yang tidak boleh dilanggar","Nada bicara","Closing dianggap berhasil bila"];
 var projTriggerText={new:"ada lead baru masuk",interested:"lead membalas dan tertarik",score:"nilai keseriusan lead mencapai",silent:"lead diam selama"};
 var projActionText={task:"beri saya tugas untuk menghubungi lead",draft:"siapkan pesan untuk saya cek dulu sebelum terkirim",campaign:"masukkan lead ke kampanye"};
 var projGuardrailDefault="Pesan hanya terkirim sesudah persetujuan saya. Lead yang berhenti atau opt out tidak dikirimi lagi.";
-function projDefaultScenarios(){
+function projDefaultScenarios(goal){
+  if(goal==="konversi")return [
+    {id:"konversi-tertarik",active:true,custom:false,label:"Ajak action saat tertarik",trigger:"interested",customTrigger:"",extraCondition:"",action:"draft",customAction:"",score:70,days:2,campaign:"Sapa Ulang",audience:"Prospek aktif yang belum melakukan action",message:"Jawab minatnya, lalu ajak satu action utama yang paling mudah dilakukan sekarang.",guardrail:projGuardrailDefault},
+    {id:"konversi-siap",active:true,custom:false,label:"Kejar prospek siap action",trigger:"score",customTrigger:"",extraCondition:"",action:"task",customAction:"",score:70,days:2,campaign:"Sapa Ulang",audience:"Kelompok Serius saja",message:"Hubungi hari ini, bantu pilih langkah action dan selesaikan hambatannya.",guardrail:projGuardrailDefault},
+    {id:"konversi-ragu",active:true,custom:true,label:"Bantu prospek yang ragu",trigger:"custom",customTrigger:"prospek bertanya manfaat, biaya, waktu, atau cara memulai",extraCondition:"",action:"custom",customAction:"buat tugas untuk saya periksa lalu siapkan draf jawaban yang menjawab keraguan dan menawarkan satu action",score:70,days:2,campaign:"Sapa Ulang",audience:"Prospek aktif yang belum melakukan action",message:"Jawab satu keraguan utama dengan bukti nyata, jangan menekan.",guardrail:projGuardrailDefault},
+    {id:"konversi-diam",active:true,custom:false,label:"Ingatkan yang belum action",trigger:"silent",customTrigger:"",extraCondition:"",action:"campaign",customAction:"",score:70,days:2,campaign:"Konversi Prospek",audience:"Prospek aktif yang belum melakukan action",message:"Ingatkan manfaat utamanya dan beri satu tautan atau pilihan action yang jelas.",guardrail:projGuardrailDefault},
+    {id:"konversi-hasil",active:true,custom:true,label:"Catat hasil action",trigger:"custom",customTrigger:"prospek sudah menyelesaikan action atau menyatakan tidak lanjut",extraCondition:"",action:"custom",customAction:"buat tugas mencatat hasil action dan hentikan follow up konversi untuk prospek itu",score:70,days:2,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Catat hasil akhirnya agar prospek tidak diingatkan lagi.",guardrail:projGuardrailDefault}
+  ];
   return [
     {id:"sapa",active:true,custom:false,label:"Sapa lead baru",trigger:"new",customTrigger:"",extraCondition:"",action:"task",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Sapa dengan ramah, tanyakan kebutuhan utamanya.",guardrail:projGuardrailDefault},
     {id:"balas",active:true,custom:false,label:"Balas yang tertarik",trigger:"interested",customTrigger:"",extraCondition:"",action:"draft",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"Jawab pertanyaan, beri langkah berikutnya yang jelas.",guardrail:projGuardrailDefault},
@@ -699,12 +719,12 @@ function projDefaultScenarios(){
 function projDefaultPlan(goalKey){
   var key=projGoals[goalKey]?goalKey:"pelanggan",g=projGoals[key],ex=projBriefExamples[key];
   return {goal:key,projectName:g.name,targetResult:g.target,who:g.who,area:g.area,brief:ex.brief,attachments:[],links:[],allowLinks:false,
-    summary:{goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits},scenarios:projDefaultScenarios()};
+    summary:{goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits},scenarios:projDefaultScenarios(key)};
 }
 function projClone(v){try{return JSON.parse(JSON.stringify(v==null?null:v))}catch(e){return null}}
 function projNormalizeScenario(s,i){
   s=s||{};
-  return {id:String(s.id||("kartu-"+(i+1))),active:s.active!==false,custom:!!s.custom,label:String(s.label||""),
+  return {id:String(s.id||("kartu-"+(i+1))),active:s.active!==false,custom:!!s.custom,userCreated:!!s.userCreated,label:String(s.label||""),
     trigger:String(s.trigger||"custom"),customTrigger:String(s.customTrigger||""),extraCondition:String(s.extraCondition||""),
     action:String(s.action||"custom"),customAction:String(s.customAction||""),
     score:Math.max(0,Math.min(100,Number(s.score)||70)),days:Math.max(1,Math.min(90,Number(s.days)||3)),
@@ -843,7 +863,10 @@ function projValidateStep1(){
   if(!ok)setProjMsg("Lengkapi nama project, target hasil, siapa yang dicari, dan wilayah dulu.","err");
   return !!ok;
 }
+function projNewScenarioCount(){return (projectPlan?projectPlan.scenarios:[]).filter(function(s){return !!s.userCreated}).length}
 function projValidateScenarios(){
+  if(projectPlan.scenarios.length>20){setProjMsg("Maksimal 20 kartu skenario. Hapus satu kartu dulu untuk menambah.","err");return false}
+  if(projNewScenarioCount()>10){setProjMsg("Maksimal 10 skenario baru buatan Anda. Hapus satu skenario baru dulu untuk menambah.","err");return false}
   var active=projActiveScenarios();
   if(active.length<3){setProjMsg("Minimal 3 skenario harus aktif. Sekarang "+active.length+" aktif, aktifkan atau tambah kartu dulu.","err");return false}
   for(var i=0;i<projectPlan.scenarios.length;i++){
@@ -983,12 +1006,12 @@ function projStep2Html(){
     '<button type="button" class="plain" data-proj-edit="'+i+'">Ubah</button>'+
     '<button type="button" class="plain danger" data-proj-del="'+i+'">Hapus</button></div></div>';
   }).join("");
-  var full=p.scenarios.length>=20;
+  var full=p.scenarios.length>=20,newFull=projNewScenarioCount()>=10,createFull=full||newFull;
   return '<section class="card proj-card"><h2>2. Bagaimana perilaku sistem?</h2>'+
-  '<p class="muted"><b>'+active+" aktif dari "+p.scenarios.length+" kartu.</b></p>"+
+  '<p class="muted"><b>'+active+" aktif dari "+p.scenarios.length+" kartu. "+projNewScenarioCount()+" dari 10 skenario baru.</b></p>"+
   '<div aria-label="Kartu skenario menurut urutan prioritas">'+cards+"</div>"+
   projEditorHtml()+
-  '<button type="button" class="proj-create" id="projCreateCard"'+(full?" disabled":"")+'><b>＋ Buat kartu baru</b><span>'+(full?"Maksimal 20 kartu.":"")+"</span></button>"+
+  '<button type="button" class="proj-create" id="projCreateCard"'+(createFull?" disabled":"")+'><b>＋ Buat Skenario Baru</b><span>'+(full?"Maksimal 20 kartu.":newFull?"Maksimal 10 skenario baru.":"")+"</span></button>"+
   '<div class="proj-actions"><button type="button" class="plain" id="projBack1">Kembali</button>'+
   '<button type="button" class="plain" id="projSaveDraft2">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projToStep3">Lanjut ke tinjauan</button></div></section>';
@@ -1106,7 +1129,7 @@ function projCollectEditor(){
   var audEl=$("projAudience");
   var audience=audEl?(audEl.value==="custom"?$("projCustomAudience").value.trim():audEl.value):old.audience;
   var s={id:old.id||"",active:old.active!==false,
-    custom:!!old.custom||($("projTrigger")&&$("projTrigger").value==="custom")||($("projAction")&&$("projAction").value==="custom"),
+    custom:!!old.custom||($("projTrigger")&&$("projTrigger").value==="custom")||($("projAction")&&$("projAction").value==="custom"),userCreated:!!old.userCreated,
     label:$("projCardName")?$("projCardName").value.trim():old.label,
     trigger:$("projTrigger")?$("projTrigger").value:old.trigger,
     customTrigger:$("projCustomTrigger")?$("projCustomTrigger").value.trim():old.customTrigger,
@@ -1228,6 +1251,7 @@ function wireProjectStep1(){
       projectPlan.goal=key;projectPlan.projectName=g.name;projectPlan.targetResult=g.target;
       projectPlan.who=g.who;projectPlan.area=g.area;projectPlan.brief=ex.brief;
       projectPlan.summary={goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits};
+      projectPlan.scenarios=projDefaultScenarios(key);
       projMarkDirty();
       setProjMsg("Template "+g.label+" terisi. Ubah sesuai project Anda, data pendukung tetap utuh.","ok");
       paintProject();
@@ -1430,6 +1454,7 @@ function wireProjectStep2(){
       var errEl=$("projEditorErr");
       if(err){if(errEl){errEl.textContent=err;errEl.hidden=false}setProjMsg(err,"err");return}
       if(projectEditor.index<0&&projectPlan.scenarios.length>=20){setProjMsg("Maksimal 20 kartu skenario. Hapus satu kartu dulu untuk menambah.","err");return}
+      if(projectEditor.index<0&&projNewScenarioCount()>=10){setProjMsg("Maksimal 10 skenario baru buatan Anda. Hapus satu skenario baru dulu untuk menambah.","err");return}
       if(!s.id)s.id="kartu-"+Date.now()+"-"+Math.floor(Math.random()*100000);
       if(projectEditor.index>=0)projectPlan.scenarios[projectEditor.index]=s;
       else projectPlan.scenarios.push(s);
@@ -1443,7 +1468,8 @@ function wireProjectStep2(){
   var create=$("projCreateCard");
   if(create)create.onclick=function(){
     if(projectPlan.scenarios.length>=20){setProjMsg("Maksimal 20 kartu skenario. Hapus satu kartu dulu untuk membuat aturan baru.","err");return}
-    projectEditor={index:-1,draft:{id:"",active:true,custom:true,label:"",trigger:"custom",customTrigger:"",extraCondition:"",action:"custom",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"",guardrail:projGuardrailDefault}};
+    if(projNewScenarioCount()>=10){setProjMsg("Maksimal 10 skenario baru buatan Anda. Hapus satu skenario baru dulu untuk menambah.","err");return}
+    projectEditor={index:-1,draft:{id:"",active:true,custom:true,userCreated:true,label:"",trigger:"custom",customTrigger:"",extraCondition:"",action:"custom",customAction:"",score:70,days:3,campaign:"Sapa Ulang",audience:"Semua lead project ini",message:"",guardrail:projGuardrailDefault}};
     paintProject();
     var ed=$("projEditor");if(ed&&ed.scrollIntoView)ed.scrollIntoView({block:"center"});
     var name=$("projCardName");if(name)name.focus();
@@ -1519,7 +1545,7 @@ function ringChart(accounts){
   var total=Math.max(1,accounts.length);
   var R=64,C=2*Math.PI*R,offset=0;
   var segs=[[connected,"#a8e6cf"],[waiting,"#f2c48d"],[unavailable,"#9a9a9a"]];
-  var circles='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="#2b2b2b" stroke-width="18"/>';
+  var circles='<circle cx="80" cy="80" r="'+R+'" fill="none" style="stroke:var(--surface-2)" stroke-width="18"/>';
   segs.forEach(function(seg){
     if(!seg[0])return;
     var len=seg[0]/total*C;
@@ -1528,9 +1554,9 @@ function ringChart(accounts){
     offset+=len;
   });
   var svg='<svg class="ring" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Akun terhubung '+connected+" dari "+accounts.length+'">'+circles+
-  '<text x="80" y="80" text-anchor="middle" dominant-baseline="central" fill="#f5f5f7" font-size="28" font-weight="700">'+connected+"/"+accounts.length+"</text></svg>";
+  '<text x="80" y="80" text-anchor="middle" dominant-baseline="central" style="fill:var(--text)" font-size="28" font-weight="700">'+connected+"/"+accounts.length+"</text></svg>";
   return '<div class="ringwrap">'+svg+
-  '<div class="legend"><div><span class="dot" style="background:#a8e6cf"></span>Terhubung: <b>'+connected+'</b></div><div><span class="dot" style="background:#f2c48d"></span>Perlu ditautkan: <b>'+waiting+'</b></div><div><span class="dot" style="background:#9a9a9a"></span>Belum tersedia: <b>'+unavailable+"</b></div>"+
+  '<div class="legend"><div><span class="dot" style="background:var(--ok)"></span>Terhubung: <b>'+connected+'</b></div><div><span class="dot" style="background:var(--warm)"></span>Perlu ditautkan: <b>'+waiting+'</b></div><div><span class="dot" style="background:var(--blokir)"></span>Belum tersedia: <b>'+unavailable+"</b></div>"+
   '<div class="accts">'+accounts.map(function(a){return '<div class="acct">'+esc(a.name)+": "+esc(a.label)+"</div>"}).join("")+"</div></div></div>";
 }
 async function renderDashboard(){
@@ -1544,7 +1570,7 @@ async function renderDashboard(){
   }).join(""):(projectLock?emptyHtml("Rencana Project belum disetujui.","goProjectEmpty","Buka Project"):emptyHtml("Belum ada project. Project muncul sesudah campaign pertama dibuat.","goDatabaseEmpty","Buka Database"));
   var maxDb=Math.max(1,...r.databasesByProject.map(function(d){return d.leadCount}));
   var databases=r.databasesByProject.length?r.databasesByProject.map(function(d){
-    return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:#a5d8ff;width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
+    return '<div class="bar-row"><span>'+esc(d.name)+(d.projects.length?'<br><span class="muted">'+esc(d.projects.join(", "))+"</span>":"")+'</span><div class="bar-track"><div class="bar-fill" style="background:var(--accent);width:'+(d.leadCount/maxDb*100)+'%"></div></div><b class="num">'+d.leadCount+"</b></div>";
   }).join(""):emptyHtml("Belum ada database. Scrape atau impor file untuk membuat database pertama.","goDatabaseEmpty","Buka Database");
   var maxInbox=Math.max(1,...Object.values(r.inboxByFunnel));
   var inboxBars=Object.keys(stageLabels).map(function(s){
@@ -1755,7 +1781,7 @@ async function renderDatabase(){
   '<span id="selectedFile" class="muted" aria-live="polite">Belum ada file dipilih</span></div>'+
   '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px"><button class="primary" type="button" id="pickCsv" style="flex:1 1 220px;max-width:340px;min-height:48px">Import Database</button>'+
   '<button class="plain" type="button" id="saveLeadsDbBtn" style="flex:1 1 220px;max-width:340px;min-height:48px">Simpan ke Database</button></div>'+
-  '<div id="saveDbDialog" hidden role="dialog" aria-label="Simpan ke Database" style="margin-top:16px;border:1px solid var(--border,#555);border-radius:14px;padding:18px">'+
+  '<div id="saveDbDialog" hidden role="dialog" aria-label="Simpan ke Database" style="margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:18px">'+
   '<h3>Simpan ke Database</h3><p id="saveDbScope" aria-live="polite"></p>'+
   '<label for="saveDbName">Nama database</label><input id="saveDbName" placeholder="Contoh: Restoran Surabaya">'+
   '<label for="saveDbProgram">Nama program terkait</label><input id="saveDbProgram" placeholder="Contoh: Promo kuliner Ramadan">'+
@@ -2488,9 +2514,14 @@ async function renderChat(){
 async function renderSetting(){
   var r=await api("/v1/setting");
   if(r.error){pageError("Setting",r);return}
-  var tabs=[["channel","Channel"],["provider","Provider"],["scrape","Scrape"],["queue","Antrean dan campaign"],["migration","Migrasi data lama"]];
+  var tabs=[["theme","Tema"],["channel","Channel"],["provider","Provider"],["scrape","Scrape"],["queue","Antrean dan campaign"],["migration","Migrasi data lama"]];
   var body="";
-  if(settingTab==="channel"){
+  if(settingTab==="theme"){
+    var themeNow=effectiveTheme()==="dark"?"Gelap":"Terang";
+    body='<h2>Tema</h2><div class="theme-options" role="radiogroup" aria-label="Pilihan tema">'+
+    [["system","Ikuti sistem"],["dark","Gelap"],["light","Terang"]].map(function(o){return '<label class="theme-card"><input type="radio" name="crmTheme" value="'+o[0]+'" data-theme-choice="'+o[0]+'"'+(themePreference===o[0]?" checked":"")+'>'+o[1]+"</label>"}).join("")+
+    '</div><p class="muted" id="themeStatus">Tema sekarang: '+themeNow+'.</p>';
+  }else if(settingTab==="channel"){
     var ca=r.channelAccounts||{limit:1,channels:{}};
     var chanOrder=["whatsapp","telegram","google","instagram","facebook","threads","linkedin","tiktok"];
     var chan=ca.channels[channelTab]||{name:channelTab,accounts:[],canAdd:false,limit:ca.limit};
@@ -2642,6 +2673,7 @@ async function renderSetting(){
   tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(settingTab===t[0]?"active":"")+'">'+t[1]+"</button>"}).join("")+
   '</div></section><section class="pane" tabindex="0" aria-label="Kolom kanan">'+body+'<p id="setMsg" aria-live="polite"></p></section></div>';
   document.querySelectorAll("button[data-tab]").forEach(function(b){b.onclick=function(){settingTab=b.dataset.tab;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
+  document.querySelectorAll("[data-theme-choice]").forEach(function(input){input.onchange=function(){setThemePreference(input.value);var st=$("themeStatus");if(st)st.textContent="Tema sekarang: "+(effectiveTheme()==="dark"?"Gelap":"Terang")+"." }});
   wireExport();
   document.querySelectorAll("button[data-chan]").forEach(function(b){b.onclick=function(){channelTab=b.dataset.chan;if(qrTimer){clearInterval(qrTimer);qrTimer=null}renderSetting()}});
   var addAcct=$("addAcct");

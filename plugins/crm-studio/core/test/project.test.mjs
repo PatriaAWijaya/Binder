@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { evaluateEntitlement } from "../src/entitlement.mjs";
-import { defaultScenarios, GOAL_TEMPLATES } from "../src/project.mjs";
+import { defaultProjectPlan, defaultScenarios, GOAL_TEMPLATES, MAX_NEW_SCENARIOS } from "../src/project.mjs";
 import { CrmRuntime } from "../src/runtime.mjs";
 
 const DAYTIME = Date.UTC(2026, 11, 19, 3, 0, 0);
@@ -136,7 +136,7 @@ test("revisi draf tidak mengubah rencana aktif sampai disetujui lagi", async () 
   assert.equal(saved.locked, false);
   assert.equal(saved.project.revision, true);
   assert.equal(saved.project.draftPlan.targetResult, "30 pelanggan baru");
-  assert.equal(saved.project.activePlan.targetResult, "15 pelanggan baru");
+  assert.equal(saved.project.activePlan.targetResult, "100 leads baru yang cocok");
   assert.match(rt.activeProjectContext().summary.offer, /15 menit/);
   const approved = await rt.approveProject(projectId, { agree: true });
   assert.equal(approved.project.revision, false);
@@ -173,7 +173,45 @@ test("validasi skenario minimal 3 maksimal 20 dan aturan berbahaya ditolak", asy
     };
     await assert.rejects(() => rt.saveProject(created.activeProjectId, unsafe), /project_scenario_unsafe/, unsafeText);
   }
-  assert.deepEqual(Object.keys(GOAL_TEMPLATES), ["pelanggan", "donatur", "peserta", "sendiri"]);
+  assert.deepEqual(Object.keys(GOAL_TEMPLATES), ["pelanggan", "donatur", "peserta", "konversi", "sendiri"]);
+  assert.deepEqual(
+    Object.values(GOAL_TEMPLATES).map((goal) => goal.label),
+    [
+      "Cari Leads Baru",
+      "Kumpulkan Prospek",
+      "Follow Up Prospek",
+      "Konversi Prospek Untuk Action",
+      "Buat Skenario Baru",
+    ],
+  );
+  const conversion = defaultProjectPlan("konversi");
+  assert.match(conversion.brief, /satu action yang jelas/);
+  assert.deepEqual(
+    conversion.scenarios.map((scenario) => scenario.label),
+    [
+      "Ajak action saat tertarik",
+      "Kejar prospek siap action",
+      "Bantu prospek yang ragu",
+      "Ingatkan yang belum action",
+      "Catat hasil action",
+    ],
+  );
+  assert.equal(MAX_NEW_SCENARIOS, 10);
+  const tenNew = structuredClone(created.project.draftPlan);
+  tenNew.scenarios = [
+    ...tenNew.scenarios,
+    ...Array.from({ length: 10 }, (_, index) => ({
+      ...defaultScenarios()[4],
+      id: `baru-${index + 1}`,
+      label: `Skenario baru ${index + 1}`,
+      userCreated: true,
+    })),
+  ];
+  assert.equal(tenNew.scenarios.length, 15);
+  await rt.saveProject(created.activeProjectId, tenNew);
+  const elevenNew = structuredClone(tenNew);
+  elevenNew.scenarios.push({ ...defaultScenarios()[4], id: "baru-11", label: "Skenario baru 11", userCreated: true });
+  await assert.rejects(() => rt.saveProject(created.activeProjectId, elevenNew), /project_scenarios_new_max/);
 });
 
 test("attachment tersimpan lokal, traversal aman, executable html svg dan terlalu besar ditolak", async () => {
@@ -378,9 +416,9 @@ test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () =>
   assert.equal(ui.includes("Setujui revisi rencana"), true);
 });
 
-test("kartu tujuan Project ringkas empat kolom desktop dua kolom sempit", async () => {
+test("kartu tujuan Project ringkas lima kolom desktop dua kolom sempit", async () => {
   const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
-  assert.match(ui, /\.proj-templates\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:10px/);
+  assert.match(ui, /\.proj-templates\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\);gap:10px/);
   assert.match(ui, /\.proj-tpl\{[^}]*padding:10px 14px;[^}]*min-height:60px/);
   assert.match(ui, /\.proj-tpl b\{[^}]*font-size:16px;[^}]*margin:0\}/);
   assert.match(
@@ -388,4 +426,14 @@ test("kartu tujuan Project ringkas empat kolom desktop dua kolom sempit", async 
     /@media\(max-width:1100px\)\{\.proj-templates\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)\}/,
   );
   assert.doesNotMatch(ui, /\.proj-tpl\{[^}]*min-height:96px/);
+  assert.match(ui, /label\{display:block;margin:20px 0 8px;[^}]*line-height:1\.35\}/);
+  assert.match(ui, /\.proj-grid2\{[^}]*gap:0 16px\}/);
+  assert.match(ui, /\.proj-chips\{[^}]*margin:0 0 8px\}/);
+  assert.match(ui, /\.existing-row label\{margin:0 0 8px\}/);
+  assert.match(ui, /\.model-catalog-head\{[^}]*margin:20px 0 8px\}/);
+  assert.match(ui, /html\[data-theme="light"\]\{color-scheme:light;/);
+  assert.match(ui, /localStorage\.getItem\("crmTheme"\)/);
+  assert.match(ui, /prefers-color-scheme: dark/);
+  assert.match(ui, /\["theme","Tema"\]/);
+  for (const label of ["Ikuti sistem", "Gelap", "Terang"]) assert.equal(ui.includes(label), true, label);
 });
