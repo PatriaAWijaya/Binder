@@ -53,7 +53,7 @@ function runUi(html, { token, fetchImpl }) {
   const window = {};
   const sandbox = {
     window,
-    document: { getElementById: el, querySelectorAll: () => [] },
+    document: { getElementById: el, querySelectorAll: () => [], documentElement: { dataset: {} } },
     localStorage: storage,
     fetch: fetchImpl,
     setTimeout: (cb, ms) => {
@@ -190,7 +190,9 @@ for (let round = 1; round <= 3; round += 1) {
     });
     check(
       "project approve unlocks menus",
-      projectCreated.status === 201 && projectApproved.body.locked === false && projectApproved.body.project.approved === true,
+      projectCreated.status === 201 &&
+        projectApproved.body.locked === false &&
+        projectApproved.body.project.approved === true,
     );
     for (const menu of ["project", "dashboard", "database", "campaign", "chat", "setting"]) {
       check(`menu ${menu} open`, (await api(`/v1/${menu}`, { token })).status === 200);
@@ -250,7 +252,7 @@ for (let round = 1; round <= 3; round += 1) {
     } catch {
       parseOk = false;
     }
-    check("served app+admin scripts parse", parseOk && scriptsOf(appServed).length === 2);
+    check("served app+admin scripts parse", parseOk && scriptsOf(appServed).length === 3);
     check("no admin/mcp token in served app", !appServed.includes(admin) && !appServed.includes(info.mcpToken));
     check(
       "sketch layout markers, no manual WAHA URL, no raw codes",
@@ -346,12 +348,16 @@ for (let round = 1; round <= 3; round += 1) {
     });
     const ownerToken = (await api("/v1/admin/owner-session", { method: "POST", admin, body: {} })).body.token;
     ui = runUi(appServed, { token: ownerToken, fetchImpl: realFetch });
-    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(
+      () =>
+        ui.els.status.textContent.includes(`Masuk sebagai ${OWNER_EMAIL}`) &&
+        ui.els.page.innerHTML.includes("List Connected Account"),
+    );
     check(
       "owner cold start: Dashboard/Database/Campaign/Chat/Setting open",
       ["Dashboard", "Database", "Campaign", "Chat", "Setting"].every((m) => ui.els.rail.innerHTML.includes(m)) &&
         !ui.els.rail.innerHTML.includes("terkunci") &&
-        ui.els.status.textContent.includes("Owner") &&
+        ui.els.status.textContent.includes(`Masuk sebagai ${OWNER_EMAIL}`) &&
         ui.window.__crmReady === true,
     );
 
@@ -378,10 +384,14 @@ for (let round = 1; round <= 3; round += 1) {
     );
     dead = false;
     ui.els.retryLoad.onclick();
-    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(
+      () =>
+        ui.els.status.textContent.includes(`Masuk sebagai ${OWNER_EMAIL}`) &&
+        ui.els.page.innerHTML.includes("List Connected Account"),
+    );
     check(
       "retry after daemon back opens owner menus",
-      !ui.els.rail.innerHTML.includes("terkunci") && ui.els.status.textContent.includes("Owner"),
+      !ui.els.rail.innerHTML.includes("terkunci") && ui.els.status.textContent.includes(`Masuk sebagai ${OWNER_EMAIL}`),
     );
 
     // Hanging daemon: watchdog fires first with a reload retry, then the
@@ -428,7 +438,11 @@ for (let round = 1; round <= 3; round += 1) {
     });
     const afterBody = await afterRestart.json();
     ui = runUi(appServed, { token: ownerToken, fetchImpl: (path, opts) => fetch(`${daemon.url}${path}`, opts) });
-    await waitFor(() => ui.els.status.textContent.includes("Owner") && ui.els.page.innerHTML.includes("List Connected Account"));
+    await waitFor(
+      () =>
+        ui.els.status.textContent.includes(`Masuk sebagai ${OWNER_EMAIL}`) &&
+        ui.els.page.innerHTML.includes("List Connected Account"),
+    );
     check(
       "session persists across daemon/app restart, no login screen",
       afterRestart.status === 200 &&
