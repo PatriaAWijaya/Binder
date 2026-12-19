@@ -1144,7 +1144,6 @@ function projStep4Html(){
   '<button type="button" class="plain" id="projRefreshCounts">Muat ulang</button></div>'+
   "<h3>Detail percakapan per batch</h3>"+batchesHtml+
   "<h3>Update Database otomatis</h3>"+updatesHtml+
-  "<h3>Ringkasan rencana yang berjalan</h3>"+projSummaryBlocksHtml(projectPlan)+
   '<div class="proj-actions"><button type="button" class="plain" id="projRevise">Ubah rencana</button></div></section>';
 }
 function paintProject(){

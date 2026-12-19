@@ -641,3 +641,32 @@ test("tahap Target rekomendasi channel status akun scrape umum jujur pilihan ter
   assert.match(ui, /Perkiraan hasil/);
   assert.match(ui, /Centang minimal satu channel target dulu/);
 });
+
+test("ringkasan rencana hanya di Tinjau, tidak berulang di Jalankan", async () => {
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  const tinjau = ui.slice(ui.indexOf("function projStep3Html()"), ui.indexOf("function projStep4Html()"));
+  const jalankan = ui.slice(ui.indexOf("function projStep4Html()"), ui.indexOf("function paintProject()"));
+  assert.match(tinjau, /projSummaryBlocksHtml\(projectPlan\)/);
+  for (const label of [
+    "Tujuan",
+    "Brief project",
+    "Data pendukung",
+    "Yang dipahami sistem",
+    "Siapa yang dicari",
+    "Channel target",
+  ]) {
+    assert.match(ui, new RegExp(`\\["${label}"`));
+  }
+  assert.equal(jalankan.includes("Ringkasan rencana yang berjalan"), false);
+  assert.equal(jalankan.includes("projSummaryBlocksHtml"), false);
+  for (const label of [
+    "Mulai Jalankan",
+    "Jeda",
+    "Lanjutkan",
+    "Berhenti",
+    "Detail percakapan per batch",
+    "Update Database otomatis",
+  ]) {
+    assert.equal(jalankan.includes(label), true, label);
+  }
+});
