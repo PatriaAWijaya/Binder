@@ -276,6 +276,7 @@ dialog.crm-dialog button{min-height:44px}
 .proj-count .n{font-size:32px;font-weight:850;display:block}
 .proj-count .t{font-weight:750;display:block}
 .proj-count .d{color:var(--muted);font-size:13px;display:block;margin-top:3px}
+.proj-batch,.proj-recip{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--surface-2)}.proj-batch>summary,.proj-recip>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.proj-recip{background:var(--surface)}.proj-hist{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0}.proj-hist p{margin:2px 0;overflow-wrap:anywhere}.proj-updates{margin:8px 0;padding-left:20px;line-height:1.7}
 @media(max-width:1100px){.proj-templates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:3;justify-content:flex-start;max-width:none}.proj-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-grid2,.proj-summary,.proj-diff{grid-template-columns:minmax(0,1fr)}.proj-status{margin-left:0;text-align:left}.proj-title{font-size:26px}.proj-card{padding:16px}}
 @media(max-width:700px){.proj-steps{grid-template-columns:minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:1/4}.proj-actions button.primary{width:100%}}
 
@@ -1071,6 +1072,7 @@ function projStep4Html(){
   }
   var c=(projectState&&projectState.counts)||{};
   function count(keys){for(var i=0;i<keys.length;i++){if(c[keys[i]]!=null)return Number(c[keys[i]])||0}return 0}
+  var run=(projectState&&projectState.run)||{batches:[],updates:[]};
   var stages=[
     [count(["leads","leadCount","leadsCount"]),"Leads tersimpan","Lead yang sudah masuk Database"],
     [count(["databases","databaseCount","segments"]),"Database","Kelompok penerima yang tersimpan"],
@@ -1078,12 +1080,33 @@ function projStep4Html(){
     [count(["candidates","candidateCount"]),"Kandidat hasil scrape","Kandidat yang menunggu dipilah"],
     [count(["drafts","draftCount","draftsPending"]),"Draf menunggu persetujuan","Draf pesan yang menunggu Anda"]
   ];
+  var runState=run.killSwitch?"Jeda semua pengiriman aktif":run.campaignState==="running"?"Berjalan":run.campaignState==="awaiting_approval"?"Menunggu persetujuan batch pertama":run.campaignState==="paused"?"Jeda":run.campaignState==="done"?"Selesai":"Belum dimulai";
+  var batchesHtml=(run.batches||[]).length?run.batches.map(function(b){
+    var recips=b.recipients.map(function(r){
+      var hist=r.history.length?r.history.map(function(h){
+        return '<div class="proj-hist"><span class="muted">'+esc(h.at?new Date(h.at).toLocaleString("id-ID"):"")+'</span> <b>'+esc(h.kind)+'</b><p>'+esc(h.text)+"</p></div>";
+      }).join(""):'<p class="muted">Belum ada percakapan.</p>';
+      return '<details class="proj-recip"><summary><b>'+esc(r.name)+'</b> <span class="muted">'+esc(r.contactMasked)+" · "+esc(r.channel)+(r.city?" · "+esc(r.city):"")+'</span> <span class="stage-pill">'+esc(r.stageLabel)+'</span> <b>'+scoreUi(r.score)+'/10</b> <span>'+esc(r.result)+"</span></summary>"+
+      hist+'<div class="proj-actions"><button type="button" class="plain" data-proj-chat="'+esc(r.leadId)+'">Buka Chat</button></div></details>';
+    }).join("");
+    return '<details class="proj-batch" open><summary><b>Batch '+b.number+" · "+esc(b.campaignName)+"</b> <span class='muted'>"+b.recipients.length+" penerima · "+esc(b.channel)+" · "+esc(b.state)+"</span></summary>"+recips+"</details>";
+  }).join(""):'<p class="muted">Belum ada batch. Tekan Mulai Jalankan, sistem scrape sesuai brief atau menjalankan campaign yang sudah ada. Batch pertama tetap menunggu persetujuan Anda.</p>';
+  var updatesHtml=(run.updates||[]).length?'<ul class="proj-updates">'+run.updates.map(function(u){
+    return "<li><span class='muted'>"+esc(u.at?new Date(u.at).toLocaleString("id-ID"):"")+"</span> "+esc(u.label)+(u.leadName?" · <b>"+esc(u.leadName)+"</b>":"")+"</li>";
+  }).join("")+"</ul>":'<p class="muted">Belum ada update otomatis tercatat.</p>';
   return '<section class="card proj-card"><h2>4. Jalankan</h2>'+
+  '<p><b>Keadaan: '+esc(runState)+"</b>"+(run.scrape?' <span class="muted">Scrape terakhir '+esc(run.scrape.state)+", "+run.scrape.found+" ditemukan, "+run.scrape.added+" masuk Database.</span>":"")+"</p>"+
+  '<div class="proj-actions"><button type="button" class="primary proj-primary" data-proj-run="start">Mulai Jalankan</button>'+
+  '<button type="button" class="plain" data-proj-run="pause">Jeda</button>'+
+  '<button type="button" class="plain" data-proj-run="resume">Lanjutkan</button>'+
+  '<button type="button" class="plain danger" data-proj-run="stop">Berhenti</button></div>'+
   '<div class="proj-counts">'+stages.map(function(s){return '<div class="proj-count"><span class="n">'+s[0]+'</span><span class="t">'+esc(s[1])+'</span><span class="d">'+esc(s[2])+"</span></div>"}).join("")+"</div>"+
   '<div class="proj-actions"><button type="button" class="plain" data-proj-open="database">Buka Database</button>'+
   '<button type="button" class="plain" data-proj-open="campaign">Buka Campaign</button>'+
   '<button type="button" class="plain" data-proj-open="chat">Buka Chat</button>'+
-  '<button type="button" class="plain" id="projRefreshCounts">Muat ulang hitungan</button></div>'+
+  '<button type="button" class="plain" id="projRefreshCounts">Muat ulang</button></div>'+
+  "<h3>Detail percakapan per batch</h3>"+batchesHtml+
+  "<h3>Update Database otomatis</h3>"+updatesHtml+
   "<h3>Ringkasan rencana yang berjalan</h3>"+projSummaryBlocksHtml(projectPlan)+
   '<div class="proj-actions"><button type="button" class="plain" id="projRevise">Ubah rencana</button></div></section>';
 }
@@ -1515,6 +1538,20 @@ function wireProjectStep4(){
     setProjMsg("Ubah tujuan atau skenario. Rencana lama tetap jalan sampai revisi disetujui.","muted");
     paintProject();
   };
+  document.querySelectorAll("[data-proj-run]").forEach(function(b){
+    b.onclick=async function(){
+      if(b.dataset.projRun==="stop"&&!await askDialog("Berhenti menjalankan project?","Campaign berhenti dan antrean ditahan. Data, leads, dan riwayat percakapan tetap aman di Database dan Chat.","Berhenti"))return;
+      b.disabled=true;
+      var r=await api("/v1/project/run",{method:"POST",body:{action:b.dataset.projRun}});
+      if(r.error){b.disabled=false;setProjMsg("Belum bisa dijalankan: "+(r.message||plainError(r.error)),"err");paintProject();return}
+      await fetchProjectState(true);renderRail();
+      setProjMsg(r.note||(b.dataset.projRun==="pause"?"Dijeda. Posisi tersimpan, Lanjutkan meneruskan dari sini.":b.dataset.projRun==="stop"?"Berhenti. Data dan riwayat tetap aman.":"Berjalan. Batch pertama menunggu persetujuan Anda sebelum terkirim."),"ok");
+      paintProject();
+    };
+  });
+  document.querySelectorAll("[data-proj-chat]").forEach(function(b){
+    b.onclick=function(){chatLeadId=b.dataset.projChat;page="chat";renderRail();renderPage()};
+  });
   var goReview=$("projGoReview");
   if(goReview)goReview.onclick=function(){projectStep=3;projectScrollTop=true;paintProject()};
 }
@@ -1588,7 +1625,8 @@ async function renderDashboard(){
     "Cold belum dihubungi, Warm pernah merespons, Hot siap closing, Blokir jangan dihubungi, Tunda tunggu waktu. Jeda semua pengiriman "+(r.killSwitch?"aktif, tidak ada pesan terkirim":"mati")+". "+(r.queueStatus?r.queueStatus.label:""),
     totalLeads?"Buka Database untuk memilih lead berikutnya.":"Mulai dari Database: scrape atau impor file, lead pertama masuk dari sana.",
     r.killSwitch?"warn":"good");
-  var dashContinue=projectLock?'<section class="verdict warn"><h2>Langkah berikutnya</h2><p><b>Rencana Project belum disetujui.</b></p><p>Database dan Chat terbuka untuk lihat data dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p><button class="primary" type="button" id="dashContinueProject">Lanjutkan</button></section>':"";
+  var dashContinue=projectLock?'<section class="verdict warn"><h2>Langkah berikutnya</h2><p><b>Rencana Project belum disetujui.</b></p><p>Database dan Chat terbuka untuk lihat data dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p><button class="primary" type="button" id="dashContinueProject">Lanjutkan</button></section>':
+    '<section class="verdict good"><h2>Langkah berikutnya</h2><p><b>Rencana Project disetujui.</b> '+(r.inboxRecent&&r.inboxRecent.length?r.inboxRecent.length+" draf menunggu persetujuan Anda.":"Awasi scrape, batch, follow up, dan closing dari Project langkah Jalankan.")+'</p><button class="primary" type="button" id="dashContinueProject">Buka Jalankan</button></section>';
   $("page").innerHTML=dashVerdict+dashContinue+'<div class="dash">'+
   '<section class="pane"><h2>Akun terhubung</h2>'+ringChart(r.accounts)+
   '<button class="plain" id="goSetting">Tautkan akun di Setting</button></section>'+
@@ -1602,7 +1640,7 @@ async function renderDashboard(){
   $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
   var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
   var goProj=$("goProjectEmpty");if(goProj)goProj.onclick=function(){page="project";renderRail();renderPage()};
-  var dashCont=$("dashContinueProject");if(dashCont)dashCont.onclick=function(){var p=projectPlan;projectStep=!p||!p.projectName||!p.targetResult||!p.who||!p.area?1:(p.scenarios.filter(function(x){return x.active!==false}).length<3?2:3);page="project";projectVisited=true;renderRail();renderPage()};
+  var dashCont=$("dashContinueProject");if(dashCont)dashCont.onclick=function(){var p=projectPlan;projectStep=projectLock?(!p||!p.projectName||!p.targetResult||!p.who||!p.area?1:(p.scenarios.filter(function(x){return x.active!==false}).length<3?2:3)):4;page="project";projectVisited=true;renderRail();renderPage()};
 }
 async function renderDatabase(){
   var viewState=null;
@@ -1613,7 +1651,7 @@ async function renderDatabase(){
   var rows=r.leads.map(function(l){
     var handling=r.campaigns.find(function(c){return c.id===l.campaignId});
     var contact=l.phone||l.email||"Belum ada kontak";
-    var detail=[["Telepon",l.phone],["Email",l.email],["Alamat",l.address],["Kategori",l.category],["Campaign",handling?handling.name:""],["Sumber",l.source]].filter(function(x){return x[1]}).map(function(x){return x[0]+": "+esc(x[1])}).join(" · ")||"Tidak ada detail tambahan.";
+    var detail=[["Telepon",l.phone],["Email",l.email],["Alamat",l.address],["Kategori",l.category],["Campaign",handling?handling.name:""],["Sumber",l.source],["Hasil percakapan",l.closingAt?"Menang, closing tercatat":l.lastReplyClass?l.lastReplyClass:""]].filter(function(x){return x[1]}).map(function(x){return x[0]+": "+esc(x[1])}).join(" · ")||"Tidak ada detail tambahan.";
     return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td class="name">'+esc(l.name)+'</td><td>'+esc(contact)+"</td><td>"+esc(l.city||"-")+'</td><td><span class="stage-pill" style="background:'+(stageColors[l.stage]||"#d8d8d8")+'">'+esc(stageLabels[l.stage]||l.stage)+'</span></td><td class="num"><b>'+scoreUi(l.score)+'</b><span class="score-word">'+scoreWord(l.score)+'</span></td><td><button class="plain" type="button" data-lead-detail="'+l.id+'" aria-expanded="false">Detail</button></td></tr>'+
     '<tr class="detail" id="leadDetail-'+l.id+'" hidden><td></td><td colspan="6">'+detail+' Skor '+scoreUi(l.score)+' dari 10, '+scoreWord(l.score)+". "+esc(l.scoreDetail?l.scoreDetail.verdict:"")+(l.scoreDetail&&l.scoreDetail.reasons.length?" Alasan: "+esc(l.scoreDetail.reasons.join(" · "))+".":"")+((l.invalidReasons||[]).length?" <b>Kenapa tidak valid:</b> "+esc(l.invalidReasons.join("; "))+".":"")+(l.scoreDetail&&l.scoreDetail.missing.length?" Belum ada: "+esc(l.scoreDetail.missing.join(", "))+".":"")+'</td></tr>';
   }).join("");
