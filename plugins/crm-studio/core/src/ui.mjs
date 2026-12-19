@@ -200,7 +200,7 @@ dialog.crm-dialog button{min-height:44px}
 .proj-status{margin-left:auto;text-align:right}.proj-status b{display:block;font-size:16px}.proj-status span{color:var(--muted);font-size:14px}
 .proj-selector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:20px}
 .proj-selector label{margin:0}.proj-selector select{width:auto;min-width:min(420px,100%);flex:1;max-width:560px}.proj-selector button{min-height:48px;margin:0}
-.proj-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.proj-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
 .proj-stepbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:14px;min-height:64px;padding:10px 12px;text-align:left;font-weight:700;cursor:pointer;font-size:15px}
 .proj-stepbtn small{display:block;color:var(--muted);font-weight:550;font-size:13px;margin-top:2px}
 .proj-stepbtn.active{border-color:var(--accent);background:var(--out);color:var(--on-out)}
@@ -276,6 +276,7 @@ dialog.crm-dialog button{min-height:44px}
 .proj-count .n{font-size:32px;font-weight:850;display:block}
 .proj-count .t{font-weight:750;display:block}
 .proj-count .d{color:var(--muted);font-size:13px;display:block;margin-top:3px}
+.proj-target{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;background:var(--surface-2)}.proj-target p{margin:6px 0}.proj-target label{margin:0}
 .proj-batch,.proj-recip{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--surface-2)}.proj-batch>summary,.proj-recip>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.proj-recip{background:var(--surface)}.proj-hist{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0}.proj-hist p{margin:2px 0;overflow-wrap:anywhere}.proj-updates{margin:8px 0;padding-left:20px;line-height:1.7}
 @media(max-width:1100px){.proj-templates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:3;justify-content:flex-start;max-width:none}.proj-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-grid2,.proj-summary,.proj-diff{grid-template-columns:minmax(0,1fr)}.proj-status{margin-left:0;text-align:left}.proj-title{font-size:26px}.proj-card{padding:16px}}
 @media(max-width:700px){.proj-steps{grid-template-columns:minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:1/4}.proj-actions button.primary{width:100%}}
@@ -719,7 +720,7 @@ function projDefaultScenarios(goal){
 function projDefaultPlan(goalKey){
   var key=projGoals[goalKey]?goalKey:"pelanggan",g=projGoals[key],ex=projBriefExamples[key];
   return {goal:key,projectName:g.name,targetResult:g.target,who:g.who,area:g.area,brief:ex.brief,attachments:[],links:[],allowLinks:false,
-    summary:{goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits},scenarios:projDefaultScenarios(key)};
+    summary:{goal:ex.sum.goal,audience:ex.sum.audience,offer:ex.sum.offer,limits:ex.sum.limits},targetChannels:["maps","web"],scenarios:projDefaultScenarios(key)};
 }
 function projClone(v){try{return JSON.parse(JSON.stringify(v==null?null:v))}catch(e){return null}}
 function projNormalizeScenario(s,i){
@@ -743,6 +744,7 @@ function projNormalizePlan(raw,projectName){
     links:(Array.isArray(p.links)?p.links:[]).map(function(l){return {url:String(typeof l==="string"?l:(l&&l.url)||"")}}).filter(function(l){return l.url}),
     allowLinks:!!p.allowLinks,
     summary:{goal:String(sum.goal||""),audience:String(sum.audience||""),offer:String(sum.offer||""),limits:String(sum.limits||"")},
+    targetChannels:(Array.isArray(p.targetChannels)&&p.targetChannels.length?p.targetChannels:["maps","web"]).map(String),
     scenarios:scenarios.slice(0,20)};
 }
 function projActiveProject(){return projectState?projectState.project:null}
@@ -795,6 +797,8 @@ function projCollect(){
   var sumMap={projSumGoal:"goal",projSumAudience:"audience",projSumOffer:"offer",projSumLimits:"limits"};
   Object.keys(sumMap).forEach(function(id){var el=$(id);if(el)projectPlan.summary[sumMap[id]]=el.value});
   var allow=$("projAllowLinks");if(allow)projectPlan.allowLinks=!!allow.checked;
+  var targetBoxes=document.querySelectorAll("[data-proj-target]");
+  if(targetBoxes.length)projectPlan.targetChannels=Array.from(targetBoxes).filter(function(b){return b.checked}).map(function(b){return b.dataset.projTarget});
   return projectPlan;
 }
 function projMarkDirty(){projectDirty=true;projScheduleAutosave()}
@@ -893,9 +897,10 @@ function projPrioritySummary(list){
 }
 async function projGoStep(n){
   projCollect();
-  if(n===4&&projectLock){setProjMsg("Langkah Jalankan terbuka sesudah rencana disetujui di langkah 3 Tinjau.","err");return}
+  if(n===5&&projectLock){setProjMsg("Langkah Jalankan terbuka sesudah rencana disetujui di langkah 4 Tinjau.","err");return}
   if(n>projectStep&&n>=2&&!projValidateStep1()){projectStep=1;paintProject();return}
-  if(n===3&&!projValidateScenarios()){projectStep=2;paintProject();return}
+  if(n>=3&&!(projectPlan.targetChannels||[]).length){projectStep=2;setProjMsg("Centang minimal satu channel target dulu.","err");paintProject();return}
+  if(n===4&&!projValidateScenarios()){projectStep=3;paintProject();return}
   var forward=n>projectStep;
   var saved=await projSaveDraft(false);
   if(!saved&&forward)return;
@@ -949,7 +954,7 @@ function projStep1Html(){
   '<div class="proj-quick">'+
   '<button type="button" class="plain" id="projQuick">Isi otomatis, langsung tinjau</button></div>'+
   '<div class="proj-actions"><button type="button" class="plain" id="projSaveDraft">Simpan draf</button>'+
-  '<button type="button" class="primary proj-primary" id="projToStep2">Lanjut ke skenario</button></div></section>';
+  '<button type="button" class="primary proj-primary" id="projToStep2">Lanjut ke target</button></div></section>';
 }
 function projEditorHtml(){
   if(!projectEditor)return "";
@@ -989,6 +994,30 @@ function projEditorHtml(){
   '<div class="proj-actions"><button type="button" class="primary proj-primary" id="projSaveCard">'+(projectEditor.index>=0?"Simpan perubahan kartu":"Simpan kartu")+'</button>'+
   '<button type="button" class="plain" id="projCancelCard">Batal</button></div></div>';
 }
+function projTargetHtml(){
+  var targets=(projectState&&projectState.targets)||[];
+  var selected=new Set(projectPlan.targetChannels||["maps","web"]);
+  var rows=targets.map(function(t){
+    var account=t.needsAccount?(t.connected?'<span class="stage-pill">Akun tertaut'+(t.accountLabel?" · "+esc(t.accountLabel):"")+'</span>':'<span class="stage-pill">Belum tertaut</span>'):'<span class="stage-pill">Tanpa akun</span>';
+    return '<div class="proj-target"><label class="proj-agree"><input type="checkbox" data-proj-target="'+esc(t.id)+'"'+(selected.has(t.id)?" checked":"")+'><span><b>'+esc(t.name)+"</b>"+(t.recommended?' <span class="proj-tag">Rekomendasi sistem</span>':"")+"</span></label>"+
+    "<p>"+esc(t.reason)+"</p><p>"+account+"</p>"+
+    '<p class="muted"><b>'+(t.generalScrape?"Scrape umum bisa":"Scrape umum tidak bisa")+'.</b> '+esc(t.generalNote)+"</p></div>";
+  }).join("");
+  return '<section class="card proj-card"><h2>2. Target, cari leads di mana?</h2>'+
+  '<p class="muted">Rekomendasi dari brief Anda: '+esc(projectPlan.who||"sasaran")+" di "+esc(projectPlan.area||"wilayah")+'. Centang channel yang akan dikerjakan. Jalankan hanya mengerjakan channel tercentang.</p>'+
+  rows+
+  '<div class="proj-actions"><button type="button" class="plain" id="projBackTarget">Kembali</button>'+
+  '<button type="button" class="plain" id="projSaveDraftTarget">Simpan draf</button>'+
+  '<button type="button" class="primary proj-primary" id="projToScenarios">Lanjut ke skenario</button></div></section>';
+}
+function wireProjectTarget(){
+  document.querySelectorAll("[data-proj-target]").forEach(function(b){
+    b.addEventListener("change",function(){projCollect();projMarkDirty()});
+  });
+  var back=$("projBackTarget");if(back)back.onclick=function(){projGoStep(1)};
+  var save=$("projSaveDraftTarget");if(save)save.onclick=async function(){if(await projSaveDraft(true))paintProject()};
+  var next=$("projToScenarios");if(next)next.onclick=function(){projGoStep(3)};
+}
 function projStep2Html(){
   var p=projectPlan,active=projActiveScenarios().length,priority=0;
   var cards=p.scenarios.map(function(s,i){
@@ -1007,7 +1036,7 @@ function projStep2Html(){
     '<button type="button" class="plain danger" data-proj-del="'+i+'">Hapus</button></div></div>';
   }).join("");
   var full=p.scenarios.length>=20,newFull=projNewScenarioCount()>=10,createFull=full||newFull;
-  return '<section class="card proj-card"><h2>2. Bagaimana perilaku sistem?</h2>'+
+  return '<section class="card proj-card"><h2>3. Bagaimana perilaku sistem?</h2>'+
   '<p class="muted"><b>'+active+" aktif dari "+p.scenarios.length+" kartu. "+projNewScenarioCount()+" dari 10 skenario baru.</b></p>"+
   '<div aria-label="Kartu skenario menurut urutan prioritas">'+cards+"</div>"+
   projEditorHtml()+
@@ -1035,6 +1064,7 @@ function projSummaryBlocksHtml(plan){
     ["Data pendukung",support],
     ["Yang dipahami sistem",esc("Tujuan: "+p.summary.goal+" Sasaran: "+p.summary.audience+" Penawaran: "+p.summary.offer+" Batasan: "+p.summary.limits)],
     ["Siapa yang dicari",esc(p.who)+" di "+esc(p.area)+". Kriteria ini menjadi dasar scrape dan memilah kandidat."],
+    ["Channel target",esc(((p.targetChannels||["maps","web"]).join(", ")))+". Jalankan hanya mengerjakan channel tercentang."],
     ["Nilai keseriusan","Serius 7 ke atas dikejar hari ini. Mungkin 4 sampai 6 disapa. Dingin di bawah 4 dipantau, tidak dikejar."],
     ["Kelompok kandidat","Kandidat dipilah menjadi Serius, Mungkin, dan Dingin. Yang dobel, tidak cocok, atau tanpa nomor dibuang."],
     ["Urutan prioritas skenario",priority],
@@ -1056,7 +1086,7 @@ function projStep3Html(){
     }
     diff='<div class="proj-diff">'+side("Sebelum",old)+side("Sesudah",now)+"</div>";
   }
-  return '<section class="card proj-card"><h2>3. Periksa rencana Anda</h2>'+
+  return '<section class="card proj-card"><h2>4. Periksa rencana Anda</h2>'+
   projSummaryBlocksHtml(projectPlan)+diff+
   '<label class="proj-agree"><input type="checkbox" id="projAgree"'+(projectAgree?" checked":"")+'><span>Saya paham rencana ini menjadi aturan project.</span></label>'+
   '<div class="proj-actions"><button type="button" class="plain" id="projBack2">Kembali mengubah</button>'+
@@ -1065,7 +1095,7 @@ function projStep3Html(){
 }
 function projStep4Html(){
   if(projectLock){
-    return '<section class="card proj-card"><h2>4. Jalankan</h2><p>Database dan Chat terbuka untuk lihat data, scrape, simpan leads, dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p>'+
+    return '<section class="card proj-card"><h2>5. Jalankan</h2><p>Database dan Chat terbuka untuk lihat data, scrape, simpan leads, dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p>'+
     '<div class="proj-actions"><button type="button" class="plain" data-proj-open="database">Buka Database</button>'+
     '<button type="button" class="plain" data-proj-open="chat">Buka Chat</button>'+
     '<button type="button" class="primary proj-primary" id="projGoReview">Ke langkah Tinjau</button></div></section>';
@@ -1094,7 +1124,7 @@ function projStep4Html(){
   var updatesHtml=(run.updates||[]).length?'<ul class="proj-updates">'+run.updates.map(function(u){
     return "<li><span class='muted'>"+esc(u.at?new Date(u.at).toLocaleString("id-ID"):"")+"</span> "+esc(u.label)+(u.leadName?" · <b>"+esc(u.leadName)+"</b>":"")+"</li>";
   }).join("")+"</ul>":'<p class="muted">Belum ada update otomatis tercatat.</p>';
-  return '<section class="card proj-card"><h2>4. Jalankan</h2>'+
+  return '<section class="card proj-card"><h2>5. Jalankan</h2>'+
   '<p><b>Keadaan: '+esc(runState)+"</b>"+(run.scrape?' <span class="muted">Scrape terakhir '+esc(run.scrape.state)+", "+run.scrape.found+" ditemukan, "+run.scrape.added+" masuk Database.</span>":"")+"</p>"+
   '<div class="proj-actions"><button type="button" class="primary proj-primary" data-proj-run="start">Mulai Jalankan</button>'+
   '<button type="button" class="plain" data-proj-run="pause">Jeda</button>'+
@@ -1126,13 +1156,13 @@ function paintProject(){
       return '<option value="'+esc(x.id)+'"'+(x.id===projActiveId()?" selected":"")+">"+esc(name)+" · "+st+"</option>";
     }).join("")+"</select>":
     '<select id="projSelector" aria-label="Pilih project" disabled><option>Belum ada project</option></select>';
-  var labels=["Tujuan","Skenario","Tinjau","Jalankan"];
+  var labels=["Tujuan","Target","Skenario","Tinjau","Jalankan"];
   var steps=labels.map(function(l,i){
     var n=i+1;
     return '<button type="button" class="proj-stepbtn'+(projectStep===n?" active":"")+'" data-proj-step="'+n+'"'+
     ' aria-current="'+(projectStep===n?"step":"false")+'">'+n+". "+l+"</button>";
   }).join("");
-  var body=projectStep===1?projStep1Html():projectStep===2?projStep2Html():projectStep===3?projStep3Html():projStep4Html();
+  var body=projectStep===1?projStep1Html():projectStep===2?projTargetHtml():projectStep===3?projStep2Html():projectStep===4?projStep3Html():projStep4Html();
   $("page").innerHTML='<div class="proj-wrap"><div class="proj-head"><div><h2 class="proj-title">Project</h2>'+
   '</div>'+
   (statusText?'<div class="proj-status"><b>'+esc(statusText)+"</b><span>"+esc(statusSub)+"</span></div>":"")+"</div>"+
@@ -1144,7 +1174,7 @@ function paintProject(){
   '<p id="projMsg" class="'+esc(projectMsgClass)+'" aria-live="polite">'+esc(projectMsg)+"</p>"+body+"</div>";
   wireProject();
   var lockedGo=$("projLockedGo");
-  if(lockedGo)lockedGo.onclick=function(){var p=projectPlan;projectStep=!p||!p.projectName||!p.targetResult||!p.who||!p.area?1:(p.scenarios.filter(function(x){return x.active!==false}).length<3?2:3);projectLockedNotice="";projectScrollTop=true;paintProject()};
+  if(lockedGo)lockedGo.onclick=function(){var p=projectPlan;projectStep=!p||!p.projectName||!p.targetResult||!p.who||!p.area?1:(!(p.targetChannels||[]).length?2:(p.scenarios.filter(function(x){return x.active!==false}).length<3?3:4));projectLockedNotice="";projectScrollTop=true;paintProject()};
   var wrap=document.querySelector(".proj-wrap");
   if(wrap)wrap.scrollTop=projectScrollTop?0:scroll;
   projectScrollTop=false;
@@ -1253,8 +1283,9 @@ function wireProject(){
     var b=$(id);if(b)b.onclick=async function(){if(await projSaveDraft(true))paintProject()};
   });
   if(projectStep===1)wireProjectStep1();
-  else if(projectStep===2)wireProjectStep2();
-  else if(projectStep===3)wireProjectStep3();
+  else if(projectStep===2)wireProjectTarget();
+  else if(projectStep===3)wireProjectStep2();
+  else if(projectStep===4)wireProjectStep3();
   else wireProjectStep4();
 }
 function wireProjectStep1(){
@@ -1389,8 +1420,8 @@ function wireProjectStep1(){
     projectPlan.attachments=attachments;projectPlan.links=links;projectPlan.allowLinks=allowLinks;
     projectDirty=true;projectEditor=null;
     if(!await projSaveDraft(false))return;
-    projectStep=3;projectScrollTop=true;
-    setProjMsg("Tujuan dan skenario standar terisi. Periksa lalu setujui rencana.","ok");
+    projectStep=4;projectScrollTop=true;
+    setProjMsg("Tujuan, target, dan skenario standar terisi. Periksa lalu setujui rencana.","ok");
     paintProject();
   };
   var to2=$("projToStep2");
@@ -1499,19 +1530,19 @@ function wireProjectStep2(){
     var ed=$("projEditor");if(ed&&ed.scrollIntoView)ed.scrollIntoView({block:"center"});
     var name=$("projCardName");if(name)name.focus();
   };
-  var back=$("projBack1");if(back)back.onclick=function(){projGoStep(1)};
-  var to3=$("projToStep3");if(to3)to3.onclick=function(){projGoStep(3)};
+  var back=$("projBack1");if(back)back.onclick=function(){projGoStep(2)};
+  var to3=$("projToStep3");if(to3)to3.onclick=function(){projGoStep(4)};
 }
 function wireProjectStep3(){
   var agree=$("projAgree");
   if(agree)agree.addEventListener("change",function(){projectAgree=!!agree.checked});
-  var back=$("projBack2");if(back)back.onclick=function(){projGoStep(2)};
+  var back=$("projBack2");if(back)back.onclick=function(){projGoStep(3)};
   var approve=$("projApprove");
   if(approve)approve.onclick=async function(){
     projCollect();
     if(agree)projectAgree=!!agree.checked;
     if(!projValidateStep1()){projectStep=1;paintProject();return}
-    if(!projValidateScenarios()){projectStep=2;paintProject();return}
+    if(!projValidateScenarios()){projectStep=3;paintProject();return}
     if(!projectAgree){setProjMsg("Centang persetujuan dulu, lalu tekan Setujui rencana.","err");if(agree)agree.focus();return}
     approve.disabled=true;
     var wasRevision=projIsRevision();
@@ -1520,7 +1551,7 @@ function wireProjectStep3(){
     if(r.error){approve.disabled=false;setProjMsg("Rencana belum bisa disetujui: "+(r.message||plainError(r.error))+". Draf Anda tetap tersimpan.","err");return}
     projApplyPayload(r,false);
     await fetchProjectState(true);
-    projectDirty=false;projectAgree=false;projectLockedNotice="";projectStep=4;projectScrollTop=true;
+    projectDirty=false;projectAgree=false;projectLockedNotice="";projectStep=5;projectScrollTop=true;
     renderRail();
     setProjMsg(wasRevision?"Revisi rencana disetujui dan mulai berlaku. Database, Campaign, dan Chat tetap terbuka.":"Rencana disetujui. Database, Campaign, dan Chat sekarang terbuka. Belum ada pesan terkirim dari persetujuan ini.","ok");
     paintProject();
@@ -1553,14 +1584,14 @@ function wireProjectStep4(){
     b.onclick=function(){chatLeadId=b.dataset.projChat;page="chat";renderRail();renderPage()};
   });
   var goReview=$("projGoReview");
-  if(goReview)goReview.onclick=function(){projectStep=3;projectScrollTop=true;paintProject()};
+  if(goReview)goReview.onclick=function(){projectStep=4;projectScrollTop=true;paintProject()};
 }
 async function renderProject(skipFetch){
   if(!skipFetch)await fetchProjectState(false);
   if(!projectPlan)projectPlan=projDefaultPlan("pelanggan");
   if(!projectVisited){
     projectVisited=true;
-    projectStep=projectLock?1:4;
+    projectStep=projectLock?1:5;
   }
   renderRail();
   paintProject();
