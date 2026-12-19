@@ -437,3 +437,16 @@ test("kartu tujuan Project ringkas lima kolom desktop dua kolom sempit", async (
   assert.match(ui, /\["theme","Tema"\]/);
   for (const label of ["Ikuti sistem", "Gelap", "Terang"]) assert.equal(ui.includes(label), true, label);
 });
+
+test("Dashboard paling atas rail dan default home, tetap terbuka saat Project terkunci", async () => {
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  assert.match(
+    ui,
+    /var menus=\[\["dashboard","Dashboard"\],\["project","Project"\],\["database","Database"\],\["campaign","Campaign"\],\["chat","Chat"\],\["setting","Setting"\]\];/,
+  );
+  assert.ok(ui.indexOf('data-menu="dashboard"') < ui.indexOf('data-menu="project"'));
+  assert.match(ui, /selectedTier="business",page="dashboard"/);
+  assert.match(ui, /localStorage\.setItem\("crmToken",token\);page="dashboard";refresh\(\);/);
+  assert.match(ui, /var projLocked=projectLock&&\(m\[0\]==="database"\|\|m\[0\]==="campaign"\|\|m\[0\]==="chat"\);/);
+  assert.match(ui, /if\(projectLock&&\(page==="database"\|\|page==="campaign"\|\|page==="chat"\)\)/);
+});
