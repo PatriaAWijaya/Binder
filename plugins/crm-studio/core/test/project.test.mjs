@@ -670,3 +670,97 @@ test("ringkasan rencana hanya di Tinjau, tidak berulang di Jalankan", async () =
     assert.equal(jalankan.includes(label), true, label);
   }
 });
+
+test("Target tampilkan akun tertaut jumlahnya tombol tautkan dropdown grup pilihan tersimpan Jalankan hanya grup terpilih", async () => {
+  const participantCalls = [];
+  const waha = {
+    bundled: true,
+    async status() {
+      return {
+        state: "connected",
+        connected: true,
+        label: "WhatsApp terhubung",
+        accountName: "Pemilik Target",
+        accountMasked: "+628•••2808",
+        storeEnabled: true,
+      };
+    },
+    async directory() {
+      return {
+        contacts: [],
+        groups: [
+          { id: "grup-pilih@g.us", name: "Grup Dipilih", memberCount: 12, isAdmin: true, source: "whatsapp_group" },
+          { id: "grup-abaikan@g.us", name: "Grup Diabaikan", memberCount: 30, isAdmin: true, source: "whatsapp_group" },
+        ],
+        channels: [],
+        errors: {},
+      };
+    },
+    async groupParticipants(groupId) {
+      participantCalls.push(groupId);
+      return {
+        selfAdmin: true,
+        participants: [{ id: "6281200009999@c.us", phone: "6281200009999", admin: false }],
+      };
+    },
+  };
+  const { rt } = await runtime({ waha, secrets: {} });
+  await rt.refreshWahaStatus();
+  await rt.syncConnectedAccount("whatsapp", "whatsapp-1", { state: "owner", tier: "premium" });
+  const created = await rt.createProject();
+  const view = rt.projectView();
+  const wa = view.targets.find((t) => t.id === "whatsapp_group");
+  const fb = view.targets.find((t) => t.id === "facebook");
+  assert.equal(wa.connected, true);
+  assert.equal(wa.linkedCount, 1);
+  assert.equal(wa.linkedAccounts[0].label, "Pemilik Target · +628•••2808");
+  assert.equal(wa.linkedAccounts[0].counts.groups, 2);
+  assert.deepEqual(
+    wa.linkedAccounts[0].groupKinds.map((k) => [k.kind, k.count]),
+    [["groups", 2]],
+  );
+  assert.equal(fb.connected, false);
+  assert.equal(fb.linkedCount, 0);
+  assert.equal(fb.settingChannel, "facebook");
+  assert.match(fb.groupNote, /tidak memberi daftar grup/);
+
+  const plan = structuredClone(view.project.draftPlan);
+  plan.targetChannels = ["whatsapp_group"];
+  plan.targetGroups = [];
+  await rt.saveProject(created.activeProjectId, plan);
+  await assert.rejects(
+    () => rt.approveProject(created.activeProjectId, { agree: true }),
+    /project_target_group_required/,
+  );
+  plan.targetGroups = [
+    {
+      channelId: "whatsapp_group",
+      accountChannel: "whatsapp",
+      accountId: "whatsapp-1",
+      kind: "groups",
+      itemId: "grup-pilih@g.us",
+      name: "Grup Dipilih",
+      memberCount: 12,
+      isAdmin: true,
+    },
+  ];
+  await rt.saveProject(created.activeProjectId, plan);
+  const saved = rt.projectView();
+  assert.deepEqual(saved.project.plan.targetGroups, plan.targetGroups);
+  assert.equal(saved.targets.find((t) => t.id === "whatsapp_group").selectedGroupCount, 1);
+  await rt.approveProject(created.activeProjectId, { agree: true });
+  const run = await rt.projectRunControl("start");
+  assert.deepEqual(participantCalls, ["grup-pilih@g.us"]);
+  assert.match(run.note, /1 grup WhatsApp terpilih/);
+  assert.equal(run.targetGroups[0].name, "Grup Dipilih");
+  assert.equal(rt.listLeads().leads.length, 1);
+
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, /akun tertaut/);
+  assert.match(ui, /Tautkan akun/);
+  assert.match(ui, /data-proj-link/);
+  assert.match(ui, /data-proj-groups/);
+  assert.match(ui, /data-proj-group=/);
+  assert.match(ui, /Pilih minimal satu grup atau channel target/);
+  assert.match(ui, /Jalankan hanya mengerjakan channel dan grup terpilih/);
+});
