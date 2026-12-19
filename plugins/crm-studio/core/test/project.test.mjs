@@ -231,7 +231,7 @@ test("skor lama 0 sampai 100 migrasi proporsional 1 sampai 10, batas 70 menjadi 
   const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /dari 100|score:70|max="100"/);
   assert.match(ui, /dari 10/);
-  assert.match(ui, /dashContinueProject/);
+  assert.doesNotMatch(ui, /dashContinueProject/);
   assert.match(ui, /var projLocked=projectLock&&m\[0\]==="campaign";/);
 });
 
@@ -518,6 +518,8 @@ test("UI Project tanpa teks penjelasan dan tanpa Owner akses penuh", async () =>
     "Setujui revisi di langkah 3 agar berlaku",
     "Tentukan tujuan dan perilaku dulu",
     "Owner, akses penuh",
+    "Keadaan CRM kamu",
+    "Langkah berikutnya",
   ])
     assert.equal(ui.includes(text), false, text);
   for (const heading of ["Brief project mendalam", "Data pendukung, bila ada", "Ringkasan yang dipahami sistem"])
