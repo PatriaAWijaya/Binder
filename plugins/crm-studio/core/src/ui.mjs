@@ -1617,17 +1617,7 @@ async function renderDashboard(){
   var inboxList=r.inboxRecent.length?r.inboxRecent.map(function(d){
     return '<div class="funnel-row"><span>'+esc(d.lead?d.lead.name:"Lead")+'</span><span class="muted">draf menunggu persetujuan</span></div>';
   }).join(""):'<div class="empty">Tidak ada draf menunggu. Draf baru muncul di Chat untuk kamu setujui.</div>';
-  var totalLeads=Object.values(r.inboxByFunnel).reduce(function(a,b){return a+b},0);
-  var ready=(r.inboxByFunnel.hot||0)+(r.inboxByFunnel.warm||0);
-  var connected=r.accounts.filter(function(a){return a.connected}).length;
-  var dashVerdict=verdictHtml("Keadaan CRM kamu",
-    totalLeads+" lead tercatat, "+ready+" siap dihubungi, "+connected+" dari "+r.accounts.length+" akun terhubung.",
-    "Cold belum dihubungi, Warm pernah merespons, Hot siap closing, Blokir jangan dihubungi, Tunda tunggu waktu. Jeda semua pengiriman "+(r.killSwitch?"aktif, tidak ada pesan terkirim":"mati")+". "+(r.queueStatus?r.queueStatus.label:""),
-    totalLeads?"Buka Database untuk memilih lead berikutnya.":"Mulai dari Database: scrape atau impor file, lead pertama masuk dari sana.",
-    r.killSwitch?"warn":"good");
-  var dashContinue=projectLock?'<section class="verdict warn"><h2>Langkah berikutnya</h2><p><b>Rencana Project belum disetujui.</b></p><p>Database dan Chat terbuka untuk lihat data dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p><button class="primary" type="button" id="dashContinueProject">Lanjutkan</button></section>':
-    '<section class="verdict good"><h2>Langkah berikutnya</h2><p><b>Rencana Project disetujui.</b> '+(r.inboxRecent&&r.inboxRecent.length?r.inboxRecent.length+" draf menunggu persetujuan Anda.":"Awasi scrape, batch, follow up, dan closing dari Project langkah Jalankan.")+'</p><button class="primary" type="button" id="dashContinueProject">Buka Jalankan</button></section>';
-  $("page").innerHTML=dashVerdict+dashContinue+'<div class="dash">'+
+   $("page").innerHTML='<div class="dash">'+
   '<section class="pane"><h2>Akun terhubung</h2>'+ringChart(r.accounts)+
   '<button class="plain" id="goSetting">Tautkan akun di Setting</button></section>'+
   '<section class="pane"><h2>Project</h2>'+projects+"</section>"+
@@ -1640,7 +1630,6 @@ async function renderDashboard(){
   $("goSetting").onclick=function(){page="setting";settingTab="channel",channelTab="whatsapp";renderRail();renderPage()};
   var goDb=$("goDatabaseEmpty");if(goDb)goDb.onclick=function(){page="database";renderRail();renderPage()};
   var goProj=$("goProjectEmpty");if(goProj)goProj.onclick=function(){page="project";renderRail();renderPage()};
-  var dashCont=$("dashContinueProject");if(dashCont)dashCont.onclick=function(){var p=projectPlan;projectStep=projectLock?(!p||!p.projectName||!p.targetResult||!p.who||!p.area?1:(p.scenarios.filter(function(x){return x.active!==false}).length<3?2:3)):4;page="project";projectVisited=true;renderRail();renderPage()};
 }
 async function renderDatabase(){
   var viewState=null;
