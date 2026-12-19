@@ -214,7 +214,9 @@ for (let round = 1; round <= 3; round += 1) {
       ent.body.entitlement.state === "owner" && ent.body.runtime === "running",
     );
     const projectLocked = await api("/v1/project", { token: owner });
-    const databaseLocked = await api("/v1/database", { token: owner });
+    const databaseOpen = await api("/v1/database", { token: owner });
+    const chatOpen = await api("/v1/chat", { token: owner });
+    const campaignLocked = await api("/v1/campaign", { token: owner });
     const projectCreated = await api("/v1/project", { method: "POST", token: owner, body: {} });
     const projectNoAgree = await api("/v1/project/approve", {
       method: "POST",
@@ -227,12 +229,14 @@ for (let round = 1; round <= 3; round += 1) {
       body: { projectId: projectCreated.body.activeProjectId, agree: true },
     });
     R(
-      "Project terkunci sebelum setuju lalu Database Campaign Chat terbuka",
+      "Project draf Database Chat terbuka, kirim massal Campaign terkunci, setuju membuka",
       projectLocked.status === 200 &&
         projectLocked.body.locked === true &&
         projectLocked.body.project === null &&
-        databaseLocked.status === 409 &&
-        databaseLocked.body.error === "project_locked" &&
+        databaseOpen.status === 200 &&
+        chatOpen.status === 200 &&
+        campaignLocked.status === 409 &&
+        campaignLocked.body.error === "project_locked" &&
         projectCreated.status === 201 &&
         projectCreated.body.project.plan.scenarios.length === 5 &&
         projectNoAgree.status === 400 &&
@@ -901,7 +905,8 @@ for (let round = 1; round <= 3; round += 1) {
       disc.status === 201 &&
         disc.body.candidates.length === 1 &&
         disc.body.job.duplicates === 1 &&
-        disc.body.candidates[0].score >= 80,
+        disc.body.candidates[0].score >= 8 &&
+        disc.body.candidates[0].score <= 10,
     );
     const discReject = await api(`/v1/database/discovery/candidates/${disc.body.candidates[0].id}/reject`, {
       method: "POST",

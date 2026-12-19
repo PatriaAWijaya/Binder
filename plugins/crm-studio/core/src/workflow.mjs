@@ -13,6 +13,19 @@ function text(value) {
 function lower(value) {
   return text(value).toLowerCase();
 }
+/** Lead score range is 1-10 everywhere. Old 0-100 values migrate
+ * proportionally: 70 becomes 7, 100 becomes 10, 0 becomes 1. */
+export function migrateScoreValue(value, fallback = 1) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  const scaled = n > 10 ? n / 10 : n;
+  return Math.max(1, Math.min(10, Math.round(scaled)));
+}
+function pointsLabel(points) {
+  const scaled = Math.round(points) / 10;
+  const label = Number.isInteger(scaled) ? String(scaled) : scaled.toFixed(1).replace(".", ",");
+  return points > 0 ? `+${label}` : label;
+}
 export function validPhoneValue(phone) {
   return /^\+\d{9,15}$/.test(text(phone));
 }
@@ -43,10 +56,10 @@ const SIGNAL_POINTS = Object.freeze({
 });
 
 /**
- * Transparent 0-100 score: fit 0-40, contact 0-25, activity 0-35.
- * Activity decays with a 14-day half-life and is zero after 60 days.
- * Fit gate: no reachable contact caps at 39, weak fit caps at 49.
- * `signals` are real recorded events only: [{ kind, at }].
+ * Transparent 1-10 score: fit up to 4, contact up to 2,5, activity
+ * up to 3,5. Activity decays with a 14-day half-life and is zero
+ * after 60 days. Fit gate: no reachable contact caps at 3, weak
+ * fit caps at 4. `signals` are real recorded events only.
  */
 export function scoreLeadExplain(lead, { targetCategory = "", targetCity = "", signals = [], now = Date.now() } = {}) {
   const reasons = [];
@@ -56,40 +69,40 @@ export function scoreLeadExplain(lead, { targetCategory = "", targetCity = "", s
   const city = lower(lead?.city);
   if (targetCategory && category === lower(targetCategory)) {
     fit += 18;
-    reasons.push(`Kategori ${lead.category} cocok dengan target (+18)`);
+    reasons.push(`Kategori ${lead.category} cocok dengan target (+1,8)`);
   } else if (category) {
     fit += 10;
-    reasons.push(`Kategori usaha tercatat: ${lead.category} (+10)`);
+    reasons.push(`Kategori usaha tercatat: ${lead.category} (+1)`);
   } else missing.push("Kategori usaha belum tercatat");
   if (targetCity && city === lower(targetCity)) {
     fit += 12;
-    reasons.push(`Kota ${lead.city} cocok dengan target (+12)`);
+    reasons.push(`Kota ${lead.city} cocok dengan target (+1,2)`);
   } else if (city) {
     fit += 7;
-    reasons.push(`Kota tercatat: ${lead.city} (+7)`);
+    reasons.push(`Kota tercatat: ${lead.city} (+0,7)`);
   } else missing.push("Kota belum tercatat");
   if (text(lead?.name)) {
     fit += 5;
-    reasons.push("Nama usaha atau lead tercatat (+5)");
+    reasons.push("Nama usaha atau lead tercatat (+0,5)");
   } else missing.push("Nama belum tercatat");
   if (text(lead?.website) || text(lead?.handle) || Object.keys(lead?.socials ?? {}).length) {
     fit += 5;
-    reasons.push("Ada situs atau akun sosial untuk dicek (+5)");
+    reasons.push("Ada situs atau akun sosial untuk dicek (+0,5)");
   } else missing.push("Situs atau akun sosial belum tercatat");
   fit = Math.min(40, fit);
 
   let contact = 0;
   if (validPhoneValue(lead?.phone)) {
     contact += 15;
-    reasons.push("Nomor telepon formatnya valid (+15)");
+    reasons.push("Nomor telepon formatnya valid (+1,5)");
   } else missing.push("Nomor telepon valid belum ada");
   if (validEmailValue(lead?.email)) {
     contact += 7;
-    reasons.push("Email formatnya valid (+7)");
+    reasons.push("Email formatnya valid (+0,7)");
   }
   if (text(lead?.handle) || Object.keys(lead?.socials ?? {}).length) {
     contact += 3;
-    reasons.push("Ada handle sosial (+3)");
+    reasons.push("Ada handle sosial (+0,3)");
   }
   if (text(lead?.address)) {
     contact += 0;
@@ -127,30 +140,31 @@ export function scoreLeadExplain(lead, { targetCategory = "", targetCity = "", s
           terkirim_tanpa_balasan: "Pesan terkirim belum dibalas",
         }[signal.kind] ?? signal.kind;
       const when = ageDays < 1 ? "hari ini" : `${Math.floor(ageDays)} hari lalu`;
-      reasons.push(`${label} ${when} (${points > 0 ? "+" : ""}${points})`);
+      reasons.push(`${label} ${when} (${pointsLabel(points)})`);
     }
   }
   activity = Math.max(-35, Math.min(35, activity));
   if (!signals.length) missing.push("Belum ada aktivitas tercatat");
 
-  let score = Math.max(0, Math.min(100, fit + contact + activity));
+  let raw = Math.max(0, Math.min(100, fit + contact + activity));
   let gate = null;
-  if (!reachable && score > 39) {
-    score = 39;
+  if (!reachable && raw > 34) {
+    raw = 34;
     gate = "tanpa_kontak";
-    reasons.push("Skor dibatasi 39 karena belum ada kontak yang bisa dihubungi");
-  } else if (fit < 15 && score > 49) {
-    score = 49;
+    reasons.push("Skor dibatasi 3 karena belum ada kontak yang bisa dihubungi");
+  } else if (fit < 15 && raw > 44) {
+    raw = 44;
     gate = "kecocokan_lemah";
-    reasons.push("Skor dibatasi 49 karena kecocokan kategori dan lokasi masih lemah");
+    reasons.push("Skor dibatasi 4 karena kecocokan kategori dan lokasi masih lemah");
   }
-  const band = score >= 70 ? "siap" : score >= 40 ? "cukup" : "perlu_dilengkapi";
+  const score = migrateScoreValue(raw / 10);
+  const band = score >= 7 ? "siap" : score >= 4 ? "cukup" : "perlu_dilengkapi";
   const bandLabel = { siap: "siap dihubungi", cukup: "cukup baik", perlu_dilengkapi: "perlu dilengkapi" }[band];
   return {
     score,
-    fit,
-    contact,
-    activity,
+    fit: Math.round(fit) / 10,
+    contact: Math.round(contact) / 10,
+    activity: Math.round(activity) / 10,
     band,
     bandLabel,
     gate,
@@ -187,8 +201,8 @@ export function normalizeSegmentRule(rule = {}) {
     category: text(rule.category) || null,
     source: text(rule.source) || null,
     tag: text(rule.tag) || null,
-    minScore: rule.minScore == null || rule.minScore === "" ? null : Number(rule.minScore),
-    maxScore: rule.maxScore == null || rule.maxScore === "" ? null : Number(rule.maxScore),
+    minScore: rule.minScore == null || rule.minScore === "" ? null : migrateScoreValue(rule.minScore),
+    maxScore: rule.maxScore == null || rule.maxScore === "" ? null : migrateScoreValue(rule.maxScore),
     hasContact: rule.hasContact == null ? null : Boolean(rule.hasContact),
     hasPhone: rule.hasPhone == null ? null : Boolean(rule.hasPhone),
     hasEmail: rule.hasEmail == null ? null : Boolean(rule.hasEmail),
@@ -206,7 +220,7 @@ export function segmentRuleMatches(lead, rawRule, { suppressedKeys = new Set() }
   if (rule.category && lower(lead.category) !== lower(rule.category)) return false;
   if (rule.source && lower(lead.source) !== lower(rule.source)) return false;
   if (rule.tag && !(lead.tags ?? []).some((tag) => lower(tag) === lower(rule.tag))) return false;
-  const score = Number(lead.score ?? 0);
+  const score = migrateScoreValue(lead.score ?? 1);
   if (rule.minScore != null && Number.isFinite(rule.minScore) && score < rule.minScore) return false;
   if (rule.maxScore != null && Number.isFinite(rule.maxScore) && score > rule.maxScore) return false;
   const reachable = validPhoneValue(lead.phone) || validEmailValue(lead.email);

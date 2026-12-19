@@ -202,7 +202,7 @@ export function scoreCandidate(c, query = {}) {
     score -= 5;
     reasons.push("email peran umum");
   }
-  return { score: Math.max(0, Math.min(100, score)), reasons };
+  return { score: Math.max(1, Math.min(10, Math.round(score / 10))), reasons };
 }
 
 export function applyDiscoveryFilters(candidates, query = {}) {

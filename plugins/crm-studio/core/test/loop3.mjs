@@ -176,11 +176,11 @@ for (let round = 1; round <= 3; round += 1) {
     check("activate", activated.body.entitlement?.state === "active");
     check("runtime started once", starts === 1);
     check(
-      "project gate locks database campaign chat before approval",
+      "project draft opens database chat, locks campaign mass send",
       (await api("/v1/project", { token })).body.locked === true &&
-        (await api("/v1/database", { token })).status === 409 &&
+        (await api("/v1/database", { token })).status === 200 &&
         (await api("/v1/campaign", { token })).status === 409 &&
-        (await api("/v1/chat", { token })).status === 409,
+        (await api("/v1/chat", { token })).status === 200,
     );
     const projectCreated = await api("/v1/project", { method: "POST", token, body: {} });
     const projectApproved = await api("/v1/project/approve", {

@@ -99,31 +99,140 @@ test("migrasi data lama Tes Iman jadi project approved tanpa mengubah hitungan d
   assert.equal(rt.databaseCounts().project.counts.campaigns, 1);
 });
 
-test("runtime kosong terkunci, draf project mengunci gate, setuju membuka", async () => {
+test("draf project Database Chat scrape balas manual terbuka, kirim massal terkunci, setuju membuka", async () => {
   const { rt } = await runtime();
   assert.deepEqual(rt.projectView().projects, []);
   assert.equal(rt.projectView().project, null);
   assert.equal(rt.projectView().locked, true);
-  await assert.rejects(() => rt.scrapeStart({ sourceChannel: "linkedin", query: "usaha" }), /project_locked/);
+  assert.equal(rt.projectView().campaignLocked, true);
+  const earlyJob = await rt.scrapeStart({ sourceChannel: "linkedin", query: "usaha" });
+  assert.equal(earlyJob.state, "waiting_manual");
 
   const created = await rt.createProject();
   assert.equal(created.locked, true);
   assert.equal(created.project.plan.scenarios.length, 5);
-  const lead = await rt.addLead({ name: "Lead Terkunci", phone: "081200000601", city: "Surabaya" });
+  assert.ok(created.project.plan.scenarios.every((scenario) => scenario.score >= 1 && scenario.score <= 10));
+  const lead = await rt.addLead({ name: "Lead Draf", phone: "081200000601", city: "Surabaya" });
+  assert.ok(lead.score >= 1 && lead.score <= 10);
   await assert.rejects(() => rt.createCampaign({ name: "X", leadIds: [lead.id] }), /project_locked/);
-  await assert.rejects(() => rt.draftFollowup(lead.id, "Halo"), /project_locked/);
-  await assert.rejects(() => rt.logReply(lead.id, "Saya tertarik"), /project_locked/);
-  await assert.rejects(() => rt.markClosing(lead.id), /project_locked/);
+  await assert.rejects(
+    () =>
+      rt.createWorkflow({
+        name: "Enroll",
+        trigger: "lead_created",
+        action: "enroll_campaign",
+        approved: true,
+        campaignId: "x",
+      }),
+    /project_locked/,
+  );
+  await assert.rejects(
+    () => rt.schedulePost({ platform: "instagram", text: "Halo", at: DAYTIME, approved: true }),
+    /project_locked/,
+  );
+  const draft = await rt.draftFollowup(lead.id, "Halo, terima kasih sudah membalas.");
+  assert.equal(draft.state, "pending_approval");
+  const decided = await rt.decideDraft(draft.id, true, { viaUi: true });
+  assert.equal(decided.state, "approved");
+  assert.equal(rt.data.outbox.filter((item) => item.campaignId === null && item.state === "queued").length, 1);
+  const reply = await rt.logReply(lead.id, "Saya tertarik");
+  assert.equal(reply.classification.class, "minat");
+  const closing = await rt.markClosing(lead.id);
+  assert.ok(closing.closingAt);
+  const direct = await rt.sendDirect("whatsapp", lead.id, "Halo manual");
+  assert.equal(direct.ok, false);
+  assert.doesNotMatch(String(direct.reason), /project_locked/);
   await assert.rejects(() => rt.approveProject(created.activeProjectId, {}), /project_agree_required/);
   await assert.rejects(() => rt.approveProject("tidak-ada", { agree: true }), /project_not_found/);
 
   const approved = await rt.approveProject(created.activeProjectId, { agree: true });
   assert.equal(approved.locked, false);
+  assert.equal(approved.campaignLocked, false);
+  const campaign = await rt.createCampaign({ name: "Sesudah Setuju", leadIds: [lead.id], template: "Halo {name}" });
+  assert.ok(campaign.id);
   const job = await rt.scrapeStart({ sourceChannel: "linkedin" });
   assert.equal(job.state, "waiting_manual");
   assert.match(job.query, /Pemilik usaha kecil dan menengah/);
   assert.match(job.query, /Surabaya/);
   assert.equal(job.projectId, created.activeProjectId);
+});
+
+test("skor lama 0 sampai 100 migrasi proporsional 1 sampai 10, batas 70 menjadi 7", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crm-score-migration-"));
+  await writeFile(
+    join(dir, "runtime-state.json"),
+    JSON.stringify({
+      leads: [
+        {
+          id: "lead-70",
+          name: "Lead Tujuh Puluh",
+          phone: "+6281200000701",
+          email: "",
+          city: "Surabaya",
+          category: "restoran",
+          stage: "cold",
+          score: 70,
+          tags: [],
+          deletedAt: null,
+          createdAt: DAYTIME,
+        },
+        {
+          id: "lead-100",
+          name: "Lead Seratus",
+          phone: "+6281200000702",
+          email: "",
+          city: "Surabaya",
+          category: "restoran",
+          stage: "cold",
+          score: 100,
+          tags: [],
+          deletedAt: null,
+          createdAt: DAYTIME,
+        },
+      ],
+      segments: [
+        {
+          id: "seg-serius",
+          name: "Serius",
+          rule: { minScore: 70, maxScore: 100 },
+          dynamic: true,
+          leadIds: [],
+          createdAt: DAYTIME,
+          updatedAt: DAYTIME,
+        },
+      ],
+      campaigns: [],
+      drafts: [],
+      outbox: [],
+      threads: [],
+      jobs: [{ id: "job-1", candidates: [{ id: "cand-1", name: "Kandidat", score: 85 }] }],
+      discoveryCandidates: [{ id: "disc-1", name: "Discovery", score: 90 }],
+      workflows: [
+        { id: "wf-1", name: "Serius", trigger: "score_gte", action: "create_task", threshold: 70, active: true },
+      ],
+      workflowRuns: [],
+      enrollments: [],
+      tasks: [],
+      replyEvents: [],
+      optouts: [],
+      capabilityJobs: [],
+    }),
+  );
+  const rt = await CrmRuntime.load(dir, { now: () => DAYTIME });
+  for (const lead of rt.data.leads) assert.ok(lead.score >= 1 && lead.score <= 10, lead);
+  assert.equal(rt.data.segments[0].rule.minScore, 7);
+  assert.equal(rt.data.segments[0].rule.maxScore, 10);
+  assert.equal(rt.data.workflows[0].threshold, 7);
+  assert.equal(rt.data.jobs[0].candidates[0].score, 9);
+  assert.equal(rt.data.discoveryCandidates[0].score, 9);
+  const csv = rt.exportCsv();
+  assert.match(csv.split("\n")[0], /score/);
+  assert.doesNotMatch(csv, /,70,|,100,/);
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /dari 100|score:70|max="100"/);
+  assert.match(ui, /dari 10/);
+  assert.match(ui, /dashContinueProject/);
+  assert.match(ui, /var projLocked=projectLock&&m\[0\]==="campaign";/);
 });
 
 test("revisi draf tidak mengubah rencana aktif sampai disetujui lagi", async () => {
@@ -447,6 +556,6 @@ test("Dashboard paling atas rail dan default home, tetap terbuka saat Project te
   assert.ok(ui.indexOf('data-menu="dashboard"') < ui.indexOf('data-menu="project"'));
   assert.match(ui, /selectedTier="business",page="dashboard"/);
   assert.match(ui, /localStorage\.setItem\("crmToken",token\);page="dashboard";refresh\(\);/);
-  assert.match(ui, /var projLocked=projectLock&&\(m\[0\]==="database"\|\|m\[0\]==="campaign"\|\|m\[0\]==="chat"\);/);
-  assert.match(ui, /if\(projectLock&&\(page==="database"\|\|page==="campaign"\|\|page==="chat"\)\)/);
+  assert.match(ui, /var projLocked=projectLock&&m\[0\]==="campaign";/);
+  assert.match(ui, /if\(projectLock&&page==="campaign"\)/);
 });

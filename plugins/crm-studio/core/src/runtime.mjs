@@ -59,6 +59,8 @@ import {
   scoreCandidate,
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
+import { LocalModelManager } from "./local-model.mjs";
+import { searchOpenStreetMap } from "./osm.mjs";
 import {
   classifyAttachment,
   defaultProjectPlan,
@@ -68,8 +70,6 @@ import {
   projectError,
   validateProjectPlan,
 } from "./project.mjs";
-import { LocalModelManager } from "./local-model.mjs";
-import { searchOpenStreetMap } from "./osm.mjs";
 import {
   DEFAULT_PROVIDER_SETTINGS,
   isProviderId,
@@ -90,6 +90,7 @@ import {
   channelHealth,
   classifyReply,
   leadContactKeys,
+  migrateScoreValue,
   normalizeCampaignMessage,
   normalizeSegmentRule,
   normalizeSequenceSteps,
@@ -585,6 +586,25 @@ export class CrmRuntime {
       onEvent: (event) => this.#recordSocialEvent(event),
     });
     ensureLegacyProject(this.data, this.#now());
+    this.#migrateScoreRange(this.data);
+    this.#refreshDerived(this.data);
+  }
+
+  /** Old 0-100 scores and thresholds become 1-10 proportionally,
+   * 70 becomes 7. Lead scores are then recomputed in the new range. */
+  #migrateScoreRange(data) {
+    for (const lead of data.leads ?? []) lead.score = migrateScoreValue(lead.score ?? 1);
+    for (const candidate of data.discoveryCandidates ?? []) candidate.score = migrateScoreValue(candidate.score ?? 1);
+    for (const job of data.jobs ?? [])
+      for (const candidate of job.candidates ?? []) candidate.score = migrateScoreValue(candidate.score ?? 1);
+    for (const workflow of data.workflows ?? []) workflow.threshold = migrateScoreValue(workflow.threshold ?? 7, 7);
+    for (const segment of data.segments ?? []) {
+      if (segment.rule?.minScore != null) segment.rule.minScore = migrateScoreValue(segment.rule.minScore);
+      if (segment.rule?.maxScore != null) segment.rule.maxScore = migrateScoreValue(segment.rule.maxScore);
+    }
+    for (const project of data.projects ?? [])
+      for (const plan of [project.draftPlan, project.activePlan])
+        for (const scenario of plan?.scenarios ?? []) scenario.score = migrateScoreValue(scenario.score ?? 7, 7);
   }
 
   async #recordSocialEvent(event) {
@@ -630,8 +650,7 @@ export class CrmRuntime {
       leads: (data.leads ?? []).filter((lead) => !lead.deletedAt).length,
       databases: (data.segments ?? []).filter((segment) => !segment.deletedAt).length,
       campaigns: (data.campaigns ?? []).filter((campaign) => !campaign.deletedAt).length,
-      candidates:
-        [...(data.jobs ?? [])].reverse().find((job) => job.candidates?.length)?.candidates.length ?? 0,
+      candidates: [...(data.jobs ?? [])].reverse().find((job) => job.candidates?.length)?.candidates.length ?? 0,
       drafts: this.#pendingDrafts(data).length,
     };
   }
@@ -663,6 +682,8 @@ export class CrmRuntime {
           }
         : null,
       locked: !active?.approved,
+      campaignLocked: !active?.approved,
+      massSendLocked: !active?.approved,
       counts: this.#projectCounts(data),
     };
   }
@@ -672,7 +693,7 @@ export class CrmRuntime {
     if (!active?.approved)
       throw projectError(
         "project_locked",
-        "Database, Campaign, dan Chat terkunci sampai rencana project disetujui di menu Project.",
+        "Kirim massal Campaign terkunci sampai rencana project disetujui di menu Project. Database dan Chat tetap terbuka untuk lihat data dan balas manual.",
       );
     return active;
   }
@@ -708,9 +729,7 @@ export class CrmRuntime {
   }
 
   async createProject(plan = null) {
-    const draftPlan = validateProjectPlan(
-      plan ? normalizeProjectPlan(plan) : defaultProjectPlan("pelanggan"),
-    );
+    const draftPlan = validateProjectPlan(plan ? normalizeProjectPlan(plan) : defaultProjectPlan("pelanggan"));
     const project = {
       id: randomUUID(),
       name: draftPlan.projectName || "Project Baru",
@@ -760,10 +779,7 @@ export class CrmRuntime {
   async approveProject(projectId, { agree = false, plan = null } = {}) {
     const existing = this.#findProject(projectId);
     if (agree !== true)
-      throw projectError(
-        "project_agree_required",
-        "Centang persetujuan rencana dulu, lalu tekan Setujui rencana.",
-      );
+      throw projectError("project_agree_required", "Centang persetujuan rencana dulu, lalu tekan Setujui rencana.");
     const draftPlan = validateProjectPlan(
       plan ? normalizeProjectPlan(plan, existing.draftPlan) : structuredClone(existing.draftPlan),
       { approve: true },
@@ -773,8 +789,7 @@ export class CrmRuntime {
     );
     await this.#update((data) => {
       const project = data.projects.find((item) => item.id === existing.id);
-      const changed =
-        !project.activePlan || JSON.stringify(project.activePlan) !== JSON.stringify(draftPlan);
+      const changed = !project.activePlan || JSON.stringify(project.activePlan) !== JSON.stringify(draftPlan);
       project.draftPlan = structuredClone(draftPlan);
       project.activePlan = structuredClone(draftPlan);
       project.name = draftPlan.projectName || project.name;
@@ -852,17 +867,13 @@ export class CrmRuntime {
 
   async deleteProjectAttachment(projectId, attachmentId) {
     const project = this.#findProject(projectId);
-    const attachment = (project.draftPlan.attachments ?? []).find(
-      (item) => item.id === String(attachmentId ?? ""),
-    );
+    const attachment = (project.draftPlan.attachments ?? []).find((item) => item.id === String(attachmentId ?? ""));
     if (!attachment)
       throw projectError("project_attachment_invalid", "Berkas data pendukung tidak ditemukan di draf rencana.");
     const inActive = (project.activePlan?.attachments ?? []).some((item) => item.id === attachment.id);
     await this.#update((data) => {
       const stored = data.projects.find((item) => item.id === project.id);
-      stored.draftPlan.attachments = (stored.draftPlan.attachments ?? []).filter(
-        (item) => item.id !== attachment.id,
-      );
+      stored.draftPlan.attachments = (stored.draftPlan.attachments ?? []).filter((item) => item.id !== attachment.id);
       stored.updatedAt = this.#now();
       this.#audit(data, "project_attachment_deleted", {
         projectId: project.id,
@@ -1560,7 +1571,6 @@ Lead: ${JSON.stringify(summary)}`,
     return task;
   }
 
-
   #evaluateProjectScenarios(data, trigger, lead, project) {
     if (lead.stage === "blokir" || this.#isSuppressed(lead, data)) return [];
     const triggerMap = {
@@ -1574,9 +1584,9 @@ Lead: ${JSON.stringify(summary)}`,
     const score = this.#scoreDetail(lead, {}, data).score;
     const audienceMatches = (audience) => {
       const value = String(audience ?? "").toLowerCase();
-      if (value.includes("serius")) return score >= 70;
-      if (value.includes("mungkin")) return score >= 40 && score <= 69;
-      if (value.includes("dingin")) return score < 40;
+      if (value.includes("serius")) return score >= 7;
+      if (value.includes("mungkin")) return score >= 4 && score <= 6;
+      if (value.includes("dingin")) return score < 4;
       return true;
     };
     const lastActivity = Math.max(
@@ -1590,7 +1600,7 @@ Lead: ${JSON.stringify(summary)}`,
       // A free extra condition cannot be checked honestly by the system.
       // The card is skipped and the next priority gets its turn.
       if (String(card.extraCondition ?? "").trim()) continue;
-      if (cardTrigger === "score" && score < Number(card.score ?? 70)) continue;
+      if (cardTrigger === "score" && score < migrateScoreValue(card.score ?? 7, 7)) continue;
       if (cardTrigger === "silent") {
         if (!["cold", "tunda"].includes(lead.stage)) continue;
         if (this.#now() - lastActivity < Number(card.days ?? 3) * 86_400_000) continue;
@@ -1601,8 +1611,7 @@ Lead: ${JSON.stringify(summary)}`,
       let result = null;
       if (card.action === "draft") {
         if (lead.stage === "tidak_valid" || !leadHasContact(lead)) continue;
-        if (data.drafts.some((draft) => draft.leadId === lead.id && draft.state === "pending_approval"))
-          continue;
+        if (data.drafts.some((draft) => draft.leadId === lead.id && draft.state === "pending_approval")) continue;
         const offer = project.activePlan.summary?.offer ?? "";
         const fallback = offer
           ? `Halo {name}, ${offer} Boleh saya kirim detailnya?`
@@ -1622,11 +1631,16 @@ Lead: ${JSON.stringify(summary)}`,
         result = "draft_created";
       } else if (card.action === "campaign") {
         if (lead.stage === "tidak_valid" || !leadHasContact(lead)) continue;
-        const wanted = String(card.campaign ?? "").trim().toLowerCase();
+        const wanted = String(card.campaign ?? "")
+          .trim()
+          .toLowerCase();
         const campaign = data.campaigns.find(
           (item) =>
             !item.deletedAt &&
-            (item.id === card.campaign || String(item.name ?? "").trim().toLowerCase() === wanted),
+            (item.id === card.campaign ||
+              String(item.name ?? "")
+                .trim()
+                .toLowerCase() === wanted),
         );
         if (!campaign) continue;
         if (
@@ -1670,12 +1684,15 @@ Lead: ${JSON.stringify(summary)}`,
   #evaluateWorkflows(data, trigger, lead) {
     if (!lead || lead.deletedAt) return [];
     const project = this.#activeProject(data);
-    if (project?.approved && project.activePlan)
-      return this.#evaluateProjectScenarios(data, trigger, lead, project);
+    if (project?.approved && project.activePlan) return this.#evaluateProjectScenarios(data, trigger, lead, project);
     const fired = [];
     for (const workflow of data.workflows ?? []) {
       if (!workflow.active || workflow.trigger !== trigger) continue;
-      if (trigger === "score_gte" && Number(lead.score ?? 0) < Number(workflow.threshold ?? 70)) continue;
+      if (trigger === "score_gte" && migrateScoreValue(lead.score ?? 1) < migrateScoreValue(workflow.threshold ?? 7, 7))
+        continue;
+      // Mass-send enrollment stays locked until the plan is approved.
+      // The run is not recorded, so it can still fire after approval.
+      if (workflow.action === "enroll_campaign") continue;
       if (trigger === "segment_enter") {
         const segment = data.segments.find((item) => item.id === workflow.segmentId);
         if (!segment || !segmentRuleMatches(lead, segment.rule, { suppressedKeys: this.#suppressedKeys(data) }))
@@ -3148,7 +3165,7 @@ Lead: ${JSON.stringify(summary)}`,
               ? null
               : "telepon/email belum ada di OpenStreetMap"
             : "telepon/email tidak valid",
-          score: row.score ?? 0,
+          score: migrateScoreValue(row.score ?? 1),
           tags: [],
           campaignId: null,
           deletedAt: null,
@@ -3176,6 +3193,7 @@ Lead: ${JSON.stringify(summary)}`,
     return toCsv(
       leads.map((lead) => ({
         ...lead,
+        score: migrateScoreValue(lead.score ?? 1),
         validation_status: validationState(lead, this.#now()).state,
         validation_checked_at: lead.validation?.checkedAt ? new Date(lead.validation.checkedAt).toISOString() : "",
         technologies: (lead.technologies ?? []).map((t) => t.name).join("; "),
@@ -3190,6 +3208,7 @@ Lead: ${JSON.stringify(summary)}`,
         "address",
         "website",
         "stage",
+        "score",
         "source",
         "validation_status",
         "validation_checked_at",
@@ -3500,22 +3519,21 @@ Lead: ${JSON.stringify(summary)}`,
     contactScope = "",
     contactQuery = "",
   } = {}) {
-    const project = this.requireApprovedProject();
+    const project = this.#activeProject();
     const context = this.activeProjectContext();
     const channel = SCRAPE_CHANNELS[sourceChannel] ? sourceChannel : kind === "maps" ? "maps" : "google";
     if (!String(query ?? "").trim() && !String(description ?? "").trim() && context) {
       query = [context.who, context.area].filter(Boolean).join(" ");
       description = context.summary.audience || context.summary.goal || query;
     }
-    if (!String(city ?? "").trim() && context && (channel === "maps" || channel === "google"))
-      city = context.area;
+    if (!String(city ?? "").trim() && context && (channel === "maps" || channel === "google")) city = context.area;
     const catalog = SCRAPE_CHANNELS[channel];
     const settings = this.data.settings.scrape ?? {};
     const provider = settings.provider || (channel === "maps" ? settings.mapsProvider : settings.socialProvider) || "";
     const job = {
       id: randomUUID(),
-      projectId: project.id,
-      projectRevision: project.revisionNumber ?? 0,
+      projectId: project?.id ?? null,
+      projectRevision: project?.revisionNumber ?? 0,
       kind,
       query: String(query || description),
       city: String(city),
@@ -3580,7 +3598,7 @@ Lead: ${JSON.stringify(summary)}`,
           socials: row.socials ?? {},
           followers: row.followers ?? null,
           engagement: row.engagement ?? null,
-          score: row.score ?? 0,
+          score: migrateScoreValue(row.score ?? 1),
           externalId: row.externalId ?? row.provenance?.externalId ?? null,
           latitude: row.latitude ?? row.provenance?.latitude ?? null,
           longitude: row.longitude ?? row.provenance?.longitude ?? null,
@@ -4239,9 +4257,7 @@ Lead: ${JSON.stringify(summary)}`,
       schedule,
       project: (() => {
         const context = this.activeProjectContext();
-        return context
-          ? { id: context.id, name: context.name, goal: context.goal, summary: context.summary }
-          : null;
+        return context ? { id: context.id, name: context.name, goal: context.goal, summary: context.summary } : null;
       })(),
       guardrails: [
         "Batch pertama selalu menunggu persetujuan manusia sebelum terkirim.",
@@ -4434,6 +4450,8 @@ Lead: ${JSON.stringify(summary)}`,
    * auto-send rule the user approved inside this workflow. */
   #processEnrollments(data, campaignId = null) {
     this.#ensureWorkflowData(data);
+    // Sequence queueing is mass sending: locked until plan approved.
+    if (!this.#activeProject(data)?.approved) return { drafted: 0, queued: 0, tasks: 0 };
     const batchSize = Number(data.settings.queue.batchSize ?? 20);
     let drafted = 0;
     let queued = 0;
@@ -4865,7 +4883,6 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
   }
 
   async draftFollowup(leadId, text = null) {
-    this.requireApprovedProject();
     const context = this.activeProjectContext();
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
@@ -4892,7 +4909,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         this.#render(
           context?.summary.offer
             ? `Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`
-            : "",
+            : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?",
           lead,
         ),
       state: "pending_approval",
@@ -4910,6 +4927,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
 
   async decideDraft(draftId, approve, { viaUi } = {}) {
     if (!viaUi) throw new Error("draft_approval_ui_only");
+    const existingDraft = this.data.drafts.find((d) => d.id === draftId);
+    if (approve && existingDraft?.campaignId) this.requireApprovedProject();
     let draft = null;
     await this.#update((data) => {
       draft = data.drafts.find((d) => d.id === draftId) ?? null;
@@ -4976,7 +4995,6 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
    * Rules decide. The configured provider only helps when rules say
    * tidak_jelas, and its answer must be one known class. */
   async logReply(leadId, text, channel = "whatsapp") {
-    this.requireApprovedProject();
     const existing = this.data.leads.find((lead) => lead.id === leadId);
     if (!existing) throw new Error("lead_not_found");
     let classification = classifyReply(text);
@@ -5102,7 +5120,6 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async markClosing(leadId) {
-    this.requireApprovedProject();
     let lead = null;
     await this.#update((data) => {
       lead = data.leads.find((item) => item.id === leadId && !item.deletedAt) ?? null;
@@ -5125,6 +5142,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     const actions = ["create_task", "enroll_campaign", "draft_followup", "add_to_segment"];
     if (!triggers.includes(input.trigger)) throw new Error("workflow_trigger_invalid");
     if (!actions.includes(input.action)) throw new Error("workflow_action_invalid");
+    if (input.action === "enroll_campaign") this.requireApprovedProject();
     if (input.action === "enroll_campaign" && !input.approved) throw new Error("workflow_approval_required");
     if (input.action === "enroll_campaign" && !this.data.campaigns.some((item) => item.id === input.campaignId))
       throw new Error("campaign_not_found");
@@ -5136,7 +5154,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       name: String(input.name ?? "Workflow").slice(0, 160),
       trigger: input.trigger,
       action: input.action,
-      threshold: Number(input.threshold ?? 70),
+      threshold: migrateScoreValue(input.threshold ?? 7, 7),
       segmentId: input.segmentId ?? null,
       campaignId: input.campaignId ?? null,
       taskTitle: String(input.taskTitle ?? "").slice(0, 200),
@@ -5401,7 +5419,6 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async sendDirect(channel, leadId, text) {
-    this.requireApprovedProject();
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
     const gate = this.canSend(lead, { channel, firstBatchApproved: true, direct: true });
@@ -5452,6 +5469,14 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       for (const item of queued) {
         const lead = this.data.leads.find((l) => l.id === item.leadId);
         const campaign = item.campaignId ? this.data.campaigns.find((c) => c.id === item.campaignId) : null;
+        if (item.campaignId && !this.#activeProject()?.approved) {
+          held += 1;
+          await this.#update((data) => {
+            const stored = data.outbox.find((o) => o.id === item.id);
+            if (stored) stored.reason = "project_locked";
+          });
+          continue;
+        }
         if (campaign && campaign.state !== "running") {
           held += 1;
           continue;
@@ -6285,6 +6310,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     const candidates = (this.data.discoveryCandidates ?? []).filter(
       (c) => c.jobId === jobId && c.state === "kept" && (!candidateIds || candidateIds.includes(c.id)),
     );
+    if (destination === "campaign") this.requireApprovedProject();
     if (!candidates.length) throw new Error("discovery_no_candidates");
     if (destination === "export") return { destination, csv: this.discoveryExportCsv(jobId), count: candidates.length };
     const beforeIds = new Set(this.data.leads.map((l) => l.id));
@@ -6421,6 +6447,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async schedulePost({ platform, text, at, accountId = null, media = null, approved = false }) {
+    if (approved) this.requireApprovedProject();
     const post = {
       id: randomUUID(),
       platform: String(platform),
@@ -6447,6 +6474,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async approveScheduledPost(id) {
+    this.requireApprovedProject();
     const post = this.data.scheduledPosts.find((p) => p.id === id);
     if (!post) throw new Error("scheduled_post_not_found");
     if (post.state !== "awaiting_approval") return post;
@@ -6462,6 +6490,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   }
 
   async #processScheduledPost(post, persist = false) {
+    // Mass posting stays queued, not held, until the plan is approved.
+    if (!this.#activeProject()?.approved) return;
     if (!["instagram", "facebook", "threads", "linkedin", "tiktok"].includes(post.platform)) return;
     if (post.at > this.#now()) return;
     const finish = async () => {

@@ -949,10 +949,13 @@ export async function createDaemon(options) {
           return json(res, 403, { error: "entitlement_locked", state: entitlement.state, menu });
         }
         const expiredReadOnly = entitlement.database === "read_export" && menu === "database" && method === "GET";
-        if (["database", "campaign", "chat"].includes(menu) && !expiredReadOnly && runtime.projectView().locked) {
+        // Database and Chat stay open for viewing and manual replies
+        // while the plan is a draft. Only Campaign mass sending locks.
+        if (menu === "campaign" && !expiredReadOnly && runtime.projectView().locked) {
           return json(res, 409, {
             error: "project_locked",
-            message: "Database, Campaign, dan Chat terkunci sampai rencana project disetujui di menu Project.",
+            message:
+              "Kirim massal Campaign terkunci sampai rencana project disetujui di menu Project. Database dan Chat tetap terbuka untuk lihat data dan balas manual.",
             menu,
             project: runtime.projectView(),
           });
@@ -1004,8 +1007,7 @@ export async function createDaemon(options) {
                 });
               }
             } catch (error) {
-              const code =
-                error?.message === "body_too_large" ? "project_attachment_too_large" : error?.message;
+              const code = error?.message === "body_too_large" ? "project_attachment_too_large" : error?.message;
               const status =
                 code === "project_not_found"
                   ? 404

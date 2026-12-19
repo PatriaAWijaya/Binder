@@ -37,7 +37,7 @@ test("skor transparan: fit kontak aktivitas kedaluwarsa gerbang dan alasan awam"
     signals: [{ kind: "tanya_harga", at: DAYTIME }],
     now: DAYTIME,
   });
-  assert.ok(fresh.score >= 70, fresh);
+  assert.ok(fresh.score >= 7 && fresh.score <= 10, fresh);
   assert.equal(fresh.band, "siap");
   assert.ok(fresh.reasons.some((reason) => reason.includes("Bertanya harga")));
   const old = scoreLeadExplain(lead, {
@@ -46,7 +46,7 @@ test("skor transparan: fit kontak aktivitas kedaluwarsa gerbang dan alasan awam"
   });
   assert.equal(old.activity, 0);
   const noContact = scoreLeadExplain({ name: "Tanpa Kontak", category: "cafe", city: "Surabaya" }, { now: DAYTIME });
-  assert.ok(noContact.score <= 39);
+  assert.ok(noContact.score <= 3);
   assert.ok(noContact.missing.some((item) => item.includes("Nomor telepon")));
 });
 
