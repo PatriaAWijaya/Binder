@@ -760,6 +760,9 @@ export const messages = defineMessages("settings", {
   "settings.voice.live.section": "Live voice",
   "settings.voice.live.signIn": "Sign in to Codex with your ChatGPT account to use live voice.",
   "settings.voice.server.section": "Voice server",
+  "settings.voice.server.removeTitle": "Remove the voice server?",
+  "settings.voice.server.removeBody":
+    "The server and its saved API key will be removed. You can set it up again later.",
   "settings.voice.server.title": "OpenAI-compatible server",
   "settings.voice.server.notSetUp": "Not set up",
   "settings.voice.server.notInUse": "Not in use",

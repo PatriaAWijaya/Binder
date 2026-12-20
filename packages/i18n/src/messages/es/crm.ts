@@ -371,4 +371,9 @@ export const messages = {
   "crm.source.disconnectTitle": "¿Desconectar {source}?",
   "crm.source.disconnectBody":
     "BINDER detiene la sincronización y elimina la clave. Las filas importadas se quedan y puedes cambiarlas.",
+  "crm.manager.suspendConfirmTitle": "¿Suspender esta cuenta?",
+  "crm.manager.suspendConfirmBody":
+    "{email} perderá el acceso a CRM Studio hasta que reactives la cuenta. Sus datos se conservan.",
+  "crm.manager.suspendDone": "{email} está suspendido.",
+  "crm.manager.unsuspendDone": "{email} puede volver a usar CRM Studio.",
 } as const satisfies PartialTranslation<typeof source>;

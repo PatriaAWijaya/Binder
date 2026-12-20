@@ -13,6 +13,11 @@ export const messages = {
   "crm.manager.suspend": "تعليق الحساب",
   "crm.manager.unsuspend": "رفع التعليق",
   "crm.manager.suspendFailed": "فشل تغيير التعليق. افتح CRM Studio ثم حاول مرة أخرى.",
+  "crm.manager.suspendConfirmTitle": "هل تريد تعليق هذا الحساب؟",
+  "crm.manager.suspendConfirmBody":
+    "سيفقد {email} إمكانية الوصول إلى CRM Studio إلى أن يتم إلغاء تعليق الحساب. ستظل بياناته محفوظة.",
+  "crm.manager.suspendDone": "تم تعليق حساب {email}.",
+  "crm.manager.unsuspendDone": "يمكن لـ {email} استخدام CRM Studio مرة أخرى.",
   "crm.new.button": "جديد",
   "crm.new.customer": "عميل",
   "crm.new.payment": "دفعة",

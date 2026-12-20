@@ -343,4 +343,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "İndirme kaldırılamadı.",
   "provider.settings.disconnectLocalOnly":
     "BINDER bu bilgisayarda {provider} oturumunu kapatır. Terminalindeki {provider} CLI kendi oturumunu korur.",
+  "provider.action.copyDiagnosticsFailed": "Tanılama bilgileri kopyalanmadı. Tekrar deneyin.",
 } as const satisfies PartialTranslation<typeof source>;

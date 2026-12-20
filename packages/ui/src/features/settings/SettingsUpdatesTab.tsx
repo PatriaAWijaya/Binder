@@ -14,11 +14,6 @@ import {
   ItemDescription,
   ItemGroup,
   ItemTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   SettingsSection,
   SwitchField,
 } from "@openbot/ui";
@@ -28,20 +23,13 @@ import { restartReasonKey } from "../updates/restart-reasons";
 import type { GeneralSettingsValue } from "./app-settings";
 import type { SettingsUpdatesStore } from "./stores/updates-store";
 
-type UpdateTrack = "Stable";
-const updateTrackOptions: UpdateTrack[] = ["Stable"];
-const UPDATE_TRACK_LABELS = { Stable: "settings.updates.track.stable" } as const satisfies Record<
-  UpdateTrack,
-  AppTextKey
->;
+const UPDATE_TRACK_LABELS = { Stable: "settings.updates.track.stable" } as const satisfies Record<string, AppTextKey>;
 
 interface SettingsUpdatesTabProps {
   store: SettingsUpdatesStore;
   onOpenWhatsNew?: (() => void) | undefined;
   value: GeneralSettingsValue;
   onUpdateSetting: <Key extends keyof GeneralSettingsValue>(key: Key, value: GeneralSettingsValue[Key]) => void;
-  /** The dialog element the Select popover portals into, captured when this tab was created. */
-  selectMount: HTMLElement | undefined;
 }
 
 export function SettingsUpdatesTab(props: SettingsUpdatesTabProps) {
@@ -134,21 +122,7 @@ export function SettingsUpdatesTab(props: SettingsUpdatesTabProps) {
             <ItemDescription>{t("settings.updates.track.description")}</ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Select<UpdateTrack>
-              class="settings-modal-select"
-              options={updateTrackOptions}
-              value="Stable"
-              onChange={() => undefined}
-              placement="bottom-end"
-              itemComponent={(selectProps) => (
-                <SelectItem item={selectProps.item}>{t(UPDATE_TRACK_LABELS[selectProps.item.rawValue])}</SelectItem>
-              )}
-            >
-              <SelectTrigger size="sm" aria-label={t("settings.updates.track.title")}>
-                <SelectValue<UpdateTrack>>{(state) => t(UPDATE_TRACK_LABELS[state.selectedOption()])}</SelectValue>
-              </SelectTrigger>
-              <SelectContent mount={props.selectMount} />
-            </Select>
+            <span class="settings-modal-update-track-value">{t(UPDATE_TRACK_LABELS.Stable)}</span>
           </ItemActions>
         </Item>
         <Item class="settings-modal-row settings-modal-update-row">

@@ -347,4 +347,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "No se pudo quitar la descarga.",
   "provider.settings.disconnectLocalOnly":
     "BINDER cierra la sesión de {provider} en este ordenador. La CLI de {provider} en tu terminal mantiene su propia sesión.",
+  "provider.action.copyDiagnosticsFailed": "No se copiaron los diagnósticos. Inténtalo de nuevo.",
 } as const satisfies PartialTranslation<typeof source>;

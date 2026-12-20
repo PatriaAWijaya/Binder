@@ -14,6 +14,11 @@ export const messages = {
   "crm.manager.suspend": "Konto sperren",
   "crm.manager.unsuspend": "Sperre aufheben",
   "crm.manager.suspendFailed": "Die Sperränderung ist fehlgeschlagen. Öffne CRM Studio und versuche es erneut.",
+  "crm.manager.suspendConfirmTitle": "Dieses Konto sperren?",
+  "crm.manager.suspendConfirmBody":
+    "{email} verliert den Zugriff auf CRM Studio, bis die Sperre des Kontos aufgehoben wird. Die Daten bleiben erhalten.",
+  "crm.manager.suspendDone": "{email} ist gesperrt.",
+  "crm.manager.unsuspendDone": "{email} kann CRM Studio wieder nutzen.",
   "crm.new.button": "Neu",
   "crm.new.customer": "Kunde",
   "crm.new.payment": "Zahlung",

@@ -845,4 +845,6 @@ export const messages = {
   "settings.googleApps.apps.title": "アプリ別",
   "settings.googleApps.apps.description": "このサーバーのすべての Google アカウントとメンバー。",
   "settings.googleApps.apps.bar": "{app}: {month} に {calls}",
+  "settings.voice.server.removeTitle": "音声サーバーを削除しますか?",
+  "settings.voice.server.removeBody": "サーバーと保存済みの API キーが削除されます。後で再設定できます。",
 } as const satisfies PartialTranslation<typeof source>;

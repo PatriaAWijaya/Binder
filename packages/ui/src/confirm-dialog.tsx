@@ -162,6 +162,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): JSX.Element {
                     cancelButton = element;
                   }}
                   variant="ghost"
+                  size="lg"
                   type="button"
                   data-cuelume-tap="close"
                   disabled={cancelDisabled()}
@@ -176,6 +177,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): JSX.Element {
                   props.confirmRef?.(element);
                 }}
                 variant={tone() === "destructive" ? "destructive" : "default"}
+                size="lg"
                 type="button"
                 data-cuelume-tap={tone() === "destructive" ? "close" : ""}
                 data-cuelume-emphasis={tone() === "destructive" ? "strong" : undefined}

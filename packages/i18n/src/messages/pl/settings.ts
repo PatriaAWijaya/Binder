@@ -920,4 +920,7 @@ export const messages = {
   "settings.googleApps.apps.title": "Według aplikacji",
   "settings.googleApps.apps.description": "Wszystkie konta Google i członkowie na tym serwerze.",
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
+  "settings.voice.server.removeTitle": "Usunąć serwer głosowy?",
+  "settings.voice.server.removeBody":
+    "Serwer i zapisany klucz API zostaną usunięte. Możesz skonfigurować go ponownie później.",
 } as const satisfies PartialTranslation<typeof source>;

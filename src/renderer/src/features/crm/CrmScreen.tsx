@@ -1,4 +1,4 @@
-import { Button, toast } from "@openbot/ui";
+import { Button, ConfirmDialog, toast } from "@openbot/ui";
 import { CrmView } from "@openbot/ui/features/crm/CrmView";
 import type { CrmAgent } from "@openbot/ui/features/crm/crm-model";
 import type { CrmConnectorsRequest } from "@openbot/ui/features/crm/crm-state";
@@ -23,6 +23,7 @@ export function CrmScreen(props: {
   const crm = createCrmController(props.host, props.serverId);
   const { t } = useText();
   const [busy, setBusy] = createSignal(false);
+  const [confirmingSuspend, setConfirmingSuspend] = createSignal(false);
   const [flipped, setFlipped] = createSignal<Record<string, boolean>>({});
   const selectedCustomer = () => crm.data.customers.find((customer) => customer.id === crm.selected);
   const registrant = () => {
@@ -38,6 +39,9 @@ export function CrmScreen(props: {
     try {
       const result = await appPort().setCrmStudioSuspend({ email: target.email, suspended: !target.suspended });
       setFlipped((current) => ({ ...current, [result.email]: result.suspended }));
+      toast.success(
+        t(result.suspended ? "crm.manager.suspendDone" : "crm.manager.unsuspendDone", { email: result.email }),
+      );
     } catch {
       toast.error(t("crm.manager.suspendFailed"));
     } finally {
@@ -50,9 +54,26 @@ export function CrmScreen(props: {
         {(target) => (
           <div class="crm-manager-bar">
             <span>{target().email}</span>
-            <Button type="button" variant="outline" disabled={busy()} onClick={() => void toggleSuspend()}>
+            <Button
+              type="button"
+              variant="outline"
+              loading={busy()}
+              onClick={() => (target().suspended ? void toggleSuspend() : setConfirmingSuspend(true))}
+            >
               {target().suspended ? t("crm.manager.unsuspend") : t("crm.manager.suspend")}
             </Button>
+            <ConfirmDialog
+              open={confirmingSuspend()}
+              tone="destructive"
+              title={t("crm.manager.suspendConfirmTitle")}
+              description={t("crm.manager.suspendConfirmBody", { email: target().email })}
+              confirmLabel={t("crm.manager.suspend")}
+              onCancel={() => setConfirmingSuspend(false)}
+              onConfirm={async () => {
+                await toggleSuspend();
+                setConfirmingSuspend(false);
+              }}
+            />
           </div>
         )}
       </Show>

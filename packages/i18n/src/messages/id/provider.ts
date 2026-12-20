@@ -43,6 +43,7 @@ export const messages = {
   "provider.action.checkForUpdates": "Periksa pembaruan",
   "provider.lastError": "Kesalahan terakhir: {detail}",
   "provider.action.copyDiagnostics": "Salin diagnostik",
+  "provider.action.copyDiagnosticsFailed": "Diagnostik belum tersalin. Coba lagi.",
   "provider.action.cancelRestart": "Batalkan mulai ulang",
   "provider.restartPending": "Mulai ulang sesudah tugas saat ini berhenti",
   "provider.endpointWait.title": "Perubahan endpoint menunggu",

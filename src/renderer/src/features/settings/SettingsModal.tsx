@@ -67,7 +67,7 @@ export interface SettingsModalProps {
   /** True when the saved preferences could not be read, so the rows show default values. */
   preferencesLoadFailed?: boolean;
   /** Reads the saved preferences again. */
-  onRetryPreferencesLoad?: () => void;
+  onRetryPreferencesLoad?: () => void | Promise<void>;
   appInfo: AppInfo | null;
   /** True in a window that shows one chat (#2964). It has no Dynamic Island tab: the main window owns the island. */
   chatWindow?: boolean;
@@ -143,6 +143,16 @@ export function SettingsModal(props: SettingsModalProps) {
   const [activeTab, setActiveTab] = createSignal<SettingsTab>(
     untrack(() => (props.initialTab === "hosted-servers" ? "billing" : props.initialTab)) ?? "general",
   );
+  const [retryingPreferences, setRetryingPreferences] = createSignal(false);
+  const retryPreferences = async () => {
+    if (retryingPreferences() || !props.onRetryPreferencesLoad) return;
+    setRetryingPreferences(true);
+    try {
+      await props.onRetryPreferencesLoad();
+    } finally {
+      setRetryingPreferences(false);
+    }
+  };
   let modalElement: HTMLElement | undefined;
   const profile = createSettingsProfileStore(props, () => activeTab() === "profile");
   const profileActivity = createProfileActivityStore(
@@ -254,13 +264,17 @@ export function SettingsModal(props: SettingsModalProps) {
           <AlertDescription>{i18n.t("settings.preferences.loadFailed")}</AlertDescription>
         </AlertContent>
         <Show when={props.onRetryPreferencesLoad}>
-          {(retry) => (
-            <AlertActions>
-              <Button type="button" variant="outline" size="sm" onClick={() => retry()()}>
-                {i18n.t("common.retry")}
-              </Button>
-            </AlertActions>
-          )}
+          <AlertActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={retryingPreferences()}
+              onClick={() => void retryPreferences()}
+            >
+              {i18n.t("common.retry")}
+            </Button>
+          </AlertActions>
         </Show>
       </Alert>
     </Show>
@@ -462,7 +476,6 @@ export function SettingsModal(props: SettingsModalProps) {
             onOpenWhatsNew={props.onOpenWhatsNew}
             value={props.value}
             onUpdateSetting={updateSetting}
-            selectMount={modalElement}
           />
         </Tabs.Content>
       </SettingsDialogShell>

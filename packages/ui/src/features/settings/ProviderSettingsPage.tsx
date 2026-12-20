@@ -1915,7 +1915,12 @@ function RuntimeSection(props: SectionProps) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => void navigator.clipboard.writeText(props.option.diagnostics ?? "")}
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(props.option.diagnostics ?? "")
+                        .then(() => toast.success(t("common.copied")))
+                        .catch(() => toast.error(t("provider.action.copyDiagnosticsFailed")))
+                    }
                   >
                     <Copy aria-hidden="true" />
                     {t("provider.action.copyDiagnostics")}

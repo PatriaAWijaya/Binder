@@ -412,4 +412,5 @@ export const messages = {
   },
   "provider.settings.disconnectLocalOnly":
     "BINDER מנתק את {provider} במחשב הזה. ה-CLI של {provider} במסוף שלך נשאר מחובר.",
+  "provider.action.copyDiagnosticsFailed": "נתוני האבחון לא הועתקו. נסה שוב.",
 } as const satisfies PartialTranslation<typeof source>;

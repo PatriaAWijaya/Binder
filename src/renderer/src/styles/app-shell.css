@@ -1362,9 +1362,9 @@ textarea {
   position: relative;
   z-index: 2;
   display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: var(--openbot-control-md);
+  height: var(--openbot-control-md);
+  flex: 0 0 var(--openbot-control-md);
   place-items: center;
   border: 0;
   border-radius: var(--openbot-radius-sm);
@@ -1390,17 +1390,17 @@ textarea {
 }
 
 .sidebar-icon-button:focus-visible {
-  outline: 1px solid var(--openbot-text-muted);
-  outline-offset: 1px;
+  outline: 2px solid var(--openbot-accent);
+  outline-offset: 2px;
 }
 
 .header-panel-toggle {
   position: relative;
   z-index: 2;
   display: grid;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
+  width: var(--openbot-control-md);
+  height: var(--openbot-control-md);
+  flex: 0 0 var(--openbot-control-md);
   place-items: center;
   border: 1px solid transparent;
   border-radius: var(--openbot-radius-sm);

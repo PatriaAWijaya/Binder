@@ -373,4 +373,8 @@ export const messages = {
   "crm.source.disconnect": "ניתוק",
   "crm.source.disconnectTitle": "לנתק את {source}?",
   "crm.source.disconnectBody": "BINDER מפסיק את הסנכרון ומוחק את המפתח. השורות שיובאו נשארות, ואפשר לשנות אותן.",
+  "crm.manager.suspendConfirmTitle": "להשעות את החשבון הזה?",
+  "crm.manager.suspendConfirmBody": "{email} יאבד גישה ל-CRM Studio עד לביטול ההשעיה של החשבון. הנתונים נשמרים.",
+  "crm.manager.suspendDone": "החשבון {email} הושעה.",
+  "crm.manager.unsuspendDone": "{email} יכול להשתמש שוב ב-CRM Studio.",
 } as const satisfies PartialTranslation<typeof source>;

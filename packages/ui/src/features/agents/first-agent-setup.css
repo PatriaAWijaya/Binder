@@ -88,7 +88,7 @@
 /* The automatic color and 17 colors: two full rows of 9, as in the agent settings. */
 .first-agent-color-options {
   display: grid;
-  grid-template-columns: repeat(9, 28px);
+  grid-template-columns: repeat(9, var(--openbot-control-md));
   justify-content: center;
   gap: var(--openbot-space-1);
 }
@@ -103,9 +103,9 @@
 .ui-button.first-agent-color-choice,
 .ui-button.first-agent-face-choice {
   box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: var(--openbot-control-md);
+  height: var(--openbot-control-md);
+  flex: 0 0 var(--openbot-control-md);
   border-color: transparent;
   background: transparent;
   padding: 0;

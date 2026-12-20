@@ -160,10 +160,10 @@ function ConnectForm(props: { crm: CrmViewModel; kind: CrmSourceKind; onBack: ()
           />
         </Field>
         <div class="crm-form-actions">
-          <Button type="button" variant="ghost" onClick={() => props.crm.closeForm()}>
+          <Button type="button" variant="ghost" size="lg" disabled={busy()} onClick={() => props.crm.closeForm()}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" disabled={!valid() || busy()}>
+          <Button type="submit" size="lg" disabled={!valid()} loading={busy()}>
             {t("crm.source.connect")}
           </Button>
         </div>
@@ -249,7 +249,7 @@ function SourceState(props: { crm: CrmViewModel; source: CrmSource; onBack: () =
         </Button>
         <Button
           variant="outline"
-          disabled={busy() || props.source.state === "syncing"}
+          loading={busy() || props.source.state === "syncing"}
           onClick={() => void run(() => props.crm.sourceActions().sync(props.source.id))}
         >
           <RefreshCw aria-hidden="true" />

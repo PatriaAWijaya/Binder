@@ -875,4 +875,7 @@ export const messages = {
   "settings.googleApps.apps.title": "Par application",
   "settings.googleApps.apps.description": "Tous les comptes Google et membres de ce serveur.",
   "settings.googleApps.apps.bar": "{app} : {calls} en {month}",
+  "settings.voice.server.removeTitle": "Supprimer le serveur vocal ?",
+  "settings.voice.server.removeBody":
+    "Le serveur et sa clé API enregistrée seront supprimés. Vous pourrez le configurer à nouveau plus tard.",
 } as const satisfies PartialTranslation<typeof source>;

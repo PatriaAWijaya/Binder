@@ -391,4 +391,5 @@ export const messages = {
   "provider.settings.endpointModels": { one: "{url} · 1 model", other: "{url} · {count} modellen" },
   "provider.settings.disconnectLocalOnly":
     "BINDER meldt {provider} af op deze computer. De {provider}-CLI in je terminal blijft aangemeld.",
+  "provider.action.copyDiagnosticsFailed": "Diagnostische gegevens zijn niet gekopieerd. Probeer het opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;

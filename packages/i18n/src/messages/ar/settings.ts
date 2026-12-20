@@ -743,6 +743,8 @@ export const messages = {
   "settings.voice.live.section": "الصوت المباشر",
   "settings.voice.live.signIn": "سجّل الدخول إلى Codex بحساب ChatGPT لاستخدام الصوت المباشر.",
   "settings.voice.server.section": "خادم الصوت",
+  "settings.voice.server.removeTitle": "هل تريد إزالة خادم الصوت؟",
+  "settings.voice.server.removeBody": "ستتم إزالة الخادم ومفتاح API المحفوظ الخاص به. يمكنك إعداده مرة أخرى لاحقًا.",
   "settings.voice.server.title": "خادم متوافق مع OpenAI",
   "settings.voice.server.notSetUp": "غير مُعدّ",
   "settings.voice.server.notInUse": "غير مستخدم",

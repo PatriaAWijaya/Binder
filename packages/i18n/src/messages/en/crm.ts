@@ -12,6 +12,11 @@ export const messages = defineMessages("crm", {
   "crm.manager.suspend": "Suspend account",
   "crm.manager.unsuspend": "Lift suspension",
   "crm.manager.suspendFailed": "The suspend change failed. Open CRM Studio, then try again.",
+  "crm.manager.suspendConfirmTitle": "Suspend this account?",
+  "crm.manager.suspendConfirmBody":
+    "{email} will lose access to CRM Studio until you unsuspend the account. Their data stays.",
+  "crm.manager.suspendDone": "{email} is suspended.",
+  "crm.manager.unsuspendDone": "{email} can use CRM Studio again.",
   "crm.new.button": "New",
   "crm.new.customer": "Customer",
   "crm.new.payment": "Payment",

@@ -49,6 +49,7 @@ export const messages = {
   "provider.action.checkForUpdates": "Nach Updates suchen",
   "provider.lastError": "Letzter Fehler: {detail}",
   "provider.action.copyDiagnostics": "Diagnosedaten kopieren",
+  "provider.action.copyDiagnosticsFailed": "Die Diagnosedaten wurden nicht kopiert. Versuche es erneut.",
   "provider.action.cancelRestart": "Neustart abbrechen",
   "provider.restartPending": "Startet neu, sobald die aktuellen Aufgaben beendet sind",
   "provider.endpointWait.title": "Endpunkt-Änderungen warten",

@@ -342,4 +342,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "ダウンロードを削除できませんでした。",
   "provider.settings.disconnectLocalOnly":
     "BINDER はこのコンピュータで {provider} からサインアウトします。ターミナルの {provider} CLI はサインインしたままです。",
+  "provider.action.copyDiagnosticsFailed": "診断情報をコピーできませんでした。もう一度お試しください。",
 } as const satisfies PartialTranslation<typeof source>;
