@@ -827,4 +827,6 @@ export const messages = {
   "settings.googleApps.apps.title": "按应用",
   "settings.googleApps.apps.description": "此服务器上的所有 Google 账号和成员。",
   "settings.googleApps.apps.bar": "{app}：{month} {calls}",
+  "settings.voice.server.removeTitle": "要移除语音服务器吗?",
+  "settings.voice.server.removeBody": "服务器及其已保存的 API 密钥将被移除。你可以稍后重新设置。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -366,4 +366,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "Не удалось удалить загрузку.",
   "provider.settings.disconnectLocalOnly":
     "BINDER выходит из {provider} на этом компьютере. {provider} CLI в терминале остаётся в своём аккаунте.",
+  "provider.action.copyDiagnosticsFailed": "Диагностические данные не скопированы. Повторите попытку.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -739,6 +739,9 @@ export const messages = {
   "settings.voice.live.section": "Suara live",
   "settings.voice.live.signIn": "Masuk ke Codex dengan akun ChatGPT Anda untuk memakai suara live.",
   "settings.voice.server.section": "Server suara",
+  "settings.voice.server.removeTitle": "Hapus server suara?",
+  "settings.voice.server.removeBody":
+    "Server dan kunci API tersimpannya akan dihapus. Kamu bisa menyiapkannya lagi nanti.",
   "settings.voice.server.title": "Server yang kompatibel dengan OpenAI",
   "settings.voice.server.notSetUp": "Belum disiapkan",
   "settings.voice.server.notInUse": "Tidak dipakai",

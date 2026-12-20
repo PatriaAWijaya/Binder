@@ -370,4 +370,9 @@ export const messages = {
   "crm.source.disconnectTitle": "{source} bağlantısı kesilsin mi?",
   "crm.source.disconnectBody":
     "BINDER senkronizasyonu durdurur ve anahtarı siler. İçe aktarılan satırlar kalır ve bunları değiştirebilirsiniz.",
+  "crm.manager.suspendConfirmTitle": "Bu hesap askıya alınsın mı?",
+  "crm.manager.suspendConfirmBody":
+    "Hesabın askıya alınması kaldırılana kadar {email} CRM Studio'ya erişemeyecek. Verileri korunur.",
+  "crm.manager.suspendDone": "{email} askıya alındı.",
+  "crm.manager.unsuspendDone": "{email} CRM Studio'yu yeniden kullanabilir.",
 } as const satisfies PartialTranslation<typeof source>;

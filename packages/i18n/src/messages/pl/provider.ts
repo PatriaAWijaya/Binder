@@ -367,4 +367,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "Nie udało się usunąć pobranych plików.",
   "provider.settings.disconnectLocalOnly":
     "BINDER wylogowuje {provider} na tym komputerze. CLI {provider} w terminalu pozostaje zalogowane.",
+  "provider.action.copyDiagnosticsFailed": "Nie skopiowano danych diagnostycznych. Spróbuj ponownie.",
 } as const satisfies PartialTranslation<typeof source>;

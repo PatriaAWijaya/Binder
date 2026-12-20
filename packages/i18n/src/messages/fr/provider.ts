@@ -353,4 +353,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "Impossible de supprimer le téléchargement.",
   "provider.settings.disconnectLocalOnly":
     "BINDER déconnecte {provider} sur cet ordinateur. La CLI {provider} de votre terminal garde sa propre connexion.",
+  "provider.action.copyDiagnosticsFailed": "Les diagnostics n'ont pas été copiés. Réessayez.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -36,6 +36,7 @@ import { shortVoiceServerModel, voiceServerHost } from "@openbot/contracts/voice
 import type { AppTextKey } from "@openbot/i18n";
 import {
   Button,
+  ConfirmDialog,
   Item,
   ItemActions,
   ItemContent,
@@ -403,6 +404,7 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
   };
 
   const [editingServer, setEditingServer] = createSignal(false);
+  const [confirmingRemoveServer, setConfirmingRemoveServer] = createSignal(false);
 
   const liveVoice = (): LiveVoiceChoice => speech().settings?.codexLiveVoice ?? "automatic";
   /** The voices' own names, which stay the same in each language. */
@@ -747,7 +749,7 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
                   <Button variant="ghost" size="sm" type="button" onClick={() => setEditingServer(true)}>
                     {t("common.edit")}
                   </Button>
-                  <Button variant="ghost" size="sm" type="button" onClick={() => void props.store.saveServer(null)}>
+                  <Button variant="ghost" size="sm" type="button" onClick={() => setConfirmingRemoveServer(true)}>
                     {t("common.remove")}
                   </Button>
                 </ItemActions>
@@ -756,6 +758,18 @@ export function SettingsVoiceTab(props: SettingsVoiceTabProps) {
           </Show>
         </ItemGroup>
       </SettingsSection>
+      <ConfirmDialog
+        open={confirmingRemoveServer()}
+        tone="destructive"
+        title={t("settings.voice.server.removeTitle")}
+        description={t("settings.voice.server.removeBody")}
+        confirmLabel={t("common.remove")}
+        onCancel={() => setConfirmingRemoveServer(false)}
+        onConfirm={async () => {
+          await props.store.saveServer(null);
+          setConfirmingRemoveServer(false);
+        }}
+      />
       <Show when={editingServer()}>
         <VoiceServerDialog
           saved={server()}

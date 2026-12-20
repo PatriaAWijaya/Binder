@@ -388,4 +388,5 @@ export const messages = {
   "provider.settings.endpointModels": { other: "{url} · 모델 {count}개" },
   "provider.settings.disconnectLocalOnly":
     "BINDER이 이 컴퓨터에서 {provider} 로그아웃을 해요. 터미널의 {provider} CLI는 로그인 상태를 유지해요.",
+  "provider.action.copyDiagnosticsFailed": "진단 정보를 복사하지 못했습니다. 다시 시도하세요.",
 } as const satisfies PartialTranslation<typeof source>;

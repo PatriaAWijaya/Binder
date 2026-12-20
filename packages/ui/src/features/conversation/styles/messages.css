@@ -250,7 +250,7 @@
 /* The general steps row rules load later, so these name the steps block too. */
 /* The steps button matches the action buttons beside it: their height, and their hover as one unit. */
 .message-steps .agent-steps .agent-steps-header {
-  height: 24px;
+  height: var(--openbot-control-md);
   margin-inline-start: 0;
   padding-block: 0;
   color: var(--openbot-text-muted);
@@ -261,10 +261,16 @@
     color var(--openbot-duration-hover) ease;
 }
 
-.message-steps .agent-steps .agent-steps-header:is(:hover, :focus-visible) {
+.message-steps .agent-steps .agent-steps-header:hover {
   background: var(--openbot-bg-control-hover);
   color: var(--openbot-text-primary);
-  outline: none;
+}
+
+.message-steps .agent-steps .agent-steps-header:focus-visible {
+  background: var(--openbot-bg-control-hover);
+  color: var(--openbot-text-primary);
+  outline: 2px solid var(--openbot-accent);
+  outline-offset: 2px;
 }
 
 .message-steps .agent-steps-header :is(.agent-steps-duration, .agent-steps-chevron) {
@@ -502,8 +508,8 @@
 
 .message-action-button {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: var(--openbot-control-md);
+  height: var(--openbot-control-md);
   place-items: center;
   border: 0;
   border-radius: var(--openbot-radius-sm);
@@ -517,11 +523,16 @@
 
 /* Every button of the row, the reaction trigger too, takes the hover of a ghost button. */
 .message-action-button:hover,
-.message-action-button:focus-visible,
 .message-action-button[aria-expanded="true"] {
   background: var(--openbot-bg-control-hover);
   color: var(--openbot-text-primary);
-  outline: none;
+}
+
+.message-action-button:focus-visible {
+  background: var(--openbot-bg-control-hover);
+  color: var(--openbot-text-primary);
+  outline: 2px solid var(--openbot-accent);
+  outline-offset: 2px;
 }
 
 .message-action-button svg {

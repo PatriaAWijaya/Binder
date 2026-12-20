@@ -73,10 +73,10 @@ function FormDialog(props: {
               <Dialog.Title class="crm-form-title">{props.title}</Dialog.Title>
               <div class="crm-form-grid">{props.children}</div>
               <div class="crm-form-actions">
-                <Button type="button" variant="ghost" onClick={() => props.crm.closeForm()}>
+                <Button type="button" variant="ghost" size="lg" disabled={busy()} onClick={() => props.crm.closeForm()}>
                   {t("common.cancel")}
                 </Button>
-                <Button type="submit" disabled={!props.valid || busy()}>
+                <Button type="submit" size="lg" disabled={!props.valid} loading={busy()}>
                   {props.submit}
                 </Button>
               </div>

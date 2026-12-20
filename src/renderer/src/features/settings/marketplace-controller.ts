@@ -2148,6 +2148,7 @@ export function createMarketplaceController(
   function copyLink(slug: string) {
     void Promise.resolve()
       .then(() => writeClipboardText(createPluginShareUrl(slug)))
+      .then(() => setNotice(t("common.copied")))
       .catch((cause) => setError(t("marketplace.error.copyLink"), cause));
   }
 
@@ -2155,6 +2156,7 @@ export function createMarketplaceController(
   function copyListingLink(link: MarketplaceListingLink) {
     void Promise.resolve()
       .then(() => writeClipboardText(createMarketplaceShareUrl(link, calls().shareOrigin)))
+      .then(() => setNotice(t("common.copied")))
       .catch((cause) => setError(t("marketplace.error.copyLink"), cause));
   }
 

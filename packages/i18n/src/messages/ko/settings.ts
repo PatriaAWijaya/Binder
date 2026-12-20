@@ -830,4 +830,6 @@ export const messages = {
   "settings.googleApps.apps.title": "앱별",
   "settings.googleApps.apps.description": "이 서버의 모든 Google 계정과 멤버입니다.",
   "settings.googleApps.apps.bar": "{app}: {month} {calls}",
+  "settings.voice.server.removeTitle": "음성 서버를 제거하시겠습니까?",
+  "settings.voice.server.removeBody": "서버와 저장된 API 키가 제거됩니다. 나중에 다시 설정할 수 있습니다.",
 } as const satisfies PartialTranslation<typeof source>;

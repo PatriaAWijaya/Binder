@@ -210,7 +210,8 @@ export function Field(props: FieldProps): JSX.Element {
   const fieldValue: FieldContextValue = {
     controlId: local.htmlFor ?? `${generatedId}-control`,
     get describedBy() {
-      return local.error ? errorId : local.description ? descriptionId : undefined;
+      const ids = [local.description ? descriptionId : null, local.error ? errorId : null].filter(Boolean);
+      return ids.length ? ids.join(" ") : undefined;
     },
     get invalid() {
       return Boolean(local.error);

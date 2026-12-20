@@ -371,4 +371,9 @@ export const messages = {
   "crm.source.disconnectTitle": "Scollegare {source}?",
   "crm.source.disconnectBody":
     "BINDER interrompe la sincronizzazione ed elimina la chiave. Le righe importate restano e puoi modificarle.",
+  "crm.manager.suspendConfirmTitle": "Sospendere questo account?",
+  "crm.manager.suspendConfirmBody":
+    "{email} perderà l'accesso a CRM Studio finché l'account non verrà riattivato. I dati restano.",
+  "crm.manager.suspendDone": "{email} è sospeso.",
+  "crm.manager.unsuspendDone": "{email} può usare di nuovo CRM Studio.",
 } as const satisfies PartialTranslation<typeof source>;

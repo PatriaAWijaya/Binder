@@ -431,4 +431,5 @@ export const messages = {
   "provider.settings.endpointModels": { other: "{url} · {count} 个模型" },
   "provider.settings.disconnectLocalOnly":
     "BINDER 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 保持自己的登录。",
+  "provider.action.copyDiagnosticsFailed": "未能复制诊断信息。请重试。",
 } as const satisfies PartialTranslation<typeof source>;

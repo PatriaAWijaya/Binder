@@ -576,7 +576,7 @@ export function AccountLogin(props: AccountLoginProps) {
                     void submitEmail();
                   }}
                 >
-                  <label class="sr-only" for="account-email">
+                  <label class="account-login-email-label" for="account-email">
                     {t("account.login.email")}
                   </label>
                   <div class={`account-login-email-field t-input-wrap${emailErrorActive() ? " is-error" : ""}`}>

@@ -63,10 +63,10 @@ function ProposalCard(props: { crm: CrmViewModel; proposal: CrmProposal }) {
       <div class="crm-card-actions">
         <Owner crm={crm} id={props.proposal.agentId} label />
         <span class="crm-spacer" />
-        <Button variant="ghost" size="sm" disabled={decision.busy()} onClick={() => void decision.decide(false)}>
+        <Button variant="ghost" size="sm" loading={decision.busy()} onClick={() => void decision.decide(false)}>
           {t("crm.review.reject")}
         </Button>
-        <Button size="sm" disabled={decision.busy()} onClick={() => void decision.decide(true)}>
+        <Button size="lg" loading={decision.busy()} onClick={() => void decision.decide(true)}>
           {t("crm.review.approve")}
         </Button>
       </div>
@@ -88,10 +88,10 @@ export function PendingProposal(props: { crm: CrmViewModel; proposal: CrmProposa
           change: text.proposal(props.proposal),
         })}
       </span>
-      <Button variant="ghost" size="xs" disabled={decision.busy()} onClick={() => void decision.decide(false)}>
+      <Button variant="ghost" size="sm" loading={decision.busy()} onClick={() => void decision.decide(false)}>
         {t("crm.review.reject")}
       </Button>
-      <Button variant="outline" size="xs" disabled={decision.busy()} onClick={() => void decision.decide(true)}>
+      <Button variant="outline" size="sm" loading={decision.busy()} onClick={() => void decision.decide(true)}>
         {t("crm.review.approve")}
       </Button>
     </div>

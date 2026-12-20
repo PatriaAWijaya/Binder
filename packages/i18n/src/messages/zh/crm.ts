@@ -349,4 +349,8 @@ export const messages = {
   "crm.source.disconnect": "断开连接",
   "crm.source.disconnectTitle": "断开 {source}？",
   "crm.source.disconnectBody": "BINDER 会停止同步并删除密钥。已导入的行会保留，你可以更改它们。",
+  "crm.manager.suspendConfirmTitle": "要暂停此账户吗?",
+  "crm.manager.suspendConfirmBody": "在你取消暂停该账户之前,{email} 将无法访问 CRM Studio。其数据会保留。",
+  "crm.manager.suspendDone": "{email} 已被暂停。",
+  "crm.manager.unsuspendDone": "{email} 可以再次使用 CRM Studio。",
 } as const satisfies PartialTranslation<typeof source>;

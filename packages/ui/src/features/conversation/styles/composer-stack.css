@@ -170,14 +170,14 @@
 }
 
 .composer-stack .composer-notice .ui-button {
-  height: var(--openbot-control-xs);
+  height: var(--openbot-control-md);
   min-height: 0;
   padding-inline: var(--openbot-space-2);
   font-size: var(--openbot-text-md);
 }
 
 .composer-stack .composer-notice .composer-notice-dismiss {
-  width: var(--openbot-control-xs);
+  width: var(--openbot-control-md);
   padding: 0;
 }
 

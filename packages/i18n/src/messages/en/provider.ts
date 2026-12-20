@@ -49,6 +49,7 @@ export const messages = defineMessages("provider", {
   "provider.action.checkForUpdates": "Check for updates",
   "provider.lastError": "Last error: {detail}",
   "provider.action.copyDiagnostics": "Copy diagnostics",
+  "provider.action.copyDiagnosticsFailed": "Diagnostics were not copied. Try again.",
   "provider.action.cancelRestart": "Cancel restart",
   "provider.restartPending": "Restarts after the current tasks stop",
   "provider.endpointWait.title": "Endpoint changes wait",

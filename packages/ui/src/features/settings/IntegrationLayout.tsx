@@ -79,8 +79,18 @@ export const UNKNOWN_STATUS = {
 } as const satisfies { status: IntegrationStatus; label: AppTextKey };
 
 /** A read of a connection that failed: why, and Retry. `message` is the reason in the reader's language. */
-export function ReadFailedAlert(props: { message: string; onRetry?: (() => void) | undefined }) {
+export function ReadFailedAlert(props: { message: string; onRetry?: (() => void | Promise<void>) | undefined }) {
   const { t } = useText();
+  const [retrying, setRetrying] = createSignal(false);
+  const retry = async () => {
+    if (retrying() || !props.onRetry) return;
+    setRetrying(true);
+    try {
+      await props.onRetry();
+    } finally {
+      setRetrying(false);
+    }
+  };
   const title = () => t("connector.readFailed");
   return (
     <Alert tone="warning" role="alert">
@@ -94,13 +104,11 @@ export function ReadFailedAlert(props: { message: string; onRetry?: (() => void)
         </Show>
       </AlertContent>
       <Show when={props.onRetry}>
-        {(retry) => (
-          <AlertActions>
-            <Button type="button" size="sm" variant="outline" onClick={() => retry()()}>
-              {t("common.retry")}
-            </Button>
-          </AlertActions>
-        )}
+        <AlertActions>
+          <Button type="button" size="sm" variant="outline" loading={retrying()} onClick={() => void retry()}>
+            {t("common.retry")}
+          </Button>
+        </AlertActions>
       </Show>
     </Alert>
   );

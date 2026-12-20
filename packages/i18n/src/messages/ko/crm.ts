@@ -350,4 +350,9 @@ export const messages = {
   "crm.source.disconnect": "연결 해제",
   "crm.source.disconnectTitle": "{source} 연결을 해제할까요?",
   "crm.source.disconnectBody": "BINDER이 동기화를 멈추고 키를 삭제해요. 가져온 행은 그대로 남고, 변경할 수 있어요.",
+  "crm.manager.suspendConfirmTitle": "이 계정을 정지하시겠습니까?",
+  "crm.manager.suspendConfirmBody":
+    "계정 정지를 해제할 때까지 {email} 님은 CRM Studio에 접근할 수 없습니다. 데이터는 유지됩니다.",
+  "crm.manager.suspendDone": "{email} 계정이 정지되었습니다.",
+  "crm.manager.unsuspendDone": "{email} 님이 다시 CRM Studio를 사용할 수 있습니다.",
 } as const satisfies PartialTranslation<typeof source>;

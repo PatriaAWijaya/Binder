@@ -61,6 +61,7 @@ export const messages = {
   "provider.action.checkForUpdates": "التحقق من وجود تحديثات",
   "provider.lastError": "آخر خطأ: {detail}",
   "provider.action.copyDiagnostics": "نسخ بيانات التشخيص",
+  "provider.action.copyDiagnosticsFailed": "لم يتم نسخ بيانات التشخيص. حاول مرة أخرى.",
   "provider.action.cancelRestart": "إلغاء إعادة التشغيل",
   "provider.restartPending": "يُعاد التشغيل بعد توقف المهام الحالية",
   "provider.endpointWait.title": "تغييرات نقاط النهاية تنتظر",

@@ -417,4 +417,9 @@ export const messages = {
   "crm.source.disconnectTitle": "Отключить {source}?",
   "crm.source.disconnectBody":
     "BINDER остановит синхронизацию и удалит ключ. Импортированные строки останутся, и вы сможете их менять.",
+  "crm.manager.suspendConfirmTitle": "Приостановить эту учётную запись?",
+  "crm.manager.suspendConfirmBody":
+    "{email} потеряет доступ к CRM Studio, пока вы не возобновите учётную запись. Данные сохранятся.",
+  "crm.manager.suspendDone": "Учётная запись {email} приостановлена.",
+  "crm.manager.unsuspendDone": "{email} снова может пользоваться CRM Studio.",
 } as const satisfies PartialTranslation<typeof source>;

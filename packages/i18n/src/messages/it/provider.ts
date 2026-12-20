@@ -344,4 +344,5 @@ export const messages = {
   "provider.settings.removeDownloadFailed": "Impossibile rimuovere il download.",
   "provider.settings.disconnectLocalOnly":
     "BINDER disconnette {provider} su questo computer. La CLI di {provider} nel tuo terminale mantiene il proprio accesso.",
+  "provider.action.copyDiagnosticsFailed": "La diagnostica non è stata copiata. Riprova.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -864,4 +864,6 @@ export const messages = {
   "settings.googleApps.apps.title": "Uygulamaya göre",
   "settings.googleApps.apps.description": "Bu sunucudaki tüm Google hesapları ve üyeler.",
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
+  "settings.voice.server.removeTitle": "Ses sunucusu kaldırılsın mı?",
+  "settings.voice.server.removeBody": "Sunucu ve kayıtlı API anahtarı kaldırılacak. Daha sonra yeniden kurabilirsiniz.",
 } as const satisfies PartialTranslation<typeof source>;

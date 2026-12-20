@@ -83,11 +83,21 @@
   font-weight: 560;
 }
 
+.account-login-email-label {
+  display: block;
+  margin-bottom: var(--openbot-space-2);
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
+  font-weight: 600;
+  text-align: start;
+}
+
 .account-login-error {
   margin: 0;
   color: var(--openbot-danger);
-  font-size: var(--openbot-text-sm);
-  line-height: 17px;
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
   text-align: start;
 }
 
@@ -223,15 +233,13 @@
 }
 
 .account-login-field-error {
-  height: 16px;
-  overflow: hidden;
+  min-height: 20px;
   margin: -2px 0 0;
   color: var(--openbot-danger);
-  font-size: var(--openbot-text-sm);
-  line-height: 16px;
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .account-login-form input:not(.otp-input-native).t-input.is-error {
