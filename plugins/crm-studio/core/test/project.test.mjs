@@ -764,3 +764,26 @@ test("Target tampilkan akun tertaut jumlahnya tombol tautkan dropdown grup pilih
   assert.match(ui, /Pilih minimal satu grup atau channel target/);
   assert.match(ui, /Jalankan hanya mengerjakan channel dan grup terpilih/);
 });
+
+test("Target ringkas berkelompok detail dibuka saat dibutuhkan bar lengket status draf", async () => {
+  const ui = await readFile(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  const target = ui.slice(ui.indexOf("function projTargetGroupKey"), ui.indexOf("async function projLoadGroupList"));
+  for (const label of [
+    "Siap dipakai",
+    "Bisa tanpa akun",
+    "Perlu tautkan",
+    "proj-target-row",
+    "data-proj-target-detail",
+    "aria-expanded",
+    "proj-target-note",
+    "proj-target-bar",
+    "projTargetDraftStatus",
+    "grup terpilih",
+    "Lanjut ke skenario",
+  ]) {
+    assert.equal(target.includes(label), true, label);
+  }
+  assert.equal((target.match(/Scrape umum<\/b> berarti/g) ?? []).length, 1);
+  assert.match(ui, /position:sticky;bottom:0/);
+  assert.match(ui, /projTargetOpen\[groupError\.target\.id\]=true/);
+});

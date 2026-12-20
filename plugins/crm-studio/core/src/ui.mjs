@@ -276,7 +276,7 @@ dialog.crm-dialog button{min-height:44px}
 .proj-count .n{font-size:32px;font-weight:850;display:block}
 .proj-count .t{font-weight:750;display:block}
 .proj-count .d{color:var(--muted);font-size:13px;display:block;margin-top:3px}
-.proj-target{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;background:var(--surface-2)}.proj-target p{margin:6px 0}.proj-target label{margin:0}.proj-account{margin:10px 0}.proj-account-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.proj-account-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.proj-groups{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card)}.proj-groups>summary{font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px}.proj-groups .acct-entries{margin-top:10px}.proj-group-search{margin-top:10px}.proj-target .plain{min-height:44px}
+.proj-target-note{background:var(--surface-blue);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin:12px 0}.proj-target-note p{margin:0}.proj-target-group{margin:18px 0}.proj-target-group>h3{margin:0 0 8px}.proj-target{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0;background:var(--surface-2)}.proj-target p{margin:6px 0}.proj-target label{margin:0}.proj-target-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px}.proj-target-row .proj-agree{margin:0;align-items:center}.proj-target-main{min-width:0}.proj-target-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.proj-target-title b{font-size:16px}.proj-target-meta{color:var(--muted);font-size:14px;margin-top:2px;overflow-wrap:anywhere}.proj-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px;font-weight:750;color:var(--text);background:var(--card)}.proj-chip.rec{border-color:var(--accent);color:var(--accent)}.proj-target-detail{border-top:1px solid var(--line);margin-top:8px;padding:8px 0 4px 42px}.proj-target-detail[hidden]{display:none}.proj-target .plain{min-height:44px}.proj-account{margin:10px 0}.proj-account-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.proj-account-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.proj-groups{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card)}.proj-groups>summary{font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}.proj-groups .acct-entries{margin-top:10px}.proj-group-search{margin-top:10px}.proj-target-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:16px;box-shadow:0 -6px 18px var(--shadow)}.proj-target-bar .grow{flex:1;min-width:220px}.proj-target-bar button{margin:0;min-height:48px;width:auto;flex:none}.proj-target-draft{white-space:nowrap;font-weight:750}.proj-target-draft.ok{color:var(--ok)}.proj-target-draft.err{color:var(--err)}@media(max-width:700px){.proj-target-detail{padding-left:0}.proj-target-bar button{flex:1}.proj-target-bar .grow{flex-basis:100%}}
 .proj-batch,.proj-recip{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--surface-2)}.proj-batch>summary,.proj-recip>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.proj-recip{background:var(--surface)}.proj-hist{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0}.proj-hist p{margin:2px 0;overflow-wrap:anywhere}.proj-updates{margin:8px 0;padding-left:20px;line-height:1.7}
 @media(max-width:1100px){.proj-templates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:3;justify-content:flex-start;max-width:none}.proj-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proj-grid2,.proj-summary,.proj-diff{grid-template-columns:minmax(0,1fr)}.proj-status{margin-left:0;text-align:left}.proj-title{font-size:26px}.proj-card{padding:16px}}
 @media(max-width:700px){.proj-steps{grid-template-columns:minmax(0,1fr)}.proj-scenario{grid-template-columns:44px 36px minmax(0,1fr)}.proj-scenario-actions{grid-column:1/4}.proj-actions button.primary{width:100%}}
@@ -311,7 +311,7 @@ function applyTheme(){document.documentElement.dataset.theme=effectiveTheme();do
 function setThemePreference(value){themePreference=["system","dark","light"].indexOf(value)>=0?value:"system";try{localStorage.setItem("crmTheme",themePreference)}catch(e){}applyTheme()}
 applyTheme();
 if(themeMedia){var onThemeMedia=function(){if(themePreference==="system")applyTheme()};if(themeMedia.addEventListener)themeMedia.addEventListener("change",onThemeMedia);else if(themeMedia.addListener)themeMedia.addListener(onThemeMedia)}
-var projGroupLists={};var projectState=null,projectLock=true,projectPlan=null,projectStep=1,projectVisited=false,projectDirty=false,projectEditor=null,projectAgree=false,projectMsg="",projectMsgClass="muted",projectLockedNotice="",projectLoadError="",projectDragIndex=-1,projectScrollTop=false,projectAutosaveTimer=null;
+var projGroupLists={};var projTargetOpen={};var projectState=null,projectLock=true,projectPlan=null,projectStep=1,projectVisited=false,projectDirty=false,projectEditor=null,projectAgree=false,projectMsg="",projectMsgClass="muted",projectLockedNotice="",projectLoadError="",projectDragIndex=-1,projectScrollTop=false,projectAutosaveTimer=null;
 var stageLabels={cold:"Cold",warm:"Warm",hot:"Hot",tunda:"Tunda",blokir:"Blokir",tidak_valid:"Tidak valid"};
 var stageColors={cold:"#8fb8e8",warm:"#f2c48d",hot:"#e8a0a0",tunda:"#c9b8e8",blokir:"#9a9a9a",tidak_valid:"#d8d8d8"};
 var databaseTab=null,databaseMsg="";
@@ -789,6 +789,8 @@ async function fetchProjectState(forcePlan){
 function setProjMsg(text,cls){
   projectMsg=text||"";projectMsgClass=cls||"muted";
   var el=$("projMsg");if(el){el.textContent=projectMsg;el.className=projectMsgClass}
+  var draft=$("projTargetDraftStatus");
+  if(draft&&/draf/i.test(projectMsg)){draft.textContent=projectMsg;draft.className="proj-target-draft "+(projectMsgClass==="err"?"err":"ok")}
   if(text)say(text);
 }
 function projCollect(){
@@ -813,7 +815,12 @@ function projCollect(){
   }
   return projectPlan;
 }
-function projMarkDirty(){projectDirty=true;projScheduleAutosave()}
+function projMarkDirty(){
+  projectDirty=true;
+  var draft=$("projTargetDraftStatus");
+  if(draft){draft.textContent="Menyimpan draf…";draft.className="proj-target-draft muted"}
+  projScheduleAutosave();
+}
 function projScheduleAutosave(){
   if(projectAutosaveTimer)clearTimeout(projectAutosaveTimer);
   if(!projActiveId()||projectEditor)return;
@@ -837,6 +844,8 @@ async function projSaveDraft(show){
   if(r.error){setProjMsg("Draf belum tersimpan: "+(r.message||plainError(r.error))+". Isian Anda tetap di layar.","err");return false}
   projApplyPayload(r,false);
   if(JSON.stringify(projCollect())===snapshot)projectDirty=false;
+  var draft=$("projTargetDraftStatus");
+  if(draft&&!projectDirty){draft.textContent="Draf tersimpan.";draft.className="proj-target-draft ok"}
   if(show)setProjMsg("Draf tersimpan.","ok");
   return true;
 }
@@ -1059,26 +1068,73 @@ function projTargetAccountHtml(t){
   }).join("")+"</div>"+
   (t.groupNote?'<p class="muted">'+esc(t.groupNote)+"</p>":"")+"</div>";
 }
+function projTargetGroupKey(t){
+  if(t.id==="maps"||t.id==="web")return "tanpa";
+  if(t.id==="google")return t.googleApiKeySet?"siap":"perlu";
+  if(!t.needsAccount)return "tanpa";
+  return (t.linkedAccounts||[]).length?"siap":"perlu";
+}
+function projTargetStatusText(t){
+  if(t.id==="google")return t.googleApiKeySet?"Kunci Places API terisi":"Kunci Places API belum terisi";
+  if(!t.needsAccount)return "Tanpa akun";
+  var accounts=t.linkedAccounts||[];
+  if(!accounts.length)return "Belum ada akun tertaut";
+  return accounts.length+" akun tertaut · "+accounts.map(function(a){return a.label}).join(", ");
+}
+function projTargetRowHtml(t,selected){
+  var accounts=t.linkedAccounts||[];
+  var hasGroups=accounts.some(function(a){return (a.groupKinds||[]).length});
+  var open=Object.prototype.hasOwnProperty.call(projTargetOpen,t.id)?!!projTargetOpen[t.id]:(selected.has(t.id)&&hasGroups);
+  var detailId="projTargetDetail-"+t.id;
+  return '<div class="proj-target" data-proj-target-row="'+esc(t.id)+'">' +
+  '<div class="proj-target-row">' +
+  '<label class="proj-agree"><input type="checkbox" data-proj-target="'+esc(t.id)+'"'+(selected.has(t.id)?" checked":"")+' aria-label="Pilih channel '+esc(t.name)+'"></label>' +
+  '<div class="proj-target-main"><div class="proj-target-title"><b>'+esc(t.name)+'</b>' +
+  (t.recommended?'<span class="proj-chip rec">Rekomendasi sistem</span>':"") +
+  '<span class="proj-chip">'+(t.generalScrape?"Scrape umum bisa":"Scrape umum tidak bisa")+'</span></div>' +
+  '<div class="proj-target-meta">'+esc(projTargetStatusText(t))+' · Perkiraan hasil: '+esc(t.estimate||"-")+'</div></div>' +
+  '<button type="button" class="plain" data-proj-target-detail="'+esc(t.id)+'" aria-expanded="'+(open?"true":"false")+'" aria-controls="'+detailId+'">Detail '+(open?"▴":"▾")+'</button></div>' +
+  '<div class="proj-target-detail" id="'+detailId+'"'+(open?"":" hidden")+'>' +
+  '<p><b>Alasan:</b> '+esc(t.reason)+'</p>' +
+  '<p><b>Perkiraan hasil:</b> '+esc(t.estimate||"-")+'</p>' +
+  projTargetAccountHtml(t) +
+  '<p class="muted"><b>'+(t.generalScrape?"Scrape umum bisa":"Scrape umum tidak bisa")+'.</b> '+esc(t.generalNote)+'</p>' +
+  '<p><b>Syarat:</b> '+esc(t.requirement||"-")+'</p></div></div>';
+}
 function projTargetHtml(){
   var targets=(projectState&&projectState.targets)||[];
   var selected=new Set(projectPlan.targetChannels||["maps","web"]);
-  var rows=targets.map(function(t){
-    return '<div class="proj-target"><label class="proj-agree"><input type="checkbox" data-proj-target="'+esc(t.id)+'"'+(selected.has(t.id)?" checked":"")+'><span><b>'+esc(t.name)+"</b>"+(t.recommended?' <span class="proj-tag">Rekomendasi sistem</span>':"")+"</span></label>"+
-    "<p><b>Alasan:</b> "+esc(t.reason)+"</p>"+
-    "<p><b>Perkiraan hasil:</b> "+esc(t.estimate||"-")+"</p>"+
-    projTargetAccountHtml(t)+
-    '<p class="muted"><b>'+(t.generalScrape?"Scrape umum bisa, tanpa API, tanpa Apify, tanpa konektor lain":"Scrape umum tidak bisa")+'.</b> '+esc(t.generalNote)+"</p>"+
-    "<p><b>Syarat:</b> "+esc(t.requirement||"-")+"</p></div>";
+  var groups=[
+    ["siap","Siap dipakai"],
+    ["tanpa","Bisa tanpa akun"],
+    ["perlu","Perlu tautkan"]
+  ];
+  var rows=groups.map(function(g){
+    var items=targets.filter(function(t){return projTargetGroupKey(t)===g[0]});
+    if(!items.length)return "";
+    return '<section class="proj-target-group" aria-label="'+g[1]+'"><h3>'+g[1]+' ('+items.length+')</h3>' +
+      items.map(function(t){return projTargetRowHtml(t,selected)}).join("")+"</section>";
   }).join("");
   if(!targets.length)rows='<p class="err" role="alert">Daftar channel belum termuat. Tekan Muat ulang daftar channel.</p><div class="proj-actions"><button type="button" class="plain" id="projReloadTargets">Muat ulang daftar channel</button></div>';
-  return '<section class="card proj-card"><h2>2. Target, cari leads di mana?</h2>'+
-  '<p class="muted">Rekomendasi dari brief Anda: '+esc(projectPlan.who||"sasaran")+" di "+esc(projectPlan.area||"wilayah")+'. Centang channel yang akan dikerjakan. Jalankan hanya mengerjakan channel tercentang.</p>'+
-  '<p><b id="projTargetCount">'+selected.size+' channel tercentang.</b> Minimal satu channel untuk lanjut.</p>'+
-  rows+
-  '<p class="err" id="projTargetErr" role="alert" hidden></p>'+
-  '<div class="proj-actions"><button type="button" class="plain" id="projBackTarget">Kembali</button>'+
-  '<button type="button" class="plain" id="projSaveDraftTarget">Simpan draf</button>'+
+  var groupCount=(projectPlan.targetGroups||[]).length;
+  var draftText=projectDirty?"Menyimpan draf…":(/draf/i.test(projectMsg)?projectMsg:"Draf tersimpan.");
+  var draftClass=projectDirty?"muted":(projectMsgClass==="err"&&/draf/i.test(projectMsg)?"err":"ok");
+  return '<section class="card proj-card"><h2>2. Target, cari leads di mana?</h2>' +
+  '<p class="muted">Rekomendasi dari brief Anda: '+esc(projectPlan.who||"sasaran")+" di "+esc(projectPlan.area||"wilayah")+'. Centang channel yang akan dikerjakan. Jalankan hanya mengerjakan channel tercentang.</p>' +
+  '<div class="proj-target-note"><p><b>Scrape umum</b> berarti mencari tanpa API, tanpa Apify, dan tanpa konektor lain. Hanya channel berlabel Scrape umum bisa yang dapat memakai cara itu. Channel lain perlu akun tertaut, kunci, aplikasi developer, review, Apify, atau cara manual sesuai detailnya.</p></div>' +
+  rows +
+  '<p class="err" id="projTargetErr" role="alert" hidden></p>' +
+  '<div class="proj-target-bar"><div class="grow"><b id="projTargetCount">'+selected.size+' channel tercentang</b> · <span id="projTargetGroupCount">'+groupCount+' grup terpilih</span><br><span class="muted">Minimal satu channel untuk lanjut.</span></div>' +
+  '<span id="projTargetDraftStatus" class="proj-target-draft '+draftClass+'" aria-live="polite">'+esc(draftText)+'</span>' +
+  '<button type="button" class="plain" id="projBackTarget">Kembali</button>' +
+  '<button type="button" class="plain" id="projSaveDraftTarget">Simpan draf</button>' +
   '<button type="button" class="primary proj-primary" id="projToScenarios">Lanjut ke skenario</button></div></section>';
+}
+function projUpdateTargetBar(){
+  var c=$("projTargetCount");
+  if(c)c.textContent=(projectPlan.targetChannels||[]).length+" channel tercentang";
+  var g=$("projTargetGroupCount");
+  if(g)g.textContent=(projectPlan.targetGroups||[]).length+" grup terpilih";
 }
 async function projLoadGroupList(details,query){
   if(!details)return;
@@ -1115,8 +1171,19 @@ function projTargetGroupError(){
   return null;
 }
 function wireProjectTarget(){
+  document.querySelectorAll("[data-proj-target-detail]").forEach(function(b){
+    b.onclick=function(){
+      var id=b.dataset.projTargetDetail;
+      var panel=$("projTargetDetail-"+id);
+      if(!panel)return;
+      panel.hidden=!panel.hidden;
+      projTargetOpen[id]=!panel.hidden;
+      b.setAttribute("aria-expanded",panel.hidden?"false":"true");
+      b.textContent="Detail "+(panel.hidden?"▾":"▴");
+    };
+  });
   document.querySelectorAll("[data-proj-target]").forEach(function(b){
-    b.addEventListener("change",function(){projCollect();projMarkDirty();var c=$("projTargetCount");if(c)c.textContent=(projectPlan.targetChannels||[]).length+" channel tercentang.";var e=$("projTargetErr");if(e)e.hidden=true});
+    b.addEventListener("change",function(){projCollect();projMarkDirty();projUpdateTargetBar();var e=$("projTargetErr");if(e)e.hidden=true});
   });
   document.querySelectorAll("[data-proj-group]").forEach(function(b){
     b.addEventListener("change",function(){
@@ -1124,8 +1191,7 @@ function wireProjectTarget(){
         var channelBox=document.querySelector('[data-proj-target="'+CSS.escape(b.dataset.channelId)+'"]');
         if(channelBox&&!channelBox.checked)channelBox.checked=true;
       }
-      projCollect();projMarkDirty();
-      var c=$("projTargetCount");if(c)c.textContent=(projectPlan.targetChannels||[]).length+" channel tercentang.";
+      projCollect();projMarkDirty();projUpdateTargetBar();
       document.querySelectorAll("[data-proj-group-count]").forEach(function(el){
         var parts=el.dataset.projGroupCount.split("|");
         el.textContent=(projectPlan.targetGroups||[]).filter(function(x){return x.channelId===parts[0]&&x.accountId===parts[1]&&x.kind===parts[2]}).length+" terpilih";
@@ -1191,6 +1257,11 @@ function wireProjectTarget(){
     if(groupError){
       var err=$("projTargetErr");if(err){err.textContent=groupError.message;err.hidden=false}
       setProjMsg(groupError.message,"err");
+      projTargetOpen[groupError.target.id]=true;
+      var panel=$("projTargetDetail-"+groupError.target.id);
+      if(panel)panel.hidden=false;
+      var detailBtn=document.querySelector('[data-proj-target-detail="'+CSS.escape(groupError.target.id)+'"]');
+      if(detailBtn){detailBtn.setAttribute("aria-expanded","true");detailBtn.textContent="Detail ▴"}
       var details=document.querySelector('[data-proj-groups][data-target-id="'+CSS.escape(groupError.target.id)+'"]');
       if(details){details.open=true;details.scrollIntoView({block:"center"})}
       return;
