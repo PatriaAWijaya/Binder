@@ -508,7 +508,7 @@ function chatPatternPreviewText(prefix,key,price,method){
   if(!textEl)return "";
   var link=linkEl?linkEl.value.trim():"";
   var values={name:"Resto Contoh",city:"Surabaya",category:"restoran",price:price||"Rp600.000",method:method||"transfer bank atau QRIS",link:link};
-  var text=textEl.value.replace(/\{(name|city|category|price|method|link)\}/g,function(_,n){return values[n]}).replace(/\s+([,.!?])/g,"$1").trim();
+  var text=textEl.value.replace(/{(name|city|category|price|method|link)}/g,function(_,n){return values[n]}).replace(/ +([,.!?])/g,"$1").trim();
   if(link&&textEl.value.indexOf("{link}")<0&&text.indexOf(link)<0)text=text?text+"\\n"+link:link;
   return text||"(kosong, ikut umum atau tidak dibuat draf)";
 }
@@ -2095,8 +2095,9 @@ async function renderDatabase(){
     var handling=r.campaigns.find(function(c){return c.id===l.campaignId});
     var contact=l.phone||l.email||"Belum ada kontak";
     var detail=[["Telepon",l.phone],["Email",l.email],["Alamat",l.address],["Kategori",l.category],["Campaign",handling?handling.name:""],["Sumber",l.source],["Dasar kontak",l.consent?l.consent.basis:""],["Bukti fakta",(l.observations||[]).length?(l.observations.length+" fakta tercatat, keyakinan "+Math.round(Math.max.apply(null,l.observations.map(function(o){return o.confidence||0}))*10)+" dari 10"):""],["Hasil percakapan",l.paidAt?paidLabelUi(l):l.closingAt?"Menang, closing tercatat":l.lastReplyClass?l.lastReplyClass:""]].filter(function(x){return x[1]}).map(function(x){return x[0]+": "+esc(x[1])}).join(" · ")||"Tidak ada detail tambahan.";
+    var sd=l.scoreDetail||{},rs=Array.isArray(sd.reasons)?sd.reasons:[],ms=Array.isArray(sd.missing)?sd.missing:[],iv=Array.isArray(l.invalidReasons)?l.invalidReasons:[];
     return '<tr><td><input type="checkbox" class="row-check lead-check" value="'+l.id+'" aria-label="Pilih lead '+esc(l.name)+'"></td><td class="name">'+esc(l.name)+'</td><td>'+esc(contact)+"</td><td>"+esc(l.city||"-")+'</td><td><span class="stage-pill" style="background:'+(stageColors[l.stage]||"#d8d8d8")+'">'+esc(l.paidAt?"Menang":stageLabels[l.stage]||l.stage)+'</span></td><td class="num"><b>'+scoreUi(l.score)+'</b><span class="score-word">'+scoreWord(l.score)+'</span></td><td><button class="plain" type="button" data-lead-detail="'+l.id+'" aria-expanded="false">Detail</button></td></tr>'+
-    '<tr class="detail" id="leadDetail-'+l.id+'" hidden><td></td><td colspan="6">'+detail+' Skor '+scoreUi(l.score)+' dari 10, '+scoreWord(l.score)+". "+esc(l.scoreDetail?l.scoreDetail.verdict:"")+(l.scoreDetail&&l.scoreDetail.reasons.length?" Alasan: "+esc(l.scoreDetail.reasons.join(" · "))+".":"")+((l.invalidReasons||[]).length?" <b>Kenapa tidak valid:</b> "+esc(l.invalidReasons.join("; "))+".":"")(l.scoreDetail&&l.scoreDetail.missing.length?" Belum ada: "+esc(l.scoreDetail.missing.join(", "))+".":"")+paidFormHtml(l,"db")+'</td></tr>';
+    '<tr class="detail" id="leadDetail-'+l.id+'" hidden><td></td><td colspan="6">'+detail+' Skor '+scoreUi(l.score)+' dari 10, '+scoreWord(l.score)+". "+esc(sd.verdict||"")+(rs.length?" Alasan: "+esc(rs.join(" · "))+".":"")+(iv.length?" <b>Kenapa tidak valid:</b> "+esc(iv.join("; "))+".":"")+(ms.length?" Belum ada: "+esc(ms.join(", "))+".":"")+paidFormHtml(l,"db")+'</td></tr>';
   }).join("");
   var latestPreviewJob=r.jobs.slice().reverse().find(function(j){return j.candidates&&j.candidates.length});
   var previewJob=candidateJobVisible(latestPreviewJob)?latestPreviewJob:null;
