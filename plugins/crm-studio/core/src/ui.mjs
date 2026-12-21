@@ -489,6 +489,53 @@ function paidFormHtml(l,prefix){
   '<p id="paidMsg-'+prefix+"-"+l.id+'" aria-live="polite"></p>'+
   '<button class="primary" type="button" data-paid-save="'+l.id+'" data-paid-prefix="'+prefix+'" style="min-height:48px;width:auto">Simpan pembayaran</button></div></div>';
 }
+var chatPatternLabels={cold:"Cold, belum membalas",warm:"Warm, sudah membalas",hot:"Hot, berminat",tunda:"Tunda, minta nanti",blokir:"Blokir, minta berhenti",menang:"Menang, sudah closing",kalah:"Kalah, tidak berminat",tanya_harga:"Prospek bertanya harga",tanya_pembayaran:"Prospek bertanya pembayaran",pembayaran_diterima:"Pembayaran diterima"};
+function chatPatternFieldsHtml(prefix,patterns,override){
+  patterns=patterns||{};
+  return Object.keys(chatPatternLabels).map(function(key){
+    var row=patterns[key]||{};
+    return '<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer">'+esc(chatPatternLabels[key])+'</summary>'+
+    (key==="blokir"?'<p class="muted">Lead blokir tidak dikirimi lagi. Pola ini hanya catatan, tidak pernah menjadi draf kirim.</p>':"")+
+    '<label for="'+prefix+"-"+key+'-text">Pola chat '+esc(chatPatternLabels[key])+'</label>'+
+    '<textarea id="'+prefix+"-"+key+'-text" data-pattern-prefix="'+prefix+'" data-pattern-key="'+key+'" placeholder="'+(override?"Ikut umum":"Tulis pola chat")+'">'+esc(row.text||"")+'</textarea>'+
+    '<label for="'+prefix+"-"+key+'-link">Tautan link bila dibutuhkan</label>'+
+    '<input id="'+prefix+"-"+key+'-link" data-pattern-prefix="'+prefix+'" data-pattern-key="'+key+'" value="'+esc(row.link||"")+'" placeholder="'+(override?"Ikut umum, https://":"https://, boleh kosong")+'">'+
+    '<p class="muted" style="margin:12px 0 4px"><b>Pratinjau</b></p><p id="'+prefix+"-"+key+'-preview" aria-live="polite" style="white-space:pre-wrap"></p></details>';
+  }).join("");
+}
+function chatPatternPreviewText(prefix,key,price,method){
+  var textEl=$(prefix+"-"+key+"-text"),linkEl=$(prefix+"-"+key+"-link");
+  if(!textEl)return "";
+  var link=linkEl?linkEl.value.trim():"";
+  var values={name:"Resto Contoh",city:"Surabaya",category:"restoran",price:price||"Rp600.000",method:method||"transfer bank atau QRIS",link:link};
+  var text=textEl.value.replace(/\{(name|city|category|price|method|link)\}/g,function(_,n){return values[n]}).replace(/\s+([,.!?])/g,"$1").trim();
+  if(link&&textEl.value.indexOf("{link}")<0&&text.indexOf(link)<0)text=text?text+"\\n"+link:link;
+  return text||"(kosong, ikut umum atau tidak dibuat draf)";
+}
+function wireChatPatternPreview(prefix,priceId,methodId){
+  var update=function(){
+    Object.keys(chatPatternLabels).forEach(function(key){
+      var prev=$(prefix+"-"+key+"-preview");
+      if(prev)prev.textContent=chatPatternPreviewText(prefix,key,priceId&&$(priceId)?$(priceId).value.trim():"",methodId&&$(methodId)?$(methodId).value.trim():"");
+    });
+  };
+  document.querySelectorAll('[data-pattern-prefix="'+prefix+'"]').forEach(function(el){el.oninput=update});
+  if(priceId&&$(priceId))$(priceId).oninput=update;
+  if(methodId&&$(methodId))$(methodId).oninput=update;
+  update();
+}
+function collectChatPatterns(prefix){
+  var out={};
+  Object.keys(chatPatternLabels).forEach(function(key){
+    var text=$(prefix+"-"+key+"-text"),link=$(prefix+"-"+key+"-link");
+    if(!text)return;
+    var row={};
+    if(text.value.trim())row.text=text.value.trim();
+    if(link&&link.value.trim())row.link=link.value.trim();
+    if(Object.keys(row).length)out[key]=row;
+  });
+  return out;
+}
 function wirePaidForms(rerender){
   document.querySelectorAll("button[data-paid-open]").forEach(function(b){b.onclick=function(){
     var box=$("paidForm-"+b.dataset.paidOpen);if(!box)return;
@@ -1327,7 +1374,10 @@ function projFollowupOverrideHtml(p){
   num("fuOvUsage","Cek pemakaian (hari ke)",after.usageDays,90)+
   num("fuOvRenew","Ingatkan perpanjangan (hari sebelum jatuh tempo)",after.renewBeforeDays,60)+
   num("fuOvCycle","Hari siklus",after.cycleDays,730)+
-  '</div><p id="fuOvMsg" aria-live="polite"></p></div>';
+  '</div><h4 style="margin:20px 0 4px">Pola chat project ini</h4>'+
+  '<p class="muted">Kosong ikut pola umum. Variabel: {name}, {city}, {category}, {price}, {method}, {link}.</p>'+
+  chatPatternFieldsHtml("fuOvPat",fu.patterns,true)+
+  '<p id="fuOvMsg" aria-live="polite"></p></div>';
 }
 function projCollectFollowupOverride(){
   if(!$("fuOvDays"))return;
@@ -1342,6 +1392,8 @@ function projCollectFollowupOverride(){
   if(Object.keys(pay).length)fu.payment=pay;
   [["fuOvThanks","thanksDays"],["fuOvUsage","usageDays"],["fuOvRenew","renewBeforeDays"],["fuOvCycle","cycleDays"]].forEach(function(pair){var v=numOrNull(pair[0]);if(v!=null)after[pair[1]]=v});
   if(Object.keys(after).length)fu.afterPay=after;
+  var patterns=collectChatPatterns("fuOvPat");
+  if(Object.keys(patterns).length)fu.patterns=patterns;
   projectPlan.followup=fu;
 }
 function projStep2Html(){
@@ -1797,6 +1849,8 @@ function wireProjectStep1(){
 }
 function wireProjectStep2(){
   document.querySelectorAll("[data-fu-override]").forEach(function(input){input.onchange=function(){projCollectFollowupOverride();projMarkDirty();var m=$("fuOvMsg");if(m)m.textContent="Follow Up project diperbarui. Kosong ikut umum."}});
+  document.querySelectorAll('[data-pattern-prefix="fuOvPat"]').forEach(function(input){input.onchange=function(){projCollectFollowupOverride();projMarkDirty();var m=$("fuOvMsg");if(m)m.textContent="Pola chat project diperbarui. Kosong ikut umum."}});
+  wireChatPatternPreview("fuOvPat","fuOvPrice","fuOvMethods");
   var move=function(from,to){
     if(to<0||to>=projectPlan.scenarios.length||from===to)return;
     var card=projectPlan.scenarios.splice(from,1)[0];
@@ -3122,6 +3176,9 @@ async function renderSetting(){
     '<p class="muted">Dibuat sebagai tugas terjadwal saat tombol Sudah bayar ditekan. Angka 0 berarti pengingat itu mati.</p><div class="fu-grid">'+
     [["fuAfterThanks","Terima kasih, hari ke",after.thanksDays],["fuAfterUsage","Cek pemakaian, hari ke",after.usageDays],["fuAfterRenew","Ingatkan perpanjangan, hari sebelum jatuh tempo",after.renewBeforeDays],["fuAfterCycle","Hari siklus sampai jatuh tempo berikutnya",after.cycleDays]].map(function(f){return '<div><label for="'+f[0]+'">'+f[1]+'</label><input id="'+f[0]+'" type="number" min="0" max="730" value="'+esc(f[2]==null?"":f[2])+'"></div>'}).join("")+
     '</div></div>'+
+    '<div class="card"><h3>Pola chat per fase dan pemicu</h3>'+
+    '<p class="muted">Variabel yang bisa dipakai: {name} nama, {city} kota, {category} kategori, {price} harga, {method} metode, {link} tautan pola ini. Draf otomatis memakai pola ini dan tetap menunggu persetujuan Anda sebelum terkirim.</p>'+
+    chatPatternFieldsHtml("fuPat",fu.patterns,false)+'</div>'+
     '<button class="primary" id="saveSetting" type="button" style="width:auto;min-height:48px">Simpan Follow Up</button>';
   }else if(settingTab==="migration"){
     body='<h2>Migrasi data lama</h2>'+
@@ -3226,12 +3283,13 @@ async function renderSetting(){
     $("gScrapeMsg").textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):res.label;
     $("gScrapeMsg").className=res.error?"err":"ok";
   };
+  if(settingTab==="followup")wireChatPatternPreview("fuPat","fuPayPrice","fuPayMethods");
   var save=$("saveSetting");
   if(save)save.onclick=async function(){
     var values={};
     if(settingTab==="scrape")values={provider:$("scrapeProvider").value,googleApiKey:$("googleApiKey").value,apifyToken:$("apifyToken").value,actor:$("scrapeActor").value,xBearerToken:$("xBearerToken").value,actor_instagram:$("actor-instagram").value,actor_x:$("actor-x").value,actor_facebook:$("actor-facebook").value,actor_threads:$("actor-threads").value,actor_tiktok:$("actor-tiktok").value};
     if(settingTab==="provider")values={source:$("providerSource").value,provider:$("providerId").value,model:$("providerModel").value.trim(),baseUrl:$("providerBaseUrl").value.trim(),apiKey:$("providerApiKey").value,deleteApiKey:$("providerDeleteKey").checked,monthlyBudgetUsd:Number($("providerBudget").value),inputPricePerMillionUsd:Number($("providerInputPrice").value),outputPricePerMillionUsd:Number($("providerOutputPrice").value),maxOutputTokens:Number($("providerMaxTokens").value),temperature:Number($("providerTemp").value)};
-    if(settingTab==="followup")values={silenceEnabled:$("fuSilenceEnabled").checked,silenceDays:$("fuSilenceDays").value,silenceMax:Number($("fuSilenceMax").value),taskDueHours:{minat:Number($("fuDueMinat").value),tanya_harga:Number($("fuDueHarga").value),jadwal:Number($("fuDueJadwal").value),tidak_jelas:Number($("fuDueTidakJelas").value),tunda:Number($("fuDueTunda").value)},payment:{price:$("fuPayPrice").value,methods:$("fuPayMethods").value,account:$("fuPayAccount").value,qris:$("fuPayQris").value},afterPay:{thanksDays:Number($("fuAfterThanks").value),usageDays:Number($("fuAfterUsage").value),renewBeforeDays:Number($("fuAfterRenew").value),cycleDays:Number($("fuAfterCycle").value)}};
+    if(settingTab==="followup")values={silenceEnabled:$("fuSilenceEnabled").checked,silenceDays:$("fuSilenceDays").value,silenceMax:Number($("fuSilenceMax").value),taskDueHours:{minat:Number($("fuDueMinat").value),tanya_harga:Number($("fuDueHarga").value),jadwal:Number($("fuDueJadwal").value),tidak_jelas:Number($("fuDueTidakJelas").value),tunda:Number($("fuDueTunda").value)},payment:{price:$("fuPayPrice").value,methods:$("fuPayMethods").value,account:$("fuPayAccount").value,qris:$("fuPayQris").value},afterPay:{thanksDays:Number($("fuAfterThanks").value),usageDays:Number($("fuAfterUsage").value),renewBeforeDays:Number($("fuAfterRenew").value),cycleDays:Number($("fuAfterCycle").value)},patterns:collectChatPatterns("fuPat")};
     if(settingTab==="queue")values={workStart:$("workStart").value,workEnd:$("workEnd").value,quietStart:$("quietStart").value,quietEnd:$("quietEnd").value,intervalMinSeconds:Number($("intervalMin").value),intervalMaxSeconds:Number($("intervalMax").value),batchSize:Number($("batchSize").value),dailyCapPerChannel:Number($("dailyCap").value)};
     var res=await api("/v1/setting",{method:"PUT",body:{tab:settingTab,values:values}});
     $("setMsg").textContent=res.error?("Gagal: "+(res.message||plainError(res.error))):"Tersimpan.";

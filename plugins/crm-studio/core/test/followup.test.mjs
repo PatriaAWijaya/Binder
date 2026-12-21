@@ -194,3 +194,44 @@ test("permukaan UI memuat tab Follow Up dan tombol Sudah bayar", () => {
   assert.match(html, /Follow Up project ini/);
   assert.match(html, /Ikut umum/);
 });
+
+test("pola chat per fase dan pemicu, variabel, link, override project", async () => {
+  const { renderChatPattern } = await import("../src/followup.mjs");
+  const cfg = resolveFollowup(
+    { payment: { price: "Rp600.000", methods: "transfer bank" }, patterns: { tanya_harga: { text: "Halo {name} di {city}, harga {category} {price} via {method}. {link}", link: "https://contoh.id/harga" } } },
+    { patterns: { hot: { text: "Halo {name}, pola project hot." } } },
+  );
+  assert.equal(
+    renderChatPattern(cfg, "tanya_harga", { name: "Resto Sintetis", city: "Surabaya", category: "restoran" }),
+    "Halo Resto Sintetis di Surabaya, harga restoran Rp600.000 via transfer bank. https://contoh.id/harga",
+  );
+  assert.equal(renderChatPattern(cfg, "hot", { name: "Resto Sintetis" }), "Halo Resto Sintetis, pola project hot.");
+  assert.match(renderChatPattern(cfg, "cold", { name: "Resto Sintetis" }), /boleh saya bantu/);
+  assert.equal(renderChatPattern(cfg, "blokir", { name: "Resto Sintetis" }), "");
+  assert.throws(() => normalizeFollowup({ patterns: { hot: { text: "Halo {foo}" } } }), /followup_invalid/);
+  assert.throws(() => normalizeFollowup({ patterns: { hot: { link: "https://bit.ly/x" } } }), /followup_invalid/);
+
+  const nowRef = { value: T0 };
+  const rt = await runtimeAt(nowRef);
+  await rt.setSetting("followup", {
+    payment: { price: "Rp600.000", methods: "transfer bank", account: "BCA 1234567890 a.n. Sintetis" },
+    patterns: {
+      tanya_harga: { text: "Halo {name}, harganya {price}. Detailnya di {link}", link: "https://contoh.id/harga" },
+      pembayaran_diterima: { text: "Halo {name}, pembayaran diterima, terima kasih banyak." },
+    },
+  });
+  const lead = await rt.addLead({ name: "Resto Pola", phone: "081200000107", city: "Surabaya", category: "restoran" });
+  await rt.logReply(lead.id, "Berapa harganya?");
+  const priceDraft = rt.data.drafts.find((item) => item.origin === "chat_pattern" && item.patternKey === "tanya_harga");
+  assert.ok(priceDraft);
+  assert.match(priceDraft.text, /Rp600\.000/);
+  assert.match(priceDraft.text, /https:\/\/contoh\.id\/harga/);
+  assert.equal(priceDraft.state, "pending_approval");
+  assert.equal(rt.data.outbox.length, 0);
+  const paid = await rt.markPaid(lead.id, { amount: 600000, paidAt: T0 });
+  assert.match(paid.draft.text, /pembayaran diterima/);
+  const html = appHtml();
+  assert.match(html, /Pola chat per fase dan pemicu/);
+  assert.match(html, /Prospek bertanya pembayaran/);
+  assert.match(html, /Pratinjau/);
+});
