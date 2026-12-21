@@ -26,7 +26,7 @@ import type { CrmAgentAccessStore } from "./crm-agent-access-store";
 import { crmCoreDataDir, verifyCoreEntitlement } from "./crm-licence";
 import { readCrmStudioCoreState } from "./crm-management";
 import { crmMcpServerConfigs } from "./crm-mcp";
-import type { CrmBinderProviderSyncPayload } from "./crm-provider-sync";
+import { type CrmBinderProviderSyncPayload, selectCrmAgentRow } from "./crm-provider-sync";
 import { listenLoopback } from "./listen-loopback";
 
 const CRM_BROKER_ERROR_CODES = new Set([
@@ -425,7 +425,7 @@ export class CrmStudioConnection {
         prompt?: unknown;
         maxOutputTokens?: unknown;
       } = parsed && typeof parsed === "object" ? parsed : {};
-      const selected = this.#lastAgents.find((agent) => agent.enabled && agent.status !== "hidden");
+      const selected = selectCrmAgentRow(this.#lastAgents);
       if (!this.#lastEntitled || !selected || body.agentId !== selected.agentId)
         return this.#brokerJson(response, 409, { error: "agent_missing" });
       if (body.purpose === "models") {

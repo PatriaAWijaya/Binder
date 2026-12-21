@@ -260,16 +260,23 @@ export function mapBinderAgentProvider(
 
 /**
  * The selected agent is the first CRM-enabled, non-hidden agent in the
- * connection list. Its name is shown in CRM Studio, so the choice is never
- * silent when several enabled agents use different providers.
+ * connection list. The built-in Workflow builder is a system agent for
+ * workflow authoring, not the user's CRM agent: it is only selected when
+ * no other enabled agent exists. Its name is shown in CRM Studio, so the
+ * choice is never silent when several enabled agents use different
+ * providers.
  */
+export function selectCrmAgentRow(rows: readonly CrmStudioAgentRow[]): CrmStudioAgentRow | undefined {
+  const enabled = rows.filter((row) => row.enabled && row.status !== "hidden");
+  return enabled.find((row) => row.agentId !== "openbot-workflow-builder") ?? enabled[0];
+}
 export function binderProviderSyncPayload(
   rows: readonly CrmStudioAgentRow[],
   agents: readonly CrmProviderSyncAgent[],
   credentials: CrmProviderSyncCredentials,
   customProviders: readonly CustomProviderConfig[] = [],
 ): CrmBinderProviderSyncPayload {
-  const selectedRow = rows.find((row) => row.enabled && row.status !== "hidden");
+  const selectedRow = selectCrmAgentRow(rows);
   if (!selectedRow)
     return {
       state: "inactive",
