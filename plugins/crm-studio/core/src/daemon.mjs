@@ -1045,6 +1045,7 @@ export async function createDaemon(options) {
                 identity: runtime.identity(),
                 jobs: runtime.scrapeStatus().jobs,
                 discovery: runtime.discoverySourcesView(entitlement),
+                crawl: runtime.crawlView(),
                 capabilities: runtime.capabilityCatalogView(entitlement),
                 validation: runtime.validationSummary(),
                 connectedAccounts: await runtime.connectedAccounts(entitlement),
@@ -1102,6 +1103,28 @@ export async function createDaemon(options) {
               return res.end(runtime.discoveryExportCsv(url.searchParams.get("jobId")));
             }
 
+            if (method === "POST" && rest === "/crawl/preview") {
+              try {
+                return json(res, 201, await runtime.crawlPreview(await readJson(req), entitlement));
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
+            const crawlAction = rest.match(/^\/crawl\/([0-9a-f-]+)\/(approve|cancel|resume)$/);
+            if (method === "POST" && crawlAction) {
+              try {
+                const body = await readJson(req);
+                const result =
+                  crawlAction[2] === "approve"
+                    ? await runtime.crawlApprove(crawlAction[1], body, entitlement)
+                    : crawlAction[2] === "cancel"
+                      ? await runtime.crawlCancel(crawlAction[1])
+                      : await runtime.crawlResume(crawlAction[1]);
+                return json(res, 200, result);
+              } catch (error) {
+                return json(res, 400, { error: error.message, message: error.plainMessage ?? null });
+              }
+            }
             if (method === "POST" && rest === "/capabilities/estimate")
               return json(res, 200, { estimate: runtime.capabilityEstimate(await readJson(req), entitlement) });
             if (method === "POST" && rest === "/capabilities/jobs") {

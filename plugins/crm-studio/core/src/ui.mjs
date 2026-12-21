@@ -770,7 +770,7 @@ function projApplyPayload(r,forcePlan){
     if(found&&(!project||project.id!==activeId))project=found;
   }
   var locked=typeof r.locked==="boolean"?r.locked:(project?!(project.approved===true||String(project.status||"")==="approved"||String(project.status||"")==="revision"):true);
-  projectState={projects:projects,activeProjectId:activeId,project:project,locked:locked,counts:r.counts||prev.counts||{},targets:Array.isArray(r.targets)?r.targets:(prev.targets||[]),run:r.run||prev.run||null,campaignLocked:typeof r.campaignLocked==="boolean"?r.campaignLocked:locked,massSendLocked:typeof r.massSendLocked==="boolean"?r.massSendLocked:locked};
+  projectState={projects:projects,activeProjectId:activeId,project:project,locked:locked,counts:r.counts||prev.counts||{},targets:Array.isArray(r.targets)?r.targets:(prev.targets||[]),run:r.run||prev.run||null,crawl:r.crawl||prev.crawl||null,campaignLocked:typeof r.campaignLocked==="boolean"?r.campaignLocked:locked,massSendLocked:typeof r.massSendLocked==="boolean"?r.massSendLocked:locked};
   projectLock=locked;
   if(forcePlan||!projectPlan||!projectDirty){
     var raw=project?(project.draftPlan||project.plan||project.activePlan||null):null;
@@ -1344,6 +1344,47 @@ function projStep3Html(){
   '<button type="button" class="plain" id="projSaveDraft3">Simpan draf</button>'+
   '<button type="button" class="primary proj-primary" id="projApprove">'+(revision?"Setujui revisi rencana":"Setujui rencana")+"</button></div></section>";
 }
+
+function crawlBlockHtml(crawl,prefix){
+  var job=crawl&&crawl.jobs&&crawl.jobs[0];
+  var signals=(crawl&&crawl.signals)||[];
+  var html='<h3>Sinyal niat web</h3><p class="muted">Brief menjadi query terstruktur, sumber publik dipratinjau dulu, halaman hanya dibaca sesudah Anda setujui. Sinyal bukan kontak. Lead hanya dibuat bila halaman menerbitkan telepon atau email. Quora terkunci sampai ada izin atau jalur resmi.</p>';
+  if(job){
+    html+='<p aria-live="polite"><b>Keadaan crawler: '+esc(job.state)+'</b> · '+job.items.length+' sumber · estimasi '+job.estimate.credits+' kredit · sinyal '+job.signals+' · lead baru '+job.leads+'</p>';
+    if(job.queries&&job.queries.length)html+='<p class="muted">Query dari brief: '+job.queries.map(function(q){return esc(q.q)}).join(' · ')+'</p>';
+    if(job.state==="preview"){
+      html+='<div class="tablewrap"><table><thead><tr><th scope="col">Pilih</th><th scope="col">Sumber publik</th><th scope="col">Asal</th><th scope="col">Keadaan</th></tr></thead><tbody>'+
+      job.items.map(function(i){return '<tr><td><input type="checkbox" class="row-check '+prefix+'-crawl-url" value="'+esc(i.url)+'"'+(i.blocked?" disabled":" checked")+' aria-label="Pilih sumber '+esc(i.host)+'"></td><td>'+esc(i.url)+'</td><td>'+esc(i.source)+'</td><td>'+(i.blocked?"Terkunci, perlu izin":i.cached?"Cache, tanpa kredit":"Siap dibaca, 1 kredit")+'</td></tr>'}).join("")+
+      '</tbody></table></div><p class="muted">'+esc(job.estimate.note)+' Sisa kredit '+job.estimate.creditsRemaining+' dari '+job.estimate.creditLimit+'.</p>'+
+      '<label><input type="checkbox" id="'+prefix+'CrawlForce" style="width:auto;min-height:auto"> Force melewati robots, risiko saya tanggung</label>'+
+      '<div class="proj-actions"><button type="button" class="primary" style="min-height:44px" data-crawl-approve="'+job.id+'" data-crawl-prefix="'+prefix+'">Setujui dan baca sumber terpilih</button>'+
+      '<button type="button" class="plain" style="min-height:44px" data-crawl-cancel="'+job.id+'">Batalkan pratinjau</button></div>';
+    }
+    if(job.state==="partial"||job.state==="failed"||job.state==="cancelled")
+      html+='<div class="proj-actions"><button type="button" class="plain" style="min-height:44px" data-crawl-resume="'+job.id+'">Lanjutkan crawler</button></div>';
+    var errs=job.items.filter(function(i){return i.status==="error"});
+    if(errs.length)html+=errs.map(function(i){return '<p class="err">'+esc(i.host)+': '+esc(i.reason||"tidak terbaca")+'</p>'}).join("");
+  }
+  if(signals.length){
+    html+='<div class="tablewrap"><table><thead><tr><th scope="col">Sinyal</th><th scope="col" class="num">Skor niat</th><th scope="col" class="num">Keyakinan</th><th scope="col">Alasan dan bukti</th></tr></thead><tbody>'+
+    signals.slice(0,20).map(function(x){return '<tr><td><b>'+esc(x.title)+'</b><br><span class="muted">'+esc(x.quote||"")+'</span></td><td class="num">'+scoreUi(x.intentScore)+'/10</td><td class="num">'+Math.round((x.confidence||0)*100)+'%</td><td>'+esc((x.intentReasons||[]).join(", "))+'<br><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.url)+'</a><br><span class="muted">Diambil '+esc(x.fetchedAt?new Date(x.fetchedAt).toLocaleString("id-ID"):"")+(x.hasContact?" · kontak diterbitkan, masuk lead":" · tanpa kontak, sinyal saja")+'</span></td></tr>'}).join("")+
+    '</tbody></table></div>';
+  } else html+='<p class="muted">Belum ada sinyal niat tersimpan.</p>';
+  return html;
+}
+function wireCrawl(refresh){
+  document.querySelectorAll("[data-crawl-approve]").forEach(function(b){b.onclick=async function(){
+    var prefix=b.dataset.crawlPrefix;
+    var urls=Array.from(document.querySelectorAll("."+prefix+"-crawl-url:checked")).map(function(x){return x.value});
+    var forceEl=document.getElementById(prefix+"CrawlForce");
+    b.disabled=true;b.setAttribute("aria-busy","true");b.textContent="Membaca sumber terpilih…";
+    var res=await api("/v1/database/crawl/"+b.dataset.crawlApprove+"/approve",{method:"POST",body:{urls:urls,force:!!(forceEl&&forceEl.checked),riskAck:!!(forceEl&&forceEl.checked)},timeout:180000});
+    if(res.error){b.disabled=false;b.removeAttribute("aria-busy");b.textContent="Gagal: "+(res.message||plainError(res.error));return}
+    refresh();
+  }});
+  document.querySelectorAll("[data-crawl-cancel]").forEach(function(b){b.onclick=async function(){await api("/v1/database/crawl/"+b.dataset.crawlCancel+"/cancel",{method:"POST",body:{}});refresh()}});
+  document.querySelectorAll("[data-crawl-resume]").forEach(function(b){b.onclick=async function(){b.disabled=true;b.textContent="Melanjutkan…";await api("/v1/database/crawl/"+b.dataset.crawlResume+"/resume",{method:"POST",body:{},timeout:180000});refresh()}});
+}
 function projStep4Html(){
   if(projectLock){
     return '<section class="card proj-card"><h2>5. Jalankan</h2><p>Database dan Chat terbuka untuk lihat data, scrape, simpan leads, dan balas manual. Kirim massal Campaign terkunci sampai rencana disetujui.</p>'+
@@ -1386,6 +1427,7 @@ function projStep4Html(){
   '<button type="button" class="plain" data-proj-open="campaign">Buka Campaign</button>'+
   '<button type="button" class="plain" data-proj-open="chat">Buka Chat</button>'+
   '<button type="button" class="plain" id="projRefreshCounts">Muat ulang</button></div>'+
+  crawlBlockHtml(projectState&&projectState.crawl,"proj")+
   "<h3>Detail percakapan per batch</h3>"+batchesHtml+
   "<h3>Update Database otomatis</h3>"+updatesHtml+
   '<div class="proj-actions"><button type="button" class="plain" id="projRevise">Ubah rencana</button></div></section>';
@@ -1496,7 +1538,7 @@ async function projUploadFiles(files){
   setProjMsg(list.length+" berkas ditambahkan ke data pendukung.","ok");
   paintProject();
 }
-function wireProject(){
+function wireProject(){wireCrawl(function(){renderProject(false)});
   var sel=$("projSelector");
   if(sel)sel.onchange=async function(){
     var id=sel.value;if(!id||id===projActiveId())return;
@@ -2098,7 +2140,7 @@ async function renderDatabase(){
   '<label for="saveDbProgram">Nama program terkait</label><input id="saveDbProgram" placeholder="Contoh: Promo kuliner Ramadan">'+
   '<p id="saveDbMsg" aria-live="polite"></p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="primary" type="button" id="saveDbConfirm" style="min-height:48px">Simpan</button><button class="plain" type="button" id="saveDbCancel" style="min-height:48px">Batal</button></div></div>'+
   '<div id="importPreview" class="muted" aria-live="polite"></div>'+
-  '<p id="importMsg"></p></div>'+discHtml;
+  '<p id="importMsg"></p></div>'+discHtml+'<div class="card" style="margin-top:18px">'+crawlBlockHtml(r.crawl,"db")+'<label for="crawlSeedUrls">URL publik tambahan, satu per baris</label><textarea id="crawlSeedUrls" placeholder="https://contoh-usaha.id/kontak"></textarea><div class="proj-actions"><button type="button" class="primary" style="min-height:44px" id="crawlPreviewBtn">Buat pratinjau sumber dari brief</button></div><p id="crawlMsg" aria-live="polite"></p></div>';
 
   var cap=r.capabilities||{capabilities:[],jobs:[]};
   var val=r.validation||{total:0,fresh:0,stale:0,invalid:0,unchecked:0};
@@ -2440,6 +2482,8 @@ async function renderDatabase(){
   document.querySelectorAll("button[data-disc-keep]").forEach(function(b){b.onclick=async function(){await api("/v1/database/discovery/candidates/"+b.dataset.discKeep+"/keep",{method:"POST",body:{}});renderDatabase()}});
   document.querySelectorAll("button[data-disc-reject]").forEach(function(b){b.onclick=async function(){await api("/v1/database/discovery/candidates/"+b.dataset.discReject+"/reject",{method:"POST",body:{}});renderDatabase()}});
   var discCommit=$("discCommit");if(discCommit)discCommit.onclick=async function(){var dest=$("discDest").value;var res=await api("/v1/database/discovery/commit",{method:"POST",body:{jobId:latestJob.id,destination:dest,segmentName:$("discSegmentName").value,campaignName:$("discSegmentName").value}});if(res.error){$("discMsg").textContent="Gagal: "+plainError(res.error);return}if(dest==="export"&&res.csv){var blob=new Blob([res.csv],{type:"text/csv"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kandidat-discovery.csv";a.click()}$("discMsg").textContent=dest==="campaign"?"Campaign draf dibuat, batch pertama menunggu persetujuan manusia.":"Kandidat dimasukkan.";setTimeout(renderDatabase,700)};
+  wireCrawl(renderDatabase);
+  if($("crawlPreviewBtn"))$("crawlPreviewBtn").onclick=async function(){var btn=$("crawlPreviewBtn");btn.disabled=true;btn.setAttribute("aria-busy","true");$("crawlMsg").textContent="Menyusun query dari brief dan mencari sumber publik…";var res=await api("/v1/database/crawl/preview",{method:"POST",body:{seedUrls:$("crawlSeedUrls").value},timeout:180000});if(res.error){$("crawlMsg").textContent="Gagal: "+(res.message||plainError(res.error));btn.disabled=false;return}renderDatabase()};
   var pendingImport=null;
   function showPreview(p){
     if(p.error){$("importPreview").innerHTML='<p class="err">'+esc(plainError(p.error))+"</p>";return}
