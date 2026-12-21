@@ -269,19 +269,57 @@ export function extractPublicContacts(html, pageUrl = "") {
 }
 
 export function isPrivateHost(hostname) {
-  const host = String(hostname ?? "").toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return true;
+  let host = String(hostname ?? "").toLowerCase().trim();
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  if (host.endsWith(".")) host = host.slice(0, -1);
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa")
+  )
+    return true;
+  // Numeric host encodings (single integer, hex, octal parts) are never a
+  // public name we need to fetch. Browsers and resolvers may decode them
+  // to private addresses, so fail closed.
+  if (/^0x[0-9a-f]+$/i.test(host) || /^\d+$/.test(host)) return true;
+  if (/^[0-9.]+$/.test(host) && host.split(".").some((part) => /^0\d+$/.test(part))) return true;
   if (!isIP(host)) return false;
-  if (host === "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return true;
+  if (host.includes(":")) {
+    const lower = host.toLowerCase();
+    if (lower === "::" || lower === "::1") return true;
+    if (/^fe[89ab]/.test(lower)) return true;
+    if (/^f[cd]/.test(lower)) return true;
+    if (lower.startsWith("ff")) return true;
+    if (lower.startsWith("2001:db8")) return true;
+    const mapped = lower.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateHost(mapped[1]);
+    if (lower.startsWith("::ffff:")) return true;
+    return false;
+  }
   const p = host.split(".").map(Number);
   return (
+    p[0] === 0 ||
     p[0] === 10 ||
     p[0] === 127 ||
-    p[0] === 0 ||
+    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+    (p[0] === 169 && p[1] === 254) ||
     (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+    (p[0] === 192 && p[1] === 0) ||
+    (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
     (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 169 && p[1] === 254)
+    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
+    (p[0] === 198 && p[1] === 51 && p[2] === 100) ||
+    (p[0] === 203 && p[1] === 0 && p[2] === 113) ||
+    p[0] >= 224
   );
+}
+
+/** Every resolved address must be public. Empty resolution fails closed. */
+export function resolvedAddressesArePublic(addresses) {
+  const list = Array.isArray(addresses) ? addresses : [];
+  return list.length > 0 && list.every((entry) => !isPrivateHost(entry?.address ?? entry));
 }
 
 export function robotsAllows(robotsText, path = "/") {

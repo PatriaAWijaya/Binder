@@ -17,6 +17,8 @@
 // without provider confirmation.
 
 import { randomUUID } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
@@ -55,10 +57,12 @@ import {
   extractPublicContacts,
   isPrivateHost,
   normalizeCandidate,
+  resolvedAddressesArePublic,
   robotsAllows,
   scoreCandidate,
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
+import { assessRiskText, consentRecord, lintMessage, lintVariants, observationsFor } from "./guard.mjs";
 import { LocalModelManager } from "./local-model.mjs";
 import { searchOpenStreetMap } from "./osm.mjs";
 import {
@@ -538,6 +542,7 @@ export class CrmRuntime {
   #ticking = false;
   #fetch;
   #random;
+  #dnsLookup;
   #localModels;
   #localStatusCache = null;
   #providerCatalogTimer = null;
@@ -557,6 +562,7 @@ export class CrmRuntime {
       secrets = {},
       waha = null,
       fetchImpl,
+      dnsLookupImpl = null,
       googleEndpoints,
       socialEndpoints,
       random = Math.random,
@@ -571,6 +577,7 @@ export class CrmRuntime {
     this.#secrets = secrets;
     this.#waha = waha;
     this.#fetch = fetchImpl ?? ((...args) => fetch(...args));
+    this.#dnsLookup = dnsLookupImpl ?? (fetchImpl ? null : (host) => dnsLookup(host, { all: true, verbatim: true }));
     this.#random = random;
     this.#dataDir = dataDir;
     this.google = new GoogleWorkspace(secrets, { now, fetchImpl, endpoints: googleEndpoints });
@@ -587,6 +594,17 @@ export class CrmRuntime {
     });
     ensureLegacyProject(this.data, this.#now());
     this.#migrateScoreRange(this.data);
+    for (const lead of this.data.leads ?? []) {
+      lead.consent ??= consentRecord(lead.source ?? "tidak_diketahui", {
+        provenance: lead.provenance ?? null,
+        now: lead.createdAt ?? this.#now(),
+      });
+      lead.observations ??= observationsFor(lead, {
+        source: lead.source ?? "",
+        evidence: lead.provenance?.source ?? lead.source ?? "",
+        observedAt: lead.createdAt ?? this.#now(),
+      });
+    }
     this.#refreshDerived(this.data);
   }
 
@@ -2084,12 +2102,17 @@ Lead: ${JSON.stringify(summary)}`,
         const fallback = offer
           ? `Halo {name}, ${offer} Boleh saya kirim detailnya?`
           : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?";
+        const scenarioText = this.#render(card.message || fallback, lead);
+        const scenarioGuard = this.#guardText(scenarioText, lead);
         data.drafts.push({
           id: randomUUID(),
           campaignId: null,
           leadId: lead.id,
           channel: "whatsapp",
-          text: this.#render(card.message || fallback, lead),
+          text: scenarioText,
+          lint: scenarioGuard.lint,
+          risk: scenarioGuard.risk,
+          heldReason: !scenarioGuard.lint.ok || scenarioGuard.risk.risky ? "guard" : null,
           state: "pending_approval",
           workflowId: null,
           scenarioId: card.id,
@@ -2183,12 +2206,17 @@ Lead: ${JSON.stringify(summary)}`,
               draft.leadId === lead.id && draft.state === "pending_approval" && draft.workflowId === workflow.id,
           )
         ) {
+          const workflowText = this.#render(workflow.template || "", lead);
+          const workflowGuard = this.#guardText(workflowText, lead);
           data.drafts.push({
             id: randomUUID(),
             campaignId: null,
             leadId: lead.id,
             channel: "whatsapp",
-            text: this.#render(workflow.template || "", lead),
+            text: workflowText,
+            lint: workflowGuard.lint,
+            risk: workflowGuard.risk,
+            heldReason: !workflowGuard.lint.ok || workflowGuard.risk.risky ? "guard" : null,
             state: "pending_approval",
             workflowId: workflow.id,
             createdAt: this.#now(),
@@ -3477,6 +3505,12 @@ Lead: ${JSON.stringify(summary)}`,
       (l) => (phone && l.phone === phone) || (emailKey && String(l.email).toLowerCase() === emailKey),
     );
     if (duplicate) return { ...duplicate, duplicate: true, inTrash: Boolean(duplicate.deletedAt) };
+    const suppressed = this.#isSuppressed({
+      phone,
+      email: emailKey,
+      handle: input.handle ?? "",
+      socials: input.socials ?? {},
+    });
     const lead = {
       id: randomUUID(),
       name,
@@ -3495,8 +3529,20 @@ Lead: ${JSON.stringify(summary)}`,
       followers: input.followers ?? null,
       engagement: input.engagement ?? null,
       provenance: input.provenance ?? null,
-      stage: leadHasContact({ phone, email: input.email }) ? "cold" : "tidak_valid",
-      invalidReason: leadHasContact({ phone, email: input.email }) ? null : "telepon/email tidak valid",
+      consent: consentRecord(String(input.source ?? "manual"), {
+        provenance: input.provenance ?? null,
+        now: this.#now(),
+      }),
+      observations: observationsFor(
+        { ...input, phone, email: emailKey },
+        { source: String(input.source ?? "manual"), observedAt: this.#now() },
+      ),
+      stage: suppressed ? "blokir" : leadHasContact({ phone, email: input.email }) ? "cold" : "tidak_valid",
+      invalidReason: suppressed
+        ? "sudah minta berhenti, jangan dihubungi"
+        : leadHasContact({ phone, email: input.email })
+          ? null
+          : "telepon/email tidak valid",
       deletedAt: null,
       score: 0,
       tags: [],
@@ -3572,6 +3618,7 @@ Lead: ${JSON.stringify(summary)}`,
     let added = 0;
     let duplicates = 0;
     let invalid = 0;
+    let optedOut = 0;
     await this.#update((data) => {
       const seen = new Set(
         data.leads.flatMap((l) => [l.phone, l.email, l.externalId, l.provenance?.externalId].filter(Boolean)),
@@ -3606,14 +3653,24 @@ Lead: ${JSON.stringify(summary)}`,
               (email && String(l.email).toLowerCase() === email) ||
               (row.externalId && l.externalId === row.externalId),
           );
-          if (existing)
+          if (existing) {
             applyResolvedContactName(existing, resolveContactName({ ...row, name: row.name ?? row.nama ?? "" }), {
               genericOnly: true,
             });
+            if (this.#isSuppressed(existing, data)) {
+              existing.stage = "blokir";
+              optedOut += 1;
+            }
+          }
           continue;
         }
         if (key) seen.add(key);
         if (placeKey !== "|") seenPlaces.add(placeKey);
+        const suppressed = this.#isSuppressed(
+          { phone, email, handle: row.handle ?? "", socials: row.socials ?? {} },
+          data,
+        );
+        if (suppressed) optedOut += 1;
         const contactOk = validPhone(phone) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
         const ok = contactOk || Boolean((row.name ?? row.nama) && row.provenance?.provider === "openstreetmap");
         if (!ok) invalid += 1;
@@ -3636,12 +3693,32 @@ Lead: ${JSON.stringify(summary)}`,
           latitude: row.latitude ?? row.provenance?.latitude ?? null,
           longitude: row.longitude ?? row.provenance?.longitude ?? null,
           source,
-          stage: ok ? "cold" : "tidak_valid",
-          invalidReason: ok
-            ? contactOk
-              ? null
-              : "telepon/email belum ada di OpenStreetMap"
-            : "telepon/email tidak valid",
+          consent: consentRecord(source, { provenance: row.provenance ?? null, now: this.#now() }),
+          observations: observationsFor(
+            {
+              name: row.name ?? row.nama ?? row.business ?? row.usaha ?? "",
+              phone,
+              email,
+              website: row.website ?? "",
+              city: row.city ?? row.kota ?? "",
+              category: row.category ?? row.kategori ?? "",
+              address: row.address ?? row.alamat ?? "",
+              handle: row.handle ?? "",
+            },
+            {
+              source,
+              evidence: row.provenance?.source ?? row.website ?? source,
+              observedAt: row.provenance?.fetchedAt ?? this.#now(),
+            },
+          ),
+          stage: suppressed ? "blokir" : ok ? "cold" : "tidak_valid",
+          invalidReason: suppressed
+            ? "sudah minta berhenti, jangan dihubungi"
+            : ok
+              ? contactOk
+                ? null
+                : "telepon/email belum ada di OpenStreetMap"
+              : "telepon/email tidak valid",
           score: migrateScoreValue(row.score ?? 1),
           tags: [],
           campaignId: null,
@@ -3650,9 +3727,9 @@ Lead: ${JSON.stringify(summary)}`,
         });
         added += 1;
       }
-      this.#audit(data, "csv_imported", { added, duplicates, invalid });
+      this.#audit(data, "csv_imported", { added, duplicates, invalid, optedOut });
     });
-    return { added, duplicates, invalid, total: rows.length };
+    return { added, duplicates, invalid, optedOut, total: rows.length };
   }
 
   exportCsv({ stage = null, campaignId = null, search = "" } = {}) {
@@ -4080,6 +4157,12 @@ Lead: ${JSON.stringify(summary)}`,
           latitude: row.latitude ?? row.provenance?.latitude ?? null,
           longitude: row.longitude ?? row.provenance?.longitude ?? null,
           provenance: row.provenance ?? null,
+          consent: consentRecord(`scrape_${channel}`, { provenance: row.provenance ?? null, now: this.#now() }),
+          observations: observationsFor(row, {
+            source: `scrape_${channel}`,
+            evidence: row.website ?? row.provenance?.source ?? channel,
+            observedAt: row.provenance?.fetchedAt ?? this.#now(),
+          }),
           saved: false,
         }));
         job.savedAt = null;
@@ -4112,13 +4195,18 @@ Lead: ${JSON.stringify(summary)}`,
             "waiting_manual",
             "LinkedIn tidak pernah diminta server. Pakai bookmarklet manual lalu Import Database.",
           );
-        const response = await this.#fetch(target, {
-          signal: AbortSignal.timeout(15000),
-          headers: { "user-agent": "CRM-Studio/0.1" },
-        });
-        if (!response.ok)
-          return finish("failed", `Situs menjawab ${response.status}. Coba jalur API resmi atau Apify.`);
-        const text = (await response.text()).slice(0, 500000);
+        let page;
+        try {
+          page = await this.#fetchPublic(target, { force: true });
+        } catch (error) {
+          return finish(
+            "failed",
+            error.message === "discovery_private_url_blocked"
+              ? "Alamat itu mengarah ke jaringan lokal atau privat, jadi tidak dibuka. Pakai URL situs publik."
+              : (error.plainMessage ?? "Situs tidak bisa dibaca. Coba jalur API resmi atau Apify."),
+          );
+        }
+        const text = page.html.slice(0, 500000);
         const emails = [...new Set(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [])];
         const phones = [...new Set(text.match(/(?:\+62|62|0)8\d{7,12}/g) ?? [])];
         const rows = emails.map((email) => ({ name: "", email, phone: phones.shift() ?? "" }));
@@ -4694,6 +4782,23 @@ Lead: ${JSON.stringify(summary)}`,
     if (!draft.message.selectedVariants.length)
       errors.push(draft.message.mode === "ai" ? "Pilih minimal satu varian pesan." : "Tulis pesan manual dulu.");
     if (link && !/^https?:\/\/\S+$/i.test(link)) errors.push("Link harus diawali http:// atau https://.");
+    const lintWarnings = [];
+    const renderedVariants = draft.message.selectedVariants.map(
+      (variant) =>
+        this.#render(variant.text, sample ?? { name: "Bapak/Ibu", city: "", category: "" }) + (link ? `\n${link}` : ""),
+    );
+    for (const [index, text] of renderedVariants.entries()) {
+      const lint = lintMessage(text, { allowedHosts: this.#allowedHosts(link) });
+      for (const issue of lint.blocked) errors.push(`Varian ${index + 1}: ${issue.plain}`);
+      for (const issue of lint.warnings) lintWarnings.push(`Varian ${index + 1}: ${issue.plain}`);
+      const risk = assessRiskText(text, { allowedHosts: this.#allowedHosts(link) });
+      for (const issue of risk.reasons) {
+        if (["money_transfer", "instruction_quote"].includes(issue.code))
+          errors.push(`Varian ${index + 1}: ${issue.plain}`);
+        else lintWarnings.push(`Varian ${index + 1}: ${issue.plain} Draf seperti ini ditahan untuk Anda periksa di Chat.`);
+      }
+    }
+    for (const issue of lintVariants(renderedVariants).blocked) errors.push(issue.plain);
     const queue = this.queueSettings();
     const schedule = draft.steps.map((step, index) => ({
       stepIndex: index,
@@ -4730,6 +4835,7 @@ Lead: ${JSON.stringify(summary)}`,
           (link ? `\n${link}` : ""),
       })),
       link,
+      lintWarnings,
       media: mediaName ? { filename: mediaName } : null,
       schedule,
       project: (() => {
@@ -4816,6 +4922,20 @@ Lead: ${JSON.stringify(summary)}`,
           plainMessage: "Lihat preview terbaru lalu tekan Setujui dan jalankan campaign.",
         });
       approvedPreview = { ...preview, approvedAt: this.#now() };
+    }
+    if (!message) {
+      const sampleText =
+        this.#render(draft.message.selectedVariants[0]?.text ?? String(template), {
+          name: "Bapak/Ibu",
+          city: "",
+          category: "",
+        }) + (link ? `\n${link}` : "");
+      const guard = this.#guardText(sampleText, null, this.#allowedHosts(link));
+      const issue =
+        guard.lint.blocked[0] ??
+        guard.risk.reasons.find((item) => ["money_transfer", "instruction_quote"].includes(item.code));
+      if (issue)
+        throw Object.assign(new Error("campaign_lint_blocked"), { plainMessage: issue.plain });
     }
     const normalizedSteps = draft.steps;
     const campaign = {
@@ -4933,7 +5053,12 @@ Lead: ${JSON.stringify(summary)}`,
     let drafted = 0;
     let queued = 0;
     let tasks = 0;
-    for (const enrollment of data.enrollments) {
+    const orderedEnrollments = [...data.enrollments].sort((a, b) => {
+      const leadA = data.leads.find((item) => item.id === a.leadId);
+      const leadB = data.leads.find((item) => item.id === b.leadId);
+      return (leadB?.lastReplyAt ?? 0) - (leadA?.lastReplyAt ?? 0);
+    });
+    for (const enrollment of orderedEnrollments) {
       if (campaignId && enrollment.campaignId !== campaignId) continue;
       if (!["active", "waiting"].includes(enrollment.state)) continue;
       if (enrollment.nextAt && enrollment.nextAt > this.#now()) continue;
@@ -4996,13 +5121,15 @@ Lead: ${JSON.stringify(summary)}`,
         const firstMessage =
           enrollment.stepIndex === 0 ||
           !(campaign.steps ?? []).slice(0, enrollment.stepIndex).some((item) => item.type === "message");
+        const guard = this.#guardText(text, lead, this.#allowedHosts(campaign.link));
+        const guardHeld = !guard.lint.ok || guard.risk.risky;
         const needsDraft =
-          (firstMessage && !campaign.firstBatchApproved) || (!firstMessage && !campaign.autoSendApproved);
+          (firstMessage && !campaign.firstBatchApproved) || (!firstMessage && !campaign.autoSendApproved) || guardHeld;
         if (needsDraft) {
           const pendingFirst = data.drafts.filter(
             (draft) => draft.campaignId === campaign.id && draft.state === "pending_approval" && draft.stepIndex === 0,
           ).length;
-          if (firstMessage && !campaign.firstBatchApproved && pendingFirst >= batchSize) {
+          if (firstMessage && !campaign.firstBatchApproved && !guardHeld && pendingFirst >= batchSize) {
             enrollment.state = "waiting";
             enrollment.nextAt = null;
             break;
@@ -5025,6 +5152,9 @@ Lead: ${JSON.stringify(summary)}`,
               stepIndex: enrollment.stepIndex,
               enrollmentId: enrollment.id,
               state: "pending_approval",
+              lint: guard.lint,
+              risk: guard.risk,
+              heldReason: guardHeld ? "guard" : null,
               createdAt: this.#now(),
             });
             drafted += 1;
@@ -5172,13 +5302,18 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
             !leadHasContact(lead)
           )
             continue;
+          const text =
+            (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : "");
+          const guard = this.#guardText(text, lead, this.#allowedHosts(stored.link));
           data.drafts.push({
             id: randomUUID(),
             campaignId,
             leadId,
             channel: stored.channel,
-            text:
-              (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : ""),
+            text,
+            lint: guard.lint,
+            risk: guard.risk,
+            heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
             state: "pending_approval",
             createdAt: this.#now(),
           });
@@ -5196,13 +5331,31 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
             !leadHasContact(lead)
           )
             continue;
+          const text =
+            (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : "");
+          const guard = this.#guardText(text, lead, this.#allowedHosts(stored.link));
+          if (!guard.lint.ok || guard.risk.risky) {
+            data.drafts.push({
+              id: randomUUID(),
+              campaignId,
+              leadId,
+              channel: stored.channel,
+              text,
+              lint: guard.lint,
+              risk: guard.risk,
+              heldReason: "guard",
+              state: "pending_approval",
+              createdAt: this.#now(),
+            });
+            drafted += 1;
+            continue;
+          }
           data.outbox.push({
             id: randomUUID(),
             campaignId,
             leadId,
             channel: stored.channel,
-            text:
-              (aiTexts.get(leadId) ?? this.#render(stored.template, lead)) + (stored.link ? `\n${stored.link}` : ""),
+            text,
             state: "queued",
             reason: null,
             createdAt: this.#now(),
@@ -5217,22 +5370,50 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
   }
 
   #render(template, lead) {
+    const name = isGenericContactName(lead?.name) ? "Bapak/Ibu" : lead.name;
     return String(template || "Halo {name}, kami ingin memperkenalkan layanan kami.")
-      .replaceAll("{name}", lead.name || "Bapak/Ibu")
+      .replaceAll("{name}", name)
       .replaceAll("{city}", lead.city || "")
       .replaceAll("{category}", lead.category || "");
+  }
+
+  /** Deterministic pre-send lint plus risk hold. Allowed hosts are the
+   * campaign link host the user approved in preview, nothing else. */
+  #guardText(text, lead = null, allowedHosts = []) {
+    return {
+      lint: lintMessage(String(text ?? ""), { allowedHosts }),
+      risk: assessRiskText(String(text ?? ""), { ownPhone: lead?.phone ?? "", allowedHosts }),
+    };
+  }
+
+  #allowedHosts(link) {
+    try {
+      return link ? [new URL(link).hostname] : [];
+    } catch {
+      return [];
+    }
   }
 
   async approveFirstBatch(campaignId, { viaUi } = {}) {
     this.requireApprovedProject();
     if (!viaUi) throw new Error("first_batch_approval_ui_only");
     let approved = 0;
+    let heldGuard = 0;
     await this.#update((data) => {
       const campaign = data.campaigns.find((c) => c.id === campaignId);
       if (!campaign) throw new Error("campaign_not_found");
       campaign.firstBatchApproved = true;
       campaign.state = "running";
       for (const draft of data.drafts.filter((d) => d.campaignId === campaignId && d.state === "pending_approval")) {
+        const lead = data.leads.find((item) => item.id === draft.leadId);
+        const guard = this.#guardText(draft.text, lead, this.#allowedHosts(campaign.link));
+        draft.lint = guard.lint;
+        draft.risk = guard.risk;
+        if (!guard.lint.ok || guard.risk.risky) {
+          draft.heldReason = "guard";
+          heldGuard += 1;
+          continue;
+        }
         draft.state = "approved";
         data.outbox.push({
           id: randomUUID(),
@@ -5259,7 +5440,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
     });
     // Queue the rest now that the first batch is approved.
     const rest = await this.runCampaign(campaignId);
-    return { approved, queuedRest: rest.queued, campaign: rest.campaign };
+    return { approved, heldGuard, queuedRest: rest.queued, campaign: rest.campaign };
   }
 
   async setCampaignState(campaignId, state) {
@@ -5323,7 +5504,9 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
         at: lastIn.at,
         channel: lastIn.channel ?? thread.channel ?? "whatsapp",
         classification: event?.classification ?? null,
-        needsAttention: lead.stage === "blokir" || event?.classification === "berhenti",
+        riskReasons: lead.needsTakeover?.reasons ?? [],
+        needsAttention:
+          lead.stage === "blokir" || event?.classification === "berhenti" || Boolean(lead.needsTakeover),
       });
     }
     unreplied.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -5359,7 +5542,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
     };
   }
 
-  async draftFollowup(leadId, text = null) {
+  async draftFollowup(leadId, text = null, channel = "whatsapp") {
     const context = this.activeProjectContext();
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
@@ -5375,20 +5558,25 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       );
       text = generated.text;
     }
+    const draftText =
+      text ??
+      this.#render(
+        context?.summary.offer
+          ? `Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`
+          : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?",
+        lead,
+      );
+    const guard = this.#guardText(draftText, lead);
     const draft = {
       id: randomUUID(),
       campaignId: null,
       projectId: context?.id ?? null,
       leadId,
-      channel: "whatsapp",
-      text:
-        text ??
-        this.#render(
-          context?.summary.offer
-            ? `Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`
-            : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?",
-          lead,
-        ),
+      channel,
+      lint: guard.lint,
+      risk: guard.risk,
+      heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
+      text: draftText,
       state: "pending_approval",
       createdAt: this.#now(),
       provider: generated?.provider ?? null,
@@ -5405,6 +5593,13 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   async decideDraft(draftId, approve, { viaUi } = {}) {
     if (!viaUi) throw new Error("draft_approval_ui_only");
     const existingDraft = this.data.drafts.find((d) => d.id === draftId);
+    if (approve && existingDraft) {
+      const lead = this.data.leads.find((item) => item.id === existingDraft.leadId);
+      const campaign = this.data.campaigns.find((item) => item.id === existingDraft.campaignId);
+      const guard = this.#guardText(existingDraft.text, lead, this.#allowedHosts(campaign?.link));
+      if (!guard.lint.ok)
+        throw Object.assign(new Error("draft_lint_blocked"), { plainMessage: guard.lint.blocked[0].plain });
+    }
     if (approve && existingDraft?.campaignId) this.requireApprovedProject();
     let draft = null;
     await this.#update((data) => {
@@ -5424,6 +5619,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           enrollmentId: draft.enrollmentId ?? null,
           state: "queued",
           reason: null,
+          humanApproved: true,
           createdAt: this.#now(),
         });
         if (enrollment && enrollment.state === "draft_pending") {
@@ -5496,11 +5692,21 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         // Rule result stands. A provider failure never blocks a reply.
       }
     }
+    const risk = assessRiskText(String(text), { ownPhone: existing.phone ?? "" });
     let thread = null;
     let task = null;
     await this.#update((data) => {
       this.#ensureWorkflowData(data);
       const lead = data.leads.find((item) => item.id === leadId);
+      if (risk.risky) {
+        lead.needsTakeover = { reasons: risk.reasons, at: this.#now(), channel };
+        task = this.#createTask(data, {
+          leadId,
+          title: `Ambil alih Chat: ${risk.reasons.map((item) => item.plain).join(" ")}`,
+          dueHours: 2,
+          source: "risk_takeover",
+        });
+      }
       thread = data.threads.find((item) => item.leadId === leadId && item.channel === channel);
       if (!thread) {
         thread = { id: randomUUID(), leadId, channel, messages: [], updatedAt: this.#now() };
@@ -5547,7 +5753,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           item.state = "stopped_reply";
           item.history.push({ event: "stopped_reply", class: classification.class, at: this.#now() });
         }
-        if (mapping.task)
+        if (mapping.task && !task)
           task = this.#createTask(data, {
             leadId,
             title: mapping.task.title,
@@ -5560,7 +5766,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       if (["minat", "tanya_harga", "jadwal"].includes(classification.class))
         this.#evaluateWorkflows(data, "reply_minat", lead);
     });
-    return { thread, optedOut: classification.class === "berhenti", classification, task };
+    return { thread, optedOut: classification.class === "berhenti", classification, task, risk };
   }
 
   listTasks(state = "pending") {
@@ -5898,6 +6104,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
   async sendDirect(channel, leadId, text) {
     const lead = this.data.leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("lead_not_found");
+    const lint = lintMessage(String(text ?? ""));
+    if (!lint.ok) return { ok: false, reason: `lint:${lint.blocked[0].code}`, plainMessage: lint.blocked[0].plain };
     const gate = this.canSend(lead, { channel, firstBatchApproved: true, direct: true });
     // Direct human/agent send still obeys kill switch, opt-out, work and quiet hours, interval.
     if (!gate.ok && !gate.reason.startsWith("channel_disconnected")) return { ok: false, reason: gate.reason };
@@ -5933,7 +6141,15 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     let failed = 0;
     try {
       await this.#update((data) => this.#processEnrollments(data));
-      const queued = this.data.outbox.filter((o) => o.state === "queued");
+      const queued = this.data.outbox
+        .filter((o) => o.state === "queued")
+        .sort((a, b) => {
+          const leadA = this.data.leads.find((item) => item.id === a.leadId);
+          const leadB = this.data.leads.find((item) => item.id === b.leadId);
+          const repliedA = leadA?.lastReplyAt && leadA.lastReplyAt > (leadA.lastSentAt ?? 0) ? 1 : 0;
+          const repliedB = leadB?.lastReplyAt && leadB.lastReplyAt > (leadB.lastSentAt ?? 0) ? 1 : 0;
+          return repliedB - repliedA || (a.createdAt ?? 0) - (b.createdAt ?? 0);
+        });
       if (this.queueStatus().intervalWaiting) {
         for (const item of queued) {
           await this.#update((data) => {
@@ -5958,7 +6174,22 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           held += 1;
           continue;
         }
-        const gate = this.canSend(lead, campaign ?? { channel: item.channel, firstBatchApproved: true });
+        const guard = this.#guardText(item.text, lead, this.#allowedHosts(campaign?.link));
+        if (!guard.lint.ok || (guard.risk.risky && !item.humanApproved)) {
+          held += 1;
+          await this.#update((data) => {
+            const stored = data.outbox.find((o) => o.id === item.id);
+            if (stored) {
+              stored.state = "held";
+              stored.reason = !guard.lint.ok ? `lint:${guard.lint.blocked[0].code}` : "risk_takeover";
+            }
+          });
+          continue;
+        }
+        const gate = this.canSend(
+          lead,
+          campaign ?? { channel: item.channel, firstBatchApproved: true, direct: Boolean(item.humanApproved) },
+        );
         if (!gate.ok) {
           held += 1;
           await this.#update((data) => {
@@ -6438,32 +6669,60 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     return estimateDiscovery(input, this.#discoveryUsage(), entitlement);
   }
 
-  async #fetchPublic(url, { force = false } = {}) {
-    const target = new URL(String(url));
+  async #assertPublicUrl(target) {
     if (!["http:", "https:"].includes(target.protocol)) throw new Error("discovery_url_invalid");
+    if (target.username || target.password) throw new Error("discovery_private_url_blocked");
     if (isPrivateHost(target.hostname)) throw new Error("discovery_private_url_blocked");
     if (/linkedin\.com$/i.test(target.hostname)) throw new Error("discovery_linkedin_server_forbidden");
+    if (this.#dnsLookup && !isIP(target.hostname.replace(/^\[|\]$/g, ""))) {
+      let addresses;
+      try {
+        addresses = await this.#dnsLookup(target.hostname);
+      } catch {
+        throw new Error("discovery_private_url_blocked");
+      }
+      if (!resolvedAddressesArePublic(addresses)) throw new Error("discovery_private_url_blocked");
+    }
+  }
+
+  async #fetchPublic(url, { force = false } = {}) {
+    let target = new URL(String(url));
+    await this.#assertPublicUrl(target);
     if (!force) {
       const robotsUrl = `${target.origin}/robots.txt`;
-      const robots = await this.#fetch(robotsUrl, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+      const robots = await this.#fetch(robotsUrl, {
+        signal: AbortSignal.timeout(8000),
+        redirect: "manual",
+      }).catch(() => null);
       if (robots?.ok && !robotsAllows(await robots.text(), target.pathname))
         throw Object.assign(new Error("discovery_robots_blocked"), {
           plainMessage:
             "robots.txt situs melarang halaman ini. Pakai jalur resmi, Apify, impor manual, atau force dengan persetujuan risiko.",
         });
     }
-    const response = await this.#fetch(target, {
-      signal: AbortSignal.timeout(20000),
-      headers: { "user-agent": "CRM-Studio/0.2 lead-discovery" },
-      redirect: "follow",
-    });
-    if (!response.ok)
-      throw Object.assign(new Error("discovery_fetch_failed"), {
-        plainMessage: `Situs menjawab ${response.status}. Periksa URL atau pakai jalur lain.`,
+    // Redirects are followed by hand so every hop is validated before the
+    // request leaves this machine. A redirect to a private address is
+    // never fetched.
+    for (let hop = 0; hop <= 5; hop += 1) {
+      const response = await this.#fetch(target, {
+        signal: AbortSignal.timeout(20000),
+        headers: { "user-agent": "CRM-Studio/0.2 lead-discovery" },
+        redirect: "manual",
       });
-    const finalUrl = new URL(response.url || target);
-    if (isPrivateHost(finalUrl.hostname)) throw new Error("discovery_private_url_blocked");
-    return { html: (await response.text()).slice(0, 750000), url: finalUrl.toString() };
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers?.get?.("location");
+        if (!location) throw new Error("discovery_fetch_failed");
+        target = new URL(location, target);
+        await this.#assertPublicUrl(target);
+        continue;
+      }
+      if (!response.ok)
+        throw Object.assign(new Error("discovery_fetch_failed"), {
+          plainMessage: `Situs menjawab ${response.status}. Periksa URL atau pakai jalur lain.`,
+        });
+      return { html: (await response.text()).slice(0, 750000), url: target.toString() };
+    }
+    throw new Error("discovery_fetch_failed");
   }
 
   async #discoveryAdapter(source, input) {
@@ -6695,14 +6954,19 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         return d.startsWith("0") ? `62${d.slice(1)}` : d;
       }),
     );
-    const optoutEmails = new Set(this.data.optouts.map((o) => String(o.email ?? "").toLowerCase()));
+    const suppressedKeys = this.#suppressedKeys();
     const seen = new Set();
     const kept = [];
     for (const candidate of candidates) {
       const keys = candidateKeys(candidate);
       const rawDigits = String(candidate.phone ?? "").replace(/\D/g, "");
       const phoneDigits = rawDigits.startsWith("0") ? `62${rawDigits.slice(1)}` : rawDigits;
-      if ((phoneDigits && optoutPhones.has(phoneDigits)) || (candidate.email && optoutEmails.has(candidate.email))) {
+      if (
+        (phoneDigits && optoutPhones.has(phoneDigits)) ||
+        leadContactKeys({ ...candidate, phone: normalizePhone(candidate.phone) }).some((key) =>
+          suppressedKeys.has(key),
+        )
+      ) {
         job.suppressed += 1;
         continue;
       }
@@ -6719,6 +6983,15 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         phone: candidate.phone ? normalizePhone(candidate.phone) : "",
         score: quality.score,
         qualityReasons: quality.reasons,
+        consent: consentRecord(`discovery_${candidate.source}`, {
+          provenance: candidate.provenance ?? null,
+          now: this.#now(),
+        }),
+        observations: observationsFor(candidate, {
+          source: candidate.source,
+          evidence: candidate.website || candidate.sourceRef || candidate.source,
+          observedAt: candidate.provenance?.fetchedAt ?? this.#now(),
+        }),
         state: "kept",
         createdAt: this.#now(),
       });

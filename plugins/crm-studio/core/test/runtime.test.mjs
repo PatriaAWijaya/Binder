@@ -332,7 +332,15 @@ test("quiet hours hold sends even for owner", async () => {
     const lead = (await call("crm-scrape", "list_leads", {})).data.leads[0];
     const send = (await call("crm-channels", "send_telegram", { leadId: lead.id, text: "Halo" })).data;
     assert.equal(send.ok, false);
-    assert.equal(send.reason, "quiet_hours");
+    assert.equal(send.reason, "human_approval_required");
+    assert.equal(send.held, true);
+    const direct = await api("/v1/chat/send", {
+      method: "POST",
+      token,
+      body: { channel: "telegram", leadId: lead.id, text: "Halo" },
+    });
+    assert.equal(direct.body.ok, false);
+    assert.equal(direct.body.reason, "quiet_hours");
     const dashboard = await api("/v1/dashboard", { token });
     assert.equal(dashboard.body.quietHours, true);
   } finally {
