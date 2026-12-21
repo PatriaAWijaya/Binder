@@ -62,6 +62,15 @@ import {
   robotsAllows,
   scoreCandidate,
 } from "./discovery.mjs";
+import {
+  afterPaySchedule,
+  buildPaymentText,
+  buildThanksText,
+  detectPaymentAsk,
+  normalizeFollowup,
+  paymentInfoReady,
+  resolveFollowup,
+} from "./followup.mjs";
 import { GoogleWorkspace } from "./google.mjs";
 import { assessRiskText, consentRecord, lintMessage, lintVariants, observationsFor } from "./guard.mjs";
 import { canonicalUrl, estimateCrawl, expandBriefQueries, extractIntentSignal, isQuoraHost } from "./intent.mjs";
@@ -119,7 +128,7 @@ export const STAGE_LABELS = Object.freeze({
   blokir: "Blokir",
   tidak_valid: "Tidak valid",
 });
-export const SETTING_TABS = Object.freeze(["channel", "provider", "scrape", "queue", "migration"]);
+export const SETTING_TABS = Object.freeze(["channel", "provider", "scrape", "queue", "followup", "migration"]);
 export const CHANNEL_DEFS = Object.freeze([
   { id: "whatsapp", name: "WhatsApp", available: true },
   { id: "telegram", name: "Telegram", available: true },
@@ -517,6 +526,7 @@ const INITIAL = {
   workflows: [],
   workflowRuns: [],
   enrollments: [],
+  payments: [],
   tasks: [],
   replyEvents: [],
   settings: {
@@ -525,6 +535,7 @@ const INITIAL = {
     data: {},
     scrape: { mapsProvider: "", socialProvider: "", provider: "", actor: "", googleCx: "" },
     queue: { ...DEFAULT_QUEUE_SETTINGS },
+    followup: normalizeFollowup({}),
     provider: { ...DEFAULT_PROVIDER_SETTINGS },
     providerCatalogs: {},
     scheduled: {},
@@ -1911,6 +1922,7 @@ Lead: ${JSON.stringify(summary)}`,
     data.workflows ??= [];
     data.workflowRuns ??= [];
     data.enrollments ??= [];
+    data.payments ??= [];
     data.tasks ??= [];
     data.replyEvents ??= [];
     data.optouts ??= [];
@@ -2049,13 +2061,15 @@ Lead: ${JSON.stringify(summary)}`,
     );
   }
 
-  #createTask(data, { leadId, title, dueHours = 24, source = "manual", enrollmentId = null, stepIndex = null }) {
+  #createTask(
+    data,
+    { leadId, title, dueHours = 24, dueAt = null, source = "manual", enrollmentId = null, stepIndex = null, dedupeKey = null },
+  ) {
     const existing = data.tasks.find(
       (task) =>
         task.state === "pending" &&
         task.leadId === leadId &&
-        task.title === title &&
-        task.enrollmentId === enrollmentId,
+        (dedupeKey ? task.dedupeKey === dedupeKey : task.title === title && task.enrollmentId === enrollmentId),
     );
     if (existing) return existing;
     const task = {
@@ -2066,12 +2080,113 @@ Lead: ${JSON.stringify(summary)}`,
       source,
       enrollmentId,
       stepIndex,
-      dueAt: this.#now() + dueHours * 3600_000,
+      dedupeKey,
+      dueAt: dueAt ?? this.#now() + dueHours * 3600_000,
       createdAt: this.#now(),
       completedAt: null,
     };
     data.tasks.push(task);
     return task;
+  }
+
+  /** Pengaturan follow-up berlaku: umum ditimpa override plan aktif. */
+  #followupConfig(data = this.data) {
+    const project = this.#activeProject(data);
+    const override = project?.approved ? (project.activePlan?.followup ?? {}) : {};
+    try {
+      return resolveFollowup(data.settings?.followup ?? {}, override);
+    } catch {
+      return resolveFollowup({}, {});
+    }
+  }
+
+  followupConfig() {
+    return this.#followupConfig();
+  }
+
+  #leadDisplayName(lead) {
+    return !lead || isGenericContactName(lead.name) ? "" : lead.name;
+  }
+
+  /** Sapa ulang yang diam, dievaluasi berkala dari worker tick. Hasilnya
+   * hanya tugas atau draf menunggu persetujuan, tidak pernah terkirim
+   * sendiri. Berhenti saat balas, opt-out, closing, atau sudah bayar. */
+  #evaluateSilence(data) {
+    const cfg = this.#followupConfig(data);
+    if (!cfg.silenceEnabled || cfg.silenceMax === 0 || !cfg.silenceDays.length) return 0;
+    const project = this.#activeProject(data);
+    const card =
+      project?.approved && project.activePlan
+        ? (project.activePlan.scenarios ?? []).find((item) => item.active !== false && item.trigger === "silent")
+        : null;
+    if (project?.approved && project.activePlan && !card) return 0;
+    const now = this.#now();
+    let made = 0;
+    for (const lead of data.leads ?? []) {
+      if (lead.deletedAt || lead.paidAt || lead.closingAt || lead.needsTakeover) continue;
+      if (["blokir", "tidak_valid"].includes(lead.stage) || this.#isSuppressed(lead, data)) continue;
+      const lastReplyAt = Number(lead.lastReplyAt ?? 0);
+      const lastSentAt = Number(lead.lastSentAt ?? 0);
+      let anchorAt = 0;
+      if (lastSentAt > lastReplyAt) anchorAt = lastSentAt;
+      else if (!lastSentAt && !lastReplyAt && ["cold", "tunda"].includes(lead.stage))
+        anchorAt = Number(lead.createdAt ?? 0);
+      if (!anchorAt) continue;
+      const state =
+        lead.silenceFollowup?.anchorAt === anchorAt
+          ? lead.silenceFollowup
+          : { anchorAt, doneDays: [] };
+      lead.silenceFollowup = state;
+      const elapsedDays = (now - anchorAt) / 86_400_000;
+      const eligible = cfg.silenceDays
+        .slice(0, cfg.silenceMax)
+        .filter((day) => elapsedDays >= day && !state.doneDays.includes(day));
+      if (!eligible.length) continue;
+      const day = eligible[eligible.length - 1];
+      const attempt = cfg.silenceDays.indexOf(day) + 1;
+      const wantsDraft = card ? ["draft", "campaign"].includes(card.action) : false;
+      if (wantsDraft) {
+        if (data.drafts.some((draft) => draft.leadId === lead.id && draft.state === "pending_approval")) continue;
+        if (!leadHasContact(lead)) continue;
+        const fallback = [
+          "Halo {name}, saya menyapa lagi. Boleh saya bantu jawab kebutuhan Anda?",
+          "Halo {name}, masih boleh saya bantu? Balas singkat saja juga boleh.",
+          "Halo {name}, ini sapa terakhir dari saya. Bila berkenan, balas ya, bila tidak, tidak apa apa.",
+        ][Math.min(attempt, 3) - 1];
+        const text = this.#render(card.message || fallback, lead);
+        const guard = this.#guardText(text, lead);
+        data.drafts.push({
+          id: randomUUID(),
+          campaignId: null,
+          leadId: lead.id,
+          channel: "whatsapp",
+          text,
+          lint: guard.lint,
+          risk: guard.risk,
+          heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
+          state: "pending_approval",
+          origin: "silence_followup",
+          scenarioId: card.id,
+          projectId: project.id,
+          silenceDay: day,
+          createdAt: now,
+        });
+      } else {
+        this.#createTask(data, {
+          leadId: lead.id,
+          title: `Sapa ulang yang diam, hari ke-${day}`,
+          dueHours: 24,
+          source: "silence_followup",
+          dedupeKey: `silence:${lead.id}:${anchorAt}:${day}`,
+        });
+      }
+      state.doneDays = [...new Set([...state.doneDays, ...eligible])].sort((a, b) => a - b);
+      state.lastAt = now;
+      this.#audit(data, "silence_followup_created", { leadId: lead.id, day, attempt, draft: wantsDraft });
+      made += 1;
+      if (made >= 50) break;
+    }
+    return made;
   }
 
   #evaluateProjectScenarios(data, trigger, lead, project) {
@@ -5231,6 +5346,7 @@ Lead: ${JSON.stringify(summary)}`,
         reason: validation.state === "stale" ? "contact_validation_stale" : "contact_validation_invalid",
       };
     if (this.#isSuppressed(lead)) return { ok: false, reason: "opt_out" };
+    if (lead.paidAt && !campaign?.direct) return { ok: false, reason: "already_paid" };
     const queue = this.queueStatus();
     if (queue.quietHours) return { ok: false, reason: "quiet_hours" };
     if (!queue.inWorkHours) return { ok: false, reason: "outside_work_hours" };
@@ -5396,11 +5512,22 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
 
   /** Deterministic pre-send lint plus risk hold. Allowed hosts are the
    * campaign link host the user approved in preview, nothing else. */
-  #guardText(text, lead = null, allowedHosts = []) {
-    return {
-      lint: lintMessage(String(text ?? ""), { allowedHosts }),
-      risk: assessRiskText(String(text ?? ""), { ownPhone: lead?.phone ?? "", allowedHosts }),
-    };
+  #guardText(text, lead = null, allowedHosts = [], officialPaymentText = null) {
+    const risk = assessRiskText(String(text ?? ""), { ownPhone: lead?.phone ?? "", allowedHosts });
+    // Draf resmi dari setting dikecualikan dari tahan transfer hanya bila
+    // teksnya persis teks resmi saat ini. Suntingan manusia kembali ke
+    // pemeriksaan penuh. Persetujuan manusia tetap wajib.
+    if (officialPaymentText && String(text ?? "") === officialPaymentText) {
+      risk.reasons = risk.reasons.filter(
+        (item) => !["money_transfer", "foreign_phone", "foreign_link"].includes(item.code),
+      );
+      risk.risky = risk.reasons.length > 0;
+    }
+    return { lint: lintMessage(String(text ?? ""), { allowedHosts }), risk };
+  }
+
+  #officialPaymentText(data, lead) {
+    return buildPaymentText(this.#followupConfig(data), this.#leadDisplayName(lead));
   }
 
   #allowedHosts(link) {
@@ -5612,7 +5739,12 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     if (approve && existingDraft) {
       const lead = this.data.leads.find((item) => item.id === existingDraft.leadId);
       const campaign = this.data.campaigns.find((item) => item.id === existingDraft.campaignId);
-      const guard = this.#guardText(existingDraft.text, lead, this.#allowedHosts(campaign?.link));
+      const guard = this.#guardText(
+        existingDraft.text,
+        lead,
+        this.#allowedHosts(campaign?.link),
+        existingDraft.origin === "official_payment" ? this.#officialPaymentText(this.data, lead) : null,
+      );
       if (!guard.lint.ok)
         throw Object.assign(new Error("draft_lint_blocked"), { plainMessage: guard.lint.blocked[0].plain });
     }
@@ -5633,6 +5765,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           variant: draft.variant ?? "A",
           stepIndex: draft.stepIndex ?? 0,
           enrollmentId: draft.enrollmentId ?? null,
+          origin: draft.origin ?? null,
           state: "queued",
           reason: null,
           humanApproved: true,
@@ -5747,7 +5880,10 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         variant: lastOutbox?.variant ?? "A",
         at: this.#now(),
       });
-      const mapping = replyStageAndTask(classification.class);
+      const cfg = this.#followupConfig(data);
+      const mapping = replyStageAndTask(classification.class, cfg.taskDueHours);
+      const paymentAsk = detectPaymentAsk(text);
+      lead.silenceFollowup = null;
       if (classification.class === "berhenti") {
         lead.stage = "blokir";
         this.#addOptout(data, lead, "reply_opt_out");
@@ -5769,7 +5905,52 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           item.state = "stopped_reply";
           item.history.push({ event: "stopped_reply", class: classification.class, at: this.#now() });
         }
-        if (mapping.task && !task)
+        let paymentDraftMade = false;
+        if (paymentAsk.claimsPaid && !lead.paidAt) {
+          if (!task)
+            task = this.#createTask(data, {
+              leadId,
+              title: "Periksa pembayaran yang diakui prospek, lalu tekan Sudah bayar bila benar",
+              dueHours: cfg.taskDueHours.minat,
+              source: "payment_verify",
+            });
+        } else if (paymentAsk.ask && !lead.paidAt) {
+          if (paymentInfoReady(cfg)) {
+            if (
+              !data.drafts.some(
+                (draft) =>
+                  draft.leadId === leadId && draft.state === "pending_approval" && draft.origin === "official_payment",
+              )
+            ) {
+              const draftText = buildPaymentText(cfg, this.#leadDisplayName(lead));
+              const guard = this.#guardText(draftText, lead, [], draftText);
+              data.drafts.push({
+                id: randomUUID(),
+                campaignId: null,
+                leadId,
+                channel,
+                text: draftText,
+                lint: guard.lint,
+                risk: guard.risk,
+                heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
+                state: "pending_approval",
+                origin: "official_payment",
+                projectId: this.#activeProject(data)?.id ?? null,
+                createdAt: this.#now(),
+              });
+            }
+            paymentDraftMade = true;
+          } else if (!task) {
+            task = this.#createTask(data, {
+              leadId,
+              title: "Lengkapi info pembayaran di Setting Follow Up, prospek bertanya cara bayar",
+              dueHours: cfg.taskDueHours.tanya_harga,
+              source: "payment_info_missing",
+            });
+            paymentDraftMade = true;
+          }
+        }
+        if (mapping.task && !task && !paymentDraftMade)
           task = this.#createTask(data, {
             leadId,
             title: mapping.task.title,
@@ -5830,6 +6011,99 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       }
     });
     return lead;
+  }
+
+  /** Sudah bayar: catat tanggal dan nominal, status Menang, hentikan
+   * follow-up penjualan, buat draf terima kasih dan pengingat sesudah
+   * bayar sebagai tugas terjadwal. Nol pesan terkirim dari sini. */
+  async markPaid(leadId, { amount, paidAt } = {}) {
+    const nominal = Number(amount);
+    if (!Number.isFinite(nominal) || nominal <= 0 || nominal > 10_000_000_000)
+      throw Object.assign(new Error("payment_amount_invalid"), {
+        plainMessage: "Nominal pembayaran harus angka lebih dari 0. Periksa lagi nominalnya.",
+      });
+    const paidMs = paidAt == null || paidAt === "" ? this.#now() : Number.isFinite(Number(paidAt)) && String(paidAt).length > 8 ? Number(paidAt) : Date.parse(paidAt);
+    if (!Number.isFinite(paidMs) || paidMs > this.#now() + 3600_000 || paidMs < Date.UTC(2000, 0, 1))
+      throw Object.assign(new Error("payment_date_invalid"), {
+        plainMessage: "Tanggal bayar belum benar. Pilih tanggal hari ini atau sebelumnya.",
+      });
+    let result = null;
+    await this.#update((data) => {
+      this.#ensureWorkflowData(data);
+      const lead = data.leads.find((item) => item.id === leadId && !item.deletedAt) ?? null;
+      if (!lead) throw new Error("lead_not_found");
+      const existing = [...data.payments]
+        .reverse()
+        .find((item) => item.leadId === leadId && item.amount === nominal && Math.abs(item.paidAt - paidMs) < 60_000);
+      if (existing) {
+        result = { lead, payment: existing, duplicate: true, tasks: [], draft: null };
+        return;
+      }
+      const cfg = this.#followupConfig(data);
+      const payment = {
+        id: randomUUID(),
+        leadId,
+        amount: nominal,
+        paidAt: paidMs,
+        createdAt: this.#now(),
+        cycleDays: cfg.afterPay.cycleDays,
+        nextDueAt: paidMs + cfg.afterPay.cycleDays * 86_400_000,
+      };
+      data.payments.push(payment);
+      lead.paidAt = paidMs;
+      lead.paidAmount = nominal;
+      lead.closingAt ??= paidMs;
+      lead.stage = "hot";
+      lead.silenceFollowup = null;
+      for (const item of data.enrollments.filter(
+        (entry) => entry.leadId === leadId && ["active", "waiting", "task_pending", "draft_pending"].includes(entry.state),
+      )) {
+        item.state = "stopped_paid";
+        item.history.push({ event: "stopped_paid", at: this.#now() });
+      }
+      for (const item of data.outbox.filter((o) => o.leadId === leadId && o.state === "queued")) {
+        item.state = "held";
+        item.reason = "already_paid";
+      }
+      for (const draft of data.drafts.filter((d) => d.leadId === leadId && d.state === "pending_approval"))
+        draft.state = "discarded";
+      const salesSources = ["reply", "silence_followup", "sequence", "project_scenario", "workflow", "payment_verify", "payment_info_missing"];
+      for (const task of data.tasks.filter(
+        (item) => item.leadId === leadId && item.state === "pending" && (salesSources.includes(item.source) || String(item.source).startsWith("after_pay")),
+      )) {
+        task.state = "cancelled";
+        task.completedAt = this.#now();
+      }
+      const draftText = buildThanksText(this.#leadDisplayName(lead));
+      const guard = this.#guardText(draftText, lead);
+      const draft = {
+        id: randomUUID(),
+        campaignId: null,
+        leadId,
+        channel: "whatsapp",
+        text: draftText,
+        lint: guard.lint,
+        risk: guard.risk,
+        heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
+        state: "pending_approval",
+        origin: "paid_thanks",
+        paymentId: payment.id,
+        createdAt: this.#now(),
+      };
+      data.drafts.push(draft);
+      const tasks = afterPaySchedule(cfg).map((row) =>
+        this.#createTask(data, {
+          leadId,
+          title: row.title,
+          dueAt: paidMs + row.dueInDays * 86_400_000,
+          source: `after_pay_${row.kind}`,
+          dedupeKey: `after-pay:${payment.id}:${row.kind}`,
+        }),
+      );
+      this.#audit(data, "lead_paid", { leadId, amount: nominal, paidAt: paidMs });
+      result = { lead, payment, duplicate: false, tasks, draft };
+    });
+    return result;
   }
 
   listWorkflows() {
@@ -6156,7 +6430,11 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     let held = 0;
     let failed = 0;
     try {
-      await this.#update((data) => this.#processEnrollments(data));
+      let silenceMade = 0;
+      await this.#update((data) => {
+        this.#processEnrollments(data);
+        silenceMade = this.#evaluateSilence(data);
+      });
       const queued = this.data.outbox
         .filter((o) => o.state === "queued")
         .sort((a, b) => {
@@ -6190,7 +6468,12 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
           held += 1;
           continue;
         }
-        const guard = this.#guardText(item.text, lead, this.#allowedHosts(campaign?.link));
+        const guard = this.#guardText(
+          item.text,
+          lead,
+          this.#allowedHosts(campaign?.link),
+          item.origin === "official_payment" ? this.#officialPaymentText(this.data, lead) : null,
+        );
         if (!guard.lint.ok || (guard.risk.risky && !item.humanApproved)) {
           held += 1;
           await this.#update((data) => {
@@ -6260,7 +6543,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         const due = this.data.scheduledPosts.find((post) => post.state === "queued" && post.at <= this.#now());
         if (due) await this.#processScheduledPost(due, true);
       }
-      return { sent, held, failed, queued: queued.length };
+      return { sent, held, failed, queued: queued.length, silenceMade };
     } finally {
       this.#ticking = false;
     }
@@ -7378,7 +7661,12 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     this.ensureProviderCatalogCheck("provider_loading");
     return {
       tabs: SETTING_TABS,
-      settings: { ...this.data.settings, queue: this.queueSettings(), provider: this.providerSettings() },
+      settings: {
+        ...this.data.settings,
+        queue: this.queueSettings(),
+        provider: this.providerSettings(),
+        followup: normalizeFollowup(this.data.settings.followup ?? {}),
+      },
       providerStatus: this.providerStatus(),
       localModels: this.#localStatusCache,
       queueStatus: this.queueStatus(),
@@ -7394,6 +7682,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     if (!SETTING_TABS.includes(tab)) throw new Error(`unknown_setting_tab:${tab}`);
     const clean = { ...(values ?? {}) };
     if (tab === "queue") Object.assign(clean, normalizeQueueSettings({ ...this.data.settings.queue, ...clean }));
+    if (tab === "followup") Object.assign(clean, normalizeFollowup(clean));
     if (tab === "provider") {
       const { apiKey, deleteApiKey, ...rest } = clean;
       const current = this.providerSettings();

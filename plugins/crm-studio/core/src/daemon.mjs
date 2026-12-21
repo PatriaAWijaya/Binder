@@ -1404,6 +1404,10 @@ export async function createDaemon(options) {
               const body = await readJson(req);
               return json(res, 200, { lead: await runtime.markClosing(body.leadId) });
             }
+            if (method === "POST" && rest === "/paid") {
+              const body = await readJson(req);
+              return json(res, 200, await runtime.markPaid(body.leadId, { amount: body.amount, paidAt: body.paidAt }));
+            }
             if (method === "POST" && rest === "/send") {
               const body = await readJson(req);
               return json(res, 200, await runtime.sendDirect(body.channel ?? "whatsapp", body.leadId, body.text));
