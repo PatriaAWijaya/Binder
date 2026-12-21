@@ -225,7 +225,7 @@ jobs:
       - name: Install Linux build and smoke dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential python3 libsqlite3-dev xvfb libgtk-3-0 libnss3 libgbm1 libasound2 libxss1 file
+          sudo apt-get install -y build-essential python3 libsqlite3-dev xvfb libgtk-3-0 libnss3 libgbm1 libasound2 libxss1 file clang
       - name: Checkout WAHA source (pinned commit)
         uses: actions/checkout@v4
         with:
@@ -243,6 +243,8 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
           PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+          CC: clang
+          CXX: clang++
         run: |
           set -euo pipefail
           ELECTRON_VERSION="$(node -p "require('./apps/crm-studio-standalone/package.json').devDependencies.electron.replace(/^[\^~]/,'')")"
