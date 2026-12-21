@@ -1477,6 +1477,12 @@ export async function createDaemon(options) {
             }
             if (method === "GET" && rest === "/provider/local")
               return json(res, 200, { localModels: await runtime.localModelStatus() });
+            if (method === "POST" && rest === "/provider/local/start") {
+              const body = await readJson(req);
+              const result = await runtime.startLocalModel(String(body.runtime || ""));
+              await persistSecrets();
+              return json(res, result.ok ? 200 : 400, result);
+            }
             if (method === "POST" && rest === "/provider/local/install") {
               const body = await readJson(req);
               const result = await runtime.installLocalModel(String(body.runtime || ""));

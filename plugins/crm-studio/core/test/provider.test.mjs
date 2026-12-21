@@ -443,6 +443,20 @@ test("BINDER OAuth agent broker syncs model and generates without a key", async 
   assert.equal(runtime.providerStatus().configured, true);
 });
 
+test("choosing Sinkron dari BINDER without a sync rejects plain and keeps manual state", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-binder-choice-"));
+  const secrets = {};
+  const runtime = await CrmRuntime.load(dataDir, { now: () => NOW, secrets });
+  await runtime.setSetting("provider", { source: "manual", provider: "opencode", model: "opencode/beam-free" });
+  await assert.rejects(
+    () => runtime.setSetting("provider", { source: "binder", provider: "opencode", model: "opencode/beam-free" }),
+    /provider_binder_not_synced/,
+  );
+  assert.equal(runtime.providerSettings().source, "manual");
+  assert.equal(runtime.providerSettings().provider, "opencode");
+  assert.equal(runtime.providerSettings().model, "opencode/beam-free");
+});
+
 test("BINDER broker diagnostic codes map to plain provider errors", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "crm-provider-binder-errors-"));
   const brokerToken = "broker-secret-synthetic";
