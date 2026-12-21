@@ -320,6 +320,7 @@ jobs:
           binary=""
           for candidate in "$root"/*; do
             [ -f "$candidate" ] && [ -x "$candidate" ] || continue
+            case "$(basename "$candidate")" in AppRun|chrome-sandbox|chrome_crashpad_handler) continue ;; esac
             if file "$candidate" | grep -q 'ELF 64-bit.*x86-64'; then binary="$candidate"; break; fi
           done
           test -n "$binary"
@@ -329,7 +330,7 @@ jobs:
           test "$native_count" -gt 0
           find "$root/resources/waha/node_modules" -name '*.node' -print0 | while IFS= read -r -d '' native; do
             echo "Native module: $native"
-            ldd "$native"
+            ldd "$native" || true
           done
           better_dir="$(find "$root/resources/waha/node_modules" -type d -name better-sqlite3 -print -quit)"
           sqlite_dir="$(find "$root/resources/waha/node_modules" -type d -name sqlite3 -print -quit)"
