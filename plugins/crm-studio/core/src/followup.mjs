@@ -5,6 +5,46 @@
 
 export const TASK_DUE_CLASSES = Object.freeze(["tunda", "minat", "tanya_harga", "jadwal", "tidak_jelas"]);
 
+export const CHAT_PATTERN_KEYS = Object.freeze([
+  "cold",
+  "warm",
+  "hot",
+  "tunda",
+  "blokir",
+  "menang",
+  "kalah",
+  "tanya_harga",
+  "tanya_pembayaran",
+  "pembayaran_diterima",
+]);
+export const CHAT_PATTERN_LABELS = Object.freeze({
+  cold: "Cold, belum membalas",
+  warm: "Warm, sudah membalas",
+  hot: "Hot, berminat",
+  tunda: "Tunda, minta nanti",
+  blokir: "Blokir, minta berhenti",
+  menang: "Menang, sudah closing",
+  kalah: "Kalah, tidak berminat",
+  tanya_harga: "Prospek bertanya harga",
+  tanya_pembayaran: "Prospek bertanya pembayaran",
+  pembayaran_diterima: "Pembayaran diterima",
+});
+const pattern = (text) => Object.freeze({ text, link: "" });
+export const DEFAULT_CHAT_PATTERNS = Object.freeze({
+  cold: pattern("Halo {name}, boleh saya bantu kebutuhan Anda? Balas singkat saja juga boleh."),
+  warm: pattern("Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?"),
+  hot: pattern("Halo {name}, siap saya bantu lanjutkan. Langkah berikutnya yang paling mudah untuk Anda apa?"),
+  tunda: pattern("Halo {name}, baik, saya hubungi lagi sesuai waktu yang Anda minta. Terima kasih."),
+  blokir: pattern(""),
+  menang: pattern("Halo {name}, terima kasih atas kepercayaannya. Kami bantu sampai layanan berjalan."),
+  kalah: pattern("Halo {name}, terima kasih atas waktunya. Bila nanti membutuhkan, kami siap membantu."),
+  tanya_harga: pattern("Halo {name}, terima kasih bertanya. Harganya {price}. Boleh saya jelaskan pilihan yang paling cocok untuk Anda?"),
+  tanya_pembayaran: pattern("Halo {name}, terima kasih. Berikut info pembayaran resminya:"),
+  pembayaran_diterima: pattern(
+    "Halo {name}, terima kasih, pembayaran Anda sudah kami catat. Kami bantu sampai layanan berjalan. Bila ada kendala, kabari kami di sini ya.",
+  ),
+});
+
 export const DEFAULT_FOLLOWUP = Object.freeze({
   silenceEnabled: true,
   silenceDays: Object.freeze([3, 7, 14]),
@@ -12,6 +52,7 @@ export const DEFAULT_FOLLOWUP = Object.freeze({
   taskDueHours: Object.freeze({ tunda: 24 * 14, minat: 4, tanya_harga: 4, jadwal: 8, tidak_jelas: 24 }),
   payment: Object.freeze({ price: "", methods: "", account: "", qris: "" }),
   afterPay: Object.freeze({ thanksDays: 1, usageDays: 7, renewBeforeDays: 3, cycleDays: 30 }),
+  patterns: DEFAULT_CHAT_PATTERNS,
 });
 
 const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "rb.gy", "cutt.ly", "is.gd", "ow.ly", "s.id"]);
@@ -118,6 +159,39 @@ export function normalizeFollowup(input = {}, { partial = false } = {}) {
     if (Object.keys(afterPay).length) out.afterPay = afterPay;
   } else out.afterPay = { ...DEFAULT_FOLLOWUP.afterPay, ...afterPay };
 
+  const patternSource = source.patterns && typeof source.patterns === "object" ? source.patterns : {};
+  for (const key of Object.keys(patternSource)) {
+    if (!CHAT_PATTERN_KEYS.includes(key)) throw followupError("Ada pola chat untuk fase yang tidak dikenal.");
+  }
+  const patterns = {};
+  for (const key of CHAT_PATTERN_KEYS) {
+    const row = patternSource[key] && typeof patternSource[key] === "object" ? patternSource[key] : {};
+    const entry = {};
+    if (!isBlank(row.text)) {
+      entry.text = cleanText(row.text, 2000, "Pola chat terlalu panjang. Persingkat pesannya.");
+      for (const match of entry.text.matchAll(/\{([^{}]+)\}/g)) {
+        if (!["name", "city", "category", "price", "method", "link"].includes(match[1]))
+          throw followupError("Variabel pola chat hanya {name}, {city}, {category}, {price}, {method}, dan {link}.");
+      }
+    }
+    if (!isBlank(row.link)) {
+      const link = cleanText(row.link, 500, "Tautan pola chat terlalu panjang.");
+      let url = null;
+      try { url = new URL(link); } catch { url = null; }
+      if (!url || url.protocol !== "https:" || url.username || url.password || SHORTENERS.has(url.hostname.replace(/^www\./, "")))
+        throw followupError("Tautan pola chat harus alamat https resmi yang jelas, bukan pemendek tautan.");
+      entry.link = link;
+    }
+    if (Object.keys(entry).length) patterns[key] = entry;
+  }
+  if (partial) {
+    if (Object.keys(patterns).length) out.patterns = patterns;
+  } else {
+    out.patterns = Object.fromEntries(
+      CHAT_PATTERN_KEYS.map((key) => [key, { ...DEFAULT_CHAT_PATTERNS[key], ...(patterns[key] ?? {}) }]),
+    );
+  }
+
   const cycleDays = out.afterPay?.cycleDays;
   const renewBeforeDays = out.afterPay?.renewBeforeDays;
   if ((!partial || (cycleDays != null && renewBeforeDays != null)) && renewBeforeDays >= cycleDays)
@@ -136,6 +210,9 @@ export function resolveFollowup(general, override) {
     taskDueHours: { ...base.taskDueHours, ...(over.taskDueHours ?? {}) },
     payment: { ...base.payment, ...(over.payment ?? {}) },
     afterPay: { ...base.afterPay, ...(over.afterPay ?? {}) },
+    patterns: Object.fromEntries(
+      CHAT_PATTERN_KEYS.map((key) => [key, { ...base.patterns[key], ...(over.patterns?.[key] ?? {}) }]),
+    ),
   });
 }
 
@@ -190,20 +267,47 @@ export function paymentInfoReady(cfg) {
   return Boolean(payment.price || payment.methods || payment.account || payment.qris);
 }
 
-/** Teks resmi info pembayaran dari setting. Hanya baris terisi yang tampil. */
-export function buildPaymentText(cfg, leadName = "") {
+/** Isi variabel pola chat. Link pola ditambahkan di akhir bila templat
+ * tidak memakai {link}. Hasil kosong berarti pola itu tidak dibuat draf. */
+export function renderChatPattern(cfg, key, lead = {}) {
+  const entry = cfg?.patterns?.[key] ?? DEFAULT_CHAT_PATTERNS[key] ?? { text: "", link: "" };
   const payment = cfg?.payment ?? {};
-  const name = String(leadName ?? "").trim();
-  const lines = [name ? `Halo ${name}, terima kasih. Berikut info pembayaran resminya:` : "Terima kasih. Berikut info pembayaran resminya:"];
-  if (payment.price) lines.push(`Harga: ${payment.price}`);
-  if (payment.methods) lines.push(`Metode: ${payment.methods}`);
-  if (payment.account) lines.push(`Rekening: ${payment.account}`);
-  if (payment.qris) lines.push(`QRIS: ${payment.qris}`);
+  const values = {
+    name: String(lead?.name ?? "").trim() || "Bapak/Ibu",
+    city: String(lead?.city ?? "").trim(),
+    category: String(lead?.category ?? "").trim(),
+    price: payment.price || "harga yang kami sediakan",
+    method: payment.methods || "transfer bank atau QRIS",
+    link: entry.link || "",
+  };
+  let text = String(entry.text ?? "").replace(/\{(name|city|category|price|method|link)\}/g, (_, name) => values[name]);
+  text = text.replace(/\s+([,.!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
+  if (entry.link && !String(entry.text ?? "").includes("{link}") && !text.includes(entry.link))
+    text = text ? `${text}\n${entry.link}` : entry.link;
+  return text;
+}
+
+/** Teks resmi info pembayaran: pola tanya pembayaran ditambah baris info
+ * resmi yang belum tampil di pola. Hanya baris terisi yang tampil. */
+export function buildPaymentText(cfg, leadName = "", lead = null) {
+  const payment = cfg?.payment ?? {};
+  const subject = lead ?? { name: leadName };
+  const head = renderChatPattern(cfg, "tanya_pembayaran", subject);
+  const lines = head ? [head] : ["Terima kasih. Berikut info pembayaran resminya:"];
+  const joined = lines.join("\n");
+  if (payment.price && !joined.includes(payment.price)) lines.push(`Harga: ${payment.price}`);
+  if (payment.methods && !joined.includes(payment.methods)) lines.push(`Metode: ${payment.methods}`);
+  if (payment.account && !joined.includes(payment.account)) lines.push(`Rekening: ${payment.account}`);
+  if (payment.qris && !joined.includes(payment.qris)) lines.push(`QRIS: ${payment.qris}`);
   lines.push("Sesudah membayar, kabari kami di sini ya, nanti kami catat dan bantu langkah berikutnya.");
   return lines.join("\n");
 }
 
-export function buildThanksText(leadName = "") {
+export function buildThanksText(leadName = "", cfg = null, lead = null) {
+  if (cfg) {
+    const text = renderChatPattern(cfg, "pembayaran_diterima", lead ?? { name: leadName });
+    if (text) return text;
+  }
   const name = String(leadName ?? "").trim();
   return name
     ? `Halo ${name}, terima kasih, pembayaran Anda sudah kami catat. Kami bantu sampai layanan berjalan. Bila ada kendala, kabari kami di sini ya.`

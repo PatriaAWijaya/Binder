@@ -69,6 +69,7 @@ import {
   detectPaymentAsk,
   normalizeFollowup,
   paymentInfoReady,
+  renderChatPattern,
   resolveFollowup,
 } from "./followup.mjs";
 import { GoogleWorkspace } from "./google.mjs";
@@ -2131,7 +2132,7 @@ Lead: ${JSON.stringify(summary)}`,
       if (lastSentAt > lastReplyAt) anchorAt = lastSentAt;
       else if (!lastSentAt && !lastReplyAt && ["cold", "tunda"].includes(lead.stage))
         anchorAt = Number(lead.createdAt ?? 0);
-      if (!anchorAt) continue;
+      if (!anchorAt || now - anchorAt > 60 * 86_400_000) continue;
       const state =
         lead.silenceFollowup?.anchorAt === anchorAt
           ? lead.silenceFollowup
@@ -2153,7 +2154,11 @@ Lead: ${JSON.stringify(summary)}`,
           "Halo {name}, masih boleh saya bantu? Balas singkat saja juga boleh.",
           "Halo {name}, ini sapa terakhir dari saya. Bila berkenan, balas ya, bila tidak, tidak apa apa.",
         ][Math.min(attempt, 3) - 1];
-        const text = this.#render(card.message || fallback, lead);
+        const patternText = renderChatPattern(cfg, lead.stage, lead);
+        const text =
+          card.message && card.message.includes("{name}")
+            ? this.#render(card.message, lead)
+            : patternText || this.#render(fallback, lead);
         const guard = this.#guardText(text, lead);
         data.drafts.push({
           id: randomUUID(),
@@ -5512,7 +5517,22 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
 
   /** Deterministic pre-send lint plus risk hold. Allowed hosts are the
    * campaign link host the user approved in preview, nothing else. */
+  #configuredLinkHosts() {
+    const cfg = this.#followupConfig(this.data);
+    const hosts = [];
+    const add = (value) => {
+      try {
+        const url = new URL(String(value ?? ""));
+        if (url.protocol === "https:") hosts.push(url.hostname.replace(/^www\./, ""));
+      } catch {}
+    };
+    add(cfg.payment.qris);
+    for (const entry of Object.values(cfg.patterns ?? {})) add(entry.link);
+    return hosts;
+  }
+
   #guardText(text, lead = null, allowedHosts = [], officialPaymentText = null) {
+    allowedHosts = [...allowedHosts, ...this.#configuredLinkHosts()];
     const risk = assessRiskText(String(text ?? ""), { ownPhone: lead?.phone ?? "", allowedHosts });
     // Draf resmi dari setting dikecualikan dari tahan transfer hanya bila
     // teksnya persis teks resmi saat ini. Suntingan manusia kembali ke
@@ -5527,7 +5547,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
   }
 
   #officialPaymentText(data, lead) {
-    return buildPaymentText(this.#followupConfig(data), this.#leadDisplayName(lead));
+    return buildPaymentText(this.#followupConfig(data), this.#leadDisplayName(lead), lead);
   }
 
   #allowedHosts(link) {
@@ -5701,14 +5721,14 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       );
       text = generated.text;
     }
+    const cfg = this.#followupConfig();
+    const patternKey = lead.paidAt || lead.closingAt ? "menang" : lead.stage;
     const draftText =
-      text ??
-      this.#render(
-        context?.summary.offer
-          ? `Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`
-          : "Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?",
-        lead,
-      );
+      text ||
+      (context?.summary.offer
+        ? this.#render(`Halo {name}, ${context.summary.offer} Boleh saya kirim detailnya?`, lead)
+        : renderChatPattern(cfg, patternKey, lead)) ||
+      this.#render("Halo {name}, terima kasih sudah membalas. Boleh saya kirim detail langkah berikutnya?", lead);
     const guard = this.#guardText(draftText, lead);
     const draft = {
       id: randomUUID(),
@@ -5887,6 +5907,11 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       if (classification.class === "berhenti") {
         lead.stage = "blokir";
         this.#addOptout(data, lead, "reply_opt_out");
+        for (const item of data.tasks)
+          if (item.leadId === leadId && item.state === "pending" && String(item.source).startsWith("after_pay"))
+            item.state = "cancelled";
+        for (const item of data.drafts)
+          if (item.leadId === leadId && item.state === "pending_approval") item.state = "discarded";
       } else {
         if (!(classification.class === "tidak_jelas" && lead.stage === "hot")) lead.stage = mapping.stage;
         const heldCampaigns = new Set(
@@ -5922,7 +5947,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
                   draft.leadId === leadId && draft.state === "pending_approval" && draft.origin === "official_payment",
               )
             ) {
-              const draftText = buildPaymentText(cfg, this.#leadDisplayName(lead));
+              const draftText = buildPaymentText(cfg, this.#leadDisplayName(lead), lead);
               const guard = this.#guardText(draftText, lead, [], draftText);
               data.drafts.push({
                 id: randomUUID(),
@@ -5948,6 +5973,53 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
               source: "payment_info_missing",
             });
             paymentDraftMade = true;
+          }
+        }
+        const patternKeyByClass = {
+          tanya_harga: "tanya_harga",
+          minat: "hot",
+          jadwal: "hot",
+          tidak_jelas: "warm",
+          tunda: "tunda",
+          tidak_minat: "kalah",
+        };
+        const patternKey = patternKeyByClass[classification.class];
+        if (
+          patternKey &&
+          !paymentDraftMade &&
+          !lead.paidAt &&
+          !lead.needsTakeover &&
+          !data.drafts.some((draft) => draft.leadId === leadId && draft.state === "pending_approval")
+        ) {
+          const patternText = renderChatPattern(cfg, patternKey, lead);
+          if (
+            patternKey === "tanya_harga" &&
+            !cfg.payment.price &&
+            String(cfg.patterns.tanya_harga.text).includes("{price}")
+          ) {
+            this.#createTask(data, {
+              leadId,
+              title: "Lengkapi harga di Setting Follow Up, prospek bertanya harga",
+              source: "payment_info_missing",
+              dueAt: this.#now() + cfg.taskDueHours.tanya_harga * 3600_000,
+            });
+          } else if (patternText) {
+            const guard = this.#guardText(patternText, lead);
+            data.drafts.push({
+              id: randomUUID(),
+              campaignId: null,
+              leadId,
+              channel,
+              text: patternText,
+              lint: guard.lint,
+              risk: guard.risk,
+              heldReason: !guard.lint.ok || guard.risk.risky ? "guard" : null,
+              state: "pending_approval",
+              origin: "chat_pattern",
+              patternKey,
+              projectId: this.#activeProject(data)?.id ?? null,
+              createdAt: this.#now(),
+            });
           }
         }
         if (mapping.task && !task && !paymentDraftMade)
@@ -6074,7 +6146,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         task.state = "cancelled";
         task.completedAt = this.#now();
       }
-      const draftText = buildThanksText(this.#leadDisplayName(lead));
+      const draftText = buildThanksText(this.#leadDisplayName(lead), cfg, lead);
       const guard = this.#guardText(draftText, lead);
       const draft = {
         id: randomUUID(),
@@ -6091,15 +6163,17 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
         createdAt: this.#now(),
       };
       data.drafts.push(draft);
-      const tasks = afterPaySchedule(cfg).map((row) =>
-        this.#createTask(data, {
-          leadId,
-          title: row.title,
-          dueAt: paidMs + row.dueInDays * 86_400_000,
-          source: `after_pay_${row.kind}`,
-          dedupeKey: `after-pay:${payment.id}:${row.kind}`,
-        }),
-      );
+      const tasks = afterPaySchedule(cfg)
+        .filter((row) => paidMs + row.dueInDays * 86_400_000 >= this.#now() - 86_400_000)
+        .map((row) =>
+          this.#createTask(data, {
+            leadId,
+            title: row.title,
+            dueAt: paidMs + row.dueInDays * 86_400_000,
+            source: `after_pay_${row.kind}`,
+            dedupeKey: `after-pay:${payment.id}:${row.kind}`,
+          }),
+        );
       this.#audit(data, "lead_paid", { leadId, amount: nominal, paidAt: paidMs });
       result = { lead, payment, duplicate: false, tasks, draft };
     });
