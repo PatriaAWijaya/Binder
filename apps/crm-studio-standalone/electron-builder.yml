@@ -54,5 +54,7 @@ nsis:
   allowToChangeInstallationDirectory: true
 publish: null
 linux:
-  icon: build/icons
+  icon: build/icon.png
   category: Office
+  target:
+    - AppImage

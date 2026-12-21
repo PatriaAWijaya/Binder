@@ -1,16 +1,26 @@
 name: CRM Studio standalone
 
-# Core tests plus unsigned standalone installers. Mac DMG and Windows NSIS
-# are test builds: no signing credentials are configured in CI yet, so the
-# artifacts are unsigned and must be labelled that way.
+# Core tests plus unsigned standalone installers for macOS Apple Silicon,
+# Windows x64, and Linux x64. These are test builds: no signing credentials
+# are configured in CI yet, so the artifacts are unsigned and must be
+# labelled that way. A crm-studio-v* tag publishes the three installers and
+# checksums to a separate GitHub prerelease without touching BINDER releases.
 on:
   push:
+    branches:
+      - binder
+      - main
+    tags:
+      - "crm-studio-v*"
     paths:
       - "plugins/crm-studio/core/**"
       - "apps/crm-studio-standalone/**"
       - "src/main/crm-licence.ts"
       - ".github/workflows/crm-standalone.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   core-test:
@@ -115,6 +125,7 @@ jobs:
         with:
           name: crm-studio-mac-dmg-unsigned
           path: standalone-dist/*.dmg
+          if-no-files-found: error
 
   windows-installer:
     runs-on: windows-latest
@@ -201,3 +212,186 @@ jobs:
         with:
           name: crm-studio-windows-installer-unsigned
           path: standalone-dist/*.exe
+          if-no-files-found: error
+
+  linux-installer:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Linux build and smoke dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3 libsqlite3-dev xvfb libgtk-3-0 libnss3 libgbm1 libasound2 libxss1 file
+      - name: Checkout WAHA source (pinned commit)
+        uses: actions/checkout@v4
+        with:
+          repository: PatriaAWijaya/WA-CRM
+          ref: c42f68ab25b93fd77f583e17477cbcc9d14471cc
+          path: waha-src
+          persist-credentials: false
+      - name: Setup Node 22 for WAHA
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install, build, rebuild, and bundle WAHA
+        shell: bash
+        timeout-minutes: 60
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+        run: |
+          set -euo pipefail
+          ELECTRON_VERSION="$(node -p "require('./apps/crm-studio-standalone/package.json').devDependencies.electron.replace(/^[\^~]/,'')")"
+          echo "Electron $ELECTRON_VERSION"
+          cd waha-src
+          npm install --legacy-peer-deps
+          rm -rf node_modules/whatsapp-web.js/node_modules/puppeteer-core
+          npm run build
+          case "$RUNNER_OS" in
+            macOS) PLATFORM=darwin ;;
+            Windows) PLATFORM=win32 ;;
+            *) PLATFORM=linux ;;
+          esac
+          case "$RUNNER_ARCH" in
+            X64) ARCH=x64 ;;
+            ARM64) ARCH=arm64 ;;
+            *) echo "Unsupported arch $RUNNER_ARCH"; exit 1 ;;
+          esac
+          FOUND=0
+          while IFS= read -r -d '' dir; do
+            name="$(basename "$dir")"
+            [ -f "$dir/package.json" ] && [ -f "$dir/binding.gyp" ] || continue
+            pkgname="$(node -p "require('./$dir/package.json').name")"
+            [ "$pkgname" = "$name" ] || continue
+            if [ "$name" = "better-sqlite3" ]; then
+              node -e '
+                const fs=require("fs");const p=process.argv[1]+"/src/util/macros.cpp";let s=fs.readFileSync(p,"utf8");
+                if(!s.includes("V8_MAJOR_VERSION >= 15")){
+                  s=s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())","#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototype())\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n// v8::Object::GetPrototype has been deprecated. See http://crbug.com/333672197\n#define GET_PROTOTYPE(obj) ((obj)->GetPrototypeV2())");
+                  s=s.replace("#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()","#if defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 15\n#define PROPERTY_HOLDER(info) (info).Holder()\n#elif defined(V8_MAJOR_VERSION) && V8_MAJOR_VERSION >= 13\n#define PROPERTY_HOLDER(info) (info).HolderV2()");
+                  fs.writeFileSync(p,s);
+                }
+                if(!fs.readFileSync(p,"utf8").includes("V8_MAJOR_VERSION >= 15")){console.error("V8 patch failed");process.exit(1)}
+              ' "$dir"
+            fi
+            ( cd "$dir" && npx --yes --package=node-gyp@13.2.0 node-gyp rebuild --runtime=electron --target="$ELECTRON_VERSION" --arch="$ARCH" --dist-url=https://electronjs.org/headers )
+            ls "$dir"/build/Release/*.node >/dev/null
+            if [ "$name" = "sqlite3" ]; then FOUND=1; fi
+          done < <(find node_modules -type d \( -name sqlite3 -o -name better-sqlite3 \) -print0)
+          [ "$FOUND" -eq 1 ] || { echo "sqlite3 not rebuilt"; exit 1; }
+          cd "$GITHUB_WORKSPACE"
+          node apps/crm-studio-standalone/scripts/waha-bundle.mjs --source waha-src --out apps/crm-studio-standalone/waha --platform "$PLATFORM" --arch "$ARCH"
+          test -f apps/crm-studio-standalone/waha/dist/main.js
+          test -d apps/crm-studio-standalone/waha/node_modules
+      - name: Install shell dependencies and build unsigned AppImage
+        shell: bash
+        run: |
+          shell_dir="$(mktemp -d)/crm-studio-standalone"
+          cp -R apps/crm-studio-standalone "$shell_dir"
+          cp -R plugins/crm-studio/core "$shell_dir/core"
+          sed -i.bak "s|from: ../../plugins/crm-studio/core|from: core|" "$shell_dir/electron-builder.yml"
+          cd "$shell_dir"
+          npm install --no-audit --no-fund
+          npx electron-builder --config electron-builder.yml --linux AppImage --x64
+          mkdir -p "$GITHUB_WORKSPACE/standalone-dist"
+          cp dist/*.AppImage "$GITHUB_WORKSPACE/standalone-dist/"
+      - name: Smoke test AppImage contents and native modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          appimage="$(find standalone-dist -maxdepth 1 -name '*.AppImage' -print -quit)"
+          test -n "$appimage"
+          chmod +x "$appimage"
+          smoke_dir="$(mktemp -d)"
+          cp "$appimage" "$smoke_dir/CRM-Studio.AppImage"
+          cd "$smoke_dir"
+          ./CRM-Studio.AppImage --appimage-extract >/dev/null
+          root="$smoke_dir/squashfs-root"
+          test -f "$root/resources/app.asar"
+          test -d "$root/resources/crm-core"
+          test -f "$root/resources/waha/dist/main.js"
+          test -d "$root/resources/waha/node_modules"
+          binary="$(find "$root" -maxdepth 1 -type f -perm -111 ! -name '*.so*' -print -quit)"
+          test -n "$binary"
+          file "$binary"
+          file "$binary" | grep -E 'ELF 64-bit.*x86-64'
+          native_count="$(find "$root/resources/waha/node_modules" -name '*.node' | wc -l)"
+          test "$native_count" -gt 0
+          find "$root/resources/waha/node_modules" -name '*.node' -print0 | while IFS= read -r -d '' native; do
+            echo "Native module: $native"
+            ldd "$native"
+          done
+          better_dir="$(find "$root/resources/waha/node_modules" -type d -name better-sqlite3 -print -quit)"
+          sqlite_dir="$(find "$root/resources/waha/node_modules" -type d -name sqlite3 -print -quit)"
+          test -n "$better_dir"
+          test -n "$sqlite_dir"
+          ELECTRON_RUN_AS_NODE=1 "$binary" -e "const Database=require(process.argv[1]); const db=new Database(':memory:'); db.exec('create table smoke (id integer)'); db.close(); console.log('better-sqlite3 OK')" "$better_dir"
+          ELECTRON_RUN_AS_NODE=1 "$binary" -e "const sqlite3=require(process.argv[1]); const db=new sqlite3.Database(':memory:'); db.serialize(()=>db.run('create table smoke (id integer)',()=>db.close(()=>console.log('sqlite3 OK'))))" "$sqlite_dir"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-studio-linux-appimage-unsigned
+          path: standalone-dist/*.AppImage
+          if-no-files-found: error
+
+  release-installers:
+    if: startsWith(github.ref, 'refs/tags/crm-studio-v')
+    needs:
+      - core-test
+      - mac-dmg
+      - windows-installer
+      - linux-installer
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify tag matches CRM Studio version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./apps/crm-studio-standalone/package.json').version")"
+          test "$GITHUB_REF_NAME" = "crm-studio-v$version"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: crm-studio-*
+          path: release-assets
+          merge-multiple: true
+      - name: Verify installers and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          ls -lh
+          test "$(find . -maxdepth 1 -name '*.dmg' | wc -l)" -eq 1
+          test "$(find . -maxdepth 1 -name '*.exe' | wc -l)" -eq 1
+          test "$(find . -maxdepth 1 -name '*.AppImage' | wc -l)" -eq 1
+          sha256sum *.dmg *.exe *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish CRM Studio installer prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          CRM Studio standalone unsigned test installers.
+
+          Included: macOS Apple Silicon arm64 DMG, Windows x64 NSIS installer, and Linux x64 AppImage. Intel Mac is not included in this build.
+
+          These builds are not code signed or notarized. macOS Gatekeeper and Windows SmartScreen may warn or block first launch. Linux users may need chmod +x and libfuse2 on Ubuntu 22.04 or newer.
+
+          Windows and Linux packages were built and smoke tested on GitHub runners, not on physical Windows or Linux machines. Verify downloads with SHA256SUMS.txt.
+          EOF
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "CRM Studio ${GITHUB_REF_NAME#crm-studio-}" --notes-file release-notes.md --prerelease --latest=false
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "CRM Studio ${GITHUB_REF_NAME#crm-studio-}" --notes-file release-notes.md --prerelease --latest=false
+          fi
+          gh release upload "$GITHUB_REF_NAME" release-assets/*.dmg release-assets/*.exe release-assets/*.AppImage release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
