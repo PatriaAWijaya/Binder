@@ -5,6 +5,11 @@
 // Every tool acts on the real runtime store. Approval of the first campaign
 // batch and draft approval are UI-only and have no MCP tool. Stop Sending can
 // be turned on here, never off.
+//
+// Risk tiers: read tools only look, write tools change local data, human
+// tools send, approve, or spend. Human tools never complete from MCP: a
+// send becomes a draft a person approves in Chat, paid runs and campaign
+// starts after first-batch approval are refused with a plain reason.
 
 const str = { type: "string" };
 const num = { type: "number" };
@@ -69,13 +74,17 @@ export const MCP_PLUGINS = Object.freeze({
         }),
         run: (runtime, args) => {
           if (["apify", "force"].includes(args.mode)) throw new Error("discovery_risk_ack_ui_only");
-          return runtime.discoveryRun({ ...args, riskAck: false });
+          throw humanOnly("Discovery memakai kredit dan harus dijalankan manusia dari aplikasi sesudah melihat estimasi.");
         },
       },
       discovery_commit: {
         description: "Commit kept discovery candidates to database, segment, campaign draft approval, or export.",
         inputSchema: obj({ jobId: str, destination: str, segmentName: str, campaignName: str }, ["jobId"]),
-        run: (runtime, args) => runtime.discoveryCommit(args),
+        run: (runtime, args) => {
+          if (args.destination === "campaign")
+            throw humanOnly("Membuat dan menjalankan campaign dari discovery harus dilakukan manusia di aplikasi.");
+          return runtime.discoveryCommit(args);
+        },
       },
       capability_list: {
         description:
@@ -104,7 +113,10 @@ export const MCP_PLUGINS = Object.freeze({
           },
           ["capabilityId"],
         ),
-        run: (runtime, args) => runtime.capabilityJobCreate(args),
+        run: () =>
+          Promise.reject(
+            humanOnly("Pekerjaan berbayar kredit harus dimulai manusia dari aplikasi sesudah melihat estimasi."),
+          ),
       },
       capability_job_status: {
         description: "Capability job center: one job with plain verdict and progress, or recent jobs.",
@@ -115,8 +127,11 @@ export const MCP_PLUGINS = Object.freeze({
       capability_job_control: {
         description: "Cancel or resume a capability job. Resume never double charges found items.",
         inputSchema: obj({ jobId: str, action: str }, ["jobId", "action"]),
-        run: (runtime, args) =>
-          args.action === "resume" ? runtime.capabilityJobResume(args.jobId) : runtime.capabilityJobCancel(args.jobId),
+        run: (runtime, args) => {
+          if (args.action === "resume")
+            throw humanOnly("Melanjutkan pekerjaan berbayar kredit harus dilakukan manusia dari aplikasi.");
+          return runtime.capabilityJobCancel(args.jobId);
+        },
       },
       contact_revalidate: {
         description: "Revalidate lead contacts and stamp the check time. Validation is fresh for 30 days.",
@@ -224,19 +239,20 @@ export const MCP_PLUGINS = Object.freeze({
         run: (runtime) => runtime.channelStatus(),
       },
       send_whatsapp: {
-        description: "Send WhatsApp via configured WAHA. Guardrails apply; fails honestly when WAHA is not configured.",
+        description:
+          "Draft a WhatsApp message for human approval in Chat. MCP never sends directly; a person approves the draft in the app.",
         inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
-        run: (runtime, args) => runtime.sendDirect("whatsapp", args.leadId, args.text),
+        run: (runtime, args) => holdSendAsDraft(runtime, "whatsapp", args),
       },
       send_telegram: {
-        description: "Send Telegram via configured bot token. Guardrails apply.",
+        description: "Draft a Telegram message for human approval in Chat. MCP never sends directly.",
         inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
-        run: (runtime, args) => runtime.sendDirect("telegram", args.leadId, args.text),
+        run: (runtime, args) => holdSendAsDraft(runtime, "telegram", args),
       },
       send_messenger: {
-        description: "Messenger is not supported standalone yet; returns the honest reason.",
+        description: "Draft a Messenger message for human approval in Chat. MCP never sends directly.",
         inputSchema: obj({ leadId: str, text: str }, ["leadId", "text"]),
-        run: (runtime, args) => runtime.sendDirect("messenger", args.leadId, args.text),
+        run: (runtime, args) => holdSendAsDraft(runtime, "messenger", args),
       },
       social_status: {
         description:
@@ -333,13 +349,20 @@ export const MCP_PLUGINS = Object.freeze({
           },
           ["name"],
         ),
-        run: (runtime, args) => runtime.createCampaign(args),
+        run: (runtime, args) => runtime.createCampaign({ ...args, autoSendApproved: false }),
       },
       start_campaign: {
         description:
           "Run a campaign: first batch becomes approval drafts; after UI approval the rest queues through guardrails.",
         inputSchema: obj({ campaignId: str }, ["campaignId"]),
-        run: (runtime, args) => runtime.runCampaign(args.campaignId),
+        run: (runtime, args) => {
+          const campaign = runtime.data.campaigns.find((item) => item.id === args.campaignId);
+          if (campaign?.firstBatchApproved)
+            throw humanOnly(
+              "Batch pertama sudah disetujui. Menjalankan kirim massal berikutnya harus dilakukan manusia dari aplikasi.",
+            );
+          return runtime.runCampaign(args.campaignId);
+        },
       },
       pause_campaign: {
         description: "Pause a campaign. Queued messages hold.",
@@ -379,7 +402,11 @@ export const MCP_PLUGINS = Object.freeze({
           },
           ["name", "trigger", "action"],
         ),
-        run: (runtime, args) => runtime.createWorkflow(args),
+        run: (runtime, args) => {
+          if (args.action === "enroll_campaign" && args.approved)
+            throw humanOnly("Persetujuan aturan memasukkan lead otomatis hanya bisa diberikan manusia di aplikasi.");
+          return runtime.createWorkflow({ ...args, approved: false });
+        },
       },
       kill_switch_on: {
         description: "Turn Stop Sending on: all sends hold, running campaigns pause. Turning it off is UI-only.",
@@ -389,6 +416,67 @@ export const MCP_PLUGINS = Object.freeze({
     },
   },
 });
+
+function humanOnly(plainMessage) {
+  return Object.assign(new Error("mcp_human_only"), { plainMessage });
+}
+
+async function holdSendAsDraft(runtime, channel, args) {
+  const draft = await runtime.draftFollowup(args.leadId, args.text ?? "", channel);
+  return {
+    ok: false,
+    held: true,
+    reason: "human_approval_required",
+    plainMessage: "Pesan ditahan sebagai draf. Setujui dan kirim dari menu Chat di aplikasi.",
+    draftId: draft.id,
+    channel,
+  };
+}
+
+const READ_TOOLS = new Set([
+  "scrape_status",
+  "list_leads",
+  "export_leads",
+  "discovery_sources",
+  "discovery_estimate",
+  "capability_list",
+  "capability_estimate",
+  "capability_job_status",
+  "list_segments",
+  "score_lead",
+  "priority_queue",
+  "list_drafts",
+  "list_tasks",
+  "summarize_thread",
+  "channel_status",
+  "social_status",
+  "connected_accounts",
+  "account_directory",
+  "inbox",
+  "get_lead_history",
+  "recall",
+  "dashboard_stats",
+  "campaign_stats",
+  "workflow_analytics",
+]);
+const HUMAN_TOOLS = new Set([
+  "send_whatsapp",
+  "send_telegram",
+  "send_messenger",
+  "discovery_run",
+  "capability_run",
+  "capability_job_control",
+  "start_campaign",
+  "create_campaign",
+  "create_workflow",
+  "discovery_commit",
+]);
+
+export function mcpToolRisk(name) {
+  if (HUMAN_TOOLS.has(name)) return "human";
+  if (READ_TOOLS.has(name)) return "read";
+  return "write";
+}
 
 export const MCP_PLUGIN_IDS = Object.freeze(Object.keys(MCP_PLUGINS));
 export const MCP_TOOL_COUNTS = Object.freeze(
@@ -425,6 +513,7 @@ export async function handleMcp(pluginId, message, runtime, entitlement = null) 
         name,
         description: tool.description,
         inputSchema: tool.inputSchema,
+        annotations: { risk: mcpToolRisk(name), requiresHuman: mcpToolRisk(name) === "human" },
       })),
     });
   }
@@ -436,7 +525,7 @@ export async function handleMcp(pluginId, message, runtime, entitlement = null) 
       return reply({ content: [{ type: "text", text: JSON.stringify(result) }], isError: false });
     } catch (error) {
       return reply({
-        content: [{ type: "text", text: String(error?.message ?? error) }],
+        content: [{ type: "text", text: String(error?.plainMessage ?? error?.message ?? error) }],
         isError: true,
       });
     }
