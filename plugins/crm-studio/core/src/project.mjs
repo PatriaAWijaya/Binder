@@ -4,6 +4,8 @@
 
 import { randomUUID } from "node:crypto";
 
+import { normalizeFollowup } from "./followup.mjs";
+
 export const MIN_ACTIVE_SCENARIOS = 3;
 export const MAX_SCENARIOS = 20;
 export const MAX_NEW_SCENARIOS = 10;
@@ -309,6 +311,7 @@ function templatePlan(goal) {
     targetChannels: ["maps", "web"],
     targetGroups: [],
     scenarios: defaultScenarios(goal),
+    followup: {},
   };
 }
 
@@ -464,6 +467,7 @@ export function normalizeProjectPlan(input = {}, basePlan = null) {
     targetChannels: targetChannels.length ? targetChannels : ["maps", "web"],
     targetGroups,
     scenarios,
+    followup: normalizeFollowup(source.followup ?? base.followup ?? {}, { partial: true }),
   };
 }
 

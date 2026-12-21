@@ -305,17 +305,21 @@ export function classifyReply(value) {
   };
 }
 
-export function replyStageAndTask(klass) {
+export function replyStageAndTask(klass, taskDueHours = null) {
+  const due = (key, fallback) => {
+    const value = Number(taskDueHours?.[key]);
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+  };
   return (
     {
       berhenti: { stage: "blokir", task: null },
       tidak_minat: { stage: "tunda", task: null },
-      tunda: { stage: "tunda", task: { title: "Hubungi lagi sesuai permintaan tunda", dueHours: 24 * 14 } },
-      minat: { stage: "hot", task: { title: "Balas lead yang berminat", dueHours: 4 } },
-      tanya_harga: { stage: "hot", task: { title: "Jawab pertanyaan harga", dueHours: 4 } },
-      jadwal: { stage: "hot", task: { title: "Kunci jadwal dengan lead", dueHours: 8 } },
-      tidak_jelas: { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: 24 } },
-    }[klass] ?? { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: 24 } }
+      tunda: { stage: "tunda", task: { title: "Hubungi lagi sesuai permintaan tunda", dueHours: due("tunda", 24 * 14) } },
+      minat: { stage: "hot", task: { title: "Balas lead yang berminat", dueHours: due("minat", 4) } },
+      tanya_harga: { stage: "hot", task: { title: "Jawab pertanyaan harga", dueHours: due("tanya_harga", 4) } },
+      jadwal: { stage: "hot", task: { title: "Kunci jadwal dengan lead", dueHours: due("jadwal", 8) } },
+      tidak_jelas: { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: due("tidak_jelas", 24) } },
+    }[klass] ?? { stage: "warm", task: { title: "Baca dan balas pesan lead", dueHours: due("tidak_jelas", 24) } }
   );
 }
 

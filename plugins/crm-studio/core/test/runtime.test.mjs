@@ -285,7 +285,7 @@ test("owner: empty honest, synthetic import, segment, campaign guardrails, MCP s
 
     // Setting tabs with actions only. Scheduled posting lives in Campaign.
     const setting = await api("/v1/setting", { token });
-    assert.deepEqual(setting.body.tabs, ["channel", "provider", "scrape", "queue", "migration"]);
+    assert.deepEqual(setting.body.tabs, ["channel", "provider", "scrape", "queue", "followup", "migration"]);
     const saved = await api("/v1/setting", {
       method: "PUT",
       token,
