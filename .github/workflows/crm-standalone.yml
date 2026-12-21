@@ -317,7 +317,11 @@ jobs:
           test -d "$root/resources/crm-core"
           test -f "$root/resources/waha/dist/main.js"
           test -d "$root/resources/waha/node_modules"
-          binary="$(find "$root" -maxdepth 1 -type f -perm -111 ! -name '*.so*' -print -quit)"
+          binary=""
+          for candidate in "$root"/*; do
+            [ -f "$candidate" ] && [ -x "$candidate" ] || continue
+            if file "$candidate" | grep -q 'ELF 64-bit.*x86-64'; then binary="$candidate"; break; fi
+          done
           test -n "$binary"
           file "$binary"
           file "$binary" | grep -E 'ELF 64-bit.*x86-64'
