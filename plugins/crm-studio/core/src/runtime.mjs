@@ -1714,13 +1714,30 @@ export class CrmRuntime {
     };
   }
 
+  async startLocalModel(runtimeId) {
+    if (!["ollama", "opencode"].includes(runtimeId)) throw new Error("local_runtime_unknown");
+    const status = await this.#localModels.start(runtimeId);
+    this.#localStatusCache = await this.#localModels.status().catch(() => this.#localStatusCache);
+    await this.#update((data) => {
+      this.#audit(data, "local_model_start", { runtime: runtimeId, state: status?.state ?? null });
+    });
+    return {
+      ok: status?.state !== "failed",
+      status,
+      localModels: this.#localStatusCache,
+      providerStatus: this.providerStatus(),
+    };
+  }
+
   async pullLocalModel(runtimeId, model) {
     const wanted = String(model || "").trim();
     if (!["ollama", "opencode"].includes(runtimeId) || !validProviderModel(runtimeId, wanted))
       throw new Error("provider_model_missing");
     const status = await this.#localModels.pull(runtimeId, wanted);
     this.#localStatusCache = await this.#localModels.status().catch(() => this.#localStatusCache);
-    if (status?.state !== "failed") {
+    // Pulling a model never replaces the BINDER agent model. Only a manual
+    // source adopts the pulled model as the active one.
+    if (status?.state !== "failed" && this.providerSettings().source !== "binder") {
       const current = this.providerSettings();
       const profiles = { ...current.profiles, [runtimeId]: { ...current.profiles[runtimeId], model: wanted } };
       const next = normalizeProviderSettings({
@@ -2064,7 +2081,16 @@ Lead: ${JSON.stringify(summary)}`,
 
   #createTask(
     data,
-    { leadId, title, dueHours = 24, dueAt = null, source = "manual", enrollmentId = null, stepIndex = null, dedupeKey = null },
+    {
+      leadId,
+      title,
+      dueHours = 24,
+      dueAt = null,
+      source = "manual",
+      enrollmentId = null,
+      stepIndex = null,
+      dedupeKey = null,
+    },
   ) {
     const existing = data.tasks.find(
       (task) =>
@@ -2133,10 +2159,7 @@ Lead: ${JSON.stringify(summary)}`,
       else if (!lastSentAt && !lastReplyAt && ["cold", "tunda"].includes(lead.stage))
         anchorAt = Number(lead.createdAt ?? 0);
       if (!anchorAt || now - anchorAt > 60 * 86_400_000) continue;
-      const state =
-        lead.silenceFollowup?.anchorAt === anchorAt
-          ? lead.silenceFollowup
-          : { anchorAt, doneDays: [] };
+      const state = lead.silenceFollowup?.anchorAt === anchorAt ? lead.silenceFollowup : { anchorAt, doneDays: [] };
       lead.silenceFollowup = state;
       const elapsedDays = (now - anchorAt) / 86_400_000;
       const eligible = cfg.silenceDays
@@ -6094,7 +6117,12 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       throw Object.assign(new Error("payment_amount_invalid"), {
         plainMessage: "Nominal pembayaran harus angka lebih dari 0. Periksa lagi nominalnya.",
       });
-    const paidMs = paidAt == null || paidAt === "" ? this.#now() : Number.isFinite(Number(paidAt)) && String(paidAt).length > 8 ? Number(paidAt) : Date.parse(paidAt);
+    const paidMs =
+      paidAt == null || paidAt === ""
+        ? this.#now()
+        : Number.isFinite(Number(paidAt)) && String(paidAt).length > 8
+          ? Number(paidAt)
+          : Date.parse(paidAt);
     if (!Number.isFinite(paidMs) || paidMs > this.#now() + 3600_000 || paidMs < Date.UTC(2000, 0, 1))
       throw Object.assign(new Error("payment_date_invalid"), {
         plainMessage: "Tanggal bayar belum benar. Pilih tanggal hari ini atau sebelumnya.",
@@ -6128,7 +6156,8 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       lead.stage = "hot";
       lead.silenceFollowup = null;
       for (const item of data.enrollments.filter(
-        (entry) => entry.leadId === leadId && ["active", "waiting", "task_pending", "draft_pending"].includes(entry.state),
+        (entry) =>
+          entry.leadId === leadId && ["active", "waiting", "task_pending", "draft_pending"].includes(entry.state),
       )) {
         item.state = "stopped_paid";
         item.history.push({ event: "stopped_paid", at: this.#now() });
@@ -6139,9 +6168,20 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       }
       for (const draft of data.drafts.filter((d) => d.leadId === leadId && d.state === "pending_approval"))
         draft.state = "discarded";
-      const salesSources = ["reply", "silence_followup", "sequence", "project_scenario", "workflow", "payment_verify", "payment_info_missing"];
+      const salesSources = [
+        "reply",
+        "silence_followup",
+        "sequence",
+        "project_scenario",
+        "workflow",
+        "payment_verify",
+        "payment_info_missing",
+      ];
       for (const task of data.tasks.filter(
-        (item) => item.leadId === leadId && item.state === "pending" && (salesSources.includes(item.source) || String(item.source).startsWith("after_pay")),
+        (item) =>
+          item.leadId === leadId &&
+          item.state === "pending" &&
+          (salesSources.includes(item.source) || String(item.source).startsWith("after_pay")),
       )) {
         task.state = "cancelled";
         task.completedAt = this.#now();
@@ -7761,7 +7801,12 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       const { apiKey, deleteApiKey, ...rest } = clean;
       const current = this.providerSettings();
       const manualChosen = rest.source === "manual";
-      const binderLocked = current.source === "binder" && !manualChosen;
+      const binderChosen = rest.source === "binder";
+      // Choosing Sinkron dari BINDER without a live sync must say so plainly.
+      // It must never fall through to manual and delete the sync state.
+      if (binderChosen && current.source !== "binder" && current.binder?.state !== "synced")
+        throw new Error("provider_binder_not_synced");
+      const binderLocked = (current.source === "binder" || binderChosen) && !manualChosen;
       const targetProvider = binderLocked
         ? current.provider
         : isProviderId(rest.provider)

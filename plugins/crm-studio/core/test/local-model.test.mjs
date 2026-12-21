@@ -306,7 +306,7 @@ test("ensureReady refuses to auto-download a missing runtime", async () => {
   });
 });
 
-async function opencodeManager({ execImpl, secrets = { opencodeServerPassword: "test-password" } }) {
+async function opencodeManager({ execImpl, fetchImpl = null, secrets = { opencodeServerPassword: "test-password" } }) {
   const { dataDir, homeDir } = await tempManager();
   const binaryDir = join(dataDir, "local-runtimes", "opencode");
   await mkdir(binaryDir, { recursive: true });
@@ -319,75 +319,123 @@ async function opencodeManager({ execImpl, secrets = { opencodeServerPassword: "
     arch: "x64",
     env: {},
     execFileImpl: execImpl,
-    fetchImpl: async (url) => {
-      if (url.endsWith("/api/model")) return response({ body: [{ providerID: "opencode", id: "beam-free" }] });
-      return response({ status: 503, body: {} });
-    },
+    fetchImpl:
+      fetchImpl ??
+      (async (url) => {
+        if (url.endsWith("/api/model")) return response({ body: [{ providerID: "opencode", id: "beam-free" }] });
+        return response({ status: 503, body: {} });
+      }),
   });
   return { manager, dataDir, secrets };
 }
 
-test("generateOpenCode runs deny-all in an isolated workspace and parses JSON", async () => {
+test("generateOpenCode uses the session API with agent crm and deletes the session", async () => {
   const calls = [];
   const { manager, dataDir } = await opencodeManager({
-    execImpl: async (file, args, options) => {
-      calls.push({ file, args, options });
-      if (args[0] === "--version") return { stdout: "1.2.3\n", stderr: "" };
-      return {
-        stdout: [
-          JSON.stringify({ type: "step_start", part: { type: "step-start" } }),
-          JSON.stringify({ type: "text", part: { type: "text", text: "Halo dari OpenCode" } }),
-          JSON.stringify({
-            type: "step_finish",
-            part: { type: "step-finish", reason: "stop", tokens: { input: 40, output: 7 } },
-          }),
-        ].join("\n"),
-        stderr: "",
-      };
+    execImpl: async (file, args) => {
+      calls.push({ file, args });
+      if (args[0] === "--version") return { stdout: "2.5.1\n", stderr: "" };
+      throw new Error("CLI must not run when the session API answers");
+    },
+    fetchImpl: async (url, init = {}) => {
+      calls.push({ url, init });
+      if (url.endsWith("/api/model"))
+        return response({ body: { data: [{ providerID: "opencode", id: "beam-free" }] } });
+      if (url.endsWith("/api/session") && init.method === "POST")
+        return response({ body: { data: { id: "ses_test" } } });
+      if (url.endsWith("/api/session/ses_test/generate"))
+        return response({ body: { data: { text: "OK", tokens: { input: 12, output: 1 }, cost: 0 } } });
+      if (url.endsWith("/api/session/ses_test") && init.method === "DELETE") return response({ body: {} });
+      return response({ status: 503, body: {} });
     },
   });
 
   const result = await manager.generateOpenCode(
     { model: "opencode/beam-free", baseUrl: "http://127.0.0.1:4096" },
-    { system: "Singkat.", prompt: "Sapa pelanggan.", maxOutputTokens: 100 },
+    { system: "Singkat.", prompt: "Balas hanya: OK", maxOutputTokens: 16 },
   );
-  assert.deepEqual(result, { text: "Halo dari OpenCode", inputTokens: 40, outputTokens: 7 });
-  const run = calls.find((call) => call.args[0] === "run");
-  assert.ok(run.args.includes("--standalone"));
-  assert.ok(run.args.includes("--format"));
-  assert.equal(run.options.cwd, join(dataDir, "opencode-workspace"));
-  assert.ok(!run.args.join(" ").includes("test-password"), "password stays in env, never argv");
+  assert.deepEqual(result, { text: "OK", inputTokens: 12, outputTokens: 1 });
+  const created = calls.find((call) => String(call.url || "").endsWith("/api/session"));
+  assert.deepEqual(JSON.parse(created.init.body), {
+    agent: "crm",
+    model: { id: "beam-free", providerID: "opencode" },
+    title: "CRM Studio",
+  });
+  assert.ok(!JSON.stringify(calls).includes("test-password"), "password stays in the auth header value only");
+  assert.ok(
+    calls.some((call) => call.init?.method === "DELETE"),
+    "session is deleted after generation",
+  );
   const config = JSON.parse(await readFile(join(dataDir, "opencode-workspace", "opencode.json"), "utf8"));
   assert.equal(config.permission["*"], "deny");
-  assert.equal(config.tools.bash, false);
-  assert.equal(config.agent.crm.permission.bash, "deny");
   assert.equal(config.agent.crm.tools.edit, false);
 });
 
-test("generateOpenCode blocks output that contains a tool event", async () => {
+test("generateOpenCode maps free limit and missing key to plain codes", async () => {
+  const make = (message) =>
+    opencodeManager({
+      execImpl: async (file, args) => {
+        if (args[0] === "--version") return { stdout: "2.5.1\n", stderr: "" };
+        throw new Error("no CLI");
+      },
+      fetchImpl: async (url, init = {}) => {
+        if (url.endsWith("/api/model")) return response({ body: { data: [] } });
+        if (url.endsWith("/api/session")) return response({ body: { data: { id: "ses_test" } } });
+        if (url.endsWith("/generate")) return response({ status: 503, body: { message } });
+        return response({ body: {} });
+      },
+    });
+  const free = await make("Free usage limit reached. Free models work in OpenCode; subscribe to OpenCode Go");
+  await assert.rejects(free.manager.generateOpenCode({ model: "opencode/muse-ember-1.1-free" }, { prompt: "OK" }), {
+    message: "local_opencode_free_limit",
+  });
+  const key = await make("META_API_KEY is not set");
+  await assert.rejects(key.manager.generateOpenCode({ model: "meta/muse-spark-1.3" }, { prompt: "OK" }), {
+    message: "provider_key_missing",
+  });
+});
+
+test("generateOpenCode CLI fallback has no --dir flag and blocks tool events", async () => {
+  const calls = [];
   const { manager } = await opencodeManager({
-    execImpl: async (file, args) => {
+    execImpl: async (file, args, options) => {
+      calls.push({ file, args, options });
       if (args[0] === "--version") return { stdout: "1.2.3\n", stderr: "" };
       return {
-        stdout: [
-          JSON.stringify({
-            type: "tool_use",
-            part: { type: "tool", tool: "bash", state: { status: "completed" } },
-          }),
-          JSON.stringify({ type: "text", part: { type: "text", text: "tidak boleh keluar" } }),
-        ].join("\n"),
+        stdout: JSON.stringify({
+          type: "tool_use",
+          part: { type: "tool", tool: "bash", state: { status: "completed" } },
+        }),
         stderr: "",
       };
+    },
+    fetchImpl: async (url) => {
+      if (url.endsWith("/api/model")) return response({ body: { data: [] } });
+      if (url.endsWith("/api/session")) return response({ status: 404, body: {} });
+      return response({ status: 503, body: {} });
     },
   });
 
   await assert.rejects(
-    manager.generateOpenCode(
-      { model: "opencode/beam-free", baseUrl: "http://127.0.0.1:4096" },
-      { system: "S", prompt: "P" },
-    ),
+    manager.generateOpenCode({ model: "opencode/beam-free", baseUrl: "http://127.0.0.1:4096" }, { prompt: "P" }),
     { message: "local_opencode_tools_blocked" },
   );
+  const run = calls.find((call) => call.args[0] === "run");
+  assert.ok(run, "CLI fallback ran");
+  assert.ok(!run.args.includes("--dir"), "OpenCode v2 run has no --dir flag");
+  assert.ok(run.args.includes("--agent"));
+});
+
+test("start runs an installed runtime without installing again", async () => {
+  const { manager } = await opencodeManager({
+    execImpl: async (file, args) => {
+      if (args[0] === "--version") return { stdout: "2.5.1\n", stderr: "" };
+      throw new Error("no install command");
+    },
+  });
+  const status = await manager.start("opencode");
+  assert.equal(status.state, "ready");
+  assert.match(status.label, /berjalan/);
 });
 
 test("OpenCode pull labels free models and unconnected providers without fake download", async () => {
@@ -402,7 +450,7 @@ test("OpenCode pull labels free models and unconnected providers without fake do
 
   const free = await manager.pull("opencode", "opencode/beam-free");
   assert.equal(free.state, "ready");
-  assert.equal(free.label, "Model tersedia lewat OpenCode.");
+  assert.match(free.label, /Model tersedia lewat OpenCode/);
 
   const other = await manager.pull("opencode", "anthropic/claude-test");
   assert.equal(other.state, "failed");

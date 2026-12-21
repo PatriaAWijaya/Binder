@@ -355,13 +355,15 @@ export class LocalModelManager {
 
   // ---- server probes -------------------------------------------------------
 
-  async #fetchJson(url, { headers = {}, timeoutMs = 2000 } = {}) {
+  async #fetchJson(url, { headers = {}, timeoutMs = 2000, method = "GET", body = undefined } = {}) {
     const response = await this.#fetch(url, {
-      headers,
+      method,
+      headers: body === undefined ? headers : { "content-type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined,
     });
-    const body = await response.json().catch(() => ({}));
-    return { response, body };
+    const parsed = await response.json().catch(() => ({}));
+    return { response, body: parsed };
   }
 
   #openCodeAuthHeaders() {
@@ -734,6 +736,27 @@ export class LocalModelManager {
     if (runtimeId === "ollama" && model && !ollamaModelMatches(status.models, model))
       throw new Error("local_model_missing");
     return status;
+  }
+
+  /** Starts an installed runtime. Never downloads or reinstalls. */
+  async start(runtimeId) {
+    this.#assertRuntime(runtimeId);
+    const name = runtimeId === "ollama" ? "Ollama" : "OpenCode";
+    try {
+      const status = await this.ensureReady(runtimeId);
+      this.#cache[runtimeId].label = `${name} berjalan. Siap dipakai.`;
+      return { ...status, label: this.#cache[runtimeId].label, error: null };
+    } catch (error) {
+      if (error?.message === "local_runtime_not_installed")
+        return this.#setFailed(runtimeId, `${name} belum terpasang. Tekan Pasang dulu.`);
+      const status = await this.#runtimeStatus(runtimeId).catch(() => null);
+      return this.#setFailed(runtimeId, `${name} belum bisa dijalankan. Tekan Periksa lagi, lalu coba lagi.`, {
+        installed: status?.installed ?? true,
+        running: status?.running ?? false,
+        version: status?.version ?? null,
+        models: status?.models ?? [],
+      });
+    }
   }
 
   // ---- install -------------------------------------------------------------
@@ -1142,8 +1165,10 @@ export class LocalModelManager {
         return this.#setFailed("opencode", "OpenCode belum terpasang. Tekan Pasang dulu.");
       return this.#setFailed("opencode", "OpenCode belum bisa dijalankan. Coba lagi.");
     }
-    if (isFreeOpenCodeModel(model) || status.models.includes(model)) {
-      this.#cache.opencode.label = "Model tersedia lewat OpenCode.";
+    if (status.models.includes(model)) {
+      this.#cache.opencode.label = isFreeOpenCodeModel(model)
+        ? "Model tersedia lewat OpenCode. Model gratis dapat kena batas pemakaian saat dipakai."
+        : "Model tersedia lewat OpenCode.";
       return { ...status, label: this.#cache.opencode.label, error: null };
     }
     const provider = model.split("/")[0];
@@ -1154,9 +1179,24 @@ export class LocalModelManager {
 
   // ---- OpenCode generation (no tools) --------------------------------------
 
+  #openCodeErrorCode(status, message) {
+    const text = String(message || "");
+    if (/free usage limit|free models work in opencode/i.test(text)) return "local_opencode_free_limit";
+    if (/authentication required/i.test(text)) return "local_opencode_auth";
+    if (/api[_ ]?key is not set|api key.*missing|no api key/i.test(text)) return "provider_key_missing";
+    if (status === 429 || /rate limit|too many requests|usage limit/i.test(text)) return "provider_rate_limited";
+    if (status === 404 || /model.*(not found|unavailable|does not exist)/i.test(text))
+      return "provider_model_not_found";
+    if (status === 401 || status === 403 || /invalid api key|unauthorized/i.test(text)) return "provider_key_rejected";
+    return "provider_unreachable";
+  }
+
   async generateOpenCode(settings, { system = "", prompt = "", maxOutputTokens = null } = {}) {
     const model = String(settings?.model || "").trim();
-    if (!/^[^/\s]+\/[^/\s]+$/.test(model)) throw new Error("provider_model_missing");
+    const separator = model.indexOf("/");
+    if (separator <= 0 || separator === model.length - 1 || /\s/.test(model)) throw new Error("provider_model_missing");
+    const providerID = model.slice(0, separator);
+    const modelID = model.slice(separator + 1);
     const baseUrl = String(settings?.baseUrl || OPENCODE_BASE).replace(/\/+$/, "");
     let parsedBase;
     try {
@@ -1168,10 +1208,6 @@ export class LocalModelManager {
       throw new Error("provider_unreachable");
 
     await this.ensureReady("opencode", model);
-    const binary = await this.#findBinary("opencode");
-    if (!binary) throw new Error("local_runtime_not_installed");
-
-    const password = this.#ensureOpenCodePassword();
     const { workspace, config, configPath } = await this.#openCodeWorkspace();
     const message = [
       system ? `Instruksi sistem:\n${String(system)}` : "",
@@ -1180,6 +1216,62 @@ export class LocalModelManager {
     ]
       .filter(Boolean)
       .join("\n\n");
+
+    // Server API first. OpenCode v2.5.1 `run` has no --dir flag and the CLI
+    // retries a free model past its limit for minutes with no output, while
+    // the session API answers at once with the real reason. One session per
+    // generation, deleted afterwards, agent crm keeps the deny-all config
+    // of the workspace the server was started in.
+    const headers = this.#openCodeAuthHeaders();
+    let sessionId = null;
+    try {
+      const created = await this.#fetchJson(`${baseUrl}/api/session`, {
+        headers,
+        method: "POST",
+        timeoutMs: 30000,
+        body: { agent: "crm", model: { id: modelID, providerID }, title: "CRM Studio" },
+      });
+      if (created.response.status === 404) {
+        // Older OpenCode without the session API: CLI without --dir.
+        return await this.#generateOpenCodeCli({ model, workspace, config, configPath, message });
+      }
+      if (!created.response.ok)
+        throw new Error(this.#openCodeErrorCode(created.response.status, created.body?.message));
+      sessionId = String(created.body?.data?.id || "");
+      if (!sessionId) throw new Error("provider_unreachable");
+      const generated = await this.#fetchJson(`${baseUrl}/api/session/${encodeURIComponent(sessionId)}/generate`, {
+        headers,
+        method: "POST",
+        timeoutMs: 180000,
+        body: { prompt: message },
+      });
+      if (!generated.response.ok)
+        throw new Error(this.#openCodeErrorCode(generated.response.status, generated.body?.message));
+      const text = String(generated.body?.data?.text || "").trim();
+      if (!text) throw new Error("provider_empty_response");
+      const tokens = generated.body?.data?.tokens ?? {};
+      const inputTokens = Number(tokens.input || tokens.inputTokens || 0) || Math.ceil(message.length / 4);
+      const outputTokens = Number(tokens.output || tokens.outputTokens || 0) || Math.ceil(text.length / 4);
+      return { text, inputTokens, outputTokens };
+    } catch (error) {
+      if (error?.name === "TimeoutError" || error?.name === "AbortError") throw new Error("provider_timeout");
+      if (/^(local_|provider_)/.test(String(error?.message || ""))) throw error;
+      throw new Error("provider_unreachable");
+    } finally {
+      if (sessionId) {
+        await this.#fetchJson(`${baseUrl}/api/session/${encodeURIComponent(sessionId)}`, {
+          headers,
+          method: "DELETE",
+          timeoutMs: 5000,
+        }).catch(() => {});
+      }
+    }
+  }
+
+  async #generateOpenCodeCli({ model, workspace, config, configPath, message }) {
+    const binary = await this.#findBinary("opencode");
+    if (!binary) throw new Error("local_runtime_not_installed");
+    const password = this.#ensureOpenCodePassword();
     const env = {
       ...safeChildEnv(this.#env),
       OPENCODE_PASSWORD: password,
@@ -1188,11 +1280,10 @@ export class LocalModelManager {
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
     };
     const variants = [
-      ["run", "--standalone", "--model", model, "--format", "json", "--agent", "crm", "--dir", workspace, message],
-      ["run", "--model", model, "--format", "json", "--agent", "crm", "--dir", workspace, message],
-      ["run", "--model", model, "--format", "json", "--dir", workspace, message],
+      ["run", "--standalone", "--model", model, "--format", "json", "--agent", "crm", message],
+      ["run", "--model", model, "--format", "json", "--agent", "crm", message],
+      ["run", "--model", model, "--format", "json", message],
     ];
-    let lastError = null;
     for (let index = 0; index < variants.length; index += 1) {
       let stdout = "";
       try {
@@ -1205,18 +1296,18 @@ export class LocalModelManager {
         stdout = String(result.stdout || "");
       } catch (error) {
         stdout = String(error?.stdout || "");
-        lastError = error;
         const detail = `${error?.stderr || ""} ${stdout}`;
         if (this.#hasToolEvent(stdout)) throw new Error("local_opencode_tools_blocked");
         const flagProblem =
-          index === 0 && /standalone|unknown|unrecognized|invalid (flag|option|argument)/i.test(detail);
-        const agentProblem = index === 1 && /agent/i.test(detail);
+          index < 2 &&
+          /unrecognized flag: --(standalone|agent)|unknown (flag|option):? --(standalone|agent)/i.test(detail);
+        const agentProblem = index === 1 && /unknown agent|agent .*not found/i.test(detail);
         if (flagProblem || agentProblem) continue;
-        throw new Error("provider_unreachable");
+        if (error?.killed || error?.signal === "SIGTERM") throw new Error("provider_timeout");
+        throw new Error(this.#openCodeErrorCode(0, detail));
       }
       return this.#parseOpenCodeOutput(stdout, message);
     }
-    void lastError;
     throw new Error("provider_unreachable");
   }
 
