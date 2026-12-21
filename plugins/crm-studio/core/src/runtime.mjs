@@ -18,8 +18,8 @@
 
 import { randomUUID } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { mkdir, rm, writeFile } from "node:fs/promises";
+import { isIP } from "node:net";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
@@ -53,6 +53,7 @@ import {
   applyDiscoveryFilters,
   candidateKeys,
   DISCOVERY_SOURCES,
+  discoveryCreditLimit,
   estimateDiscovery,
   extractPublicContacts,
   isPrivateHost,
@@ -63,6 +64,7 @@ import {
 } from "./discovery.mjs";
 import { GoogleWorkspace } from "./google.mjs";
 import { assessRiskText, consentRecord, lintMessage, lintVariants, observationsFor } from "./guard.mjs";
+import { canonicalUrl, estimateCrawl, expandBriefQueries, extractIntentSignal, isQuoraHost } from "./intent.mjs";
 import { LocalModelManager } from "./local-model.mjs";
 import { searchOpenStreetMap } from "./osm.mjs";
 import {
@@ -504,6 +506,9 @@ const INITIAL = {
   whatsappRepairs: {},
   discoveryJobs: [],
   discoveryCandidates: [],
+  intentSignals: [],
+  crawlJobs: [],
+  crawlCache: {},
   discoveryUsage: { month: "", creditsUsed: 0 },
   capabilityJobs: [],
   creditLedger: [],
@@ -643,6 +648,9 @@ export class CrmRuntime {
         if (item.state === "sending") item.state = "unknown_needs_review";
       }
       for (const job of data.capabilityJobs ?? []) {
+        if (job.state === "running") job.state = "queued";
+      }
+      for (const job of data.crawlJobs ?? []) {
         if (job.state === "running") job.state = "queued";
       }
     });
@@ -1054,6 +1062,7 @@ export class CrmRuntime {
       counts: this.#projectCounts(data),
       run: this.#projectRunView(data),
       targets: this.#projectTargets(data),
+      crawl: this.crawlView(),
     };
   }
 
@@ -1267,10 +1276,18 @@ export class CrmRuntime {
           );
         }
       }
-      if (selected.includes("maps") || selected.includes("web")) {
+      if (selected.includes("maps")) {
         const job = await this.scrapeStart({ kind: "maps", preview: false });
         jobs.push(job);
         notes.push("Leads hasil scrape Maps masuk Database.");
+      }
+      if (selected.includes("web")) {
+        const preview = await this.crawlPreview({});
+        notes.push(
+          preview.job.items.length
+            ? `Web crawler menyiapkan pratinjau ${preview.job.items.length} sumber publik, estimasi ${preview.job.estimate.credits} kredit. Periksa dan setujui di Jalankan atau Database sebelum halaman dibaca.`
+            : "Web crawler belum menemukan URL publik dari brief. Tambahkan URL publik di Database, Sinyal niat web.",
+        );
       }
       if (!jobs.length && !notes.length)
         return {
@@ -4795,7 +4812,8 @@ Lead: ${JSON.stringify(summary)}`,
       for (const issue of risk.reasons) {
         if (["money_transfer", "instruction_quote"].includes(issue.code))
           errors.push(`Varian ${index + 1}: ${issue.plain}`);
-        else lintWarnings.push(`Varian ${index + 1}: ${issue.plain} Draf seperti ini ditahan untuk Anda periksa di Chat.`);
+        else
+          lintWarnings.push(`Varian ${index + 1}: ${issue.plain} Draf seperti ini ditahan untuk Anda periksa di Chat.`);
       }
     }
     for (const issue of lintVariants(renderedVariants).blocked) errors.push(issue.plain);
@@ -4934,8 +4952,7 @@ Lead: ${JSON.stringify(summary)}`,
       const issue =
         guard.lint.blocked[0] ??
         guard.risk.reasons.find((item) => ["money_transfer", "instruction_quote"].includes(item.code));
-      if (issue)
-        throw Object.assign(new Error("campaign_lint_blocked"), { plainMessage: issue.plain });
+      if (issue) throw Object.assign(new Error("campaign_lint_blocked"), { plainMessage: issue.plain });
     }
     const normalizedSteps = draft.steps;
     const campaign = {
@@ -5505,8 +5522,7 @@ Lead: ${lead.name || "Bapak/Ibu"}, kota ${lead.city || "-"}, kategori ${lead.cat
         channel: lastIn.channel ?? thread.channel ?? "whatsapp",
         classification: event?.classification ?? null,
         riskReasons: lead.needsTakeover?.reasons ?? [],
-        needsAttention:
-          lead.stage === "blokir" || event?.classification === "berhenti" || Boolean(lead.needsTakeover),
+        needsAttention: lead.stage === "blokir" || event?.classification === "berhenti" || Boolean(lead.needsTakeover),
       });
     }
     unreplied.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -6665,6 +6681,267 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
     };
   }
 
+  // ---- Intent signals and web crawler ------------------------------------
+  // Brief -> structured queries -> public URLs (OSM place websites, user
+  // seeds, approved project links) -> source preview with estimate ->
+  // human approval -> structured extraction -> evidence in Database.
+  // A signal is not a contact. A lead is made only when the page itself
+  // publishes a phone or email. Quora stays locked without permission.
+  crawlView() {
+    const jobs = (this.data.crawlJobs ?? []).slice(-10).reverse();
+    return {
+      jobs: structuredClone(jobs),
+      signals: structuredClone((this.data.intentSignals ?? []).slice(-100).reverse()),
+      usage: this.#discoveryUsage(),
+    };
+  }
+
+  async crawlPreview(input = {}, entitlement = null) {
+    const plan = this.#activeProject()?.activePlan ?? this.#activeProject()?.draftPlan ?? {};
+    const briefPlan = {
+      who: input.who ?? plan.who,
+      area: input.area ?? plan.area,
+      brief: input.brief ?? plan.brief,
+      summary: plan.summary,
+      targetResult: plan.targetResult,
+    };
+    const expansion = expandBriefQueries(briefPlan, ["web", "quora"]);
+    const queries = expansion.find((e) => e.channel === "web")?.queries ?? [];
+    const found = new Map();
+    const add = (url, source, query) => {
+      const canonical = canonicalUrl(url);
+      if (!canonical || found.has(canonical)) return;
+      let host = "";
+      try {
+        host = new URL(canonical).hostname;
+      } catch {
+        return;
+      }
+      found.set(canonical, {
+        url: canonical,
+        host,
+        source,
+        query: query ?? "",
+        blocked: isQuoraHost(host) ? "quora_perlu_izin" : null,
+        cached: Boolean(
+          this.data.crawlCache?.[canonical] && this.#now() - this.data.crawlCache[canonical].at < 7 * 86400000,
+        ),
+        status: isQuoraHost(host) ? "blocked" : "pending",
+        attempts: 0,
+        reason: null,
+      });
+    };
+    for (const url of String(input.seedUrls ?? "")
+      .split(/[\n,]+/)
+      .map((u) => u.trim())
+      .filter(Boolean))
+      add(url, "url_user", "");
+    if (plan.allowLinks) for (const link of plan.links ?? []) add(link.url, "link_project", "");
+    for (const lead of this.data.leads ?? [])
+      if (!lead.deletedAt && lead.website) add(lead.website, "website_lead", "");
+    if (input.searchPlaces !== false && queries.length) {
+      for (const variant of queries.slice(0, 2)) {
+        try {
+          const osm = await searchOpenStreetMap(variant.q, {
+            city: briefPlan.area,
+            fetchImpl: this.#fetch,
+            now: this.#now,
+          });
+          for (const row of osm.rows ?? []) if (row.website) add(row.website, "openstreetmap", variant.q);
+        } catch {
+          /* preview stays honest with the URLs already found */
+        }
+        if (found.size >= 50) break;
+      }
+    }
+    const items = [...found.values()].slice(0, 50);
+    const estimate = estimateCrawl(items, this.#discoveryUsage(), discoveryCreditLimit(entitlement));
+    const job = {
+      id: randomUUID(),
+      state: "preview",
+      queries,
+      expansion,
+      items,
+      estimate,
+      force: Boolean(input.force),
+      riskAck: null,
+      createdAt: this.#now(),
+      finishedAt: null,
+      signals: 0,
+      leads: 0,
+    };
+    await this.#update((data) => {
+      data.crawlJobs ??= [];
+      data.crawlJobs.push(job);
+      if (data.crawlJobs.length > 50) data.crawlJobs.splice(0, data.crawlJobs.length - 50);
+      this.#audit(data, "crawl_preview", { jobId: job.id, urls: items.length, credits: estimate.credits });
+    });
+    return { job: structuredClone(job) };
+  }
+
+  async crawlApprove(jobId, { urls = null, force = false, riskAck = false } = {}, entitlement = null) {
+    let job = (this.data.crawlJobs ?? []).find((j) => j.id === jobId);
+    if (!job) throw new Error("crawl_job_not_found");
+    if (force && !riskAck)
+      throw Object.assign(new Error("discovery_risk_ack_required"), {
+        plainMessage: "Force melewati robots butuh persetujuan risiko Anda. Tanggung jawab penuh user.",
+      });
+    const wanted = Array.isArray(urls) && urls.length ? new Set(urls.map(canonicalUrl)) : null;
+    const items = job.items.filter((i) => !wanted || wanted.has(i.url));
+    const estimate = estimateCrawl(items, this.#discoveryUsage(), discoveryCreditLimit(entitlement));
+    if (!estimate.withinQuota)
+      throw Object.assign(new Error("discovery_quota_exceeded"), {
+        plainMessage: `Kredit tidak cukup. Butuh ${estimate.credits}, sisa ${estimate.creditsRemaining}. Kurangi URL terpilih.`,
+      });
+    await this.#update((data) => {
+      job = data.crawlJobs.find((j) => j.id === jobId);
+      job.items = items;
+      job.estimate = estimate;
+      job.force = Boolean(force);
+      job.riskAck = force ? { at: this.#now(), mode: "force", responsibility: "user" } : null;
+      job.state = "queued";
+      this.#audit(data, "crawl_approved", { jobId, urls: items.length, force: Boolean(force) });
+    });
+    await this.#runCrawlJob(jobId);
+    return { job: structuredClone((this.data.crawlJobs ?? []).find((j) => j.id === jobId)) };
+  }
+
+  async crawlCancel(jobId) {
+    await this.#update((data) => {
+      const job = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+      if (job && ["preview", "queued", "running"].includes(job.state)) {
+        job.state = "cancelled";
+        job.finishedAt = this.#now();
+      }
+    });
+    return { job: structuredClone((this.data.crawlJobs ?? []).find((j) => j.id === jobId) ?? null) };
+  }
+
+  async crawlResume(jobId) {
+    await this.#update((data) => {
+      const job = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+      if (job && ["cancelled", "partial", "failed"].includes(job.state)) {
+        for (const item of job.items)
+          if (item.status === "error") {
+            item.status = "pending";
+            item.attempts = 0;
+          }
+        job.state = "queued";
+        job.finishedAt = null;
+      }
+    });
+    await this.#runCrawlJob(jobId);
+    return { job: structuredClone((this.data.crawlJobs ?? []).find((j) => j.id === jobId) ?? null) };
+  }
+
+  async #runCrawlJob(jobId) {
+    await this.#update((data) => {
+      const job = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+      if (job && job.state === "queued") job.state = "running";
+    });
+    for (;;) {
+      const job = (this.data.crawlJobs ?? []).find((j) => j.id === jobId);
+      if (!job || job.state !== "running") return;
+      const item = job.items.find((i) => i.status === "pending");
+      if (!item) break;
+      let signal = null;
+      let error = null;
+      const cached = this.data.crawlCache?.[item.url];
+      if (cached && this.#now() - cached.at < 7 * 86400000 && cached.signal) {
+        signal = { ...cached.signal, fromCache: true };
+      } else {
+        for (let attempt = 1; attempt <= 3 && !signal; attempt += 1) {
+          try {
+            const page = await this.#fetchPublic(item.url, { force: job.force });
+            signal = extractIntentSignal(page.html, page.url, {
+              query: item.query,
+              area: this.#activeProject()?.activePlan?.area ?? "",
+              now: this.#now(),
+            });
+          } catch (e) {
+            error = e;
+            const retryable = /fetch_failed|timeout|429|5\d\d/.test(String(e.message ?? ""));
+            if (!retryable || attempt === 3) break;
+          }
+        }
+      }
+      let leadRow = null;
+      await this.#update((data) => {
+        const stored = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+        const target = stored?.items.find((i) => i.url === item.url);
+        if (!stored || !target) return;
+        target.attempts = signal?.fromCache ? 0 : 1;
+        if (!signal) {
+          target.status = "error";
+          target.reason = error?.plainMessage ?? String(error?.message ?? "Halaman tidak terbaca.").slice(0, 160);
+          return;
+        }
+        target.status = "done";
+        data.intentSignals ??= [];
+        const existing = data.intentSignals.find((s) => s.url === signal.url);
+        const record = {
+          id: existing?.id ?? randomUUID(),
+          jobId,
+          ...signal,
+          source: item.source,
+          query: item.query,
+          consent: consentRecord("web_public_signal", { provenance: { url: signal.url }, now: this.#now() }),
+          observations: observationsFor(signal, {
+            source: "web_public",
+            evidence: signal.url,
+            observedAt: signal.fetchedAt,
+            confidence: signal.confidence,
+          }),
+        };
+        if (existing) Object.assign(existing, record);
+        else data.intentSignals.push(record);
+        if (data.intentSignals.length > 500) data.intentSignals.splice(0, data.intentSignals.length - 500);
+        data.crawlCache ??= {};
+        data.crawlCache[item.url] = { at: this.#now(), signal };
+        stored.signals = (stored.signals ?? 0) + 1;
+        if (!signal.fromCache) {
+          const usage = this.#discoveryUsage();
+          data.discoveryUsage = { month: usage.month, creditsUsed: usage.creditsUsed + 1 };
+          data.creditLedger ??= [];
+          data.creditLedger.push({
+            key: `crawl:${jobId}:${item.url}`,
+            jobId,
+            capabilityId: "web_crawler",
+            credits: 1,
+            at: this.#now(),
+          });
+        }
+        if (signal.hasContact) {
+          leadRow = {
+            name: signal.title,
+            email: signal.emails[0] ?? "",
+            phone: signal.phones[0] ?? "",
+            website: signal.url,
+            socials: signal.socials,
+            basis: "public_web_signal",
+            provenance: { url: signal.url, intentScore: signal.intentScore, confidence: signal.confidence },
+          };
+        }
+      });
+      if (leadRow) {
+        const imported = await this.importRows([leadRow], "web_public_signal");
+        if (imported.added)
+          await this.#update((data) => {
+            const stored = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+            if (stored) stored.leads = (stored.leads ?? 0) + imported.added;
+          });
+      }
+    }
+    await this.#update((data) => {
+      const job = (data.crawlJobs ?? []).find((j) => j.id === jobId);
+      if (!job || job.state !== "running") return;
+      const errors = job.items.filter((i) => i.status === "error").length;
+      job.state = errors && job.signals ? "partial" : errors ? "failed" : "done";
+      job.finishedAt = this.#now();
+      this.#audit(data, "crawl_finished", { jobId, signals: job.signals, leads: job.leads, errors });
+    });
+  }
+
   discoveryEstimate(input = {}, entitlement = null) {
     return estimateDiscovery(input, this.#discoveryUsage(), entitlement);
   }
@@ -6963,9 +7240,7 @@ Percakapan terakhir: ${JSON.stringify(thread.map((item) => item.messages?.slice(
       const phoneDigits = rawDigits.startsWith("0") ? `62${rawDigits.slice(1)}` : rawDigits;
       if (
         (phoneDigits && optoutPhones.has(phoneDigits)) ||
-        leadContactKeys({ ...candidate, phone: normalizePhone(candidate.phone) }).some((key) =>
-          suppressedKeys.has(key),
-        )
+        leadContactKeys({ ...candidate, phone: normalizePhone(candidate.phone) }).some((key) => suppressedKeys.has(key))
       ) {
         job.suppressed += 1;
         continue;
