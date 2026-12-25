@@ -10,9 +10,7 @@
 
 [Download](#download) · [Features](#features) · [Build](#building-from-source) · [Contribute](#contributing) · [Changelog](CHANGELOG.md) · [Support](#support-the-project)
 
-<video src="https://github.com/PatriaAWijaya/Binder/raw/main/apps/auth-api/public/binder-intro.mp4" controls muted loop playsinline width="100%"></video>
-
-[Watch the BINDER intro video](apps/auth-api/public/binder-intro.mp4)
+[![Watch the BINDER intro video](apps/auth-api/public/binder-intro-poster.jpg)](https://github.com/PatriaAWijaya/Binder/blob/main/apps/auth-api/public/binder-intro.mp4)
 
 BINDER is a local-first desktop workspace for teams of persistent AI teammates. Build companies,
 hire a CEO, divide the work into divisions, and let agents work together in one desktop app. It
