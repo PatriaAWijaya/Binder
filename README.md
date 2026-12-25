@@ -1,4 +1,4 @@
-<img src="apps/auth-api/public/binder-logo.png" alt="BINDER" width="400">
+
 
 # BINDER
 
