@@ -1,7 +1,7 @@
 {
   "description": "CRM Studio standalone shell for macOS, Windows, and Linux. Thin Electron shell over the isolated core daemon; unsigned test build until signing credentials exist.",
   "devDependencies": {
-    "electron": "45.3.4",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
